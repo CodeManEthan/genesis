@@ -466,6 +466,10 @@ const SAPLING_FROM = 18;
 /* ---- living details II (additive) ---- */
 /** Stand-in for a snapshot old enough not to have fell times at all. */
 const EMPTY_FELLED: Map<string, number> = new Map();
+/* ---- the input log (additive) ---- */
+/** A world nobody has played: the default for every seeded bake. */
+const EMPTY_PLAYED: ReadonlySet<string> = new Set<string>();
+/* ---- end the input log (additive) ---- */
 /* ---- end living details II (additive) ---- */
 
 /* ---- end living details (additive) -------------------------------------- */
@@ -899,6 +903,20 @@ export interface GenesisScene {
    * should see.
    */
   fest: number;
+  /* ---- the input log (additive) ----------------------------------------- *
+   * Trees the PLAYER's log fells (see `PlayerInput` in types.ts). Like `fest`
+   * and `chopDone`, this is a fact the bake cannot work out for itself: it is
+   * not in the map — a felled tree was on nobody's list — and the only caller
+   * that knows it is the one holding the log. Empty on every seeded world,
+   * which is every world the homepage and `/days` ever bake, and an empty set
+   * puts the bake back on exactly the path it took before any of this.
+   *
+   * It has to be known AT BAKE TIME rather than joined on afterwards, because
+   * what it buys the player's tree is a felled-log SLOT in the vegetation
+   * layer, and slots are allotted once, while the layer is being built.
+   * ------------------------------------------------------------------------ */
+  played: ReadonlySet<string>;
+  /* ---- end the input log (additive) -------------------------------------- */
   /* ---- the prospector (additive) ---------------------------------------- *
    * All four are pure functions of the MAP, decided once at bake time on
    * exactly the same terms as `stalls`, `market` and `fire` above — which is
@@ -1434,9 +1452,10 @@ function syncRoads(scene: GenesisScene, snap: WorldSnapshot): void {
 export function buildGenesisScene(
   map: GenesisMap,
   day: DayInfo = PLAIN_DAY,
-  ghost: RuinSpec | null = null
+  ghost: RuinSpec | null = null,
+  played: ReadonlySet<string> = EMPTY_PLAYED
 ): GenesisScene {
-  const steps = buildGenesisSceneSteps(map, day, ghost);
+  const steps = buildGenesisSceneSteps(map, day, ghost, played);
   for (;;) {
     const r = steps.next();
     if (r.done) return r.value;
@@ -1462,7 +1481,8 @@ export function buildGenesisScene(
 export function* buildGenesisSceneSteps(
   map: GenesisMap,
   day: DayInfo = PLAIN_DAY,
-  ghost: RuinSpec | null = null
+  ghost: RuinSpec | null = null,
+  played: ReadonlySet<string> = EMPTY_PLAYED
 ): Generator<void, GenesisScene, void> {
   const B = map.bounds;
   const x0 = B.u0 * (TW / 2);
@@ -1758,6 +1778,9 @@ export function* buildGenesisSceneSteps(
     // field's note. A bake on its own knows the wood, never the felling.
     chopDone: new Map<string, number>(),
     /* ---- end living details II (additive) ---- */
+    /* ---- the input log (additive) ---- */
+    played,
+    /* ---- end the input log (additive) ---- */
   };
   /* ---- the prospector (additive) ----------------------------------------- *
    * Rolled here rather than in the object literal because the gilt set is
@@ -1851,7 +1874,9 @@ function* buildVeg(
    * --------------------------------------------------------------------- */
   // (living details II: the same set, lifted verbatim into `living.ts` so the
   // timber yards below can be handed it too.)
-  const doomed = doomedTrees(scene.map);
+  // (the input log: plus whatever the player felled, which by definition is on
+  // neither of those two lists — see `doomedTrees` and `GenesisScene.played`.)
+  const doomed = doomedTrees(scene.map, scene.played);
   /* ---- end living details (additive) ----------------------------------- */
 
   const trees = scene.map.trees;

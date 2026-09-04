@@ -606,6 +606,84 @@ export interface Timeline {
   events: GenesisEvent[];
 }
 
+/* ---- the input log (additive) -------------------------------------------- *
+ * The player, expressed the only way this engine can hold one: as data the
+ * generator reads, never as state the generator keeps.
+ *
+ * The contract is `world = f(seed, input log)`. A day with no log is the day
+ * the seed alone describes, byte for byte, which is what keeps the homepage
+ * and every archived day on `/days` exactly as they were. A day WITH a log is
+ * still a pure function — of one more argument — so it survives a reload, a
+ * scrub in either direction and a link sent to somebody else, none of which a
+ * mutable world would.
+ *
+ * One verb so far. `kind` is a union rather than a string so that adding
+ * `plant`, `dig` or `wall` is a compile error everywhere it has to be handled
+ * rather than a silent no-op in the solver.
+ * -------------------------------------------------------------------------- */
+
+/** What a player can do to the valley. One verb today; the union is the seam. */
+export type PlayerVerb = 'fell';
+
+/** One thing the player did, and the hour of the world they did it in. */
+export interface PlayerInput {
+  /** World hour, 0 <= t < 24 — the same clock the events use. */
+  t: number;
+  kind: PlayerVerb;
+  /** What it was done to. For `fell`, a `TreeSpec.id`. */
+  target: string;
+}
+
+/** A day's play, in order. Read-only: the log is appended to, never edited. */
+export type InputLog = readonly PlayerInput[];
+
+/** How many inputs a URL is allowed to carry. A guard, not a game rule. */
+export const LOG_MAX = 64;
+
+const VERB_CODE: Record<PlayerVerb, string> = { fell: 'f' };
+const CODE_VERB: Record<string, PlayerVerb> = { f: 'fell' };
+
+/**
+ * The log, packed for a query string: `f9.50-tr412*f10.25-tr88`.
+ *
+ * Only characters `application/x-www-form-urlencoded` leaves alone, so the
+ * address bar stays readable and a link can be copied out of it by hand. This
+ * is `?log=` and it does for a played day exactly what `?seed=` plus `?t=`
+ * does for a seeded one: it is the whole of the save file.
+ */
+export function encodeLog(log: InputLog): string {
+  const out: string[] = [];
+  for (const e of log.slice(0, LOG_MAX)) {
+    const code = VERB_CODE[e.kind];
+    if (!code || !/^[A-Za-z0-9_.]+$/.test(e.target)) continue;
+    out.push(`${code}${e.t.toFixed(2)}-${e.target}`);
+  }
+  return out.join('*');
+}
+
+/**
+ * The other direction, and deliberately forgiving: a truncated, hand-edited or
+ * simply foreign `?log=` yields whatever entries still parse and drops the
+ * rest, because the alternative is a blank valley and no way to tell why. An
+ * entry naming something this map does not contain is dropped later, by the
+ * solver, which is the only thing that knows what a target means.
+ */
+export function decodeLog(s: string | null | undefined): PlayerInput[] {
+  if (!s) return [];
+  const out: PlayerInput[] = [];
+  for (const part of s.split('*')) {
+    const m = /^([a-z])(\d+(?:\.\d+)?)-([A-Za-z0-9_.]+)$/.exec(part);
+    if (!m) continue;
+    const kind = CODE_VERB[m[1]];
+    const t = Number(m[2]);
+    if (!kind || !isFinite(t) || t < 0 || t >= 24) continue;
+    out.push({ t, kind, target: m[3] });
+    if (out.length >= LOG_MAX) break;
+  }
+  return out;
+}
+/* ---- end the input log (additive) ---------------------------------------- */
+
 /* ----------------------------- derived state ----------------------------- */
 
 export type TreeState = 'standing' | 'felling' | 'stump';
