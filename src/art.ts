@@ -4407,3 +4407,245 @@ export function buildLumberHigh(seed: number): Sprite {
 }
 
 /* ================= end living details II (additive block) ================= */
+
+/* ==================== the frontier (additive block) ======================= *
+ * What stands in the way out past the last lane, and what a crew puts on it.
+ *
+ * Two rules govern everything below, and both come from the fact that these
+ * things have to read at the VALLEY's scale — 1× magnification, a hundred and
+ * fifty world pixels from side to side of an obstacle — not at the catalog's
+ * ×3:
+ *
+ *   1. Value before hue. A gorge is not "grey rock", it is a black hole in a
+ *      green field; a deep wood is not "dark green trees", it is the darkest
+ *      thing on the map. If it does not read as a value step from across the
+ *      valley it does not read at all.
+ *   2. The works are the brightest thing on it. Fresh timber, fresh gravel and
+ *      a stack of faggots are the only warm pixels in a cold patch, so the eye
+ *      goes to the half-built crossing and not to the hazard around it.
+ *
+ * Anything that LIES on the ground — a causeway, a ride, a cut bench — is
+ * terrain and is baked by scene.ts. Only what stands up is a sprite, which is
+ * exactly the division the valley already makes between `bakeLake` and an oak.
+ * ------------------------------------------------------------------------- */
+
+/** The frontier's own tones. Cold, and several steps darker than the valley. */
+export const FRONT = {
+  /** Down the crack: not a colour, an absence. */
+  chasm: '#241f33',
+  chasmLit: '#3a3350',
+  /** The exposed rock either side of it. */
+  scarp: '#8e8a86',
+  scarpLit: '#b6b2ab',
+  scarpDark: '#5f5c5a',
+  /** Peat, standing water, and the sedge that grows on both. */
+  peat: '#5b5340',
+  peatDark: '#3d3729',
+  bogWater: '#37402f',
+  sedge: '#9aa06a',
+  /** The floor of an old wood, and the trees standing on it. */
+  litter: '#4a4536',
+  deepLeaf: '#2f5c48',
+  deepLeafLit: '#3f7358',
+  /** Loose rock, all the way down. */
+  scree: '#9b968f',
+  screeDark: '#726d68',
+  screeLit: '#c4bfb6',
+  /** Fresh work: new timber, new gravel, a ribbon on a stake. */
+  fresh: '#e8c390',
+  metal: '#cbb99a',
+  ribbon: '#ef7f93',
+} as const;
+
+/**
+ * One giant of the deep wood.
+ *
+ * Twice the height of a pool fir and a good deal darker, on purpose: the whole
+ * job of this sprite is to make a stand of them read as a different KIND of
+ * wood from the forest chunks the valley already has, from far enough away
+ * that no individual tree is legible. So the silhouette is a tall column with
+ * one heavy shoulder, and the crown is two values only.
+ */
+export function buildDeepwoodTree(seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0xd33f) >>> 0);
+  const h = 62 + Math.floor(rng() * 16);
+  const lean = rng() < 0.5 ? -1 : 1;
+  return makeSprite(38, h + 12, 19, h + 5, (ctx) => {
+    poly(ctx, diamond(1, 1, 22), PAL.shadow);
+    // A trunk you could not get your arms round, buttressed at the foot.
+    rect(ctx, -4, -h * 0.62, 8, h * 0.62, PAL.woodDark);
+    rect(ctx, 1, -h * 0.62, 3, h * 0.62, shade(PAL.woodDark, -0.28));
+    poly(ctx, [[-7, 0], [-4, -9], [-4, 0]], shade(PAL.woodDark, -0.14));
+    poly(ctx, [[7, 0], [4, -9], [4, 0]], shade(PAL.woodDark, -0.34));
+    // Crown: four stacked masses, widest low, so it reads as canopy and not
+    // as a Christmas tree. Two values, and the lit one only on the top-left.
+    for (let i = 0; i < 4; i++) {
+      const y = -h * 0.5 - i * (h * 0.13);
+      const w = 30 - i * 5;
+      blob(ctx, lean * (2 - i * 0.8), y, [w * 0.4, w * 0.75, w, w, w * 0.85, w * 0.55], FRONT.deepLeaf);
+    }
+    blob(ctx, lean * 2 - 6, -h * 0.62, [6, 11, 13, 11, 7], FRONT.deepLeafLit);
+    blob(ctx, lean * 2 + 7, -h * 0.44, [7, 9, 7], shade(FRONT.deepLeaf, -0.3));
+    // One bare limb out of the side, which is what tells you it is old.
+    rect(ctx, lean * 4, -h * 0.58, lean * 9, 2, shade(PAL.woodDark, -0.2));
+  });
+}
+
+/**
+ * A giant taken down: the stump, the butt still lying where it fell, and the
+ * two-man saw left standing against it.
+ *
+ * This is the deep wood's WORKED state — the ride the crew is cutting is
+ * terrain and baked, and this is what the cutting leaves standing beside it.
+ */
+export function buildDeepwoodFell(seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0xfe11) >>> 0);
+  const len = 30 + Math.floor(rng() * 12);
+  return makeSprite(len + 34, 34, 18, 26, (ctx) => {
+    poly(ctx, diamond(1, 1, 24), PAL.shadow);
+    // The butt, lying away to the right along the ride.
+    poly(ctx, [[2, -8], [2 + len, -13], [2 + len, -6], [2, -1]], PAL.wood);
+    poly(ctx, [[2, -1], [2 + len, -6], [2 + len, -3], [2, 2]], PAL.woodDark);
+    poly(ctx, [[2 + len, -13], [2 + len + 5, -12], [2 + len + 5, -5], [2 + len, -6]], PAL.woodLight);
+    // The stump: broad, pale on the cut, and the only bright thing here.
+    poly(ctx, qL(15, 0, 1, 0, 7), PAL.wood);
+    poly(ctx, qR(15, 0, 1, 0, 7), PAL.woodDark);
+    poly(ctx, diamond(0, -7, 15), FRONT.fresh);
+    poly(ctx, diamond(0, -7, 6), shade(FRONT.fresh, -0.2));
+    // Chips, and the saw stood against the stump.
+    for (let i = 0; i < 6; i++) {
+      rect(ctx, -12 + rng() * 24, -1 + rng() * 4, 2, 1, PAL.woodLight);
+    }
+    rect(ctx, -11, -18, 2, 18, PAL.stone);
+    rect(ctx, -11, -18, 8, 2, PAL.stoneLight);
+    rect(ctx, -12, -20, 3, 3, PAL.woodDark);
+  });
+}
+
+/**
+ * The trestle bridge over the gorge, drawn ACROSS screen-x because the gorge
+ * runs down screen-y — see `frontierFor`, which lays the frontier out in u/v
+ * so the terrain is screen-axis-aligned and the crossing is a horizontal band.
+ *
+ * `span` is the gorge's width in world pixels, so the sprite is always exactly
+ * as long as the hole it is over. Stage 1 is a bent stood up and a stringer
+ * run half way; stage 2 is decked and railed.
+ */
+export function buildTrestle(stage: 1 | 2, span: number, seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0xb21d6e) >>> 0);
+  const W = Math.round(span) + 40;
+  const drop = 22;
+  return makeSprite(W, drop + 30, W / 2, drop + 10, (ctx) => {
+    const x0 = -span / 2 - 8;
+    const x1 = span / 2 + 8;
+    /** One A-frame bent, standing in the gorge. */
+    const bent = (x: number, lit: boolean) => {
+      const col = lit ? PAL.woodLight : PAL.wood;
+      poly(ctx, [[x - 1, -4], [x + 1, -4], [x + 6, drop], [x + 4, drop]], col);
+      poly(ctx, [[x - 1, -4], [x + 1, -4], [x - 4, drop], [x - 6, drop]], shade(col, -0.24));
+      rect(ctx, x - 5, drop * 0.5, 10, 2, PAL.woodDark);
+    };
+    const done = stage === 2 ? 1 : 0.55;
+    const head = x0 + (x1 - x0) * done;
+    // Stringers first, so the bents read as standing in front of them.
+    rect(ctx, x0, -4, head - x0, 3, PAL.woodDark);
+    rect(ctx, x0, -1, head - x0, 2, shade(PAL.woodDark, -0.3));
+    bent(x0 + (x1 - x0) * 0.3, false);
+    if (stage === 2) bent(x0 + (x1 - x0) * 0.7, true);
+    if (stage === 2) {
+      // Deck: planks across the stringers, and a rail down the far side.
+      rect(ctx, x0 - 3, -8, x1 - x0 + 6, 4, FRONT.fresh);
+      for (let x = x0 - 3; x < x1 + 3; x += 4) rect(ctx, x, -8, 1, 4, shade(FRONT.fresh, -0.22));
+      rect(ctx, x0 - 3, -9, x1 - x0 + 6, 1, shade(FRONT.fresh, 0.24));
+      rect(ctx, x0 - 2, -15, x1 - x0 + 4, 1, PAL.wood);
+      for (let x = x0; x < x1; x += 9) rect(ctx, x, -15, 1, 7, PAL.wood);
+    } else {
+      // Half a span: the planks that ARE down, the rope out over the hole to
+      // the far lip, and the timber stacked on the near one, waiting.
+      rect(ctx, x0 - 3, -8, head - x0 + 3, 4, FRONT.fresh);
+      for (let x = x0 - 3; x < head; x += 4) rect(ctx, x, -8, 1, 4, shade(FRONT.fresh, -0.22));
+      rect(ctx, head, -6, x1 - head + 3, 1, PAL.stone);
+      rect(ctx, x1 - 4, -12, 3, 8, PAL.wood);
+      for (let i = 0; i < 3; i++) {
+        rect(ctx, x0 - 16, -6 - i * 3, 12, 2, i % 2 ? PAL.woodLight : PAL.wood);
+      }
+      // A stake with a ribbon on it, so the head of the works is findable.
+      rect(ctx, head + 2, -20, 1, 14, PAL.woodLight);
+      poly(ctx, [[head + 3, -20], [head + 10, -18], [head + 3, -16]], FRONT.ribbon);
+    }
+    if (rng() < 0.5) rect(ctx, x0 - 6, -2, 3, 2, PAL.stoneDark);
+  });
+}
+
+/** A bundle of brushwood, cut for a causeway. Three of them make a day. */
+export function buildFaggots(seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0xfa66) >>> 0);
+  const n = 2 + Math.floor(rng() * 2);
+  return makeSprite(34, 26, 15, 20, (ctx) => {
+    poly(ctx, diamond(1, 1, 20), PAL.shadowSoft);
+    for (let i = 0; i < n; i++) {
+      const y = -2 - i * 5;
+      const x = -9 + i * 2;
+      poly(ctx, [[x, y], [x + 17, y - 5], [x + 17, y - 1], [x, y + 4]], i % 2 ? PAL.woodDark : PAL.wood);
+      // Cut ends, pale, and the withy that holds the bundle together.
+      poly(ctx, [[x + 17, y - 5], [x + 20, y - 5], [x + 20, y - 1], [x + 17, y - 1]], FRONT.fresh);
+      rect(ctx, x + 7, y - 3, 1, 5, PAL.woodLight);
+    }
+  });
+}
+
+/** One block off the scarp, sitting where it stopped. Bigger than a `rock`. */
+export function buildScreeBlock(seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0x5c2ee) >>> 0);
+  const w = 12 + Math.floor(rng() * 8);
+  const h = 7 + Math.floor(rng() * 5);
+  return makeSprite(w + 12, h + 16, (w + 12) / 2, h + 8, (ctx) => {
+    poly(ctx, diamond(1, 1, w + 6), PAL.shadow);
+    poly(ctx, [[-w / 2, 0], [-w / 2 + 2, -h], [w / 2 - 3, -h - 2], [w / 2, -1], [0, 4]], FRONT.screeDark);
+    poly(ctx, [[-w / 2 + 2, -h], [w / 2 - 3, -h - 2], [1, -h + 2], [-w / 2 + 4, -h + 3]], FRONT.screeLit);
+    poly(ctx, [[1, -h + 2], [w / 2 - 3, -h - 2], [w / 2, -1], [1, 2]], FRONT.scree);
+    if (rng() < 0.5) rect(ctx, -w / 2 + 3, -h + 4, 3, 1, PAL.moss);
+  });
+}
+
+/**
+ * A barrow tipped up beside a cut, and the spoil out of it.
+ *
+ * The scree bench and the causeway are both barrow work, so this is the prop
+ * that says "somebody is standing here today" on either of them without
+ * needing a bot in the frame.
+ */
+export function buildSpoil(seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0x5901) >>> 0);
+  return makeSprite(32, 28, 15, 20, (ctx) => {
+    poly(ctx, diamond(1, 1, 22), PAL.shadowSoft);
+    // The heap: fresh gravel, so it is warmer than everything round it.
+    blob(ctx, -4, -7, [8, 13, 16, 17, 15], FRONT.metal);
+    blob(ctx, -6, -7, [5, 8, 8], shade(FRONT.metal, 0.2));
+    for (let i = 0; i < 5; i++) rect(ctx, -11 + rng() * 16, -3 + rng() * 4, 2, 1, FRONT.screeDark);
+    // The barrow, up on its nose against the heap.
+    poly(ctx, [[5, -3], [13, -14], [15, -13], [8, -2]], PAL.wood);
+    poly(ctx, [[7, -4], [14, -12], [15, -8], [9, -2]], PAL.woodDark);
+    rect(ctx, 4, -4, 4, 4, PAL.stoneDark);
+    rect(ctx, 12, -18, 1, 5, PAL.woodLight);
+  });
+}
+
+/**
+ * A surveyor's warning stake: two crossed battens and a rag.
+ *
+ * The one thing every untouched obstacle gets, so that "nobody has started on
+ * this" still reads as a decision somebody made rather than as empty ground.
+ */
+export function buildHazardStake(seed: number): Sprite {
+  const rng = mulberry32((seed ^ 0x57a1) >>> 0);
+  return makeSprite(22, 36, 10, 28, (ctx) => {
+    poly(ctx, diamond(1, 1, 12), PAL.shadowSoft);
+    rect(ctx, -1, -24, 2, 24, PAL.woodLight);
+    poly(ctx, [[-7, -18], [7, -22], [7, -20], [-7, -16]], PAL.wood);
+    poly(ctx, [[-7, -22], [7, -18], [7, -16], [-7, -20]], PAL.woodDark);
+    poly(ctx, [[1, -24], [8, -21], [1, -19]], rng() < 0.5 ? FRONT.ribbon : '#f0c75e');
+  });
+}
+
+/* ================== end the frontier (additive block) ==================== */

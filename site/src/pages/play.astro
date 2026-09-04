@@ -1,0 +1,78 @@
+---
+/**
+ * The play route.
+ *
+ * Same island, same engine, same seed — the one difference is that this page
+ * mounts `TheGenesis` with `play`, which is the only thing that lets the
+ * island answer `?frontier=`. The homepage does not pass it and cannot be made
+ * to from a URL, so a seed-only world stays a seed-only world.
+ *
+ *   /play?frontier=1   the frontier mid-session: one crossing made, two being
+ *                      worked with a crew on the gorge, one waiting on its
+ *                      quarry
+ *   /play?frontier=2   every obstacle untouched — the surveyor's first walk
+ *   /play?frontier=3   every obstacle crossed — what the hands were spent on
+ *
+ * Everything else on the URL is the ordinary contract: `?seed=`, `?t=`,
+ * `?day=`, `?zoom=`, `?cx=`, `?cy=`.
+ */
+import TheGenesis from '@codemanethan/genesis/TheGenesis';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Genesis, played: the frontier and what stands in it." />
+    <title>Genesis — play</title>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="hero-scene">
+        <TheGenesis client:only="react" play />
+      </div>
+      <noscript>
+        <p class="noscript">The valley is generated in the browser, so it needs JavaScript.</p>
+      </noscript>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+</style>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    background: #3f7f66;
+  }
+
+  .hero-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .noscript {
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    padding: 1.2rem;
+    color: #fdf8ef;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+</style>

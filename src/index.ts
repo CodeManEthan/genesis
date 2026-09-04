@@ -12,3 +12,6 @@ export * from './timeline.ts';
 export * from './names.ts';
 export * from './living.ts';
 export * from './ghost.ts';
+/* ---- the frontier (additive) ---- */
+export * from './frontier.ts';
+/* ---- end the frontier (additive) ---- */

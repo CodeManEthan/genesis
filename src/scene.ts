@@ -929,6 +929,17 @@ export interface GenesisScene {
    * ------------------------------------------------------------------------- */
   chopDone: Map<string, number>;
   /* ---- end living details II (additive) ---------------------------------- */
+  /* ---- the frontier (additive) ------------------------------------------- *
+   * What stands in the way out past the last lane, or null.
+   *
+   * Not part of the map, on ghost.ts's terms and for the same reason: the
+   * frontier is a fact about a PLAY session, and the archive does not have
+   * one. Null for the homepage, `/days`, the catalog and both harnesses, and
+   * every frontier path in this module is behind a check on it — so a
+   * seed-only world cannot reach one.
+   * ------------------------------------------------------------------------ */
+  frontier: FrontierSpec | null;
+  /* ---- end the frontier (additive) --------------------------------------- */
 }
 
 /**
@@ -1434,9 +1445,10 @@ function syncRoads(scene: GenesisScene, snap: WorldSnapshot): void {
 export function buildGenesisScene(
   map: GenesisMap,
   day: DayInfo = PLAIN_DAY,
-  ghost: RuinSpec | null = null
+  ghost: RuinSpec | null = null,
+  frontier: FrontierSpec | null = null
 ): GenesisScene {
-  const steps = buildGenesisSceneSteps(map, day, ghost);
+  const steps = buildGenesisSceneSteps(map, day, ghost, frontier);
   for (;;) {
     const r = steps.next();
     if (r.done) return r.value;
@@ -1462,7 +1474,10 @@ export function buildGenesisScene(
 export function* buildGenesisSceneSteps(
   map: GenesisMap,
   day: DayInfo = PLAIN_DAY,
-  ghost: RuinSpec | null = null
+  ghost: RuinSpec | null = null,
+  /* ---- the frontier (additive) ---- */
+  frontier: FrontierSpec | null = null
+  /* ---- end the frontier (additive) ---- */
 ): Generator<void, GenesisScene, void> {
   const B = map.bounds;
   const x0 = B.u0 * (TW / 2);
@@ -1595,6 +1610,17 @@ export function* buildGenesisSceneSteps(
   // Drawn BEFORE the river, so a river-fed lake reads as the water widening
   // out rather than as a pond laid on top of a channel that vanishes into it.
   for (const lk of map.lakes ?? []) bakeLake(ctx, lk);
+
+  /* ---- the frontier (additive) ------------------------------------------ *
+   * The chasm, the peat, the litter and the loose rock, plus the causeway,
+   * ride or bench a crew has laid over them. Strictly after the lakes, on the
+   * same layer and by the same rule: made ground is terrain.
+   *
+   * `frontier` is null everywhere but a play route, so an archived day never
+   * enters this loop and the ground it bakes is the ground it always baked.
+   * ----------------------------------------------------------------------- */
+  if (frontier) for (const ob of frontier.obstacles) bakeObstacle(ctx, ob);
+  /* ---- end the frontier (additive) -------------------------------------- */
   yield;
 
   /* ---- the river ------------------------------------------------------- */
@@ -1758,6 +1784,9 @@ export function* buildGenesisSceneSteps(
     // field's note. A bake on its own knows the wood, never the felling.
     chopDone: new Map<string, number>(),
     /* ---- end living details II (additive) ---- */
+    /* ---- the frontier (additive) ---- */
+    frontier,
+    /* ---- end the frontier (additive) ---- */
   };
   /* ---- the prospector (additive) ----------------------------------------- *
    * Rolled here rather than in the object literal because the gilt set is
@@ -4717,6 +4746,12 @@ export function renderGenesis(
   // willow on the bank in front of him is painted back over his hat.
   pushProspector(scene, snap, clock, items, wx0, wy0, wx1, wy1);
   /* ---- end the prospector (additive) ---- */
+  /* ---- the frontier (additive) ---- */
+  // The giants, the trestle, the faggots and the crew stub, on exactly the
+  // same terms and behind one null check: `scene.frontier` is null for every
+  // world that is not a play session, and this returns on the first line.
+  pushFrontier(scene, clock, items, wx0, wy0, wx1, wy1);
+  /* ---- end the frontier (additive) ---- */
   if (P) lap('wild');
 
   /* ---- occlusion repair ------------------------------------------------
@@ -7687,6 +7722,443 @@ function pushProspector(
 }
 
 /* ---- end the prospector -------------------------------------------------- */
+
+/* ========================================================================== *
+ *                               THE FRONTIER                                 *
+ * -------------------------------------------------------------------------- *
+ * The land out past the last lane, and what a crew does to get through it.
+ *
+ * Additive on the ruins' terms and then some: every path in this block is
+ * behind one null check on `scene.frontier`, which is null for every caller
+ * that has not been handed a `FrontierSpec` — the homepage, `/days`, the
+ * catalog and both harnesses included. A seed-only world cannot reach a line
+ * of it.
+ *
+ * The division of labour is the valley's own. Anything that LIES on the
+ * ground — the chasm, the peat, the loose rock, and the causeway, ride and
+ * bench a crew lays over them — is baked into the terrain layer beside the
+ * lakes. Anything that STANDS UP — the giants, the trestle, the faggots, the
+ * warning stakes — is a sprite in the depth-sorted pass.
+ *
+ * Everything here is laid out in screen-aligned u/v, which is why the bakes
+ * below look like plain rectangles: `isoX` is exactly `u * 16` and `isoY` is
+ * exactly `v * 8`, so a u/v box IS a screen-axis box, and a crack in the
+ * ground can be drawn a row at a time.
+ * ========================================================================== */
+
+// A local import block, so this section can be lifted or merged in one piece.
+import {
+  FRONT,
+  buildDeepwoodFell,
+  buildDeepwoodTree,
+  buildFaggots,
+  buildHazardStake,
+  buildScreeBlock,
+  buildSpoil,
+  buildTrestle,
+} from './art.ts';
+import {
+  CROSSING,
+  type FrontierSpec,
+  type ObstacleSpec,
+  uvTile,
+} from './frontier.ts';
+
+/** World pixels per u and per v. The whole of the coordinate story. */
+const FU = TW / 2;
+const FV = TH / 2;
+
+/** How far along an obstacle a half-finished crossing has got. */
+const WORKED_FRAC = 0.56;
+
+/** Smooth 0→1→0 over `t` in 0..1, so an obstacle tapers out at both ends. */
+const taper = (t: number): number => {
+  const k = 1 - Math.abs(t * 2 - 1);
+  return k <= 0 ? 0 : k < 0.35 ? (k / 0.35) ** 0.7 : 1;
+};
+
+/**
+ * The gorge: a black crack across the grain of the moor, with the rock it has
+ * been torn out of showing on both lips.
+ *
+ * Drawn a scan row at a time because that is what a fissure is — there is no
+ * sprite that can be tiled into a hole. Four bands per row and the whole thing
+ * tapers to nothing at each end, so it reads as a feature of the ground rather
+ * than as a stripe somebody painted on.
+ */
+export function bakeGorge(ctx: Ctx, ob: ObstacleSpec): void {
+  const rng = mulberry32((ob.seed ^ 0x60265) >>> 0);
+  const cx = ob.u * FU;
+  const y0 = (ob.v - ob.hv) * FV;
+  const rows = Math.round(ob.hv * 2 * FV);
+  const hw = ob.hu * FU;
+  const wob: number[] = [];
+  for (let i = 0; i < rows; i++) wob.push((rng() - 0.5) * 0.22);
+  for (let i = 0; i < rows; i++) {
+    const t = i / rows;
+    const k = taper(t);
+    if (k <= 0) continue;
+    const y = Math.round(y0 + i);
+    const w = hw * k * (0.86 + 0.14 * Math.sin(i * 0.09) + (wob[i] ?? 0));
+    const drift = Math.sin(i * 0.045) * hw * 0.35;
+    const x = cx + drift;
+    // Shoulder, rim, hole, and the far wall catching what light there is.
+    rect(ctx, x - w * 2.1, y, w * 4.2, 1, mix(PAL.biome.moor, FRONT.scarp, 0.55));
+    rect(ctx, x - w * 1.45, y, w * 2.9, 1, FRONT.scarp);
+    rect(ctx, x - w * 1.12, y, w * 2.24, 1, FRONT.scarpDark);
+    rect(ctx, x - w, y, w * 2, 1, FRONT.chasm);
+    rect(ctx, x + w - 2, y, 2, 1, FRONT.chasmLit);
+    if (rng() < 0.08) rect(ctx, x - w * 1.9 + rng() * w * 3.8, y, 2, 1, FRONT.scarpLit);
+  }
+}
+
+/** Half-width of an elliptical patch at row fraction `t` (0..1). */
+const lens = (t: number): number => Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2));
+
+/**
+ * The bog: peat, standing black water and sedge, in a lens the length of the
+ * frontier berth.
+ *
+ * The pools are the whole legibility trick. Peat on grass is a value step but
+ * not a shape; four or five holes of near-black water in it is a shape, and it
+ * is the one that says "you cannot walk here" from across the valley.
+ */
+export function bakeBog(ctx: Ctx, ob: ObstacleSpec): void {
+  const rng = mulberry32((ob.seed ^ 0xb0670) >>> 0);
+  const cx = ob.u * FU;
+  const y0 = (ob.v - ob.hv) * FV;
+  const rows = Math.round(ob.hv * 2 * FV);
+  const hw = ob.hu * FU;
+  for (let i = 0; i < rows; i++) {
+    const t = i / rows;
+    const w = hw * lens(t) * (0.94 + 0.06 * Math.sin(i * 0.13));
+    if (w <= 0) continue;
+    const y = Math.round(y0 + i);
+    rect(ctx, cx - w, y, w * 2, 1, mix(PAL.biome.wetland, FRONT.peat, 0.72));
+    rect(ctx, cx - w * 0.82, y, w * 1.64, 1, FRONT.peat);
+    if (i % 3 === 0) rect(ctx, cx - w * 0.6 + rng() * w * 0.6, y, w * 0.5, 1, FRONT.peatDark);
+  }
+  // Pools: flat lenses of black water, each with one pale rim pixel on top.
+  for (let p = 0; p < 6; p++) {
+    const t = 0.12 + rng() * 0.76;
+    const w = hw * lens(t);
+    const px = cx + (rng() - 0.5) * w * 1.3;
+    const py = y0 + t * rows;
+    const pw = 8 + rng() * 16;
+    const ph = Math.max(3, Math.round(pw * 0.4));
+    for (let j = 0; j < ph; j++) {
+      const jw = pw * lens(j / ph);
+      rect(ctx, px - jw / 2, Math.round(py + j), jw, 1, FRONT.bogWater);
+    }
+    rect(ctx, px - pw * 0.3, Math.round(py), pw * 0.6, 1, shade(FRONT.bogWater, 0.22));
+  }
+  // Sedge: two pixels up, in ones and twos, only on the peat.
+  for (let s = 0; s < 60; s++) {
+    const t = 0.05 + rng() * 0.9;
+    const w = hw * lens(t) * 0.9;
+    const px = Math.round(cx + (rng() - 0.5) * w * 2);
+    const py = Math.round(y0 + t * rows);
+    rect(ctx, px, py - 2, 1, 3, rng() < 0.4 ? shade(FRONT.sedge, -0.2) : FRONT.sedge);
+  }
+}
+
+/**
+ * The floor of the deep wood: leaf litter that has never dried out, with the
+ * light coming through in about six places.
+ *
+ * The giants themselves are sprites — this is only the dark they stand on, and
+ * without it a stand of big trees reads as a stand of big trees rather than as
+ * a wood you cannot get a cart through.
+ */
+export function bakeDeepwoodFloor(ctx: Ctx, ob: ObstacleSpec): void {
+  const rng = mulberry32((ob.seed ^ 0xd00d) >>> 0);
+  const cx = ob.u * FU;
+  const y0 = (ob.v - ob.hv) * FV;
+  const rows = Math.round(ob.hv * 2 * FV);
+  const hw = ob.hu * FU;
+  for (let i = 0; i < rows; i++) {
+    const t = i / rows;
+    const w = hw * lens(t) * (0.92 + 0.08 * Math.sin(i * 0.07));
+    if (w <= 0) continue;
+    const y = Math.round(y0 + i);
+    rect(ctx, cx - w, y, w * 2, 1, mix(PAL.biome.forest, FRONT.litter, 0.7));
+    rect(ctx, cx - w * 0.86, y, w * 1.72, 1, FRONT.litter);
+  }
+  for (let s = 0; s < 18; s++) {
+    const t = 0.08 + rng() * 0.84;
+    const w = hw * lens(t) * 0.8;
+    const px = Math.round(cx + (rng() - 0.5) * w * 2);
+    const py = Math.round(y0 + t * rows);
+    rect(ctx, px, py, 3 + rng() * 7, 1, shade(FRONT.litter, 0.22));
+  }
+}
+
+/**
+ * The scree: a fan of loose rock off a scarp, narrow at the head and spread
+ * all the way to the foot.
+ *
+ * The one obstacle that is PALER than the ground it sits on, which is the
+ * point: four dark obstacles down one edge would read as one long smear, and
+ * the slope is the thing that breaks the run.
+ */
+export function bakeScree(ctx: Ctx, ob: ObstacleSpec): void {
+  const rng = mulberry32((ob.seed ^ 0x5c2ee) >>> 0);
+  const cx = ob.u * FU;
+  const y0 = (ob.v - ob.hv) * FV;
+  const rows = Math.round(ob.hv * 2 * FV);
+  const hw = ob.hu * FU;
+  for (let i = 0; i < rows; i++) {
+    const t = i / rows;
+    // A fan: a fifth of the width at the head, all of it at the foot.
+    const w = hw * (0.2 + 0.8 * t) * (0.95 + 0.05 * Math.sin(i * 0.15));
+    const y = Math.round(y0 + i);
+    rect(ctx, cx - w, y, w * 2, 1, mix(PAL.biome.moor, FRONT.scree, 0.72));
+    rect(ctx, cx - w * 0.84, y, w * 1.68, 1, FRONT.scree);
+    if (i < rows * 0.1) rect(ctx, cx - w, y, w * 2, 1, FRONT.scarpDark);
+  }
+  // The scarp the whole lot came off, across the head of the fan.
+  const hy = Math.round(y0);
+  rect(ctx, cx - hw * 0.34, hy - 5, hw * 0.68, 6, FRONT.scarpDark);
+  rect(ctx, cx - hw * 0.34, hy - 6, hw * 0.68, 2, FRONT.scarpLit);
+  // Speckle: what makes loose rock look loose rather than like a grey road.
+  for (let s = 0; s < 220; s++) {
+    const t = rng();
+    const w = hw * (0.2 + 0.8 * t) * 0.92;
+    const px = Math.round(cx + (rng() - 0.5) * w * 2);
+    const py = Math.round(y0 + t * rows);
+    const c = rng();
+    rect(ctx, px, py, 1 + Math.round(rng() * 2), 1, c < 0.45 ? FRONT.screeDark : c < 0.8 ? FRONT.screeLit : FRONT.scarpDark);
+  }
+}
+
+/**
+ * The works: the causeway, the ride and the bench, all three of which are a
+ * band of made ground laid straight across the obstacle from the valley side.
+ *
+ * One routine because they are one idea — the difference between them is what
+ * the crossing is made of and what it is laid on, not what shape it is. `frac`
+ * is how much of the way across the crew has got.
+ */
+function bakeWorks(ctx: Ctx, ob: ObstacleSpec, frac: number): void {
+  const cy = Math.round(ob.v * FV);
+  const hw = ob.hu * FU;
+  const x0 = ob.u * FU - hw - 14;
+  const full = hw * 2 + 28;
+  const len = full * frac;
+  const half = ob.kind === 'deepwood' ? 5 : 4;
+  const body =
+    ob.kind === 'bog' ? FRONT.metal : ob.kind === 'deepwood' ? PAL.dirt : FRONT.metal;
+  // What it is laid ON, showing a pixel proud either side: brushwood under a
+  // causeway, grubbed earth under a ride, dressed stone under a bench.
+  const bed = ob.kind === 'bog' ? PAL.woodDark : ob.kind === 'deepwood' ? PAL.dirtEdge : PAL.masonryShade;
+  rect(ctx, x0, cy - half - 1, len, half * 2 + 2, bed);
+  rect(ctx, x0, cy - half, len, half * 2, body);
+  rect(ctx, x0, cy - half, len, 1, shade(body, 0.2));
+  rect(ctx, x0, cy + half - 1, len, 1, shade(body, -0.22));
+  // The head of the works: raw, and a shade brighter than the finished run.
+  if (frac < 0.999) {
+    rect(ctx, x0 + len - 6, cy - half - 2, 8, half * 2 + 4, FRONT.fresh);
+  }
+}
+
+/** The lane that runs out to an obstacle from the settled side. */
+function bakeApproach(ctx: Ctx, ob: ObstacleSpec): void {
+  const cy = Math.round(ob.v * FV);
+  const x1 = ob.u * FU - ob.hu * FU - 12;
+  const x0 = x1 - 58;
+  rect(ctx, x0, cy - 5, x1 - x0, 10, mix(PAL.grassEdge, PAL.dirt, 0.55));
+  rect(ctx, x0, cy - 4, x1 - x0, 8, PAL.dirtEdge);
+  rect(ctx, x0, cy - 3, x1 - x0, 6, PAL.dirt);
+  rect(ctx, x0, cy - 1, x1 - x0, 2, PAL.dirtAlt);
+}
+
+/** One obstacle's whole share of the terrain bake, base and works together. */
+export function bakeObstacle(ctx: Ctx, ob: ObstacleSpec): void {
+  bakeApproach(ctx, ob);
+  if (ob.kind === 'gorge') bakeGorge(ctx, ob);
+  else if (ob.kind === 'bog') bakeBog(ctx, ob);
+  else if (ob.kind === 'deepwood') bakeDeepwoodFloor(ctx, ob);
+  else bakeScree(ctx, ob);
+  // A gorge's crossing is a trestle and stands up, so it is a sprite; the
+  // other three are made ground and belong here with the lakes.
+  if (ob.state > 0 && ob.kind !== 'gorge') {
+    bakeWorks(ctx, ob, ob.state === 2 ? 1 : WORKED_FRAC);
+  }
+  // A crossed gorge still gets its lane carried onto the far lip.
+  if (ob.state === 2 && ob.kind === 'gorge') {
+    const cy = Math.round(ob.v * FV);
+    const x0 = ob.u * FU + ob.hu * FU + 6;
+    rect(ctx, x0, cy - 4, 54, 8, PAL.dirtEdge);
+    rect(ctx, x0, cy - 3, 54, 6, PAL.dirt);
+  }
+}
+
+/* ------------------------------- the sprites ------------------------------ */
+
+/** Is (u, v) inside the corridor a crossing has already opened? */
+function inCorridor(ob: ObstacleSpec, v: number, u: number): boolean {
+  if (!ob.state) return false;
+  const reach = ob.state === 2 ? 1 : WORKED_FRAC;
+  const from = ob.u - ob.hu - 0.9;
+  return Math.abs(v - ob.v) < 1.1 && u < from + (ob.hu * 2 + 1.8) * reach;
+}
+
+/**
+ * Everything standing on one obstacle, as sprites at tile anchors.
+ *
+ * Rebuilt per frame and cached hard by `cached`, exactly the way the ruins and
+ * the standing stones are: there are never more than a few dozen, and none of
+ * them changes without the state changing.
+ */
+function frontierProps(scene: GenesisScene, ob: ObstacleSpec): [Sprite, number, number][] {
+  const out: [Sprite, number, number][] = [];
+  const rng = mulberry32((ob.seed ^ 0x9704) >>> 0);
+  const put = (sp: Sprite, u: number, v: number) => {
+    const [gx, gy] = uvTile(u, v);
+    out.push([sp, gx, gy]);
+  };
+  const stake = () =>
+    put(
+      cached(scene, `fr-stake-${ob.id}`, () => buildHazardStake(ob.seed)),
+      ob.u - ob.hu - 1.6,
+      ob.v
+    );
+
+  if (ob.kind === 'gorge') {
+    if (ob.state > 0) {
+      const stage = ob.state === 2 ? 2 : 1;
+      put(
+        cached(scene, `fr-trestle-${ob.id}-${stage}`, () =>
+          buildTrestle(stage, ob.hu * 2 * FU + 16, ob.seed)
+        ),
+        ob.u,
+        ob.v
+      );
+    } else stake();
+    return out;
+  }
+
+  if (ob.kind === 'deepwood') {
+    // A stand of giants on a jittered lattice, minus whatever the ride has
+    // already taken out. Sixteen of them is a wood; six is a copse.
+    for (let i = 0; i < 22; i++) {
+      const u = ob.u + (rng() - 0.5) * ob.hu * 1.9;
+      const v = ob.v + (rng() - 0.5) * ob.hv * 1.9;
+      if (inCorridor(ob, v, u)) continue;
+      put(cached(scene, `fr-giant-${ob.id}-${i}`, () => buildDeepwoodTree(ob.seed + i * 977)), u, v);
+    }
+    if (ob.state > 0) {
+      const reach = ob.state === 2 ? 0.95 : WORKED_FRAC;
+      const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
+      put(cached(scene, `fr-fell-${ob.id}`, () => buildDeepwoodFell(ob.seed)), head - 1.2, ob.v + 1.7);
+      put(
+        cached(scene, `fr-fell2-${ob.id}`, () => buildDeepwoodFell(ob.seed + 31)),
+        head - 3.4,
+        ob.v - 1.9
+      );
+    } else stake();
+    return out;
+  }
+
+  if (ob.kind === 'scree') {
+    for (let i = 0; i < 9; i++) {
+      const t = rng();
+      const u = ob.u + (rng() - 0.5) * ob.hu * (0.4 + 1.5 * t);
+      const v = ob.v - ob.hv + t * ob.hv * 2;
+      if (inCorridor(ob, v, u)) continue;
+      put(cached(scene, `fr-block-${ob.id}-${i}`, () => buildScreeBlock(ob.seed + i * 613)), u, v);
+    }
+    if (ob.state > 0) {
+      const reach = ob.state === 2 ? 0.9 : WORKED_FRAC;
+      const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
+      put(cached(scene, `fr-spoil-${ob.id}`, () => buildSpoil(ob.seed)), head, ob.v + 1.5);
+    } else stake();
+    return out;
+  }
+
+  // Bog: faggots stacked on the valley side, and the barrow at the head.
+  for (let i = 0; i < 3; i++) {
+    put(
+      cached(scene, `fr-faggot-${ob.id}-${i}`, () => buildFaggots(ob.seed + i * 401)),
+      ob.u - ob.hu - 1.2 - i * 0.5,
+      ob.v - 2.4 + i * 2.1
+    );
+  }
+  if (ob.state > 0) {
+    const reach = ob.state === 2 ? 0.92 : WORKED_FRAC;
+    const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
+    put(cached(scene, `fr-spoil-${ob.id}`, () => buildSpoil(ob.seed)), head, ob.v + 1.6);
+  } else stake();
+  return out;
+}
+
+/**
+ * The crew stub.
+ *
+ * Not the ambient layer: those bots belong to a site and walk a task list, and
+ * a frontier crew has neither until the rings and the input log exist. This is
+ * the cheapest honest stand-in — `drawBot` in the `work` pose at fixed stations
+ * round the head of the works, phased off the ambient clock so they move. It
+ * is a STUB and the entry says so.
+ */
+const CREW_COLORS = ['#ef7f93', '#63c9a8', '#f0c75e', '#6cc4d9', '#9b8fe8', '#e98fc3'];
+
+function crewStations(ob: ObstacleSpec): [u: number, v: number, i: number][] {
+  if (!ob.state || ob.state === 2) return [];
+  const reach = WORKED_FRAC;
+  const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
+  const n = Math.min(6, Math.max(3, Math.round(CROSSING[ob.kind].heads / 4)));
+  const out: [number, number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const row = i % 2 ? 1 : -1;
+    out.push([head - 0.35 * i, ob.v + row * (0.8 + 0.35 * Math.floor(i / 2)), i]);
+  }
+  return out;
+}
+
+function pushFrontier(
+  scene: GenesisScene,
+  clock: number,
+  items: Item[],
+  wx0: number,
+  wy0: number,
+  wx1: number,
+  wy1: number
+): void {
+  const fr = scene.frontier;
+  if (!fr) return;
+  for (const ob of fr.obstacles) {
+    for (const [sp, gx, gy] of frontierProps(scene, ob)) {
+      const x = isoX(gx, gy);
+      const y = isoY(gx, gy);
+      if (x <= wx0 || x >= wx1 || y <= wy0 || y >= wy1) continue;
+      const bx = Math.round(x - sp.ox);
+      const by = Math.round(y - sp.oy);
+      items.push({ depth: y, bx, by, bw: sp.c.width, bh: sp.c.height, draw: (c) => c.drawImage(sp.c, bx, by) });
+    }
+    for (const [u, v, i] of crewStations(ob)) {
+      const [gx, gy] = uvTile(u, v);
+      const x = isoX(gx, gy);
+      const y = isoY(gx, gy);
+      if (x <= wx0 || x >= wx1 || y <= wy0 || y >= wy1) continue;
+      const px = Math.round(x);
+      const py = Math.round(y);
+      const col = CREW_COLORS[i % CREW_COLORS.length];
+      const face = i % 2 === 0;
+      const ph = clock + i * 0.37;
+      items.push({
+        depth: y,
+        bx: px - 8,
+        by: py - 20,
+        bw: 16,
+        bh: 22,
+        draw: (c) => drawBot(c, px, py, col, face, 'work', ph),
+      });
+    }
+  }
+}
+
+/* ---- end the frontier ---------------------------------------------------- */
 
 /* ========================================================================== *
  *                              BOATS UNDERWAY                                *

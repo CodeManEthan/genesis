@@ -86,6 +86,9 @@ import { generateMap } from './gen';
 import { ghostFor } from './ghost';
 /* ---- end ruins (additive) ---- */
 import { advance, buildTimeline, emptySnapshot, festivalAt, snapshotAt } from './timeline';
+/* ---- the frontier (additive) ---- */
+import { frontierFor, type FrontierSpec } from './frontier.ts';
+/* ---- end the frontier (additive) ---- */
 
 const USE_GENERATED = true;
 
@@ -299,6 +302,38 @@ function prevDaySeed(seed: number): number {
 const ghostOf = (map: GenesisMap, seed: number) => ghostFor(map, prevDaySeed(seed));
 /* ---- end ruins (additive) ------------------------------------------------ */
 
+/* ---- the frontier (additive) ---------------------------------------------
+ * `?frontier=` — 1 mixed states, 2 all untouched, 3 all crossed, anything else
+ * off. Read once, exactly the way `?day=` is, because the answer cannot change
+ * without a reload.
+ *
+ * DOUBLE-GATED, and deliberately. The parameter alone does nothing: it is only
+ * consulted on an island that was mounted with `play`, which is a prop the
+ * homepage and `/days` do not pass and cannot be made to pass from a URL. So
+ * `?frontier=1` on the homepage is exactly today's valley, and the archive
+ * cannot grow a gorge by accident.
+ * ------------------------------------------------------------------------- */
+let frontierMode: 0 | 1 | 2 | 3 | undefined;
+function frontierParam(): 0 | 1 | 2 | 3 {
+  if (frontierMode === undefined) {
+    const v =
+      typeof window === 'undefined'
+        ? null
+        : new URLSearchParams(window.location.search).get('frontier');
+    const n = v ? Number(v) : 0;
+    frontierMode = n === 1 || n === 2 || n === 3 ? n : 0;
+  }
+  return frontierMode;
+}
+
+/** Today's frontier, or null on every route that is not a play route. */
+function frontierOf(map: GenesisMap, play: boolean): FrontierSpec | null {
+  if (!play) return null;
+  const mode = frontierParam();
+  return mode ? frontierFor(map, mode) : null;
+}
+/* ---- end the frontier (additive) ----------------------------------------- */
+
 /** Tomorrow's seed, for pre-generating the world the clock is about to reach. */
 function nextDaySeed(): number {
   const d = new Date();
@@ -324,9 +359,15 @@ export interface GenesisProps {
    * cannot argue with the page's own copy.
    */
   embed?: boolean;
+  /* ---- the frontier (additive) ------------------------------------------ *
+   * This island is a PLAY route, so it is allowed to answer `?frontier=`.
+   * Absent — which is every existing caller, the homepage included — and the
+   * parameter is ignored entirely and no frontier is ever built.
+   * ----------------------------------------------------------------------- */
+  play?: boolean;
 }
 
-export default function TheGenesis({ embed = false }: GenesisProps) {
+export default function TheGenesis({ embed = false, play = false }: GenesisProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -503,7 +544,12 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
 
       snapRef.current = world.snapshotAt(world.map, world.timeline, t0);
       sceneRef.current = withTimelineFacts(
-        buildGenesisScene(world.map, dayFor(seed0), ghostOf(world.map, seed0)),
+        buildGenesisScene(
+          world.map,
+          dayFor(seed0),
+          ghostOf(world.map, seed0),
+          frontierOf(world.map, play)
+        ),
         world
       );
       ambRef.current = makeAmbient(pace0);
@@ -686,7 +732,12 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       else if (!pending.world) pending.world = worldFor(pending.map);
       else if (pending.ghost === undefined) pending.ghost = ghostOf(pending.map, s);
       else if (!pending.steps)
-        pending.steps = buildGenesisSceneSteps(pending.map, dayFor(s), pending.ghost);
+        pending.steps = buildGenesisSceneSteps(
+          pending.map,
+          dayFor(s),
+          pending.ghost,
+          frontierOf(pending.map, play)
+        );
       else {
         const r = pending.steps.next();
         if (r.done) pending.scene = withTimelineFacts(r.value, pending.world!);
@@ -713,7 +764,7 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       world = loadWorld(s, p);
       worldRef.current = world;
       scene = withTimelineFacts(
-        buildGenesisScene(world.map, dayFor(s), ghostOf(world.map, s)),
+        buildGenesisScene(world.map, dayFor(s), ghostOf(world.map, s), frontierOf(world.map, play)),
         world
       );
       sceneRef.current = scene;

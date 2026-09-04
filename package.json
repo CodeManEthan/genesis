@@ -17,6 +17,7 @@
     "./timeline":   { "types": "./dist/timeline.d.ts",   "default": "./dist/timeline.js" },
     "./living":     { "types": "./dist/living.d.ts",     "default": "./dist/living.js" },
     "./ghost":      { "types": "./dist/ghost.d.ts",      "default": "./dist/ghost.js" },
+    "./frontier":   { "types": "./dist/frontier.d.ts",   "default": "./dist/frontier.js" },
     "./names":      { "types": "./dist/names.d.ts",      "default": "./dist/names.js" },
     "./fixture":    { "types": "./dist/fixture.d.ts",    "default": "./dist/fixture.js" },
     "./TheGenesis": { "types": "./dist/TheGenesis.d.ts", "default": "./dist/TheGenesis.js" },
