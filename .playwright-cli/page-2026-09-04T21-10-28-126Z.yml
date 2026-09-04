@@ -1,0 +1,36 @@
+- main [ref=f42e2]:
+  - generic [ref=f42e3]:
+    - iframe [ref=f42e4]:
+      
+    - iframe [ref=f42e5]:
+      - main [ref=f44e2]:
+        - generic [ref=f44e5]:
+          - img "A pixel-art valley called Beechcombe Hollow, held at 05:00 of its first day." [ref=f44e6]
+          - generic:
+            - paragraph: 01:18Last rafter into The Long Hall at Nether Everbury, and a hat thrown at it.
+            - paragraph: 01:50Frost on the stacked timber. Nobody touches it until light.
+            - paragraph: "04:16Nether Everbury is finished: 10 buildings, 14 settlers, one well."
+          - paragraph [ref=f44e7]: "Nether Everbury is finished: 10 buildings, 14 settlers, one well."
+  - img:
+    - generic: YOUR STAKE
+    - generic: YOU
+  - generic [ref=f42e6]:
+    - generic [ref=f42e7]: Genesis · a half hour
+    - list [ref=f42e8]:
+      - listitem [ref=f42e9] [cursor=pointer]
+      - listitem [ref=f42e11] [cursor=pointer]:
+        - generic [ref=f42e13]: The stake
+      - listitem [ref=f42e14] [cursor=pointer]
+      - listitem [ref=f42e16] [cursor=pointer]
+      - listitem [ref=f42e18] [cursor=pointer]
+      - listitem [ref=f42e20] [cursor=pointer]
+      - listitem [ref=f42e22] [cursor=pointer]
+      - listitem [ref=f42e24] [cursor=pointer]
+    - generic [ref=f42e26]: BEAT 2/8 · MIN 5
+  - generic [ref=f42e27]:
+    - paragraph [ref=f42e28]: Minute 5 · world 05:00
+    - heading "The stake — your first act" [level=1] [ref=f42e29]
+    - paragraph [ref=f42e30]: You stand on the flat below the elm and put a stake in. The surveyors were coming to this end of the valley anyway. Now they come to this exact patch of it. You did not place a town; you leaned on the men who were going to.
+    - paragraph [ref=f42e31]: 05:12 Somebody has driven a stake in below the elm. The surveyors walk out, look at it, and keep it.
+    - paragraph [ref=f42e32]: Cost — the walk. Nothing else.
+  - paragraph [ref=f42e33]: → next · ← back · 1–8 jump

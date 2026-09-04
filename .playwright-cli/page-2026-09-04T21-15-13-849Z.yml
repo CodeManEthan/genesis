@@ -1,0 +1,38 @@
+- main [ref=f3e2]:
+  - generic [ref=f3e3]:
+    - iframe [ref=f3e4]:
+      
+    - iframe [ref=f3e5]:
+      - main [ref=f5e2]:
+        - generic [ref=f5e5]:
+          - img "A pixel-art valley called Beechcombe Hollow, held at 14:00 of its first day." [ref=f5e6]
+          - generic:
+            - paragraph: 12:55The Chantry tops out at Nettlewold. Tallest thing for a mile.
+            - paragraph: 12:59The first roof at Nettlewold goes on before dark. Alys counts the slates twice.
+            - paragraph: 13:0621 trees have to come down before the highway can get any nearer Rowanden.
+          - paragraph [ref=f5e7]: 21 trees have to come down before the highway can get any nearer Rowanden.
+  - img:
+    - generic: RING 1 · NOT OPENED
+    - generic: THE GORGE · WANTS 6
+    - generic: CREW 4
+    - generic: YOU
+  - generic [ref=f3e6]:
+    - generic [ref=f3e7]: Genesis · a half hour
+    - list [ref=f3e8]:
+      - listitem [ref=f3e9] [cursor=pointer]
+      - listitem [ref=f3e11] [cursor=pointer]
+      - listitem [ref=f3e13] [cursor=pointer]
+      - listitem [ref=f3e15] [cursor=pointer]
+      - listitem [ref=f3e17] [cursor=pointer]:
+        - generic [ref=f3e19]: The frontier does not care
+      - listitem [ref=f3e20] [cursor=pointer]
+      - listitem [ref=f3e22] [cursor=pointer]
+      - listitem [ref=f3e24] [cursor=pointer]
+    - generic [ref=f3e26]: BEAT 5/8 · MIN 14
+  - generic [ref=f3e27]:
+    - paragraph [ref=f3e28]: Minute 13 – 14 · world 14:00
+    - heading "The frontier does not care" [level=1] [ref=f3e29]
+    - paragraph [ref=f3e30]: Past the torn edge the ground goes into a gorge. It is not an enemy and it does not want you dead. It is a gorge. It wants six pairs of hands and a felled tree; you brought four and a rope.
+    - paragraph [ref=f3e31]: 13:58 They stand at the lip and look at it for a while. Nobody says the obvious thing.
+    - paragraph [ref=f3e32]: Cost so far — nothing. The cost is on the next beat.
+  - paragraph [ref=f3e33]: → next · ← back · 1–8 jump

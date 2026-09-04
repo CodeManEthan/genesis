@@ -99,7 +99,7 @@
             'You stand on the flat below the elm and put a stake in. The surveyors were coming to this end of the valley anyway. Now they come to this exact patch of it. You did not place a town; you leaned on the men who were going to.',
           led: '05:12  Somebody has driven a stake in below the elm. The surveyors walk out, look at it, and keep it.',
           cost: 'Cost — the walk. Nothing else.',
-          marks: { you: [50, 56], stake: [50, 56] },
+          marks: { you: [55, 76], stake: [64, 68] },
         },
         {
           min: 9,
@@ -135,7 +135,7 @@
             'Past the torn edge the ground goes into a gorge. It is not an enemy and it does not want you dead. It is a gorge. It wants six pairs of hands and a felled tree; you brought four and a rope.',
           led: '13:58  They stand at the lip and look at it for a while. Nobody says the obvious thing.',
           cost: 'Cost so far — nothing. The cost is on the next beat.',
-          marks: { gorge: 'open', beyond: 'dark', you: [74, 44], crew: [70, 52, '4'] },
+          marks: { gorge: 'open', beyond: 'dark', you: [80, 46], crew: [77, 57, '4'] },
         },
         {
           min: 15,
@@ -150,8 +150,9 @@
           marks: {
             gorge: 'open',
             beyond: 'dark',
-            you: [74, 44],
-            crew: [70, 52, '2'],
+            grim: true,
+            you: [80, 46],
+            crew: [77, 57, '2'],
             lost: ['Alys Fenwick', 'Tom Rudd'],
           },
         },
@@ -165,7 +166,7 @@
             'Back to the town, wait for it to fill, raise eight, walk out again. The span goes over on the second try. The ledger does not congratulate anybody about it.',
           led: '19:22  The Fenwick span is decked and railed. Somebody jumps on it, twice, to be sure.',
           cost: 'Cost — the whole afternoon.',
-          marks: { gorge: 'spanned', beyond: 'dark', you: [80, 44], crew: [72, 52, '8'] },
+          marks: { gorge: 'spanned', beyond: 'dark', you: [85, 54], crew: [76, 62, '8'] },
         },
         {
           min: 22,
@@ -178,7 +179,7 @@
           led: '22:19  Doors shut along the lane. Tomorrow the world starts again from nothing. The ring stays open.',
           cost:
             'The hook — tomorrow they get roofs, and tomorrow’s crew starts one gorge further out.',
-          marks: { gorge: 'spanned', beyond: 'open', you: [86, 46], site: [88, 40] },
+          marks: { gorge: 'spanned', beyond: 'open', you: [90, 63], site: [91, 41] },
         },
       ];
 
@@ -277,197 +278,359 @@
         );
       }
 
-      const GORGE_A = [1002, 96];
-      const GORGE_B = [1118, 742];
+      /* The gorge runs with the isometric grain, down and to the right, hard
+       * against the edge the renderer stops drawing at. Fixed numbers, because
+       * this page has to look the same in every screenshot. */
+      const GORGE_A = [936, 22];
+      const GORGE_B = [1214, 786];
+      /** Where the deck goes over, and how far up the near lip is. */
+      const SPAN_Y = 430;
+      const spanX = (y) =>
+        GORGE_A[0] + ((GORGE_B[0] - GORGE_A[0]) * (y - GORGE_A[1])) / (GORGE_B[1] - GORGE_A[1]);
 
       function drawMarks(m) {
         while (ov.firstChild) ov.removeChild(ov.firstChild);
 
-        if (m.beyond) {
-          // The land the crew has not opened. `dark` is unreachable; `open` has
-          // been won and only keeps a rim of weather on it.
-          const dark = m.beyond === 'dark';
+        /* ---- the land past the gorge -------------------------------------
+         * `dark` is ring 1 unopened: the renderer draws nothing out there and
+         * neither do we, beyond a veil and a label. `open` is the payoff, and
+         * it has to look like ground or the whole arc lands on nothing — so it
+         * is a flat stub panel with a torn edge, standing in for a real chunk.
+         */
+        if (m.beyond === 'dark') {
           ov.appendChild(
             el('path', {
-              d: 'M1002 0 L1280 0 L1280 800 L1118 800 Z',
-              fill: dark ? 'rgba(12,18,26,0.62)' : 'rgba(12,18,26,0.18)',
+              d: `M${GORGE_A[0]} 0 L1280 0 L1280 800 L${GORGE_B[0]} 800 Z`,
+              fill: 'rgba(9,13,19,0.72)',
             })
           );
-          if (dark) {
-            const g = el('text', {
-              x: 1190,
-              y: 400,
-              fill: 'rgba(253,248,239,0.5)',
-              'font-size': '11',
-              'letter-spacing': '3',
-              'text-anchor': 'middle',
-              transform: 'rotate(90 1190 400)',
-            });
-            g.textContent = 'RING 1 · NOT OPENED';
-            ov.appendChild(g);
-          }
+          const g = el('text', {
+            x: 1215,
+            y: 400,
+            fill: 'rgba(253,248,239,0.55)',
+            'font-size': '12',
+            'letter-spacing': '4',
+            'text-anchor': 'middle',
+            transform: 'rotate(90 1215 400)',
+          });
+          g.textContent = 'RING 1 · NOT OPENED';
+          ov.appendChild(g);
         }
 
+        if (m.beyond === 'open') {
+          // A stub chunk: ground, a torn edge, a few tree ticks. The rings
+          // slice builds the real one.
+          ov.appendChild(
+            el('path', {
+              d: jag(1120, 120, 1230, 700, 130, 16),
+              fill: 'rgba(66,84,88,0.96)',
+              stroke: 'rgba(16,24,28,0.7)',
+              'stroke-width': '2',
+            })
+          );
+          const ticks = [
+            [1104, 232], [1142, 258], [1186, 246], [1224, 282],
+            [1118, 300], [1160, 318], [1236, 336], [1112, 366],
+            [1252, 392], [1136, 428], [1258, 452], [1150, 486],
+            [1214, 500], [1268, 520], [1162, 548], [1240, 566],
+            [1188, 602], [1256, 620], [1200, 650], [1268, 672],
+          ];
+          for (const [tx, ty] of ticks) {
+            ov.appendChild(
+              el('path', {
+                d: `M${tx} ${ty} l0 -13 M${tx - 5} ${ty - 9} l5 -6 l5 6 Z`,
+                stroke: 'rgba(24,40,42,0.9)',
+                fill: 'rgba(52,74,70,0.95)',
+                'stroke-width': '1.3',
+              })
+            );
+          }
+          const g = el('text', {
+            x: 1180,
+            y: 186,
+            fill: 'rgba(253,248,239,0.8)',
+            'font-size': '10.5',
+            'letter-spacing': '2.5',
+            'text-anchor': 'middle',
+          });
+          g.textContent = 'RING 1 · OPENED 19:22';
+          ov.appendChild(g);
+        }
+
+        /* ---- the obstacle ------------------------------------------------ */
         if (m.gorge) {
           ov.appendChild(
             el('path', {
-              d: jag(GORGE_A[0], GORGE_A[1], GORGE_B[0], GORGE_B[1], 26, 22),
-              fill: '#171c24',
-              stroke: 'rgba(0,0,0,0.55)',
+              d: jag(GORGE_A[0] - 12, GORGE_A[1], GORGE_B[0] - 12, GORGE_B[1], 34, 20),
+              fill: 'rgba(96,112,96,0.55)',
+            })
+          );
+          ov.appendChild(
+            el('path', {
+              d: jag(GORGE_A[0], GORGE_A[1], GORGE_B[0], GORGE_B[1], 27, 20),
+              fill: '#141a20',
+              stroke: 'rgba(0,0,0,0.6)',
               'stroke-width': '2',
             })
           );
           ov.appendChild(
             el('path', {
-              d: jag(GORGE_A[0] - 9, GORGE_A[1], GORGE_B[0] - 9, GORGE_B[1], 8, 22),
-              fill: 'rgba(120,132,120,0.35)',
+              d: jag(GORGE_A[0] + 13, GORGE_A[1], GORGE_B[0] + 13, GORGE_B[1], 7, 20),
+              fill: 'rgba(150,160,150,0.28)',
             })
           );
-          const lab = el('text', {
-            x: 1010,
-            y: 88,
-            fill: '#fdf8ef',
-            'font-size': '11',
-            'letter-spacing': '2.5',
-            'text-anchor': 'end',
-          });
-          lab.textContent = m.gorge === 'spanned' ? 'THE FENWICK SPAN' : 'THE GORGE';
-          ov.appendChild(lab);
 
           if (m.gorge === 'spanned') {
+            const x0 = spanX(SPAN_Y) - 48;
+            const x1 = spanX(SPAN_Y) + 48;
+            for (let i = 0; i <= 6; i++) {
+              const px = x0 + ((x1 - x0) * i) / 6;
+              ov.appendChild(
+                el('path', {
+                  d: `M${px} ${SPAN_Y - 9} L${px} ${SPAN_Y + 9}`,
+                  stroke: '#8a6338',
+                  'stroke-width': '3',
+                })
+              );
+            }
             ov.appendChild(
               el('path', {
-                d: 'M1006 418 L1100 430',
+                d: `M${x0} ${SPAN_Y} L${x1} ${SPAN_Y + 3}`,
                 stroke: '#c99a5b',
-                'stroke-width': '11',
-                'stroke-linecap': 'butt',
+                'stroke-width': '13',
               })
             );
             ov.appendChild(
               el('path', {
-                d: 'M1006 411 L1100 423 M1006 437 L1100 449',
-                stroke: '#8a6338',
+                d: `M${x0} ${SPAN_Y - 9} L${x1} ${SPAN_Y - 6} M${x0} ${SPAN_Y + 9} L${x1} ${SPAN_Y + 12}`,
+                stroke: '#6d4c2a',
                 'stroke-width': '3',
               })
             );
+            chip(spanX(SPAN_Y) - 104, SPAN_Y + 42, 'THE FENWICK SPAN', '#c99a5b', '#241708');
+          } else {
+            chip(spanX(240), 240, 'THE GORGE · WANTS 6', '#1b222b', '#e8ded0');
           }
         }
 
+        /* ---- a founding that did not get a roof --------------------------- */
         if (m.site) {
           const [x, y] = [X(m.site[0]), Y(m.site[1])];
-          ov.appendChild(
-            el('path', {
-              d: `M${x - 15} ${y + 9} L${x} ${y - 9} L${x + 15} ${y + 9} Z`,
-              fill: 'none',
-              stroke: '#f0d9a0',
-              'stroke-width': '2.5',
-              'stroke-dasharray': '5 4',
-            })
-          );
-          ov.appendChild(
-            el('rect', { x: x - 15, y: y + 9, width: 30, height: 12, fill: 'rgba(240,217,160,0.35)' })
-          );
-          chip(x, y + 42, 'FOUNDED · NO ROOF', '#f0d9a0', '#2a2010');
-        }
-
-        if (m.stake) {
-          const [x, y] = [X(m.stake[0]), Y(m.stake[1])];
-          for (const r of [34, 22]) {
+          for (const dx of [-26, 22]) {
             ov.appendChild(
-              el('circle', {
-                cx: x,
-                cy: y + 8,
-                r,
-                fill: 'none',
-                stroke: 'rgba(240,217,160,0.85)',
+              el('rect', {
+                x: x + dx,
+                y: y,
+                width: 22,
+                height: 13,
+                fill: 'rgba(240,217,160,0.5)',
+                stroke: '#f0d9a0',
                 'stroke-width': '2',
-                'stroke-dasharray': '4 5',
+              })
+            );
+            ov.appendChild(
+              el('path', {
+                d: `M${x + dx - 4} ${y} L${x + dx + 11} ${y - 13} L${x + dx + 26} ${y} `,
+                fill: 'none',
+                stroke: '#f0d9a0',
+                'stroke-width': '2',
+                'stroke-dasharray': '5 5',
               })
             );
           }
+          // Two lamps, because a founding with nobody in it is just a shape.
+          for (const dx of [-15, 33]) {
+            ov.appendChild(
+              el('circle', { cx: x + dx, cy: y + 7, r: 17, fill: 'rgba(255,208,120,0.30)' })
+            );
+            ov.appendChild(
+              el('circle', { cx: x + dx, cy: y + 7, r: 3.6, fill: '#ffe0a0' })
+            );
+          }
+          chip(x + 8, y + 40, 'FOUNDED · NO ROOF', '#f0d9a0', '#2a2010');
         }
 
+        /* ---- your stake --------------------------------------------------- */
+        if (m.stake) {
+          const [x, y] = [X(m.stake[0]), Y(m.stake[1])];
+          // An isometric footprint, not a circle: the ground here is on the grid.
+          ov.appendChild(
+            el('path', {
+              d: `M${x - 62} ${y} L${x} ${y - 31} L${x + 62} ${y} L${x} ${y + 31} Z`,
+              fill: 'rgba(240,217,160,0.24)',
+              stroke: '#f7e4b4',
+              'stroke-width': '3',
+              'stroke-dasharray': '8 6',
+            })
+          );
+          ov.appendChild(
+            el('path', {
+              d: `M${x} ${y} L${x} ${y - 24}`,
+              stroke: '#3a2a14',
+              'stroke-width': '3',
+            })
+          );
+          ov.appendChild(
+            el('path', {
+              d: `M${x} ${y - 24} L${x + 18} ${y - 20} L${x} ${y - 15} Z`,
+              fill: '#f0d9a0',
+              stroke: '#3a2a14',
+              'stroke-width': '1.5',
+            })
+          );
+          chip(x, y + 48, 'YOUR STAKE', '#f0d9a0', '#2a2010');
+        }
+
+        /* ---- the crew ------------------------------------------------------ */
         if (m.crew) {
           const [px, py, n] = m.crew;
           const x = X(px);
           const y = Y(py);
           const lost = m.lost ? m.lost.length : 0;
-          for (let i = 0; i < Number(n) + lost; i++) {
+          const total = Number(n) + lost;
+          for (let i = 0; i < total; i++) {
             const gone = i >= Number(n);
-            const ox = x + (i % 4) * 11 - 16;
-            const oy = y + Math.floor(i / 4) * 13;
+            const ox = x + (i % 4) * 15 - 22;
+            const oy = y + Math.floor(i / 4) * 20;
+            ov.appendChild(
+              el('circle', {
+                cx: ox + 4,
+                cy: oy - 3,
+                r: 3.4,
+                fill: gone ? 'none' : '#e8ded0',
+                stroke: gone ? 'rgba(232,222,208,0.5)' : '#1d1826',
+                'stroke-width': '1.6',
+              })
+            );
             ov.appendChild(
               el('rect', {
                 x: ox,
-                y: oy,
-                width: 7,
-                height: 11,
+                y: oy + 2,
+                width: 9,
+                height: 13,
                 fill: gone ? 'none' : '#e8ded0',
-                stroke: gone ? 'rgba(232,222,208,0.45)' : '#2a2432',
-                'stroke-width': '1.5',
-                'stroke-dasharray': gone ? '2 2' : '0',
+                stroke: gone ? 'rgba(232,222,208,0.5)' : '#1d1826',
+                'stroke-width': '1.6',
+                'stroke-dasharray': gone ? '3 3' : '0',
               })
             );
           }
-          chip(x, y + 40, 'CREW ' + n + (lost ? ' · ' + lost + ' LOST' : ''), '#e8ded0', '#2a2432');
+          chip(x, y + 44, 'CREW ' + n + (lost ? ' · ' + lost + ' LOST' : ''), '#e8ded0', '#2a2432');
         }
 
+        /* ---- you ----------------------------------------------------------- */
         if (m.you) {
           const x = X(m.you[0]);
           const y = Y(m.you[1]);
+          const g = el('g', { transform: `translate(${x} ${y}) scale(1.45)` });
+          const put = (n, a) => g.appendChild(el(n, a));
+          put('ellipse', { cx: 0, cy: 3, rx: 11, ry: 5, fill: 'rgba(0,0,0,0.34)' });
+          put('path', { d: 'M0 2 L0 -40', stroke: '#1d1826', 'stroke-width': '2.6' });
+          put('path', {
+            d: 'M1.5 -40 L24 -45.5 L1.5 -51 Z',
+            fill: '#63c9a8',
+            stroke: '#124636',
+            'stroke-width': '1.8',
+          });
+          // head, body, legs — a person, not a lamp post
+          put('circle', { cx: -4, cy: -21, r: 3.6, fill: '#fdf8ef', stroke: '#1d1826', 'stroke-width': '1.8' });
+          put('path', {
+            d: 'M-7.5 -17 L-0.5 -17 L-0.5 -8 L-7.5 -8 Z',
+            fill: '#fdf8ef',
+            stroke: '#1d1826',
+            'stroke-width': '1.8',
+          });
+          put('path', {
+            d: 'M-6.5 -8 L-6.5 -1 M-1.5 -8 L-1.5 -1',
+            stroke: '#1d1826',
+            'stroke-width': '2',
+          });
+          ov.appendChild(g);
+          chip(x, y + 30, 'YOU', '#63c9a8', '#062018');
+        }
+
+        /* ---- the two lines you cannot delete -------------------------------
+         * The loss is not a number, it is names. They go where the ledger's own
+         * lines go, in the ledger's own card, struck through.
+         */
+        if (m.lost) {
+          const bx = 18;
+          const by = 372;
+          const h = 34 + m.lost.length * 27;
           ov.appendChild(
-            el('ellipse', { cx: x, cy: y + 4, rx: 13, ry: 6, fill: 'rgba(0,0,0,0.28)' })
-          );
-          ov.appendChild(el('path', { d: `M${x} ${y} L${x} ${y - 34}`, stroke: '#2a2432', 'stroke-width': '3' }));
-          ov.appendChild(
-            el('path', {
-              d: `M${x} ${y - 34} L${x + 26} ${y - 40} L${x} ${y - 46} Z`,
-              fill: '#63c9a8',
-              stroke: '#1d5f4b',
-              'stroke-width': '2',
+            el('rect', {
+              x: bx,
+              y: by,
+              width: 388,
+              height: h,
+              rx: 4,
+              fill: 'rgba(253,248,239,0.96)',
             })
           );
           ov.appendChild(
-            el('circle', { cx: x, cy: y - 8, r: 5.5, fill: '#fdf8ef', stroke: '#2a2432', 'stroke-width': '2' })
+            el('rect', { x: bx, y: by, width: 4, height: h, fill: '#b8524a' })
           );
-          chip(x, y + 26, 'YOU', '#63c9a8', '#0d2b22');
-        }
-
-        if (m.lost) {
+          const hd = el('text', {
+            x: bx + 18,
+            y: by + 23,
+            fill: '#b8524a',
+            'font-size': '10',
+            'letter-spacing': '1.8',
+            'font-weight': '700',
+          });
+          hd.textContent = 'STRUCK FROM THE ROLL OF BARROWFORD';
+          ov.appendChild(hd);
           m.lost.forEach((name, i) => {
-            const y = 470 + i * 30;
-            const g = el('text', {
-              x: 1090,
+            const y = by + 48 + i * 27;
+            const t = el('text', {
+              x: bx + 18,
               y,
-              fill: 'rgba(253,248,239,0.92)',
-              'font-size': '15',
-              'text-anchor': 'end',
+              fill: '#3a3550',
+              'font-size': '17',
               'font-style': 'italic',
             });
-            g.textContent = name;
-            ov.appendChild(g);
+            t.textContent = name;
+            ov.appendChild(t);
             ov.appendChild(
               el('path', {
-                d: `M${1090 - name.length * 7.4} ${y - 5} L1092 ${y - 5}`,
-                stroke: 'rgba(220,120,110,0.95)',
-                'stroke-width': '2',
+                d: `M${bx + 14} ${y - 5} L${bx + 20 + name.length * 8.4} ${y - 5}`,
+                stroke: '#b8524a',
+                'stroke-width': '2.5',
               })
             );
           });
         }
+
+        /* ---- the whole frame goes down a stop when it costs you ------------ */
+        if (m.grim) {
+          ov.insertBefore(
+            el('rect', { x: 0, y: 0, width: 1280, height: 800, fill: 'rgba(20,14,18,0.34)' }),
+            ov.firstChild
+          );
+        }
       }
 
-      function chip(cx, y, text, bg, fg) {
-        const w = text.length * 6.6 + 16;
+      function chip(cx0, y, text, bg, fg) {
+        const w = text.length * 7.1 + 20;
+        const cx = Math.max(w / 2 + 8, Math.min(1272 - w / 2, cx0));
         ov.appendChild(
-          el('rect', { x: cx - w / 2, y: y - 11, width: w, height: 18, rx: 3, fill: bg })
+          el('rect', {
+            x: cx - w / 2,
+            y: y - 12,
+            width: w,
+            height: 21,
+            rx: 3,
+            fill: bg,
+            stroke: 'rgba(0,0,0,0.35)',
+            'stroke-width': '1',
+          })
         );
         const t = el('text', {
           x: cx,
-          y: y + 2,
+          y: y + 3,
           fill: fg,
-          'font-size': '10.5',
-          'letter-spacing': '1.4',
+          'font-size': '11.5',
+          'letter-spacing': '1.5',
           'text-anchor': 'middle',
           'font-weight': '700',
         });
@@ -725,9 +888,12 @@
         bottom: 14px;
         margin: 0;
         z-index: 4;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(11, 16, 22, 0.72);
         font-size: 0.66rem;
         letter-spacing: 0.06em;
-        color: rgba(253, 248, 239, 0.55);
+        color: rgba(253, 248, 239, 0.7);
       }
       .keys b {
         color: #eafff6;

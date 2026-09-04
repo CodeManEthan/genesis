@@ -1,0 +1,29 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - iframe [ref=e4]:
+      
+    - iframe [ref=e5]:
+      - main [ref=f2e2]
+  - img:
+    - generic: YOUR STAKE
+    - generic: YOU
+  - generic [ref=e6]:
+    - generic [ref=e7]: Genesis · a half hour
+    - list [ref=e8]:
+      - listitem [ref=e9] [cursor=pointer]
+      - listitem [ref=e11] [cursor=pointer]:
+        - generic [ref=e13]: The stake
+      - listitem [ref=e14] [cursor=pointer]
+      - listitem [ref=e16] [cursor=pointer]
+      - listitem [ref=e18] [cursor=pointer]
+      - listitem [ref=e20] [cursor=pointer]
+      - listitem [ref=e22] [cursor=pointer]
+      - listitem [ref=e24] [cursor=pointer]
+    - generic [ref=e26]: BEAT 2/8 · MIN 5
+  - generic [ref=e27]:
+    - paragraph [ref=e28]: Minute 5 · world 05:00
+    - heading "The stake — your first act" [level=1] [ref=e29]
+    - paragraph [ref=e30]: You stand on the flat below the elm and put a stake in. The surveyors were coming to this end of the valley anyway. Now they come to this exact patch of it. You did not place a town; you leaned on the men who were going to.
+    - paragraph [ref=e31]: 05:12 Somebody has driven a stake in below the elm. The surveyors walk out, look at it, and keep it.
+    - paragraph [ref=e32]: Cost — the walk. Nothing else.
+  - paragraph [ref=e33]: → next · ← back · 1–8 jump
