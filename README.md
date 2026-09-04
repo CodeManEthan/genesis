@@ -72,6 +72,18 @@ The contract `ab.mjs` and `perf.mjs` drive, on any page mounting `TheGenesis`:
 `?seed` plus `?t` plus no autoplay is a paused, reproducible frame, which is
 what the pixel A/B capture depends on.
 
+On `/play` only, one more:
+
+| Param | Effect |
+| --- | --- |
+| `?log=` | The player's input log — `f9.50-tr412*f10.25-tr88` |
+
+The world is `f(seed, input log)`. A day with no log is the day the seed alone
+describes, byte for byte, which is what keeps `/` and `/days` exactly as they
+were; `?seed=` plus `?t=` plus `?log=` is a *played* world, held, and
+reproducible from the link. The island only reads `?log=` when it is mounted
+with `play`, and nothing but `/play` mounts it that way.
+
 ## Host page contract
 
 The class names and CSS variables are a public API. Consuming pages style them
@@ -93,8 +105,9 @@ from outside, so don't rename them.
 There is no separate test runner. The harnesses are the test suite.
 
 ```sh
-npm run check    # map and timeline generation: reports, invariants, fixtures
-npm run sweep    # invariants only, across 200 seeds
+npm run check       # map and timeline generation: reports, invariants, fixtures
+npm run check:play  # the same harness, replaying an input log on top
+npm run sweep       # invariants only, across 200 seeds
 npm run typecheck
 npm run build    # tsup: ESM + declarations into dist/
 ```
@@ -151,4 +164,5 @@ one.
 - `src/fixture.ts` — hand-built worlds the harness asserts against
 - `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx` — the islands
 - `scripts/` — the check and sweep harness (pure Node, type stripping)
-- `site/` — a standalone Astro site: `/`, `/days`, and a dev-only `/catalog`
+- `site/` — a standalone Astro site: `/`, `/days`, `/play`, and a dev-only
+  `/catalog`

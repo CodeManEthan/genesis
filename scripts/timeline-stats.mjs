@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const gdir = join(root, 'src');
 
-const { mulberry32, hashSeed } = await import(join(gdir, 'types.ts'));
+const { mulberry32, hashSeed, encodeLog, decodeLog } = await import(join(gdir, 'types.ts'));
 const { buildTimeline, emptySnapshot, snapshotAt, advance, RIVAL_POOLS, RIVAL_LINES_MAX } =
   await import(join(gdir, 'timeline.ts'));
 /* ---- town rivalries (additive) ---- */
@@ -1887,6 +1887,206 @@ if (generateMap) {
   if (!pileTotal) (console.log('  ! not one timber yard in any world'), failed++);
   total += 2;
 }
+
+/* -------------------------------------------------------------------------- */
+/* the input log (additive) — world = f(seed, log)                            */
+/* -------------------------------------------------------------------------- */
+/**
+ * OFF BY DEFAULT, and that is the point.
+ *
+ * `npm run check` is the seed-only gate and its output is diffed line for line
+ * against a baseline, so a feature whose whole claim is "a seeded world does
+ * not change" must not add a line to it. `npm run check:play` passes `--play`
+ * and replays the fixture below on top of the worlds this file already built.
+ *
+ * The fixture is an input log. Each case fells a WILD tree — one on nobody's
+ * list, which no seeded day would ever take — and then asks the questions that
+ * matter: is the seed-only day untouched, is the tree a stump from the player's
+ * minute on, did the ledger say so, and is the played day still a pure function
+ * of its two arguments.
+ */
+if (process.argv.includes('--play')) {
+  console.log(`\n${'='.repeat(72)}`);
+  console.log('the input log — world = f(seed, log)');
+  let pf = 0;
+
+  /** Every tree the map has already promised to an axe. */
+  const promised = (map) => {
+    const out = new Set();
+    for (const s of map.sites) for (const b of s.buildings) for (const id of b.clears) out.add(id);
+    for (const r of map.roads) for (const c of r.clears ?? []) out.add(c.tree);
+    return out;
+  };
+  /** A tree the seed leaves standing all day: the only honest target. */
+  const wildTree = (map) => {
+    const doomedIds = promised(map);
+    return map.trees.find((t) => !doomedIds.has(t.id)) ?? null;
+  };
+  const treeState = (snap, id) => snap.trees.get(id) ?? 'standing';
+
+  // Four hand-built shapes and every real generated valley: the fixtures cover
+  // the odd cases (no road clears, a ford, a bridge at the head of a road) and
+  // gen.ts covers the one the play route actually opens.
+  const wooded = cases.filter(([, m]) => m.trees.length > 8);
+  const playCases = [
+    ...wooded.filter(([l]) => !l.startsWith('gen.ts')).slice(0, 4),
+    ...wooded.filter(([l]) => l.startsWith('gen.ts')),
+  ];
+  const T = 9.0;
+  /** The player's chop runs the ten world-minutes up to the click. */
+  const CHOP = 10 / 60;
+
+  for (const [label, map] of playCases) {
+    const fails = [];
+    const bad = (m) => fails.push(m);
+    const base = buildTimeline(map);
+
+    /* (p0) no log at all is the day the baseline describes */
+    if (JSON.stringify(buildTimeline(map, 1, []).events) !== JSON.stringify(base.events))
+      bad('(p0) an EMPTY log changed the day');
+    if (JSON.stringify(buildTimeline(map, 1, undefined).events) !== JSON.stringify(base.events))
+      bad('(p0) an undefined log changed the day');
+
+    const tree = wildTree(map);
+    if (!tree) {
+      console.log(`  skip ${label} — every tree on this map is already promised`);
+      continue;
+    }
+    const log = [{ t: T, kind: 'fell', target: tree.id }];
+    const tl = buildTimeline(map, 1, log);
+    const ev = tl.events;
+
+    /* (p1) pure: the same two arguments, the same day, twice */
+    if (JSON.stringify(buildTimeline(map, 1, log).events) !== JSON.stringify(ev))
+      bad('(p1) the same log built two different days');
+
+    /* (p2) the log survives the round trip through a URL */
+    const round = decodeLog(encodeLog(log));
+    if (JSON.stringify(buildTimeline(map, 1, round).events) !== JSON.stringify(ev))
+      bad(`(p2) ?log=${encodeLog(log)} does not reproduce the world it came from`);
+
+    /* (p3) still sorted, still paired, still in range */
+    for (let i = 1; i < ev.length; i++) {
+      if (ev[i - 1].t > ev[i].t + 1e-12) bad(`(p3) not sorted at ${i}`);
+    }
+    if (!(ev[0].t >= 0) || !(ev[ev.length - 1].t < 24)) bad('(p3) an event fell outside the day');
+    const starts = ev.filter((e) => e.type === 'chop-start' && e.treeId === tree.id);
+    const dones = ev.filter((e) => e.type === 'chop-done' && e.treeId === tree.id);
+    if (starts.length !== 1 || dones.length !== 1)
+      bad(`(p3) ${starts.length} starts / ${dones.length} dones for one felling`);
+    else {
+      if (Math.abs(dones[0].t - T) > 1e-9)
+        bad(`(p3) the tree came down at ${hhmm(dones[0].t)}, not ${hhmm(T)}`);
+      if (Math.abs(starts[0].t - (T - CHOP)) > 1e-9)
+        bad('(p3) the axe work does not end on the click');
+    }
+
+    /* (p4) the seed's day is INSIDE the played day: nothing else moved */
+    const seedJSON = new Set(base.events.map((e) => JSON.stringify(e)));
+    const playJSON = ev.map((e) => JSON.stringify(e));
+    const added = playJSON.filter((e) => !seedJSON.has(e));
+    if (added.length !== 3)
+      bad(`(p4) one fell added ${added.length} events, expected 3 (chop-start, chop-done, log)`);
+    const playSet = new Set(playJSON);
+    const lost = base.events.map((e) => JSON.stringify(e)).filter((e) => !playSet.has(e));
+    if (lost.length) bad(`(p4) the fell removed ${lost.length} of the seed's own events`);
+
+    /* (p5) a stump from that minute on, and standing before it */
+    const before = snapshotAt(map, tl, T - CHOP - 0.01);
+    const during = snapshotAt(map, tl, T - CHOP / 2);
+    const after = snapshotAt(map, tl, T + 0.01);
+    const dusk = snapshotAt(map, tl, 21);
+    if (treeState(before, tree.id) !== 'standing') bad('(p5) the tree was down before the axe');
+    if (treeState(during, tree.id) !== 'felling') bad('(p5) the tree is not going over mid-chop');
+    if (treeState(after, tree.id) !== 'stump') bad('(p5) the tree is not a stump after the click');
+    if (treeState(dusk, tree.id) !== 'stump') bad('(p5) the stump did not last the day');
+    if (Math.abs((after.felled.get(tree.id) ?? -1) - T) > 1e-9)
+      bad('(p5) the felled clock does not read the hour of the click');
+    // and the seed's own day never touches it at all
+    if (treeState(snapshotAt(map, base, 23.9), tree.id) !== 'standing')
+      bad('(p5) the seed felled this tree by itself — the fixture is not testing the verb');
+
+    /* (p6) the ledger said so, once, at the hour it happened */
+    const seedLog = snapshotAt(map, base, T + 0.01).log.map((l) => `${l.t}|${l.text}`);
+    const playLog = after.log.map((l) => `${l.t}|${l.text}`);
+    const newLines = playLog.filter((l) => !seedLog.includes(l));
+    if (newLines.length !== 1) bad(`(p6) the ledger wrote ${newLines.length} lines about one tree`);
+    else if (Math.abs(Number(newLines[0].split('|')[0]) - T) > 1e-9)
+      bad('(p6) the ledger line is not at the hour of the felling');
+
+    /* (p7) scrubbed == walked, on the played day, for the whole day */
+    const walk = emptySnapshot(map);
+    const seen = new Map();
+    for (let t = 0; t <= 24.0001; t += 0.5) {
+      const now = Math.min(t, 24);
+      advance(walk, tl, now);
+      seen.set(now, serialize(walk));
+    }
+    for (const [t, want] of seen) {
+      if (serialize(snapshotAt(map, tl, t)) !== want)
+        bad(`(p7) ${hhmm(t)}: the scrubbed world is not the played one`);
+    }
+
+    /* (p8) the timber yards count the player's wood, and never shrink */
+    const doomed = doomedTrees(map, [tree.id]);
+    if (!doomed.has(tree.id)) bad('(p8) doomedTrees ignored the log');
+    const reachById = pileReach(map, doomed);
+    const prev = new Map();
+    for (let t = 0; t <= 24.0001; t += 0.5) {
+      const snap = snapshotAt(map, tl, Math.min(t, 24));
+      for (const [id, reach] of reachById) {
+        const st = pileStage(reach, snap.felled);
+        if (st < (prev.get(id) ?? 0)) bad(`(p8) yard ${id} shrank at ${hhmm(t)}`);
+        prev.set(id, st);
+      }
+    }
+
+    /* (p9) the day beat them to it: felling a tree already down is a no-op */
+    // A tree the day takes late enough that the player can get there first.
+    const race = base.events.find(
+      (x) => x.type === 'chop-done' && x.t > 1 && promised(map).has(x.treeId),
+    );
+    if (race) {
+      const already = race.treeId;
+      const when = race.t;
+      const late = buildTimeline(map, 1, [{ t: when + 1, kind: 'fell', target: already }]);
+      if (JSON.stringify(late.events) !== JSON.stringify(base.events))
+        bad('(p9) felling a tree that is already a stump changed the day');
+      // …and taking it EARLY takes it away from the crew that was coming
+      const mine = Math.max(0.2, when - 1);
+      const early = buildTimeline(map, 1, [{ t: mine, kind: 'fell', target: already }]);
+      const chops = early.events.filter(
+        (e) => (e.type === 'chop-start' || e.type === 'chop-done') && e.treeId === already,
+      );
+      if (chops.length !== 2)
+        bad(`(p9) the crew still swung at a stump: ${chops.length} chop events`);
+      // between the player's axe and the crew's arrival, the stump is standing
+      const stump = snapshotAt(map, early, (mine + when) / 2);
+      if ((stump.trees.get(already) ?? 'standing') !== 'stump')
+        bad(`(p9) the tree taken at ${hhmm(mine)} is not down by ${hhmm((mine + when) / 2)}`);
+    } else {
+      console.log(`  note: ${label} fells nothing after 01:00 — (p9) not exercised here`);
+    }
+
+    /* (p10) a target this valley does not contain is dropped, not thrown */
+    const foreign = buildTimeline(map, 1, [{ t: 9, kind: 'fell', target: 'trNotHere' }]);
+    if (JSON.stringify(foreign.events) !== JSON.stringify(base.events))
+      bad('(p10) an unknown target changed the day');
+
+    total++;
+    if (fails.length) (failed++, pf++);
+    console.log(
+      `  ${fails.length ? 'FAIL' : 'ok  '} ${label.padEnd(58)} ` +
+        `felled ${tree.id} (${tree.kind}) at ${hhmm(T)}`,
+    );
+    for (const m of fails) console.log(`    ! ${m}`);
+  }
+  if (!playCases.length) (console.log('  ! no map big enough to play'), failed++, pf++);
+  console.log(
+    `  ${pf ? `${pf} PLAY FAILURES` : 'the log is the only thing that changed the world'}`,
+  );
+}
+/* ---- end the input log (additive) ---------------------------------------- */
 
 console.log(`\n${failed ? `${failed}/${total} CASES FAILED` : `all ${total} cases PASS`}`);
 process.exit(failed ? 1 : 0);

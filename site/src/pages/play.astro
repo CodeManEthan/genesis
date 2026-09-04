@@ -1,0 +1,153 @@
+---
+/**
+ * The valley, with a player in it.
+ *
+ * Deliberately a route of its own and not a switch on the homepage. `/` is the
+ * day the seed describes and must stay exactly that; everything here is the
+ * other half of `world = f(seed, input log)`, and it is opt-in from the URL up:
+ * the island is mounted with `play`, which is the only prop that makes it read
+ * `?log=` or answer a click.
+ *
+ * URL contract, on top of the one in README.md:
+ *   ?log=  the input log, packed — `f9.50-tr412*f10.25-tr88`
+ *
+ * `?seed=` plus `?t=` plus `?log=` is a played world, held, reproducible.
+ */
+import Play from '../components/Play.tsx';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A pixel valley that builds itself from a date, and answers to a player."
+    />
+    <meta name="robots" content="noindex" />
+    <title>Genesis — play</title>
+  </head>
+  <body>
+    <main class="hero">
+      <Play client:only="react" />
+      <noscript>
+        <p class="noscript">
+          The valley is generated in the browser, so it needs JavaScript.
+        </p>
+      </noscript>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+
+  /* The class names are the island's public API — see README's host-page
+     contract — and this is a host page styling them from outside. A canvas
+     that answers clicks should not have a hand cursor on it: an axe is a
+     pointer at a thing, so the crosshair is the honest one. */
+  .play-scene .gen-canvas {
+    cursor: crosshair;
+  }
+
+  .play-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+</style>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    background: #3f7f66;
+    font-family:
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+  }
+
+  /* Bottom left: the one corner the island leaves alone — its own chrome is
+     the top-right column and the ticker above the transport bar. */
+  .play-hud {
+    position: absolute;
+    left: 12px;
+    bottom: 74px;
+    z-index: 3;
+    width: min(360px, calc(100vw - 24px));
+    padding: 10px 12px;
+    border: 1px solid rgba(253, 248, 239, 0.22);
+    border-radius: 8px;
+    background: rgba(17, 28, 24, 0.82);
+    color: #fdf8ef;
+    font-size: 12px;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+
+  .play-hint {
+    margin: 0 0 8px;
+    color: rgba(253, 248, 239, 0.78);
+  }
+
+  .play-hint b {
+    color: #9fe3c4;
+  }
+
+  .play-stats {
+    display: flex;
+    gap: 18px;
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid rgba(253, 248, 239, 0.15);
+  }
+
+  .play-stats div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .play-stats dt {
+    color: rgba(253, 248, 239, 0.5);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .play-stats dd {
+    margin: 0;
+    color: #9fe3c4;
+    font-size: 16px;
+  }
+
+  .play-idle {
+    color: rgba(253, 248, 239, 0.4);
+  }
+
+  .play-said {
+    margin: 8px 0 0;
+    color: #fdf8ef;
+    font-style: italic;
+  }
+
+  .noscript {
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    padding: 1.2rem;
+    color: #fdf8ef;
+    font-family: system-ui, sans-serif;
+  }
+</style>

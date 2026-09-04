@@ -30,6 +30,7 @@
     "prepare": "tsup",
     "typecheck": "tsc --noEmit",
     "check": "node scripts/stats.mjs && node scripts/timeline-stats.mjs",
+    "check:play": "node scripts/timeline-stats.mjs --play",
     "sweep": "node scripts/stats.mjs --sweep 200"
   },
   "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },

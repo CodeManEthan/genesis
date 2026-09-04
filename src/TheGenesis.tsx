@@ -23,8 +23,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   TH,
   TW,
+  decodeLog,
+  encodeLog,
   hashSeed,
+  isoX,
+  isoY,
   type GenesisMap,
+  /* ---- the input log (additive) ---- */
+  type PlayerInput,
+  /* ---- end the input log (additive) ---- */
   /* ---- ruins (additive) ---- */
   type RuinSpec,
   /* ---- end ruins (additive) ---- */
@@ -85,7 +92,16 @@ import { generateMap } from './gen';
 /* ---- ruins (additive) ---- */
 import { ghostFor } from './ghost';
 /* ---- end ruins (additive) ---- */
-import { advance, buildTimeline, emptySnapshot, festivalAt, snapshotAt } from './timeline';
+import {
+  advance,
+  buildTimeline,
+  emptySnapshot,
+  festivalAt,
+  /* ---- the input log (additive) ---- */
+  playedFells,
+  /* ---- end the input log (additive) ---- */
+  snapshotAt,
+} from './timeline';
 
 const USE_GENERATED = true;
 
@@ -103,10 +119,14 @@ function loadMap(seed: number, pace = 1): GenesisMap {
 }
 
 /** The other half of `loadWorld`, split out so the pre-generator that runs
- * before midnight can pay for the map and the timeline on separate frames. */
-function worldFor(map: GenesisMap): World {
+ * before midnight can pay for the map and the timeline on separate frames.
+ *
+ * `inputs` is the play route's input log and nothing else ever passes one, so
+ * every world the homepage, `/days` and the world waiting past midnight build
+ * is a seed-only world, on the identical code path it has always taken. */
+function worldFor(map: GenesisMap, inputs?: readonly PlayerInput[]): World {
   return USE_GENERATED
-    ? { map, timeline: buildTimeline(map), emptySnapshot, snapshotAt, advance }
+    ? { map, timeline: buildTimeline(map, 1, inputs), emptySnapshot, snapshotAt, advance }
     : {
         map,
         timeline: fixtureTimeline(map),
@@ -116,7 +136,8 @@ function worldFor(map: GenesisMap): World {
       };
 }
 
-const loadWorld = (seed: number, pace = 1): World => worldFor(loadMap(seed, pace));
+const loadWorld = (seed: number, pace = 1, inputs?: readonly PlayerInput[]): World =>
+  worldFor(loadMap(seed, pace), inputs);
 
 /**
  * The facts about the day that the bake cannot work out for itself.
@@ -315,6 +336,27 @@ interface Cam {
 
 /* ------------------------------- component ------------------------------- */
 
+/* ---- the input log (additive) -------------------------------------------- *
+ * What the play route needs back out of the island after a click: enough to
+ * put a number on the rebuild and a word on what just happened, and nothing
+ * that would make the host page a second source of truth about the world.
+ * -------------------------------------------------------------------------- */
+export interface PlayInfo {
+  /** How many verbs are in the log. */
+  fells: number;
+  /** `buildTimeline(map, 1, log)` for the whole day, in ms. */
+  rebuildMs: number;
+  /** The scene re-bake the new felled-log slot costs, in ms. */
+  bakeMs: number;
+  /** The world hour the last verb landed at. */
+  t: number;
+  /** The ledger's line about it, or a reason there is not one. */
+  text: string;
+  /** The log, packed for `?log=`. */
+  log: string;
+}
+/* ---- end the input log (additive) ---------------------------------------- */
+
 export interface GenesisProps {
   /**
    * The island is sitting in a page that scrolls. Vertical wheel and space/arrow
@@ -324,9 +366,19 @@ export interface GenesisProps {
    * cannot argue with the page's own copy.
    */
   embed?: boolean;
+  /* ---- the input log (additive) ----------------------------------------- *
+   * PLAY MODE. Off everywhere but `/play`, and off is the world as it has
+   * always been: no `?log=` is read, no log is kept, no click means anything,
+   * and `buildTimeline` is called with the one argument it used to take.
+   * ------------------------------------------------------------------------ */
+  /** Read `?log=`, and let a click on a tree append to it. */
+  play?: boolean;
+  /** Called after every verb, so the host page can show what it cost. */
+  onPlay?: (info: PlayInfo) => void;
+  /* ---- end the input log (additive) -------------------------------------- */
 }
 
-export default function TheGenesis({ embed = false }: GenesisProps) {
+export default function TheGenesis({ embed = false, play = false, onPlay }: GenesisProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -377,6 +429,14 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
   const logSigRef = useRef('');
   const seedRef = useRef(0);
   const paceRef = useRef(1);
+  /* ---- the input log (additive) ---- */
+  /** The player's day, in order. Empty off the play route, always. */
+  const inputsRef = useRef<PlayerInput[]>([]);
+  const playRef = useRef(false);
+  playRef.current = play;
+  const onPlayRef = useRef(onPlay);
+  onPlayRef.current = onPlay;
+  /* ---- end the input log (additive) ---- */
 
   const api = useRef<{
     applyT: (t: number) => void;
@@ -386,6 +446,9 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
     pan: (dx: number, dy: number) => void;
     chooseSeed: (seed: number) => void;
     choosePace: (pace: number) => void;
+    /* ---- the input log (additive) ---- */
+    fell: (px: number, py: number) => void;
+    /* ---- end the input log (additive) ---- */
   } | null>(null);
 
   /** Worlds stay shareable: the address bar always describes what is on screen,
@@ -409,6 +472,15 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       else q.set('seed', String(nextSeed >>> 0));
       if (nextPace === 1) q.delete('pace');
       else q.set('pace', String(nextPace));
+      /* ---- the input log (additive) -------------------------------------- *
+       * A played day is reproducible from its link on exactly the terms a
+       * seeded one is: `?seed=` says which valley, `?t=` which hour, `?log=`
+       * what was done to it. Off the play route there is never a log to write
+       * and the parameter never appears. */
+      if (playRef.current && inputsRef.current.length) {
+        q.set('log', encodeLog(inputsRef.current));
+      } else q.delete('log');
+      /* ---- end the input log (additive) ---------------------------------- */
       // A different valley invalidates any hand-set camera in the URL.
       if (newMap) {
         q.delete('zoom');
@@ -487,7 +559,12 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       paceRef.current = pace0;
       setSeed(seed0);
       setPaceIdx(paceIndex(pace0));
-      const world = loadWorld(seed0, pace0);
+      /* ---- the input log (additive) ---- */
+      // The save file is the address bar. Read once, at construction, exactly
+      // as `?seed=` and `?t=` are — everything after this is appends.
+      if (play) inputsRef.current = decodeLog(q.get('log'));
+      /* ---- end the input log (additive) ---- */
+      const world = loadWorld(seed0, pace0, play ? inputsRef.current : undefined);
       worldRef.current = world;
       setValley(world.map.valleyName);
 
@@ -503,7 +580,14 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
 
       snapRef.current = world.snapshotAt(world.map, world.timeline, t0);
       sceneRef.current = withTimelineFacts(
-        buildGenesisScene(world.map, dayFor(seed0), ghostOf(world.map, seed0)),
+        buildGenesisScene(
+          world.map,
+          dayFor(seed0),
+          ghostOf(world.map, seed0),
+          /* ---- the input log (additive) ---- */
+          playedFells(world.map, inputsRef.current)
+          /* ---- end the input log (additive) ---- */
+        ),
         world
       );
       ambRef.current = makeAmbient(pace0);
@@ -707,13 +791,31 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
      * new world: ledger, baked terrain, crowd and framing all go. The clock
      * does not — the visitor keeps their hour, and LIVE stays LIVE. */
     const rebuild = (s: number, p: number) => {
+      /* ---- the input log (additive) ---- */
+      const sameValley = s === seedRef.current;
+      /* ---- end the input log (additive) ---- */
       seedRef.current = s;
       paceRef.current = p;
       pending = null;
-      world = loadWorld(s, p);
+      /* ---- the input log (additive) ---- */
+      // A different valley is a different set of trees, so the log written in
+      // the old one means nothing in the new one and goes out with it. (A
+      // different PACE is the same valley with more of it, and the ids are
+      // stable across paces — but the trees the log names may not exist at the
+      // smaller one, and `applyInputs` drops what it cannot find, so keeping
+      // it costs nothing and losing it would lose a day's play to a stray
+      // click on ½.)
+      if (!sameValley) inputsRef.current = [];
+      /* ---- end the input log (additive) ---- */
+      world = loadWorld(s, p, playRef.current ? inputsRef.current : undefined);
       worldRef.current = world;
       scene = withTimelineFacts(
-        buildGenesisScene(world.map, dayFor(s), ghostOf(world.map, s)),
+        buildGenesisScene(
+          world.map,
+          dayFor(s),
+          ghostOf(world.map, s),
+          playedFells(world.map, playRef.current ? inputsRef.current : undefined)
+        ),
         world
       );
       sceneRef.current = scene;
@@ -772,8 +874,111 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
     const comingSeed = () =>
       modeRef.current === 'live' ? nextDaySeed() : stepSeed(seedRef.current, 1);
 
+    /* ---- the input log (additive): the first verb ------------------------ *
+     * A click is the stand-in for an avatar with an axe. It picks the nearest
+     * standing tree to the pointer, appends one `fell` to the log at the hour
+     * on the clock, and rebuilds the day from (seed, log).
+     *
+     * REBUILD, not patch. The timeline is not edited in place and the snapshot
+     * is not nudged: the whole day is solved again from the two inputs and the
+     * hour is recomputed from the new day. That is what makes the world on
+     * screen the same world the link reproduces — there is no path by which a
+     * played world can only exist in this tab.
+     *
+     * The bake is the expensive half and it is here for one reason: the trunk
+     * lying beside the stump needs a SLOT in the vegetation layer, and slots
+     * are allotted while the layer is built. See `GenesisScene.played`.
+     * ---------------------------------------------------------------------- */
+
+    /** World pixels under the pointer, then the tile they fall on. */
+    const pickTree = (px: number, py: number): string | null => {
+      const cam = camRef.current!;
+      const wx = cam.cx + px / cam.zoom;
+      // A tree is drawn standing UP from its tile, so the pointer is above the
+      // foot of the trunk far more often than it is on it. Half a sprite's
+      // height of lift puts the search where the eye thinks it is aiming.
+      const wy = cam.cy + py / cam.zoom + TH * 0.9;
+      const snap = snapRef.current!;
+      let best: string | null = null;
+      let bd = Infinity;
+      for (const tr of scene.map.trees) {
+        if (snap.trees.get(tr.id)) continue; // already felling, or a stump
+        const dx = isoX(tr.gx, tr.gy) - wx;
+        const dy = isoY(tr.gx, tr.gy) - wy;
+        // Isometric: a tile is twice as wide as it is tall, so the tolerance
+        // has to be too, or the pick is biased along the screen's diagonals.
+        const d = dx * dx + (dy * 2) * (dy * 2);
+        if (d < bd) {
+          bd = d;
+          best = tr.id;
+        }
+      }
+      return bd <= (TW * 0.75) * (TW * 0.75) ? best : null;
+    };
+
+    const fell = (px: number, py: number) => {
+      if (!playRef.current) return;
+      const t = clamp(tRef.current, 0.02, 23.97);
+      const id = pickTree(px, py);
+      if (!id) {
+        onPlayRef.current?.({
+          fells: inputsRef.current.length,
+          rebuildMs: 0,
+          bakeMs: 0,
+          t,
+          text: 'No tree there. Aim at the trunk.',
+          log: encodeLog(inputsRef.current),
+        });
+        return;
+      }
+      const next = inputsRef.current.concat([{ t, kind: 'fell', target: id }]);
+      if (next.length > 64) next.shift();
+      inputsRef.current = next;
+
+      const t0 = performance.now();
+      world = { ...world, timeline: buildTimeline(world.map, 1, next) };
+      const rebuildMs = performance.now() - t0;
+      worldRef.current = world;
+
+      const t1 = performance.now();
+      scene = withTimelineFacts(
+        buildGenesisScene(
+          world.map,
+          dayFor(seedRef.current),
+          ghostOf(world.map, seedRef.current),
+          playedFells(world.map, next)
+        ),
+        world
+      );
+      const bakeMs = performance.now() - t1;
+      sceneRef.current = scene;
+
+      // The hour does not move and neither does the camera: the player is
+      // standing where they were, looking at what they just did.
+      snapRef.current = world.snapshotAt(world.map, world.timeline, tRef.current);
+      resetAmbient(scene, amb, snapRef.current);
+      settleAmbient(scene, amb, snapRef.current);
+      logSigRef.current = LOG_FORCE;
+      pushLog();
+      dirtyRef.current = true;
+      paintOnce();
+      syncUrl(seedRef.current, paceRef.current, false);
+
+      const said = snapRef.current.log;
+      onPlayRef.current?.({
+        fells: next.length,
+        rebuildMs,
+        bakeMs,
+        t,
+        text: said.length ? said[said.length - 1].text : '',
+        log: encodeLog(next),
+      });
+    };
+    /* ---- end the input log (additive) ------------------------------------- */
+
     api.current = {
       applyT,
+      fell,
       paint: () => {
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
@@ -970,22 +1175,55 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
   /* -------------------------------- input -------------------------------- */
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
+  /* ---- the input log (additive) ---- */
+  /** Where the press landed, and how far it has travelled since: a press that
+   * moved is a pan, and a press that did not is a click on something. */
+  const press = useRef<{ x: number; y: number; moved: number } | null>(null);
+  /* ---- end the input log (additive) ---- */
+
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    /* ---- the input log (additive) ---- */
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    press.current = { x: e.clientX - r.left, y: e.clientY - r.top, moved: 0 };
+    /* ---- end the input log (additive) ---- */
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   }, []);
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
+    /* ---- the input log (additive) ---- */
+    if (press.current) {
+      press.current.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y);
+    }
+    /* ---- end the input log (additive) ---- */
     api.current?.pan(e.clientX - d.x, e.clientY - d.y);
     d.x = e.clientX;
     d.y = e.clientY;
   }, []);
 
-  const onPointerUp = useCallback((e: React.PointerEvent) => {
+  /* ---- the input log (additive) ---- */
+  /** A cancelled press is not a click: the pointer was taken away. */
+  const onPointerCancel = useCallback((e: React.PointerEvent) => {
     if (drag.current?.id === e.pointerId) drag.current = null;
+    press.current = null;
   }, []);
+  /* ---- end the input log (additive) ---- */
+
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      if (drag.current?.id === e.pointerId) drag.current = null;
+      /* ---- the input log (additive) ---- */
+      const p = press.current;
+      press.current = null;
+      // Off the play route this is one boolean and nothing else: the canvas
+      // has never done anything with a click and still does not.
+      if (play && p && p.moved < 5) api.current?.fell(p.x, p.y);
+      /* ---- end the input log (additive) ---- */
+    },
+    [play]
+  );
 
   useEffect(() => {
     const el = canvasRef.current;
@@ -1135,7 +1373,7 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         aria-label={`A pixel-art valley called ${valley}, ${
           mode === 'live' ? 'live at' : 'held at'
         } ${fmtClock(tDisp)} of its first day.`}
