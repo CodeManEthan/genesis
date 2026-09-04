@@ -1,0 +1,51 @@
+---
+/**
+ * /play — the verb surface.
+ *
+ * A separate route, as the direction says: the homepage and /days keep their
+ * behaviour, and nothing in `src/` changes. This page only owes the island a
+ * sized box.
+ */
+import PlayValley from '../components/PlayValley.tsx';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Genesis — play</title>
+  </head>
+  <body>
+    <main class="stage">
+      <PlayValley client:only="react" />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    background: #3f7f66;
+  }
+
+  /* The valley is the whole screen here, and the dev toolbar sits in it. */
+  astro-dev-toolbar {
+    display: none !important;
+  }
+</style>
+
+<style>
+  .stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+</style>
