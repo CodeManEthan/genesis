@@ -1,8 +1,0 @@
-[      49ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4334/node_modules/.vite/deps/client-CckuAldD.js?v=b7237f68:14391
-[  194659ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@fs/home/jpluto/projects/genesis/.claude/worktrees/agent-a247ab08ddfb1b33d/dist/TheGenesis.js?t=1788556810100:0
-[  194660ms] [ERROR] [vite] Failed to reload /@fs/home/jpluto/projects/genesis/.claude/worktrees/agent-a247ab08ddfb1b33d/dist/TheGenesis.js. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://127.0.0.1:4334/@vite/client:532
-[  194830ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4334/node_modules/.vite/deps/client-CckuAldD.js?v=b7237f68:14391
-[  194839ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis:0
-[  195848ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis?astro-retry=1788556811316:0
-[  195848ms] [ERROR] [astro-island] Error hydrating /@id/@codemanethan/genesis/TheGenesis TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis?astro-retry=1788556811316 @ http://127.0.0.1:4334/@vite/client:532
-[  204293ms] [LOG] [vite] server connection lost. Polling for restart... @ http://127.0.0.1:4334/@vite/client:1736

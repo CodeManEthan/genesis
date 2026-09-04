@@ -1,8 +1,0 @@
-- generic [active] [ref=f7e1]:
-  - main [ref=f7e2]:
-    - paragraph: ring 1 — terrain only
-  - generic [ref=f7e6]:
-    - button [ref=f7e7]
-    - button [ref=f7e13]
-    - button [ref=f7e17]
-    - button [ref=f7e22]
