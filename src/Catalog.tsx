@@ -111,6 +111,29 @@ import {
 } from './daytype';
 /* ---- living details II (additive): the fall is arithmetic, in living.ts ---- */
 import { LEAN_FOR, leanOf } from './living.ts';
+/* ---- the frontier (additive) ---- */
+import {
+  buildDeepwoodFell,
+  buildDeepwoodTree,
+  buildFaggots,
+  buildHazardStake,
+  buildScreeBlock,
+  buildSpoil,
+  buildTrestle,
+} from './art.ts';
+import { bakeObstacle, frontierArt } from './scene';
+import {
+  CREW_COLORS,
+  CROSSING,
+  OBSTACLE_KINDS,
+  crewStations,
+  frontierFurniture,
+  uvTile,
+  type ObstacleKind,
+  type ObstacleSpec,
+  type ObstacleState,
+} from './frontier.ts';
+/* ---- end the frontier (additive) ---- */
 import { isoX, isoY, type Biome, type RoofStyle, type StructureRole, type TreeKind, type Vec2 } from './types';
 
 /* ------------------------------ enumerations ----------------------------- */
@@ -592,6 +615,90 @@ function outcropCanvas(rocky: number): HTMLCanvasElement {
   });
 }
 
+/* ---- the frontier (additive) --------------------------------------------- *
+ * What stands in the way out past the last lane.
+ *
+ * Every cell here goes through the renderer's own `bakeObstacle()` — the same
+ * call the play route's ground bake makes, over a field of the biome the
+ * obstacle actually sits in — so a change to the chasm or the causeway reaches
+ * this sheet without anybody remembering to come and update it. The sprites
+ * below are the factories themselves. Nothing is drawn twice.
+ * -------------------------------------------------------------------------- */
+
+/** Sizes and biomes, kept here to match `frontierFor`'s SIZE table. */
+const OB_SPEC: Record<ObstacleKind, { hu: number; hv: number; biome: Biome }> = {
+  gorge: { hu: 1.4, hv: 10.5, biome: 'moor' },
+  bog: { hu: 4.6, hv: 6.4, biome: 'wetland' },
+  deepwood: { hu: 5.0, hv: 7.0, biome: 'forest' },
+  scree: { hu: 4.2, hv: 5.8, biome: 'moor' },
+};
+
+const obstacleSpec = (kind: ObstacleKind, state: ObstacleState): ObstacleSpec => ({
+  id: `cat-${kind}`,
+  kind,
+  u: 0,
+  v: 0,
+  ...OB_SPEC[kind],
+  seed: 4242,
+  state,
+});
+
+/**
+ * One obstacle on its own ground, at one state of the crossing.
+ *
+ * The lane runs in from the left because that is where the valley is; the
+ * canvas is asymmetric for the same reason.
+ */
+function obstacleCanvas(kind: ObstacleKind, state: ObstacleState): HTMLCanvasElement {
+  const { hu, hv, biome } = OB_SPEC[kind];
+  const halfW = hu * 16;
+  const halfH = hv * 8;
+  const left = halfW + 88;
+  const right = halfW + 64;
+  const w = left + right;
+  const h = halfH * 2 + 52;
+  return bake(w, h, left, h / 2, (ctx) => {
+    const jitter = [0.0, -0.035, 0.04, -0.015];
+    const base = PAL.biome[biome];
+    for (let v = -Math.ceil(h / 16) - 1; v <= Math.ceil(h / 16) + 1; v++) {
+      for (let u = -Math.ceil(left / 16) - 1; u <= Math.ceil(right / 16) + 1; u++) {
+        if ((u + v) & 1) continue;
+        const hsh = (Math.imul(u | 0, 374761393) ^ Math.imul(v | 0, 668265263)) >>> 0;
+        isoTile(ctx, u * 16, v * 8, shade(base, jitter[hsh % 4]));
+      }
+    }
+    const ob = obstacleSpec(kind, state);
+    bakeObstacle(ctx, ob);
+    // Everything that stands up, through the renderer's own list and the
+    // renderer's own factories — depth-sorted here the cheap way, because a
+    // catalog cell has thirty sprites in it and not two thousand.
+    const pieces = frontierFurniture(ob)
+      .map((f) => ({ f, sp: frontierArt(f), t: uvTile(f.u, f.v) }))
+      .sort((a, b) => isoY(a.t[0], a.t[1]) - isoY(b.t[0], b.t[1]));
+    for (const { sp, t } of pieces) {
+      ctx.drawImage(sp.c, Math.round(isoX(t[0], t[1]) - sp.ox), Math.round(isoY(t[0], t[1]) - sp.oy));
+    }
+    for (const [cu, cv, i] of crewStations(ob)) {
+      const [gx, gy] = uvTile(cu, cv);
+      drawBot(
+        ctx,
+        isoX(gx, gy),
+        isoY(gx, gy),
+        CREW_COLORS[i % CREW_COLORS.length],
+        i % 2 === 0,
+        'work',
+        i * 0.37
+      );
+    }
+  });
+}
+
+const OB_STATE: [ObstacleState, string][] = [
+  [0, 'untouched'],
+  [1, 'worked'],
+  [2, 'crossed'],
+];
+
 const SEASONS: Season[] = ['winter', 'spring', 'summer', 'autumn'];
 
 /* ---- more day types (additive): the water ------------------------------- */
@@ -996,6 +1103,28 @@ function Inhabitants({ anims }: { anims: Anim[] }) {
 /* --------------------------------- notes ---------------------------------- */
 
 const COVERAGE: { head: string; body: string }[] = [
+  /* ---- the frontier (additive) ---- */
+  {
+    head: 'The frontier is placed by hand, not generated',
+    body:
+      'frontierFor() drops one strip of four obstacles twelve u-units inside the fit rect’s eastern edge and spaces them in four equal berths. It is a STUB for the rings slice: the real thing is chunks generated lazily from (seed, ring, chunk), where the obstacle comes out of the ground rather than being laid on top of it. Two symptoms of the stub are visible on this page. The strip wants to be ON the bounds edge and cannot be, because the camera clamps to `content` and the fitted overview would cut it in half. And because the frontier lands on a valley that was generated without knowing it was coming, placement has to WALK AWAY from towns, lakes, the river and old stonework — the first render put a watchtower in the bottom of the gorge and a scree slope in a lake — and it does that with a fixed offset search, which is not generation, it is apology.',
+  },
+  {
+    head: 'A cleared tree draws a 1×1 nothing',
+    body:
+      'An obstacle takes the valley’s own wood out from under itself, because a gorge with two hundred pool oaks growing out of it is a green stripe rather than a hole. It cannot simply SKIP those trees: syncVeg reconciles the veg layer by flat index, so a skipped tree slides the whole valley along by one. So a cleared tree keeps both of its slots and is handed a one-pixel transparent sprite instead. It costs a canvas and a Set lookup per tree at bake, and only on a play route — but it is a workaround for the layer’s indexing, not a design.',
+  },
+  {
+    head: 'The frontier crew is drawBot at fixed stations',
+    body:
+      'The bots on a worked obstacle stand where crewStations() puts them and play the `work` pose off the ambient clock. They do not walk, they do not carry, they do not come from a town and they do not die — which is the whole point of the slice and none of it is here. Losing a crew is in the taxonomy (CROSSING.toll, crossingRisk, COST_LOG) and nowhere in the renderer, because there is no population to take them out of and no input log to record it in. Both are other people’s slices.',
+  },
+  {
+    head: 'Nothing on the frontier is in the timeline',
+    body:
+      'CROSS_LOG and COST_LOG are written in the ledger’s voice and are never emitted: buildTimeline has never heard of an obstacle. Wiring them up means a crossing being an EVENT — a t, a type, a rank in the append-only table — and that is a change to the archive’s shape, which is not a thing to do on the way past.',
+  },
+  /* ---- end the frontier (additive) ---- */
   {
     head: 'shed is the last role with no art of its own',
     body:
@@ -2088,6 +2217,54 @@ export default function Catalog() {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, []);
 
+  /* ---- the frontier (additive) ---- */
+  const obstacles = useMemo(
+    () =>
+      OBSTACLE_KINDS.flatMap((kind) =>
+        OB_STATE.map(([st, name]) =>
+          item(`ob-${kind}-${st}`, `${kind} · ${name}`, obstacleCanvas(kind, st), {
+            sub:
+              st === 0
+                ? `${CROSSING[kind].heads} heads · ${CROSSING[kind].hours}h`
+                : st === 1
+                  ? 'crew on the head of it'
+                  : 'the frontier has moved',
+            scale: SLAB,
+          })
+        )
+      ),
+    []
+  );
+
+  const frontierProps = useMemo(() => {
+    const out: Item[] = [];
+    out.push(
+      item('fr-giant-a', 'deep-wood giant', buildDeepwoodTree(4242).c, {
+        sub: 'h 76–96, one crown mass',
+      })
+    );
+    out.push(item('fr-giant-b', 'deep-wood giant', buildDeepwoodTree(9119).c, { sub: 'the other lean' }));
+    out.push(item('fr-fell', 'giant felled', buildDeepwoodFell(4242).c, { sub: 'stump, butt, saw' }));
+    out.push(
+      item('fr-trestle-1', 'trestle · half spanned', buildTrestle(1, 60, 4242).c, {
+        sub: 'one bent, stringer to the head, rope over',
+        scale: SLAB,
+      })
+    );
+    out.push(
+      item('fr-trestle-2', 'trestle · decked', buildTrestle(2, 60, 4242).c, {
+        sub: 'two bents, deck, rail',
+        scale: SLAB,
+      })
+    );
+    out.push(item('fr-faggots', 'faggots', buildFaggots(4242).c, { sub: 'brushwood for a causeway' }));
+    out.push(item('fr-block', 'scree block', buildScreeBlock(4242).c, { sub: 'off the scarp' }));
+    out.push(item('fr-spoil', 'spoil and barrow', buildSpoil(4242).c, { sub: 'somebody is here today' }));
+    out.push(item('fr-stake', 'hazard stake', buildHazardStake(4242).c, { sub: 'nobody has started' }));
+    return out;
+  }, []);
+  /* ---- end the frontier (additive) ---- */
+
   const counts = {
     structures: structures.length + materials.length + gilded.length + stages.length + roofs.length,
     trees: trees.length + treeStates.length + falling.length + treeAfter.length,
@@ -2103,6 +2280,7 @@ export default function Catalog() {
     water: rivers.length + flotsam.length + ferry.length,
     infra: bridges.length + roads.length + grounds.length,
     terrain: lakes.length + outcrops.length + ruins.length + monuments.length + seasons.length,
+    frontier: obstacles.length + frontierProps.length,
     palette: ACCENTS.length + SKY_DAYS.length + DAY_TYPES.length,
   };
 
@@ -2132,6 +2310,7 @@ export default function Catalog() {
         <a href="#water">Water <b>{counts.water}</b></a>
         <a href="#infrastructure">Infrastructure <b>{counts.infra}</b></a>
         <a href="#terrain">Terrain <b>{counts.terrain}</b></a>
+        <a href="#frontier">Frontier <b>{counts.frontier}</b></a>
         <a href="#palette">Palette <b>{counts.palette}</b></a>
         <a href="#coverage">Coverage <b>{COVERAGE.length}</b></a>
       </nav>
@@ -2317,6 +2496,26 @@ export default function Catalog() {
             items={seasons}
           />
         </Section>
+
+        {/* ---- the frontier (additive) ---- */}
+        <Section
+          id="frontier"
+          title="Frontier"
+          count={counts.frontier}
+          blurb="What stands in the way out past the last lane, and what a crew puts on it. PLAY ONLY: none of this is reachable without a FrontierSpec, the homepage never hands one over, and a seed-only world is identical to the byte with it in the tree. Every ground cell is the renderer's own bakeObstacle() over the biome the obstacle sits in, at all three states of the crossing."
+        >
+          <Row
+            title={`Obstacles (${obstacles.length})`}
+            note="Four kinds, three states each. Anything that LIES on the ground is terrain and baked — the chasm, the peat, the litter, the loose rock, and the causeway, ride and bench laid over them; anything that STANDS UP is a sprite in the row below, which is the same division the valley already makes between bakeLake and an oak. The one exception is the gorge: its crossing is a trestle and stands up, so 'worked' and 'crossed' there are sprite states, not ground. Value before hue is the whole rule — a gorge is a black hole in a green field, the deep wood is the darkest thing on the map, the bog is broken water among sedge, and the scree is the one obstacle PALER than its ground, because four dark patches down one edge read as one long smear."
+            items={obstacles}
+          />
+          <Row
+            title={`Frontier props (${frontierProps.length})`}
+            note="The giants are one tall crown mass in two values, not a stack of tiers: four thin discs read as an ordinary dark fir from any distance at all, and a wood you cannot get a cart through has to be a solid block of the darkest value there is. The fresh work — deck timber, gravel, cut faggot ends, a ribbon on a stake — is the only warm colour in a cold patch, so the eye lands on the half-built crossing rather than on the hazard round it. The crew on a worked obstacle is drawBot in the work pose at fixed stations: a STUB, because a real frontier crew wants the ambient task machinery and a population to come out of."
+            items={frontierProps}
+          />
+        </Section>
+        {/* ---- end the frontier (additive) ---- */}
 
         <section id="palette">
           <h2>

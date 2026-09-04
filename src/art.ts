@@ -4438,13 +4438,18 @@ export const FRONT = {
   scarp: '#8e8a86',
   scarpLit: '#b6b2ab',
   scarpDark: '#5f5c5a',
-  /** Peat, standing water, and the sedge that grows on both. */
-  peat: '#5b5340',
-  peatDark: '#3d3729',
-  bogWater: '#37402f',
-  sedge: '#9aa06a',
+  /* Peat, standing water, and the sedge that grows on both.
+     Deliberately OLIVE and a good deal lighter than the deep wood's floor:
+     the second render had a bog and a wood side by side in nearly the same
+     brown, and they read as one long smear. Wet ground is green-grey; a wood
+     floor is near-black brown. */
+  peat: '#7f8459',
+  peatDark: '#5a6040',
+  bogWater: '#2c4746',
+  bogSky: '#557a72',
+  sedge: '#b6bd77',
   /** The floor of an old wood, and the trees standing on it. */
-  litter: '#4a4536',
+  litter: '#382f22',
   deepLeaf: '#2f5c48',
   deepLeafLit: '#3f7358',
   /** Loose rock, all the way down. */

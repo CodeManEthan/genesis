@@ -273,6 +273,139 @@ export interface FrontierSpec {
 /** Tile-space anchor of a u/v point. gx = (v + u)/2, gy = (v - u)/2. */
 export const uvTile = (u: number, v: number): [number, number] => [(v + u) / 2, (v - u) / 2];
 
+/* ------------------------- what stands on an obstacle --------------------- */
+
+/** How far across an obstacle a half-finished crossing has got. */
+export const WORKED_FRAC = 0.56;
+
+/** The u the head of the works has reached, in the obstacle's own space. */
+export function worksHead(ob: ObstacleSpec, reach: number): number {
+  return ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
+}
+
+/**
+ * Is (u, v) inside the corridor a crossing has already opened?
+ *
+ * Wide on purpose. A giant's crown is forty pixels across and reaches ten
+ * v-units up the screen, so a corridor only as wide as the ride itself is a
+ * corridor the trees in FRONT of it paint straight back over — which is what
+ * the third render did to the felling crew.
+ */
+export function inCorridor(ob: ObstacleSpec, u: number, v: number): boolean {
+  if (!ob.state) return false;
+  const reach = ob.state === 2 ? 1 : WORKED_FRAC;
+  return Math.abs(v - ob.v) < 2.6 && u < worksHead(ob, reach);
+}
+
+/** One thing standing on an obstacle: which factory, and where. */
+export interface Furniture {
+  /** Which art factory draws it. */
+  art: 'giant' | 'fell' | 'trestle' | 'faggots' | 'block' | 'spoil' | 'stake';
+  /** Cache key, unique within the obstacle. */
+  key: string;
+  seed: number;
+  /** Trestle only: 1 half spanned, 2 decked. */
+  stage: 1 | 2;
+  /** Trestle only: the width of the hole it is over, in world pixels. */
+  span: number;
+  u: number;
+  v: number;
+}
+
+/**
+ * Everything standing on one obstacle, as a pure list.
+ *
+ * Geometry only — no canvases, no caching, no DOM — so the renderer and the
+ * catalog page can lay out exactly the same frontier without either of them
+ * keeping a second copy of where a faggot stack goes. Which is the same reason
+ * `bakeLake` was lifted out of the ground bake.
+ */
+export function frontierFurniture(ob: ObstacleSpec): Furniture[] {
+  const out: Furniture[] = [];
+  const rng = mulberry32((ob.seed ^ 0x9704) >>> 0);
+  const put = (
+    art: Furniture['art'],
+    key: string,
+    seed: number,
+    u: number,
+    v: number,
+    stage: 1 | 2 = 1,
+    span = 0
+  ) => out.push({ art, key, seed, stage, span, u, v });
+  const stake = () => put('stake', `stake`, ob.seed, ob.u - ob.hu - 1.6, ob.v);
+
+  if (ob.kind === 'gorge') {
+    if (ob.state > 0) {
+      const stage = ob.state === 2 ? 2 : 1;
+      put('trestle', `trestle-${stage}`, ob.seed, ob.u, ob.v, stage, ob.hu * 2 * 16 + 16);
+    } else stake();
+    return out;
+  }
+
+  if (ob.kind === 'deepwood') {
+    // A stand of giants on a jittered lattice, minus whatever the ride has
+    // already taken out. Twelve canvases share thirty trunks.
+    for (let i = 0; i < 30; i++) {
+      const u = ob.u + (rng() - 0.5) * ob.hu * 1.75;
+      const v = ob.v + (rng() - 0.5) * ob.hv * 1.8;
+      if (inCorridor(ob, u, v)) continue;
+      put('giant', `giant-${i % 12}`, ob.seed + (i % 12) * 977, u, v);
+    }
+    if (ob.state > 0) {
+      const head = worksHead(ob, ob.state === 2 ? 0.95 : WORKED_FRAC);
+      put('fell', 'fell', ob.seed, head - 1.2, ob.v + 1.7);
+      put('fell', 'fell2', ob.seed + 31, head - 3.4, ob.v - 1.9);
+    } else stake();
+    return out;
+  }
+
+  if (ob.kind === 'scree') {
+    for (let i = 0; i < 9; i++) {
+      const t = rng();
+      const u = ob.u + (rng() - 0.5) * ob.hu * (0.4 + 1.5 * t);
+      const v = ob.v - ob.hv + t * ob.hv * 2;
+      if (inCorridor(ob, u, v)) continue;
+      put('block', `block-${i}`, ob.seed + i * 613, u, v);
+    }
+    if (ob.state > 0) {
+      put('spoil', 'spoil', ob.seed, worksHead(ob, ob.state === 2 ? 0.9 : WORKED_FRAC), ob.v + 1.5);
+    } else stake();
+    return out;
+  }
+
+  // Bog: faggots stacked on the valley side, and the barrow at the head.
+  for (let i = 0; i < 3; i++) {
+    put('faggots', `faggot-${i}`, ob.seed + i * 401, ob.u - ob.hu - 1.2 - i * 0.5, ob.v - 2.4 + i * 2.1);
+  }
+  if (ob.state > 0) {
+    put('spoil', 'spoil', ob.seed, worksHead(ob, ob.state === 2 ? 0.92 : WORKED_FRAC), ob.v + 1.6);
+  } else stake();
+  return out;
+}
+
+/**
+ * Where the crew stands on a crossing that is being worked, and how many.
+ *
+ * A STUB, and the entry says so: a real frontier crew comes out of a town's
+ * population, walks a task list and can be lost. These are fixed stations
+ * round the head of the works, four heads to a crew of sixteen, and their only
+ * animation is the `work` pose off the ambient clock.
+ */
+export function crewStations(ob: ObstacleSpec): [u: number, v: number, i: number][] {
+  if (ob.state !== 1) return [];
+  const head = worksHead(ob, WORKED_FRAC);
+  const n = Math.min(6, Math.max(3, Math.round(CROSSING[ob.kind].heads / 4)));
+  const out: [number, number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const row = i % 2 ? 1 : -1;
+    out.push([head - 0.35 * i, ob.v + row * (0.8 + 0.35 * Math.floor(i / 2)), i]);
+  }
+  return out;
+}
+
+/** The seven colours a crew's coats come out of. */
+export const CREW_COLORS = ['#ef7f93', '#63c9a8', '#f0c75e', '#6cc4d9', '#9b8fe8', '#e98fc3'];
+
 /**
  * Today's frontier: a strip down the eastern edge of the map, with the four
  * obstacles spaced along it.
@@ -332,10 +465,10 @@ export function frontierFor(map: GenesisMap, mode: 1 | 2 | 3 = 1): FrontierSpec 
 /** Half-width across the frontier and half-length along it, by kind. */
 const SIZE: Record<ObstacleKind, [hu: number, hv: number]> = {
   // Long and narrow, because a gorge as wide as it is long is a pond.
-  gorge: [1.4, 12.0],
-  bog: [4.4, 8.0],
-  deepwood: [4.8, 8.5],
-  scree: [4.0, 7.0],
+  gorge: [1.4, 10.5],
+  bog: [4.6, 6.4],
+  deepwood: [5.0, 7.0],
+  scree: [4.2, 5.8],
 };
 
 /**
@@ -397,7 +530,12 @@ function place(
 ): { u: number; v: number } {
   let best = { u, v };
   let score = -Infinity;
-  const dv = berth * 0.34;
+  // Tight. A berth is nineteen units and an obstacle is seventeen of them, so
+  // anything more than about a fifth of a berth of vertical give and the bog
+  // and the deep wood end up sharing ground — which is exactly what the second
+  // render did. There is room to move ACROSS the frontier; there is none along
+  // it, and the search is told so.
+  const dv = berth * 0.16;
   for (const ou of [0, -2, 2, -4, 4, -6]) {
     for (const ov of [0, -dv * 0.5, dv * 0.5, -dv, dv]) {
       const s = clearance(hz, size, u + ou, v + ov) - Math.abs(ou) * 0.012 - Math.abs(ov) * 0.004;

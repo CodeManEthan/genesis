@@ -7775,8 +7775,12 @@ import {
   makeSprite,
 } from './art.ts';
 import {
-  CROSSING,
+  CREW_COLORS,
+  WORKED_FRAC,
+  crewStations,
+  frontierFurniture,
   type FrontierSpec,
+  type Furniture,
   type ObstacleSpec,
   uvTile,
 } from './frontier.ts';
@@ -7784,9 +7788,6 @@ import {
 /** World pixels per u and per v. The whole of the coordinate story. */
 const FU = TW / 2;
 const FV = TH / 2;
-
-/** How far along an obstacle a half-finished crossing has got. */
-const WORKED_FRAC = 0.56;
 
 /** Smooth 0→1→0 over `t` in 0..1, so an obstacle tapers out at both ends. */
 const taper = (t: number): number => {
@@ -7854,26 +7855,35 @@ export function bakeBog(ctx: Ctx, ob: ObstacleSpec): void {
     const w = hw * lens(t) * (0.94 + 0.06 * Math.sin(i * 0.13));
     if (w <= 0) continue;
     const y = Math.round(y0 + i);
-    rect(ctx, cx - w, y, w * 2, 1, mix(PAL.biome.wetland, FRONT.peat, 0.72));
+    rect(ctx, cx - w, y, w * 2, 1, mix(PAL.biome.wetland, FRONT.peat, 0.78));
     rect(ctx, cx - w * 0.82, y, w * 1.64, 1, FRONT.peat);
     if (i % 3 === 0) rect(ctx, cx - w * 0.6 + rng() * w * 0.6, y, w * 0.5, 1, FRONT.peatDark);
   }
-  // Pools: flat lenses of black water, each with one pale rim pixel on top.
-  for (let p = 0; p < 6; p++) {
-    const t = 0.12 + rng() * 0.76;
+  /* Standing water, and a lot of it.
+   *
+   * Two renders in, the bog was the obstacle nobody could name: peat on grass
+   * is a value step but not a SHAPE, and at the valley's scale it read as a
+   * brown plateau sitting next to a brown wood. What a bog looks like from a
+   * distance is BROKEN WATER — a lake that has been shattered into puddles
+   * among the sedge — so the pools are now big enough to see, numerous enough
+   * to make a pattern, and lit along the top edge the way the lakes are,
+   * because that is the pixel that says water rather than hole. */
+  for (let p = 0; p < 14; p++) {
+    const t = 0.1 + rng() * 0.8;
     const w = hw * lens(t);
-    const px = cx + (rng() - 0.5) * w * 1.3;
+    const px = cx + (rng() - 0.5) * w * 1.4;
     const py = y0 + t * rows;
-    const pw = 8 + rng() * 16;
-    const ph = Math.max(3, Math.round(pw * 0.4));
+    const pw = 14 + rng() * 26;
+    const ph = Math.max(4, Math.round(pw * 0.42));
     for (let j = 0; j < ph; j++) {
       const jw = pw * lens(j / ph);
       rect(ctx, px - jw / 2, Math.round(py + j), jw, 1, FRONT.bogWater);
     }
-    rect(ctx, px - pw * 0.3, Math.round(py), pw * 0.6, 1, shade(FRONT.bogWater, 0.22));
+    rect(ctx, px - pw * 0.34, Math.round(py), pw * 0.68, 1, FRONT.bogSky);
+    rect(ctx, px - pw * 0.2, Math.round(py + 1), pw * 0.4, 1, shade(FRONT.bogSky, 0.14));
   }
   // Sedge: two pixels up, in ones and twos, only on the peat.
-  for (let s = 0; s < 60; s++) {
+  for (let s = 0; s < 110; s++) {
     const t = 0.05 + rng() * 0.9;
     const w = hw * lens(t) * 0.9;
     const px = Math.round(cx + (rng() - 0.5) * w * 2);
@@ -8065,125 +8075,32 @@ const blankSprite = (): Sprite => makeSprite(1, 1, 0, 0, () => {});
 
 /* ------------------------------- the sprites ------------------------------ */
 
-/** Is (u, v) inside the corridor a crossing has already opened? */
-function inCorridor(ob: ObstacleSpec, v: number, u: number): boolean {
-  if (!ob.state) return false;
-  const reach = ob.state === 2 ? 1 : WORKED_FRAC;
-  const from = ob.u - ob.hu - 0.9;
-  return Math.abs(v - ob.v) < 1.1 && u < from + (ob.hu * 2 + 1.8) * reach;
-}
-
 /**
- * Everything standing on one obstacle, as sprites at tile anchors.
+ * One piece of frontier furniture, baked.
  *
- * Rebuilt per frame and cached hard by `cached`, exactly the way the ruins and
- * the standing stones are: there are never more than a few dozen, and none of
- * them changes without the state changing.
+ * The WHERE is `frontierFurniture` in frontier.ts and the WHAT is art.ts; this
+ * is the single line that joins them, and it is the only place in the renderer
+ * that knows a 'giant' is a `buildDeepwoodTree`. The catalog page runs the same
+ * list through the same factories without the cache, which is what keeps the
+ * two from drifting.
  */
-function frontierProps(scene: GenesisScene, ob: ObstacleSpec): [Sprite, number, number][] {
-  const out: [Sprite, number, number][] = [];
-  const rng = mulberry32((ob.seed ^ 0x9704) >>> 0);
-  const put = (sp: Sprite, u: number, v: number) => {
-    const [gx, gy] = uvTile(u, v);
-    out.push([sp, gx, gy]);
-  };
-  const stake = () =>
-    put(
-      cached(scene, `fr-stake-${ob.id}`, () => buildHazardStake(ob.seed)),
-      ob.u - ob.hu - 1.6,
-      ob.v
-    );
-
-  if (ob.kind === 'gorge') {
-    if (ob.state > 0) {
-      const stage = ob.state === 2 ? 2 : 1;
-      put(
-        cached(scene, `fr-trestle-${ob.id}-${stage}`, () =>
-          buildTrestle(stage, ob.hu * 2 * FU + 16, ob.seed)
-        ),
-        ob.u,
-        ob.v
-      );
-    } else stake();
-    return out;
+export function frontierArt(f: Furniture): Sprite {
+  switch (f.art) {
+    case 'giant':
+      return buildDeepwoodTree(f.seed);
+    case 'fell':
+      return buildDeepwoodFell(f.seed);
+    case 'trestle':
+      return buildTrestle(f.stage, f.span, f.seed);
+    case 'faggots':
+      return buildFaggots(f.seed);
+    case 'block':
+      return buildScreeBlock(f.seed);
+    case 'spoil':
+      return buildSpoil(f.seed);
+    default:
+      return buildHazardStake(f.seed);
   }
-
-  if (ob.kind === 'deepwood') {
-    // A stand of giants on a jittered lattice, minus whatever the ride has
-    // already taken out. Sixteen of them is a wood; six is a copse.
-    for (let i = 0; i < 22; i++) {
-      const u = ob.u + (rng() - 0.5) * ob.hu * 1.9;
-      const v = ob.v + (rng() - 0.5) * ob.hv * 1.9;
-      if (inCorridor(ob, v, u)) continue;
-      put(cached(scene, `fr-giant-${ob.id}-${i}`, () => buildDeepwoodTree(ob.seed + i * 977)), u, v);
-    }
-    if (ob.state > 0) {
-      const reach = ob.state === 2 ? 0.95 : WORKED_FRAC;
-      const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
-      put(cached(scene, `fr-fell-${ob.id}`, () => buildDeepwoodFell(ob.seed)), head - 1.2, ob.v + 1.7);
-      put(
-        cached(scene, `fr-fell2-${ob.id}`, () => buildDeepwoodFell(ob.seed + 31)),
-        head - 3.4,
-        ob.v - 1.9
-      );
-    } else stake();
-    return out;
-  }
-
-  if (ob.kind === 'scree') {
-    for (let i = 0; i < 9; i++) {
-      const t = rng();
-      const u = ob.u + (rng() - 0.5) * ob.hu * (0.4 + 1.5 * t);
-      const v = ob.v - ob.hv + t * ob.hv * 2;
-      if (inCorridor(ob, v, u)) continue;
-      put(cached(scene, `fr-block-${ob.id}-${i}`, () => buildScreeBlock(ob.seed + i * 613)), u, v);
-    }
-    if (ob.state > 0) {
-      const reach = ob.state === 2 ? 0.9 : WORKED_FRAC;
-      const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
-      put(cached(scene, `fr-spoil-${ob.id}`, () => buildSpoil(ob.seed)), head, ob.v + 1.5);
-    } else stake();
-    return out;
-  }
-
-  // Bog: faggots stacked on the valley side, and the barrow at the head.
-  for (let i = 0; i < 3; i++) {
-    put(
-      cached(scene, `fr-faggot-${ob.id}-${i}`, () => buildFaggots(ob.seed + i * 401)),
-      ob.u - ob.hu - 1.2 - i * 0.5,
-      ob.v - 2.4 + i * 2.1
-    );
-  }
-  if (ob.state > 0) {
-    const reach = ob.state === 2 ? 0.92 : WORKED_FRAC;
-    const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
-    put(cached(scene, `fr-spoil-${ob.id}`, () => buildSpoil(ob.seed)), head, ob.v + 1.6);
-  } else stake();
-  return out;
-}
-
-/**
- * The crew stub.
- *
- * Not the ambient layer: those bots belong to a site and walk a task list, and
- * a frontier crew has neither until the rings and the input log exist. This is
- * the cheapest honest stand-in — `drawBot` in the `work` pose at fixed stations
- * round the head of the works, phased off the ambient clock so they move. It
- * is a STUB and the entry says so.
- */
-const CREW_COLORS = ['#ef7f93', '#63c9a8', '#f0c75e', '#6cc4d9', '#9b8fe8', '#e98fc3'];
-
-function crewStations(ob: ObstacleSpec): [u: number, v: number, i: number][] {
-  if (!ob.state || ob.state === 2) return [];
-  const reach = WORKED_FRAC;
-  const head = ob.u - ob.hu - 0.9 + (ob.hu * 2 + 1.8) * reach;
-  const n = Math.min(6, Math.max(3, Math.round(CROSSING[ob.kind].heads / 4)));
-  const out: [number, number, number][] = [];
-  for (let i = 0; i < n; i++) {
-    const row = i % 2 ? 1 : -1;
-    out.push([head - 0.35 * i, ob.v + row * (0.8 + 0.35 * Math.floor(i / 2)), i]);
-  }
-  return out;
 }
 
 function pushFrontier(
@@ -8198,7 +8115,9 @@ function pushFrontier(
   const fr = scene.frontier;
   if (!fr) return;
   for (const ob of fr.obstacles) {
-    for (const [sp, gx, gy] of frontierProps(scene, ob)) {
+    for (const f of frontierFurniture(ob)) {
+      const sp = cached(scene, `fr-${ob.id}-${f.key}`, () => frontierArt(f));
+      const [gx, gy] = uvTile(f.u, f.v);
       const x = isoX(gx, gy);
       const y = isoY(gx, gy);
       if (x <= wx0 || x >= wx1 || y <= wy0 || y >= wy1) continue;
