@@ -1,0 +1,41 @@
+- generic [active] [ref=f12e1]:
+  - main [ref=f12e2]:
+    - generic [ref=f12e3]:
+      - iframe [ref=f12e4]:
+        
+      - iframe [ref=f12e5]:
+        - main [ref=f14e2]:
+          - generic [ref=f14e5]:
+            - img "A pixel-art valley called Beechcombe Hollow, held at 15:00 of its first day." [ref=f14e6]
+            - paragraph [ref=f14e7]: Bartle paces out a square, calls it a green, and Rowanden is founded round it.
+    - img [ref=f12e6]:
+      - generic [ref=f12e8]: RING 1 · NOT OPENED
+      - generic [ref=f12e11]: THE GORGE
+      - generic [ref=f12e17]: CREW 2 · 2 LOST
+      - generic [ref=f12e22]: YOU
+      - generic [ref=f12e23]: Alys Fenwick
+      - generic [ref=f12e24]: Tom Rudd
+    - generic [ref=f12e25]:
+      - text: Genesis · a half hour
+      - list [ref=f12e26]:
+        - listitem [ref=f12e27]: Before you matter
+        - listitem [ref=f12e28]: The stake
+        - listitem [ref=f12e29]: Towns grow
+        - listitem [ref=f12e30]: Raise a crew
+        - listitem [ref=f12e31]: The frontier does not care
+        - listitem [ref=f12e32]: The loss
+        - listitem [ref=f12e33]: Paid for twice
+        - listitem [ref=f12e34]: The founding beyond
+      - text: BEAT 6/8 · MIN 15
+    - generic [ref=f12e35]:
+      - paragraph [ref=f12e36]: Minute 15 · world 15:00
+      - heading "The loss" [level=1] [ref=f12e37]
+      - paragraph [ref=f12e38]: They try it with four. Alys Fenwick and Tom Rudd go into the gorge. There is no retry screen, no health bar and no restart — there are two lines in the ledger, and Barrowford is short-handed until dark.
+      - paragraph [ref=f12e39]: 15:07 The rope goes slack. They stand at the lip a while and then they walk back. Two of them do not.
+      - paragraph [ref=f12e40]: Cost — two names, and the four minutes you were going to spend founding.
+    - paragraph [ref=f12e41]: → next · ← back · 1–8 jump
+  - generic [ref=f12e44]:
+    - button [ref=f12e45]
+    - button [ref=f12e51]
+    - button [ref=f12e55]
+    - button [ref=f12e60]

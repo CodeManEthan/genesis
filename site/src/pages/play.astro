@@ -1,0 +1,737 @@
+---
+/**
+ * A half hour, walked through.
+ *
+ * This route does not play Genesis. It *paces* it: eight beats of a designed
+ * thirty-minute sitting, each one a real paused frame of the real engine at a
+ * real world hour, with the parts that do not exist yet drawn on top as flat
+ * overlay stubs. See docs/play-halfhour.md for the design this is showing.
+ *
+ * How it works, and what is honest about it:
+ *  - The valley is an iframe of `/` with `?seed=&t=&zoom=&cx=&cy=`. Every frame
+ *    is the shipped engine, unmodified. Nothing here can change a seed-only
+ *    world; the homepage does not know this page exists.
+ *  - The engine's transport and seed browser are hidden inside the iframe with
+ *    injected CSS, because on this page the beat rail is the transport. The
+ *    ledger ticker is left exactly where it is: it is the world's own voice and
+ *    it is half the point.
+ *  - The avatar, the crew, the gorge and the land past it are STUBS — SVG on an
+ *    overlay, positioned by hand per beat. The other five slices of this round
+ *    build the real ones.
+ *
+ * → / Space / Enter advances. ← goes back. 1–8 jump.
+ */
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Eight beats of a thirty-minute sitting in the valley, walked through on the real engine."
+    />
+    <title>A half hour · Genesis</title>
+  </head>
+  <body>
+    <main class="play">
+      <div class="stage">
+        <iframe class="world" id="w0" title="The valley"></iframe>
+        <iframe class="world" id="w1" title="The valley"></iframe>
+      </div>
+
+      <svg
+        class="ov"
+        id="ov"
+        viewBox="0 0 1280 800"
+        preserveAspectRatio="none"
+        aria-hidden="true"></svg>
+
+      <header class="rail">
+        <span class="mark">Genesis · a half hour</span>
+        <ol class="dots" id="dots"></ol>
+        <span class="read" id="read"></span>
+      </header>
+
+      <section class="card" id="card" aria-live="polite">
+        <p class="kick" id="kick"></p>
+        <h1 id="title"></h1>
+        <p class="body" id="body"></p>
+        <p class="led" id="led"></p>
+        <p class="cost" id="cost"></p>
+      </section>
+
+      <p class="keys" id="keys">
+        <b>→</b> next &nbsp;·&nbsp; <b>←</b> back &nbsp;·&nbsp; <b>1–8</b> jump
+      </p>
+    </main>
+
+    <script is:inline>
+      /* --------------------------------------------------------------- beats
+       * min  = the real minute of a thirty-minute sitting
+       * t    = the world hour that minute lands on (they are the same number:
+       *        at ?speed=60 one real minute is one world hour)
+       * cam  = ?zoom/cx/cy handed to the real engine
+       * marks= the overlay stubs this beat needs
+       */
+      const SEED = 42;
+      const BEATS = [
+        {
+          min: 0,
+          t: 3,
+          cam: { zoom: 1, cx: 0, cy: 0 },
+          kick: 'Minute 0 – 4 · world 03:00',
+          title: 'Before you matter',
+          body:
+            'The river is already cut. Two settlers have a house up and a road out of the door before you have decided anything at all. You can walk. For four minutes that is the whole of it.',
+          led: 'The point of the four minutes is that the valley does not need you. It is what makes minute 5 land.',
+          cost: 'Cost — none. You cannot act yet.',
+          marks: { you: [46, 62] },
+        },
+        {
+          min: 5,
+          t: 5,
+          cam: { zoom: 2, cx: 5, cy: 55 },
+          kick: 'Minute 5 · world 05:00',
+          title: 'The stake — your first act',
+          body:
+            'You stand on the flat below the elm and put a stake in. The surveyors were coming to this end of the valley anyway. Now they come to this exact patch of it. You did not place a town; you leaned on the men who were going to.',
+          led: '05:12  Somebody has driven a stake in below the elm. The surveyors walk out, look at it, and keep it.',
+          cost: 'Cost — the walk. Nothing else.',
+          marks: { you: [50, 56], stake: [50, 56] },
+        },
+        {
+          min: 9,
+          t: 9,
+          cam: { zoom: 1, cx: 0, cy: 0 },
+          kick: 'Minute 6 – 9 · world 09:00',
+          title: 'Towns grow, and then the map stops',
+          body:
+            'Four sites founded, roads treeing out through the wood, a cart on the bridge. One of those towns is sitting where you leaned. Everything you own is inside a torn edge you have not seen yet.',
+          led: '08:41  The lane out of Nettlewold runs into the trees. Progress is measured in stumps.',
+          cost: 'Cost — none. This part is Genesis exactly as it ships.',
+          marks: { you: [40, 58] },
+        },
+        {
+          min: 12,
+          t: 12,
+          cam: { zoom: 2, cx: -313, cy: -179 },
+          kick: 'Minute 10 – 12 · world 12:00',
+          title: 'Raise a crew',
+          body:
+            'Barrowford has enough idle hands by noon, so you can call four of them off the roofs. The town stops growing until evening: hands on the road are hands off the frame. This is the first real trade in the game.',
+          led: '12:04  Four of them put down what they were doing and walk out past the last lane. Barrowford is quiet for it.',
+          cost: 'Cost — two hours of Barrowford’s growth.',
+          marks: { you: [46, 54], crew: [58, 62, '4'] },
+        },
+        {
+          min: 14,
+          t: 14,
+          cam: { zoom: 0.4, cx: 0, cy: 0 },
+          kick: 'Minute 13 – 14 · world 14:00',
+          title: 'The frontier does not care',
+          body:
+            'Past the torn edge the ground goes into a gorge. It is not an enemy and it does not want you dead. It is a gorge. It wants six pairs of hands and a felled tree; you brought four and a rope.',
+          led: '13:58  They stand at the lip and look at it for a while. Nobody says the obvious thing.',
+          cost: 'Cost so far — nothing. The cost is on the next beat.',
+          marks: { gorge: 'open', beyond: 'dark', you: [74, 44], crew: [70, 52, '4'] },
+        },
+        {
+          min: 15,
+          t: 15,
+          cam: { zoom: 0.4, cx: 0, cy: 0 },
+          kick: 'Minute 15 · world 15:00',
+          title: 'The loss',
+          body:
+            'They try it with four. Alys Fenwick and Tom Rudd go into the gorge. There is no retry screen, no health bar and no restart — there are two lines in the ledger, and Barrowford is short-handed until dark.',
+          led: '15:07  The rope goes slack. They stand at the lip a while and then they walk back. Two of them do not.',
+          cost: 'Cost — two names, and the four minutes you were going to spend founding.',
+          marks: {
+            gorge: 'open',
+            beyond: 'dark',
+            you: [74, 44],
+            crew: [70, 52, '2'],
+            lost: ['Alys Fenwick', 'Tom Rudd'],
+          },
+        },
+        {
+          min: 19,
+          t: 19,
+          cam: { zoom: 0.4, cx: 0, cy: 0 },
+          kick: 'Minute 16 – 20 · world 19:00',
+          title: 'Paid for twice',
+          body:
+            'Back to the town, wait for it to fill, raise eight, walk out again. The span goes over on the second try. The ledger does not congratulate anybody about it.',
+          led: '19:22  The Fenwick span is decked and railed. Somebody jumps on it, twice, to be sure.',
+          cost: 'Cost — the whole afternoon.',
+          marks: { gorge: 'spanned', beyond: 'dark', you: [80, 44], crew: [72, 52, '8'] },
+        },
+        {
+          min: 22,
+          t: 23,
+          cam: { zoom: 0.4, cx: 0, cy: 0 },
+          kick: 'Minute 21 – 25 · world 23:00 · nightfall',
+          title: 'The founding beyond, unfinished',
+          body:
+            'The chunk past the gorge generates: a bend, a stand of timber, ground that did not exist this morning. Two sites are founded out there before midnight and neither of them gets a roof. Then the day stops — a played world does not roll over, it closes the account.',
+          led: '22:19  Doors shut along the lane. Tomorrow the world starts again from nothing. The ring stays open.',
+          cost:
+            'The hook — tomorrow they get roofs, and tomorrow’s crew starts one gorge further out.',
+          marks: { gorge: 'spanned', beyond: 'open', you: [86, 46], site: [88, 40] },
+        },
+      ];
+
+      /* ------------------------------------------------------------- the frame
+       * Two iframes, cross-faded, so an advance never flashes white while the
+       * next world builds. `?t=` with no autoplay is the engine's own paused,
+       * reproducible frame; nothing here is doing the pausing.
+       */
+      const frames = [document.getElementById('w0'), document.getElementById('w1')];
+      let front = 0;
+
+      const HIDE_CHROME =
+        '.gen-bar,.gen-corner,.gen-chip{display:none!important}' +
+        'astro-dev-toolbar{display:none!important}' +
+        '.gen-ticker{bottom:22px;max-width:min(430px,38vw)}';
+
+      function dressFrame(f) {
+        try {
+          const d = f.contentDocument;
+          if (!d) return;
+          if (d.getElementById('play-dress')) return;
+          const s = d.createElement('style');
+          s.id = 'play-dress';
+          s.textContent = HIDE_CHROME;
+          (d.head || d.documentElement).appendChild(s);
+        } catch (e) {
+          /* cross-origin cannot happen here; a torn-down frame can. */
+        }
+      }
+
+      function urlFor(b) {
+        const q = new URLSearchParams();
+        q.set('seed', String(SEED));
+        q.set('t', b.t.toFixed(1));
+        q.set('zoom', String(b.cam.zoom));
+        q.set('cx', String(b.cam.cx));
+        q.set('cy', String(b.cam.cy));
+        return '/?' + q.toString();
+      }
+
+      function showWorld(b) {
+        const next = frames[1 - front];
+        next.onload = () => {
+          dressFrame(next);
+          // The island mounts and bakes after load; give it a beat before the
+          // swap or the cross-fade lands on an empty canvas.
+          setTimeout(() => {
+            dressFrame(next);
+            next.classList.add('on');
+            frames[front].classList.remove('on');
+            front = 1 - front;
+          }, 420);
+        };
+        next.src = urlFor(b);
+      }
+
+      /* ------------------------------------------------------------- overlays
+       * Everything below is a stub standing in for a slice this round has not
+       * built yet. It is flat SVG over the canvas; the engine draws none of it.
+       */
+      const NS = 'http://www.w3.org/2000/svg';
+      const ov = document.getElementById('ov');
+      const el = (n, a) => {
+        const e = document.createElementNS(NS, n);
+        for (const k in a) e.setAttribute(k, a[k]);
+        return e;
+      };
+      const X = (p) => (p / 100) * 1280;
+      const Y = (p) => (p / 100) * 800;
+
+      /** A jagged band between two points: the gorge, drawn by hand. */
+      function jag(ax, ay, bx, by, w, teeth) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const L = Math.hypot(dx, dy);
+        const nx = -dy / L;
+        const ny = dx / L;
+        const left = [];
+        const right = [];
+        for (let i = 0; i <= teeth; i++) {
+          const u = i / teeth;
+          const px = ax + dx * u;
+          const py = ay + dy * u;
+          // A fixed wobble, not a random one: this page has to look the same
+          // every time it is screenshotted.
+          const k = Math.sin(i * 2.399) * 0.42 + Math.sin(i * 1.117) * 0.22;
+          const hw = w * (0.62 + 0.38 * Math.abs(k));
+          left.push([px + nx * (hw + k * 9), py + ny * (hw + k * 9)]);
+          right.push([px - nx * (hw - k * 7), py - ny * (hw - k * 7)]);
+        }
+        right.reverse();
+        return (
+          'M' +
+          left.concat(right).map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L') +
+          'Z'
+        );
+      }
+
+      const GORGE_A = [1002, 96];
+      const GORGE_B = [1118, 742];
+
+      function drawMarks(m) {
+        while (ov.firstChild) ov.removeChild(ov.firstChild);
+
+        if (m.beyond) {
+          // The land the crew has not opened. `dark` is unreachable; `open` has
+          // been won and only keeps a rim of weather on it.
+          const dark = m.beyond === 'dark';
+          ov.appendChild(
+            el('path', {
+              d: 'M1002 0 L1280 0 L1280 800 L1118 800 Z',
+              fill: dark ? 'rgba(12,18,26,0.62)' : 'rgba(12,18,26,0.18)',
+            })
+          );
+          if (dark) {
+            const g = el('text', {
+              x: 1190,
+              y: 400,
+              fill: 'rgba(253,248,239,0.5)',
+              'font-size': '11',
+              'letter-spacing': '3',
+              'text-anchor': 'middle',
+              transform: 'rotate(90 1190 400)',
+            });
+            g.textContent = 'RING 1 · NOT OPENED';
+            ov.appendChild(g);
+          }
+        }
+
+        if (m.gorge) {
+          ov.appendChild(
+            el('path', {
+              d: jag(GORGE_A[0], GORGE_A[1], GORGE_B[0], GORGE_B[1], 26, 22),
+              fill: '#171c24',
+              stroke: 'rgba(0,0,0,0.55)',
+              'stroke-width': '2',
+            })
+          );
+          ov.appendChild(
+            el('path', {
+              d: jag(GORGE_A[0] - 9, GORGE_A[1], GORGE_B[0] - 9, GORGE_B[1], 8, 22),
+              fill: 'rgba(120,132,120,0.35)',
+            })
+          );
+          const lab = el('text', {
+            x: 1010,
+            y: 88,
+            fill: '#fdf8ef',
+            'font-size': '11',
+            'letter-spacing': '2.5',
+            'text-anchor': 'end',
+          });
+          lab.textContent = m.gorge === 'spanned' ? 'THE FENWICK SPAN' : 'THE GORGE';
+          ov.appendChild(lab);
+
+          if (m.gorge === 'spanned') {
+            ov.appendChild(
+              el('path', {
+                d: 'M1006 418 L1100 430',
+                stroke: '#c99a5b',
+                'stroke-width': '11',
+                'stroke-linecap': 'butt',
+              })
+            );
+            ov.appendChild(
+              el('path', {
+                d: 'M1006 411 L1100 423 M1006 437 L1100 449',
+                stroke: '#8a6338',
+                'stroke-width': '3',
+              })
+            );
+          }
+        }
+
+        if (m.site) {
+          const [x, y] = [X(m.site[0]), Y(m.site[1])];
+          ov.appendChild(
+            el('path', {
+              d: `M${x - 15} ${y + 9} L${x} ${y - 9} L${x + 15} ${y + 9} Z`,
+              fill: 'none',
+              stroke: '#f0d9a0',
+              'stroke-width': '2.5',
+              'stroke-dasharray': '5 4',
+            })
+          );
+          ov.appendChild(
+            el('rect', { x: x - 15, y: y + 9, width: 30, height: 12, fill: 'rgba(240,217,160,0.35)' })
+          );
+          chip(x, y + 42, 'FOUNDED · NO ROOF', '#f0d9a0', '#2a2010');
+        }
+
+        if (m.stake) {
+          const [x, y] = [X(m.stake[0]), Y(m.stake[1])];
+          for (const r of [34, 22]) {
+            ov.appendChild(
+              el('circle', {
+                cx: x,
+                cy: y + 8,
+                r,
+                fill: 'none',
+                stroke: 'rgba(240,217,160,0.85)',
+                'stroke-width': '2',
+                'stroke-dasharray': '4 5',
+              })
+            );
+          }
+        }
+
+        if (m.crew) {
+          const [px, py, n] = m.crew;
+          const x = X(px);
+          const y = Y(py);
+          const lost = m.lost ? m.lost.length : 0;
+          for (let i = 0; i < Number(n) + lost; i++) {
+            const gone = i >= Number(n);
+            const ox = x + (i % 4) * 11 - 16;
+            const oy = y + Math.floor(i / 4) * 13;
+            ov.appendChild(
+              el('rect', {
+                x: ox,
+                y: oy,
+                width: 7,
+                height: 11,
+                fill: gone ? 'none' : '#e8ded0',
+                stroke: gone ? 'rgba(232,222,208,0.45)' : '#2a2432',
+                'stroke-width': '1.5',
+                'stroke-dasharray': gone ? '2 2' : '0',
+              })
+            );
+          }
+          chip(x, y + 40, 'CREW ' + n + (lost ? ' · ' + lost + ' LOST' : ''), '#e8ded0', '#2a2432');
+        }
+
+        if (m.you) {
+          const x = X(m.you[0]);
+          const y = Y(m.you[1]);
+          ov.appendChild(
+            el('ellipse', { cx: x, cy: y + 4, rx: 13, ry: 6, fill: 'rgba(0,0,0,0.28)' })
+          );
+          ov.appendChild(el('path', { d: `M${x} ${y} L${x} ${y - 34}`, stroke: '#2a2432', 'stroke-width': '3' }));
+          ov.appendChild(
+            el('path', {
+              d: `M${x} ${y - 34} L${x + 26} ${y - 40} L${x} ${y - 46} Z`,
+              fill: '#63c9a8',
+              stroke: '#1d5f4b',
+              'stroke-width': '2',
+            })
+          );
+          ov.appendChild(
+            el('circle', { cx: x, cy: y - 8, r: 5.5, fill: '#fdf8ef', stroke: '#2a2432', 'stroke-width': '2' })
+          );
+          chip(x, y + 26, 'YOU', '#63c9a8', '#0d2b22');
+        }
+
+        if (m.lost) {
+          m.lost.forEach((name, i) => {
+            const y = 470 + i * 30;
+            const g = el('text', {
+              x: 1090,
+              y,
+              fill: 'rgba(253,248,239,0.92)',
+              'font-size': '15',
+              'text-anchor': 'end',
+              'font-style': 'italic',
+            });
+            g.textContent = name;
+            ov.appendChild(g);
+            ov.appendChild(
+              el('path', {
+                d: `M${1090 - name.length * 7.4} ${y - 5} L1092 ${y - 5}`,
+                stroke: 'rgba(220,120,110,0.95)',
+                'stroke-width': '2',
+              })
+            );
+          });
+        }
+      }
+
+      function chip(cx, y, text, bg, fg) {
+        const w = text.length * 6.6 + 16;
+        ov.appendChild(
+          el('rect', { x: cx - w / 2, y: y - 11, width: w, height: 18, rx: 3, fill: bg })
+        );
+        const t = el('text', {
+          x: cx,
+          y: y + 2,
+          fill: fg,
+          'font-size': '10.5',
+          'letter-spacing': '1.4',
+          'text-anchor': 'middle',
+          'font-weight': '700',
+        });
+        t.textContent = text;
+        ov.appendChild(t);
+      }
+
+      /* ---------------------------------------------------------------- chrome */
+      const dots = document.getElementById('dots');
+      BEATS.forEach((b, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<i></i><span>' + b.title.split(/[—,]/)[0].trim() + '</span>';
+        li.addEventListener('click', () => go(i));
+        dots.appendChild(li);
+      });
+
+      let at = -1;
+      function go(i) {
+        i = Math.max(0, Math.min(BEATS.length - 1, i));
+        if (i === at) return;
+        const b = BEATS[i];
+        at = i;
+        showWorld(b);
+        drawMarks(b.marks || {});
+        document.getElementById('kick').textContent = b.kick;
+        document.getElementById('title').textContent = b.title;
+        document.getElementById('body').textContent = b.body;
+        document.getElementById('led').textContent = b.led;
+        document.getElementById('cost').textContent = b.cost;
+        document.getElementById('read').textContent =
+          'BEAT ' + (i + 1) + '/' + BEATS.length + ' · MIN ' + b.min;
+        const card = document.getElementById('card');
+        card.classList.remove('in');
+        void card.offsetWidth;
+        card.classList.add('in');
+        [...dots.children].forEach((li, k) => li.classList.toggle('on', k === i));
+        const q = new URLSearchParams(location.search);
+        q.set('beat', String(i + 1));
+        history.replaceState(null, '', location.pathname + '?' + q);
+      }
+
+      addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          go(at + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          go(at - 1);
+        } else if (e.key >= '1' && e.key <= '8') {
+          go(Number(e.key) - 1);
+        }
+      });
+
+      const start = Number(new URLSearchParams(location.search).get('beat'));
+      go(Number.isFinite(start) && start ? start - 1 : 0);
+    </script>
+
+    <style is:global>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #10161c;
+      }
+      /* The dev toolbar sits exactly where the transport used to and reads as
+         part of the world. Not on a page that is a screenshot rig. */
+      astro-dev-toolbar {
+        display: none !important;
+      }
+    </style>
+
+    <style is:global>
+      .play {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: #fdf8ef;
+      }
+
+      .stage {
+        position: absolute;
+        inset: 0;
+      }
+      .world {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+      .world.on {
+        opacity: 1;
+      }
+
+      .ov {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* ------------------------------------------------------------- the rail */
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 44px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 16px;
+        background: linear-gradient(180deg, rgba(11, 16, 22, 0.92), rgba(11, 16, 22, 0.62));
+        backdrop-filter: blur(3px);
+      }
+      .mark {
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #8fd8bf;
+        white-space: nowrap;
+      }
+      .read {
+        margin-left: auto;
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+        color: rgba(253, 248, 239, 0.62);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .dots {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        min-width: 0;
+      }
+      .dots li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px 3px 6px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 0.6rem;
+        letter-spacing: 0.05em;
+        color: rgba(253, 248, 239, 0.4);
+        white-space: nowrap;
+      }
+      .dots li i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(253, 248, 239, 0.28);
+        flex: none;
+      }
+      .dots li span {
+        display: none;
+      }
+      .dots li.on {
+        background: rgba(99, 201, 168, 0.16);
+        color: #eafff6;
+      }
+      .dots li.on i {
+        background: #63c9a8;
+        box-shadow: 0 0 0 3px rgba(99, 201, 168, 0.25);
+      }
+      .dots li.on span {
+        display: inline;
+      }
+
+      /* ------------------------------------------------------------- the card */
+      .card {
+        position: absolute;
+        left: 18px;
+        top: 62px;
+        width: 388px;
+        z-index: 4;
+        padding: 16px 18px 14px;
+        border-radius: 4px;
+        background: rgba(253, 248, 239, 0.96);
+        color: #2a2432;
+        border-left: 4px solid #63c9a8;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      .card.in {
+        animation: rise 0.4s ease both;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+      .kick {
+        margin: 0 0 6px;
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #2f9e7d;
+        font-weight: 700;
+      }
+      .card h1 {
+        margin: 0 0 9px;
+        font-size: 1.34rem;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      .body {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.55;
+        color: #45405a;
+      }
+      .led {
+        margin: 11px 0 0;
+        padding: 8px 10px;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        font-style: italic;
+        color: #3a3550;
+        background: #f2ead9;
+        border-radius: 3px;
+      }
+      .cost {
+        margin: 10px 0 0;
+        font-size: 0.7rem;
+        letter-spacing: 0.03em;
+        font-weight: 700;
+        color: #8a5a3c;
+        text-transform: none;
+      }
+
+      .keys {
+        position: absolute;
+        right: 16px;
+        bottom: 14px;
+        margin: 0;
+        z-index: 4;
+        font-size: 0.66rem;
+        letter-spacing: 0.06em;
+        color: rgba(253, 248, 239, 0.55);
+      }
+      .keys b {
+        color: #eafff6;
+      }
+    </style>
+  </body>
+</html>
