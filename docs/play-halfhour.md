@@ -3,6 +3,10 @@
 What a played Genesis session is, end to end. This is the whole-shape document:
 the other slices (input log, avatar, verbs, rings, obstacles) are the parts.
 
+`/play` walks eight beats of this arc on the real engine — every frame is the
+shipped valley at a real `?seed/t/zoom/cx/cy`, and the avatar, the crew, the
+gorge and the land past it are flat overlay stubs. Arrow keys advance it.
+
 ## The clock is already right
 
 At `?speed=60` the engine runs one world-minute per real second, so **one real

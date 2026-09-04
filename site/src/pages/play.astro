@@ -109,20 +109,20 @@
           title: 'Towns grow, and then the map stops',
           body:
             'Four sites founded, roads treeing out through the wood, a cart on the bridge. One of those towns is sitting where you leaned. Everything you own is inside a torn edge you have not seen yet.',
-          led: '08:41  The lane out of Nettlewold runs into the trees. Progress is measured in stumps.',
+          led: '08:41  The lane out of Nether Everbury runs into the trees. Progress is measured in stumps.',
           cost: 'Cost — none. This part is Genesis exactly as it ships.',
           marks: { you: [40, 58] },
         },
         {
           min: 12,
           t: 12,
-          cam: { zoom: 2, cx: -313, cy: -179 },
+          cam: { zoom: 3, cx: 5, cy: 55 },
           kick: 'Minute 10 – 12 · world 12:00',
           title: 'Raise a crew',
           body:
-            'Barrowford has enough idle hands by noon, so you can call four of them off the roofs. The town stops growing until evening: hands on the road are hands off the frame. This is the first real trade in the game.',
-          led: '12:04  Four of them put down what they were doing and walk out past the last lane. Barrowford is quiet for it.',
-          cost: 'Cost — two hours of Barrowford’s growth.',
+            'Your stake came good in the corner at 11:39, and that line is the engine’s, not the overlay’s. Now Nether Everbury has idle hands, so you call four of them off the roofs. The town stops growing until evening — hands on the road are hands off the frame. This is the first real trade in the game.',
+          led: '12:04  Four of them put down what they were doing and walk out past the last lane. Nether Everbury is quiet for it.',
+          cost: 'Cost — two hours of Nether Everbury’s growth.',
           marks: { you: [46, 54], crew: [58, 62, '4'] },
         },
         {
@@ -144,7 +144,7 @@
           kick: 'Minute 15 · world 15:00',
           title: 'The loss',
           body:
-            'They try it with four. Alys Fenwick and Tom Rudd go into the gorge. There is no retry screen, no health bar and no restart — there are two lines in the ledger, and Barrowford is short-handed until dark.',
+            'They try it with four. Alys Fenwick and Tom Rudd go into the gorge. There is no retry screen, no health bar and no restart — there are two lines in the ledger, and Nether Everbury is short-handed until dark.',
           led: '15:07  The rope goes slack. They stand at the lip a while and then they walk back. Two of them do not.',
           cost: 'Cost — two names, and the four minutes you were going to spend founding.',
           marks: {
@@ -578,7 +578,7 @@
             'letter-spacing': '1.8',
             'font-weight': '700',
           });
-          hd.textContent = 'STRUCK FROM THE ROLL OF BARROWFORD';
+          hd.textContent = 'STRUCK FROM THE ROLL OF NETHER EVERBURY';
           ov.appendChild(hd);
           m.lost.forEach((name, i) => {
             const y = by + 48 + i * 27;
