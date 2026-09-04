@@ -82,6 +82,9 @@ export interface World {
  *                          isolate a rendering bug from a generation bug.
  * ------------------------------------------------------------------------- */
 import { generateMap } from './gen';
+/* ---- rings (additive) ---- */
+import { generateRingedMap } from './rings.ts';
+/* ---- end rings (additive) ---- */
 /* ---- ruins (additive) ---- */
 import { ghostFor } from './ghost';
 /* ---- end ruins (additive) ---- */
@@ -94,8 +97,8 @@ const USE_GENERATED = true;
  * generates more of the valley. The timeline then paces whatever it is handed
  * across the same 24 hours, which is why nothing here passes it along.
  */
-function loadMap(seed: number, pace = 1): GenesisMap {
-  if (USE_GENERATED) return generateMap(seed, pace);
+function loadMap(seed: number, pace = 1, rings = 0): GenesisMap {
+  if (USE_GENERATED) return rings > 0 ? generateRingedMap(seed, rings, pace) : generateMap(seed, pace);
   // The fixture is one hand-written valley; there is no more of it to build.
   const map = fixtureMap();
   map.seed = seed;
@@ -116,7 +119,8 @@ function worldFor(map: GenesisMap): World {
       };
 }
 
-const loadWorld = (seed: number, pace = 1): World => worldFor(loadMap(seed, pace));
+const loadWorld = (seed: number, pace = 1, rings = 0): World =>
+  worldFor(loadMap(seed, pace, rings));
 
 /**
  * The facts about the day that the bake cannot work out for itself.
@@ -324,9 +328,21 @@ export interface GenesisProps {
    * cannot argue with the page's own copy.
    */
   embed?: boolean;
+  /* ---- rings (additive) ------------------------------------------------- *
+   * How many outer rings of the frontier to generate around the valley.
+   *
+   * The homepage and /days never set this, so it is 0 there and `loadMap`
+   * calls `generateMap` exactly as it always did — a seed-only world is
+   * byte-identical, and the paused `?seed=&t=` frame is pixel-identical.
+   *
+   * The play route sets it, and only where it is already non-zero does
+   * `?rings=` in the query string get a say. That way no URL can turn the
+   * frontier on over a page that did not ask for it. */
+  rings?: number;
+  /* ---- end rings (additive) --------------------------------------------- */
 }
 
-export default function TheGenesis({ embed = false }: GenesisProps) {
+export default function TheGenesis({ embed = false, rings = 0 }: GenesisProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -377,6 +393,8 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
   const logSigRef = useRef('');
   const seedRef = useRef(0);
   const paceRef = useRef(1);
+  /* ---- rings (additive): 0 everywhere the frontier is not asked for. */
+  const ringsRef = useRef(0);
 
   const api = useRef<{
     applyT: (t: number) => void;
@@ -483,11 +501,25 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       const seed0 = q.has('seed') && isFinite(qSeed) ? qSeed >>> 0 : todayRef.current;
       const qPace = Number(q.get('pace'));
       const pace0 = PACES[q.has('pace') && isFinite(qPace) ? paceIndex(qPace) : 1];
+      /* ---- rings (additive): only a page that already asked for the
+       * frontier lets the query string move the ring count. */
+      const qRings = Number(q.get('rings'));
+      const rings0 =
+        rings > 0 && q.has('rings') && isFinite(qRings)
+          ? clamp(Math.round(qRings), 0, 3)
+          : rings;
+      ringsRef.current = rings0;
       seedRef.current = seed0;
       paceRef.current = pace0;
       setSeed(seed0);
       setPaceIdx(paceIndex(pace0));
-      const world = loadWorld(seed0, pace0);
+      /* `?perf=` also puts a stopwatch on generation, which is otherwise
+       * invisible: the render overlay only ever saw frames. `console.error` so
+       * the headless harness, which relays errors only, picks it up. */
+      const perfGen = q.has('perf');
+      const genT0 = perfGen ? performance.now() : 0;
+      const world = loadWorld(seed0, pace0, rings0);
+      const genMs = perfGen ? performance.now() - genT0 : 0;
       worldRef.current = world;
       setValley(world.map.valleyName);
 
@@ -502,10 +534,20 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       setTDisp(t0);
 
       snapRef.current = world.snapshotAt(world.map, world.timeline, t0);
+      const bakeT0 = perfGen ? performance.now() : 0;
       sceneRef.current = withTimelineFacts(
         buildGenesisScene(world.map, dayFor(seed0), ghostOf(world.map, seed0)),
         world
       );
+      if (perfGen) {
+        const b = world.map.bounds;
+        console.error(
+          `PERFGEN map+timeline ${genMs.toFixed(1)}ms bake ${(performance.now() - bakeT0).toFixed(1)}ms ` +
+            `rings ${rings0} chunks ${world.map.chunks.length} trees ${world.map.trees.length} ` +
+            `scatter ${world.map.scatter.length} ` +
+            `bounds ${b.u1 - b.u0}x${b.v1 - b.v0} seed ${seed0}`
+        );
+      }
       ambRef.current = makeAmbient(pace0);
       settleAmbient(sceneRef.current, ambRef.current, snapRef.current);
       logSigRef.current = logSig(snapRef.current.log);
@@ -682,7 +724,7 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
         return;
       }
       if (pending.scene) return;
-      if (!pending.map) pending.map = loadMap(s, pending.pace);
+      if (!pending.map) pending.map = loadMap(s, pending.pace, ringsRef.current);
       else if (!pending.world) pending.world = worldFor(pending.map);
       else if (pending.ghost === undefined) pending.ghost = ghostOf(pending.map, s);
       else if (!pending.steps)
@@ -710,7 +752,7 @@ export default function TheGenesis({ embed = false }: GenesisProps) {
       seedRef.current = s;
       paceRef.current = p;
       pending = null;
-      world = loadWorld(s, p);
+      world = loadWorld(s, p, ringsRef.current);
       worldRef.current = world;
       scene = withTimelineFacts(
         buildGenesisScene(world.map, dayFor(s), ghostOf(world.map, s)),

@@ -17,6 +17,7 @@
     "./timeline":   { "types": "./dist/timeline.d.ts",   "default": "./dist/timeline.js" },
     "./living":     { "types": "./dist/living.d.ts",     "default": "./dist/living.js" },
     "./ghost":      { "types": "./dist/ghost.d.ts",      "default": "./dist/ghost.js" },
+    "./rings":      { "types": "./dist/rings.d.ts",      "default": "./dist/rings.js" },
     "./names":      { "types": "./dist/names.d.ts",      "default": "./dist/names.js" },
     "./fixture":    { "types": "./dist/fixture.d.ts",    "default": "./dist/fixture.js" },
     "./TheGenesis": { "types": "./dist/TheGenesis.d.ts", "default": "./dist/TheGenesis.js" },
@@ -30,6 +31,7 @@
     "prepare": "tsup",
     "typecheck": "tsc --noEmit",
     "check": "node scripts/stats.mjs && node scripts/timeline-stats.mjs",
+    "check:rings": "node scripts/ring-check.mjs",
     "sweep": "node scripts/stats.mjs --sweep 200"
   },
   "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },

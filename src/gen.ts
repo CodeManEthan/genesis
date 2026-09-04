@@ -920,6 +920,61 @@ const BASE_TREE_KINDS: Record<Biome, [TreeKind, number][]> = {
   farm: [['hedgerow', 0.4], ['oak', 0.28], ['blossom', 0.18], ['birch', 0.14]],
   wetland: [['willow', 0.3], ['pine', 0.22], ['birch', 0.14], ['blossom', 0.14], ['oak', 0.1], ['hedgerow', 0.1]],
   moor: [['hedgerow', 0.46], ['fir', 0.3], ['pine', 0.16], ['birch', 0.08]],
+  /* ---- frontier (rings only; appended, so no core row moved) ---------- */
+  bog: [['willow', 0.42], ['birch', 0.22], ['pine', 0.18], ['hedgerow', 0.18]],
+  deepwood: [['fir', 0.38], ['pine', 0.3], ['oak', 0.18], ['birch', 0.14]],
+  scree: [['fir', 0.55], ['hedgerow', 0.45]],
+  highland: [['fir', 0.42], ['hedgerow', 0.34], ['pine', 0.24]],
+};
+
+/**
+ * Trees per unit area, by ground.
+ *
+ * Hoisted to module scope (it was a local of `buildMap`) so the ring generator
+ * plants the frontier off the same numbers rather than a second copy that
+ * could drift. Not one core row moved and no rng reads it, so hoisting it is
+ * byte-neutral.
+ */
+export const TREE_DENSITY: Record<Biome, number> = {
+  forest: 0.27,
+  meadow: 0.07,
+  farm: 0.095,
+  wetland: 0.12,
+  moor: 0.035,
+  /* ---- frontier (rings only) ------------------------------------------ *
+   * Read only by rings.ts. Deep wood is the thickest ground there is, but at
+   * the fitted overview a ring of it at 0.44/u² is a mat: the trees close over
+   * the tint and the plan underneath stops reading at all. 0.3 is still half
+   * again the core forest and it lets the ground through. */
+  bog: 0.07,
+  deepwood: 0.3,
+  scree: 0.01,
+  highland: 0.04,
+};
+
+/** Wild non-tree dressing, by ground. Hoisted for the same reason. */
+export const SCATTER_KINDS: Record<Biome, [string, number][]> = {
+  forest: [['bush', 0.4], ['rock', 0.2], ['stump', 0.16], ['flowers', 0.24]],
+  meadow: [['flowers', 0.34], ['bush', 0.24], ['sheep', 0.24], ['rock', 0.18]],
+  farm: [['bush', 0.34], ['flowers', 0.26], ['sheep', 0.24], ['rock', 0.16]],
+  wetland: [['reeds', 0.56], ['bush', 0.2], ['rock', 0.14], ['flowers', 0.1]],
+  // Open moor: stone and low scrub, and never a farm animal.
+  moor: [['rock', 0.42], ['bush', 0.34], ['stump', 0.12], ['flowers', 0.12]],
+  /* ---- frontier (rings only) ---- */
+  bog: [['reeds', 0.5], ['stump', 0.22], ['bush', 0.18], ['rock', 0.1]],
+  deepwood: [['bush', 0.36], ['stump', 0.3], ['rock', 0.2], ['flowers', 0.14]],
+  scree: [['rock', 0.82], ['bush', 0.12], ['stump', 0.06]],
+  highland: [['rock', 0.44], ['bush', 0.38], ['flowers', 0.1], ['stump', 0.08]],
+};
+
+/** Pick from a weighted table with one already-drawn number in 0..1. */
+export const rollKindFrom = <T,>(r: number, table: [T, number][]): T => {
+  let acc = 0;
+  for (const [k, wt] of table) {
+    acc += wt;
+    if (r <= acc) return k;
+  }
+  return table[0][0];
 };
 
 /**
@@ -950,8 +1005,10 @@ export const WOOD_CHARACTER_NAMES: string[] = WOOD_CHARACTERS.map((c) => c.name)
 /** The day's forest character, by name. Exported for the test harness. */
 export const woodCharacter = (seed: number): string => woodChar(seed).name;
 
-/** Per-biome tree-kind tables for one seed, re-weighted by its character. */
-function woodland(seed: number): Record<Biome, [TreeKind, number][]> {
+/** Per-biome tree-kind tables for one seed, re-weighted by its character.
+ * Exported so the ring generator plants the frontier out of the same bag the
+ * core valley was planted from — one seed, one wood. */
+export function woodland(seed: number): Record<Biome, [TreeKind, number][]> {
   const ch = woodChar(seed);
   const out = {} as Record<Biome, [TreeKind, number][]>;
   for (const key of Object.keys(BASE_TREE_KINDS) as Biome[]) {
@@ -2633,13 +2690,6 @@ function buildMap(seed: number, scale: number): GenesisMap {
   // out of something. Density is concentrated where the work happens — inside
   // the town clearings and down the road corridors — while meadow stays open,
   // so the map keeps its contrast instead of turning into one green mat.
-  const TREE_DENSITY: Record<Biome, number> = {
-    forest: 0.27,
-    meadow: 0.07,
-    farm: 0.095,
-    wetland: 0.12,
-    moor: 0.035,
-  };
   /** Extra trees packed into the town clearings, per unit area. */
   const GROVE_DENSITY = 0.36;
   /** Extra trees down the planned road corridors, and how wide they lie. */
@@ -3171,14 +3221,6 @@ function buildMap(seed: number, scale: number): GenesisMap {
   /* ---- wild scatter ----------------------------------------------------- */
   const scatter: PropSpec[] = [];
   const scatterUV: Pt[] = [];
-  const SCATTER_KINDS: Record<Biome, [string, number][]> = {
-    forest: [['bush', 0.4], ['rock', 0.2], ['stump', 0.16], ['flowers', 0.24]],
-    meadow: [['flowers', 0.34], ['bush', 0.24], ['sheep', 0.24], ['rock', 0.18]],
-    farm: [['bush', 0.34], ['flowers', 0.26], ['sheep', 0.24], ['rock', 0.16]],
-    wetland: [['reeds', 0.56], ['bush', 0.2], ['rock', 0.14], ['flowers', 0.1]],
-    // Open moor: stone and low scrub, and never a farm animal.
-    moor: [['rock', 0.42], ['bush', 0.34], ['stump', 0.12], ['flowers', 0.12]],
-  };
   {
     const srng = mulberry32((seed ^ 0x5bf03635) >>> 0);
     for (let t = 0; t < scatterTarget * 12 && scatter.length < scatterTarget; t++) {

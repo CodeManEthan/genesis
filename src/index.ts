@@ -12,3 +12,4 @@ export * from './timeline.ts';
 export * from './names.ts';
 export * from './living.ts';
 export * from './ghost.ts';
+export * from './rings.ts';

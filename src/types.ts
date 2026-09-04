@@ -67,7 +67,34 @@ export interface Rect {
 
 /* --------------------------------- map ----------------------------------- */
 
-export type Biome = 'meadow' | 'forest' | 'farm' | 'wetland' | 'moor';
+/**
+ * The ground a chunk stands on.
+ *
+ * The first five are the CORE biomes — the only ones ring 0 (today's valley)
+ * has ever produced, and the only ones `generateMap` can emit. The four after
+ * them are FRONTIER biomes: they exist only out in the rings, where the plan
+ * above the chunks (see rings.ts) says the country turns to bog, deep wood or
+ * high stone. Widening this union is additive by construction — every table
+ * keyed on `Biome` gained rows at the end and not one existing row moved, so a
+ * core world is byte-identical to the one this generator built before rings.
+ */
+export type Biome =
+  | 'meadow'
+  | 'forest'
+  | 'farm'
+  | 'wetland'
+  | 'moor'
+  /* ---- frontier (rings only) ---- */
+  | 'bog'
+  | 'deepwood'
+  | 'scree'
+  | 'highland';
+
+/** The five a core map can emit. Ring 0 never leaves this set. */
+export const CORE_BIOMES: Biome[] = ['meadow', 'forest', 'farm', 'wetland', 'moor'];
+
+/** The four only the frontier has. */
+export const FRONTIER_BIOMES: Biome[] = ['bog', 'deepwood', 'scree', 'highland'];
 
 export interface Chunk {
   id: string; // "c3_4"
@@ -578,6 +605,22 @@ export interface GenesisMap {
    * still typecheck; absent means the same as empty. */
   stones?: StoneSpec[];
   /* ---- end standing stones (additive) ----------------------------------- */
+  /* ---- rings (additive) ------------------------------------------------- */
+  /**
+   * How many outer rings were generated onto this map. Absent or 0 means the
+   * plain valley `generateMap` has always produced, and every field above is
+   * exactly what it was. See rings.ts.
+   */
+  rings?: number;
+  /**
+   * Where the water goes once it leaves ring 0: one open polyline per mouth,
+   * in tile space, running outward to the edge of the outermost ring. Kept
+   * OUT of `river` on purpose — `river` is the reach the roads were routed
+   * against, the bridges were sited on and the boats run along, and lengthening
+   * it would move every arclength fraction in the renderer.
+   */
+  ringRivers?: Vec2[][];
+  /* ---- end rings (additive) --------------------------------------------- */
   valleyName: string;
 }
 

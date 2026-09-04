@@ -171,6 +171,7 @@ import {
   /* ---- the ferry (additive) ---- */
   type FerrySpec,
   /* ---- end the ferry (additive) ---- */
+  type Biome,
   type GenesisMap,
   type LakeSpec,
   type PropSpec,
@@ -1493,11 +1494,83 @@ export function* buildGenesisSceneSteps(
     v: (c.v0 + c.v1) / 2,
     rgb: hexRGB(PAL.biome[c.biome] ?? PAL.biome.meadow),
   }));
+
+  /* ---- rings (additive): the same blend, over near chunks only ---------- *
+   * The blend above is every chunk against every tile. At eighty chunks that
+   * is the right answer and cheap enough. At a ring out it is seven hundred
+   * and twenty, and it costs twice over: the tile loop goes nine times slower,
+   * AND the answer goes WRONG — a mean over the whole world washes every band
+   * of the plan into one green, so a bog reads as a slightly damp meadow.
+   *
+   * So a RINGED map blends over a 5×5 neighbourhood of chunks instead. Every
+   * chunk in the world is the same size and they are all on the same lattice
+   * (a cell is a whole number of chunks and cells tile exactly), so the
+   * neighbourhood is one integer division away. A core map takes neither this
+   * grid nor this branch: `rings` is absent and the loop below runs the exact
+   * arithmetic it always ran, over every centre, in the same order.
+   *
+   * Twenty-five terms rather than seven hundred is the whole of the render
+   * saving reported in docs/play-rings.md. It is also the shape the next round
+   * wants: a per-chunk bake needs exactly this neighbourhood and nothing more.
+   */
+  const ringed = (map.rings ?? 0) > 0;
+  const cw0 = map.chunks.length ? map.chunks[0].u1 - map.chunks[0].u0 : 10;
+  const ch0 = map.chunks.length ? map.chunks[0].v1 - map.chunks[0].v0 : 9.2;
+  const GKEY = 1 << 12;
+  const gridIx = (u: number, v: number) =>
+    (Math.floor((v - B.v0) / ch0) + GKEY) * GKEY * 2 + (Math.floor((u - B.u0) / cw0) + GKEY);
+  const tintGrid = new Map<number, number[]>();
+  if (ringed) {
+    for (let k = 0; k < map.chunks.length; k++) {
+      const key = gridIx(centres[k].u, centres[k].v);
+      const bucket = tintGrid.get(key);
+      if (bucket) bucket.push(k);
+      else tintGrid.set(key, [k]);
+    }
+  }
+
+  /* ---- rings (additive): what a tile is standing on --------------------- *
+   * The blend above says what a tile is COLOURED; this says what it IS, which
+   * is a different question and the one the ground texture needs. Frontier
+   * ground has to show its own hand — peat pools in a bog, loose stone on
+   * scree — or the plan reads as nothing but four shades of green. Ringed maps
+   * only; a core map never calls this and its tile loop is untouched. */
+  const biomeAt = (u: number, v: number): Biome | null => {
+    if (!ringed) return null;
+    const bucket = tintGrid.get(gridIx(u, v));
+    if (!bucket || !bucket.length) return null;
+    return map.chunks[bucket[0]].biome;
+  };
+
   const tintAt = (u: number, v: number): [number, number, number] => {
     let wr = 0;
     let wg = 0;
     let wb = 0;
     let ws = 0;
+    if (ringed) {
+      const ci = Math.floor((u - B.u0) / cw0);
+      const cj = Math.floor((v - B.v0) / ch0);
+      for (let dj = -2; dj <= 2; dj++) {
+        for (let di = -2; di <= 2; di++) {
+          const bucket = tintGrid.get(
+            (cj + dj + GKEY) * GKEY * 2 + (ci + di + GKEY)
+          );
+          if (!bucket) continue;
+          for (const k of bucket) {
+            const c = centres[k];
+            const du = (u - c.u) * 0.5;
+            const dv = v - c.v;
+            const d2 = du * du + dv * dv + 4;
+            const w = 1 / (d2 * d2);
+            wr += c.rgb[0] * w;
+            wg += c.rgb[1] * w;
+            wb += c.rgb[2] * w;
+            ws += w;
+          }
+        }
+      }
+      return ws > 0 ? [wr / ws, wg / ws, wb / ws] : [142, 208, 159];
+    }
     for (const c of centres) {
       const du = (u - c.u) * 0.5;
       const dv = v - c.v;
@@ -1575,7 +1648,26 @@ export function* buildGenesisSceneSteps(
       isoTile(ctx, sx, sy, col);
 
       const r = grng();
-      if (rocky > 0.5 && r < 0.16) {
+      /* ---- rings (additive): frontier ground texture --------------------
+       * `ringed` is false on every core map, so this whole branch is skipped
+       * and `grng` is consumed exactly where it always was. */
+      const fb = ringed ? biomeAt(u, v) : null;
+      if (fb === 'bog' && r < 0.09) {
+        // A pool standing in the peat, and the black edge round it.
+        rect(ctx, sx - 5, sy - 1, 10, 3, PAL.biome.bogPool);
+        rect(ctx, sx - 3, sy - 2, 6, 1, PAL.biome.bogPool);
+        rect(ctx, sx - 2, sy + 2, 4, 1, shade(PAL.biome.bogPool, -0.2));
+      } else if (fb === 'bog' && r < 0.2) {
+        rect(ctx, sx - 3, sy, 3, 1, shade(PAL.biome.bog, -0.22));
+      } else if (fb === 'scree' && r < 0.4) {
+        // Loose stone, half of it lying the other way up.
+        rect(ctx, sx - 4, sy, 5, 2, shade(PAL.stone, r < 0.2 ? -0.16 : 0.08));
+        rect(ctx, sx + 1, sy - 2, 3, 1, shade(PAL.stone, -0.06));
+      } else if (fb === 'highland' && r < 0.14) {
+        rect(ctx, sx - 3, sy, 3, 1, shade(PAL.stone, 0.04));
+      } else if (fb === 'deepwood' && r < 0.1) {
+        rect(ctx, sx - 2, sy, 3, 1, shade(PAL.biome.deepwood, -0.18));
+      } else if (rocky > 0.5 && r < 0.16) {
         rect(ctx, sx - 3, sy, 4, 1, shade(PAL.stone, -0.14));
       } else if (glade < 0.4 && r < 0.09) {
         // Seasonal grass-edge tufts (day-types branch) on non-rocky ground.
@@ -1610,6 +1702,16 @@ export function* buildGenesisSceneSteps(
   // written, so the bridges, fords, jetties, boats and the prospector's
   // gravel bar all stand exactly where they stood.
   bakeRiver(ctx, extendEnds(map.river, OVER_V), map.riverWidth, riverMood(day));
+
+  /* ---- rings (additive): where the water goes once it leaves ------------ *
+   * A core map has no `ringRivers`, so this loop runs zero times and lays
+   * down not one pixel — the archive's rivers are safe by arithmetic, exactly
+   * as the mood multipliers above are. Each continuation starts ON the core
+   * river's own mouth, so the join needs no seam work: the same brush runs
+   * straight out of the valley. */
+  for (const line of map.ringRivers ?? []) {
+    if (line.length >= 2) bakeRiver(ctx, extendEnds(line, OVER_V), map.riverWidth, riverMood(day));
+  }
 
   yield;
   /* ---- indexes --------------------------------------------------------- */

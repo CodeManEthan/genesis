@@ -1,0 +1,101 @@
+---
+/**
+ * The frontier.
+ *
+ * The same island the homepage mounts, with one prop the homepage never sets:
+ * `rings`. Ring 0 is today's valley, unchanged and untouched; ring 1 is the
+ * country the plan above the chunks says is out there — the river carrying on
+ * past the old bounds, a range down one side, a bog the water runs into, and
+ * deep wood nobody ever cleared.
+ *
+ * Terrain only. There are no towns, roads or crews past ring 0 yet.
+ *
+ *   /play              the valley plus ring 1
+ *   /play?rings=0      the valley alone, for an A/B against the homepage
+ *   /play?rings=2      two rings out (slow; see docs/play-rings.md)
+ *   /play?seed=42&t=12 a paused, reproducible frontier
+ *   /play?perf=1       generation and frame stopwatches on the console
+ */
+import TheGenesis from '@codemanethan/genesis/TheGenesis';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="The valley, and the country beyond it." />
+    <title>Genesis — the frontier</title>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="hero-scene">
+        <TheGenesis client:only="react" rings={1} />
+      </div>
+      <p class="tag">ring 1 — terrain only</p>
+      <noscript>
+        <p class="noscript">
+          The frontier is generated in the browser. Same seed, same range, same
+          bog, same wood.
+        </p>
+      </noscript>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+</style>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    background: #2f5a4c;
+  }
+
+  .hero-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .tag {
+    position: absolute;
+    z-index: 2;
+    right: 0.9rem;
+    top: 0.8rem;
+    margin: 0;
+    padding: 0.28rem 0.6rem;
+    border-radius: 3px;
+    background: #12241cc9;
+    color: #d8e8d8;
+    font:
+      600 11px/1.4 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .noscript {
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    padding: 1.2rem;
+    color: #fdf8ef;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+</style>

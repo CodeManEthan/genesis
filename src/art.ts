@@ -45,6 +45,17 @@ export const PAL = {
     farm: '#a9cf86',
     wetland: '#7cc9ab',
     moor: '#a7b98f',
+    /* ---- frontier (rings only; a core map never asks for one) ---------- */
+    /** Peat: sour olive, and nothing like a meadow that happens to be damp. */
+    bog: '#6d7d5c',
+    /** The pools standing in it. */
+    bogPool: '#3f5a4e',
+    /** Old wood that never got cleared. The darkest ground there is. */
+    deepwood: '#2f6a52',
+    /** Loose stone off the ridge: no green in it at all. */
+    scree: '#9aa3a0',
+    /** Thin tawny turf over rock, above the treeline's best efforts. */
+    highland: '#b8b489',
   } as Record<string, string>,
   grassEdge: '#66ab7d',
   moss: '#5fa87c',

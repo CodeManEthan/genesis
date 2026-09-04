@@ -1,0 +1,4 @@
+[      39ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis:0
+[      41ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4334/node_modules/.vite/deps/client-CckuAldD.js?v=7e03e077:14391
+[    1043ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis?astro-retry=1788556170217:0
+[    1043ms] [ERROR] [astro-island] Error hydrating /@id/@codemanethan/genesis/TheGenesis TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis?astro-retry=1788556170217 @ http://127.0.0.1:4334/@vite/client:532

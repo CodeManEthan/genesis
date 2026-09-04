@@ -1,0 +1,7 @@
+[      78ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis:0
+[      84ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4334/node_modules/.vite/deps/client-CckuAldD.js?v=7e03e077:14391
+[    1089ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis?astro-retry=1788556194227:0
+[    1091ms] [ERROR] [astro-island] Error hydrating /@id/@codemanethan/genesis/TheGenesis TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:4334/@id/@codemanethan/genesis/TheGenesis?astro-retry=1788556194227 @ http://127.0.0.1:4334/@vite/client:532
+[   50940ms] [LOG] [vite] server connection lost. Polling for restart... @ http://127.0.0.1:4334/@vite/client:1736
+[   63513ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4334/node_modules/.vite/deps/client-CckuAldD.js?v=12645f1b:14391
+[   64435ms] [ERROR] PERFGEN map+timeline 189.4ms bake 700.4ms rings 1 chunks 720 trees 9411 scatter 3209 bounds 240x276 seed 42 @ http://127.0.0.1:4334/@vite/client:532

@@ -1,0 +1,7 @@
+- generic [active] [ref=f2e1]:
+  - main [ref=f2e2]
+  - generic [ref=f2e6]:
+    - button [ref=f2e7]
+    - button [ref=f2e13]
+    - button [ref=f2e17]
+    - button [ref=f2e22]
