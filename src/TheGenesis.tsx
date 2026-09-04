@@ -125,8 +125,11 @@ function loadMap(seed: number, pace = 1): GenesisMap {
  * every world the homepage, `/days` and the world waiting past midnight build
  * is a seed-only world, on the identical code path it has always taken. */
 function worldFor(map: GenesisMap, inputs?: readonly PlayerInput[]): World {
+  const t0 = performance.now();
+  const timeline = USE_GENERATED ? buildTimeline(map, 1, inputs) : fixtureTimeline(map);
+  lastTimelineMs = performance.now() - t0;
   return USE_GENERATED
-    ? { map, timeline: buildTimeline(map, 1, inputs), emptySnapshot, snapshotAt, advance }
+    ? { map, timeline, emptySnapshot, snapshotAt, advance }
     : {
         map,
         timeline: fixtureTimeline(map),
@@ -135,6 +138,13 @@ function worldFor(map: GenesisMap, inputs?: readonly PlayerInput[]): World {
         advance: fixtureAdvance,
       };
 }
+
+/* ---- the input log (additive) ---- *
+ * What the last `worldFor` spent solving the day, in ms. Module-level because
+ * `worldFor` is, and read only by the play HUD, immediately after the call
+ * that set it — there is one island on a page. */
+let lastTimelineMs = 0;
+/* ---- end the input log (additive) ---- */
 
 const loadWorld = (seed: number, pace = 1, inputs?: readonly PlayerInput[]): World =>
   worldFor(loadMap(seed, pace), inputs);
@@ -342,6 +352,8 @@ interface Cam {
  * that would make the host page a second source of truth about the world.
  * -------------------------------------------------------------------------- */
 export interface PlayInfo {
+  /** Where this log came from: the address bar, or a click just now. */
+  origin: 'link' | 'click';
   /** How many verbs are in the log. */
   fells: number;
   /** `buildTimeline(map, 1, log)` for the whole day, in ms. */
@@ -612,6 +624,22 @@ export default function TheGenesis({ embed = false, play = false, onPlay }: Gene
         playingRef.current = true;
         setPlaying(true);
       }
+      /* ---- the input log (additive) ---- *
+       * A played world opened from a link has already been solved from its log
+       * by the time anything is on screen, so the HUD is told about it once —
+       * otherwise a reproduced world would read as an empty one. */
+      if (play) {
+        onPlay?.({
+          origin: 'link',
+          fells: inputsRef.current.length,
+          rebuildMs: lastTimelineMs,
+          bakeMs: 0,
+          t: t0,
+          text: '',
+          log: encodeLog(inputsRef.current),
+        });
+      }
+      /* ---- end the input log (additive) ---- */
       setReady(true);
     }
 
@@ -922,6 +950,7 @@ export default function TheGenesis({ embed = false, play = false, onPlay }: Gene
       const id = pickTree(px, py);
       if (!id) {
         onPlayRef.current?.({
+          origin: 'click',
           fells: inputsRef.current.length,
           rebuildMs: 0,
           bakeMs: 0,
@@ -966,6 +995,7 @@ export default function TheGenesis({ embed = false, play = false, onPlay }: Gene
 
       const said = snapRef.current.log;
       onPlayRef.current?.({
+        origin: 'click',
         fells: next.length,
         rebuildMs,
         bakeMs,

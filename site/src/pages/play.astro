@@ -64,9 +64,7 @@ import Play from '../components/Play.tsx';
     inset: 0;
     z-index: 1;
   }
-</style>
 
-<style>
   .hero {
     position: relative;
     min-height: 100svh;
@@ -79,12 +77,12 @@ import Play from '../components/Play.tsx';
       monospace;
   }
 
-  /* Bottom left: the one corner the island leaves alone — its own chrome is
-     the top-right column and the ticker above the transport bar. */
+  /* Top left: the one corner the island leaves alone by contract — its own
+     chrome is the top-right column, and the ledger ticker owns the bottom. */
   .play-hud {
     position: absolute;
     left: 12px;
-    bottom: 74px;
+    top: 12px;
     z-index: 3;
     width: min(360px, calc(100vw - 24px));
     padding: 10px 12px;
@@ -136,6 +134,22 @@ import Play from '../components/Play.tsx';
     color: rgba(253, 248, 239, 0.4);
   }
 
+  /* The save file, readable. It wraps, and it is capped so a long day's play
+     does not push the ledger off the screen. */
+  .play-log {
+    max-height: 3.6em;
+    margin: 8px 0 0;
+    overflow: hidden;
+    color: rgba(159, 227, 196, 0.85);
+    font-size: 10px;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+
+  .play-log span {
+    color: rgba(253, 248, 239, 0.45);
+  }
+
   .play-said {
     margin: 8px 0 0;
     color: #fdf8ef;
@@ -151,3 +165,4 @@ import Play from '../components/Play.tsx';
     font-family: system-ui, sans-serif;
   }
 </style>
+

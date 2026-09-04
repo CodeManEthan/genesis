@@ -37,7 +37,7 @@ import type {
   Vec2,
   WorldSnapshot,
 } from './types.ts';
-import { hashSeed, mulberry32 } from './types.ts';
+import { mulberry32 } from './types.ts';
 import {
   dayTypeOf,
   marketSite,
@@ -2369,12 +2369,15 @@ const KIND_WORD: Record<string, string> = {
  * from inside it.
  */
 const FELL_LOG = [
-  'A {kind} goes over near {town}. Nobody in {valley} sent a crew for it.',
-  'Somebody takes an axe to a {kind} outside {town} and leaves the trunk lying where it fell.',
-  'A {kind} that was on nobody’s list comes down in {valley}. The chips are still wet.',
+  '{Tree} goes over near {town}. Nobody in {valley} sent a crew for it.',
+  'Somebody takes an axe to {tree} outside {town} and leaves the trunk lying where it fell.',
+  '{Tree} that was on nobody’s list comes down in {valley}. The chips are still wet.',
   'The {kind} above {town} is a stump by the time the crew walks past it, and no one owns up to the work.',
   'One more stump in {valley} than the day accounts for. The {kind} that stood there is beside it.',
 ];
+
+/** "an oak", "a fir" — the ledger is prose, and prose has articles. */
+const withArticle = (word: string) => `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
 
 /** The nearest town's name — whose ledger this is, as far as the reader knows. */
 function nearestTown(map: GenesisMap, gx: number, gy: number): string {
@@ -2413,6 +2416,10 @@ function applyInputs(
   const add: GenesisEvent[] = [];
   const done = new Set<string>();
   const dropped = new Set<string>();
+  /** Where in the pool this valley's fell lines start. */
+  const fellLine0 = Math.floor(
+    mulberry32(((map.seed >>> 0) ^ 0x0f411e2) >>> 0)() * FELL_LOG.length
+  );
 
   for (const inp of inputs) {
     if (inp.kind !== 'fell') continue;
@@ -2430,12 +2437,30 @@ function applyInputs(
 
     const word = KIND_WORD[tree.kind] ?? 'tree';
     const town = nearestTown(map, tree.gx, tree.gy);
-    const rng = mulberry32((((map.seed >>> 0) ^ hashSeed(tree.id)) >>> 0) ^ 0x0f411e2);
-    const tpl = FELL_LOG[Math.floor(rng() * FELL_LOG.length) % FELL_LOG.length];
+    // The valley picks where in the pool to start and the log's own order walks
+    // it on from there, so a player clearing eight trees in a minute gets eight
+    // lines and not the same line five times. Drawn on POSITION rather than on
+    // the tree, because a per-tree draw collides — which is exactly what the
+    // first render of this showed: three identical lines in a row.
+    //
+    // Still pure. `add.length / 3` is a position in the log (three events per
+    // verb), and the log is an argument, not a memory of anything.
+    const tpl = FELL_LOG[(fellLine0 + add.length / 3) % FELL_LOG.length];
 
     add.push({ t: Math.max(0.01, t - PLAYER_CHOP), type: 'chop-start', treeId: tree.id });
     add.push({ t, type: 'chop-done', treeId: tree.id });
-    add.push({ t, type: 'log', text: fill(tpl, { kind: word, town, valley: map.valleyName }) });
+    const a = withArticle(word);
+    add.push({
+      t,
+      type: 'log',
+      text: fill(tpl, {
+        kind: word,
+        tree: a,
+        Tree: a[0].toUpperCase() + a.slice(1),
+        town,
+        valley: map.valleyName,
+      }),
+    });
   }
 
   if (!add.length) return events;
