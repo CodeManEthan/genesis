@@ -285,7 +285,9 @@ function offersAt(
       noun: `${hand.n} out of ${hand.from}, following`,
       cost: 'the walk, and they are no use to anybody during it',
       d: 0,
-      score: 3.0,
+      // The crew tag under the founder IS this offer: it follows him, carries
+      // its own key, and never needs the card. So it is ranked out of the way.
+      score: 99,
       line: `They are led out past the last stump and told to start there. ${hand.from} does not expect them back.`,
       apply: () => {},
     });
@@ -640,6 +642,8 @@ export default function PlayValley() {
   const side = px + 108 + CARD_W < vw - 16 ? 1 : -1;
   const cardX = side > 0 ? px + 108 : px - 108 - CARD_W;
   const cardY = py - lift - CARD_DY;
+  const fx = view ? sx(view.feet.gx, view.feet.gy) : 0;
+  const fy = view ? sy(view.feet.gx, view.feet.gy) : 0;
 
   return (
     <div className="pv" ref={wrapRef}>
@@ -647,6 +651,35 @@ export default function PlayValley() {
 
       {view && (
         <>
+          {/* How far the founder can make himself heard. A diamond, because
+              the ground is a diamond grid — a circle here would belong to a
+              different game. */}
+          <svg className="pv-lead" aria-hidden="true">
+            <polygon
+              points={[
+                `${fx},${fy - ((REACH * TH) / 2) * z}`,
+                `${fx + ((REACH * TW) / 2) * z},${fy}`,
+                `${fx},${fy + ((REACH * TH) / 2) * z}`,
+                `${fx - ((REACH * TW) / 2) * z},${fy}`,
+              ].join(' ')}
+              fill="rgba(99,201,168,0.07)"
+              stroke="rgba(253,248,239,0.6)"
+              strokeWidth="3"
+            />
+            <polygon
+              points={[
+                `${fx},${fy - ((REACH * TH) / 2) * z}`,
+                `${fx + ((REACH * TW) / 2) * z},${fy}`,
+                `${fx},${fy + ((REACH * TH) / 2) * z}`,
+                `${fx - ((REACH * TW) / 2) * z},${fy}`,
+              ].join(' ')}
+              fill="none"
+              stroke="rgba(47,158,125,0.85)"
+              strokeWidth="1"
+              strokeDasharray="4 6"
+            />
+          </svg>
+
           {/* the founder — a stub marker, not the avatar slice's work.
               He carries a staff so his silhouette clears a tree canopy, and
               stands on his own tile so the eye can find him in the wood. */}
@@ -693,7 +726,7 @@ export default function PlayValley() {
               className="pv-hand"
               style={{
                 left: sx(view.feet.gx, view.feet.gy),
-                top: sy(view.feet.gx, view.feet.gy) + 8 * z,
+                top: sy(view.feet.gx, view.feet.gy) + 10 * z,
               }}
             >
               <svg width={13 * z} height={9 * z} viewBox="0 0 13 9" aria-hidden="true">
@@ -705,14 +738,15 @@ export default function PlayValley() {
                 ))}
               </svg>
               <b>
-                {view.hand.n} out of {view.hand.from}
+                <kbd>L</kbd>
+                lead {view.hand.n} out of {view.hand.from}
               </b>
             </div>
           )}
 
           {/* everything else in reach: its key, driven in at its own feet.
               A verb list would be a HUD; this is the world labelled. */}
-          {rest.map((o) => (
+          {rest.filter((o) => o.verb.id !== 'lead').map((o) => (
             <div
               key={`${o.verb.id}-${o.gx.toFixed(2)}-${o.gy.toFixed(2)}`}
               className="pv-also"
@@ -749,11 +783,23 @@ export default function PlayValley() {
                   shapeRendering="auto"
                 />
                 {/* the stake itself, driven in beside the thing */}
-                <rect x={px - 1} y={py - 20} width="3" height="20" fill="rgba(253,248,239,0.92)" />
-                <rect x={px - 0.5} y={py - 19} width="1.5" height="19" fill="#5c4630" />
+                <rect x={px - 2} y={py - 30} width="4" height="30" fill="rgba(253,248,239,0.92)" />
+                <rect x={px - 1} y={py - 29} width="2" height="29" fill="#5c4630" />
                 <polygon
-                  points={`${px + 1},${py - 20} ${px + 11},${py - 17} ${px + 1},${py - 14}`}
+                  points={`${px + 1},${py - 30} ${px + 15},${py - 26} ${px + 1},${py - 22}`}
                   fill="#2f9e7d"
+                  stroke="rgba(253,248,239,0.92)"
+                  strokeWidth="1"
+                />
+                {/* where the cord ties on to the card */}
+                <rect
+                  x={(side > 0 ? cardX : cardX + CARD_W) - 4}
+                  y={cardY - 4}
+                  width="8"
+                  height="8"
+                  fill="#2f9e7d"
+                  stroke="rgba(253,248,239,0.92)"
+                  strokeWidth="1.5"
                 />
               </svg>
 
@@ -842,13 +888,17 @@ const CSS = `
 }
 
 .pv-hand {
-  transform: translate(-58%, 0);
+  transform: translate(-50%, 0);
   display: flex;
   align-items: center;
   gap: 5px;
 }
+.pv-hand svg { flex: 0 0 auto; }
 .pv-hand b {
-  font-size: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: #17301f;
@@ -865,6 +915,11 @@ const CSS = `
   background: rgba(253, 248, 239, 0.96);
   border: 1px solid rgba(65, 58, 85, 0.12);
   box-shadow: 0 3px 12px rgba(20, 30, 26, 0.2);
+  border-left: 3px solid #2f9e7d;
+}
+.pv-offer.pv-left {
+  border-left: 1px solid rgba(65, 58, 85, 0.12);
+  border-right: 3px solid #2f9e7d;
 }
 .pv-offer p { margin: 0; }
 .pv-noun {
@@ -908,6 +963,21 @@ const CSS = `
   font-size: 0.68rem;
   line-height: 1.4;
   opacity: 0.7;
+}
+
+.pv-hand kbd {
+  font: inherit;
+  font-size: 0.58rem;
+  font-weight: 700;
+  min-width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #17301f;
+  background: #8ad9bd;
+  border: 1px solid #2f9e7d;
 }
 
 .pv-ticker {
