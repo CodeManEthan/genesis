@@ -1,0 +1,23 @@
+[     200ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4334/favicon.ico:0
+[     410ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4334/node_modules/.vite/deps/client-CckuAldD.js?v=c6128dfc:14391
+[     716ms] [ERROR] PERFGEN map+timeline 78.9ms bake 179.1ms rings 0 chunks 80 trees 1756 scatter 158 bounds 80x92 seed 42 @ http://127.0.0.1:4334/@vite/client:532
+[    2722ms] [ERROR] PERF render avg 3.53ms max 31.20ms (284 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=12.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[    4721ms] [ERROR] PERF render avg 3.70ms max 6.00ms (270 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=12.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[    6724ms] [ERROR] PERF render avg 3.75ms max 12.60ms (267 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=12.99 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[    8724ms] [ERROR] PERF render avg 3.49ms max 6.90ms (287 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=13.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   10722ms] [ERROR] PERF render avg 3.91ms max 7.30ms (256 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=13.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   12722ms] [ERROR] PERF render avg 3.22ms max 5.10ms (311 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=13.99 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   14722ms] [ERROR] PERF render avg 3.35ms max 5.30ms (299 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=14.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   16721ms] [ERROR] PERF render avg 3.42ms max 6.00ms (292 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=14.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   18721ms] [ERROR] PERF render avg 3.03ms max 3.80ms (330 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=14.99 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   20721ms] [ERROR] PERF render avg 3.09ms max 5.60ms (323 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=15.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   22722ms] [ERROR] PERF render avg 3.28ms max 5.50ms (305 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=15.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   24721ms] [ERROR] PERF render avg 3.15ms max 4.80ms (318 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=15.99 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   26722ms] [ERROR] PERF render avg 3.44ms max 5.70ms (290 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=16.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   28724ms] [ERROR] PERF render avg 4.77ms max 7.70ms (210 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=16.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   30722ms] [ERROR] PERF render avg 5.23ms max 14.00ms (191 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=16.99 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   32722ms] [ERROR] PERF render avg 4.17ms max 6.00ms (240 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=17.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   34722ms] [ERROR] PERF render avg 3.90ms max 6.60ms (256 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=17.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   36722ms] [ERROR] PERF render avg 4.20ms max 5.50ms (238 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=17.99 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   38722ms] [ERROR] PERF render avg 3.73ms max 5.70ms (268 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=18.33 trees=1756 @ http://127.0.0.1:4334/@vite/client:532
+[   40721ms] [ERROR] PERF render avg 3.88ms max 6.70ms (258 fps ceiling) zoom 1 dpr 1 devscale 1.000 t=18.66 trees=1756 @ http://127.0.0.1:4334/@vite/client:532

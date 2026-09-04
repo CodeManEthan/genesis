@@ -47,9 +47,9 @@ export const PAL = {
     moor: '#a7b98f',
     /* ---- frontier (rings only; a core map never asks for one) ---------- */
     /** Peat: sour olive, and nothing like a meadow that happens to be damp. */
-    bog: '#6d7d5c',
+    bog: '#5f7147',
     /** The pools standing in it. */
-    bogPool: '#3f5a4e',
+    bogPool: '#38503f',
     /** Old wood that never got cleared. The darkest ground there is. */
     deepwood: '#2f6a52',
     /** Loose stone off the ridge: no green in it at all. */

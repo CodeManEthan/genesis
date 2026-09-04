@@ -112,7 +112,7 @@ existing row moved, so a core world is byte-identical.
 
 | biome | what it is | trees/u² |
 | --- | --- | --- |
-| `bog` | peat, sour olive, black pools standing in it | 0.07 |
+| `bog` | peat, sour olive, black pools standing in it | 0.045 |
 | `deepwood` | old wood nobody cleared; the darkest ground there is | 0.30 |
 | `scree` | loose stone off the ridge, no green in it at all | 0.01 |
 | `highland` | thin tawny turf over rock, above the treeline's best efforts | 0.04 |
@@ -180,16 +180,29 @@ Measured on the play route at 1280x800, `?seed=42&t=12&perf=1`, Chrome, dpr 1.
 | | ring 0 | ring 0 + ring 1 |
 | --- | --- | --- |
 | chunks | 80 | 720 |
-| trees | 1,756 | 9,411 |
-| scatter | 158 | 3,209 |
+| trees | 1,756 | 9,419 |
+| scatter | 158 | 3,214 |
 | bounds (u × v) | 80 × 92 | 240 × 276 |
 | ground canvas | ~1.8M px | ~11.7M px |
-| map + timeline | see below | see below |
-| scene bake | see below | see below |
+| zoom that fits | 1.0 | 0.351 |
+| map + timeline (browser) | 79 ms | 65 ms |
+| scene bake | 179 ms | 372 ms |
+| frame, autoplay ×600 | 3.2–4.8 ms | 12.4–13.0 ms |
 
-(The two timing rows are filled in from the run in the entry notes; the shape of
-the answer is what matters and it is the same every time — generation is linear
-in the extent, the bake is worse than linear until you cull.)
+The browser generation numbers are noisy — that machine was under load 16 and
+the first navigation pays for module init — so generation was also timed
+straight in Node, twenty runs after three warm-ups:
+
+```
+core map        15.9 ms
+timeline         8.1 ms
+ring 1          25.4 ms
+core + ring 1   49.5 ms
+```
+
+**Generation is not the problem.** A whole extra ring — eight cells, 640 chunks,
+7,663 trees — costs 25 ms, and it is linear in the number of chunks. The bake is
+the problem.
 
 `scene.ts` bakes the ground and the vegetation for the **whole canvas**, once, at
 map load. Two things scale badly with the extent.

@@ -150,6 +150,10 @@ const TREE_INDEX: Record<TreeKind, 0 | 1 | 2 | 3 | 4 | 5 | 6> = {
 
 const BIOMES: Biome[] = ['meadow', 'forest', 'farm', 'wetland', 'moor'];
 
+/** The four the frontier has and the valley does not — see docs/play-rings.md.
+ * A core map can never lay one of these, so they show up on /play only. */
+const FRONTIER: Biome[] = ['bog', 'deepwood', 'scree', 'highland'];
+
 /** Non-tree pool kinds, in `makePools()` order (scene.ts). */
 const PROP_POOLS = [
   'bush', 'rock', 'flowers', 'reeds', 'stump', 'crop', 'haystack', 'fenceL',
@@ -2000,7 +2004,12 @@ export default function Catalog() {
   );
 
   const grounds = useMemo(
-    () => BIOMES.map((b) => item(`bi-${b}`, b, biomeCanvas(b), { sub: PAL.biome[b] })),
+    () =>
+      [...BIOMES, ...FRONTIER].map((b) =>
+        item(`bi-${b}`, b, biomeCanvas(b), {
+          sub: `${PAL.biome[b]}${FRONTIER.includes(b) ? ' — rings only' : ''}`,
+        })
+      ),
     []
   );
 
@@ -2278,7 +2287,11 @@ export default function Catalog() {
         >
           <Row title="Crossings" items={bridges} />
           <Row title="Roads" note="Verge, edge, carriageway, centre — a highway alone gets the pale crown." items={roads} />
-          <Row title="Biome ground" items={grounds} />
+          <Row
+            title="Biome ground"
+            note="The first five are the valley's. The last four — bog, deepwood, scree, highland — belong to the rings and a core map can never lay one; see /play and docs/play-rings.md. Ringed ground also gets texture of its own in the bake (pools in the peat, loose stone on scree, flint on the high turf) which this row's flat tints do not show."
+            items={grounds}
+          />
         </Section>
 
         <Section

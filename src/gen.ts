@@ -946,7 +946,7 @@ export const TREE_DENSITY: Record<Biome, number> = {
    * the fitted overview a ring of it at 0.44/u² is a mat: the trees close over
    * the tint and the plan underneath stops reading at all. 0.3 is still half
    * again the core forest and it lets the ground through. */
-  bog: 0.07,
+  bog: 0.045,
   deepwood: 0.3,
   scree: 0.01,
   highland: 0.04,

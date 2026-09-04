@@ -1652,12 +1652,12 @@ export function* buildGenesisSceneSteps(
        * `ringed` is false on every core map, so this whole branch is skipped
        * and `grng` is consumed exactly where it always was. */
       const fb = ringed ? biomeAt(u, v) : null;
-      if (fb === 'bog' && r < 0.09) {
+      if (fb === 'bog' && r < 0.17) {
         // A pool standing in the peat, and the black edge round it.
         rect(ctx, sx - 5, sy - 1, 10, 3, PAL.biome.bogPool);
         rect(ctx, sx - 3, sy - 2, 6, 1, PAL.biome.bogPool);
         rect(ctx, sx - 2, sy + 2, 4, 1, shade(PAL.biome.bogPool, -0.2));
-      } else if (fb === 'bog' && r < 0.2) {
+      } else if (fb === 'bog' && r < 0.32) {
         rect(ctx, sx - 3, sy, 3, 1, shade(PAL.biome.bog, -0.22));
       } else if (fb === 'scree' && r < 0.4) {
         // Loose stone, half of it lying the other way up.
