@@ -1889,13 +1889,29 @@ function* buildVeg(
   const logs = new Int32Array(trees.length).fill(-1);
   /* ---- end living details (additive) ---- */
   const on: boolean[] = [];
+  /* ---- the frontier (additive) ------------------------------------------ *
+   * Trees standing where an obstacle is. They keep their slots — every index
+   * below is an index into a flat array `syncVeg` reconciles by number, and
+   * skipping one would slide the whole valley along by a tree — and draw a 1×1
+   * nothing instead. Null everywhere but a play route, and then one lookup.
+   * ----------------------------------------------------------------------- */
+  const cleared = frontierClears(scene);
+  const blank = cleared ? cached(scene, 'fr-blank', blankSprite) : null;
+  /* ---- end the frontier (additive) -------------------------------------- */
   for (let k = 0; k < trees.length; k++) {
     const tr = trees[k];
+    const gone = blank !== null && cleared!.has(k);
     const p = scene.pools[TREE_POOL[tr.kind] ?? 'oak'];
-    slots[k * 2] = add(p[Math.abs(tr.seed) % p.length], tr.gx, tr.gy, R_WOOD, k, tr.id);
+    slots[k * 2] = add(gone ? blank! : p[Math.abs(tr.seed) % p.length], tr.gx, tr.gy, R_WOOD, k, tr.id);
     on.push(true);
     const st = scene.pools.stump;
-    slots[k * 2 + 1] = add(st[Math.abs(tr.seed) % st.length], tr.gx, tr.gy, R_STUMP, k);
+    slots[k * 2 + 1] = add(
+      gone ? blank! : st[Math.abs(tr.seed) % st.length],
+      tr.gx,
+      tr.gy,
+      R_STUMP,
+      k
+    );
     on.push(false);
     /* ---- living details (additive) ---- */
     // The trunk, a stride or so off the stump on the tree's own bearing. Same
@@ -7756,6 +7772,7 @@ import {
   buildScreeBlock,
   buildSpoil,
   buildTrestle,
+  makeSprite,
 } from './art.ts';
 import {
   CROSSING,
@@ -7793,22 +7810,25 @@ export function bakeGorge(ctx: Ctx, ob: ObstacleSpec): void {
   const rows = Math.round(ob.hv * 2 * FV);
   const hw = ob.hu * FU;
   const wob: number[] = [];
-  for (let i = 0; i < rows; i++) wob.push((rng() - 0.5) * 0.22);
+  for (let i = 0; i < rows; i++) wob.push((rng() - 0.5) * 0.16);
   for (let i = 0; i < rows; i++) {
     const t = i / rows;
     const k = taper(t);
     if (k <= 0) continue;
     const y = Math.round(y0 + i);
-    const w = hw * k * (0.86 + 0.14 * Math.sin(i * 0.09) + (wob[i] ?? 0));
-    const drift = Math.sin(i * 0.045) * hw * 0.35;
-    const x = cx + drift;
-    // Shoulder, rim, hole, and the far wall catching what light there is.
-    rect(ctx, x - w * 2.1, y, w * 4.2, 1, mix(PAL.biome.moor, FRONT.scarp, 0.55));
-    rect(ctx, x - w * 1.45, y, w * 2.9, 1, FRONT.scarp);
-    rect(ctx, x - w * 1.12, y, w * 2.24, 1, FRONT.scarpDark);
+    const w = hw * k * (0.9 + 0.1 * Math.sin(i * 0.09) + (wob[i] ?? 0));
+    // Barely any drift. The first pass wandered a third of the width from side
+    // to side and the crack came out as an oval; a fissure is a straight line
+    // with a kink in it, not a lake.
+    const x = cx + Math.sin(i * 0.028) * hw * 0.5;
+    // Rock lip, rim, hole, and the far wall catching what light there is. The
+    // lip is TIGHT — a wide grey halo reads as a shadow, not as a broken edge.
+    rect(ctx, x - w * 1.9, y, w * 3.8, 1, FRONT.scarp);
+    rect(ctx, x - w * 1.5, y, w * 3.0, 1, FRONT.scarpLit);
+    rect(ctx, x - w * 1.22, y, w * 2.44, 1, FRONT.scarpDark);
     rect(ctx, x - w, y, w * 2, 1, FRONT.chasm);
     rect(ctx, x + w - 2, y, 2, 1, FRONT.chasmLit);
-    if (rng() < 0.08) rect(ctx, x - w * 1.9 + rng() * w * 3.8, y, 2, 1, FRONT.scarpLit);
+    if (rng() < 0.1) rect(ctx, x - w * 1.8 + rng() * w * 3.6, y, 2, 1, FRONT.scarpLit);
   }
 }
 
@@ -7961,15 +7981,27 @@ function bakeWorks(ctx: Ctx, ob: ObstacleSpec, frac: number): void {
   }
 }
 
-/** The lane that runs out to an obstacle from the settled side. */
+/**
+ * The lane that runs out to an obstacle from the settled side.
+ *
+ * Drawn a column at a time rather than as four rectangles, because a road that
+ * stops in a hard vertical edge reads as a plank lying on the grass. The
+ * valley end narrows away to nothing over the last twenty pixels, which is
+ * what a track does where it stops being a track.
+ */
 function bakeApproach(ctx: Ctx, ob: ObstacleSpec): void {
   const cy = Math.round(ob.v * FV);
-  const x1 = ob.u * FU - ob.hu * FU - 12;
-  const x0 = x1 - 58;
-  rect(ctx, x0, cy - 5, x1 - x0, 10, mix(PAL.grassEdge, PAL.dirt, 0.55));
-  rect(ctx, x0, cy - 4, x1 - x0, 8, PAL.dirtEdge);
-  rect(ctx, x0, cy - 3, x1 - x0, 6, PAL.dirt);
-  rect(ctx, x0, cy - 1, x1 - x0, 2, PAL.dirtAlt);
+  const x1 = Math.round(ob.u * FU - ob.hu * FU - 12);
+  const x0 = x1 - 62;
+  for (let x = x0; x < x1; x++) {
+    const k = Math.min(1, (x - x0) / 22);
+    if (k <= 0.02) continue;
+    const h = 5 * k;
+    rect(ctx, x, cy - h, 1, h * 2, mix(PAL.grassEdge, PAL.dirt, 0.55));
+    rect(ctx, x, cy - h + 1, 1, h * 2 - 2, PAL.dirtEdge);
+    if (h > 2) rect(ctx, x, cy - h + 2, 1, h * 2 - 4, PAL.dirt);
+    if (h > 4) rect(ctx, x, cy - 1, 1, 2, PAL.dirtAlt);
+  }
 }
 
 /** One obstacle's whole share of the terrain bake, base and works together. */
@@ -7992,6 +8024,44 @@ export function bakeObstacle(ctx: Ctx, ob: ObstacleSpec): void {
     rect(ctx, x0, cy - 3, 54, 6, PAL.dirt);
   }
 }
+
+/**
+ * How much of the valley's own wood an obstacle takes out from under itself.
+ *
+ * A gorge with two hundred pool oaks growing out of it is a green stripe, not
+ * a hole — this was the single biggest thing the first render got wrong. So a
+ * tree standing inside an obstacle's footprint is not drawn.
+ *
+ * Padding is per kind and generous where the terrain spreads past the shape
+ * that was baked: the gorge's rock shoulders reach twice the width of the
+ * crack, and the deep wood wants a clean edge against the ordinary forest so
+ * the two do not read as one wood.
+ */
+function frontierClears(scene: GenesisScene): Set<number> | null {
+  const fr = scene.frontier;
+  if (!fr) return null;
+  const out = new Set<number>();
+  const trees = scene.map.trees;
+  for (let k = 0; k < trees.length; k++) {
+    const t = trees[k];
+    const u = t.gx - t.gy;
+    const v = t.gx + t.gy;
+    for (const ob of fr.obstacles) {
+      const pu = (ob.kind === 'gorge' ? ob.hu * 2.4 : ob.hu) + 1.1;
+      const pv = ob.hv + 1.1;
+      const du = (u - ob.u) / pu;
+      const dv = (v - ob.v) / pv;
+      if (du * du + dv * dv < 1) {
+        out.add(k);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** A 1×1 nothing, so a cleared tree can keep its slot and draw no pixels. */
+const blankSprite = (): Sprite => makeSprite(1, 1, 0, 0, () => {});
 
 /* ------------------------------- the sprites ------------------------------ */
 

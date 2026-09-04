@@ -4468,26 +4468,37 @@ export const FRONT = {
  */
 export function buildDeepwoodTree(seed: number): Sprite {
   const rng = mulberry32((seed ^ 0xd33f) >>> 0);
-  const h = 62 + Math.floor(rng() * 16);
+  const h = 76 + Math.floor(rng() * 20);
   const lean = rng() < 0.5 ? -1 : 1;
-  return makeSprite(38, h + 12, 19, h + 5, (ctx) => {
-    poly(ctx, diamond(1, 1, 22), PAL.shadow);
+  const cw = 40 + Math.floor(rng() * 8);
+  return makeSprite(cw + 12, h + 14, (cw + 12) / 2, h + 6, (ctx) => {
+    poly(ctx, diamond(1, 1, 26), PAL.shadow);
     // A trunk you could not get your arms round, buttressed at the foot.
-    rect(ctx, -4, -h * 0.62, 8, h * 0.62, PAL.woodDark);
-    rect(ctx, 1, -h * 0.62, 3, h * 0.62, shade(PAL.woodDark, -0.28));
-    poly(ctx, [[-7, 0], [-4, -9], [-4, 0]], shade(PAL.woodDark, -0.14));
-    poly(ctx, [[7, 0], [4, -9], [4, 0]], shade(PAL.woodDark, -0.34));
-    // Crown: four stacked masses, widest low, so it reads as canopy and not
-    // as a Christmas tree. Two values, and the lit one only on the top-left.
-    for (let i = 0; i < 4; i++) {
-      const y = -h * 0.5 - i * (h * 0.13);
-      const w = 30 - i * 5;
-      blob(ctx, lean * (2 - i * 0.8), y, [w * 0.4, w * 0.75, w, w, w * 0.85, w * 0.55], FRONT.deepLeaf);
+    const bh = h * 0.46;
+    rect(ctx, -5, -bh, 10, bh, PAL.woodDark);
+    rect(ctx, 1, -bh, 4, bh, shade(PAL.woodDark, -0.32));
+    poly(ctx, [[-9, 0], [-5, -12], [-5, 0]], shade(PAL.woodDark, -0.12));
+    poly(ctx, [[9, 0], [5, -12], [5, 0]], shade(PAL.woodDark, -0.36));
+    /* Crown: ONE tall mass, not a stack of tiers. The first pass drew four
+     * thin discs and the result read as an ordinary dark fir from any distance
+     * at all — the giants have to be a solid block of the darkest value on the
+     * map or the wood is not a wood. So the canopy is a single silhouette a
+     * good half the sprite's height, in two values, and the only structure in
+     * it is the lit shoulder and one hollow under the near side. */
+    const rows: number[] = [];
+    const n = Math.round(h * 0.56);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      // Fat through the middle, drawn in at the crown and gathered at the boss.
+      const k = Math.sin(Math.PI * (0.16 + 0.78 * t)) ** 0.62;
+      rows.push(cw * k * (0.9 + 0.1 * Math.sin(i * 0.9)));
     }
-    blob(ctx, lean * 2 - 6, -h * 0.62, [6, 11, 13, 11, 7], FRONT.deepLeafLit);
-    blob(ctx, lean * 2 + 7, -h * 0.44, [7, 9, 7], shade(FRONT.deepLeaf, -0.3));
+    blob(ctx, lean * 1.5, -h, rows, FRONT.deepLeaf);
+    // Lit shoulder, top-left, and a deep hollow on the shaded flank.
+    blob(ctx, lean * 1.5 - cw * 0.24, -h + n * 0.16, rows.slice(0, Math.round(n * 0.42)).map((w) => w * 0.42), FRONT.deepLeafLit);
+    blob(ctx, lean * 1.5 + cw * 0.22, -h + n * 0.48, rows.slice(0, Math.round(n * 0.34)).map((w) => w * 0.36), shade(FRONT.deepLeaf, -0.34));
     // One bare limb out of the side, which is what tells you it is old.
-    rect(ctx, lean * 4, -h * 0.58, lean * 9, 2, shade(PAL.woodDark, -0.2));
+    rect(ctx, lean * 5, -bh - 4, lean * 11, 2, shade(PAL.woodDark, -0.2));
   });
 }
 

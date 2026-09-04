@@ -292,26 +292,31 @@ export const uvTile = (u: number, v: number): [number, number] => [(v + u) / 2, 
 export function frontierFor(map: GenesisMap, mode: 1 | 2 | 3 = 1): FrontierSpec {
   const B = map.bounds;
   const rng = mulberry32((map.seed ^ 0xf0071e2) >>> 0);
-  // Just inside the fit rect's eastern edge, so the frontier is at the far
-  // side of the framed valley rather than off it.
-  const u = map.content.u1 - 3;
+  // Set well inside the fit rect's eastern edge. It wants to be AT the edge —
+  // that is what a frontier is — but the camera clamps to `content`, so an
+  // obstacle out on the bounds is one the fitted overview cuts in half. Twelve
+  // u-units in is the furthest out the whole strip is still framed. When the
+  // rings land and the camera can follow the player past the fit rect, this
+  // goes back to the edge and this comment goes away.
+  const u = map.content.u1 - 12;
   const v0 = B.v0 + 8;
   const v1 = B.v1 - 8;
-  /** Four equal berths down the strip, each obstacle jittered inside its own. */
+  /** Four equal berths down the strip, one obstacle to a berth. */
   const berth = (v1 - v0) / 4;
   // Mixed is the interesting state: one crossed, one being worked with a crew
   // on it, one being worked without, one untouched and waiting on its quarry.
   const MIXED: ObstacleState[] = [2, 1, 1, 0];
+  const hz = hazards(map);
   const obstacles: ObstacleSpec[] = OBSTACLE_KINDS.map((kind, i) => {
-    const centre = v0 + berth * (i + 0.5);
-    const jitter = (rng() - 0.5) * berth * 0.24;
+    const size = SIZE[kind];
+    const at = place(hz, size, u + (rng() - 0.5) * 1.2, v0 + berth * (i + 0.5), berth);
     return {
       id: `fr-${kind}`,
       kind,
-      u: u + (rng() - 0.5) * 2.2,
-      v: centre + jitter,
-      hu: kind === 'gorge' ? 2.1 : kind === 'bog' ? 4.4 : kind === 'deepwood' ? 4.8 : 4.0,
-      hv: kind === 'gorge' ? 9.5 : kind === 'bog' ? 8.0 : kind === 'deepwood' ? 8.5 : 7.0,
+      u: at.u,
+      v: at.v,
+      hu: size[0],
+      hv: size[1],
       seed: (map.seed ^ (0x51de + i * 7919)) >>> 0,
       state: mode === 2 ? 0 : mode === 3 ? 2 : MIXED[i],
     };
@@ -322,4 +327,85 @@ export function frontierFor(map: GenesisMap, mode: 1 | 2 | 3 = 1): FrontierSpec 
     band: { u0: u - 7, v0, u1: u + 7, v1 },
     obstacles,
   };
+}
+
+/** Half-width across the frontier and half-length along it, by kind. */
+const SIZE: Record<ObstacleKind, [hu: number, hv: number]> = {
+  // Long and narrow, because a gorge as wide as it is long is a pond.
+  gorge: [1.4, 12.0],
+  bog: [4.4, 8.0],
+  deepwood: [4.8, 8.5],
+  scree: [4.0, 7.0],
+};
+
+/**
+ * Somewhere an obstacle may not go.
+ *
+ * The frontier is dropped onto a valley that was generated without knowing it
+ * was coming, so it lands on whatever is already there — and the first render
+ * put a watchtower in the bottom of the gorge and a scree slope in a lake.
+ * Towns, lakes, the river and the old stonework are therefore hazards, and the
+ * placement below walks away from them.
+ *
+ * This is the stub's seam showing. Rings generate their own ground and will
+ * need none of it.
+ */
+interface Hazard {
+  u: number;
+  v: number;
+  r: number;
+}
+
+function hazards(map: GenesisMap): Hazard[] {
+  const out: Hazard[] = [];
+  for (const s of map.sites) out.push({ u: s.gx - s.gy, v: s.gx + s.gy, r: s.radius + 3 });
+  for (const lk of map.lakes ?? []) out.push({ u: lk.gx - lk.gy, v: lk.gx + lk.gy, r: 5 });
+  for (const [gx, gy] of map.river) out.push({ u: gx - gy, v: gx + gy, r: 3 });
+  for (const r of map.ruins ?? []) out.push({ u: r.gx - r.gy, v: r.gx + r.gy, r: 4 });
+  for (const st of map.stones ?? []) out.push({ u: st.gx - st.gy, v: st.gx + st.gy, r: 4 });
+  return out;
+}
+
+/**
+ * How clear (u, v) is: the worst normalised distance to any hazard, where 1
+ * means the hazard is exactly on the footprint's edge and more is better.
+ */
+function clearance(hz: Hazard[], size: [number, number], u: number, v: number): number {
+  let worst = Infinity;
+  for (const h of hz) {
+    const du = (h.u - u) / (size[0] + h.r);
+    const dv = (h.v - v) / (size[1] + h.r);
+    const d = Math.hypot(du, dv);
+    if (d < worst) worst = d;
+  }
+  return worst;
+}
+
+/**
+ * The clearest spot near (u, v), over a fixed deterministic grid.
+ *
+ * Both offsets are penalised, lightly, so an obstacle that has no reason to
+ * move does not: the strip stays a strip, and only the ones that would have
+ * landed on something walk out of the way.
+ */
+function place(
+  hz: Hazard[],
+  size: [number, number],
+  u: number,
+  v: number,
+  berth: number
+): { u: number; v: number } {
+  let best = { u, v };
+  let score = -Infinity;
+  const dv = berth * 0.34;
+  for (const ou of [0, -2, 2, -4, 4, -6]) {
+    for (const ov of [0, -dv * 0.5, dv * 0.5, -dv, dv]) {
+      const s = clearance(hz, size, u + ou, v + ov) - Math.abs(ou) * 0.012 - Math.abs(ov) * 0.004;
+      if (s > score) {
+        score = s;
+        best = { u: u + ou, v: v + ov };
+      }
+    }
+  }
+  return best;
 }
