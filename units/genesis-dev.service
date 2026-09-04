@@ -1,0 +1,17 @@
+[Unit]
+Description=Genesis site dev server (astro, pinned to 4322 — 4321 is portfolio's)
+# Registered as genesis/dev-server in the overseer services registry.
+# On-demand: row is PAUSED; start/stop via `overseer service start genesis dev-server`.
+# Port pinned so it never silently auto-increments past a taken 4321.
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jpluto/projects/genesis/site
+ExecStart=/usr/bin/npm run dev -- --port 4322
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
