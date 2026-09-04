@@ -1,0 +1,18 @@
+- main [ref=f3e2]:
+  - generic [ref=f3e4]:
+    - generic: C
+    - generic: S
+    - generic:
+      - paragraph: a standing oak
+      - paragraph:
+        - generic: F
+        - generic: Fell
+      - paragraph: one axe, and twenty minutes of it
+    - generic:
+      - paragraph: 10:15They finish the first of it at Cloverwell. Nell is already pointing at the next plot.
+      - paragraph: "10:19Axes go out ahead of the highway: they are cutting a line through the wood toward Nettlewold."
+    - generic [ref=f3e6]:
+      - generic [ref=f3e7]: Beechcombe Hollow
+      - generic [ref=f3e8]: seed 42
+      - generic [ref=f3e9]: held at 11:00 · Nether Everbury
+    - paragraph [ref=f3e10]: arrows walk the founder · the world offers what is in reach

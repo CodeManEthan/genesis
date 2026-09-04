@@ -80,8 +80,15 @@ interface Offer {
   noun: string;
   /** what it costs the day, in the ledger's voice */
   cost: string;
-  /** distance from the founder, tiles — the nearest offer wins */
+  /** distance from the founder, in tiles */
   d: number;
+  /**
+   * What gets the card. Distance, less a standing allowance per verb: a road
+   * head, a town well or a staked plot is a landmark and outranks whatever
+   * birch happens to be a tile nearer. Every other offer in reach still shows
+   * its key, driven in at its own feet.
+   */
+  score: number;
   /** what the ledger writes when the verb is spent */
   line: string;
   apply: (snap: WorldSnapshot) => void;
@@ -174,6 +181,7 @@ function offersAt(
       noun: TREE_NOUN[tr.kind] ?? `a standing ${tr.kind}`,
       cost: 'one axe, and twenty minutes of it',
       d,
+      score: d,
       line: 'An axe goes into a trunk nobody had marked. It is down before the crew notice.',
       apply: (s) => {
         s.trees.set(tr.id, 'stump');
@@ -203,6 +211,7 @@ function offersAt(
       noun: `${b.label} at ${site.name}, still on its stakes`,
       cost: 'the next crew free — and the plot behind it waits that much longer',
       d,
+      score: d - 2.0,
       line: `They leave the rest on stakes and put every hand on ${b.label} at ${site.name}.`,
       apply: (s) => {
         s.buildings.set(b.id, { status: 'building', progress: 0.42 });
@@ -227,6 +236,7 @@ function offersAt(
         : `the ${r.kind} head, ${Math.round(frac * 100)}% of the way to ${to ? to.name : 'nowhere'}`,
       cost: 'forty minutes of head time, and the axes go out in front of it',
       d,
+      score: d - 3.0,
       line: 'A line of stakes past the last one. The head has somewhere new to be.',
       apply: (s) => {
         s.roads.set(r.id, Math.min(1, frac + 0.22));
@@ -239,7 +249,8 @@ function offersAt(
     for (const site of map.sites) {
       if (!snap.founded.has(site.id)) continue;
       const pop = snap.population.get(site.id) ?? 0;
-      if (pop < 4) continue;
+      // A town never empties itself: four out, and at least two stay.
+      if (pop < 6) continue;
       const well = site.props.find((p) => p.kind === 'well');
       const wx = well ? well.gx : site.gx;
       const wy = well ? well.gy : site.gy;
@@ -256,6 +267,7 @@ function offersAt(
             ? `four heads. ${site.name} keeps ${left} and keeps both its gangs`
             : `four heads. ${site.name} drops to ${left} and loses its second gang`,
         d,
+        score: d - 3.0,
         line: `Four out of ${site.name} with axes and a week's bread. The rest of it will have to wait for them.`,
         apply: (s) => {
           s.population.set(site.id, Math.max(0, pop - 4));
@@ -273,12 +285,13 @@ function offersAt(
       noun: `${hand.n} out of ${hand.from}, following`,
       cost: 'the walk, and they are no use to anybody during it',
       d: 0,
+      score: 3.0,
       line: `They are led out past the last stump and told to start there. ${hand.from} does not expect them back.`,
       apply: () => {},
     });
   }
 
-  out.sort((a, b) => a.d - b.d);
+  out.sort((a, b) => a.score - b.score);
   return out;
 }
 
@@ -492,9 +505,10 @@ export default function PlayValley() {
       const snap = snapRef.current!;
       const offers = offersAt(map, snap, feetRef.current.gx, feetRef.current.gy, handRef.current);
       const lower = k.toLowerCase();
-      // The one offer the world is showing is the one the key spends.
-      const showing = offers[0];
-      if (showing && lower === showing.verb.key.toLowerCase()) {
+      // Any key the world is currently showing — the card's, or one of the
+      // stakes driven in around it — spends the nearest offer of that verb.
+      const showing = offers.find((o) => o.verb.key.toLowerCase() === lower);
+      if (showing) {
         spend(showing);
         e.preventDefault();
         return;
@@ -570,12 +584,22 @@ export default function PlayValley() {
 
       if (--pubEvery <= 0) {
         pubEvery = 3;
-        const offers = offersAt(map, snap, feetRef.current.gx, feetRef.current.gy, handRef.current);
+        const all = offersAt(map, snap, feetRef.current.gx, feetRef.current.gy, handRef.current);
+        // The nearest thing gets the card; every OTHER verb in reach gets its
+        // key driven in at its own feet, once.
+        const offers: Offer[] = [];
+        const seenVerb = new Set<VerbId>();
+        for (const o of all) {
+          if (seenVerb.has(o.verb.id)) continue;
+          seenVerb.add(o.verb.id);
+          offers.push(o);
+          if (offers.length >= 5) break;
+        }
         const s0 = map.sites[0];
         setView({
           cam: camRef.current!,
           feet: { ...feetRef.current },
-          offers: offers.slice(0, 1),
+          offers,
           hand: handRef.current,
           t: snap.t,
           valley: map.valleyName,
@@ -602,14 +626,20 @@ export default function PlayValley() {
     view ? (isoY(gx, gy) - view.cam.cy) * view.cam.zoom : 0;
 
   const offer = view?.offers[0] ?? null;
+  const rest = view ? view.offers.slice(1) : [];
   const z = view?.cam.zoom ?? 2;
+  const vw = size ? size.w : 1280;
 
-  // Where the card hangs: up and to the right of the thing, on a leader.
+  // Where the card hangs: up and off to one side of the thing, on a leader.
   const px = offer ? sx(offer.gx, offer.gy) : 0;
   const py = offer ? sy(offer.gx, offer.gy) : 0;
   const lift = offer ? offer.verb.lift * z : 0;
-  const CARD_DX = 96;
-  const CARD_DY = 46;
+  const CARD_W = 250;
+  const CARD_DY = 54;
+  // Hang it right unless the right-hand edge is in the way.
+  const side = px + 108 + CARD_W < vw - 16 ? 1 : -1;
+  const cardX = side > 0 ? px + 108 : px - 108 - CARD_W;
+  const cardY = py - lift - CARD_DY;
 
   return (
     <div className="pv" ref={wrapRef}>
@@ -617,24 +647,44 @@ export default function PlayValley() {
 
       {view && (
         <>
-          {/* the founder — a stub marker, not the avatar slice's work */}
+          {/* the founder — a stub marker, not the avatar slice's work.
+              He carries a staff so his silhouette clears a tree canopy, and
+              stands on his own tile so the eye can find him in the wood. */}
           <svg
             className="pv-feet"
             style={{
               left: sx(view.feet.gx, view.feet.gy),
               top: sy(view.feet.gx, view.feet.gy),
-              width: 20 * z,
-              height: 26 * z,
+              width: 34 * z,
+              height: 40 * z,
             }}
-            viewBox="0 0 20 26"
+            viewBox="0 0 34 40"
+            shapeRendering="crispEdges"
             aria-hidden="true"
           >
-            <ellipse cx="10" cy="24" rx="6" ry="2.2" fill="rgba(20,30,26,0.34)" />
-            <rect x="7" y="12" width="6" height="10" fill="#413a55" />
-            <rect x="7" y="12" width="6" height="5" fill="#fdf8ef" />
-            <rect x="8" y="7" width="4" height="5" fill="#d9b98a" />
-            <rect x="6" y="5" width="8" height="3" fill="#413a55" />
-            <rect x="13" y="6" width="1.4" height="17" fill="#7a5a3a" />
+            <polygon
+              points="17,32 33,38 17,44 1,38"
+              fill="rgba(99,201,168,0.22)"
+              stroke="#2f9e7d"
+              strokeWidth="1"
+            />
+            <ellipse cx="17" cy="38" rx="6" ry="2.4" fill="rgba(20,30,26,0.3)" />
+            {/* cream casing, so he never disappears into a dark canopy */}
+            <rect x="12" y="17" width="10" height="21" fill="rgba(253,248,239,0.85)" />
+            <rect x="14" y="24" width="6" height="13" fill="#413a55" />
+            <rect x="14" y="24" width="6" height="6" fill="#fdf8ef" />
+            <rect x="15" y="19" width="4" height="5" fill="#d9b98a" />
+            <rect x="13" y="17" width="8" height="3" fill="#413a55" />
+            {/* the staff and its pennant */}
+            <rect x="21" y="6" width="2" height="32" fill="rgba(253,248,239,0.85)" />
+            <rect x="21.5" y="7" width="1" height="30" fill="#5c4630" />
+            {/* His flag is cream; a mint one belongs to the offer, not to him. */}
+            <polygon
+              points="22,7 31,10 22,13"
+              fill="#fdf8ef"
+              stroke="#413a55"
+              strokeWidth="0.8"
+            />
           </svg>
 
           {/* the crew in hand, walking behind him */}
@@ -660,31 +710,56 @@ export default function PlayValley() {
             </div>
           )}
 
+          {/* everything else in reach: its key, driven in at its own feet.
+              A verb list would be a HUD; this is the world labelled. */}
+          {rest.map((o) => (
+            <div
+              key={`${o.verb.id}-${o.gx.toFixed(2)}-${o.gy.toFixed(2)}`}
+              className="pv-also"
+              style={{ left: sx(o.gx, o.gy), top: sy(o.gx, o.gy) }}
+            >
+              {o.verb.key}
+            </div>
+          ))}
+
           {/* the offer, standing where the thing stands */}
           {offer && (
             <>
-              <svg className="pv-lead" aria-hidden="true">
-                {/* the stake mark: one tile diamond on the ground */}
+              <svg className="pv-lead" shapeRendering="crispEdges" aria-hidden="true">
+                {/* the tile it is standing on */}
                 <polygon
                   points={`${px},${py - (TH / 2) * z} ${px + (TW / 2) * z},${py} ${px},${py + (TH / 2) * z} ${px - (TW / 2) * z},${py}`}
-                  fill="rgba(99, 201, 168, 0.16)"
+                  fill="rgba(99,201,168,0.2)"
                   stroke="#2f9e7d"
-                  strokeWidth="1"
+                  strokeWidth="1.5"
                 />
-                {/* the leader up to the card */}
+                {/* the surveyor's cord, cream-cased so it survives the art */}
                 <path
-                  d={`M ${px} ${py - lift} L ${px} ${py - lift - CARD_DY} L ${px + CARD_DX} ${py - lift - CARD_DY}`}
+                  d={`M ${px} ${py} L ${px} ${cardY} L ${cardX + (side > 0 ? 0 : CARD_W)} ${cardY}`}
+                  fill="none"
+                  stroke="rgba(253,248,239,0.92)"
+                  strokeWidth="4"
+                  shapeRendering="auto"
+                />
+                <path
+                  d={`M ${px} ${py} L ${px} ${cardY} L ${cardX + (side > 0 ? 0 : CARD_W)} ${cardY}`}
                   fill="none"
                   stroke="#2f9e7d"
-                  strokeWidth="1"
-                  strokeDasharray="1 2"
+                  strokeWidth="1.5"
+                  shapeRendering="auto"
                 />
-                <circle cx={px} cy={py - lift} r="2" fill="#2f9e7d" />
+                {/* the stake itself, driven in beside the thing */}
+                <rect x={px - 1} y={py - 20} width="3" height="20" fill="rgba(253,248,239,0.92)" />
+                <rect x={px - 0.5} y={py - 19} width="1.5" height="19" fill="#5c4630" />
+                <polygon
+                  points={`${px + 1},${py - 20} ${px + 11},${py - 17} ${px + 1},${py - 14}`}
+                  fill="#2f9e7d"
+                />
               </svg>
 
               <div
-                className="pv-offer"
-                style={{ left: px + CARD_DX, top: py - lift - CARD_DY }}
+                className={`pv-offer${side > 0 ? '' : ' pv-left'}`}
+                style={{ left: cardX, top: cardY, width: CARD_W }}
               >
                 <p className="pv-noun">{offer.noun}</p>
                 <p className="pv-verb">
@@ -715,7 +790,7 @@ export default function PlayValley() {
           </div>
 
           <p className="pv-hint">
-            arrows walk the founder · the world offers what is in reach
+            arrows walk the founder · a key appears where something can be done
           </p>
         </>
       )}
@@ -741,9 +816,30 @@ const CSS = `
 }
 .pv-canvas { display: block; width: 100%; height: 100%; outline: none; }
 
-.pv-feet, .pv-hand, .pv-lead, .pv-offer { position: absolute; pointer-events: none; z-index: 4; }
-.pv-feet { transform: translate(-50%, -100%); }
+.pv-feet, .pv-hand, .pv-lead, .pv-offer, .pv-also {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+.pv-feet { transform: translate(-50%, -85%); }
 .pv-lead { inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 3; }
+
+/* Another verb's key, driven in where its own thing stands. */
+.pv-also {
+  transform: translate(-50%, -100%);
+  width: 17px;
+  height: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #17301f;
+  border-radius: 5px;
+  background: rgba(253, 248, 239, 0.82);
+  border: 1px solid rgba(47, 158, 125, 0.62);
+  box-shadow: 0 1px 4px rgba(20, 30, 26, 0.2);
+}
 
 .pv-hand {
   transform: translate(-58%, 0);
@@ -763,17 +859,16 @@ const CSS = `
 }
 
 .pv-offer {
-  max-width: 250px;
   transform: translateY(-50%);
-  padding: 7px 11px 8px;
+  padding: 8px 12px 9px;
   border-radius: 9px;
-  background: rgba(253, 248, 239, 0.94);
+  background: rgba(253, 248, 239, 0.96);
   border: 1px solid rgba(65, 58, 85, 0.12);
-  box-shadow: 0 3px 10px rgba(20, 30, 26, 0.16);
+  box-shadow: 0 3px 12px rgba(20, 30, 26, 0.2);
 }
 .pv-offer p { margin: 0; }
 .pv-noun {
-  font-size: 0.62rem;
+  font-size: 0.63rem;
   line-height: 1.3;
   color: #2f9e7d;
   font-weight: 700;
@@ -782,20 +877,21 @@ const CSS = `
 .pv-verb {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 3px !important;
+  gap: 8px;
+  margin-top: 4px !important;
 }
 .pv-verb b {
-  font-size: 0.86rem;
-  letter-spacing: 0.045em;
-  line-height: 1.1;
+  font-size: 0.94rem;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
 }
 .pv-verb kbd {
   font: inherit;
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  min-width: 19px;
-  height: 19px;
+  min-width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -806,10 +902,12 @@ const CSS = `
   border-bottom-width: 2px;
 }
 .pv-cost {
-  margin-top: 4px !important;
-  font-size: 0.66rem;
+  margin-top: 6px !important;
+  padding-top: 5px;
+  border-top: 1px solid rgba(65, 58, 85, 0.12);
+  font-size: 0.68rem;
   line-height: 1.4;
-  opacity: 0.68;
+  opacity: 0.7;
 }
 
 .pv-ticker {
