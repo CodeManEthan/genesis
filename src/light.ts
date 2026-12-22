@@ -16,8 +16,8 @@
  * black: `NIGHT` is the least that is ever left.
  *
  * The cost is two full-size blits however many lights there are, and two small
- * ones for each light. `site/scripts/light-perf.mjs` measures it. Nothing here has a clock, a random number or
- * a DOM touch at module scope. The homepage's sky does not use any of it.
+ * ones for each light. `site/scripts/light-perf.mjs` measures it. Nothing here
+ * has a clock, a random number or a DOM touch at module scope. The homepage's sky does not use any of it.
  */
 import { PAL, shade, type Ctx, type Sprite } from './art.ts';
 
@@ -272,8 +272,13 @@ export function litPanes(sp: Sprite): Sprite {
   const img = g.getImageData(0, 0, c.width, c.height);
   const lit = new Set([PAL.glassLit, shade(PAL.glassLit, 0.35)].map((h) => parseInt(h.slice(1), 16)));
   const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (!lit.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) d[i + 3] = 0;
+  const is = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < is.length; i++) {
+    if (d[i * 4 + 3] && lit.has((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2])) is[i] = 1;
+  }
+  for (let i = 0; i < is.length; i++) {
+    // One pixel by itself is a door knob, which is the same yellow.
+    if (!is[i] || !(is[i - 1] || is[i + 1] || is[i - c.width] || is[i + c.width])) d[i * 4 + 3] = 0;
   }
   g.putImageData(img, 0, 0);
   return { c, ox: sp.ox, oy: sp.oy };

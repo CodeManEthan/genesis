@@ -140,7 +140,7 @@ export function paintFirstScene(out: Ctx, o: FirstSceneOptions): void {
   add(fy + 14, (c) => drawShelter(c, -112, fy + 14));
   add(fy + 34, (c) => drawBedroll(c, fx + 6, fy + 34, 'laid'));
   add(fy + 48, (c) => drawHandcart(c, 38, fy + 48, { load: 0.5, goods: 'sacks' }));
-  add(fy + 22, (c) => drawSackPile(c, 40, fy + 18, 2));
+  add(fy + 18, (c) => drawSackPile(c, 40, fy + 18, 2));
   const [wx, wy] = WATCHER;
   add(wy, (c) => drawWolf(c, wx, wy, { pose: 'stand', faceRight: false }));
   const eyes = [[wx - WOLF_EYES.ahead, wy, WOLF_EYES.up], [6, -78, 15]] as const;

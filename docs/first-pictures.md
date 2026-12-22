@@ -43,7 +43,9 @@ The same at phone size: [dusk](first-pictures/scene-dusk-phone.png),
 - Nobody is special. Who leads and who is being controlled are both put on by the
   caller and can move to anybody.
 - Paint back to front, sorted by the anchor's `y`, as `renderGenesis` does.
-- `dir` is an angle on the screen: 0 is to the right.
+- `dir` is a heading over the ground: 0 is to the right of the screen, a quarter
+  turn is straight down it. For a run of (dx, dy) on the screen it is
+  `Math.atan2(2 * dy, dx)`.
 
 | what moves | what a `phase` of 1 is | feed it |
 | --- | --- | --- |
@@ -222,7 +224,7 @@ with everything else.
 | lowest | up to 0.55: loose logs, one at a time | under 0.2: posts and a cord |
 | then | 0.6: squared, two poles across | 0.2: first log; 0.4: the second |
 | then | 0.8: lashed | 0.45 to 0.9: boards from a towards b |
-| done | 1: rail and pole | 0.95: handrail |
+| done | 1: a rail at the stern | 0.95: handrail |
 
 Walking over: put the person `FALLEN_TREE_TOP` (9) or `FOOTBRIDGE_TOP` (7) px
 above the line between the two ends. On the bridge paint the `deck` layer, the
@@ -234,7 +236,7 @@ person, then the `rail` layer.
 
 | function | takes | anchor and size |
 | --- | --- | --- |
-| `drawFire(ctx, x, y, state, phase, part)` | `large` `low` `embers` `dead` | the middle of its stones; 16 to 22 wide, and a large one flames 29 high |
+| `drawFire(ctx, x, y, state, phase, part)` | `large` `low` `embers` `dead` | the middle of its stones; 16 to 22 wide, and a large one burns 18 high with sparks to 29 |
 | `drawPostLight(ctx, x, y, lit, stone, part)` | `lit` 0 or 1; `stone` for the masonry post | the foot; 35 high |
 | `drawShelter(ctx, x, y, built = 1)` | under 0.3 poles, then boughs from the ground up, 1 covered | the middle of its floor; 50 wide, 34 high |
 | `drawBedroll(ctx, x, y, state, {look, faceRight, phase})` | `rolled` `laid` `slept`; `look` for whoever is in it | its middle; 34 long, rolled 21 and 12 high |
@@ -243,7 +245,8 @@ person, then the `rail` layer.
 again over the dark.
 
 A house lit from inside is `buildStructure` with `lit: true`. `litPanes(sprite)`
-gives its windows alone, on the same anchor, for `shine`. Bake it once.
+gives its lit windows alone, on the same anchor, for `shine`. Bake it once, and
+only from a lit house.
 
 ## Out there — `art-first.ts`
 
@@ -254,12 +257,12 @@ gives its windows alone, on the same anchor, for `shine`. Bake it once.
 | `drawEyes(ctx, x, y, {open = 1, up = 15, tint})` | `open` 0 is shut, which is how to blink | the ground under them; they hang `up` above it. Only in `shine` |
 | `drawWolf(ctx, x, y, {pose, faceRight, phase})` | `stand` `walk` `run` | the ground under its belly; 30 long and 23 at the ear standing, 18 walking; 40 long running |
 | `WOLF_EYES` | `up`, `ahead` | where a standing wolf's eyes are, for `drawEyes` |
-| `drawDen(ctx, x, y, used = 1, seed)` | above 0.4 bones about, 0 grown over | the ground in front of the hole; 56 wide, 24 high |
+| `drawDen(ctx, x, y, used = 1, seed)` | above 0.4 bones about; from there down, grown over | the ground in front of the hole; 56 wide, 24 high |
 | `drawTracks(ctx, points, {kind, fresh = 1})` | `wolf` or `boot`; points in screen pixels, oldest first | lies on the ground: paint it before anything stands |
 | `drawCliff(ctx, x, y, {w = 150, h = 62, way = 1, stone, seed})` | `way` 0 is bare rock; `stone` how much lies on top | the middle of its foot; its top is `h` up |
 | `cliffWay(spec)` | the same spec | the way up as points from the cliff's anchor, bottom to top |
 
-`drawCliff` is several hundred fills. Bake it into a sprite.
+`drawCliff` is about two thousand fills. Bake it into a sprite.
 
 ## The boar and the wolves' wood — `art-beasts.ts`
 
@@ -514,7 +517,9 @@ Things that sound alike, and which to use.
 | `drawFootbridge` | `drawBridge` | `drawBridge` carries a road and has no stages |
 | `drawRaft` | the punt | the punt is finished, and has a ferry's landing |
 | `drawFire` | `buildCampfire`, `drawBonfire` | built from both; adds embers and ash |
-| `drawPostLight` | `buildLamp`, `buildStoneLamp` | the same sprites, with an unlit state |
+| `drawPostLight` | `buildLamp`, `buildStoneLamp` | the same sprites with the glass painted over, so there is an unlit state |
+| the stone on `drawCliff` | `buildQuarryBlocks` | those are cut square; these are rough, as they lie |
+| `drawSackPile`, `drawShelter` | `drawSack`, `drawLeanTo`, on the branch `claude/genesis-valley` only | if that branch is merged, keep one of each |
 
 ## Changes outside the new files
 
@@ -522,7 +527,7 @@ Things that sound alike, and which to use.
 
 - `src/Catalog.tsx` — mounts the new shelf, its links, and four coverage notes.
 - `package.json` — three new exports.
-- `tsup.config.ts` — five new entries.
+- `tsup.config.ts` — three new entries.
 - `README.md` — the new modules and scripts.
 
 ## Known gaps
@@ -531,6 +536,8 @@ Things that sound alike, and which to use.
   throws a shadow away from a fire.
 - On grass a warm light still leans to yellow, because the grass under it is
   green.
+- A pack or a sack seen from behind is the hardest thing here to read at phone
+  size, and shallow water the next. The side views are plain.
 - Work is seen from the side only. Nobody chops or hammers facing up or down the
   screen.
 - An unlit post light is hard to find in deep night.
@@ -540,6 +547,7 @@ Things that sound alike, and which to use.
 - In deep night a leader away from a light is found by the pennant, not by
   their shape, and a tree in front can hide its pole. Somebody asleep with the
   marker on them is a rimmed heap until a light is near.
+- Work and wading do not mix: nobody gathers or hammers in the water properly.
 - A raft or bridge has no broken state, and a cliff is seen from the front only.
 
 ## Making the pictures again
@@ -547,6 +555,6 @@ Things that sound alike, and which to use.
 With the site's dev server running, from `site/`:
 
 ```sh
-node scripts/first-pictures.mjs    # every picture on this page
-node scripts/light-perf.mjs        # the table of costs
+node scripts/first-pictures.mjs            # every picture on this page
+node scripts/light-perf.mjs --frames 30    # the table of costs
 ```

@@ -1032,7 +1032,7 @@ const COVERAGE: { head: string; body: string }[] = [
       'drawPerson, drawLongLog and drawHandcart (art-people.ts) take every state from their caller, and no page but this one calls them. Nobody among them is special: every look goes through the same code, townLooks (townsfolk.ts) chooses a townful from a seed, and drawFounder is never called. drawMarker (marker.ts) says who is being controlled and is put on by the caller, as the pennant is. The ordinary folk of the homepage are still drawBot, and look nothing like these. drawHandcart is not drawCart: that one is a townsperson and a cart in a single drawing, with no way to be empty. Every kind of work is seen from the side only; a person walking up or down the screen with a load has a front and a back.',
   },
   {
-    head: 'The river has six ways over and the world uses three',
+    head: 'The river’s new ways over are used by no day yet',
     body:
       'drawShallows, drawFallenTree, drawRaft and drawFootbridge (art-first.ts) are for a valley nobody has got across yet. The day’s own roads still go over by drawBridge, through by drawFord, or on the punt. A shallow place and a ford are the same spot at two ages: one has gravel and broken water, the other trodden banks and stepping stones, and nothing draws the wearing in between. A raft and a footbridge read how far they are built from one number, so there is no unbuilding: a raft that breaks up has no picture.',
   },

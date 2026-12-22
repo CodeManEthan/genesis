@@ -8,7 +8,7 @@ import { FIRST_GROUPS, inTheDark, paintCell, type FirstCell } from './first-cell
 import { SCENE_DARK, paintFirstScene } from './first-scene.ts';
 
 /** Device pixels to an art pixel. ×3 is the sheet's own size; ×2 CSS pixels on
- * a phone's screen is where the game's camera sits. */
+ * a phone's screen is where the page's camera sits. */
 const SHEET = 3;
 const PHONE = 2;
 
@@ -130,8 +130,8 @@ export default function CatalogFirst() {
           <span className="count">{STILLS.length}</span>
         </h2>
         <p className="blurb">
-          Every piece above in one frame: two people, a fire and a river, and something watching from the
-          trees. Then deep night, with a torch half way across.
+          The pieces above put together: two people, a fire, a shallow place in a river, and something
+          watching from the trees. Then deep night, with a torch half way across.
         </p>
         <div className="row">
           <div className="grid">{STILLS.map((s) => <Still s={s} key={`${s.hour}${s.w}`} />)}</div>
