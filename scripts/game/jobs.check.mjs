@@ -156,7 +156,8 @@ async function hand(b, url, seed, shots, keys) {
     for (let i = 0; i < tries; i++) {
       const at = await place(t); if (!at) { if (i % 12 === 8 && !await p.$('.gw-card')) { if (keys) await p.keyboard.press('KeyF'); else { const m = await place('More'); if (m) await tap(m.x, m.y); } } await sleep(100); continue; }
       await sleep(380); const now = await place(t); if (!now || now.x !== at.x || now.y !== at.y) continue; if (now.h < 48) await fail(`"${t}" is only ${now.h} high`); if (!keys) { await tap(now.x, now.y); await sleep(260); return; }
-      for (let k = 0; k < 60; k++) { if (await p.evaluate((t) => document.activeElement?.closest('button')?.innerText.includes(t) ?? false, t)) { await p.keyboard.press('Enter'); await sleep(260); return; } await p.keyboard.press('Tab'); await sleep(15); } await fail(`the keys never get to "${t}"`);
+      const sign = await p.evaluate((t) => [...document.querySelectorAll('.gw button')].find((e) => e.innerText.includes(t))?.querySelector('kbd')?.innerText, t); if (sign && !await p.$('.gw-over, .gw-two')) { await p.keyboard.press(sign.length === 1 ? sign.toLowerCase() : sign); await sleep(260); return; }
+      for (let k = 0; k < 60; k++) { if (await p.evaluate((t) => document.activeElement?.closest('button')?.innerText.includes(t) ?? false, t)) { await p.keyboard.press('Enter'); await sleep(260); return; } await p.keyboard.press("Tab"); await sleep(15); } await fail(`the keys never get to "${t}"`);
     } await fail(`no button "${t}"`); };
   const wait = async (f, what, ticks, ...arg) => { for (let i = 0; i < ticks; i += 60) { if (await p.evaluate(f, ...arg)) return; await run(60); await sleep(20); } await fail(`${what} never came`); };
   /** Tap on somebody or something where it is on the screen, a little further up each time, until its card has `t`. */

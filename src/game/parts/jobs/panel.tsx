@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isGrown, peopleOf } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
@@ -14,13 +14,17 @@ const CAN: Record<Job, readonly [good: string, master: string]> = {
 };
 const names = (l: readonly Person[]): string => (l.length > 4 ? `${l.slice(0, 3).map((p) => p.name).join(', ')} and ${l.length - 3} more` : l.map((p) => p.name).join(', '));
 
+/** The page's own keys step from person to person, so this choice has keys of its own: J, then a number. */
+const hasKeys = (): boolean => !matchMedia('(hover: none) and (pointer: coarse)').matches;
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
-  const [open, setOpen] = useState(false); const w = v.w as World; if (!isGrown(w, p)) return null; const { is, learns } = standing(w, p); const b = best(p); const asked = p.aim;
+  const [open, setOpen] = useState(false); const w = v.w as World; const grown = isGrown(w, p); const may = grown && !!w.rules.work; const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); };
+  const onKey = useRef<(k: string) => void>(() => {}); onKey.current = (k) => { if (!may) return; if (k === 'j') setOpen(!open); else if (open && k >= '1' && k <= '5') ask(JOBS[Number(k) - 1] ?? null); };
+  useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
+  if (!grown) return null; const { is, learns } = standing(w, p); const b = best(p); const keys = hasKeys();
   return <><dl className="gl"><Row is="Work">{is === 'beginner' ? (learns ? `a beginner, ${LEARNS[learns]}` : 'a beginner at everything') : `a ${is}${learns ? `, ${LEARNS[learns]}` : ''}`}</Row>{b && <Row is="Makes">{CAN[b.job][b.level - 1]}</Row>}</dl>
-    {!!w.rules.work && <div className="gj">{!open ? <button onClick={() => setOpen(true)}>Ask {p.name} to take something up</button> : <>
+    {may && <div className="gj">{!open ? <button onClick={() => setOpen(true)}><span>Ask {p.name} to take something up</span>{keys && <kbd>J</kbd>}</button> : <>
       <p>It takes some days at it to get good, and half as long beside somebody who is. What they know already fades a little.</p>
-      {JOBS.map((j) => <button key={j} className={asked === j ? 'main' : undefined} aria-pressed={asked === j} onClick={() => { give('jobs/aim', { who: p.id, job: j }); setOpen(false); }}>{j.replace(/^./, (c) => c.toUpperCase())}</button>)}
-      <button onClick={() => { give('jobs/aim', { who: p.id, job: null }); setOpen(false); }}>As they like</button></>}</div>}</>;
+      {[...JOBS, null].map((j, i) => <button key={i} className={p.aim === j ? 'main' : undefined} aria-pressed={p.aim === j} onClick={() => ask(j)}><span>{j ? j.replace(/^./, (c) => c.toUpperCase()) : 'As they like'}</span>{keys && <kbd>{i + 1}</kbd>}</button>)}</>}</div>}</>;
 }
 function Card(o: PanelProps) {
   const w = o.v.w as World; const p = w.people[o.picked as PersonId]; if (p) return <Trade key={p.id} v={o.v} p={p} give={o.give} />; const x = w.things[o.picked as ThingId]; const { me } = o.v; if (!x) return null;
