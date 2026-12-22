@@ -93,7 +93,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = ui?.offers.find((q) => words(q.say) === words(o.say)); if (l) e.act(l); else e.say('That is out of reach from here.', 3); };
   const meant = useRef<Offer | undefined>(undefined);
   useEffect(() => { const up = (): void => { setTimeout(() => { pressing.current = false; meant.current = undefined; }, 60); }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); return () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }; }, []);
-  useEffect(() => { const o = free && !over && shown[0] && !shown[0].whyNot && shown[0].say.key !== 'hands/lay' ? shown[0] : null; engine.current?.point(o ? o.act.on : null); }, [ui]);
+  useEffect(() => { const o = free && !over && shown[0] && !shown[0].whyNot && shown[0].say.key !== 'hands/lay' ? shown[0] : null; engine.current?.point(o && !(o.act.own && !['hands/forage', 'hands/fire', 'life/carry'].includes(o.act.kind)) ? o.act.on : null); }, [ui]);
   const tip = touch && stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || ui.asleep || ui.hint || ui.news)) : null;
   const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
   const press = (k: string, shift: boolean): boolean => {

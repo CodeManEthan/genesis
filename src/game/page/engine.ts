@@ -5,10 +5,10 @@ import { apart2, cellOf, dayOf, doneKey, goalOf, isDark, isGrown, offersOf, peop
 import { offers as ask } from '../offers.ts';
 import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
-import { goalPic, spotPic } from '../parts/life/art.ts';
+import { spotPic } from '../parts/life/art.ts';
 import { larderOf, type Larder } from '../parts/life/larder.ts';
 import { HOUR, HZ, type Act, type Cell, type Entry, type Goal, type LandId, type News, type Offer, type Person, type PersonId, type SquadId, type ThingId, type TownId, type World } from '../types.ts';
-import { makeFramer, seasonOf, type Seen } from './frame.ts';
+import { farGoal, makeFramer, seasonOf, type Seen } from './frame.ts';
 import { cellAt, cellPx, headToward, tapGo, type Px, type Why } from './ground.ts';
 import type { Session } from './session.ts';
 import { makeLabels, type Box, type Label } from './labels.ts';
@@ -143,6 +143,13 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** Everybody near lies down for the night, or nobody who is left can stand: the ticks run fast until somebody can be steered again. */
   function sleeping(): boolean { if (!w) return false; const l = peopleIn(w, land); if (!l.length) return false; if (w.sightings.some((x) => x.land === land && x.step > 0)) return false; if (peopleOf(w).every((p) => p.down !== null || !isGrown(w!, p))) return true; return isDark(w.t) && l.every(naps) && !s?.waiting(); }
 
+  /** The cell of what the first button means, unless it is only about whoever would do it. */
+  function aimed(p: Person | null): Cell | null {
+    if (!w || !p || means === null || p.plan || p.land !== land) return null; if (typeof means === 'string') { const x = w.things[means as ThingId]; return x ? whereIs(w, x) : null; } return means;
+  }
+  /** How far a piece of work is that takes more than a moment. */
+  function working(p: Person | null): number | null { const q = p?.plan?.steps[0]; return w && p && q?.do === 'act' && q.act.need >= 100 ? Math.min(1, (w.done[doneKey(p, q.act)] ?? 0) / (q.act.need * 100)) : null; }
+
   /* ---- what the page shows ---- */
   function tell(): void {
     if (!w || !s) return; const p = me(); beat++; const at = p && p.land === land && p.down === null;
@@ -174,9 +181,9 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     raf = requestAnimationFrame(frame); const dt = Math.min(0.25, Math.max(0, (t - last) / 1000)); last = t; if (!w || !map || !lens) return; if (s && !held) live(dt);
     const p = me(); const body = p ? framer.facing(p) : null; const busy = !!glide || down.size > 0 || !!wanted() || asleep || !stage.ready(); const fps = busy || (body && follows) ? FRAMES.walk : now() - touched < IDLE_AFTER * 1000 ? FRAMES.rest : FRAMES.idle; if (t - drawnAt < 1000 / fps - 4) return; const gone = Math.min(0.25, (t - drawnAt) / 1000); drawnAt = t;
     if (p && p.land !== land && !glide) land = p.land; if (w.lands[land]) { const m = mapFor(w, land); if (m !== map) { map = m; lens = null; size(); } } if (!lens) return;
-    gliding(); seen = framer.look({ w, land, map, lens, cam, me: p, picked: typeof picked === 'string' && picked[0] === 'p' ? picked : null, ahead: asleep ? 0 : owed, dt: gone, clock: t / 1000, dots: !s || !ask.life.met(w), goal: s ? goal : null, full: seen?.reach === 'close' && full < FULL_PEOPLE ? full : undefined });
+    gliding(); seen = framer.look({ w, land, map, lens, cam, me: p, picked: typeof picked === 'string' && picked[0] === 'p' ? picked : null, ahead: asleep ? 0 : owed, dt: gone, clock: t / 1000, dots: !s || !ask.life.met(w), goal: s ? goal : null, aim: aimed(p), work: working(p), full: seen?.reach === 'close' && full < FULL_PEOPLE ? full : undefined });
     if (p && follows && !glide && !isWide() && p.land === land) { const [x, y] = feet(p); if (follow(lens, cam, hold, Math.round(x), Math.round(y), framer.facing(p), gone, calm)) seen.box = { x0: cam.cx, y0: cam.cy, x1: cam.cx + lens.vw / cam.zoom, y1: cam.cy + lens.vh / cam.zoom }; }
-    const f = framer.frame(seen, cam); if (spot && spot.till > now() && seen.reach !== 'wide') f.flat.push({ pic: spotPic(), x: spot.x, y: spot.y }); if (aim && isWide()) f.shine.push({ pic: goalPic(Math.floor(t / 250)), x: aim.x, y: aim.y }); const cut = w.lands[land].felled; const thin = thinned(w, land); stage.land(land, map, thin.length ? [...new Set([...cut, ...thin])] : cut, seasonOf(w.t)); stage.show(f); names(); if (lens && !glide && covers && picked && !shifted) clear(covers);
+    const f = framer.frame(seen, cam); if (spot && spot.till > now() && seen.reach !== 'wide') f.flat.push({ pic: spotPic(), x: spot.x, y: spot.y }); if (aim && isWide()) f.shine.push({ pic: farGoal(t / 1000, cam.zoom), x: aim.x, y: aim.y }); const cut = w.lands[land].felled; const thin = thinned(w, land); stage.land(land, map, thin.length ? [...new Set([...cut, ...thin])] : cut, seasonOf(w.t)); stage.show(f); names(); if (lens && !glide && covers && picked && !shifted) clear(covers);
     if (stage.ready() && first) { first = false; o.drawn(); } if (dt > 0.05) lateFor += dt; else lateFor = Math.max(0, lateFor - dt); if (lateFor > 3 && full > 25) { full = Math.max(25, full >> 1); lateFor = 0; } // three seconds late: fewer are drawn in full
     if (now() - lastUi > 180) { lastUi = now(); tell(); }
     if (s && !held && now() - putAt > 5000) { putAt = now(); const n = s.sincePack(); void s.store(n > 3600 || (n > 1200 && !wanted())); }
