@@ -144,7 +144,8 @@ function beside(w: World, p: Person, x: Thing): Cell {
 /** Until the first two have met each keeps to the side where they began, or they would meet by accident. */
 function ours(w: World, p: Person): (x: Cell) => boolean {
   if (others.life.met(w)) return () => true; const s = w.things[others.life.storeOf(w, p.id)]; const { home, camp } = w.lands[p.land].survey.places; if (!s || home === undefined || camp === undefined) return () => true;
-  const own = apart2(s.at, home) <= apart2(s.at, camp); return (x) => (apart2(x, home) < apart2(x, camp)) === own;
+  const [near, far] = apart2(s.at, home) <= apart2(s.at, camp) ? [home, camp] : [camp, home]; const wide = apart2(near, far); const gap = w.lands[p.land].survey.gap.cells;
+  return (x) => { const d = apart2(x, far) - apart2(x, near); return d > 0 && d * d > 11 * wide && !gap.includes(x); }; // over 1.6 cells from the middle, as `hands` has it
 }
 /** Houses of their own town, and any fire that burns: where somebody goes when it gets dark. */
 const shelters = (w: World, p: Person, fires: boolean): Thing[] => { const may = ours(w, p); return lamps(w, p.land).filter((x) => (isFire(w, x) || (!fires && !!x.beds && (x.town === mineOf(p) || x.town === p.town))) && may(x.at)); };
@@ -187,9 +188,18 @@ function hearth(w: World, land: LandId, c: Cell): Cell {
   return c;
 }
 const fireAct = (w: World, land: LandId, c: Cell): Step => ({ do: 'act', act: { kind: 'hands/fire', on: hearth(w, land, c), need: 60, own: 1 } });
+/** Their store, if a fire stands by it and there is wood to light it with. Whoever is there leaves the rest to `hands`, which sees to that fire. */
+function ownHearth(w: World, p: Person, c: Cell): Thing | null {
+  const s = w.things[others.life.storeOf(w, p.id)]; if (!s || s.land !== p.land || !(s.holds?.wood || p.load.wood) || sideOf(w, p.land, s.at) !== sideOf(w, p.land, c) || !reach(w, p.land, c, s.at)) return null;
+  return thingsOf(w, p.land, 'hands/fire').some((x) => apart2(x.at, s.at) <= 36 && sideOf(w, p.land, x.at) === sideOf(w, p.land, s.at)) ? s : null;
+}
 /** Nothing that is lit can be reached: a fire of their own, from what is there. */
 function campHere(w: World, p: Person, c: Cell): Plan {
-  const { land } = p; const side = sideOf(w, land, c); const ok = (x: Cell) => sideOf(w, land, x) === side && reach(w, land, c, x); const why = 'night/camp';
+  const { land } = p; const side = sideOf(w, land, c); const may = ours(w, p); const ok = (x: Cell) => sideOf(w, land, x) === side && may(x) && reach(w, land, c, x); const why = 'night/camp';
+  if (p.load.wood) { // one that is out is lit again before a new one is made
+    let old: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (apart2(x.at, c) <= 64 && ok(x.at) && (!old || apart2(x.at, c) < apart2(old.at, c))) old = x;
+    if (old) return plan(w, p, why, [{ do: 'go', to: beside(w, p, old) }, { do: 'act', act: { kind: 'hands/relight', on: old.id, need: 20 } }]);
+  }
   if (dry(w, land, c)) {
     if (p.load.wood) return plan(w, p, why, [fireAct(w, land, c)]);
     if (fills(p.load) < carries(w, p)) for (const x of thingsOf(w, land, 'hands/heap')) if (x.holds?.wood && !x.trip && (!x.town || x.town === mineOf(p)) && apart2(x.at, c) <= 64 && ok(x.at) && dry(w, land, x.at)) return plan(w, p, why, [{ do: 'go', to: x.at }, { do: 'take', at: x.id, what: 'wood', n: 1 }, fireAct(w, land, x.at)]);
@@ -210,7 +220,8 @@ function next(w: World, p: Person): Plan | null {
   if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && p.trait === 'hardy' && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
   if (peopleIn(w, land).some((q) => q.down !== null)) return torch || by ? null : sticks(); // `life` sees to them first
   const to = (cold ? toLight(w, p, c, shelters(w, p, true)) : null) ?? (by ? null : toLight(w, p, c, shelters(w, p, false))); if (by && !to) return null;
-  if (!torch && !by && !(to && apart2(to.x.at, c) <= HOME)) return sticks(); if (!to) return campHere(w, p, c); const at = beside(w, p, to.x); return at === c ? null : plan(w, p, 'night/home', [{ do: 'go', to: at }]);
+  if (!torch && !by && !(to && apart2(to.x.at, c) <= HOME)) return sticks();
+  if (!to) { const s = ownHearth(w, p, c); return !s ? campHere(w, p, c) : apart2(s.at, c) <= HOME ? null : plan(w, p, 'night/home', [{ do: 'go', to: s.at }]); } const at = beside(w, p, to.x); return at === c ? null : plan(w, p, 'night/home', [{ do: 'go', to: at }]);
 }
 
 /* ---- in before dark ---- */
