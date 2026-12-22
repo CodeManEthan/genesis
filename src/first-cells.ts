@@ -42,6 +42,9 @@ export interface FirstCell {
   /** What it stands on. `none` is a cell that brings its own ground. */
   ground?: 'grass' | 'water' | 'none';
   draw: (ctx: Ctx, t: number) => void;
+  /** What is painted again over the dark when the catalog shows this cell at
+   * night, such as the marker. */
+  shine?: (ctx: Ctx, t: number) => void;
   /** Laid over the cell by `paintNight`. Absent is daylight. */
   night?: {
     dark: number;
@@ -447,6 +450,18 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
   ...HOME_GROUPS(),
   ...GROUND_GROUPS(),
 ];
+
+/** Gives off light itself, and has cells of its own at night where that is done
+ * properly; under one torch it would only look put out. */
+const BURNS = /fire|torch|post-|house-lit|basket|smoke|edge|^sit$|^warm$|^ask$|-lit|house2-(1|full)$|float-day|stone-1|boar-scene|crag-scene|scene/;
+
+/** The same cell in deep night with a torch a little to one side of it, so that
+ * half of it is lit and half is not. Null where it has its own night. */
+export function inTheDark(cell: FirstCell): FirstCell | null {
+  if (cell.night || (!cell.shine && BURNS.test(cell.key))) return null;
+  const x = -Math.min(26, cell.ox * 0.6);
+  return { ...cell, night: { dark: DEEP_NIGHT, lights: () => [torchLight(x, 6)], shine: cell.shine } };
+}
 
 /** Every cell of every group, for a script. */
 export const firstCells = (): FirstCell[] => FIRST_GROUPS().flatMap((g) => g.cells);

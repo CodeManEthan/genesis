@@ -94,6 +94,7 @@ function markers(): FirstCell[] {
       drawPerson(c, 0, 0, now);
       drawMarker(c, 0, 0, now, t);
     },
+    shine: (c, t) => drawMarker(c, 0, 0, { ...s, phase: s.moving ? t * 1.6 : t }, t),
     ...box,
   });
   on('stand', 'the marker, standing', 'any look', { look: L.hood });
@@ -116,6 +117,7 @@ function markers(): FirstCell[] {
       drawHandcart(c, 0, 0, s);
       drawMarker(c, 0, 0, cartPuller(s), t);
     },
+    shine: (c, t) => drawMarker(c, 0, 0, cartPuller({ load: 0.6, look: L.cap, moving: true, phase: t * 1.6 }), t),
   });
   out.push({
     key: 'mark-long-log', label: 'on one end of a long log', sub: 'longLogPair gives both', w: 70, h: 52, ox: 18, oy: 45,
@@ -124,6 +126,7 @@ function markers(): FirstCell[] {
       drawLongLog(c, 32, 0, 0, 0, s);
       drawMarker(c, 32, 0, longLogPair(32, 0, 0, 0, s).front, t);
     },
+    shine: (c, t) => drawMarker(c, 32, 0, longLogPair(32, 0, 0, 0, { front: L.straw, back: L.hood, moving: true, phase: t * 1.6 }).front, t),
   });
   out.push({
     key: 'mark-sledge', label: 'pulling a sledge', sub: 'sledgePuller gives the state', w: 74, h: 52, ox: 54, oy: 45,
@@ -132,6 +135,7 @@ function markers(): FirstCell[] {
       drawSledge(c, 0, 0, s);
       drawMarker(c, 0, 0, sledgePuller(s), t);
     },
+    shine: (c, t) => drawMarker(c, 0, 0, sledgePuller({ load: 0.6, look: L.kerchief, moving: true, phase: t * 1.6 }), t),
   });
   out.push({
     key: 'mark-carrier', label: 'carrying somebody', sub: 'carrier gives the state', w: 56, h: 52, ox: 28, oy: 45,
@@ -140,6 +144,7 @@ function markers(): FirstCell[] {
       drawCarried(c, 0, 0, s);
       drawMarker(c, 0, 0, carrier(s), t);
     },
+    shine: (c, t) => drawMarker(c, 0, 0, carrier({ by: L.cap, who: L.kerchief, moving: true, phase: t * 1.6 }), t),
   });
   on('down', 'down on the ground', '', { look: L.hood, act: 'down' });
   on('wave', 'waving', 'the point moves aside', { look: L.straw, act: 'wave', view: 'front' }, { h: 60, oy: 53 });
@@ -149,6 +154,10 @@ function markers(): FirstCell[] {
       const o = { crew: [L.cap, L.straw, L.kerchief], goods: 0.3, phase: t * 0.5 };
       drawRaftCrossing(c, 0, 0, o);
       const { at, state } = raftCrew(o)[1];
+      drawMarker(c, at[0], at[1], state, t);
+    },
+    shine: (c, t) => {
+      const { at, state } = raftCrew({ crew: [L.cap, L.straw, L.kerchief], phase: t * 0.5 })[1];
       drawMarker(c, at[0], at[1], state, t);
     },
   });
@@ -164,11 +173,17 @@ function markers(): FirstCell[] {
         const q = markerTip(b);
         drawMarkerPass(c, [p[0], p[1]], [50 + q[0], q[1]], k);
       },
+      shine: (c, t) => {
+        const p = markerTip({ look: L.kerchief, view: 'front', phase: t });
+        const q = markerTip({ look: L.hood, view: 'front', phase: t });
+        drawMarkerPass(c, [p[0], p[1]], [50 + q[0], q[1]], k);
+      },
     });
   }
   out.push({
     key: 'mark-point', label: 'the point alone', sub: 'drawMarkerPoint: for a button, or the edge of the screen', w: 40, h: 24, ox: 12, oy: 16,
     draw: (c) => { drawMarkerPoint(c, 0, 0); drawMarkerPoint(c, 17, 0, true); },
+    shine: (c) => { drawMarkerPoint(c, 0, 0); drawMarkerPoint(c, 17, 0, true); },
   });
   for (const [n, dark, word] of [[4, 0, 'by day'], [4, 0.75, 'nightfall'], [9, 1, 'deep night'], [2, 1, 'deep night, and a leader']] as const) {
     const all = crowd(n + 20);

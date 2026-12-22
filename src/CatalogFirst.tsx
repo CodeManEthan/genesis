@@ -4,7 +4,7 @@
  * to mount it. DEV-ONLY, like the page it sits on.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FIRST_GROUPS, paintCell, type FirstCell } from './first-cells.ts';
+import { FIRST_GROUPS, inTheDark, paintCell, type FirstCell } from './first-cells.ts';
 import { SCENE_DARK, paintFirstScene } from './first-scene.ts';
 
 /** Device pixels to an art pixel. ×3 is the sheet's own size; ×2 CSS pixels on
@@ -84,7 +84,10 @@ export const FIRST_NAV = () => [
 
 export default function CatalogFirst() {
   const t = useSlowClock();
-  const groups = useMemo(() => FIRST_GROUPS(), []);
+  const groups = useMemo(
+    () => FIRST_GROUPS().map((g) => ({ ...g, dark: g.cells.map(inTheDark).filter((c): c is FirstCell => !!c) })),
+    []
+  );
   return (
     <>
       {groups.map((g) => (
@@ -110,6 +113,14 @@ export default function CatalogFirst() {
             <div style={{ width: 390, maxWidth: '100%', display: 'flex', flexWrap: 'wrap', background: '#8ed09f', borderRadius: 10, overflow: 'hidden' }}>
               {g.cells.map((c) => <Tile cell={c} t={t} scale={PHONE} key={c.key} />)}
             </div>
+            {g.dark.length > 0 && (
+              <>
+                <h3 style={{ marginTop: '1rem' }}>At phone scale, in deep night, a torch to one side</h3>
+                <div style={{ width: 390, maxWidth: '100%', display: 'flex', flexWrap: 'wrap', background: '#132234', borderRadius: 10, overflow: 'hidden' }}>
+                  {g.dark.map((c) => <Tile cell={c} t={0.75} scale={PHONE} key={c.key} />)}
+                </div>
+              </>
+            )}
           </div>
         </section>
       ))}
