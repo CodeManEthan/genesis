@@ -1,0 +1,44 @@
+package com.codemanethan.genesis
+
+import android.app.Application
+import android.os.Build
+import genesis.Entry
+import genesis.Json
+import genesis.Reports
+import genesis.Saves
+import genesis.Shelf
+import genesis.Updater
+import java.io.File
+import java.time.Instant
+import java.util.concurrent.Executors
+
+/** What the app keeps for as long as it runs, however often its screen comes and goes. */
+class Phone : Application() {
+    val shelf by lazy {
+        val first = when (val e = Entry.read(asset("first/latest.json").decodeToString(), BuildConfig.VERSION_CODE)) {
+            is Entry.Good -> e.entry
+            else -> error("the version inside the app is described wrongly: $e")
+        }
+        Shelf(File(filesDir, "games"), BuildConfig.VERSION_CODE, first) { asset("first/${first.file}") }
+    }
+    val saves by lazy { Saves(File(filesDir, "saves")) }
+    val reports by lazy { Reports(File(filesDir, "reports")) }
+    val updater by lazy { Updater(BuildConfig.ADDRESS, shelf, BuildConfig.VERSION_CODE) }
+
+    /** Three lines of work that never wait for each other: a slow download must not hold up a save. */
+    val network = Executors.newSingleThreadExecutor()
+    val saving = Executors.newSingleThreadExecutor()
+    val reporting = Executors.newSingleThreadExecutor()
+
+    private fun asset(name: String) = assets.open(name).use { it.readBytes() }
+
+    fun about(entry: Entry): Map<String, Any?> = linkedMapOf(
+        "time" to Instant.now().toString(),
+        "game" to entry.version,
+        "gameDate" to entry.date,
+        "app" to BuildConfig.VERSION_NAME,
+        "appNumber" to BuildConfig.VERSION_CODE,
+        "phone" to "${Build.MANUFACTURER} ${Build.MODEL}",
+        "android" to Build.VERSION.RELEASE,
+    )
+}

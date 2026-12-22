@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           persist-credentials: false
 
@@ -32,8 +32,8 @@ jobs:
           ls "$ANDROID_HOME" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
           ls -l /dev/kvm || true
           echo "The pinned actions, by the tags that point at them:"
-          git ls-remote https://github.com/actions/checkout | grep -E '11bd71901bbe5b1630ceea73d27597364c9af683|refs/tags/v[56]'
-          git ls-remote https://github.com/actions/upload-artifact | grep -E 'ea165f8d65b6e75b540449e92b4886f43607fa02|refs/tags/v[567]'
+          git ls-remote https://github.com/actions/checkout | grep 93cb6efe18208431cddfb8368fd83d5badbf9bfd
+          git ls-remote https://github.com/actions/upload-artifact | grep b7c566a772e6b6bfb58ed0dc250532a479d7789f
 
       - name: Test the plain part and assemble
         working-directory: phone
@@ -55,7 +55,7 @@ jobs:
           { echo "### genesis-unsigned.apk"; echo "- SHA-256 \`$HASH\`"; echo "- $SIZE bytes"; echo '```'; cat badging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           rm badging.txt
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: genesis-unsigned
           path: out/

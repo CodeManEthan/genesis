@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Genesis</string>
+    <!-- The meadow, from PAL.biome in src/art.ts -->
+    <color name="icon_back">#8ed09f</color>
+    <color name="edge">#21362f</color>
+    <color name="card">#fdf8ef</color>
+    <color name="ink">#413a55</color>
+    <color name="soft">#6b6480</color>
+    <color name="leaf">#2f6b55</color>
+    <color name="line_back">#e6413a55</color>
+    <style name="Genesis" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/edge</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:colorAccent">@color/leaf</item>
+        <item name="android:windowSplashScreenBackground">@color/edge</item>
+    </style>
+</resources>
