@@ -19,10 +19,11 @@ export const text: Record<string, string> = {
   seen: '{name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm.', 'ran-into': 'The boar ran into {name}: {n} health.', turned: 'The boar ran at {name}, and a good hunter turned him aside.', charged: 'The boar ran into them on his ground.',
   fenced: '{name} has set the last hurdle. The bushes on this side of it are free.', dead: 'The boar is dead. {name} was there, and there is meat and a hide.', gone: '{name} drove the boar off with a torch. He does not come back.', dug: 'Something has dug up a field in the night.',
   /* his card: every way, and what it costs */
-  'card-stand': 'He stands in the best berries and comes after nobody. The torn ground is his.', 'card-scrape': 'He scrapes the ground, and will charge. On the grass nobody comes to harm.', 'card-charge': 'He runs straight on, and does not turn.', 'card-dazed': 'He is dazed. A spear gets in now.', 'card-eat': 'He eats, and looks up only for somebody close by.', 'card-back': 'He goes back to where he lies.', 'card-fenced': 'He is fenced off. Behind the hurdles is nobody\u2019s but his.',
-  'way-leave': 'Leave him be', 'cost-leave': 'Nothing. Berries grow in the woods as well, one load at a time.',
-  'way-feed': 'Feed him', 'cost-feed': 'Food or meat laid down near him, a load at a time. While he eats, the bushes away from him are free.',
-  'way-fence': 'Fence him off', 'cost-fence': '{n} wood in all, and nobody is hurt from the grass. Three bushes are free from then on.',
-  'way-spear': 'Take spears to him', 'cost-spear': '{n} more thrusts, one each time he is dazed. For somebody alone each may cost {h} health. Behind a tree it costs none: he runs into it. There is meat and a hide.',
-  'way-torch': 'Drive him off', 'cost-torch': 'Two thrusts, then a torch held close. No meat and no hide.',
+  'card-stand': 'He comes after nobody. The torn ground is his.', 'card-scrape': 'He scrapes the ground, and will charge. On the grass nobody comes to harm.', 'card-charge': 'He runs straight on, and does not turn.', 'card-dazed': 'He is dazed. A spear gets in now.', 'card-eat': 'He eats, and looks up only for somebody close by.', 'card-back': 'He goes back to where he lies.', 'card-fenced': 'He is fenced off. Behind the hurdles is nobody\u2019s but his.',
+  'way-leave': 'Leave him be', 'cost-leave': 'Nothing. Other berries grow in the woods.',
+  'way-feed': 'Feed him', 'cost-feed': 'A load of food or meat, laid down near him. While he eats, the bushes away from him are free.',
+  'way-fence': 'Fence him off', 'cost-fence': '{n} wood. Nobody is hurt from the grass, and three bushes are free from then on.',
+  'way-spear': 'Take spears to him', 'cost-spear': '{n} more thrusts, each up to {h} health, or none from behind a tree: he runs into it. Meat and a hide.',
+  'way-torch': 'Drive him off', 'cost-torch': 'Two thrusts, then a torch held close. No meat and no hide.', 'cost-torch-now': 'A torch in the hand, held close. No meat and no hide.',
+  'way-bow': 'Shoot him', 'cost-bow': 'Time. He keeps away from a bow, and nobody is hurt. There is meat and a hide.',
 };

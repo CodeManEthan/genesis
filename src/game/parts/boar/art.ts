@@ -10,8 +10,8 @@ export function drawGround(c: Ctx, x: number, y: number, cells: readonly (readon
   const old = fresh < 0.5; const has = new Set(cells.map(([u, v]) => `${u},${v}`)); const on = (u: number, v: number): boolean => has.has(`${u},${v}`); const rng = mulberry32((seed * 911 + 5) >>> 0); const tone = mix(SOIL.dry, SOIL.wet, fresh);
   c.save(); if (old) c.globalAlpha *= 0.4;
   for (const [u, v] of cells) {
-    const px = x + u * CW - 8; const py = y + v * CH - 4; const l = on(u - 1, v) ? 0 : 1 + Math.floor(rng() * (old ? 7 : 3)); const r = on(u + 1, v) ? 0 : 1 + Math.floor(rng() * (old ? 7 : 3)); const up = on(u, v - 1) ? 0 : 1; const low = on(u, v + 1) ? 0 : 1;
-    if (old) { for (let i = up; i < CH - low; i++) if ((i + v) % 2 === 0 || rng() < 0.55) { const a = Math.floor(rng() * 5); rect(c, px + l + a, py + i, CW - l - r - a, 1, tone); } continue; }
+    const px = x + u * CW - 8; const py = y + v * CH - 4; const l = on(u - 1, v) ? 0 : 1 + Math.floor(rng() * 3); const r = on(u + 1, v) ? 0 : 1 + Math.floor(rng() * 3); const up = on(u, v - 1) ? 0 : 1; const low = on(u, v + 1) ? 0 : 1;
+    if (old) { for (let i = 0; i < 7; i++) rect(c, px + Math.floor(rng() * 14), py + Math.floor(rng() * 7), 3 + Math.floor(rng() * 5), 1 + Math.floor(rng() * 2), rng() < 0.25 ? SOIL.deep : tone); continue; } // the grass comes back through
     rect(c, px + l, py + up, CW - l - r, CH - up - low, tone); if (up && !on(u - 1, v - 1)) rect(c, px + l, py + up, 3, 1, PAL.shadowSoft); if (rng() < 0.7) rect(c, px + 2 + Math.floor(rng() * 9), py + 2 + Math.floor(rng() * 4), 4, 1, rng() < 0.5 ? SOIL.deep : SOIL.lit);
   }
   c.restore(); if (!old) cells.forEach(([u, v], i) => { if ((u + 2 * v + 40) % 5 === 0 && on(u - 1, v) && on(u + 1, v)) drawTornGround(c, x + u * CW, y + v * CH, { fresh, w: 34, seed: seed + i }); });

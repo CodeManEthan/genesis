@@ -14,7 +14,7 @@ export const boarPic = (pose: BoarPose, right: boolean, frame: number, of = 8): 
 export const bushPic = (left: number, seed: number): Pic => ({ key: `boar/bush|${left}|${seed}`, ...box(50, 40, 0.8), draw: (c, x, y) => drawBerryBush(c, x, y, { berries: left / 4, seed }) });
 /** One hurdle: across the screen, or down it, a little askew so that its weave is seen. `built` in fifths. */
 export const hurdlePic = (flat: boolean, built: number): Pic => ({ key: `boar/hurdle|${flat ? 1 : 0}|${built}`, ...box(48, 48, 0.68), draw: (c, x, y) => (flat ? drawHurdle(c, x - 8, y, x + 8, y, { built: built / 5 }) : drawHurdle(c, x + 2, y - 5, x - 2, y + 4, { built: built / 5 })) });
-export const holePic: Pic = { key: 'boar/hole', ...box(64, 40, 0.5), draw: drawHole };
+export const holePic: Pic = { key: 'boar/hole|0', ...box(64, 40, 0.5), draw: drawHole };
 export const hidePic = (what: string): Pic => ({ key: `boar/hide|${what}`, ...box(44, 28, 0.6), draw: (c, x, y) => drawHide(c, x, y, what) });
 export const groundPic = (cells: readonly (readonly [number, number])[], fresh: number, seed: number): Pic => ({ key: `boar/ground|${seed}|${fresh}|${cells.map((c) => c.join()).join(' ')}`, ...box(176, 104, 0.5), draw: (c, x, y) => drawGround(c, x, y, cells, fresh, seed) });
 export const linePic = (dx: number, dy: number, beat: number): Pic => ({ key: `boar/line|${dx},${dy}|${beat}`, ...box(320, 180, 0.5), draw: (c, x, y) => drawRunLine(c, x, y, dx, dy, beat) });
