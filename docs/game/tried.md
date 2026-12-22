@@ -502,6 +502,6 @@ No rule set changed its number: none of the three had been played outside these 
 | Set out by day for a walk that ends in the dark, reckoned by the length of the way | 3 |
 | Wood under half its number at 18, after day 6 | 0. Over twice its number and 5 more: 2 evenings of 600 |
 
-Walks between two towns are in `work.check.mjs`: 616 long ones, 94 in 100 with full arms, 6 in 100 empty. A week with 5,000 people was not measured by itself; `big` has days with nobody looking. Watching a town for ten minutes and guessing what five people do was not done by a person.
+Walks between two towns are in `work.check.mjs`: 730 long ones, 99 in 100 with full arms, 1 in 100 empty. A week with 5,000 people was not measured by itself; `big` has days with nobody looking. Watching a town for ten minutes and guessing what five people do was not done by a person.
 
 **Found by playing it on the page, and put right.** A town told to keep 14 wood had 12 after 36 hours. The tree felled for the store fell beside the great way, its wood counted as the way's, and they laid road all day. Wood at their feet goes to the store while it is short, and trees within 4 cells of a stretch are left for the way. It takes one or two hours now. The way began under the store, where nobody could see who was at it: it begins two cells out. The page takes Tab for the next person, so no button in a card can be reached by keys: K steps into this panel.
