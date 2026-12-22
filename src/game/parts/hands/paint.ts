@@ -4,10 +4,13 @@ import { apart2, fills, loads, roll, thingsOf } from '../../core.ts';
 import { GOODS, type Good, type LandId, type Person, type Survey, type Thing } from '../../types.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
 import { cellPx, isShallow, letterAt, midRiver, pxOfTile } from '../../page/ground.ts';
-import { FEATHER, SASH, armful, bramblePic, bushPic, gravelPic, heapPic, lyingPic, pathPic, rushPic, soggyPic, tumblePic } from './art.ts';
+import { FEATHER, SASH, SEWING, armful, drawBlaze, drawGlow, bramblePic, bushPic, gravelPic, heapPic, lyingPic, pathPic, rushPic, soggyPic, tumblePic } from './art.ts';
 
 /* ---- fires ---- */
-export const firePic = (state: FireState, frame: number, shine: boolean): Pic => ({ key: `hands/fire|${state}|${state === 'dead' ? 0 : frame}|${shine ? 1 : 0}`, w: 64, h: 72, ax: 32, ay: 52, draw: (c, x, y) => drawFire(c, x, y, state, frame / 4 + 0.1, shine ? 'shine' : 'all') });
+export const firePic = (state: FireState, frame: number, shine: boolean): Pic => ({ key: `hands/fire|${state}|${state === 'dead' ? 0 : frame}|${shine ? 1 : 0}`, w: 64, h: 72, ax: 32, ay: 52, draw: (c, x, y) => {
+  const at = frame / 4 + 0.1; if (state === 'large' || state === 'low') { if (!shine) drawFire(c, x, y, state, at, 'under'); drawBlaze(c, x, y - 1, frame, state === 'large' ? 1 : 0.62); return; }
+  if (shine && state === 'embers') drawGlow(c, x, y); drawFire(c, x, y, state, at, shine ? 'shine' : 'all');
+} });
 /** High while it has an hour left, low until it is out, glowing for an hour after. */
 const fireState = (v: View, x: Thing): FireState => { const left = (x.light?.to ?? 0) < 0 ? 1e9 : (x.light?.to ?? 0) - v.w.t; return left > 600 ? 'large' : left > 0 ? 'low' : left > -600 ? 'embers' : 'dead'; };
 const frameOf = (v: View, x: Thing): number => (Math.floor(v.clock * 8) + Number(x.id.slice(1)) * 3) % 8;
@@ -46,7 +49,7 @@ export function thinned(w: View['w'], land: LandId): number[] {
 }
 
 /* ---- people ---- */
-const POSE: Record<string, PersonAct> = { fell: 'chop', clear: 'chop', forage: 'gather', fire: 'warm', relight: 'warm', spear: 'hammer', sack: 'hammer', pack: 'hammer', 'build-cart': 'hammer' };
+const POSE: Record<string, PersonAct> = { fell: 'chop', clear: 'chop', forage: 'gather', fire: 'warm', relight: 'warm', spear: 'hammer', sack: 'gather', pack: 'sit', 'build-cart': 'hammer' };
 const CHORES: readonly PersonAct[] = ['gather', 'hammer', 'chop', 'gather'];
 const SIGNS: Partial<Record<Person['trait'], Shift['over']>> = { adventurous: FEATHER, charismatic: SASH };
 /** What they are at: a pose, and which way they turn for it. */
@@ -54,7 +57,7 @@ function busy(v: View, p: Person): Partial<PersonState> & Shift {
   const s = p.plan?.steps[0]; if (!s || p.mask) return {}; const [x] = pxOfTile(v.where(p).gx, v.where(p).gy); const to = (c: number): Partial<PersonState> => { const d = cellPx(c)[0] - x; return Math.abs(d) < 3 ? {} : { faceRight: d > 0 }; };
   if (s.do === 'act') {
     const [part, kind] = s.act.kind.split('/'); const on = typeof s.act.on === 'string' ? v.w.things[s.act.on]?.at : s.act.on; const turn = on === undefined ? {} : to(on);
-    if (s.act.kind === 'hands/hunt') return { spear: 'level', ...turn }; const act = part === 'hands' ? POSE[kind] : part === 'life' ? undefined : CHORES[Number(p.id.slice(1)) % 4]; return act ? { act, ...turn } : turn;
+    if (s.act.kind === 'hands/hunt') return { spear: 'level', ...turn }; const act = part === 'hands' ? POSE[kind] : part === 'life' ? undefined : CHORES[Number(p.id.slice(1)) % 4]; return act ? { act, ...turn, ...(kind === 'pack' && part === 'hands' ? { over: SEWING } : {}) } : turn;
   }
   if (s.do === 'sleep') return { act: 'sleep' }; if (s.do !== 'wait') return {};
   for (const f of v.things) if (f.kind === 'hands/fire' && f.light && (f.light.to < 0 || f.light.to > v.w.t) && apart2(f.at, Math.floor(p.v / 4096) * 80 + Math.floor(p.u / 4096)) <= 12) return { act: Number(p.id.slice(1)) % 3 ? 'warm' : 'sit', ...to(f.at) };
@@ -62,7 +65,7 @@ function busy(v: View, p: Person): Partial<PersonState> & Shift {
 }
 function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
   const out: Partial<PersonState> & Shift = busy(v, p); const low = p.down !== null || out.act === 'sleep'; const how = v.how(p);
-  if (!v.w.rules.traits) { if (p.trait === 'hardy') out.look = { ...how.look, cut: 'tunic' }; else if (!low) out.over = SIGNS[p.trait]; }
+  if (!v.w.rules.traits) { if (p.trait === 'hardy') out.look = { ...how.look, cut: 'tunic' }; else if (!low) { const sign = SIGNS[p.trait], held = out.over; out.over = sign && held ? { key: `${sign.key}+${held.key}`, draw: (c, x, y, s) => { sign.draw(c, x, y, s); held.draw(c, x, y, s); } } : sign ?? held; } }
   if (p.wear && p.wear !== 'coat') out.worn = p.wear; if (p.wetTo > v.w.t) out.wet = 1; if (low) return out;
   if (p.pulls && v.w.things[p.pulls]?.kind === 'hands/cart') return { ...out, act: 'pull', hide: true };
   const cell = Math.floor(p.v / 4096) * 80 + Math.floor(p.u / 4096); if ((!out.act) && isShallow(v.w, v.land, p.plan?.steps[0]?.do === 'go' ? here(v, p) : cell)) out.wade = 'knee';

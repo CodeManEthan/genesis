@@ -21,15 +21,30 @@ const some = (g: Goods): string => GOODS.map((k) => Math.min(4, g[k] ?? 0)).join
 export const heapPic = (g: Goods): Pic => ({ key: `hands/heap|${some(g)}`, w: 72, h: 48, ax: 36, ay: 34, draw: (c, x, y) => drawHeap(c, x, y, g) });
 
 /* ---- in the arms ---- */
-/** In front of the chest, a load that has no pose of its own. It rides with the step. */
+/** A load that has no pose of its own, held low before the body so that the face stays free: the second beside the first, never on top. It rides with the step. */
 export function drawArmful(c: Ctx, x: number, y: number, s: PersonState, what: Good, n: number): void {
-  const [tx, ty] = markerTip(s); const up = Math.max(-1, Math.min(1, ty + 31)); void tx; const way = (s.faceRight ?? true) ? 1 : -1; const front = s.view === 'front' || s.view === 'back'; if (s.view === 'back') return;
-  const bob = s.moving && Math.floor((s.phase ?? 0) * 4) % 2 === 0 ? -1 : 0; const px = x + (front ? 0 : way * 6), py = y - 7 + bob + Math.min(0, up);
-  c.save(); if (way < 0 && !front) { c.translate(px * 2, 0); c.scale(-1, 1); }
-  if (n > 1) drawGood(c, px - 1, py - 5, what); drawGood(c, px, py, what); c.restore();
-  rect(c, px - (front ? 6 : way > 0 ? 7 : 2), py - 2, front ? 3 : 9, 2, s.look.skin); if (front) rect(c, px + 4, py - 2, 3, 2, s.look.skin);
+  const way = (s.faceRight ?? true) ? 1 : -1; const front = s.view === 'front' || s.view === 'back'; const bob = s.moving && Math.floor((s.phase ?? 0) * 4) % 2 === 0 ? -1 : 0; const py = y - 3 + bob; const skin = s.look.skin; const two = n > 1;
+  c.save(); if (s.view === 'back') { c.beginPath(); c.rect(x - 24, y - 40, 18, 48); c.rect(x + 6, y - 40, 18, 48); c.clip(); } // from behind only what sticks out to the sides
+  if (front) { if (two) drawGood(c, x + 6, py - 1, what); drawGood(c, x - (two ? 6 : 0), py, what); if (s.view !== 'back') { const w = two ? 11 : 6; rect(c, x - w, py - 3, 2, 3, skin); rect(c, x + w - 1, py - 3, 2, 3, skin); } }
+  else { if (way < 0) { c.translate(x * 2, 0); c.scale(-1, 1); } if (two) drawGood(c, x + 11, py - 3, what); drawGood(c, x + 8, py, what); rect(c, x + 1, py - 4, 6, 2, s.look.cut === 'tunic' ? skin : shade(s.look.coat, -0.24)); rect(c, x + 7, py - 4, 2, 2, skin); }
+  c.restore();
 }
 export const armful = (what: Good, n: number): NonNullable<Shift['over']> => ({ key: `arm:${what}${Math.min(2, n)}`, draw: (c, x, y, s) => drawArmful(c, x, y, s, what, n) });
+
+/** What a backpack is made of, on the knees of whoever sews it, and the needle. */
+export const SEWING: NonNullable<Shift['over']> = { key: 'sew', draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; const up = (s.phase ?? 0) >= 0.5 ? 3 : 0; c.save(); if (way < 0) { c.translate(x * 2, 0); c.scale(-1, 1); } drawGood(c, x + 7, y, 'hide'); rect(c, x + 6, y - 9 - up, 1, 2 + up, '#fdf8ef'); rect(c, x + 5, y - 10 - up, 3, 2, s.look.skin); c.restore(); } };
+
+/* ---- fire ---- */
+const BLAZE = ['#d9482b', '#f5822f', '#ffbf52', '#fff1bd'] as const;
+/** One body of flame with three tongues in it, full from the wood up, so that by night there is no dark in the middle. Eight frames, and the last goes into the first. `k`: 1 high, 0.6 low. */
+export function drawBlaze(c: Ctx, x: number, y: number, frame: number, k: number): void {
+  const a = (frame / 8) * Math.PI * 2; const tongues = [[-4.5, 12 + 3 * Math.sin(a), 5], [Math.sin(a + 1) * 1.4, 21 + 3.5 * Math.sin(a + 2.4), 6.5], [5, 13 + 3 * Math.sin(a + 4.2), 5]] as const;
+  const tall = (dx: number): number => { let h = 0; for (const [at, up, w] of tongues) { const d = Math.abs(dx / k - at) / w; if (d < 1) h = Math.max(h, up * (1 - d * d * 0.35 - d * 0.65)); } return h * k; };
+  const wide = Math.ceil(10 * k); BLAZE.forEach((col, i) => { const slim = 1 + i * 0.32, low = 1 - i * 0.235; for (let dx = -wide; dx <= wide; dx++) { const h = Math.round(tall(dx * slim) * low); if (h > 0) rect(c, x + dx, y - h - Math.round((dx * dx) / (wide * 7)), 1, h + (i < 3 ? 1 : 0), col); } });
+  for (let i = 0; i < 3; i++) { const up = (frame / 8 + i / 3) % 1; rect(c, x + Math.round(Math.sin(a + i * 2.4) * 5 * k), y - Math.round((20 + up * 16) * k), 1, 1, up < 0.6 ? BLAZE[2] : BLAZE[1]); }
+}
+/** What still glows when the flames are gone. */
+export function drawGlow(c: Ctx, x: number, y: number): void { poly(c, diamond(x, y - 1, 12), '#8f2f26'); poly(c, diamond(x, y - 1, 7), '#cf4a2c'); }
 
 /* ---- a trait shows on them: a feather, bare arms, a sash. The arms are a sleeveless tunic, which `drawPerson` already has ---- */
 /** Two feathers in whatever is on the head, leaning back. */
