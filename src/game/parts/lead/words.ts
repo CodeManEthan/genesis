@@ -6,7 +6,7 @@ export const text: Record<string, string> = {
   fell: 'Felling with the others', forage: 'Picking berries with the others', carry: 'Carrying with the others', act: 'At work with the others', lift: 'Taking up a load with the others', put: 'Laying down a load with the others',
   'lay-down': 'Laying down what the river would take', wait: 'Waiting for the others', home: 'Going in before dark',
   /* what the squad does when nobody is with it to say */
-  'goes-none': 'Left alone, everybody of {name}\'s squad goes back to what the town needs.', 'goes-fell': 'Left alone, {name}\'s squad goes on felling by {where}.', 'goes-forage': 'Left alone, {name}\'s squad goes on picking berries by {where}.',
+  'goes-none': 'They do as {name} does. Left alone, they go home.', 'goes-fell': 'Left alone, {name}\'s squad goes on felling by {where}.', 'goes-forage': 'Left alone, {name}\'s squad goes on picking berries by {where}.',
   'goes-carry': 'Left alone, {name}\'s squad goes on carrying {what} to {where}.', 'goes-act': 'Left alone, {name}\'s squad finishes the work by {where}.', 'goes-go': 'Left alone, {name}\'s squad goes to {where} and stays.', 'goes-hold': 'Left alone, {name}\'s squad stays by {where}.',
   /* the same for a squad nobody steers */
   'is-none': 'Back to what the town needs', 'is-fell': 'Felling by {where}', 'is-forage': 'Picking berries by {where}', 'is-carry': 'Carrying {what} to {where}', 'is-act': 'At work by {where}', 'is-go': 'On the way to {where}', 'is-hold': 'Staying by {where}', 'is-apart': 'In for the night. Together again in the morning', 'is-with': 'Going with {name}\'s squad',
