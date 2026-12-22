@@ -468,3 +468,61 @@ What was changed, nobody doing less for it: a walk is asked after many times a t
 **On the edge:** with everybody far, the worst single second was 25, 68 and 49 ms of 50 in those three runs. It is the first hour ever lived in a process, before the code is warm. The floor does the same in turn: 35 to 45 ms, and 38 to 45 with all three. It was left as it is, and so was its limit. Taken by themselves, the three runs in turn above also have one of all three over 4 ms, on a machine on which the floor had one at 4.8.
 
 No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.
+
+## Jobs
+
+Lines that somebody else has to change. Each was tried on a copy of the repository, and is not changed here.
+
+### Work that is lost when the wrong one of several finishes it (`core.ts`)
+
+Three beginners build a cart, 15 loads of wood on the ground and one in the arms of the first. If one of the others finishes it, the work is gone, the wood lies there and there is no cart. `advance` clears the plans of whoever helped before it asks the part's
+`done`, and `hands` counts the arms only of those who are at the same work. It was there before `jobs`; at 100 in 100 the sum happened to come out with the right one last, at 67 it does not. On the copy the cart stands after this change, in the branch of `advance` for `act`:
+
+```ts
+delete w.done[key]; step(); const made = q?.done ? q.done(w, p, act) : null; if (!act.own) for ( /* as it is */ ) /* whoever helped is done too */
+if (made) apply(w, q!.name, made, bag); }
+```
+
+### Checks whose builders have to be good at it
+
+A beginner builds at 67 in 100 and a house alone comes out rough. Rows about how long something takes, or that ask for three beds, need people who can build. On the copy all four rows hold with these lines.
+
+`hands.check.mjs`, *a cart, by one and by three*, before `const act = { kind: 'hands/build-cart', …`: 10 of 10, 3199 and 1067 ticks.
+
+```js
+for (const i of l) p.p(i).practice = { builder: 60 };
+```
+
+`homes.check.mjs`, *a house by one, two and four* (6 of 6), *four with timber for five pieces* (20 of 20), *left at every piece* (4 of 4): this before `noSites`, and `able(p);` after `full(p);` in `time`, `short` and `leave`.
+
+```js
+/** Everybody builds well: for rows about how long it takes. */
+const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 60 }; };
+```
+
+`tidy.mjs`, *food by name only*: fish is food as berries are, and the draught is brewed from them. Two rows for `FOOD`:
+
+```js
+['src/game/parts/jobs/rules.ts', /HAUL|jobs\/(line|reach)/, 'what the line and the net give'], ['src/game/parts/jobs/table.ts', /draught:/, 'the berries in the draught'],
+```
+
+### What the others could ask or say
+
+| Who | What |
+| --- | --- |
+| `hands` | A hunt takes only a spear in the hand. A bow should do as well: `p.hand === 'spear'` in the offer, in `ready` and in `done` of `hands/hunt`. Until then a bow is only quicker at snares. `hands/build-cart` never asks `makes`, so a cart is never rough |
+| `homes` | It could say on the button, and not only on the card of the site, that a house comes out rough; and draw water at a `jobs/well` as at a barrel |
+| `river` | There is no `river/sound`, so a rough raft stays rough |
+| `work` | Nobody goes fishing, sets snares, mends or does a master's work by themselves until its list has them. The choice of a trade on somebody's card is there from the day `work` is on, because until then it would change nothing |
+| The page | Tab goes to the next person, so a part's button in a card cannot be reached by it: `jobs` has keys of its own (J, then a number). The outline round whoever is steered, and the mark over them, cover most of a hat. A panel in the slot `line` is drawn nowhere |
+
+### What was tried
+
+| | What came out |
+| --- | --- |
+| Game that fills up as fast as fish | 5.9 hunters among thirty after 64 days. No trade is empty in any of 40 towns |
+| The next master builder beside the first | Day 31 |
+| Somebody at the same trade for ten days, near and far | 0 points apart when they are kept at it. Left to choose, a town learns 1 in 100 apart, and one person up to 78 points: they choose other work |
+| Learning in a yard far from the teacher | The next master on day 65. The yard has to be by the store |
+| A long house only on bare ground | Hardly any place in a valley. Trees may stand in the ring now, not under the walls |
+
