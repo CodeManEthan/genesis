@@ -37,13 +37,13 @@ Each tussock is one open cell with shut cells all round it, so nobody walks onto
 | `bog/boards` | `E` | Two boards kept by the edge |
 | `bog/road` | A cell of the road | `way: { that cell, pace: 90, cart: 1, beast: 1 }` |
 
-Those marked own are `own: 1`. `bog/pull` has `rank` 1, the boards and the road 3, the rest 2.
+Those marked own are `own: 1`. Digging, the trip and going over the boards are `trade: 'forager'`, the boards and the road `'builder'`, the rest nobody's. `bog/pull` has `rank` 1, the boards and the road 3, the rest 2.
 
 | Act | Offered when | `on` | Ticks | Cost | Result |
 | --- | --- | --- | --- | --- | --- |
 | `bog/hop`, own | From `E`, a tussock or the bank, no cart, to a tussock, the bank or `E` within 3 cells (9 squared) | That cell | 12 | | `move` there. Rules 1 and 2 |
 | `bog/dig`, own | On the bank, room for 1 | The bank | 60 | | 1 peat in the arms, `cut` one more |
-| `bog/trip`, own | Never offered. Only in jobs (rule 6) | `E` | 160 | | 1 peat in the arms |
+| `bog/trip`, own | Never offered. Only in tasks (rule 6) | `E` | 160 | | 1 peat in the arms |
 | `bog/pull`, own | Within 3 cells of somebody who is in | Own cell; `data` their number | 40 | | They are out (rule 3) |
 | `bog/boards` | Within 2.4 cells of `E`, no boards yet, 6 wood in heaps, stores or carts within 5 cells | `E` | 1,200 | 6 wood | The boards |
 | `bog/over-boards` | Within 2.4 cells of the boards, a second grown person, not down, with empty arms within 3 cells, own arms empty | The boards | 400 | | Rule 4 |
@@ -58,19 +58,20 @@ Where something is missing the offer is there with a `whyNot` that names it. Two
 3. **In to the waist:** `in`, no offers of this part, but `bog/pull` for others; the cells round them are shut, so they cannot step off. `wetTo: w.t + 1,600`. Pulled out, or after 200 ticks by themselves, they are moved to `E`. It never costs health, and nobody drowns. The load is lost by `goods` below zero.
 4. **Boards.** Two people go out and back, one act for both. Each comes back with as much peat as they can carry: 2, or 3 with a frame. Only what fits in the arms, not in a cart. The boards go back to the edge by themselves.
 5. **The road** has six pieces in this order: (1,0) (2,0) (3,0) (4,0) (5,0), then (9,0) from the bank, which joins the ground behind. Each `done` takes the cell out of the mire's `shut`, since a `shut` beats a `way`, and makes the `bog/road` on it. After five the bank is ordinary ground: `bog/dig` for anybody, and the cart comes along. After six it is also a dry way through. Half laid, it stays half laid.
-6. **Unsteered people** do not hop about. A whole trip, out, one load and back, is one act done at the edge, `bog/trip`; it takes what the hops and the digging take and gives the same. Job `bog/peat-<land>`, 2 hands, rank 5, when `lacks` names peat and `known` is 1: without a road, go to `E`, `bog/trip`, store, put; with one, go to (6,0), `bog/dig` twice, store, put. Job `bog/road-<land>`, 2 hands, rank 6, once `laid` is over 0. Nobody unsteered begins a road or boards. Somebody unsteered with empty arms is good enough as the second one for the boards.
+6. **Unsteered people** do not hop about. A whole trip, out, one load and back, is one act done at the edge, `bog/trip`; it takes what the hops and the digging take and gives the same. Task `bog/peat-<land>`, 2 hands, rank 5, `trade: 'forager'`, when `lacks` names peat and `known` is 1: without a road, go to `E`, `bog/trip`, store, put; with one, go to (6,0), `bog/dig` twice, store, put. Task `bog/road-<land>`, 2 hands, rank 6, `trade: 'builder'`, once `laid` is over 0. Nobody unsteered begins a road or boards. Somebody unsteered with empty arms is good enough as the second one for the boards.
 7. **It is over** when the first peat is brought out: near or far, somebody within 2 cells of `E` with peat in their arms, asked near every 20 ticks and on each `hour`. `known` 1, small sticks mark the bright tussocks, `deed` 1 for them, news of weight 3, `bog/peat`.
 8. **Nobody is left out there.** Near every 100 ticks and far on each `hour`, while there is no road: anybody unsteered, or down, on a tussock or the bank is moved to `E`.
 9. **What peat does** is not here. `night/feed` with `data` 1 keeps a fire in for 7,200 ticks. The smoke is another colour, and this part's painter draws it, over any fire that was fed with peat, if `night` says which.
 10. **Alone:** the hops and the road. The boards say that they need a second.
-11. **Closed:** jobs that were running go on. Nothing sinks and nothing gets worse.
+11. **Closed:** tasks that were running go on. Nothing sinks and nothing gets worse.
+12. **The story's step.** While `known` is 0 in `l0_0`, `goal` answers `bog/peat-in-there` and `E`; after that, or where there is no bog, null. Nothing waits for it.
 
 ## Art
 
 **Used, `src/art.ts`:** `buildReeds`, `drawRipple`, `buildLumberLow` for the boards at the edge. `src/art-people.ts`: `drawPerson` with `wade: 'waist'` for somebody in, `act: 'gather'` for digging and laying, `load: 'sack'` for peat. For `bog/trip` and `bog/over-boards` the painter draws them out on the tussocks or boards, by the share of the work done.
 **Taken over into `bog/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `bakeBog` (`src/scene.ts:7847`) for the mire: its `u`, `v`, `hu`, `hv` are in cells from the middle of the land, so `u` is the cell's less 39.5 and `v` less 45.5; keep its pools off the tussocks and the bank. `buildFaggots` (`src/art.ts:4597`) for brushwood waiting at the head of the road. `buildHazardStake` (`src/art.ts:4656`) at `E` until `known` is 1. For the road, the colours of `bakeWorks` (`src/scene.ts:7972`, bog case), drawn cell by cell, because the road runs any of four ways and that one only to the right. The helpers these use, `blob`, `qL`, `qR` and `lens`, are not exported: copy them too. New as well: a bird standing where nobody can.
 **New, `bog/art.ts`:** mist on some mornings; a bright tussock and a dull one that can be told apart at phone size by shape and not by colour alone; a tussock going under; marker sticks; a board lying and one carried; the bank, uncut and cut in four steps by `cut`, with the spade; a stack of peat; brown smoke.
-Everything is on `sheet.tsx`, the two tussocks side by side by day and by night.
+Everything is given as a `Stamp` of a `Pic`, for `close` and `middle`; `wide` shows none of it. Everything is on `sheet.tsx`, the two tussocks side by side by day and by night.
 
 ## Checks (`bog.check.mjs`)
 

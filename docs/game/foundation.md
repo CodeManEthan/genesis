@@ -536,6 +536,7 @@ export interface Painter { // `paint.ts` of each part exports `painters`
 export interface PanelProps {
   v: View; offers: Offer[]; goal: Goal | null; picked: PersonId | ThingId | TownId | SquadId | null;
   give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string;
+  Picture: ComponentType<{ pic: Pic; scale: number }>; // a picture inside a panel, painted by the page
 }
 export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string } // `panel.tsx` exports `panels`
 export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog

@@ -67,7 +67,7 @@ Owns `src/game/parts/jobs/` (`rules.ts`, `table.ts`, `words.ts`, `art.ts`, `pain
 
 | | Simple, by hand | Middle: rough, or sound | **Top: only a master** |
 | --- | --- | --- | --- |
-| **Forager** | Berries, roots, dead wood, withies | Dried food: half keeps, or all. Dressing a wound: 1 health, or 2 | **The waking draught:** somebody down gets up where they lie, with 3 health. One a day. **Kept seed** for a first field |
+| **Forager** | Berries, roots, dead wood, withies | Dried food: half keeps, or all. Dressing a wound: 1 health, or 2 | **The waking draught:** somebody down gets up where they lie, with 3 health. One a day. **Kept seed:** one of it sows a field in place of a load of food |
 | **Hunter** | Snares | Hide clothes: last half as long, or whole. In a hunt a good one takes 1 off the price | **The bow.** The boar costs no health and a wolf hunt needs two and not three. **The winter coat** |
 | **Fisher** | A line | Trap: 4 food or 6. By torch: 6 food and 2 oil, or 10 and 4. Smoked fish | **The boat:** two people or four loads over anywhere. **The great net:** 8 food a day |
 | **Builder** | Felling, fence, lean-to, yoke | House: sleeps 2 or 3. Raft: the cart and 1, or 3 people. Hoist: 16 stone or 24. Tower roof: 3 beds or 4. Cart: 10 or 14 | **The stone bridge. The well**, 6 stone. **The long house**, sleeps 8 |

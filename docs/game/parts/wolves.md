@@ -10,7 +10,7 @@ Then light the edge of the wood, smoke them out, hunt them, or shut the den whil
 ## Files
 
 Owns `src/game/parts/wolves/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sheet.tsx`) and `scripts/game/wolves.check.mjs`.
-**Reads:** the world, core, the survey's `den`, `over`, `narrows`, `trees`; `offers.lead.group`, `offers.away.marks`, `offers.work.lacks`. **Offers:** `roam(w, land)`: this land has a record with `state` below 3.
+**Reads:** the world, core, the survey's `den`, `over`, `narrows`, `trees`; `World.squads`, `offers.away.marks`, `offers.work.lacks`, `offers.jobs.level`. **Offers:** `roam(w, land)`: this land has a record with `state` below 3.
 **Slice:** `{ [land]: { state: 0 | 1 | 2 | 3; who: Record<PersonId, number>; rest: Tick; prints: 0 | 1 } }`. `state`: 0 they have the bank, 1 kept behind light, 2 shut out of the den, 3 gone. `who`: seconds each person has been in reach. A missing slice reads as `{}`. The part's `land` writes `{ state: 0, who: {}, rest: 0, prints: 0 }` and makes the den, the wolves and the great trees. No `den`: nothing is made.
 
 ## Things
@@ -36,7 +36,7 @@ Owns `src/game/parts/wolves/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sh
 | `wolves/fell`, 4 | `state` over 0, within 2.4 cells of a great tree | The tree | 360 | | `gone`, and a `hands/heap` of 10 wood of the feller's town |
 | `wolves/wear`, 3, `own` | Within 2.4 cells of a pelt | The pelt | 40 | | `wear: 'pelt'`; what was worn before is left there |
 
-Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cells (`whereIs`). `ready` adds them up and asks again for the hour and the people; false keeps the work. `done` takes one `goods` from each holder, nearest first, then by number. `whyNot` names what is missing; for `wolves/fell` in `state` 0, `wolves/asleep-under-it`.
+Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cells (`whereIs`). `ready` adds them up and asks again for the hour and the people; false keeps the work. Hunting and smoking are `trade: 'hunter'`, the post, the block and felling `'builder'`; the rest is nobody's. `done` takes one `goods` from each holder, nearest first, then by number. `whyNot` names what is missing; for `wolves/fell` in `state` 0, `wolves/asleep-under-it`.
 
 ## Rules
 
@@ -55,24 +55,26 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
    | 28 | A bite: 1 health |
    | Every 20 after that | A bite: 1 health |
 
-   In a hide the first bite comes at 48. In a pelt, the first at 48 and the others every 40. When somebody goes down, all counts are emptied and `rest` is `w.t + 600`; until then nobody is in reach.
+   In a hide the first bite comes at 48. In a pelt or a coat, the first at 48 and the others every 40. When somebody goes down, all counts are emptied and `rest` is `w.t + 600`; until then nobody is in reach.
 5. **Where they stand.** Each second they are set round the person of rule 4, at 8, 5 or 1 cells by the table: of the sixteen of `HEAD`, begun at `pickOf(seed, 'wolves/side', person, day, 16)`, the first whose cell is open to `beast` and not lit; the second wolf takes the next. None at 1 cell: not in reach. With nobody in reach they walk between `den`, `over` and `narrows`, a cell every 8 ticks, never into light.
-6. **Gentler than the trial**, which bit at 28 seconds and then took 2 every 8. There somebody died in 63 of 100 valleys when nobody carried a light, in 15 when it was forgotten one time in four, and in none for the careful (**measured**). Start from the table above; the checks say what is wanted. Too many die: 20 becomes 30, then 28 becomes 40. Too few: 20 becomes 15. The eyes and the growl stay.
+6. **Gentler than the early trial**, which bit at 28 seconds and then took 2 every 8. There somebody died in 63 of 100 valleys when nobody carried a light, in 15 when it was forgotten one time in four, and in none for the careful (**measured**). Start from the table above; the checks say what is wanted. Too many die: 20 becomes 30, then 28 becomes 40. Too few: 20 becomes 15. The eyes and the growl stay.
 
 ### Settling it
 
 7. **Light the edge**, anybody, by day. Of the four straight directions take the one that leads best from `den` to `over`: the larger difference, u if equal. The three spots are 10 cells that way and -7, 0 and 7 to the side, through `stand`. When all three posts stand and burn at once, `state` 1. It stays 1, fuel or not. Fuel then only buys lit ground to fell in.
 8. **Smoke**, two people: a second grown one within 8 cells of the den holds a torch. Both lose 1 health, `state` 3, and the wolves run for the nearest edge.
-9. **Hunt**, three or more grown people with spears and health over 4 within 8 cells of the den. The price is 6 health for three, 5 for four, 4 for five or more, less 2 if somebody there holds a torch; it is taken 1 at a time from the healthiest. `state` 3, two pelts.
-   Unsteered people with a spear in the steered person's `lead.group`, within 12 cells: every 20 ticks while that person is at it, a plan to go and do it too.
+9. **Hunt**, three or more grown people with spears and health over 4 within 8 cells of the den. A bow counts as a spear, and with one there two people are enough. The price is 6 health for two or three, 5 for four, 4 for five or more, less 2 if somebody there holds a torch, and less 1 if one of them is a good hunter (`offers.jobs.level` 1 or more, nobody while `w.rules.jobs` is 0). It is shared out 1 at a time, always to the healthiest, and then given as one `hurt` for each person with their share. `state` 3, two pelts. A master hunter can make a coat of them, which is in [jobs](jobs.md).
+   Unsteered people with a spear or a bow in the squad that whoever is being controlled leads (`World.squads`), within 12 cells: every 20 ticks while that person is at it, a plan to go and do it too.
 10. **Block**, anybody, at night, while they are out. The torch keeps them off. `state` 2, `shut` 1: the wood is won and the night is not.
 11. **Over** when `state` changes: news of weight 3; `deed` 3 for whoever finished it, 1 for the others who took part. From 1 it can still become 2 or 3. In 2 only light helps.
 12. **Afterwards.** `state` 3: no howl, and four deer about the den at dusk.
 
 ### Those nobody is steering
 
-13. They begin none of this. Jobs: once one post stands, `wolves/post-<land>`, 2 hands, rank 5 (store, take 2 wood, go, build; two of them have enough); `wolves/fell-<tree>`, 2 hands, rank 6, when `lacks` names wood, `state` is over 0 and the town's store is on that bank within 40 cells.
+13. They begin none of this. Tasks, both `trade: 'builder'`: once one post stands, `wolves/post-<land>`, 2 hands, rank 5 (store, take 2 wood, go, build; two of them have enough); `wolves/fell-<tree>`, 2 hands, rank 6, when `lacks` names wood, `state` is over 0 and the town's store is on that bank within 40 cells.
 14. **Alone:** the lights and the block.
+
+    **The story's step.** While `state` is 0 in `l0_0`, `goal` answers `wolves/far-wood` and the middle one of the three spots of rule 7; after that null. Nothing waits for it.
 
 ### Far and closed
 
@@ -84,7 +86,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 **Used, `src/art-first.ts`:** `drawWolf`, `WOLF_EYES`, `drawEyes` in `shine`, `drawDen` with `used`, `drawTracks` with `kind: 'wolf'`, `drawFire` in the baskets. `src/art.ts`: `buildDeer`, `buildQuarryBlocks` and `buildLumber` against the shut den.
 **Taken over into `wolves/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `buildDeepwoodTree` (`src/art.ts:4474`) for a great tree, `buildDeepwoodFell` (`src/art.ts:4517`) where one was felled, `bakeDeepwoodFloor` (`src/scene.ts:7903`) for the dark ground. The helpers these use, `blob`, `qL`, `qR` and `lens`, are not exported: copy them too. Its `u`, `v`, `hu`, `hv` are in cells from the middle of the land: the cell's u less 39.5, v less 45.5.
 **New:** a wolf asleep, curled in the hole; a bite; the basket on its post, burning and out; smoke from the den; a pelt lying, and worn in three views.
-Eyes are never drawn on lit ground. Everything is on `sheet.tsx`.
+Eyes are never drawn on lit ground. Everything is given as a `Stamp` of a `Pic`, for `close` and `middle`; `wide` shows none of it. Everything is on `sheet.tsx`.
 
 ## Checks (`wolves.check.mjs`)
 
@@ -100,10 +102,11 @@ The first three: 200 valleys, two people, six days, a simulated player who wande
 | Alone in the dark near `over` | No eyes in the first second, no growl by 11, or a bite before 28 |
 | Home bank: no trunk; a trunk with `narrows` lit; the first night over | A bite |
 | Each of the four ways, by the fewest it needs | It does not settle it, or costs other than the rules say |
+| The hunt by three beginners, with a good hunter among them, and by two with a bow | The price is not 6, 5 and 6; one person bears two `hurt`s |
 | The same, something missing as the work ends | The work is lost, or goods are taken |
 | Spots and great trees, 200 valleys | One cannot be reached |
 | A far town, unlit, closed for a year; the same with tracks seen first | With marks the check puts in itself, and again when `away` lands. Food is lost in the first; more than half, or twice, in the second; anybody is hurt |
 
 ## Must not touch
 
-The foundation, `src/art*.ts`, the trunk (`river`), torches, fires and lamp posts (`night`), the marks (`away`). Wolves do not come back or grow in number.
+The foundation, `src/art*.ts`, who follows whom (`lead`), the bow and the coat (`jobs`), the trunk (`river`), torches, fires and lamp posts (`night`), the marks (`away`). Wolves do not come back or grow in number.

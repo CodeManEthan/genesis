@@ -10,7 +10,7 @@ build a hoist with somebody above and somebody below. The path, the heap of rubb
 ## Files
 
 Owns `src/game/parts/crag/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sheet.tsx`) and `scripts/game/crag.check.mjs`.
-**Reads:** the world, core, the survey's `crag`, its letters, `trees` and other places; `offers.work.lacks`. **Offers:** none.
+**Reads:** the world, core, the survey's `crag`, its letters, `trees` and other places; `offers.work.lacks`, `offers.jobs.makes`. **Offers:** none.
 **Slice:** `{ [land]: { foot: Cell; loose: number; falls: number; way: 0 | 1 | 2 } }`. `loose`: blocks lying at the edge, 12 at first. `falls`: how often some were prised off. `way`: 0 none, 1 the cut path, 2 the ramp of rubble. A missing slice reads as `{}`. The part's `land` finds the place, writes the record and makes the face. No `crag`: nothing is made.
 
 ## Where it stands
@@ -28,9 +28,9 @@ The survey does not mark rock, so this part shuts it. Cells are written `(u, v)`
 | --- | --- | --- |
 | `crag/face` | `F` | `shut`: the rock, less the way when there is one; then also `way` over the way and the top, `pace: 100, cart: 1, beast: 1` |
 | `crag/falling` | Rule 3 | `n: { at, town }`: the tick it lands, and whose it is |
-| `crag/hoist` | `F + (3, 1)`, through `stand` | `n: { left: 24 }` |
+| `crag/hoist` | `F + (3, 1)`, through `stand` | `n: { left, grade }`: `left` 24 when it is sound, 16 when it is rough |
 
-Those marked own are `own: 1`. All have `rank` 2 but the path and the hoist, which have 3.
+Those marked own are `own: 1`. All have `rank` 2 but the path and the hoist, which have 3. All but the scramble are `trade: 'builder'`: stone is builders' work.
 
 | Act | Offered when | `on` | Ticks | Cost | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -43,6 +43,8 @@ Those marked own are `own: 1`. All have `rank` 2 but the path and the hoist, whi
 
 Where something is missing the offer is there with a `whyNot` that names it. For the hoist `ready` adds up the wood lying there (`whereIs` for a cart) and is false while any is short: the work is kept. `done` takes it with one `goods` for each holder, the nearest first, then by number. For `crag/lower`, `ready` is false without the second person. Every `done` looks again.
 
+**The grade** of the hoist is `offers.jobs.makes(w, who, 'crag/hoist')` of whoever finishes it. The entry `crag/sound`, `d` the thing, from `u0` only: a rough hoist becomes sound, and `left` is 8 more.
+
 ## Rules
 
 1. **The path**, 240 hand-seconds, no price but time. Afterwards the top is walked to like any other ground, by everybody. One stone each, every trip. A cart can be pulled up as the ground is now, but each stone is still lifted by hand.
@@ -53,15 +55,17 @@ Where something is missing the offer is there with a `whyNot` that names it. For
 5. **The hoist** puts its 2 stone into a standing cart within 3 cells if it has room, else into a `hands/heap` of the worker's town at `F + (3, 2)`. While `left` is over 0 it goes down by 2. After that it goes on for ever at 800 ticks.
 6. **It is over** when `way` is over 0 or the hoist stands: `deed` 2 for whoever finished it, news of weight 3, `crag/stone`. Only the first time in a land.
 7. **From the top** somebody who is being controlled sees every place of this land marked for as long as they stand there (see Art). Nothing is remembered.
-8. **Unsteered people.** Jobs, for `work`: `crag/path-<land>`, 2 hands, rank 5, once a player's people have begun it (there is work in `World.done`). `crag/stone-<land>`, 3 hands, rank 5, when `lacks` names stone and `way` is over 0: go to (0,-10), `crag/lift`, go to the store, put. `crag/lower-<land>`, 2 hands, rank 5, when `lacks` names stone and the hoist stands. Stone lying in heaps is fetched by `work` like any heap. Nobody unsteered prises.
+8. **Unsteered people.** Tasks, for `work`, all `trade: 'builder'`: `crag/path-<land>`, 2 hands, rank 5, once somebody has begun it (there is work in `World.done`). `crag/stone-<land>`, 3 hands, rank 5, when `lacks` names stone and `way` is over 0: go to (0,-10), `crag/lift`, go to the store, put. `crag/lower-<land>`, 2 hands, rank 5, when `lacks` names stone and the hoist stands. Stone lying in heaps is fetched by `work` like any heap. Nobody unsteered prises.
 9. **Nobody is left up there.** While `way` is 0, near every 100 ticks and far on each `hour`: anybody unsteered on the top gets the plan `crag/scramble`, and anybody down on the top is moved to `F`.
 10. **Closed:** begun work goes on by rule 8. Nothing falls by itself and nothing gets worse.
+11. **The story's step.** In `l0_0`, until rule 6 has come, `goal` answers `crag/stone-up-there` and the foot `F`; after that, or where there is no crag, null. Nothing waits for it.
 
 ## Art
 
-**Used, `src/art-first.ts`:** `drawCliff` with `w` 150, `h` 62, its anchor the middle of the upper edge of `F`; `way` 0 before, the share of the work while the path is cut, 1 after; `stone` is `loose / 12`. Bake it for each of those values and lay it down in `ground`, so that people on the way and on the top stand over it. `src/art.ts`: `buildQuarryBlocks` for heaps, `buildCrane` and `drawCraneLoad` for the hoist, `buildRock` along the foot, `drawOfferMark` over the places of rule 7. `src/art-people.ts`: `drawPerson` with `act` `'gather'` on the path, `'pull'` at the pole and the line, `'hammer'` at the hoist.
+**Used, `src/art-first.ts`:** `drawCliff` with `w` 150, `h` 62, its anchor the middle of the upper edge of `F`; `way` 0 before, the share of the work while the path is cut, 1 after; `stone` is `loose / 12`. It is one `Pic` for each of those values, given in `ground`, so that people on the way and on the top stand over it. `src/art.ts`: `buildQuarryBlocks` for heaps, `buildCrane` and `drawCraneLoad` for the hoist, `buildRock` along the foot, `drawOfferMark` over the places of rule 7. `src/art-people.ts`: `drawPerson` with `act` `'gather'` on the path, `'pull'` at the pole and the line, `'hammer'` at the hoist.
 **Taken over into `crag/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `buildScreeBlock` (`src/art.ts:4614`) for a block fallen or falling, `buildSpoil` (`src/art.ts:4634`) beside the path while it is cut, `bakeScree` (`src/scene.ts:7934`) for the ramp, a fan narrow at the top and wide at the foot, without the scarp across its head. The helpers these use, `blob`, `qL`, `qR` and `lens`, are not exported: copy them too.
 **New, `crag/art.ts`:** a loose block tipping, dust, the shadow; a pale scar for each fall; a stone carried in the arms; the hoist half built.
+Everything is given as a `Stamp` of a `Pic`, for `close` and `middle`, the marks of rule 7 too; `wide` shows none of it.
 On the sheet: the face with each `way`, each `loose` by threes, a fall in six moments, the hoist in three stages.
 
 ## Checks (`crag.check.mjs`)
@@ -71,14 +75,15 @@ On the sheet: the face with each `way`, each `loose` by threes, a fall in six mo
 | The rock is made | It is missing in more than 1 valley, or a place that could be reached cannot be |
 | Before any way | The top can be walked to |
 | After the path, after the ramp | The top cannot be walked to, on foot, both by a plan and by a heading held (100 valleys, 30 seconds) |
-| Each way alone, by one person (path, prise) and by two (hoist) | Less than 12 stone comes down for the first two or 24 for the hoist, or the work is not 4,800, 2,000 and 5,600 ticks |
+| Each way alone, by one person (path, prise) and by two (hoist) | Less than 12 stone comes down for the first two, 16 for a rough hoist or 24 for a sound one, or the work is not 4,800, 2,000 and 5,600 ticks |
+| A rough hoist mended to sound, before and after it has run out | Other than 24 easy stone in all |
 | Prising with a walker who keeps out of the shadow | They lose other than 2 health |
 | A person standing in the shadow | They lose other than 3 |
 | Leaving the land in the 80 ticks of a fall | The stone is lost, or somebody is hurt |
 | Somebody unsteered left on the top, near and far | They are still there two hours later |
 | Stone, counted | One load does not meet |
 | Untouched for 30 days, open and closed | Anything has changed |
-| In a browser, phone size | An agent shown the face cannot say that there is stone on it and that it cannot be walked up |
+| In a browser, phone size | Somebody shown the face cannot say that there is stone on it and that it cannot be walked up |
 
 ## Must not touch
 
