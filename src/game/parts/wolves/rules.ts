@@ -28,7 +28,7 @@ const LINGER = 160; // ticks they stay and watch the edge of a light
 /* ---- the sizes of things ---- */
 const BURNS = 6600; const LOW = HOUR; const POST = 3; const SMOKE = 9; const BLOCK = 3; const TIMBER = 10; const GREATS = 6;
 const STEP = 1600; // hundredths of a tick a second: a cell every 8 ticks
-const EDGE = 196; const OVER = 128; const HOUSES = 72; // squared cells: behind the lights; about the narrows; never this near a town on the home bank
+const EDGE = 196; const OVER = 128; const HOUSES = 72; // squared cells: behind the lights; about the narrows; never this near a town or a store
 
 const HOME: LandId = 'l0_0';
 /** `state`: 0 they have the bank, 1 they are kept behind light, 2 they are shut out of the den, 3 they are gone. `who`: seconds each person has been in reach. `prints`: 1 once they have been over the river. */
@@ -186,9 +186,10 @@ const crossing = (w: World, land: LandId): boolean => others.river.crossings(w, 
 const comesOver = (w: World, land: LandId, r: Rec, day: number): boolean => r.state !== 1 && prowls(w, land, r, day) && pickOf(w.seed, 'wolves/over', land, day, 3) === 0 && crossing(w, land);
 /** The cells they hunt in tonight; null when they hunt nowhere. */
 function range(w: World, land: LandId, r: Rec, wood: Wood): ((c: Cell) => boolean) | null {
-  const day = tonight(w); if (!prowls(w, land, r, day)) return null; const { bank, den, prints } = wood; const far = (c: Cell): boolean => bank.has(c) && (r.state !== 1 || apart2(c, den) <= EDGE);
-  if (prints === null || !r.prints || !comesOver(w, land, r, day) || litAt(w, land, prints)) return far; const towns = Object.values(w.towns).filter((t) => t.land === land);
-  return (c) => far(c) || (!bank.has(c) && apart2(c, prints) <= OVER && sideOf(w, land, c) === sideOf(w, land, prints) && towns.every((t) => apart2(t.at, c) > HOUSES));
+  const day = tonight(w); if (!prowls(w, land, r, day)) return null; const { bank, den, prints } = wood; const homes = [...Object.values(w.towns).filter((t) => t.land === land), ...thingsOf(w, land, 'life/store')]; const wild = (c: Cell): boolean => homes.every((x) => apart2(x.at, c) > HOUSES);
+  const far = (c: Cell): boolean => bank.has(c) && (r.state !== 1 || apart2(c, den) <= EDGE) && wild(c); // where people live, on either bank, nobody is hunted: one of the two may begin over there, with a store and no town yet
+  if (prints === null || !r.prints || !comesOver(w, land, r, day) || litAt(w, land, prints)) return far;
+  return (c) => far(c) || (!bank.has(c) && apart2(c, prints) <= OVER && sideOf(w, land, c) === sideOf(w, land, prints) && wild(c));
 }
 /** A cell off somebody, by one of the sixteen headings. Null off the land. */
 function off(c: Cell, k: number, far: number): Cell | null { const [hu, hv] = HEAD[k]; const u = (c % WIDE) + Math.max(-SIDE, Math.min(SIDE, Math.floor((hu * far + 512) / 1024))); const v = Math.floor(c / WIDE) + Math.floor((hv * far + 512) / 1024); return u >= 0 && v >= 0 && u < WIDE && v < HIGH ? at(u, v) : null; }
