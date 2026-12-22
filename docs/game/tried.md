@@ -400,7 +400,7 @@ Then the joined rules were read, and the page was played, by two who had not see
 | To bed in a house after two in the night, and in the morning "The fire went out" | The button says that too little of the night is left, and the morning says the same |
 | "Pour the water in" beside "Put water in" | They name the barrel, the store and the cart |
 | The names of places in the wide view are moved to make room, and a tap on one went to the ground under it | It goes to the place |
-| The ring stood at the very edge of the ground from which the tree falls across, and one step on the button was "Fell the tree" | It stands where most of the ground around will do, the button is there wherever the ring lies, and from the wrong side the button is there with the reason |
+| The ring stood at the very edge of the ground from which the tree falls across, and one step on the button was "Fell the tree" | It stands where all of the ground around will do, never between the tree and the water, the button is there wherever the ring lies, and from the wrong side the button is there with the reason |
 | With a trunk over the river the line still asked for a way over | It says that the trunk lies there and can be walked |
 | Water, the river and the keys were explained nowhere | In "How to", which is there for the keys as well; the first hints are given for keys too |
 
