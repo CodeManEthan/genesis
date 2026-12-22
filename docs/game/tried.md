@@ -506,6 +506,44 @@ All **measured**, in Chromium without a graphics chip.
 
 Not tried: a real phone, the page after somebody has died, and two fingers.
 
+## The river
+
+All **measured** on the rules in Node or in Chromium without a graphics chip.
+
+| What | Result |
+| --- | --- |
+| A tree across, one or four people | Over in 200 of 200 valleys, 10 s in the middle one, 12 at most; a tall tree stands ready in all |
+| A raft with its goods ready, two and four | 200 of 200, 100 and 50 s |
+| A bridge with its stone ready | 200 of 200. In 156 a cart gets on to the landing over there without a road being cut |
+| Somebody steered towards the marker who presses the first button | 100 of 100 over, 14 s in the middle. With the marker on `narrows` itself 99, and by touch one of 30 stood there with no button |
+| By touch alone at 390 x 844, from the first screen | 30 of 30 over, 45 s in the middle and about 15 taps; two rafts tied and ridden, their wood put into the arms by the check |
+| By keys alone at 1280 x 800 | 5 of 6 by the tree, one raft. The sixth was the script, which walks straight at the river |
+| High water, 100 days closed | 1,578 of 20,000 days, 16 at most in one valley, never two running |
+| The made-up world of 5,000, before and after | Half of all seconds 3.4 and 3.6 ms of 4; the longest tick 3.8 and 2.8 ms of 16; opened in 32 and 40 ms of 60 |
+| The river's own part of a tick, 500 near | 0.02 ms, 0.09 at most |
+| What is drawn for it | Up to 32 pictures, 0.11 ms a frame |
+| The crowds on the page | The row failed once in the whole run (33 frames a second at worst, 2 of 3 runs hold) and held in both runs by itself, as it did before the river |
+
+**A press means what stood there.** The page takes a press within a third of a second after the buttons changed as meant for the old ones. A script that presses sooner starts something else; a person does not.
+
+### What the river needs from files that are not its own
+
+1. **Four lines of the checks of `hands` and `life`**, which expect a valley without a river part. Without them `npm run check:game` fails in both; with them every row of both holds.
+   - `hands.check.mjs`, `cart`: `all(p, 'wood') - 4 +` becomes `all(p, 'wood') - 12 +`, for the 8 wood of the stack.
+   - `hands.check.mjs`, `clear`: after `G.apart2(i, s.camp) > 144` add `&& G.apart2(i, s.narrows) > 36`.
+   - `hands.check.mjs`, every offer: before `if (!CAME[o.act.kind])` add `if (!/^(hands|life)\//.test(o.act.kind)) continue;`.
+   - `life.check.mjs`, `start`: `if (G.goalOf(p.w, G.parts)) return` becomes `if (G.goalOf(p.w, G.parts)?.say.key === 'life/meet') return`.
+2. **A cart on a raft**, in `page/frame.ts`, in `frame`, before `const l = SHOWS.get(x.kind)`: `const by = x.puller && v.w.people[x.puller]; if (by && PEOPLE.some((q) => { const o = q.person!(v, by); return o.hide && o.dx !== undefined; })) continue;`. Then `CARTS_SEEN` in `river/paint.ts` becomes `true`.
+3. **A cart on the bridge is not lifted**: in `hands/paint.ts` the cart stands at `v.where(by)` and would have to add the `lift` a painter gives whoever pulls it.
+4. **A ride that was stopped** puts everybody back on the bank they came from, and goes on from where it was when it is begun again. The core has no effect that drops work: in `types.ts` `{ do: 'undone'; key: string }`, in `core.ts` `case 'undone': delete w.done[e.key]; break;`, and a call to the part when somebody stops.
+5. **The camera** follows the cell of whoever is being controlled, which stays on the bank until the ride is over.
+6. **The slot `'line'` of a `Panel`** is asked for nowhere in the page. The river says its line through `goal`. Before the two have met the line is that of `life`, so what wading takes is then only shown on the water, not said.
+7. **Sleeping on the trunk** is offered by `life` on any cell somebody can stand on. It could ask that no `way` is under them.
+8. **`src/Catalog.tsx`**, coverage: "Only life, hands and homes have sheets so far" leaves out the river.
+9. **A squad ordered to lay the tree** goes to `narrows`, which is not always behind the tree; `lead` would have to take the place from the offer.
+
+Not tried: a real phone, a cart over the river in the page, more than one player, and any night of wading in the page. Whether it is fun is unknown.
+
 ## Not proven
 
 - What the parts let happen while the game is closed is their choice for now, and still being decided. The numbers above are from a trial in which nobody could die or leave then.
