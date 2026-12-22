@@ -120,6 +120,12 @@ await step('the release app opens with no network, the first time', async () => 
   await sleep(4000);
   picture('1-first-opening-no-network');
 });
+await step('the phone says once how to leave a full screen, and then no more', async () => {
+  await tap('Got it');
+  sh('settings put secure immersive_mode_confirmations confirmed');
+  await sleep(1000);
+  picture('1-first-opening-no-network');
+});
 await step('sideways, without starting the game again', async () => {
   mark();
   sh('settings put system user_rotation 1');

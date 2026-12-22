@@ -140,6 +140,15 @@ jobs:
           { echo "### In the emulator"; echo '```'; cat pictures/results.txt || echo "It did not get to the end."; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           adb emu kill || true
 
+      # Small copies in the log, for whoever can read that and not the artifact.
+      - name: The pictures, small
+        if: always()
+        run: |
+          for f in pictures/*.png; do
+            convert "$f" -resize 420x420 -colors 48 -strip small.png || { echo "no way to shrink pictures here"; break; }
+            echo "PICTURE $(basename "$f") $(base64 -w0 small.png)"
+          done
+
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
