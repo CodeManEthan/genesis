@@ -94,9 +94,9 @@ const rand = (seed) => {
 };
 const CARELESS = {
   random: null,
-  'children first': (v) => first(v, 'child', 'gather'),
-  'houses first': (v) => first(v, 'house', 'child'),
-  'fields first': (v) => first(v, 'field', 'house'),
+  'only children': (v) => first(v, 'child', 'gather'),
+  'only houses': (v) => first(v, 'house', 'child'),
+  'only fields': (v) => first(v, 'field', 'house'),
   'only gather': () => 'gather',
   'never choose': () => 'hold',
 };
@@ -302,8 +302,12 @@ console.log(`\n== what a loss says ==`);
     dated++;
     at[w.n]++;
     // The line claims there was a way through. Play it and see.
-    const way = wayThrough(p.before[w.n], p.land);
-    const full = log.filter((e) => e.n < w.n).concat(way);
+    // Make exactly the change it names, and nothing else, and carry on from there.
+    const took = !!p.reports[w.n].welcomed;
+    const step = liveSeason(p.before[w.n], p.land, w.instead, w.road ? !took : took);
+    const way = wayThrough(step.v, p.land) ?? [];
+    const full = log.filter((e) => e.n < w.n)
+      .concat((w.road ? !took : took) ? [{ n: w.n, act: 'welcome', by: 'p1' }] : [], [{ n: w.n, act: w.instead, by: 'p1' }], way);
     if (playLog(seed, full).v.outcome === 'rooted') honest++;
     // And claims there was none after. Look harder, on a few.
     if (i < 25) {
@@ -315,11 +319,11 @@ console.log(`\n== what a loss says ==`);
     }
     if (shown.length < 3) shown.push(`  seed ${seed}: ${w.line}`);
   }
-  console.log(`${losses} losses in ${M} random plays; ${dated} name a season; ${honest} of those really had a way through`);
+  console.log(`${losses} losses in ${M} random plays; ${dated} name a season; ${honest} of those are cured by exactly the change the line names`);
   console.log(`a search eight times wider found a later way out in ${missed} of ${narrowNo}`);
   console.log(`  named: ${at.map((c, n) => (c ? `${turnName(n)} ${c}` : '')).filter(Boolean).join(', ')}`);
   console.log(shown.join('\n'));
-  rule(honest === dated, 'every named season really had a way through before it');
+  rule(honest === dated, 'every loss line names a change that really works');
 }
 
 /* -------------------------------- targets -------------------------------- */

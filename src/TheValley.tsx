@@ -20,8 +20,8 @@ import {
   type Ambient, type AvatarDraw, type GView, type GenesisScene, type SceneExtra,
 } from './scene.ts';
 import {
-  CHILD_EATS, EATS, GOAL, SEASONS, SEASON_NAMES, YEAR_NAMES, adultsOf, beds, blocked, decodeLog,
-  dryRoom, encodeLog, grown, handsOf, liveSeason, playLog, seasonOfTurn, standingCrop, strangerAt, turnName,
+  CHILD_EATS, EATS, GOAL, HOUSE_COST, SEASONS, SEASON_NAMES, YEAR_NAMES, adultsOf, beds, blocked, decodeLog,
+  dryRoom, encodeLog, grown, handsOf, liveSeason, lookAhead, playLog, seasonOfTurn, strangerAt, turnName,
   wentWrong, wholeFields, winterNeed, yearOfTurn,
   type Choice, type Entry, type Played, type SeasonReport, type Valley,
 } from './seasons.ts';
@@ -128,6 +128,8 @@ export default function TheValley() {
   /** The one thing decided but not yet lived: this season's choice. */
   const [pending, setPending] = useState<Choice | null>(null);
   const [asked, setAsked] = useState(false);
+  /** The season is nearly gone and nothing has been chosen. */
+  const [late, setLate] = useState(false);
 
   const played: Played = useMemo(() => playLog(seed, log), [seed, log]);
   const { v, land } = played;
@@ -144,14 +146,16 @@ export default function TheValley() {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labels = useRef(new Map<PlaceId, HTMLButtonElement>());
+  const topRef = useRef<HTMLElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
   const dial = useRef<HTMLElement>(null);
   const world = useRef<World | null>(null);
   const keys = useRef(new Set<string>());
   const [ready, setReady] = useState(false);
 
   /** Everything the frame loop reads, handed over rather than closed over. */
-  const live = useRef({ v, land, pending, asked, over, s, speed, intro, ahead, stranger, near, news });
-  live.current = { v, land, pending, asked, over, s, speed, intro, ahead, stranger, near, news };
+  const live = useRef({ v, land, pending, asked, over, s, speed, intro, ahead, stranger, near, news, late });
+  live.current = { v, land, pending, asked, over, s, speed, intro, ahead, stranger, near, news, late };
 
   /* ---- the season turns --------------------------------------------------- */
   const turn = useRef(() => {});
@@ -250,7 +254,8 @@ export default function TheValley() {
   const act = useRef(() => {});
   act.current = () => {
     if (intro) return setIntro(false);
-    if (over) return restart(seed);
+    // Never from E or Enter: somebody hurrying along would lose the ending.
+    if (over) return;
     if (news) return setNews(null);
     if (!near || hush === near) return;
     if (near === 'road') {
@@ -334,7 +339,13 @@ export default function TheValley() {
       /* the clock */
       const running = !L.intro && !L.over;
       if (running) {
-        w.at += dt * (w.rush ? RUSH : SPEEDS[L.speed]);
+        // Hurrying is for after the choice; before it, the season takes its time.
+        w.at += dt * (w.rush ? RUSH : L.pending ? SPEEDS[L.speed] : 1);
+        const late = !L.pending && w.at > SEASON_SECONDS * 0.7;
+        if (late !== L.late) {
+          L.late = late;
+          setLate(late);
+        }
         if (w.at >= SEASON_SECONDS) {
           w.at = 0;
           w.rush = false;
@@ -453,7 +464,7 @@ export default function TheValley() {
         : null;
       renderGenesis(ctx, w.scene, w.amb, w.snap, view, w.clock, avatar, extras);
       if (!calm) sky(ctx, L.v, L.land.winters[yearOfTurn(Math.min(L.v.n, SEASONS - 1))], L.s, w.clock, canvas.width, canvas.height, px);
-      placeLabels(w, view, labels.current, L.near);
+      placeLabels(w, view, labels.current, L.near, topRef.current?.offsetHeight ?? 150, footRef.current?.offsetHeight ?? 60);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -465,7 +476,6 @@ export default function TheValley() {
   const knowsWinter = s > 0;
   // Before summer nobody can tell; say what an ordinary one takes.
   const shownNeed = knowsWinter ? need : need - (winter === 2 ? v.people.length : 0);
-  const hands = v.people.reduce((a, p) => a + handsOf(p), 0) - (v.carrying ? 0.5 : 0);
   const sign = s === 0 ? 'Too soon to tell what the winter will be.'
     : s === 3 ? ['A mild winter.', 'An ordinary winter.', 'A hard winter. Everybody eats more.'][winter]
       : ['Late swallows, thin coats on the hares: a mild winter coming.', 'Nothing odd in the weather. An ordinary winter coming.', 'Geese going over early. A hard winter is coming.'][winter];
@@ -495,7 +505,7 @@ export default function TheValley() {
       const half = v.houses.find((h) => h.built < 1);
       return {
         title: half ? 'Finish the house' : 'Build a house',
-        text: [`Sleeps four and keeps ten sacks dry. You have beds for ${beds(v)}, and ${plural(v.people.length, 'person', 'people')}.`, 'Takes two pairs of hands all season, and half a pair every spring to mend.'],
+        text: [`Sleeps four and keeps ten sacks dry. You have beds for ${beds(v)}, and ${plural(v.people.length, 'person', 'people')}.`, `Takes ${HOUSE_COST} sacks and two pairs of hands all season, then some mending every spring. A spare bed draws people up the road.`],
         warn: warnings('house'), go: [{ c: 'house', label: 'Cut timber and build', key: 'E', no: blocked(v, 'house') }],
       };
     }
@@ -508,7 +518,7 @@ export default function TheValley() {
     }
     return {
       title: 'By the fire',
-      text: [`A child is born next season, eats ${CHILD_EATS} sack a season, and works in about two years.`, 'Or let the season go by, with everybody at the work they know.'],
+      text: [`A child is born next season, eats ${CHILD_EATS} sack a season, helps after five and is grown after eight. It takes half a pair of hands this season and next.`, 'Or let the season go by, with everybody at the work they know.'],
       warn: warnings('child'),
       go: [
         { c: 'child', label: 'Have a child', key: 'E', no: blocked(v, 'child') },
@@ -519,19 +529,26 @@ export default function TheValley() {
   /** Only what is certain about THIS season, and only what is bad. */
   function warnings(c: Choice, welcome = asked): string[] {
     if (blocked(v, c)) return [];
-    const r = liveSeason(v, land, c, welcome).report;
+    const { v: live1, report: r } = liveSeason(v, land, c, welcome);
     const out: string[] = [];
     if (r.rotted) out.push(`Leaves nobody to cut ${plural(r.rotted, 'field')}.`);
     if (r.died.length) out.push(`${r.died.join(' and ')} will not live through it.`);
     else if (r.weak.length) out.push(`${r.weak.join(', ')} will go ${r.short ? 'hungry' : 'cold'} this season.`);
     if (r.unmended) out.push('Nobody free to mend the roof.');
-    if ((c === 'field' || c === 'house') && hands < 1.4) out.push('Too few hands to finish it in one season.');
+    if ((c === 'field' && live1.fields.some((f) => f.broken < 1)) || (c === 'house' && live1.houses.some((h) => h.built < 1)))
+      out.push('Too few hands to finish it this season.');
     return out;
   }
 
   const newSeed = hashSeed(`${seed}/next`);
   const pct = (x: number) => `${Math.max(0, Math.min(100, (100 * x) / Math.max(12, v.food, shownNeed * 1.4)))}%`;
-  const enough = v.food >= shownNeed;
+  // In spring nobody knows the winter, so look ahead to an ordinary one.
+  const guess = knowsWinter ? land : { ...land, winters: land.winters.map(() => 1 as const) };
+  const look = over ? null : lookAhead(v, guess);
+  const enough = !look || look.out === null;
+  const outlook = !look ? '' : look.out !== null
+    ? `At usual work the food runs out in ${SEASON_NAMES[seasonOfTurn(look.out)]}.`
+    : `At usual work it lasts the winter, with ${plural(Math.floor(look.over), 'sack')} over.`;
 
   return (
     <div className="tv" ref={boxRef}>
@@ -568,7 +585,7 @@ export default function TheValley() {
         )
       )}
 
-      <header className="tv-top">
+      <header className="tv-top" ref={topRef}>
         <div className="tv-when">
           <b>{over ? (v.outcome === 'dead' ? `${turnName(v.n - 1)[0].toUpperCase()}${turnName(v.n - 1).slice(1)}` : 'The third winter is over') : `${SEASON_NAMES[s][0].toUpperCase()}${SEASON_NAMES[s].slice(1)}, year ${YEAR_NAMES[year]}`}</b>
           <span className="tv-dial"><i ref={dial} /></span>
@@ -580,14 +597,14 @@ export default function TheValley() {
             {!over && <u style={{ left: pct(shownNeed) }} />}
           </span>
           {!over && <small className={winter === 2 && knowsWinter ? 'hard' : ''}>{sign}</small>}
-          {!over && standingCrop(v, land) > 0 && <small>{standingCrop(v, land)} more in the field, if somebody is free to cut it in autumn.</small>}
-          {!over && v.food > dryRoom(v) - 1 && v.food > 0 && <small>Room for {dryRoom(v)} in the dry. The rest spoils.</small>}
+          {!over && <small className={enough ? '' : 'hard'}>{outlook}</small>}
+          {!over && v.food > dryRoom(v) - 1 && v.food > 0 && <small>Room for {dryRoom(v)} in the dry. Half of any more spoils.</small>}
         </div>
         <ul className="tv-folk" aria-label="The people here">
           {v.people.map((p) => (
             <li key={p.id} className={p.weak ? 'weak' : grown(p) ? '' : 'child'} title={grown(p) ? KNACK_SAYS[p.knack] : 'a child'}>
               <i style={{ background: coat(p.id) }} />{p.name}
-              {p.weak ? <em>hungry</em> : !grown(p) ? <em>child</em> : null}
+              {p.weak ? <em>{p.chilled ? 'cold' : 'hungry'}</em> : !grown(p) ? <em>child</em> : null}
             </li>
           ))}
           <li className="beds">{plural(beds(v), 'bed')}{v.houses.some((q) => q.leaks) ? ', a roof leaks' : ''}</li>
@@ -600,16 +617,16 @@ export default function TheValley() {
           Speed ×{SPEEDS[speed]} <kbd>F</kbd>
         </button>
         <button type="button" disabled={over || intro} onClick={skip}>
-          Next season <kbd>N</kbd>
+          {pending || over ? 'Next season' : 'Let it go by'} <kbd>N</kbd>
         </button>
       </nav>
 
-      <div className="tv-foot" aria-live="polite">
+      <div className="tv-foot" ref={footRef} aria-live="polite">
         {news && !intro && !over && (
           <section className="tv-news">
             <button type="button" className="x" aria-label="Close" onClick={() => setNews(null)}>×</button>
             <h2>{turnName(news.n)}</h2>
-            {news.lines.slice(0, 4).map((t) => <p key={t}>{t}</p>)}
+            {news.lines.slice(0, 8).map((t) => <p key={t}>{t}</p>)}
             <p className="sum">{plural(news.foraged + news.pushed + news.harvested, 'sack')} in, {news.ate} eaten.</p>
           </section>
         )}
@@ -630,8 +647,12 @@ export default function TheValley() {
           </section>
         )}
         {!card && !news && !intro && !over && (
-          <p className="tv-hint">
-            {pending ? `This season: ${DOING[pending]}.` : 'Walk to a place to choose what this season is spent on.'}
+          <p className={late ? 'tv-hint late' : 'tv-hint'}>
+            {pending ? `This season: ${DOING[pending]}.`
+              : late ? 'The season is nearly gone, and nothing is chosen.'
+                : stranger && !asked ? `${stranger.name} is on the road, looking for a place.`
+                  : 'Walk to a place to choose what this season is spent on.'}
+            {pending && <button type="button" onClick={() => setPending(null)}>Change</button>}
           </p>
         )}
       </div>
@@ -643,7 +664,7 @@ export default function TheValley() {
             {v.people.map((p) => `${p.name}, who is ${KNACK_SAYS[p.knack]}`.replace('who is knows', 'who knows')).join(', and ')}, have come to an empty valley with {v.food} sacks of food.
           </p>
           <p>Twelve seasons. Each one can be spent on one big thing, and you choose it by walking there. At the end of the third winter there should be <b>{GOAL} people, fed and under a roof</b>.</p>
-          <p className="how">Tap a sign or the ground to walk, or use the arrow keys. A hungry season makes people weak. Two running kills them.</p>
+          <p className="how">Tap a sign or the ground to walk, or use the arrow keys. A season lasts a minute and a half, and if you choose nothing they do their usual work. Going hungry, or without a bed in a hard winter, makes people weak. Twice running kills them.</p>
           <button type="button" autoFocus onClick={() => setIntro(false)}>Begin</button>
         </section>
       )}
@@ -653,7 +674,7 @@ export default function TheValley() {
           <p>{endLine(v)}</p>
           {v.outcome !== 'rooted' && <p className="wrong">{verdict ?? 'Looking back over the seasons…'}</p>}
           {v.dead.length > 0 && <p className="how">{v.dead.map((d) => `${d.name}, ${turnName(d.n)}`).join('. ')}.</p>}
-          <button type="button" autoFocus onClick={() => restart(seed)}>Start this valley again <kbd>R</kbd></button>
+          <button type="button" onClick={() => restart(seed)}>Start this valley again <kbd>R</kbd></button>
           <button type="button" className="quiet" onClick={() => restart(newSeed)}>A different valley</button>
         </section>
       )}
@@ -713,6 +734,7 @@ function setSnap(w: World, v: Valley, next: Valley | null, pending: Choice | nul
       const down = from > 0 || (cut && f > 0.06 + j * 0.07);
       if (down) sp.trees.set(id, 'stump');
       else if (cut) sp.trees.set(id, 'felling');
+      else if (sp.trees.delete(id)) invalidateVeg(w.scene);
     });
   });
 }
@@ -893,27 +915,31 @@ function sky(ctx: Ctx, v: Valley, winter: number, s: number, clock: number, W: n
 }
 
 /** Stand each sign over its place, or at the edge nearest it. */
-function placeLabels(w: World, view: GView, els: Map<PlaceId, HTMLButtonElement>, near: PlaceId | null): void {
+function placeLabels(w: World, view: GView, els: Map<PlaceId, HTMLButtonElement>, near: PlaceId | null, head: number, card: number): void {
   const phone = view.vw < 620;
-  const top = phone ? 178 : 150;
-  const foot = phone ? 190 : 90;
+  const top = head + 34;
+  const foot = card + (phone ? 64 : 14) + 30;
   const put: { x: number; y: number; w: number }[] = [];
-  for (const [id, el] of els) {
+  const all = [...els].map(([id, el]) => {
     const p = w.h.places[id];
     const hw = el.offsetWidth / 2;
     const x = (isoX(p.gx, p.gy) - view.cx) * view.zoom;
     const y = (isoY(p.gx, p.gy) - view.cy) * view.zoom - (near === id ? 78 : id === 'fire' ? 48 : 56);
     const cx = Math.max(hw + 8, Math.min(view.vw - hw - 8, x));
-    let cy = Math.max(top, Math.min(view.vh - foot, y));
-    // Two signs at one edge: the later one steps down out of the way.
-    for (const o of put) if (Math.abs(o.x - cx) < o.w + hw && Math.abs(o.y - cy) < 34) cy = o.y + 34;
+    const cy = Math.max(top, Math.min(view.vh - foot, y));
+    return { id, el, hw, x, y, cx, cy, away: Math.abs(cx - x) > 4 || Math.abs(cy - y) > 4 };
+  });
+  // Signs standing on their place keep it; the ones at an edge step aside.
+  all.sort((a, b) => Number(a.away) - Number(b.away));
+  for (const { id, el, hw, x, y, cx, cy: cy0, away } of all) {
+    let cy = cy0;
+    const step = cy0 > view.vh / 2 ? -36 : 36;
+    for (let k = 0; k < 5 && put.some((o) => Math.abs(o.x - cx) < o.w + hw && Math.abs(o.y - cy) < 34); k++) cy += step;
     put.push({ x: cx, y: cy, w: hw });
-    const away = Math.abs(cx - x) > 4 || Math.abs(cy - y) > 4;
     el.style.transform = `translate(${Math.round(cx - hw)}px, ${Math.round(cy - 22)}px)`;
     el.classList.toggle('away', away);
     el.style.zIndex = near === id ? '3' : '2';
-    if (away) (el.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(y - cy, x - cx)}rad)`;
-    else (el.firstElementChild as HTMLElement).style.transform = '';
+    (el.firstElementChild as HTMLElement).style.transform = away ? `rotate(${Math.atan2(y - cy, x - cx)}rad)` : '';
   }
 }
 
@@ -970,6 +996,8 @@ const CSS = `
 .tv-foot .go button { flex:1; }
 .tv-foot .go:empty { display:none; }
 .tv button.x { position:absolute; right:2px; top:2px; width:44px; padding:0; background:none; color:#6a6380; font-size:22px; font-weight:400; }
+.tv-hint.late { background:#f0c75e; }
+.tv-hint button { pointer-events:auto; margin:-6px -8px -6px 6px; padding:0 12px !important; background:none !important; color:#2f7f68 !important; text-decoration:underline; }
 .tv-hint { width:fit-content; margin:0 auto !important; padding:7px 14px; border-radius:9px; background:rgba(253,248,239,.94); text-align:center; }
 .tv-mid { position:absolute; z-index:6; left:50%; top:50%; transform:translate(-50%,-50%); width:min(430px,calc(100% - 28px));
   max-height:calc(100% - 28px); overflow:auto; padding:20px 22px; border-radius:16px; background:#fdf8ef; }

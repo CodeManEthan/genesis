@@ -67,6 +67,8 @@ export interface Person {
   /** Went short last season: works at half strength, and dies if it happens
    * twice running. */
   weak: boolean;
+  /** It was the cold and not hunger that did it. */
+  chilled: boolean;
   founder: boolean;
 }
 
@@ -85,14 +87,16 @@ export const DRY_HOUSE = 10;
 export const DRY_CAMP = 6;
 /** Hands a big job wants for a season. */
 export const JOB_HANDS = 2;
-export const START_FOOD = 8;
+export const START_FOOD = 10;
+/** Sacks it takes to feed the people raising a house. */
+export const HOUSE_COST = 2;
 
 /** Sacks a field gives, by soil. */
 export const FIELD_YIELD = [6, 9, 12] as const;
 /** Sacks one free pair of hands brings in, by season, before the woods. */
 export const FORAGE = [2, 3, 3, 1] as const;
 /** What a season-long push into the woods brings, by season. */
-export const PUSH = [7, 9, 10, 4] as const;
+export const PUSH = [8, 10, 11, 5] as const;
 /** Extra sacks everybody eats, by winter: mild, ordinary, hard. */
 export const WINTER_EATS = [0, 0, 1] as const;
 
@@ -208,7 +212,24 @@ export function standingCrop(v: Valley, land: Land): number {
 
 /** Sacks the coming winter will take, if nobody comes and nothing is built. */
 export function winterNeed(v: Valley, land: Land): number {
-  return appetite(v, land, yearOfTurn(v.n) * 4 + 3);
+  const n = yearOfTurn(v.n) * 4 + 3;
+  // A child on the way will be here and hungry by then.
+  const born = v.carrying && v.n < n ? CHILD_EATS + WINTER_EATS[land.winters[yearOfTurn(n)] ?? 1] : 0;
+  return appetite(v, land, n) + born;
+}
+
+/** Where usual work leaves the stores: sacks over after winter, or the season
+ * they run out in. Counts the harvest, and nobody new off the road. */
+export function lookAhead(v0: Valley, land: Land): { over: number; out: number | null } {
+  let v = v0;
+  for (;;) {
+    if (v.outcome !== 'playing') return { over: v.food, out: null };
+    const n = v.n;
+    const step = liveSeason(v, land, 'hold', false);
+    if (step.report.short > 0) return { over: 0, out: n };
+    v = step.v;
+    if (seasonOfTurn(n) === 3) return { over: v.food, out: null };
+  }
 }
 
 const NAME_POOL = 16;
@@ -223,7 +244,7 @@ export function startValley(seed: number): Valley {
     name: names[i],
     knack,
     age: GROWN + 8,
-    weak: false,
+    weak: false, chilled: false,
     founder: true,
   });
   return {
@@ -291,11 +312,15 @@ export function blocked(v: Valley, c: Choice): string | null {
   if (c === 'field' && s === 3) return 'The ground is frozen.';
   if (c === 'field' && v.fields.length >= MAX_FIELDS && wholeFields(v) >= MAX_FIELDS)
     return 'There is no more open ground here.';
+  if (c === 'field' && v.n >= SEASONS - 2) return 'No autumn left to cut it in.';
+  if (c === 'house' && v.food < HOUSE_COST && !v.houses.some((h) => h.built < 1))
+    return `It takes ${HOUSE_COST} sacks to feed the builders.`;
   if (c === 'house' && v.houses.length >= MAX_HOUSES && v.houses.every((h) => h.built >= 1))
     return 'There is no more room here.';
   if (c === 'child') {
     if (adultsOf(v).length < 2) return 'It takes two.';
     if (v.carrying) return 'There is one on the way.';
+    if (v.n >= SEASONS - 1) return 'Too late to be born in time.';
   }
   return null;
 }
@@ -366,7 +391,7 @@ export function liveSeason(
   }
   if (st && welcome) {
     v.people.push({
-      id: `s${n}`, name: st.name, knack: st.knack, age: GROWN + 8, weak: false, founder: false,
+      id: `s${n}`, name: st.name, knack: st.knack, age: GROWN + 8, weak: false, chilled: false, founder: false,
     });
     v.met++;
     r.welcomed = st.name;
@@ -404,7 +429,10 @@ export function liveSeason(
     } else if (c === 'house') {
       if (knows(v, 'timber')) share = Math.min(1, share * 1.5);
       let h = v.houses.find((q) => q.built < 1);
-      if (!h) v.houses.push((h = { built: 0, leaks: false, winters: 0 }));
+      if (!h) {
+        v.houses.push((h = { built: 0, leaks: false, winters: 0 }));
+        v.food -= HOUSE_COST;
+      }
       h.built = Math.min(1, h.built + share);
       if (h.built > 0.95) h.built = 1;
       say(h.built >= 1 ? 'A house is up, with room for four.' : 'A house stands half framed. It wants more hands.');
@@ -488,11 +516,15 @@ export function liveSeason(
     const suffered = lack > 0 || (cold && land.winters[year] === 2);
     if (!suffered) {
       p.weak = false;
+      p.chilled = false;
       return;
     }
     if (p.weak) dead.add(p.id);
     // The hardy shrug off one missing sack.
-    else if (!(p.knack === 'hardy' && grown(p) && lack <= 1)) p.weak = true;
+    else if (!(p.knack === 'hardy' && grown(p) && lack <= 1)) {
+      p.weak = true;
+      p.chilled = lack === 0;
+    }
   });
   for (const p of v.people) {
     if (dead.has(p.id)) {
@@ -513,7 +545,7 @@ export function liveSeason(
     if (adultsOf(v).length > 0) {
       const nm = childName(v, land);
       v.people.push({
-        id: `c${n}`, name: nm, age: 0, weak: false, founder: false,
+        id: `c${n}`, name: nm, age: 0, weak: false, chilled: false, founder: false,
         knack: KNACKS[Math.floor(roll(land.seed, 'child', n) * 4)],
       });
       v.born++;
@@ -536,11 +568,14 @@ export function liveSeason(
 
   /* ---- say it -------------------------------------------------------------- */
   const front: string[] = [];
-  for (const d of r.died) front.push(`${d} died${winter ? ' in the cold' : ''}, hungry for the second season running.`);
+  for (const d of r.died) front.push(`${d} died, after two bad seasons running.`);
   if (r.born) front.push(`${r.born} was born.`);
   if (r.grew.length) front.push(`${r.grew.join(' and ')} ${r.grew.length === 1 ? 'is' : 'are'} grown now.`);
-  if (r.weak.length)
-    front.push(`${r.weak.join(', ')} went ${r.short > 0 ? 'short of food' : 'cold all winter'} and ${r.weak.length === 1 ? 'is' : 'are'} weak. Another season like it kills.`);
+  for (const [cold, how] of [[false, 'went short of food'], [true, 'had no bed in a hard winter']] as const) {
+    const who = v.people.filter((p) => p.weak && p.chilled === cold).map((p) => p.name);
+    if (who.length)
+      front.push(`${who.join(', ')} ${how} and ${who.length === 1 ? 'is' : 'are'} weak. Another season like it kills.`);
+  }
   if (r.spoiled) say(`${plural(r.spoiled, 'sack')} spoiled for want of a dry place.`);
   if (r.unmended) say('Nobody was free to mend the roof, and it leaks.');
   r.lines = front.concat(r.lines);
@@ -693,24 +728,36 @@ const INSTEAD: Record<Choice, string> = {
 export function wentWrong(p: Played): Verdict | null {
   if (p.v.outcome !== 'dead' && p.v.outcome !== 'thin') return null;
   for (let i = p.before.length - 1; i >= 0; i--) {
-    const way = wayThrough(p.before[i], p.land);
-    if (!way) continue;
+    const at = p.before[i];
+    if (!wayThrough(at, p.land)) continue;
     const did = p.reports[i].choice;
-    const instead = way.find((e) => e.act !== 'welcome')!.act as Choice;
     const took = !!p.reports[i].welcomed;
-    const wouldTake = way[0].act === 'welcome';
-    const road = instead === did && took !== wouldTake ? (took ? 'took' : 'left') : null;
-    const start = p.before[i];
-    const had = `${plural(start.people.length, 'person', 'people')} and ${plural(start.food, 'sack')} of food`;
-    const cause = road === 'took' ? 'you took in another mouth'
-      : road === 'left' ? 'you let the stranger walk on' : DID[did];
-    const fix = road === 'took' ? 'Sending the stranger on would have left a way through.'
-      : road === 'left' ? 'Taking them in would have left a way through.'
-        : `${INSTEAD[instead]} would have left a way through.`;
+    const st = strangerAt(at, p.land);
+    // The smallest change that would have done it: another job, or the other
+    // answer at the road, and only then both.
+    const jobs = CHOICES.filter((c) => c !== did && !blocked(at, c));
+    const tries: [Choice, boolean][] = jobs.map((c) => [c, took]);
+    if (st) tries.push([did, !took], ...jobs.map((c): [Choice, boolean] => [c, !took]));
+    const fix = tries.find(([c, w]) => wayThrough(liveSeason(at, p.land, c, w).v, p.land));
+    // The search from here found a way that starts as this season did, and then
+    // could not find it again a season on. Look further back.
+    if (!fix) continue;
+    const [instead, w] = fix;
+    const road = w === took ? null : took ? 'took' : 'left';
+    const who = st?.name ?? '';
+    const had = `${plural(at.people.length, 'person', 'people')} and ${plural(at.food, 'sack')} of food`;
+    const cause = [
+      ...(instead !== did ? [DID[did]] : []),
+      ...(road ? [road === 'took' ? `you took in ${who}` : `you let ${who} walk on`] : []),
+    ].join(' and ');
+    const better = [
+      ...(instead !== did ? [INSTEAD[instead]] : []),
+      ...(road ? [road === 'took' ? `sending ${who} on` : `taking ${who} in`] : []),
+    ].join(' and ');
     return {
       n: i, did, instead, road,
-      line: `It went wrong in ${turnName(i)}. With ${had}, ${cause}. ${fix}`,
+      line: `It went wrong in ${turnName(i)}. With ${had}, ${cause}. ${better[0].toUpperCase()}${better.slice(1)} would have left a way through.`,
     };
   }
-  return { n: -1, did: 'hold', instead: null, road: null, line: 'This valley was too hard from the first day.' };
+  return { n: -1, did: 'hold', instead: null, road: null, line: 'No way through was found, even from the first day.' };
 }
