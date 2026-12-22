@@ -44,12 +44,15 @@ export function markerTip(s: PersonState): [dx: number, dy: number] {
     [Math.round(way * ahead * k) + (s.leader ? way * 2 : 0), -Math.round(chin * k) - 5 - HAT[l.head] - 3];
   switch (s.act) {
     case 'sleep': return [0, -17];
-    case 'sit': return over(8);
+    case 'down': return [0, -14];
+    case 'sit':
+    case 'eat': return over(8);
     case 'tired': return over(10, 5);
     case 'gather': return over(9, 6);
     case 'hammer': return [way * 2, -31];
     default: break;
   }
+  if (s.act === 'wave') return [way * -3, -Math.round(15 * k) - 20];
   const [dx, dy] = over(15 + (l.tall ?? 0));
   return [dx, dy + (s.wade ? Math.round(WADE[s.wade] * k) : 0)];
 }

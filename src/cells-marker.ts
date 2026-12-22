@@ -8,6 +8,7 @@ import {
   LOOKS, cartPuller, drawHandcart, drawLongLog, drawPerson, drawPersonShine, longLogPair,
   type Age, type Look, type PersonState,
 } from './art-people.ts';
+import { carrier, drawCarried, drawSledge, sledgePuller } from './art-company.ts';
 import type { FirstCell, FirstGroup } from './first-cells.ts';
 import { fireLight, flicker, torchLight } from './light.ts';
 import { drawMarker, drawMarkerPass, drawMarkerPoint, markerTip } from './marker.ts';
@@ -124,6 +125,24 @@ function markers(): FirstCell[] {
       drawMarker(c, 32, 0, longLogPair(32, 0, 0, 0, s).front, t);
     },
   });
+  out.push({
+    key: 'mark-sledge', label: 'pulling a sledge', sub: 'sledgePuller gives the state', w: 74, h: 52, ox: 54, oy: 45,
+    draw: (c, t) => {
+      const s = { load: 0.6, look: L.kerchief, moving: true, phase: t * 1.6 };
+      drawSledge(c, 0, 0, s);
+      drawMarker(c, 0, 0, sledgePuller(s), t);
+    },
+  });
+  out.push({
+    key: 'mark-carrier', label: 'carrying somebody', sub: 'carrier gives the state', w: 56, h: 52, ox: 28, oy: 45,
+    draw: (c, t) => {
+      const s = { by: L.cap, who: L.kerchief, moving: true, phase: t * 1.6 };
+      drawCarried(c, 0, 0, s);
+      drawMarker(c, 0, 0, carrier(s), t);
+    },
+  });
+  on('down', 'down on the ground', '', { look: L.hood, act: 'down' });
+  on('wave', 'waving', 'the point moves aside', { look: L.straw, act: 'wave', view: 'front' }, { h: 60, oy: 53 });
   out.push({
     key: 'mark-raft', label: 'on a raft', sub: 'raftCrew gives everybody aboard', w: 84, h: 66, ox: 42, oy: 48, ground: 'water',
     draw: (c, t) => {

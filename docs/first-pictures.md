@@ -11,6 +11,7 @@ anything, and no page except `/catalog` calls any of it yet.
 | module | holds | import |
 | --- | --- | --- |
 | `src/art-people.ts` | people, what they carry, their work, the handcart | `@codemanethan/genesis/art-people` |
+| `src/art-company.ts` | somebody carried, a sledge, balloons over a head | `@codemanethan/genesis/art-company` |
 | `src/townsfolk.ts` | a town of different people from a seed | `@codemanethan/genesis/townsfolk` |
 | `src/marker.ts` | the marker on whoever is being controlled | `@codemanethan/genesis/marker` |
 | `src/art-first.ts` | river crossings, fires, beds, the wolf, the den, the cliff | `@codemanethan/genesis/art-first` |
@@ -65,9 +66,12 @@ a leader's pennant reaches 38 up.
 | `faceRight` | default true | |
 | `view` | `side` `front` `back` | upright only; all work is seen from the side |
 | `moving`, `phase` | | see above |
-| `act` | `chop` `gather` `hammer` `pull` `pole` `sleep` `sit` `tired` `hurt` | absent: standing or walking |
-| `load` | `log` `sticks` `sack` `pack` `shoulder` | upright only. `shoulder` is an arm up under one end of something longer |
+| `act` | `chop` `gather` `hammer` `pull` `pole` `sleep` `sit` `tired` `hurt` `wave` `point` `warm` `talk` `ask` `eat` `down` | absent: standing or walking. `wave` and `point` have all three views |
+| `load` | `log` `sticks` `sack` `pack` `frame` `fish` `shoulder` | upright only. `frame` is a pack frame, filled by `full`, 0 to 1. `shoulder` is an arm up under one end of something longer |
 | `torch` | 0 out, 1 burning | absent: no torch. Not drawn while both hands are busy |
+| `spear` | `up` `level` | with no act, load or torch. Upright it reaches 41 up; levelled, 26 ahead |
+| `worn` | `hide` `pelt` | a boar's or a wolf's skin over the shoulders, upright or sitting |
+| `wet` | 0 to 1 | dark cloth, falling drops, and a pool under somebody standing still |
 | `wade` | `knee` `waist` | legs show dimly below the surface; `WADE` is the depth in pixels |
 | `leader` | `true` for gold, or a colour | a pennant on the back, planted beside somebody sitting or asleep |
 
@@ -143,11 +147,33 @@ Somebody inside a larger drawing needs their own state and place:
 | --- | --- |
 | `drawHandcart(ctx, x, y, s)` | `cartPuller(s)`, at the same `x`, `y` |
 | `drawLongLog(ctx, ax, ay, bx, by, s)` | `longLogPair(ax, ay, bx, by, s)`: `front` at a, `back` at b |
+| `drawSledge(ctx, x, y, s)` | `sledgePuller(s)`, at the same `x`, `y` |
+| `drawCarried(ctx, x, y, s)` | `carrier(s)`, at the same `x`, `y` |
+| `drawStretcher(ctx, ax, ay, bx, by, s)` | `stretcherPair(ax, bx, s)`: `front` at a, `back` at b |
 | `drawRaftCrossing(ctx, x, y, o)` | `raftCrew(o)`: for each aboard, `at` from the raft's anchor and `state` |
 | `drawBedroll(ctx, x, y, 'slept', o)` | `{look, act: 'sleep', faceRight, phase}`, one pixel up |
 
 ![carrying](first-pictures/carrying.png)
 ![working](first-pictures/working.png)
+
+![hands and what they say](first-pictures/signs.png)
+![worn, held and pulled](first-pictures/gear.png)
+
+`eat` sits with a bowl. `down` lies face down as they fell, with no pillow or
+blanket, 31 to 42 long with a hat. `ask` is somebody asking to lead: draw them a
+little apart, with `drawBalloon` over them.
+
+### Carried, pulled and said — `art-company.ts`
+
+![down, and brought home](first-pictures/care.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawCarried(ctx, x, y, s)` | `by`, `who` looks; `faceRight`, `moving`, `phase`, `leader` | the ground under whoever carries; 34 wide, 25 high |
+| `drawStretcher(ctx, ax, ay, bx, by, s)` | `front`, `back`, `who` looks; `moving`, `phase`, `leader` | the ground under the one ahead, and under the one behind; 44 apart, up to about 10 of slope |
+| `drawDownRing(ctx, x, y, left)` | `left` 1 to 0 | round somebody `down`, painted first; 52 by 24. Coral, so it is not the marker |
+| `drawSledge(ctx, x, y, s)` | `load` 0 to 1, `goods` `logs` `sacks` `stone`, `look`, `faceRight`, `moving`, `phase`, `leader` | the ground under whoever pulls; the sledge lies 14 to 47 behind. Without `look` it is left standing |
+| `drawBalloon(ctx, x, y, what, phase, right)` | `talk`: dots coming one by one; `lead`: the pennant they ask for | the end of its tail: add `markerTip` of whoever says it |
 
 ### Two people and a cart
 

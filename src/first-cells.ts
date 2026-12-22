@@ -19,6 +19,7 @@ import {
 import { bakeRiver } from './scene.ts';
 import { PLAIN_DAY, riverMood } from './daytype.ts';
 import type { Vec2 } from './types.ts';
+import { COMPANY_GROUPS } from './cells-company.ts';
 import { MARKER_GROUPS } from './cells-marker.ts';
 import {
   LOOKS, drawBeam, drawHandcart, drawLongLog, drawPerson, drawPersonShine, drawTorch,
@@ -416,6 +417,7 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
     blurb: 'One phase drives each: a swing, a handful, a breath.',
     cells: working(),
   },
+  ...COMPANY_GROUPS(),
   {
     id: 'first-river', title: 'Getting over the river',
     blurb: 'Six ways over, each at every state it can be in. How far a raft or a bridge is built is one number from 0 to 1.',
