@@ -1,0 +1,285 @@
+# First pictures
+
+People at work, ways over a river, fires and beds, a wolf, and a night with
+light in it. This page lists every function, what it takes, how big it draws and
+where its anchor is.
+
+They are pictures and nothing else. How full, how lit, how far built and which
+way facing all come from the caller. Nothing here starts, ends or decides
+anything, and no page except `/catalog` calls any of it yet.
+
+| module | holds | import |
+| --- | --- | --- |
+| `src/art-people.ts` | people, what they carry, their work, the handcart | `@codemanethan/genesis/art-people` |
+| `src/art-first.ts` | river crossings, fires, beds, the wolf, the den, the cliff | `@codemanethan/genesis/art-first` |
+| `src/light.ts` | darkness and light over a finished frame | `@codemanethan/genesis/light` |
+| `src/first-cells.ts` | one worked call for every state, as the catalog shows them | not exported |
+| `src/first-scene.ts` | the assembled still, and the order a night frame is painted in | not exported |
+
+**The quickest way to a correct call is to copy it from `first-cells.ts`.**
+
+![dusk](first-pictures/scene-dusk-wide.png)
+![deep night](first-pictures/scene-night-wide.png)
+
+The same at phone size: [dusk](first-pictures/scene-dusk-phone.png),
+[deep night](first-pictures/scene-night-phone.png).
+
+## Common to all of them
+
+- `ctx` is a 2D context already scaled to art pixels. `x`, `y` are art pixels on
+  the screen, rounded inside.
+- `phase` is the only thing that moves a picture, and the caller owns it. The
+  same arguments always paint the same pixels. No function keeps a clock or a
+  random number; a `seed` varies one that would otherwise repeat.
+- Fractions run from 0 to 1 and are clamped.
+- Sizes are in art pixels. The founder is 24 high.
+- Paint back to front, sorted by the anchor's `y`, as `renderGenesis` does.
+- `dir` is an angle on the screen: 0 is to the right.
+
+| what moves | what a `phase` of 1 is | feed it |
+| --- | --- | --- |
+| walking, pulling, wading | two steps | ground covered, not time |
+| chopping, hammering, gathering, poling | one swing, one handful, one push | whatever drives the work |
+| standing, sitting, asleep, tired | one second | seconds |
+| fires, torches | about one second | seconds |
+| wolf, walking or running | one stride, one bound | ground covered |
+
+## People — `art-people.ts`
+
+![people](first-pictures/people.png)
+
+### `drawPerson(ctx, x, y, state)`
+
+**Anchor:** the ground between the feet. Asleep, the middle of the body. Wading,
+the water's surface. **Size:** 24 high (23 to 25 by look), within 17 either side, up
+to 28 with an axe raised and 34 with a torch; asleep, 31 long and up to 13 high;
+a leader's pennant reaches 38 up.
+
+| field | values | notes |
+| --- | --- | --- |
+| `look` | a `Look`, usually from `LOOKS` | required |
+| `faceRight` | default true | |
+| `view` | `side` `front` `back` | upright only; all work is seen from the side |
+| `moving`, `phase` | | see above |
+| `act` | `chop` `gather` `hammer` `pull` `pole` `sleep` `sit` `tired` `hurt` | absent: standing or walking |
+| `load` | `log` `sticks` `sack` `pack` `shoulder` | upright only. `shoulder` is an arm up under one end of something longer |
+| `torch` | 0 out, 1 burning | absent: no torch. Not drawn while both hands are busy |
+| `wade` | `knee` `waist` | legs show dimly below the surface; `WADE` is the depth in pixels |
+| `leader` | `true` for gold, or a colour | a pennant on the back, planted beside somebody sitting or asleep |
+
+`chop` strikes 15px ahead of the feet and 8 to 14 up. What is struck is
+the caller's to draw. `gather` and `hammer` bring their own bush, basket, plank
+and peg.
+
+`LOOKS` has five people. Each differs from the rest in headwear, outline and
+colour, so one of the three can be lost and two are left.
+
+| look | head | outline | colour |
+| --- | --- | --- | --- |
+| `founder` | straw brim | long coat | red; stands in the pale ring |
+| `hood` | pointed hood | cloak to the shins | green |
+| `cap` | flat cap, full beard | broad jacket, short | ochre |
+| `kerchief` | dotted rose kerchief | dress to the ground | blue |
+| `topknot` | knot of black hair | tunic, bare arms, tall | violet |
+
+A new person is a new `Look`: `head`, `cut`, `coat`, `trim`, `skin`, `hair`, and
+optionally `beard`, `tall` (extra leg, in pixels) and `ring`. The ring means
+"this one is yours", as it does for `drawFounder`, so give it to one person.
+
+Standing, walking and chopping with the founder's look go to `drawFounder`
+itself. Only the poses it never had are drawn here.
+
+![carrying](first-pictures/carrying.png)
+![working](first-pictures/working.png)
+
+### Two people and a cart
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawLongLog(ctx, ax, ay, bx, by, s)` | `front`, `back` looks; `moving`, `phase`, `leader` | (ax, ay) is the ground under the one ahead, (bx, by) under the one behind. 26 to 34px apart. Draws both people |
+| `drawHandcart(ctx, x, y, s)` | `load` 0 to 1, `goods` `logs` or `sacks`, `look`, `faceRight`, `moving`, `phase`, `leader` | the ground under whoever pulls; the cart trails 36px behind and stands up to 32 high. Without `look` it is left standing, shafts down |
+
+### Pieces
+
+| function | draws |
+| --- | --- |
+| `drawPersonShine(ctx, x, y, state)` | only the flame of the torch that person holds: call it in `shine`, with the same state |
+| `torchAt(state)` | that flame's middle, as an offset from the person's anchor |
+| `drawTorch(ctx, x, y, lit, phase, len = 9, flameOnly)` | a torch by itself, its foot at the anchor |
+| `drawFlame(ctx, x, y, h, phase)` | a flame `h` high standing on the anchor |
+| `drawPennant(ctx, x, y, color, streamRight, phase, len = 34)` | the leader's mark, its pole's foot at the anchor |
+| `drawBeam(ctx, x0, y0, x1, y1, th, bark, grain)` | a round timber, `th` thick, its cut face at the first end |
+
+## The river — `art-first.ts`
+
+![river](first-pictures/river.png)
+
+Paint these after `bakeRiver`. The shallows lie flat; the rest stand and sort
+with everything else.
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawShallows(ctx, river, gx, gy, halfWidth, len = 3, phase)` | the river's points and half width, in tiles | (gx, gy) is a tile on the river; bank to bank, `len` tiles along it |
+| `drawFallenTree(ctx, ax, ay, bx, by, {leaves = 1, seed})` | `leaves` 1 just down, 0 bare | a is where the roots tore out, b where its head lies; 60px is a good span |
+| `drawRaft(ctx, x, y, {built, dir, afloat, seed, phase})` | `built`, below | its middle, at the waterline or on the ground; about 42 long, the rail 22 up |
+| `raftSpot(dir, a, b)` | `a` along and `b` across, each -1 to 1 | the offset of a place on deck from the raft's anchor |
+| `drawRaftCrossing(ctx, x, y, {crew, goods, dir, phase, leader})` | up to three looks, first one poles; `goods` 0 to 1 | the raft's |
+| `drawSackPile(ctx, x, y, count)` | 1, 2 or 3 | the middle of its foot; each sack is 9 high |
+| `drawFootbridge(ctx, ax, ay, bx, by, {built, layer, seed})` | `built`, below; `layer` `all` `deck` `rail` | the ground at each bank |
+
+| `built` | raft | footbridge |
+| --- | --- | --- |
+| lowest | up to 0.55: loose logs, one at a time | under 0.2: posts and a cord |
+| then | 0.6: squared, two poles across | 0.2: first log; 0.4: the second |
+| then | 0.8: lashed | 0.45 to 0.9: boards from a towards b |
+| done | 1: rail and pole | 0.95: handrail |
+
+Walking over: put the person `FALLEN_TREE_TOP` (9) or `FOOTBRIDGE_TOP` (7) px
+above the line between the two ends. On the bridge paint the `deck` layer, the
+person, then the `rail` layer.
+
+## Fires, lamps and beds — `art-first.ts`
+
+![fires, lamps and beds](first-pictures/night.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawFire(ctx, x, y, state, phase, part)` | `large` `low` `embers` `dead` | the middle of its stones; 16 to 22 wide, and a large one flames 29 high |
+| `drawPostLight(ctx, x, y, lit, stone, part)` | `lit` 0 or 1; `stone` for the masonry post | the foot; 35 high |
+| `drawShelter(ctx, x, y, built = 1)` | under 0.3 poles, then boughs from the ground up, 1 covered | the middle of its floor; 50 wide, 34 high |
+| `drawBedroll(ctx, x, y, state, {look, faceRight, phase})` | `rolled` `laid` `slept`; `look` for whoever is in it | its middle; 34 long, rolled 21 and 12 high |
+
+`part` is `all` or `shine`. `shine` is only what gives off light, for painting
+again over the dark.
+
+A house lit from inside is `buildStructure` with `lit: true`. `litPanes(sprite)`
+gives its windows alone, on the same anchor, for `shine`. Bake it once.
+
+## Out there — `art-first.ts`
+
+![out there](first-pictures/wild.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawEyes(ctx, x, y, {open = 1, up = 15, tint})` | `open` 0 is shut, which is how to blink | the ground under them; they hang `up` above it. Only in `shine` |
+| `drawWolf(ctx, x, y, {pose, faceRight, phase})` | `stand` `walk` `run` | the ground under its belly; 30 long and 23 at the ear standing, 18 walking; 40 long running |
+| `WOLF_EYES` | `up`, `ahead` | where a standing wolf's eyes are, for `drawEyes` |
+| `drawDen(ctx, x, y, used = 1, seed)` | above 0.4 bones about, 0 grown over | the ground in front of the hole; 56 wide, 24 high |
+| `drawTracks(ctx, points, {kind, fresh = 1})` | `wolf` or `boot`; points in screen pixels, oldest first | lies on the ground: paint it before anything stands |
+| `drawCliff(ctx, x, y, {w = 150, h = 62, way = 1, stone, seed})` | `way` 0 is bare rock; `stone` how much lies on top | the middle of its foot; its top is `h` up |
+| `cliffWay(spec)` | the same spec | the way up as points from the cliff's anchor, bottom to top |
+
+`drawCliff` is several hundred fills. Bake it into a sprite.
+
+## Light — `light.ts`
+
+![light](first-pictures/light.png)
+
+```ts
+const layer = makeNightLayer();          // once, in the browser, and keep it
+
+drawEverythingAsByDay(ctx);
+paintNight(
+  ctx, layer,
+  { x0, y0, scale, dw, dh },             // world pixel at top left, zoom, canvas size
+  [fireLight(fx, fy, 'large', flicker(t)), torchLight(px, py)],
+  dark,                                  // 0 day, 1 deep night
+  (c) => {                               // painted after the dark, in world pixels
+    drawFire(c, fx, fy, 'large', t, 'shine');
+    drawPersonShine(c, px, py, person);
+    drawEyes(c, ex, ey);
+  }
+);
+```
+
+The land is multiplied by a small map, one cell to an art pixel, that starts at
+the colour of the dark and has each light screened into it. Overlapping pools
+join without a seam or a burnt middle. A lit patch shows its daylight colours.
+A little of each light is then added to the air about it.
+
+| `dark` | the land is multiplied by |
+| --- | --- |
+| 0 | nothing: only `shine` is painted |
+| 0.4 | a violet dusk |
+| 0.75 | nightfall, shapes and big colours |
+| 1 | rgb(34, 44, 84): hard to see, never black |
+
+A `Light` is `{x, y, r, strength, tint}`. `x`, `y` is **the ground under it**,
+not the flame; `r` is its reach across the screen, and it reaches `POOL_SQUASH`
+(0.64) of that up it. `tint` is a name from `TINT` or a `#rrggbb`.
+
+| helper | reach | strength |
+| --- | --- | --- |
+| `fireLight(x, y, state, k)` | large 104, low 62, embers 26, dead none | 1, 0.85, 0.6, 0 |
+| `torchLight(x, y, lit, k)` | 66 | 0.95 |
+| `lampLight(x, y, lit)` | 58 | 0.9 |
+| `windowLight(x, y, w, lit)` | 26 + 0.62 of the footprint `w` | 0.62 |
+
+`flicker(t, seed)` is 0.92 to 1.08, for `k`. `darkness(dark)` gives the colour in
+the table above.
+
+**One night or the other.** `renderGenesis` darkens its own frame after sunset.
+Laying `paintNight` over that darkens it twice. Render the scene at a daylight
+hour and let `paintNight` do all of the night.
+
+### What it costs
+
+Median milliseconds a frame for `paintNight` alone, over 30 frames, from
+`site/scripts/light-perf.mjs`:
+
+| canvas | no light | 1 | 20 | 100 |
+| --- | --- | --- | --- | --- |
+| phone 390 x 844 at 3x | 4.2 | 4.4 | 9.0 | 13.0 |
+| phone 390 x 844 at 2x | 1.9 | 2.1 | 4.7 | 8.6 |
+| desktop 1440 x 900 at 1x | 1.9 | 2.0 | 4.7 | 8.8 |
+| desktop 1440 x 900 at 2x | 7.5 | 7.7 | 15.2 | 19.8 |
+
+Measured on a four-core 2.3 GHz Xeon server in headless Chrome with **no graphics
+card**, so every pixel is filled in software. These are canvases of phone size,
+not a phone: nobody has run it on one yet. The cost follows the size of the
+canvas first and the number of lights second.
+
+The homepage does not import this module and pays nothing for it.
+
+## Near neighbours
+
+Things that sound alike, and which to use.
+
+| new | already there | the difference |
+| --- | --- | --- |
+| `drawPerson` | `drawFounder`, `drawBot` | calls `drawFounder` where it can; `drawBot` is a 17px townsperson |
+| `drawHandcart` | `drawCart` | `drawCart` is one drawing of a person and a full cart |
+| `drawShallows` | `drawFord` | a ford has a road through it, trodden banks and stepping stones. Draw one or the other |
+| `drawFootbridge` | `drawBridge` | `drawBridge` carries a road and has no stages |
+| `drawRaft` | the punt | the punt is finished, and has a ferry's landing |
+| `drawFire` | `buildCampfire`, `drawBonfire` | built from both; adds embers and ash |
+| `drawPostLight` | `buildLamp`, `buildStoneLamp` | the same sprites, with an unlit state |
+
+## Changes outside the new files
+
+`src/art.ts` and `src/scene.ts` are not changed.
+
+- `src/Catalog.tsx` — mounts the new shelf, its links, and four coverage notes.
+- `package.json` — three new exports.
+- `tsup.config.ts` — five new entries.
+- `README.md` — the new modules and scripts.
+
+## Known gaps
+
+- Light falls as a flat pool. It passes through walls and cliffs, and nothing
+  throws a shadow away from a fire.
+- On grass a warm light still leans to yellow, because the grass under it is
+  green.
+- Work is seen from the side only. Nobody chops or hammers facing up or down the
+  screen.
+- An unlit post light is hard to find in deep night.
+- A raft or bridge has no broken state, and a cliff is seen from the front only.
+
+## Making the pictures again
+
+With the site's dev server running, from `site/`:
+
+```sh
+node scripts/first-pictures.mjs    # every picture on this page
+node scripts/light-perf.mjs        # the table of costs
+```

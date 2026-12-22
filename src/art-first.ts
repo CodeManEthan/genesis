@@ -99,6 +99,7 @@ export function drawShallows(
   const w = halfWidth;
   // Short of the bank line, so a bend in the river is never painted over.
   const inner = w * 0.94;
+  const alpha = ctx.globalAlpha;
   const pale = mix(PAL.waterLight, PAL.sand, 0.38);
   // A tongue of pale water, in steps, narrowing up and down the current so it
   // has no hard edge on either side.
@@ -109,19 +110,22 @@ export function drawShallows(
     for (let i = 10; i >= 0; i--) pts.push(at(inner * (-1 + i / 5), edge(-1 + i / 5, -0.6)));
     poly(ctx, pts, col);
   };
+  ctx.globalAlpha *= 0.4;
+  tongue(1.38, mix(PAL.water, pale, 0.3));
+  ctx.globalAlpha = alpha;
   tongue(1.15, mix(PAL.water, pale, 0.4));
   tongue(1, mix(PAL.waterLight, pale, 0.45));
   tongue(0.82, pale);
   // Gravel coming out from both banks in the bank's own wet sand, not meeting.
   for (const side of [-1, 1]) {
-    const reach = side < 0 ? 0.6 : 0.46;
+    const reach = side < 0 ? 0.5 : 0.38;
     const bar = (grow: number, col: string) => {
       const pts: Pt[] = [];
       for (let i = 0; i <= 12; i++) {
-        const b = (-1 + i / 6) * half * 0.86;
-        pts.push(at(side * w * (1.02 - (reach + grow) * Math.sin((i / 12) * Math.PI) ** 2), b));
+        const b = (-1 + i / 6) * half * 1.2;
+        pts.push(at(side * w * (1.09 - (reach + grow) * Math.sin((i / 12) * Math.PI) ** 2), b));
       }
-      pts.push(at(side * w * 1.02, half * 0.86), at(side * w * 1.02, -half * 0.86));
+      pts.push(at(side * w * 1.09, half * 1.2), at(side * w * 1.09, -half * 1.2));
       poly(ctx, pts, col);
     };
     bar(0.12, mix(PAL.sand, pale, 0.55));
@@ -608,7 +612,7 @@ export function drawPostLight(
 }
 
 /**
- * A rough shelter of poles and cut boughs, open at the front, 42px wide.
+ * A rough shelter of poles and cut boughs, open at the front, 50px wide.
  *
  * `built`: to 0.3 bare poles, then boughs go on from the ground up, and at 1 it
  * is covered. The anchor is the middle of its floor. Somebody's bedroll fits
@@ -689,6 +693,9 @@ export function drawBedroll(
       r(i, -9, 2, 9, PAL.woodDark);
       r(i - 1, -5, 1, 2, PAL.woodDark); // the knot
     }
+    // And the pillow, tucked under the straps.
+    r(-5, -12, 6, 3, '#fdf8ef');
+    r(-5, -10, 6, 1, '#cfc6b8');
     r(5, -9, 5, 9, '#a08650');
     r(4, -8, 7, 7, '#a08650');
     r(5, -8, 5, 7, '#d4775c');
@@ -744,7 +751,7 @@ export function drawEyes(
 const WOLF = { coat: '#7d8296', back: '#4d5167', pale: '#c9ccd6', leg: '#676b80', far: '#454960', nose: '#23202e' } as const;
 
 /**
- * A wolf, 18px at the ear and 30 long: half as big again as the fox, on long
+ * A wolf, 23px at the ear standing and 30 long: half as big again as the fox, on long
  * legs, grey with a dark back and a pale throat. The anchor is the ground under
  * its belly.
  *
@@ -873,7 +880,7 @@ export function drawWolf(
 export const WOLF_EYES = { up: 18, ahead: 9 } as const;
 
 /**
- * A den: a hole under a bank of earth and roots, 54px across. The anchor is the
+ * A den: a hole under a bank of earth and roots, 56px across. The anchor is the
  * ground in front of the hole. `used` 1 is trodden bare with bones about; 0 is
  * grown over, and nobody is home.
  */

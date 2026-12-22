@@ -298,7 +298,10 @@ function head(
     if (!shut) {
       r(hx + 1, hy + 2, 1, 1, PAL.ink);
       r(hx + 3, hy + 2, 1, 1, PAL.ink);
-    } else r(hx + 1, hy + 3, 3, 1, skinDark);
+    } else {
+      r(hx, hy + 2, 2, 1, shade(skin, -0.5));
+      r(hx + 3, hy + 2, 2, 1, shade(skin, -0.5));
+    }
     if (l.beard) {
       r(hx, hy + 3, 5, 2, hair);
       r(hx + 1, hy + 5, 3, 2, hair);
@@ -423,7 +426,8 @@ function legs(r: Plot, l: Look, view: PersonView, s: Stride): void {
     return;
   }
   const one = (dx: number, k: number, c: number) => {
-    const lift = s.moving && c > 0.3 ? 2 : 0;
+    // Under a long hem a boot lifted by two would be gone.
+    const lift = s.moving && c > 0.3 ? (l.cut === 'cloak' || l.cut === 'skirt' ? 0 : 1) : 0;
     const fy = s.moving ? Math.round((view === 'back' ? -1 : 1) * k * 1.4) : 0;
     r(dx, -6 + s.bob - up, 2, 5 - s.bob - lift + fy + up, TROUSER);
     r(dx, -2 - lift + fy, 2, 2, BOOT);
@@ -642,11 +646,11 @@ function loadFront(
       r(1, -18 + t, 2, 2, skin);
     } else if (view === 'back') {
       // Low on the back, so the head and the hat stand over it.
-      r(-4, -15 + t, 8, 8, CLOTH);
-      r(-5, -13 + t, 10, 6, CLOTH);
-      r(-4, -7 + t, 8, 1, d);
-      r(4, -13 + t, 1, 6, d);
-      r(-2, -12 + t, 1, 3, d);
+      r(-2, -14 + t, 5, 7, CLOTH);
+      r(-3, -12 + t, 7, 5, CLOTH);
+      r(-2, -7 + t, 5, 1, d);
+      r(3, -12 + t, 1, 5, d);
+      r(-1, -11 + t, 1, 3, d);
       r(2, -17 + t, 3, 3, CLOTH);
       r(2, -15 + t, 3, 1, PAL.woodDark); // tied, and held at the shoulder
       r(4, -18 + t, 2, 2, skin);
@@ -664,14 +668,16 @@ function loadFront(
       r(2, -15 + t, 1, 6, PAL.woodDark);
     } else {
       // The head stands over the roll, and both boots show under the pack.
-      r(-5, -14 + t, 11, 8, PAL.wood);
-      r(-5, -11 + t, 11, 1, PAL.woodDark);
-      r(-5, -6 + t, 11, 1, PAL.woodDark);
-      r(-1, -12 + t, 3, 3, PAL.woodLight);
-      r(-6, -16 + t, 13, 3, '#b7553f');
-      r(-6, -16 + t, 13, 1, '#d4775c');
-      r(-4, -16 + t, 1, 3, CLOTH);
-      r(4, -16 + t, 1, 3, CLOTH);
+      // Narrower than the shoulders, so there is somebody on both sides of it.
+      r(-3, -14 + t, 7, 7, PAL.wood);
+      r(-3, -14 + t, 7, 1, PAL.woodLight);
+      r(-3, -11 + t, 7, 1, PAL.woodDark);
+      r(-3, -7 + t, 7, 1, PAL.woodDark);
+      r(0, -11 + t, 1, 2, PAL.woodLight);
+      r(-4, -16 + t, 9, 2, '#b7553f');
+      r(-4, -16 + t, 9, 1, '#d4775c');
+      r(-2, -16 + t, 1, 2, CLOTH);
+      r(2, -16 + t, 1, 2, CLOTH);
     }
   }
 }
@@ -938,23 +944,9 @@ function sleep(ctx: Ctx, px: number, py: number, s: PersonState): void {
   // The rolled sack under the head.
   r(5, -4, 13, 4, LINEN);
   r(5, -1, 13, 1, shade(LINEN, -0.24));
-  // The face, turned to the sky: a nose, a shut eye, the hair under it.
-  r(7, -9, 5, 4, l.skin);
-  r(8, -10, 1, 1, l.skin);
-  r(8, -5, 6, 2, l.hair);
-  r(11, -9, 3, 5, l.hair);
-  r(9, -8, 1, 2, PAL.ink);
-  if (l.beard) r(5, -8, 3, 4, l.hair);
-  if (l.head === 'topknot') r(14, -8, 3, 3, l.hair);
-  if (l.head === 'kerchief') {
-    r(11, -10, 3, 7, l.trim);
-    r(12, -8, 1, 1, LINEN);
-    r(12, -5, 1, 1, LINEN);
-  }
-  if (l.head === 'hood') {
-    r(11, -10, 3, 7, l.coat);
-    r(14, -8, 2, 3, d);
-  }
+  // The head on it, turned to us with the eyes shut: their own head, so it is
+  // still plain who it is.
+  head(r, l, 8, -9, 'front', true, l.head === 'straw' || l.head === 'cap');
   // The blanket: a low hill from the chin to the toes.
   r(-13, -6, 19, 6, l.coat);
   r(-12, -7, 4, 1, l.coat);
@@ -1069,7 +1061,7 @@ function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
  *
  * `x`,`y` is the ground between the feet, or the middle of somebody asleep, or
  * the water's surface for somebody wading. The upright figure is 24px tall and
- * stays inside 16px either side; a leader's pennant reaches 36 up.
+ * stays inside 17px either side; a leader's pennant reaches 38 up.
  */
 export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void {
   const px = Math.round(x);

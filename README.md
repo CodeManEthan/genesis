@@ -132,11 +132,13 @@ In `site/`, against a running dev server:
 npm run perf                       # render-perf matrix in real Chrome
 node scripts/ab.mjs capture --out /tmp/ab/before
 node scripts/ab.mjs diff /tmp/ab/before /tmp/ab/after
+node scripts/first-pictures.mjs    # redraws docs/first-pictures/
+node scripts/light-perf.mjs        # what paintNight costs, by lights and canvas
 ```
 
 `ab.mjs` diffs raw canvas RGBA for seeded paused worlds, which makes it the
 parity oracle for any refactor that claims to change nothing. `ab-png.mjs`
-writes the same captures out as images. All three drive Chrome through
+writes the same captures out as images. All of them drive Chrome through
 puppeteer-core and expect it at `/usr/bin/google-chrome`; pass `--url` to point
 them at a different dev server.
 
@@ -177,6 +179,10 @@ makes no requests, for trying it on another machine or a phone.
 - `src/names.ts` — towns and founders
 - `src/scene.ts` — the renderer, and the only module that touches the DOM
 - `src/art.ts` — the pixel rasteriser and sprite factories everything draws with
+- `src/art-people.ts`, `src/art-first.ts`, `src/light.ts` — people at work, river
+  crossings, fires, a wolf, and darkness with light in it: `docs/first-pictures.md`.
+  Only `/catalog` uses them; `src/first-cells.ts` and `src/first-scene.ts` are its
+  examples
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
 - `src/play.ts` — the founder: the ground, the walking rules, the log
 - `src/fixture.ts` — hand-built worlds the harness asserts against
