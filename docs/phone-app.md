@@ -69,7 +69,8 @@ name over would own the address.
   ready" shows for half a minute, and the menu goes on offering it. It is used at the next opening in any case.
 - A version has twenty seconds on screen to report itself started. If it doesn't, it is dropped, except that one which
   has started before is opened once more first. One that stops twice within its first minute is dropped too, and so is
-  one that is closed twice while still blank after eight seconds. When a version is dropped, the last version that did start comes back, and one line says so. It is not fetched again
+  one that is closed twice while still blank after eight seconds. Being ended by the phone's owner, or by installing a
+  newer app, doesn't count: Android says which it was. When a version is dropped, the last version that did start comes back, and one line says so. It is not fetched again
   unless "Check now" or "Try version N again" is pressed, or a newer app is installed.
 - Three versions are kept, besides the one inside the app. The one running, the one being stayed on and the last good
   one are never thrown out.

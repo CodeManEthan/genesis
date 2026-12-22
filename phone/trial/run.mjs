@@ -298,6 +298,14 @@ await step('a second report goes there by itself after the phone was restarted i
   await hear('copied 1 reports, 0 left', 40);
   must(sh('ls /sdcard/Documents/Reports').trim().split('\n').length === 2, 'not two folders');
 });
+await step('being ended from outside, again and again, is not held against the version', async () => {
+  for (let i = 0; i < 4; i++) {
+    sh(`am force-stop ${APP}`);
+    await sleep(500);
+    open();
+    await hear('started version 7', 40);
+  }
+});
 await step('a newer app put over this one keeps the save and the versions', async () => {
   adb('install', '-r', trial);
   open();

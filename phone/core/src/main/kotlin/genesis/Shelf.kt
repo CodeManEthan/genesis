@@ -25,6 +25,8 @@ class Shelf(
     private val dropped = sortedSetOf<Int>()
     private val tries = sortedMapOf<Int, Int>()
     private var running: Int? = null
+    /** The version on screen with its try counted. Still set at the next opening if the app ended under it. */
+    private var live: Int? = null
     private val kept = sortedMapOf<Int, Entry>()
     private val memory = File(dir, "shelf.json")
 
@@ -86,6 +88,7 @@ class Shelf(
         running = entry.version
         if (held != null && held != entry.version) held = null
         tries.merge(entry.version, 1, Int::plus)
+        live = entry.version
         save()
         return Opened(entry, bytes, given)
     }
@@ -100,16 +103,30 @@ class Shelf(
     @Synchronized fun uncount(version: Int) {
         val n = (tries[version] ?: 0) - 1
         if (n > 0) tries[version] = n else tries.remove(version)
+        live = null
         save()
+    }
+
+    /** The app is closed with the version still blank: the try goes on counting, however the app ends after this. */
+    @Synchronized fun leftBlank() {
+        live = null
+        save()
+    }
+
+    /** The app ended last time for a reason that had nothing to do with the game, such as being replaced by a newer one. */
+    @Synchronized fun endedInnocently() {
+        live?.let { uncount(it) }
     }
 
     @Synchronized fun count(version: Int) {
         tries.merge(version, 1, Int::plus)
+        live = version
         save()
     }
 
     /** It has run long enough to be trusted. */
     @Synchronized fun settled(version: Int) {
+        live = null
         if (tries.remove(version) != null) save()
     }
 
@@ -122,6 +139,7 @@ class Shelf(
         dropped.add(version)
         good.remove(version)
         tries.remove(version)
+        if (live == version) live = null
         if (held == version) held = null
     }
 
@@ -225,6 +243,7 @@ class Shelf(
             null
         } ?: return
         fun numbers(key: String) = (m[key] as? List<*>).orEmpty().mapNotNull { (it as? Double)?.toInt() }
+        live = m.whole("live", 1L..999_999L)?.toInt()
         held = m.whole("held", 1L..999_999L)?.toInt()
         good.addAll(numbers("good"))
         // What failed may have been the app's fault, so a new app gives every version a new chance.
@@ -246,6 +265,7 @@ class Shelf(
                     linkedMapOf(
                         "app" to app,
                         "held" to held,
+                        "live" to live,
                         "good" to good.toList(),
                         "dropped" to dropped.toList(),
                         "tries" to tries.mapKeys { it.key.toString() },

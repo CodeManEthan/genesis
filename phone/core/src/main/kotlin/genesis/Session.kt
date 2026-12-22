@@ -64,7 +64,7 @@ class Session(private val shelf: Shelf) {
         shownFor = onScreen(t)
         visible = false
         // Someone who gives up on a blank page and closes the app has seen it fail as surely as the clock would have.
-        if (started || shownFor < PATIENCE) uncount()
+        if (started || shownFor < PATIENCE) uncount() else if (counted) shelf.leftBlank()
     }
 
     private fun uncount() {

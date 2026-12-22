@@ -13,9 +13,10 @@ class TestPhone(val dir: File = kotlin.io.path.createTempDirectory("phone").toFi
     private fun shelf() = Shelf(games, app, inside) { page(first) }
 
     /** Close the app, or have it die, and open it again. */
-    fun reopen(died: Boolean = false): Session.Show {
-        if (!died) session.hidden(t)
+    fun reopen(died: Boolean = false, innocent: Boolean = false): Session.Show {
+        if (!died && !innocent) session.hidden(t)
         shelf = shelf()
+        if (!died) shelf.endedInnocently()
         session = Session(shelf)
         t += 1_000
         return session.open(t).also { session.shown(t) }

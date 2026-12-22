@@ -1,6 +1,8 @@
 package com.codemanethan.genesis
 
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.os.Build
 import genesis.Entry
 import genesis.Json
@@ -20,6 +22,7 @@ class Phone : Application() {
             else -> error("the version inside the app is described wrongly: $e")
         }
         Shelf(File(filesDir, "games"), BuildConfig.VERSION_CODE, first) { asset("first/${first.file}") }
+            .also { if (!endedBadly()) it.endedInnocently() }
     }
     val saves by lazy { Saves(File(filesDir, "saves")) }
     val reports by lazy { Reports(File(filesDir, "reports")) }
@@ -33,6 +36,16 @@ class Phone : Application() {
     val saving = Executors.newSingleThreadExecutor()
     val reporting = Executors.newSingleThreadExecutor()
     val copying = Executors.newSingleThreadExecutor()
+
+    /** Whether the app's last run ended in a way the game may have caused. Android keeps the reason. */
+    private fun endedBadly(): Boolean {
+        val last = getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 0)
+            .firstOrNull { it.processName == packageName } ?: return false
+        return last.reason in setOf(
+            ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR,
+            ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+        )
+    }
 
     private fun asset(name: String) = assets.open(name).use { it.readBytes() }
 

@@ -73,6 +73,12 @@ class SessionTest {
         p.reopen(died = true).shows(1, "Version 2")
     }
 
+    @Test fun `being ended from outside any number of times drops nothing`() {
+        begin(); p.run(); p.put(2)
+        repeat(5) { p.reopen(innocent = true).shows(2); p.run(); p.wait(5_000) }
+        repeat(5) { p.reopen(innocent = true).shows(2) }
+    }
+
     @Test fun `the same when it says started first`() {
         begin(); p.run(); p.put(2)
         p.reopen(); p.run()
