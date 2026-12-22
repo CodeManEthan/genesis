@@ -226,7 +226,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     case 'river/roll': { const x = w.things[act.on as ThingId]; return x?.kind === 'river/trunk' && !onLine(w) ? [{ do: 'gone', id: x.id }] : []; }
     case 'river/tie': {
       if (places.landing === undefined || places.over === undefined || apart2(c, places.landing) > 16 || sideOf(w, HOME, c) !== sideOf(w, HOME, places.landing) || thingsOf(w, HOME, 'river/raft').length >= RAFTS) return []; const l = forRaft(w); if (!enough(l, RAFT)) return [];
-      return [...pay(l, RAFT), { do: 'thing', kind: 'river/raft', land: HOME, at: places.landing, more: { n: { side: sideOf(w, HOME, places.landing), grade: others.jobs.makes(w, p.id, 'river/raft') ?? 'rough', made: w.t } } }];
+      return [...pay(l, RAFT), { do: 'thing', kind: 'river/raft', land: HOME, at: places.landing, more: { n: { side: sideOf(w, HOME, places.landing), grade: others.jobs.makes(w, p.id, 'river/raft') ?? 'rough', made: w.t } } }, { do: 'news', weight: 2, who: [p.id], at: places.landing, land: HOME, say: say('raft-ready') }];
     }
     case 'river/ride': {
       const x = w.things[act.on as ThingId]; if (x?.kind !== 'river/raft' || x.n.side !== sideOf(w, HOME, c) || apart2(x.at, c) > 9) return []; const who = goers(w, p, x); const to = otherEnd(w, x);

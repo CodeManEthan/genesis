@@ -92,7 +92,7 @@ const fallOf = (t: Stood, way: Way): Fall => ({ dx: way.b[0] - t.x, dy: way.b[1]
 const DOWN = 24, SETTLED = 46;
 const trunkTree = (v: View, x: Thing): Stood | null => { const s = v.w.lands[v.land].survey; if (x.n.from === s.places.narrows && !s.trees.some(([id, c]) => c === x.n.from && v.w.lands[v.land].felled.includes(id))) return null; const t = s.trees.find(([id, c]) => c === x.n.from && v.w.lands[v.land].felled.includes(id)); return t ? treeAt(v, t[0]) : null; };
 function trunkGround(v: View, x: Thing, way: Way): Stamp[] {
-  const t = trunkTree(v, x); const n = v.w.t - Number(x.n.made); if (t && n < 32) return []; const kind = t?.kind ?? 0; const leaves = t ? Math.max(0, 4 - Math.floor(n / 14_400)) : 0; const k = t ? Math.round(ease((n - 32) / (SETTLED - 32)) * 8) / 8 : 1; const a: Px = t ? [Math.round(t.x + (way.a[0] - t.x) * k), Math.round(t.y + (way.a[1] - t.y) * k)] : way.a;
+  const t = trunkTree(v, x); const n = v.w.t - Number(x.n.made); if (t && n < 32) return []; const kind = t?.kind ?? 0; const upright = Math.abs(way.b[0] - way.a[0]) < Math.abs(way.b[1] - way.a[1]); const leaves = t ? Math.max(0, Math.min(upright ? 1 : 4, 4 - Math.floor(n / 14_400))) : 0; /* straight up the picture a full crown would look like a tree that stands */ const k = t ? Math.round(ease((n - 32) / (SETTLED - 32)) * 8) / 8 : 1; const a: Px = t ? [Math.round(t.x + (way.a[0] - t.x) * k), Math.round(t.y + (way.a[1] - t.y) * k)] : way.a;
   return [{ pic: logPic(way.b[0] - a[0], way.b[1] - a[1], kind, leaves), x: a[0], y: a[1] }];
 }
 function trunkFalling(v: View, x: Thing, way: Way): Stamp[] {
@@ -199,7 +199,7 @@ function ground(v: View): Stamp[] {
 function things(v: View, x: Thing): Stamp[] {
   const g = geo(v); const [px, py] = cellPx(x.at);
   switch (x.kind) {
-    case 'river/stack': { const d = g.docks[0]; const [mx, my] = d ? pxOfTile(...d.mid) : [px, py]; const l = Math.hypot(px - mx, 2 * (py - my)) || 1; const [tx, ty] = d ? pxOfTile(d.along[0], d.along[1]) : [0, 0]; return [{ pic: stackPic(x.holds ?? {}), x: Math.round(px + ((px - mx) / l) * 17 + tx * 0.6), y: Math.round(py + ((py - my) / l) * 17 + ty * 0.6) }]; }
+    case 'river/stack': { const d = g.docks[0]; const [mx, my] = d ? pxOfTile(...d.mid) : [px, py]; const l = Math.hypot(px - mx, 2 * (py - my)) || 1; const [tx, ty] = d ? pxOfTile(d.along[0], d.along[1]) : [0, 0]; const sx = Math.round(px + ((px - mx) / l) * 17), sy = Math.round(py + ((py - my) / l) * 17); const behind = (a: number, b: number): boolean => Math.abs(a - sx) < 46 && b < sy + 4 && b > sy - 44; let under = [...rides(v).values()].some((r) => behind(...r.at)); if (v.me && !under) { const { gx, gy } = v.where(v.me); under = v.me.land === v.land && behind(...pxOfTile(gx, gy)); } return [{ ...(under ? { fade: 0.5 } : {}), pic: stackPic(x.holds ?? {}), x: Math.round(px + ((px - mx) / l) * 17 + tx * 0.6), y: Math.round(py + ((py - my) / l) * 17 + ty * 0.6) }]; }
     case 'river/old-trunk': { if (!g.way || !g.narrows) return []; const [tx, ty] = pxOfTile(...g.narrows.along); if (thingsOf(v.w, HOME, 'river/bridge').length || thingsOf(v.w, HOME, 'river/trunk').some((q) => v.w.t - Number(q.n.made) >= DOWN)) return []; const k = g.old; const ax = g.way.a[0] + tx * k, ay = g.way.a[1] + ty * k; return [{ pic: oldPic(Math.sign(g.way.b[0] - g.way.a[0] || 1) * Math.max(Math.abs(g.way.b[0] - g.way.a[0]), Math.abs(g.way.b[1] - g.way.a[1])), g.way.b[1] - g.way.a[1], beat(v, 2, 3), waters(v.w)), x: Math.round(ax), y: Math.round(ay) }]; }
     case 'river/trunk': return g.way ? trunkFalling(v, x, g.way) : [];
     case 'river/bridge': { if (!g.way) return []; const [ax, ay] = g.way.a; const dx = g.way.b[0] - ax, dy = g.way.b[1] - ay; return [0, 1, 2, 3].map((i): Stamp => ({ pic: bridgePic(dx, dy, 8, i), x: ax, y: ay, foot: Math.round(ay + dy * (i + 0.5) / 4 + Math.abs(dy) / 8 + 17) })); }
@@ -213,14 +213,14 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
   const r = rides(v).get(p); if (r) return aboard(v, p, r); const out: Partial<PersonState> & Shift = {}; if (p.down !== null) return out; const { gx, gy } = v.where(p); const [x, y] = pxOfTile(gx, gy);
   const s = p.plan?.steps[0]; const low = s?.do === 'act' || s?.do === 'sleep';
   if (s?.do === 'act' && !p.mask && s.act.kind.startsWith('river/')) {
-    const turn = (to: number): Partial<PersonState> => (Math.abs(to - x) < 3 ? {} : { faceRight: to > x }); const g = geo(v); const odd = Number(p.id.slice(1)) % 2;
+    const turn = (to: number): Partial<PersonState> => (Math.abs(to - x) < 3 ? {} : { faceRight: to > x }); const g = geo(v);
     switch (s.act.kind) {
-      case 'river/lay': { const t = treeAt(v, Number(s.act.data)); return { act: 'chop', ...(t ? turn(t.x) : {}) }; }
+      case 'river/lay': { const t = treeAt(v, Number(s.act.data)); if (!t) return { act: 'chop' }; const near = (x < t.x ? -11 : 11) + t.x - x, k = ease(share(v, 'lay', s.act.on, s.act.need) * 8); return { act: 'chop', ...turn(t.x), dx: Math.round(near * k), dy: Math.round((t.y + 1 - y) * k) }; } // up to the tree in the first strokes
       case 'river/drag': return { act: 'gather', ...(g.way ? turn(g.way.mid[0]) : {}) };
       case 'river/roll': return { act: 'prise', ...(g.way ? turn(g.way.a[0]) : {}) };
       case 'river/bridge': return { act: 'hammer', ...(g.way ? turn(g.way.mid[0]) : {}) };
-      case 'river/tie': { const d = g.docks[thingsOf(v.w, v.land, 'river/raft').length]; return { act: odd ? 'gather' : 'hammer', ...(d ? turn(pxOfTile(...sandAt(d))[0]) : {}) }; }
-      case 'river/withies': return { act: 'gather', ...turn(pxOfTile(near(v.map.river as Vec2[], gx, gy).gx, near(v.map.river as Vec2[], gx, gy).gy)[0]) };
+      case 'river/tie': { const d = g.docks[thingsOf(v.w, v.land, 'river/raft').length]; return { act: 'hammer', ...(d ? turn(pxOfTile(...sandAt(d))[0]) : {}) }; }
+      case 'river/withies': return { act: 'chop', ...turn(pxOfTile(near(v.map.river as Vec2[], gx, gy).gx, near(v.map.river as Vec2[], gx, gy).gy)[0]) };
     }
   }
   if (v.land === HOME) { const g = geo(v); const top = thingsOf(v.w, HOME, 'river/bridge').length ? FOOTBRIDGE_TOP : thingsOf(v.w, HOME, 'river/trunk').some((q) => v.w.t - Number(q.n.made) > DOWN) ? FALLEN_TREE_TOP : 0; if (top && g.way) { const q = onWay(g.way, x, y); if (q.k > 0) { out.lift = Math.round(top * q.k); out.dx = Math.round(x + q.dx) - Math.round(x); out.dy = Math.round(y + q.dy) - Math.round(y); return out; } } }
