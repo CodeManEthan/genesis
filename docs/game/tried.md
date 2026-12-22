@@ -447,4 +447,20 @@ Seen and left: after the river the line at the top is empty until later parts ha
 | `river`, the wrong side of the tree | The button may be there with its reason, and whoever looks for a place to fell from passes it over | It can be pressed there, or bridges |
 | The laws, 200 letters | The quickest of up to 16 openings counts and not of 4, because others are at work on the machine; the limit is the same 50 ms | An opening takes longer than that on its own |
 
+### Speed
+
+Measured in Node, each version in turn on one machine with nothing else running, three runs of each: the middle, and the lowest and highest in brackets. Milliseconds. The machine was itself up to half as fast again from one minute to the next, so only versions measured in the same turn can be compared.
+
+| | Floor | River alone | Night alone | Homes alone | All three |
+| --- | --- | --- | --- | --- | --- |
+| 5,000 by day, half of all seconds, limit 4 | 4.0 (3.0 to 4.8) | 4.2 (3.6 to 4.4) | 5.0 (4.0 to 6.0) | 7.0 (5.4 to 8.7) | **3.8 (3.1 to 4.5)** |
+| 95 in 100, limit 15 | 11.8 (8.2 to 12.0) | 12.5 (9.4 to 13.5) | 10.6 (9.6 to 16.1) | 21.7 (19.8 to 22.1) | **14.2 (12.3 to 17.5)** |
+| 100 at work in deep night, half of all ticks, limit 1 | 0.52 (0.37 to 0.56) | 0.43 (0.37 to 0.69) | 0.63 (0.51 to 0.82) | 0.51 (0.48 to 0.52) | **0.27 (0.27 to 0.32)** |
+
+Merged and before any change it was 7.8 (7.6 to 7.9), 95 in 100 at 23.4, and 0.62 by night; the floor in that turn 5.2, 16.2 and 0.42. `big.mjs` three times after it, whole: 2.4, 2.1 and 2.9 ms of 4; 7.4, 7.9 and 10 of 15; 0.26, 0.29 and 0.33 of 1.
+
+What was changed, nobody doing less for it: a walk is asked after many times a tick and is now counted on from the last answer; the search for a way leaves out cells that are nearer already; the parts, the names of work and the lists of who is where are looked up once and not for every person; who is at work on which cell is a short list and not a map of the whole land; a town counts what is on its way only until it has enough.
+
+**On the edge:** with everybody far, the worst single second was 25, 68 and 49 ms of 50 in those three runs. It is the first hour ever lived in a process, before the code is warm. The floor does the same in turn: 35 to 45 ms, and 38 to 45 with all three. It was left as it is, and so was its limit. Taken by themselves, the three runs in turn above also have one of all three over 4 ms, on a machine on which the floor had one at 4.8.
+
 No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.

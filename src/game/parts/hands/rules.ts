@@ -121,7 +121,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (letter === '.' && p.hand !== 'sack' && p.back !== 'pack' && !p.pulls) add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9, snuffed('sack'));
   const hand = toHand(w, p); if (p.back !== 'pack') add({ kind: 'hands/pack', on: c, need: 600, own: 1 }, 6, { cost: { hide: 2 }, ...(sum(hand, 'hide') >= 2 ? {} : { whyNot: short('hands/needs-hide', sum(hand, 'hide'), 2) }) });
   const begun = cartBy(w, p, c); const at = begun ?? c;
-  if (!p.pulls && openAt(w, land, at, 'cart') && !by.some(([x]) => x.room && apart2(x.at, at) <= 4) && !(begun !== null && atWork(w, land, 'hands/build-cart', p)[begun] >= ROOM.cart))
+  if (!p.pulls && openAt(w, land, at, 'cart') && !by.some(([x]) => x.room && apart2(x.at, at) <= 4) && !(begun !== null && (atWork(w, land, 'hands/build-cart', p).get(begun) ?? 0) >= ROOM.cart))
     add({ kind: 'hands/build-cart', on: at, need: 3200, trade: 'builder' }, 8, { cost: { wood: CART }, ...(begun !== null ? {} : sum(hand, 'wood') < CART ? { whyNot: short('hands/needs-wood', sum(hand, 'wood'), CART) } : wood ? {} : { whyNot: say('hands/wood-in-arms') }) });
   for (const [x, d] of by) if (d <= 4 && x.pull && !x.puller && !p.pulls) give('hands/hitch', x.id, { at: x.id }, 4);
   if (p.pulls) give('hands/unhitch', p.pulls, {}, 4);
@@ -137,9 +137,9 @@ function cartBy(w: World, p: Person, c: Cell): Cell | null {
   return best;
 }
 /** How many are at one kind of work, or on their way to it, on each cell. `but`: leave them out. */
-function atWork(w: World, land: LandId, kind: Kind, but: Person): Uint8Array {
-  const m = new Uint8Array(WIDE * HIGH);
-  for (const q of peopleIn(w, land)) if (q.plan && q !== but) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === kind && typeof s.act.on === 'number') m[s.act.on] = Math.min(255, m[s.act.on] + 1); break; }
+function atWork(w: World, land: LandId, kind: Kind, but: Person): Map<Cell, number> {
+  const m = new Map<Cell, number>();
+  for (const q of peopleIn(w, land)) if (q.plan && q !== but) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === kind && typeof s.act.on === 'number') m.set(s.act.on, (m.get(s.act.on) ?? 0) + 1); break; }
   return m;
 }
 
@@ -267,14 +267,14 @@ function next(w: World, p: Person): Plan | null {
     if (open('meals', want - got)) {
       const h = way ? lying((g) => EDIBLE.find((k) => g[k])) : null; if (h) return h;
       const busy = atWork(w, land, 'hands/forage', p); let to: Cell | null = null;
-      if (way) { for (const x of woodsBy(w, land, S.at).cells) if (ours(x) && busy[x] < ROOM.berries && reach(w, land, S.at, x)) { to = x; break; } }
-      else { const g = gridOf(w, land).ground; for (let x = 0; x < g.length; x++) if (g[x] === 'w' && ours(x) && (to === null || apart2(x, c) < apart2(to, c)) && busy[x] < ROOM.berries && usable(w, land, c, x)) to = x; }
+      if (way) { for (const x of woodsBy(w, land, S.at).cells) if (ours(x) && (busy.get(x) ?? 0) < ROOM.berries && reach(w, land, S.at, x)) { to = x; break; } }
+      else { const g = gridOf(w, land).ground; for (let x = 0; x < g.length; x++) if (g[x] === 'w' && ours(x) && (to === null || apart2(x, c) < apart2(to, c)) && (busy.get(x) ?? 0) < ROOM.berries && usable(w, land, c, x)) to = x; }
       if (to !== null) { const n = way && hour < 12 ? roomy(w, p, 'food') : 1; const act: Act = { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' }; return plan('hands/gather', [{ do: 'go', to }, ...Array.from({ length: n }, () => ({ do: 'act', act }) as const), ...(way ? [{ do: 'go', to: S.at } as const, { do: 'put', at: S.id, what: 'food', n } as const] : [])]); }
     }
   }
   if (way && grown && !dark && hour < 18 && open('wood', WOOD - (has.wood ?? 0))) {
     const h = lying((g) => (g.wood ? 'wood' : undefined)); if (h) return h; const busy = atWork(w, land, 'hands/fell', p); const gone = felled(w, land);
-    for (const [id, x] of woodsBy(w, land, S.at).trees) if (!gone.has(id) && ours(x) && busy[x] < ROOM.tree && reach(w, land, S.at, x)) return plan('hands/wood', [{ do: 'go', to: x }, { do: 'act', act: { kind: 'hands/fell', on: x, need: 120, data: id, trade: 'builder' } }]);
+    for (const [id, x] of woodsBy(w, land, S.at).trees) if (!gone.has(id) && ours(x) && (busy.get(x) ?? 0) < ROOM.tree && reach(w, land, S.at, x)) return plan('hands/wood', [{ do: 'go', to: x }, { do: 'act', act: { kind: 'hands/fell', on: x, need: 120, data: id, trade: 'builder' } }]);
   }
   /* the fire at dusk, then bed. By day what is left at the camp */
   if (way && grown && (dark || hour >= 18) && has.wood) { const f = fireOf(w, p, S.at); const slot = f && `hands/tend-${f.id}`; if (f && low(w, f) && ours(f.at) && usable(w, land, S.at, f.at) && !peopleIn(w, land).some((q) => q.plan?.slot === slot)) return plan('hands/tend', [{ do: 'go', to: S.at }, { do: 'take', at: S.id, what: 'wood', n: 1 }, { do: 'go', to: beside(w, p, f.at) }, { do: 'act', act: { kind: 'hands/relight', on: f.id, need: 20 } }], slot!); }
