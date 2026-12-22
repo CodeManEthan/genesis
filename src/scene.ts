@@ -954,6 +954,13 @@ export interface GenesisScene {
   /** Set by a page whose valley nobody lives in yet: no flock, no horses, no
    * cattle. Absent everywhere else, which is every seeded world. */
   untamed?: boolean;
+  /** What lies beyond the baked land, in place of the woodland pattern: one
+   * picture under the layer, `k` world pixels to one of its own, its corner at
+   * `x`, `y`. Set by a page after the bake; absent on every seeded world. */
+  rim?: { c: HTMLCanvasElement; x: number; y: number; k: number };
+  /** Slots of `veg` that are off the layer because something behind them has to
+   * be seen: kept by `renderGenesis` when it is handed `faint`. */
+  faded?: Set<number>;
 }
 
 /**
@@ -2268,6 +2275,40 @@ function patchVeg(veg: VegLayer, r: VegItem): void {
   for (const idx of hits) paintVeg(ctx, veg.items[idx]);
   ctx.restore();
 }
+
+/* ---- seeing through (additive) ------------------------------------------- *
+ * Trees that stand in front of somebody the page wants seen are taken off the
+ * layer and drawn by the frame, part clear, in the same depth order. `syncVeg`
+ * never hears of it: whether a slot belongs on the layer is asked of the
+ * snapshot again when it goes back. Absent on every seeded world.
+ * -------------------------------------------------------------------------- */
+function syncFaded(scene: GenesisScene, snap: WorldSnapshot, faint: ReadonlyMap<number, number>): void {
+  const { veg } = scene;
+  const had = (scene.faded ??= new Set());
+  const stands = (i: number) => {
+    const id = veg.items[i].treeId;
+    const st = id === undefined ? undefined : snap.trees.get(id);
+    return st === undefined || st === 'standing';
+  };
+  // On whole pixels, where the sprite really lies, or a sliver of it stays.
+  const flip = (i: number, on: boolean) => {
+    if (veg.on[i] === on) return;
+    veg.on[i] = on;
+    const it = veg.items[i];
+    patchVeg(veg, { ...it, bx: Math.round(it.bx), by: Math.round(it.by) });
+  };
+  for (const i of had) {
+    if (faint.has(i) && stands(i)) continue;
+    had.delete(i);
+    if (stands(i)) flip(i, true);
+  }
+  for (const i of faint.keys()) {
+    if (had.has(i) ? !veg.on[i] : !veg.on[i] || !stands(i)) continue;
+    had.add(i);
+    flip(i, false);
+  }
+}
+/* ---- end seeing through (additive) --------------------------------------- */
 
 /**
  * Force the next `syncVeg` to reconcile from scratch. The forward paths below
@@ -4373,7 +4414,9 @@ export function renderGenesis(
   /** What lies flat on the ground, under every plant and everybody. `ctx` is in world pixels. Absent on every seed-only world. */
   under?: (ctx: Ctx) => void,
   /** Absent on every seed-only world: see the frame before, above. */
-  kept?: KeptFrame | null
+  kept?: KeptFrame | null,
+  /** Trees and scatter to see through: a slot of `scene.veg.items`, and how much of it is left, 0 to 1. Absent on every seed-only world. */
+  faint?: ReadonlyMap<number, number> | null
 ): void {
   const { zoom, vw, vh } = view;
   // `?perf=2` only: a stopwatch that is lapped at each phase boundary below.
@@ -4425,6 +4468,7 @@ export function renderGenesis(
   /* ---- end the prospector (additive) ---- */
   if (P) lap('setup');
   syncVeg(scene, snap);
+  if (faint) syncFaded(scene, snap, faint);
   if (P) lap('veg');
   const wild = tickWildlife(scene, amb, snap, sky, clock); // WILDLIFE
   const afloat = tickBoats(scene, snap, clock); // BOATS UNDERWAY
@@ -4451,7 +4495,11 @@ export function renderGenesis(
     /* ---- beyond the map: endless woodland -------------------------------- */
     g.fillStyle = scene.beyond;
     g.fillRect(0, 0, bw, bh);
-    const pat = g.createPattern(scene.surround, 'repeat');
+    const rim = scene.rim;
+    if (rim && (cx < scene.lx || cy < scene.ly || cx + bw > scene.lx + scene.layer.width || cy + bh > scene.ly + scene.layer.height)) {
+      g.drawImage(rim.c, rim.x - cx, rim.y - cy, rim.c.width * rim.k, rim.c.height * rim.k);
+    }
+    const pat = rim ? null : g.createPattern(scene.surround, 'repeat');
     if (pat) {
       try {
         pat.setTransform(new DOMMatrix([1, 0, 0, 1, -cx, -cy]));
@@ -4594,6 +4642,25 @@ export function renderGenesis(
     const sway = Math.round(Math.sin(clock * 3.1 + tr.seed) * 2);
     push(sp, tr.gx, tr.gy, 0, sway);
   }
+
+  /* ---- seeing through (additive) ---- */
+  if (faint && scene.faded) {
+    for (const i of scene.faded) {
+      const it = scene.veg.items[i];
+      const a = faint.get(i) ?? 1;
+      const bx = Math.round(it.bx);
+      const by = Math.round(it.by);
+      items.push({
+        depth: it.depth, bx, by, bw: it.bw, bh: it.bh, still: `faded ${i} ${a}`,
+        draw: (c) => {
+          c.globalAlpha = a;
+          c.drawImage(it.sprite.c, bx, by);
+          c.globalAlpha = 1;
+        },
+      });
+    }
+  }
+  /* ---- end seeing through (additive) ---- */
 
   /* ---- buried treasure -------------------------------------------------- */
   // Mound, dug-out chest or open chest, straight off the snapshot. There are
@@ -5188,6 +5255,7 @@ export function renderGenesis(
         by: y0,
         bw: x1 - x0,
         bh: y1 - y0,
+        still: kept ? `again ${idx} ${x1 - x0} ${y1 - y0}` : undefined, // the frame before (additive)
         draw: (c) =>
           c.drawImage(s.sprite.c, x0 - sx, y0 - sy, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0),
       });

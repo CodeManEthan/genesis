@@ -7,6 +7,7 @@ import { addRect, buildGenesisSceneSteps, invalidateVeg, keptFrame, makeAmbient,
 import { emptySnapshot } from '../../timeline.ts';
 import type { GenesisMap, WorldSnapshot } from '../../types.ts';
 import type { LandId } from '../types.ts';
+import { finishEdge } from './edge.ts';
 import { HALF_FROM, STEPS, type Steps } from './settings.ts';
 import type { Frame, Pic, Stage, Stamp } from './types.ts';
 
@@ -46,6 +47,9 @@ export type Pictures = ReturnType<typeof makePictures>;
 interface Ground { id: LandId; season: Season; map: GenesisMap; scene: GenesisScene; snap: WorldSnapshot; ids: Map<number, string>; felled: number }
 /** Nobody lives in it but the people of the game: no passers-by, no smoke, no wild animals of the homepage. */
 const quiet = (s: GenesisScene): GenesisScene => { s.pan = null; s.strike = null; s.fire = null; s.untamed = true; return s; };
+
+/** The valley and then its edges, in slices short enough to be made between two frames. */
+function* valley(map: GenesisMap, season: Season): Generator<void, GenesisScene, void> { const s = yield* buildGenesisSceneSteps(map, { ...PLAIN_DAY, season }); yield; yield* finishEdge(s, season, (w, h) => canvas(w, h).getContext('2d')!); return s; }
 
 export interface CanvasStage extends Stage {
   ready(): boolean; // there is a valley to draw
@@ -94,7 +98,7 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
     land(id, map, gone, season = 'summer') {
       felled = gone; if (ground?.map === map && ground.season === season) { cut(ground); return; }
       if (next?.map === map && next.season === season) return; if (ground && ground.map !== map) ground = null; // another land: nothing of the old one stays
-      next = { id, season, map, steps: buildGenesisSceneSteps(map, { ...PLAIN_DAY, season }) };
+      next = { id, season, map, steps: valley(map, season) };
     },
     show(f) {
       build(ground ? 4 : 24); if (!ground || ground.id !== f.land) return;
