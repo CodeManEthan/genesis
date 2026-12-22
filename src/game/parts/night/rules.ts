@@ -54,11 +54,13 @@ const inCold = (w: World, land: LandId, c: Cell): boolean => isDark(w.t) && !war
 export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p) && inCold(w, p.land, placeOf(w, p));
 
 /* ---- to hand ---- */
+/** What is burnt comes out of stores, heaps and carts. A pile laid ready for something else, at a house or by the river, is left alone. */
+const burnable = (x: Thing): boolean => x.kind === 'life/store' || x.kind === 'hands/heap' || !!x.pull;
 /** The first by number of the stores, heaps and standing carts within 8 cells, on this bank, that has it. Not what belongs to another town or another trip. */
 function nearBy(w: World, p: Person, what: Good): Thing | null {
   const c = placeOf(w, p); const side = sideOf(w, p.land, c);
   for (const x of thingsOf(w, p.land)) {
-    if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !(x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull) || sideOf(w, p.land, x.at) !== side) continue;
+    if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(x) || sideOf(w, p.land, x.at) !== side) continue;
     if (p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town) return x;
   }
   return null;
@@ -207,7 +209,7 @@ function treeBy(w: World, land: LandId, c: Cell, d: number, ok: (x: Cell) => boo
 }
 /** Is there wood by a camp fire to burn it until morning? */
 function lastsAll(w: World, p: Person, f: Thing): boolean {
-  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 64) n += x.holds.wood;
+  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && burnable(x) && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 64) n += x.holds.wood;
   return f.light!.to < 0 || f.light!.to + n * FED.wood >= morning(w.t);
 }
 /** Nothing that is lit can be reached: a fire of their own, from what is there. */
@@ -236,12 +238,12 @@ function next(w: World, p: Person): Plan | null {
   if (by && !cold) { // home is over dark water: they lie down by this fire, or `hands` would send them through it
     const s = w.things[others.life.storeOf(w, p.id)]; const f = s?.land === land && sideOf(w, land, s.at) !== sideOf(w, land, c) && !others.river.crossings(w, land).length ? offers.fireBy(w, land, c) : null;
     if (f && apart2(f.at, c) <= HOME && sideOf(w, land, f.at) === sideOf(w, land, c)) {
-      const t = isGrown(w, p) && !lastsAll(w, p, f) ? treeBy(w, land, f.at, 25, (x) => sideOf(w, land, x) === sideOf(w, land, c) && reach(w, land, c, x)) : null; if (t) return plan(w, p, 'night/camp', t);
+      const t = isGrown(w, p) && !lastsAll(w, p, f) ? treeBy(w, land, f.at, 64, (x) => sideOf(w, land, x) === sideOf(w, land, c) && reach(w, land, c, x)) : null; if (t) return plan(w, p, 'night/camp', t);
       return plan(w, p, 'night/by-fire', [{ do: 'go', to: beside(w, p, f) }, { do: 'sleep', at: f.id }]);
     }
   }
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
-  if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && p.trait === 'hardy' && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
+  if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
   if (peopleIn(w, land).some((q) => q.down !== null)) return torch || by ? null : sticks(); // `life` sees to them first
   const to = (cold ? toLight(w, p, c, shelters(w, p, true)) : null) ?? (by ? null : toLight(w, p, c, shelters(w, p, false))); if (by && !to) return null;
   if (!torch && !by && !(to && apart2(to.x.at, c) <= HOME)) return sticks();
