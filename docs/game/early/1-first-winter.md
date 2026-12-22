@@ -33,15 +33,23 @@ settled after three years in 66%, children early in 76%, a spare bed for
 strangers in 37%, and the woods alone in 18%. So two ways are strong, one is
 fair, and one needs full woods.
 
+## Where you choose it
+
+At the edge of the grass for a field, on an empty plot for a house, at the trees
+to gather, and on the road when a stranger stands there.
+
 ## If you leave it alone
 
 People who are never given a choice gather food and mostly live, as two people
-who never become more. **Measured:** 12% die out in three years, 88% hold on, and
-none get as far as five people.
+who never become more. **Measured:** 12% die out in three years, 88% hold on,
+and none get as far as five people.
 
 **While the game is closed** they gather, sow what is broken and mend what is
-built. Nobody can die on the safe ground while you are away. Somebody who would
-have died is weak instead, and waiting for you.
+built. Until you own something outside the safe ground, nobody can die while you
+are away except of old age. If a season would kill somebody, the valley stops
+the evening before and waits for you. So closing the game never saves anybody
+and never costs anybody: you come back to the same trouble, with time to answer
+it. This almost never comes up: four times in 1,000 worlds (**measured**).
 
 ## What it gives you, and what goes quiet
 
@@ -70,10 +78,13 @@ All of `liveSeason` in `src/seasons.ts` stays. These are added, all **guess**:
 - **Families unasked.** After two children asked for: a spare bed, a season's
   food and eight sacks over, four grown people, nobody weak, no lean year, four
   seasons since the last.
-- **A lean year.** If the store touched bottom in the last four seasons, no
-  family starts one. Everybody can see the empty store.
+- **A lean year.** If anybody went short in the last four seasons, or sheep had
+  to be eaten, or the store fell below a third of a season's food, no family
+  starts a child. Everybody can see the empty store.
+- **Past eight people** strangers come two fifths as often.
 - **Past eight people, hunger takes one person a season at most.** The weakest
   are fed first and the rest stay weak. Before this rule one bad autumn could
   kill nine people of twenty at once (**measured**).
-- **Old age.** From 88 seasons old, one chance in four each winter. The first two
-  people are 16 seasons old when they arrive, so they have about eighteen years.
+- **Old age.** From 88 seasons old, one chance in four each winter. The first
+  two people are 16 seasons old when they arrive, so they have about eighteen
+  years.

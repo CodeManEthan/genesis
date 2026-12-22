@@ -18,18 +18,26 @@ hurt for certain. When it is not, nobody is. You can see which it is.
 
 | Way | What it costs | What it gives |
 | --- | --- | --- |
-| **Ropes** | Three people gone for a season, each time you go | Three pieces of iron |
+| **Ropes** | Three people gone for a season, each time you go | Four pieces of iron |
 | **Cut a path** | Six grown people, two or three seasons | Two pieces every year after, for one person's summer |
 
-Then a smithy, which wants peat and about a season from two people.
+Then a smithy, which takes two people about a season. It burns charcoal, so it
+needs no peat, and people who came over the ice can build one too.
+
+Tools wear out, so this is never quite finished. Ropes mean going back every few
+years.
+
+## Where you choose it
+
+At the foot of the rock, where you can see whether fresh stones have come down.
 
 ## If you leave it alone
 
-Nothing goes wrong. The town stays at about the size its fields allow, which is
-under twenty people.
+Nothing goes wrong. The town grows to about twenty people (**measured**) and
+stops, and nobody can leave to start a second one.
 
-**While the game is closed** a path you began goes on being cut. Nobody climbs on
-ropes unless you ask.
+**While the game is closed** a path you began goes on being cut. Nobody climbs
+on ropes unless you ask.
 
 ## What it gives you, and what goes quiet
 
@@ -37,8 +45,8 @@ ropes unless you ask.
   use every field gives two sacks more. In a fight, somebody holding one counts
   as two.
 - The yearly trip up the path is unasked.
-- **What it opens:** more people than the valley can feed, and tools to send with
-  some of them.
+- **What it opens:** more people than the valley can feed, and tools to send
+  with some of them.
 
 ## What is drawn
 
@@ -55,12 +63,13 @@ ropes unless you ask.
 
 | Rule | Number | From |
 | --- | --- | --- |
-| Ropes | 3 go, 4 grown people in the town, 3 iron, not in winter unless over the ice | guess |
+| Ropes | 3 go, 4 grown people in the town, 4 iron, not in winter unless over the ice | guess |
 | Loose rock | winter; spring after a hard winter; a wet summer | guess |
 | Loose rock hurts | exactly one climber, who is weak for a season | guess |
 | Path | 14 people-seasons, 6 grown people, needs a way over the marsh | guess |
 | The path each year | one person in summer, 2 iron | guess |
-| Smithy | 3 people-seasons, 2 grown people | guess |
+| Smithy | 3 people-seasons, 2 grown people, no peat | guess |
+| Wear | one tool in five each winter, rounded up | guess |
 | A tool | a quarter more work; counts as one more person against wolves | guess |
 | Four tools | two sacks more from every field | guess |
 
@@ -70,10 +79,16 @@ ropes unless you ask.
 
 | | Best in | Within one person of the best | People, 20 years in |
 | --- | --- | --- | --- |
-| Path | 73% | 98% | 21.1 |
-| Ropes | 27% | 84% | 21.0 |
+| Path | 83% | 98% | 21.2 |
+| Ropes | 17% | 82% | 20.8 |
 
-Both work, and they are very close. **What is weak:** a careful player on ropes
-simply waits for a dry season, so the danger never bites. It is a lesson in
-looking before you go, more than a threat. If that feels flat in play, make the
-good season rarer before making the fall worse.
+Both work, and they are half a person apart. But the path is the better one far
+too often. The limit set in the [README](README.md#how-agents-test-it) is 75%, so
+this challenge **fails its own test**. Sixteen changes to the costs were tried and
+none brought it below 78%. It needs a second reason to go by rope, and that is
+the first thing to settle when it is built.
+
+**What is also weak:** a careful player on ropes simply waits for a dry season,
+so the danger never bites. It is a lesson in looking before you go, more than a
+threat. If that feels flat in play, make the good season rarer before making the
+fall worse.
