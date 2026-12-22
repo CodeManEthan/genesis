@@ -4,6 +4,7 @@ import { dayOf } from '../../core.ts';
 import { YEAR, type Person, type PersonId } from '../../types.ts';
 import { cellPx, isShallow, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
+import { liftOf } from './rules.ts';
 import { MARKED, SIGNS, drawFigureSign, hardyLook, plainLook, sizeOf } from './art.ts';
 
 type Drawn = Partial<PersonState> & Shift;
@@ -21,7 +22,7 @@ function sashes(v: View): { id: PersonId; x: number; y: number }[] {
 }
 /** They leave off for a moment, turn to the nearest sash and bow the head twice. */
 function nod(v: View, p: Person): Drawn | null {
-  const s = p.plan?.steps[0]; if (s?.do !== 'act' || p.mask || p.pulls || p.down !== null) return null; const lift = (v.w.slices.traits as { lift?: Record<PersonId, number> } | undefined)?.lift?.[p.id] ?? 100; if (lift <= 100) return null;
+  const s = p.plan?.steps[0]; if (s?.do !== 'act' || p.mask || p.pulls || p.down !== null) return null; if (liftOf(v.w, p) <= 100) return null;
   const at = (v.clock + num(p.id) * 2.63) % EVERY; if (at >= LASTS || HELD.has(s.act.kind) || s.act.kind.startsWith('river/')) return null;
   const { gx, gy } = v.where(p); const [x, y] = pxOfTile(gx, gy); let to = 0, best = NEAR, found = false; for (const q of sashes(v)) if (q.id !== p.id) { const d = ((q.x - x) / 16) ** 2 + ((q.y - y) / 8) ** 2; if (d <= best) { best = d; to = q.x - x; found = true; } } if (!found) return null;
   if (isShallow(v.w, v.land, Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40)) || v.how(p).moving) return null;

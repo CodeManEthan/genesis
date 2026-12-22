@@ -4,12 +4,46 @@ import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type 
 import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, steered, still, tables, thingsOf, traitLevel } from '../../core.ts';
 import { text } from './words.ts';
 
-/** `hours`: hours that count today; `dusk`: of the hardy, hours at work after dark; `lift`: how well somebody works until the next hour, where it is not 100.
- * `over`: portions left from a second meal, for the next one; `told`: the highest level that has been news. */
-export interface Slice { hours: Record<PersonId, number>; dusk: Record<PersonId, number>; lift: Record<PersonId, number>; over: Record<PersonId, number>; told: Record<PersonId, number> }
-const NONE: Slice = { hours: {}, dusk: {}, lift: {}, over: {}, told: {} };
+/* ---- what is kept ----
+ * Every part's slice is copied whole each time it is given back, and this one is given back every hour for every land. Records of thousands of names took a third of all the time there was,
+ * so each land has its people in one text, a row for each about whom there is something to say, and only the land whose hour it is has to be read. */
+/** `hours`: hours that count today. `dusk`: of the hardy, hours at work after dark. `lift`: how well they work until the next hour, 100 is plain. `over`: portions left from a second meal, for the next one. `told`: the highest level that has been news. */
+export interface Row { hours: number; dusk: number; lift: number; over: number; told: number }
+/** `lands`: "8 12 0 100 0 1,9 3 0 110 0 1" is p8 and p9, each with their row. `gone`: the rows of whoever has left a land and has not been met in another yet. */
+export interface Slice { lands: Record<LandId, string>; gone: Record<PersonId, string> }
+type Rows = Map<PersonId, Row>;
+const FIELDS = 5; const NEW: Readonly<Row> = { hours: 0, dusk: 0, lift: 100, over: 0, told: 1 };
+const plain = (r: Row): boolean => r.hours === 0 && r.dusk === 0 && r.lift === 100 && r.over === 0 && r.told === 1;
 /** A missing slice, or one without some of it, reads as empty. */
-const sliceOf = (w: World): Slice => ({ ...NONE, ...(w.slices.traits as Partial<Slice> | undefined) });
+function sliceOf(w: World): Slice { const s = w.slices.traits as Partial<Slice> | undefined; return { lands: s?.lands ?? {}, gone: s?.gone ?? {} }; }
+const write = (r: Row): string => `${r.hours} ${r.dusk} ${r.lift} ${r.over} ${r.told}`;
+function read(text: unknown): Rows {
+  const out: Rows = new Map(); if (typeof text !== 'string' || !text) return out; const n = [0, 0, 0, 0, 0, 0]; let at = 0;
+  for (let i = 0; i <= text.length; i++) {
+    const c = i < text.length ? text.charCodeAt(i) : 44; if (c >= 48 && c <= 57) n[at] = n[at] * 10 + c - 48;
+    else if (c === 32 && at < FIELDS) n[++at] = 0; else { if (at === FIELDS) out.set(`p${n[0]}`, { hours: n[1], dusk: n[2], lift: n[3], over: n[4], told: n[5] }); at = 0; n[0] = 0; }
+  }
+  return out;
+}
+/** The rows of a land, once its people are known: whoever has left it goes to `gone`, whoever has come is taken from there, and nobody is kept who is no more. */
+function rowsOf(w: World, s: Slice, land: LandId): { rows: Rows; gone: Slice['gone'] } {
+  const rows = read(s.lands[land]); let gone = s.gone; const own = (): void => { if (gone === s.gone) gone = { ...gone }; };
+  for (const [i, r] of rows) if (w.people[i]?.land !== land) { rows.delete(i); if (w.people[i]) { own(); const old = read(`0 ${gone[i] ?? write(NEW)}`).get('p0') ?? NEW; gone[i] = write(both(old, r)); } }
+  for (const k in gone) { const i = k as PersonId; const p = w.people[i]; if (p && p.land !== land) continue; const r = p && read(`0 ${gone[i]}`).get('p0'); if (r) rows.set(i, both(rows.get(i) ?? NEW, r)); own(); delete gone[i]; }
+  return { rows, gone };
+}
+const both = (a: Row, b: Row): Row => ({ hours: a.hours + b.hours, dusk: a.dusk + b.dusk, lift: 100, over: a.over + b.over, told: Math.max(a.told, b.told) });
+function given(s: Slice, land: LandId, rows: Rows, gone: Slice['gone']): Effect[] {
+  let text = ''; for (const [i, r] of rows) if (!plain(r)) text += `${text ? ',' : ''}${i.slice(1)} ${write(r)}`;
+  if (text === (s.lands[land] ?? '') && gone === s.gone) return []; const lands = { ...s.lands }; if (text) lands[land] = text; else delete lands[land]; return [{ do: 'slice', value: { lands, gone } }];
+}
+/** How well somebody works until the next hour. It is asked on every tick of work, so each text is read once; what is kept here only ever repeats what the slice says. */
+const seen = new WeakMap<object, Map<LandId, Map<PersonId, number>>>(); const last = new Map<LandId, { text: string; lift: Map<PersonId, number> }>();
+export function liftOf(w: Readonly<World>, p: Person): number {
+  const s = w.slices.traits as Partial<Slice> | undefined; if (!s?.lands) return 100; let m = seen.get(s); if (!m) seen.set(s, m = new Map()); let l = m.get(p.land);
+  if (!l) { const text = s.lands[p.land] ?? ''; const had = last.get(p.land); if (had && had.text === text) l = had.lift; else { l = new Map(); for (const [i, r] of read(text)) if (r.lift !== 100) l.set(i, r.lift); last.set(p.land, { text, lift: l }); } m.set(p.land, l); }
+  return l.get(p.id) ?? 100;
+}
 
 /* ---- what traits do while the game is closed ----
  * The foundation decides nothing about it. This is a choice, it stands here and nowhere else, and it may change. */
@@ -40,64 +74,59 @@ function beside(m: Map<number, At[]>, a: At): boolean {
 /** Is an act at this hour work after dark? A far land thinks an hour at a time, so work there runs over into the next one: there only the hour counts that their level really keeps them at it. */
 const lateBy = (h: number, near: boolean) => (p: Person): boolean => (near ? h >= 20 || h < 6 : h === 20 && traitLevel(p) > 1);
 function hour(w: World, land: LandId, near: boolean): Effect[] {
-  const s = sliceOf(w); const late = lateBy(hourOf(w.t), near); const grows = holds(w).grows; const here = peopleIn(w, land); if (!here.length) return [];
-  const lift = { ...s.lift }; let hours = s.hours; let dusk = s.dusk; const all: At[] = []; const busy = new Map<number, At[]>(); const led: Map<number, At[]>[] = [new Map(), new Map(), new Map()];
-  const more = (p: Person): void => { if (!grows) return; if (hours === s.hours) hours = { ...hours }; hours[p.id] = (hours[p.id] ?? 0) + 1; };
+  const s = sliceOf(w); const late = lateBy(hourOf(w.t), near); const grows = holds(w).grows; const here = peopleIn(w, land); const { rows, gone } = rowsOf(w, s, land);
+  for (const r of rows.values()) r.lift = 100; const row = (p: Person): Row => { let r = rows.get(p.id); if (!r) rows.set(p.id, r = { ...NEW }); return r; };
+  const all: At[] = []; const busy = new Map<number, At[]>(); const led: Map<number, At[]>[] = [new Map(), new Map(), new Map()]; const more = (p: Person): void => { if (grows) row(p).hours++; };
   for (const p of here) {
-    delete lift[p.id]; if (p.down !== null || still(w, p)) continue; const does = p.plan?.steps[0]?.do; const at = does === 'act';
+    if (p.down !== null || still(w, p)) continue; const does = p.plan?.steps[0]?.do; const at = does === 'act';
     if (p.trait === 'hardy' && (p.mask !== 0 || (does !== undefined && does !== 'wait' && does !== 'sleep'))) more(p); // walking by hand is doing something too
-    if (!at) { if (p.trait === 'charismatic') lift[p.id] = ALONE; continue; }
+    if (!at) { if (p.trait === 'charismatic') row(p).lift = ALONE; continue; }
     const a: At = { p, c: placeOf(w, p) }; all.push(a); put(busy, a);
     if (p.trait === 'charismatic') put(led[traitLevel(p) - 1], a);
-    else if (p.trait === 'hardy') { if (grows && late(p)) { if (dusk === s.dusk) dusk = { ...dusk }; dusk[p.id] = (dusk[p.id] ?? 0) + 1; } }
+    else if (p.trait === 'hardy') { if (grows && late(p)) row(p).dusk++; }
     else { const t = w.towns[p.town]; if (p.trip !== null || !t || t.land !== land || apart2(a.c, t.at) > FAR) more(p); }
   }
   for (const a of all) {
-    const by = beside(led[2], a) ? 3 : beside(led[1], a) ? 2 : beside(led[0], a) ? 1 : 0; const p = a.p; if (by) lift[p.id] = LIFTS[by - 1];
-    if (p.trait === 'charismatic') { if (by || beside(busy, a)) more(p); else lift[p.id] = ALONE; }
+    const by = beside(led[2], a) ? 3 : beside(led[1], a) ? 2 : beside(led[0], a) ? 1 : 0; const p = a.p; if (by) row(p).lift = LIFTS[by - 1];
+    if (p.trait === 'charismatic') { if (by || beside(busy, a)) more(p); else row(p).lift = ALONE; }
   }
-  return [{ do: 'slice', value: { ...s, hours, dusk, lift } }];
+  return given(s, land, rows, gone);
 }
 
 /* ---- every morning ---- */
 /** What a day is worth. */
-function worth(s: Slice, p: Person): number {
-  const n = (s.hours[p.id] ?? 0) >= NEEDS[p.trait] ? 1 : 0; return Math.min(MOST, n + (p.trait === 'hardy' ? s.dusk[p.id] ?? 0 : 0));
-}
+const worth = (r: Row, p: Person): number => Math.min(MOST, (r.hours >= NEEDS[p.trait] ? 1 : 0) + (p.trait === 'hardy' ? r.dusk : 0));
 function dawn(w: World, land: LandId): Effect[] {
-  const s = sliceOf(w); const here = peopleIn(w, land); if (!here.length) return []; const now = holds(w); const out: Effect[] = []; const today = dayOf(w.t); const told = { ...s.told };
-  /* whoever is gone is left out; whoever is in another land, or stands still, keeps theirs until their next morning */
-  const rest = (r: Record<PersonId, number>): Record<PersonId, number> => { const o: Record<PersonId, number> = {}; for (const i in r) { const p = w.people[i as PersonId]; if (p && (p.land !== land || still(w, p))) o[p.id] = r[p.id]; } return o; };
+  const s = sliceOf(w); const here = peopleIn(w, land); const now = holds(w); const out: Effect[] = []; const today = dayOf(w.t); const { rows, gone } = rowsOf(w, s, land);
   /* The page shows the newest line of weight 2 or more. So in a town that is being played one is said a morning, and only when that morning has nothing else to say; the others wait for theirs. Of everybody else it is only noted. */
   const played = steered(w).map((p) => p.stays ?? p.town); let said = w.news.some((n) => n.t === w.t && n.weight > 1);
   const hungry: Person[] = [];
   for (const p of here) {
-    if (still(w, p)) continue; const n = worth(s, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0)));
+    if (still(w, p)) continue; const r = rows.get(p.id) ?? { ...NEW }; const n = worth(r, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0))); r.hours = r.dusk = 0;
     if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } });
-    const level = traitLevel({ ...p, traitPoints: points }); if (level > (told[p.id] ?? 1)) { // once for each level: it may go down and up again
-      const own = played.includes(p.stays ?? p.town); if (w.away === null && !(own && said)) { told[p.id] = level; said ||= own; out.push({ do: 'news', weight: own ? 2 : 1, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); }
+    const level = traitLevel({ ...p, traitPoints: points }); if (level > r.told) { // once for each level: it may go down and up again
+      const own = played.includes(p.stays ?? p.town); if (w.away === null && !(own && said)) { r.told = level; rows.set(p.id, r); said ||= own; out.push({ do: 'news', weight: own ? 2 : 1, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); }
     }
     if (p.trait === 'hardy' && now.eats && (today + num(p.id)) % EVERY === 0) hungry.push(p);
   }
-  const over = second(w, land, hungry, s.over, out); for (const m of [told, over]) for (const i in m) if (!w.people[i as PersonId]) delete m[i as PersonId];
-  return [...out, { do: 'slice', value: { hours: rest(s.hours), dusk: rest(s.dusk), lift: s.lift, over, told } }];
+  second(w, land, hungry, rows, out); return [...out, ...given(s, land, rows, gone)];
 }
 /** The hardy eat once more every fourth day: what is left of the last second meal, then loads from the first table that has any, the plainest first. With nothing there they go without, and nothing comes of it. */
-function second(w: World, land: LandId, who: readonly Person[], had: Slice['over'], out: Effect[]): Slice['over'] {
-  const over = { ...had }; if (!who.length) return over; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
+function second(w: World, land: LandId, who: readonly Person[], rows: Rows, out: Effect[]): void {
+  if (!who.length) return; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
   const rest = (g: Goods): Goods => { let r = left.get(g); if (!r) left.set(g, r = { ...g }); return r; };
   for (const p of who) {
     let l: Goods[]; if (p.trip) l = tables(w, p); else { const key = `${placeOf(w, p)}|${p.stays}|${p.town}`; let at = spots.get(key); if (!at) spots.set(key, at = tables(w, p).slice(0, -1)); l = [...at, p.load]; }
-    let has = over[p.id] ?? 0; while (has < MEAL) { const g = l.find((x) => EDIBLE.some((k) => rest(x)[k])); if (!g) break; const r = rest(g); const k = EDIBLE.find((x) => r[x])!; r[k]! -= 1; has += FEEDS[k]!; }
-    if (has >= MEAL) has -= MEAL; if (has) over[p.id] = has; else delete over[p.id];
+    const row = rows.get(p.id) ?? { ...NEW }; let has = row.over; while (has < MEAL) { const g = l.find((x) => EDIBLE.some((k) => rest(x)[k])); if (!g) break; const r = rest(g); const k = EDIBLE.find((x) => r[x])!; r[k]! -= 1; has += FEEDS[k]!; }
+    if (has >= MEAL) has -= MEAL; row.over = has; rows.set(p.id, row);
   }
-  if (!left.size) return over;
+  if (!left.size) return;
   const less = (at: ThingId | PersonId, g: Goods | undefined): void => { const r = g && left.get(g); if (r) for (const k of EDIBLE) { const n = (r[k] ?? 0) - (g[k] ?? 0); if (n) out.push({ do: 'goods', at, what: k as Good, n }); } };
-  for (const x of thingsOf(w, land)) less(x.id, x.holds); for (const p of peopleIn(w, land)) less(p.id, p.load); return over;
+  for (const x of thingsOf(w, land)) less(x.id, x.holds); for (const p of peopleIn(w, land)) less(p.id, p.load);
 }
 
 export const part: Part = {
   name: 'traits', version: 1, things: {}, text, hour, dawn,
-  helps: (w, p) => (w.slices.traits as Slice | undefined)?.lift?.[p.id] ?? 100,
+  helps: liftOf,
 };
 export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; } };

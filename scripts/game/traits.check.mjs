@@ -5,7 +5,10 @@
 import { DAY, G, HOUR, L, Play, middle, rows } from './play.mjs';
 
 const TRAITS = G.TRAITS; const part = G.PARTS.traits.part; const lvl = (p) => (p >= 60 ? 3 : p >= 24 ? 2 : 1);
-const slice = (w) => w.slices.traits ?? {}; const range = (l) => `${Math.min(...l)} to ${Math.max(...l)}`; const pct = (l) => `${Math.min(...l).toFixed(0)} to ${Math.max(...l).toFixed(0)}, ${middle(l).toFixed(0)} in the middle`;
+/** The part's rows, as they stand in the slice: hours, hours after dark, lift, portions left over, the level that has been said. */
+const rowsIn = (w) => Object.fromEntries(Object.values(w.slices.traits?.lands ?? {}).flatMap((t) => t.split(',').map((r) => { const [id, hours, dusk, lift, over, told] = r.split(' ').map(Number); return [`p${id}`, { hours, dusk, lift, over, told }]; })));
+const giveRow = (w, id, { hours = 0, dusk = 0, told = 1 }) => { w.slices.traits = { lands: { [L]: `${id.slice(1)} ${hours} ${dusk} 100 0 ${told}` }, gone: {} }; };
+const range = (l) => `${Math.min(...l)} to ${Math.max(...l)}`; const pct = (l) => `${Math.min(...l).toFixed(0)} to ${Math.max(...l).toFixed(0)}, ${middle(l).toFixed(0)} in the middle`;
 /** `n` more people in the town, with these traits in turn. */
 const more = (p, n, traits = TRAITS) => { const from = p.w.next; for (let i = 0; i < n; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: traits[i % traits.length], land: L, at: p.store().at, town: p.p(p.a).town }]); return Array.from({ length: n }, (_, i) => `p${from + i}`); };
 const stockUp = (p, holds) => { for (const [what, n] of Object.entries(holds)) p.put(['life', { do: 'goods', at: p.store().id, what, n }]); };
@@ -89,7 +92,7 @@ const pair = (seed) => {
 const fare = (good, feeds) => (seed) => {
   const p = new Play(seed, { trait: 'hardy' }).met(); const ids = [p.a, p.b, ...more(p, 2)]; for (const i of ids) p.set(i, { trait: 'hardy' }); for (const x of Object.values(p.w.things)) if (x.holds) x.holds = {}; stockUp(p, { [good]: 900, wood: 500 }); p.to(7);
   let portions = 0; const count = (q) => { const o = { ...q }; for (const k of ['hour', 'dawn', 'tick']) if (q[k]) o[k] = (w, ...a) => { const l = q[k](w, ...a); for (const e of l) if (e.do === 'goods' && e.n < 0 && G.FEEDS[e.what]) portions -= e.n * G.FEEDS[e.what]; return l; }; return o; };
-  const kept = () => ids.reduce((n, i) => n + p.p(i).fed + (slice(p.w).over?.[i] ?? 0), 0); const was = kept(); const parts = G.parts.map((q) => (q.name === 'life' || q.name === 'traits' ? count(q) : q)); const bag = { parts, refused: [], flow: {} }; G.awayBegin(p.w, bag); G.awayOn(p.w, 32 * 24, bag); G.awayEnd(p.w);
+  const kept = () => ids.reduce((n, i) => n + p.p(i).fed + (rowsIn(p.w)[i]?.over ?? 0), 0); const was = kept(); const parts = G.parts.map((q) => (q.name === 'life' || q.name === 'traits' ? count(q) : q)); const bag = { parts, refused: [], flow: {} }; G.awayBegin(p.w, bag); G.awayOn(p.w, 32 * 24, bag); G.awayEnd(p.w);
   const meals = (portions - (kept() - was)) / 2; return meals === 160 ? { meals } : { bad: `${meals} meals of ${good}, ${feeds} to a load` };
 };
 const bare = (seed) => { // with nothing to eat there is no second meal, and nothing is owed for it
@@ -98,11 +101,11 @@ const bare = (seed) => { // with nothing to eat there is no second meal, and not
 /** A day as the slice has it, and what the morning makes of it. */
 const day = (seed) => {
   const p = new Play(seed).met(); const tries = [['adventurous', 0, 0, 10, 9], ['adventurous', 1, 0, 10, 11], ['adventurous', 14, 0, 10, 11], ['hardy', 7, 0, 10, 9], ['hardy', 8, 0, 10, 11], ['hardy', 8, 1, 10, 12], ['hardy', 14, 9, 10, 13], ['hardy', 2, 1, 10, 11], ['charismatic', 2, 0, 10, 9], ['charismatic', 3, 0, 10, 11], ['hardy', 0, 0, 0, 0], ['hardy', 14, 9, 99, 100], ['charismatic', 5, 0, 23, 24], ['charismatic', 0, 0, 24, 23]];
-  for (const [trait, h, d, was, want] of tries) { p.set(p.a, { trait, traitPoints: was }); p.w.slices.traits = { hours: { [p.a]: h }, dusk: { [p.a]: d }, lift: {}, told: { [p.a]: lvl(was) } }; const said = p.w.news.length; p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); const n = p.p(p.a).traitPoints; if (n !== want) return { bad: `${trait}, ${h} hours and ${d} after dark: ${was} to ${n}, not ${want}` }; const news = p.w.news.slice(said).filter((x) => x.say.key.startsWith('traits/') && x.who[0] === p.a); if (news.length !== (lvl(want) > lvl(was) ? 1 : 0)) return { bad: `${news.length} lines at ${want}` }; if (Object.keys(slice(p.w).hours).length) return { bad: 'the day before is still counted' }; }
+  for (const [trait, h, d, was, want] of tries) { p.set(p.a, { trait, traitPoints: was }); giveRow(p.w, p.a, { hours: h, dusk: d, told: lvl(was) }); const said = p.w.news.length; p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); const n = p.p(p.a).traitPoints; if (n !== want) return { bad: `${trait}, ${h} hours and ${d} after dark: ${was} to ${n}, not ${want}` }; const news = p.w.news.slice(said).filter((x) => x.say.key.startsWith('traits/') && x.who[0] === p.a); if (news.length !== (lvl(want) > lvl(was) ? 1 : 0)) return { bad: `${news.length} lines at ${want}` }; if (rowsIn(p.w)[p.a]?.hours) return { bad: 'the day before is still counted' }; }
   /* where somebody is steered it waits for a morning with nothing else to say, and only one is said a morning */
   { const q = new Play(seed).met(); q.be(q.a); const go = (more) => { for (const i of [q.a, q.b]) q.set(i, { trait: 'charismatic', traitPoints: 30 }); q.w.t += 1; if (more) q.put(['life', { do: 'news', weight: 2, who: [], at: null, land: L, say: { key: 'life/met' } }]); const n = q.w.news.length; q.put(...part.dawn(q.w, L).map((e) => ['traits', e])); return q.w.news.slice(n).filter((x) => x.say.key.startsWith('traits/')).map((x) => x.weight).join(); }; const got = [go(true), go(false), go(false), go(false)].join('|'); if (got !== '|2|2|') return { bad: `lines morning by morning: ${got}` }; }
   /* a level is said once, though it goes down and up again */
-  p.set(p.a, { trait: 'charismatic', traitPoints: 23 }); p.w.slices.traits = {}; const from = p.w.news.length; for (let k = 0; k < 6; k++) { p.w.slices.traits = { ...slice(p.w), hours: { [p.a]: k % 2 ? 0 : 9 }, dusk: {}, lift: {} }; p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); } const n = p.w.news.slice(from).filter((x) => x.say.key === 'traits/charismatic-2' && x.who[0] === p.a).length; return n === 1 ? { n: tries.length } : { bad: `said ${n} times` };
+  p.set(p.a, { trait: 'charismatic', traitPoints: 23 }); delete p.w.slices.traits; let told = 1; const from = p.w.news.length; for (let k = 0; k < 6; k++) { told = rowsIn(p.w)[p.a]?.told ?? told; giveRow(p.w, p.a, { hours: k % 2 ? 0 : 9, told }); p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); } const n = p.w.news.slice(from).filter((x) => x.say.key === 'traits/charismatic-2' && x.who[0] === p.a).length; return n === 1 ? { n: tries.length } : { bad: `said ${n} times` };
 };
 /** On a trip that stands still while the game is closed nothing passes for them; one that goes on is lived. */
 const trip = (seed) => {
@@ -110,6 +113,16 @@ const trip = (seed) => {
     const p = new Play(seed).met(); const ids = [p.a, p.b, ...more(p, 2)]; ids.forEach((i) => p.set(i, { trait: 'hardy', traitPoints: 50 })); stockUp(p, { food: 300 }); p.put(['trips', { do: 'trip', town: p.p(p.a).town, leader: p.a, land: L, at: p.store().at, who: [p.a] }]); const id = p.p(p.a).trip; if (!id) return { bad: 'no trip' }; p.put(['trips', { do: 'trip-set', id, set: { waits } }]); const was = p.p(p.a).traitPoints; p.away(20 * 24); out.push(Math.abs(p.p(p.a).traitPoints - was));
   }
   return out[0] > 3 ? { bad: `${out[0]} points while standing still` } : out[1] < 4 ? { bad: `${out[1]} points on a trip that goes on` } : { out };
+};
+/** What is kept of somebody goes with them to another land, nobody is kept who is gone, and a slice that is missing, half there or nonsense reads as empty. */
+const kept = () => {
+  const s = G.bigWorld(G.parts); const { world: w, bag } = s; const [here, there] = G.landsOf(w); const l = G.peopleIn(w, here); const [a, d] = [l[5], l[9]]; const row = (p, h) => `${p.id.slice(1)} ${h} 0 100 1 2`; const rows = () => rowsIn(w); const run = (what, land) => G.apply(w, 'traits', part[what](w, land, false), bag);
+  w.slices.traits = { lands: { [here]: `${row(a, 5)},${row(d, 6)}` }, gone: {} }; const base = part.hour(w, here, false)[0].value; if (!base.lands[here].includes(`${a.id.slice(1)} `)) return { bad: 'a row is lost' };
+  G.apply(w, 'life', [{ do: 'move', who: a.id, land: there, at: G.peopleIn(w, there)[0].plan?.start ?? G.placeOf(w, G.peopleIn(w, there)[0]) }, { do: 'die', who: d.id, how: { key: 'life/died' } }], bag); w.people[a.id].plan = null;
+  run('hour', there); run('hour', here); if (w.slices.traits.lands[here]?.split(',').some((r) => r.startsWith(`${a.id.slice(1)} `) || r.startsWith(`${d.id.slice(1)} `))) return { bad: 'still kept where they were' }; if (!w.slices.traits.gone[a.id]) return { bad: 'not on the way' };
+  const copy = G.worldFrom(G.worldText(w)); run('hour', there); const r = rows()[a.id]; if (!r || r.hours < 5 || r.over !== 1 || r.told !== 2) return { bad: `came with ${JSON.stringify(r)}` }; if (Object.keys(w.slices.traits.gone).length || rows()[d.id]) return { bad: 'somebody is kept who is gone' };
+  G.apply(copy, 'traits', part.hour(copy, there, false), { parts: G.parts, refused: [], flow: {} }); if (JSON.stringify(copy.slices.traits) !== JSON.stringify(w.slices.traits)) return { bad: 'a copy goes on differently' };
+  for (const x of [undefined, {}, { lands: {} }, { gone: {} }, { lands: { [here]: 'x' }, gone: {} }, { lands: { [here]: '1 2,,3 a 4 5 6 7' }, gone: {} }, { lands: { [here]: 7 } }]) { w.slices.traits = x; part.helps(w, a, ''); for (const k of ['hour', 'dawn']) for (const e of part[k](w, here, true)) if (JSON.stringify(e).includes('NaN') || JSON.stringify(e).includes('null}')) return { bad: `${JSON.stringify(x)} gives nonsense` }; } return {};
 };
 const quick = (seed) => {
   const p = new Play(seed).met(); more(p, 118); stockUp(p, { food: 900 }); p.watch().to(11); const w = p.w; const l = []; for (const q of G.peopleOf(w)) q.plan ??= { from: 'hands', why: { key: 'hands/gather' }, gone: 0, start: 0, steps: [{ do: 'act', act: { kind: 'hands/forage', on: G.placeOf(w, q), need: 900, own: 1 } }] };
@@ -144,7 +157,7 @@ async function look(b, url, seed, keys, pictures) {
     /* they have met on an earlier day: beside one another */ await p.evaluate(([a, o]) => { const w = __genesis.world(); const x = w.people[a], y = w.people[o]; w.slices.life.met = 1; y.plan = null; y.u = x.u + 3 * 4096; y.v = x.v; __genesis.session().run(2); }, [me.id, other.id]); await sleep(500);
     for (const q of [other, me]) { says(await open(q), NAMED[q.trait], q); await shot(`card-${q.trait}`); await close(); }
     /* one more day of the kind that counts, to bed by the button, and it is morning */
-    await p.evaluate((id) => { const w = __genesis.world(); w.people[id].traitPoints = 23; for (const x of Object.values(w.things)) if (x.kind === 'life/store') x.holds = { ...x.holds, food: 30, wood: 20 }; const h = (7 + w.t / 600) % 24; __genesis.session().run(Math.ceil((19.3 - h) * 600)); const s = w.slices.traits; w.slices.traits = { ...s, hours: { ...s.hours, [id]: 12 } }; }, me.id); await sleep(500);
+    await p.evaluate((id) => { const w = __genesis.world(); w.people[id].traitPoints = 23; for (const x of Object.values(w.things)) if (x.kind === 'life/store') x.holds = { ...x.holds, food: 30, wood: 20 }; const h = (7 + w.t / 600) % 24; __genesis.session().run(Math.ceil((19.3 - h) * 600)); w.slices.traits = { lands: { l0_0: `${id.slice(1)} 12 0 100 0 1` }, gone: {} }; }, me.id); await sleep(500);
     if (keys) { await until(() => [...document.querySelectorAll('.gw-acts button')].some((e) => e.innerText.includes('Lie down')), 'way to lie down', 8); presses++; await p.keyboard.press(await p.evaluate(() => [...document.querySelectorAll('.gw-acts button')].findIndex((e) => e.innerText.includes('Lie down')) ? 'KeyQ' : 'KeyE')); } else await press('Lie down'); await until(() => { const h = (7 + __genesis.world().t / 600) % 24; return h >= 6 && h < 12; }, 'morning', 40); await sleep(300);
     const news = await p.evaluate((id) => __genesis.world().news.filter((n) => n.say.key.startsWith('traits/') && n.who[0] === id).length, me.id); if (news !== 1) throw new Error(`${news} lines about the new level`); await until((t) => document.querySelector('.gw')?.innerText.includes(t), `line that they are ${HIGHER[me.trait][1]}`, 6, HIGHER[me.trait][1]); await shot('line');
     if (await p.$('.gw-over')) await close(); says(await open(me), [HIGHER[me.trait][0]], me); await shot('level'); await close();
@@ -177,5 +190,6 @@ else { await rows(import.meta.url, [
   ['a second meal from an empty store', 40, bare, () => 'Nothing taken'],
   ['a day, and what the morning makes of it', 40, day, (l) => `${l[0].n} days, and a level is said once`],
   ['on a trip while closed', 40, trip, (l) => `Standing still ${Math.max(...l.map((x) => x.out[0]))} at most, going on ${Math.min(...l.map((x) => x.out[1]))} at least`],
+  ['what is kept of somebody', 1, kept, () => 'It goes with them to another land, and ends with them'],
   ['an hour of 120 people near', 6, quick, (l) => `${middle(l.map((x) => x.ms)).toFixed(3)} ms, limit 0.5`],
 ]); if (main && !args[0]) { await onPage(false, 1, 3, null); await onPage(true, 1, 1, null); } }
