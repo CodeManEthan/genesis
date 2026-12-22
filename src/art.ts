@@ -2642,8 +2642,8 @@ export function drawFounder(
     r(-2, -20 + t, 5, 5, back ? hair : skin);
     if (back) r(-1, -16 + t, 3, 1, skinDark);
     else {
-      r(-2, -20 + t, 1, 3, hair);
-      r(2, -20 + t, 1, 3, hair);
+      r(-2, -20 + t, 1, 2, hair);
+      r(2, -20 + t, 1, 2, hair);
       if (!blink) {
         r(-1, -18 + t, 1, 1, PAL.ink);
         r(1, -18 + t, 1, 1, PAL.ink);

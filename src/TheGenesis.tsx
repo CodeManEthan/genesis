@@ -1237,6 +1237,8 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         followRef.current = false;
         fittedRef.current = true;
         camRef.current = clampCam(fitCam());
+        // From up there the founder is a few pixels tall.
+        if (avatarOn.current) speak('You are here. Walk to come back down.', 6000);
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
       },

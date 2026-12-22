@@ -4808,8 +4808,8 @@ export function renderGenesis(
       if (inView(ox, oy)) {
         const qx = Math.round(ox);
         const qy = Math.round(oy);
-        const w = Math.round(TW * 0.5) + 2;
-        const h = Math.round(TH * 0.5) + 1;
+        const w = 13;
+        const h = 6;
         items.push({
           depth: oy - 8,
           bx: qx - w - 1,

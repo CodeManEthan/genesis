@@ -77,7 +77,18 @@ what the pixel A/B capture depends on.
 entries joined by `*`, each a one-letter code and a payload. The walk is the
 entry `w`, and its payload is every change of held keys against the tick it
 landed on (`1I2kA`: from tick 1 hold right, 92 ticks later hold nothing),
-plus an optional `.gap` tail marking where the walk ended. A verb is one entry
+plus an optional `.gap` tail marking where the walk ended.
+
+A walk carries the version of the walking rules it was walked by. `v2` before
+it means rules 2, which is how the founder walks now; no version means rules 1,
+which is every link from before there were versions. Rules 1 are frozen in
+`stepAvatar` and still replay those links to the last bit; walking on from one
+adds a second walk beside it (`w1I2kA*v2*w1Q2kA`). A walk under rules the page
+does not know is not replayed, and the page says so. Anything that changes
+where a held heading takes the founder needs a new version. Rules 2 have
+sixteen headings: the key masks `A`–`P`, and `Q`–`X` for the eight between.
+
+A verb is one entry
 per act: the code, the world hour to two places, a dash and the target's id
 (`f9.50-tr412` fells that tree at half past nine). Verbs are folded into the
 day by `buildTimeline(map, pace, inputs)` as a post-pass over the finished
@@ -110,6 +121,7 @@ There is no separate test runner. The harnesses are the test suite.
 ```sh
 npm run check    # map, timeline and play harness: reports, invariants, fixtures, the walk
 npm run sweep    # invariants only, across 200 seeds
+npm run walk     # walking rules 2, old links under rules 1, the version codec
 npm run typecheck
 npm run build    # tsup: ESM + declarations into dist/
 ```
@@ -153,6 +165,9 @@ genesis path, because symlinked dependencies are not allowed automatically. Any
 later `npm install` in the portfolio silently drops the link, so re-link after
 one.
 
+`npm run preview` writes `preview/walk.html`, the `/play` page in one file that
+makes no requests, for trying it on another machine or a phone.
+
 ## Layout
 
 - `src/gen.ts` — the map: river, lakes, roads, town sites, buildings, trees
@@ -163,7 +178,8 @@ one.
 - `src/scene.ts` — the renderer, and the only module that touches the DOM
 - `src/art.ts` — the pixel rasteriser and sprite factories everything draws with
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
+- `src/play.ts` — the founder: the ground, the walking rules, the log
 - `src/fixture.ts` — hand-built worlds the harness asserts against
 - `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx` — the islands
 - `scripts/` — the check and sweep harness (pure Node, type stripping)
-- `site/` — a standalone Astro site: `/`, `/days`, and a dev-only `/catalog`
+- `site/` — a standalone Astro site: `/`, `/days`, `/play`, and a dev-only `/catalog`

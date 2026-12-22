@@ -1637,7 +1637,7 @@ export default function Catalog() {
       h: 30,
       ox: 20,
       oy: 20,
-      draw: (ctx) => drawOfferMark(ctx, 0, 0, 18, 9),
+      draw: (ctx) => drawOfferMark(ctx, 0, 0, 13, 6),
     });
     /* ---- end the founder (additive) ---------------------------------------- */
     list.push({
