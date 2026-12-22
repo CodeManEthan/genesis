@@ -6,7 +6,7 @@ can show. About ten minutes, with the phone on a cable and USB debugging on. Do 
 | | Do | See |
 | --- | --- | --- |
 | 1 | `adb install genesis.apk` (the signed one) | `Success`, and Genesis with its red-roofed house among the apps |
-| 2 | Turn on airplane mode, open Genesis | The valley within a few seconds. No bars at the top or bottom. The menu button sits beside the camera hole, not on the game |
+| 2 | Turn on airplane mode, open Genesis | The valley within a few seconds. Android says once how to leave a full screen: "Got it". No bars at the top or bottom. The menu button sits beside the camera hole, not on the game |
 | 3 | Turn the phone on its left side, then its right | The game turns with it and doesn't start again. The button stays next to the camera and nothing is under the camera or cut by a corner |
 | 4 | Swipe in from the left edge three times | The game stays, with a line saying so |
 | 5 | Swipe up to leave, wait a minute, come back | The same game, where it was |

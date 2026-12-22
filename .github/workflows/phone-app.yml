@@ -144,6 +144,7 @@ jobs:
       - name: The pictures, small
         if: always()
         run: |
+          sudo apt-get install -y -q imagemagick > /dev/null 2>&1 || true
           for f in pictures/*.png; do
             convert "$f" -resize 420x420 -colors 48 -strip small.png || { echo "no way to shrink pictures here"; break; }
             echo "PICTURE $(basename "$f") $(base64 -w0 small.png)"
