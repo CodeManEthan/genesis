@@ -97,14 +97,16 @@ export function drawShallows(
   const rng = mulberry32(((Math.round(gx * 733 + gy * 1409) >>> 0) ^ 0x5a1107) >>> 0);
   const half = len / 2;
   const w = halfWidth;
+  // Short of the bank line, so a bend in the river is never painted over.
+  const inner = w * 0.94;
   const pale = mix(PAL.waterLight, PAL.sand, 0.38);
   // A tongue of pale water, in steps, narrowing up and down the current so it
   // has no hard edge on either side.
   const tongue = (k: number, col: string) => {
     const pts: Pt[] = [];
-    const edge = (a: number, turn: number) => half * k * (0.8 + 0.2 * Math.cos(a * Math.PI * 0.9 + turn));
-    for (let i = 0; i <= 10; i++) pts.push(at(-w + (2 * w * i) / 10, -edge(-1 + i / 5, 0.5)));
-    for (let i = 10; i >= 0; i--) pts.push(at(-w + (2 * w * i) / 10, edge(-1 + i / 5, -0.6)));
+    const edge = (a: number, turn: number) => half * k * (0.62 + 0.38 * Math.cos(a * Math.PI * 0.75 + turn * 0.5));
+    for (let i = 0; i <= 10; i++) pts.push(at(inner * (-1 + i / 5), -edge(-1 + i / 5, 0.5)));
+    for (let i = 10; i >= 0; i--) pts.push(at(inner * (-1 + i / 5), edge(-1 + i / 5, -0.6)));
     poly(ctx, pts, col);
   };
   tongue(1.15, mix(PAL.water, pale, 0.4));
@@ -117,9 +119,9 @@ export function drawShallows(
       const pts: Pt[] = [];
       for (let i = 0; i <= 12; i++) {
         const b = (-1 + i / 6) * half * 0.86;
-        pts.push(at(side * w * (1.04 - (reach + grow) * Math.sin((i / 12) * Math.PI)), b));
+        pts.push(at(side * w * (1.02 - (reach + grow) * Math.sin((i / 12) * Math.PI) ** 2), b));
       }
-      pts.push(at(side * w * 1.04, half * 0.86), at(side * w * 1.04, -half * 0.86));
+      pts.push(at(side * w * 1.02, half * 0.86), at(side * w * 1.02, -half * 0.86));
       poly(ctx, pts, col);
     };
     bar(0.12, mix(PAL.sand, pale, 0.55));
@@ -542,9 +544,26 @@ export function drawFire(
     drawFlame(ctx, px, py - 1, 9, phase * 1.7);
     return;
   }
+  if (all && state === 'dead') {
+    // Pale ash in its ring of stones, and the black ends of what burned.
+    poly(ctx, diamond(px + 1, py + 1, 24), PAL.shadow);
+    poly(ctx, diamond(px, py - 1, 21), '#77717c');
+    poly(ctx, diamond(px, py - 1, 15), '#c9c5cc');
+    for (let i = 0; i < 8; i++) {
+      const a = ((i + 0.5) / 8) * Math.PI * 2;
+      const sx = px + Math.cos(a) * 10;
+      const sy = py - 1 + Math.sin(a) * 5;
+      rect(ctx, sx - 1, sy - 2, 4, 3, PAL.stoneDark);
+      rect(ctx, sx - 1, sy - 2, 3, 2, PAL.stoneLight);
+    }
+    drawBeam(ctx, px - 7, py + 1, px + 6, py - 5, 3, '#2f2838', '#8a8290');
+    drawBeam(ctx, px + 7, py, px - 1, py - 4, 3, '#3a3040', '#8a8290');
+    rect(ctx, px - 3, py + 1, 3, 1, '#eceaf0');
+    return;
+  }
   if (all) {
     poly(ctx, diamond(px + 1, py + 1, 16), PAL.shadowSoft);
-    poly(ctx, diamond(px, py - 1, 13), state === 'dead' ? '#8d8790' : '#5a4650');
+    poly(ctx, diamond(px, py - 1, 13), '#5a4650');
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       rect(ctx, px + Math.cos(a) * 7, py + (Math.sin(a) * 7) / 2 - 1, 2, 2, PAL.stone);
@@ -552,13 +571,7 @@ export function drawFire(
     drawBeam(ctx, px - 4, py, px + 4, py - 3, 2, '#3a3040', '#6d6472');
     drawBeam(ctx, px + 3, py + 1, px - 3, py - 3, 2, '#2f2838', '#6d6472');
   }
-  if (state === 'dead') {
-    if (all) {
-      rect(ctx, px - 2, py - 1, 3, 1, '#c9c5cc');
-      rect(ctx, px + 2, py, 2, 1, '#b4aeb8');
-    }
-    return;
-  }
+  if (state === 'dead') return;
   const f = Math.floor(frac(phase * 0.6) * 4);
   const coals: Pt[] = [[-4, -1], [-2, 0], [0, -2], [2, 0], [3, -2], [-1, -3], [1, -1], [-3, -2]];
   for (const [i, [cx, cy]] of coals.entries()) {
@@ -666,13 +679,21 @@ export function drawBedroll(
     rect(ctx, right ? px + dx : px - dx - w + 1, py + dy, w, h, c);
   if (state === 'rolled') {
     rect(ctx, px - 7, py, 15, 1, PAL.shadow);
-    r(-7, -7, 14, 7, '#b7553f');
-    r(-7, -7, 14, 2, '#d4775c');
-    r(-7, -1, 14, 1, shade('#b7553f', -0.3));
-    r(-4, -7, 1, 7, '#e9d6b0');
-    r(3, -7, 1, 7, '#e9d6b0');
-    r(6, -6, 2, 5, '#e9d6b0');
-    r(6, -4, 1, 1, '#b7553f');
+    // The straw mat outside, the red blanket showing in the coil of the end.
+    r(-10, -8, 15, 8, '#cdb079');
+    r(-10, -9, 15, 1, '#e3cb98');
+    r(-10, -8, 15, 1, '#e3cb98');
+    r(-10, -1, 15, 1, '#a08650');
+    for (const i of [-8, -5, 2]) r(i, -7, 1, 6, '#b89a63');
+    for (const i of [-7, 1]) {
+      r(i, -9, 2, 9, PAL.woodDark);
+      r(i - 1, -5, 1, 2, PAL.woodDark); // the knot
+    }
+    r(5, -9, 5, 9, '#a08650');
+    r(4, -8, 7, 7, '#a08650');
+    r(5, -8, 5, 7, '#d4775c');
+    r(6, -7, 3, 5, '#8c3b2c');
+    r(6, -6, 2, 3, '#e3a08a');
     return;
   }
   // The mat, wider than whoever is on it.
@@ -906,9 +927,17 @@ export function drawDen(ctx: Ctx, x: number, y: number, used = 1, seed = 1): voi
     for (let i = 0; i < 4; i++) rect(ctx, px + 14 + i * 2, py + 1 + (i >> 1), 1, 4, PAL.chalk);
     rect(ctx, px + 13, py, 9, 1, PAL.chalk);
   } else {
-    for (let i = 0; i < 9; i++) {
-      const gx = Math.round((rng() - 0.5) * 26);
-      rect(ctx, px + gx, py - 6 - rng() * 4, 1, 9, i % 2 ? PAL.leafDark : PAL.leaf[1]);
+    // Nobody comes: a web over one corner, dead leaves blown in, and grass
+    // standing on the sill where feet would have worn it away.
+    for (const [ex, ey] of [[-1, -13], [-5, -9], [-9, -4]] as const) drawLine(ctx, px - 11, py - 12, px + ex, py + ey, '#b9b4c6');
+    drawLine(ctx, px - 4, py - 13, px - 7, py - 10, '#b9b4c6');
+    drawLine(ctx, px - 7, py - 10, px - 10, py - 7, '#b9b4c6');
+    for (let i = -13; i <= 13; i++) {
+      const h = 2 + Math.floor(rng() * 4);
+      rect(ctx, px + i, py + 2 - h, 1, h + 1, i % 3 === 0 ? PAL.leaf[1] : PAL.leafDark);
+    }
+    for (let i = 0; i < 7; i++) {
+      rect(ctx, px - 20 + rng() * 40, py + 3 + rng() * 5, 2, 1, i % 2 ? '#c98a4a' : '#a8623c');
     }
   }
 }

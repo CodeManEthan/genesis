@@ -20,7 +20,7 @@ import { bakeRiver } from './scene.ts';
 import { PLAIN_DAY, riverMood } from './daytype.ts';
 import type { Vec2 } from './types.ts';
 import {
-  LOOKS, drawHandcart, drawLongLog, drawPerson, drawPersonShine, drawTorch,
+  LOOKS, drawBeam, drawHandcart, drawLongLog, drawPerson, drawPersonShine, drawTorch,
   type Look, type LookName, type PersonState,
 } from './art-people.ts';
 
@@ -126,7 +126,14 @@ function carrying(): FirstCell[] {
 
 function working(): FirstCell[] {
   const out: FirstCell[] = [];
-  out.push(person('chop', 'chopping', 'raised, struck', 'work', { look: L.cap, act: 'chop' }));
+  // What is struck stands 16px ahead of the feet, and is the caller's to draw.
+  out.push({
+    key: 'chop', label: 'chopping', sub: 'raised, struck', w: 56, h: 40, ox: 20, oy: 32,
+    draw: (ctx, t) => {
+      drawBeam(ctx, 17, 0, 17, -34, 7);
+      drawPerson(ctx, 0, 0, { look: L.cap, act: 'chop', phase: phaseOf(t, 'work') });
+    },
+  });
   out.push(person('chop-founder', 'chopping', 'the founder: drawFounder', 'work', { look: L.founder, act: 'chop' }));
   out.push(person('gather', 'gathering', 'down, and into the basket', 'work', { look: L.kerchief, act: 'gather' }));
   out.push(person('hammer', 'hammering', 'a peg into a plank', 'work', { look: L.topknot, act: 'hammer' }));
@@ -134,10 +141,16 @@ function working(): FirstCell[] {
   out.push(person('tired-walk', 'tired, walking', 'head down', 'walk', { look: L.cap, act: 'tired' }));
   out.push(person('hurt', 'hurt', 'bandage, sling and crutch', 'rest', { look: L.kerchief, act: 'hurt' }));
   out.push(person('hurt-walk', 'hurt, walking', 'one boot off the ground', 'walk', { look: L.founder, act: 'hurt' }));
-  out.push(person('sit', 'sitting by a fire', 'hands out to it', 'rest', { look: L.founder, act: 'sit' }));
+  out.push({
+    key: 'sit', label: 'sitting by a fire', sub: 'hands out to it', w: 56, h: 40, ox: 18, oy: 32,
+    draw: (ctx, t) => {
+      drawPerson(ctx, 0, 0, { look: L.founder, act: 'sit', phase: t });
+      drawFire(ctx, 22, 2, 'low', t);
+    },
+  });
   out.push(person('sit-2', 'sitting by a fire', 'facing the other way', 'rest', { look: L.topknot, act: 'sit', faceRight: false }));
   out.push(person('sleep', 'asleep', 'under a coat', 'rest', { look: L.kerchief, act: 'sleep' }, { w: 44, ox: 22 }));
-  out.push(person('sleep-2', 'asleep', 'the hat by the pillow', 'rest', { look: L.founder, act: 'sleep' }, { w: 48, ox: 22 }));
+  out.push(person('sleep-2', 'asleep', 'the hat on the belly', 'rest', { look: L.founder, act: 'sleep' }, { w: 48, ox: 22 }));
   return out;
 }
 
@@ -145,22 +158,24 @@ function working(): FirstCell[] {
 const REACH: Vec2[] = [[-8, -8], [0, 0], [8, 8]];
 /** The valley's own river, half its width in tiles: 43px of water. */
 const HALF = 0.95;
+/** A reach wide enough to need a raft. */
+const WIDE = 1.9;
 
 /** Meadow and a reach of river, through the renderer's own bake. */
-function river(ctx: Ctx): void {
+function river(ctx: Ctx, half = HALF): void {
   const jitter = [0, -0.035, 0.04, -0.015];
   for (let gy = -7; gy <= 7; gy++) {
     for (let gx = -7; gx <= 7; gx++) {
       isoTile(ctx, (gx - gy) * 16, (gx + gy) * 8, shade(PAL.biome.meadow, jitter[(gx * 3 + gy * 5 + 80) % 4]));
     }
   }
-  bakeRiver(ctx, REACH, HALF, riverMood(PLAIN_DAY));
+  bakeRiver(ctx, REACH, half, riverMood(PLAIN_DAY));
 }
 
 function crossings(): FirstCell[] {
-  const on = (key: string, label: string, sub: string, draw: FirstCell['draw'], box: Partial<FirstCell> = {}): FirstCell => ({
+  const on = (key: string, label: string, sub: string, draw: FirstCell['draw'], box: Partial<FirstCell> = {}, half = HALF): FirstCell => ({
     key, label, sub, w: 120, h: 62, ox: 60, oy: 36, ground: 'none',
-    draw: (ctx, t) => { river(ctx); draw(ctx, t); },
+    draw: (ctx, t) => { river(ctx, half); draw(ctx, t); },
     ...box,
   });
   const out: FirstCell[] = [];
@@ -186,11 +201,11 @@ function crossings(): FirstCell[] {
       draw: (c) => drawRaft(c, 0, 0, { built: b }),
     });
   }
-  out.push(on('raft-afloat', 'raft, afloat', 'nobody aboard', (c, t) => drawRaft(c, 0, 4, { built: 1, afloat: true, phase: t })));
+  out.push(on('raft-afloat', 'raft, afloat', 'nobody aboard', (c, t) => drawRaft(c, 0, 4, { built: 1, afloat: true, phase: t }), {}, WIDE));
   out.push(on('raft-crossing', 'raft, crossing', 'two people and sacks', (c, t) =>
-    drawRaftCrossing(c, 0, 6, { crew: [L.cap, L.founder], goods: 0.3, phase: t * 0.5 }), { h: 74, oy: 46 }));
+    drawRaftCrossing(c, 0, 6, { crew: [L.cap, L.founder], goods: 0.3, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
   out.push(on('raft-crossing-full', 'raft, crossing', 'three people and a full load', (c, t) =>
-    drawRaftCrossing(c, 0, 6, { crew: [L.topknot, L.kerchief, L.hood], goods: 1, phase: t * 0.5 }), { h: 74, oy: 46 }));
+    drawRaftCrossing(c, 0, 6, { crew: [L.topknot, L.kerchief, L.hood], goods: 1, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
   for (const [b, word] of [[0.1, 'posts and a cord'], [0.3, 'one log over'], [0.65, 'boards going down'], [1, 'finished']] as const) {
     out.push(on(`footbridge-${b}`, 'footbridge', `built ${b}: ${word}`, (c) => drawFootbridge(c, -30, 0, 30, 0, { built: b })));
   }
@@ -375,7 +390,7 @@ function outThere(): FirstCell[] {
         shine: (c, t) => {
           drawFire(c, 0, 6, 'low', t, 'shine');
           drawEyes(c, 80 - WOLF_EYES.ahead, 4, { up: WOLF_EYES.up, open: blink(t) });
-          drawEyes(c, 104, -2, { up: 14, open: blink(t + 1.4) });
+          drawEyes(c, 71, -22, { up: 14, open: blink(t + 1.4) });
         },
       },
     });

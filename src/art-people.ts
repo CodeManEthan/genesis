@@ -210,13 +210,25 @@ export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0
     ctx.fillStyle = PAL.woodDark;
     ctx.fillRect(px, py - len, 2, len);
   }
-  ctx.fillStyle = lit > 0 ? FLAME.deep : '#4b4452';
-  ctx.fillRect(px - 1, py - len - 3, 4, 4);
-  if (lit > 0) drawFlame(ctx, px + 1, py - len - 1, 5 + 4 * Math.min(1, lit), phase);
-  else {
-    ctx.fillStyle = '#2f2a3c';
-    ctx.fillRect(px - 1, py - len - 3, 4, 1);
+  if (lit > 0) {
+    ctx.fillStyle = FLAME.deep;
+    ctx.fillRect(px - 1, py - len - 3, 4, 4);
+    drawFlame(ctx, px + 1, py - len - 1, 5 + 4 * Math.min(1, lit), phase);
+    return;
   }
+  // Out: the rag it is wound with, burnt ragged at the top, and a last wisp.
+  const put = (dx: number, dy: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(px + dx, py - len + dy, w, h);
+  };
+  put(-1, -4, 4, 5, CLOTH);
+  put(-1, -2, 4, 1, shade(CLOTH, -0.34));
+  put(-1, 0, 4, 1, shade(CLOTH, -0.34));
+  put(-1, -6, 4, 3, '#2f2a3c');
+  put(0, -7, 2, 1, '#2f2a3c');
+  put(2, -5, 1, 1, '#7d7686');
+  put(1, -10, 1, 2, 'rgba(232,228,238,0.8)');
+  put(2, -13, 1, 2, 'rgba(232,228,238,0.55)');
 }
 
 /** The foot of a carried torch, from the anchor and facing right. */
@@ -279,8 +291,10 @@ function head(
       r(hx + 2, hy + 5, 3, 2, hair);
     }
   } else {
-    r(hx, hy, 1, 2, hair);
-    r(hx + 4, hy, 1, 2, hair);
+    if (wear !== 'kerchief') {
+      r(hx, hy, 1, 2, hair);
+      r(hx + 4, hy, 1, 2, hair);
+    }
     if (!shut) {
       r(hx + 1, hy + 2, 1, 1, PAL.ink);
       r(hx + 3, hy + 2, 1, 1, PAL.ink);
@@ -315,8 +329,14 @@ function head(
         r(hx - 1, hy - 2, 7, 2, coat);
         r(hx - 2, hy, 2, 6, coat);
         r(hx + 5, hy, 2, 6, d);
-        if (back) r(hx, hy, 5, 6, coat);
-        else r(hx, hy, 5, 1, d);
+        if (back) {
+          r(hx, hy, 5, 5, coat);
+          r(hx - 1, hy - 1, 1, 6, t);
+          // The point of it hanging down, and the shadow where it ends.
+          r(hx - 1, hy + 5, 7, 1, trim);
+          r(hx + 1, hy + 6, 3, 2, d);
+          r(hx + 2, hy + 8, 1, 2, d);
+        } else r(hx, hy, 5, 1, d);
       }
       break;
     }
@@ -341,9 +361,9 @@ function head(
         r(hx - 1, hy + 1, 7, 3, trim);
         r(hx + 1, hy + 4, 3, 3, d);
       } else {
-        r(hx - 1, hy + 1, 1, 5, trim);
-        r(hx + 5, hy + 1, 1, 5, d);
-        r(hx + 1, hy + 5, 3, 1, trim);
+        r(hx - 1, hy + 1, 1, 4, trim);
+        r(hx + 5, hy + 1, 1, 4, d);
+        r(hx + 1, hy + 5, 3, 2, d); // the knot, under the chin
       }
       break;
     }
@@ -450,7 +470,13 @@ function torso(r: Plot, l: Look, view: PersonView, t: number, s: Stride, lean = 
   if (l.cut !== 'cloak') {
     r(side ? -3 : -3 - broad, -9 + t, (side ? 6 : 7) + broad * (side ? 1 : 2), 1, l.cut === 'skirt' ? trim : PAL.woodDark);
   } else {
-    r(side ? 1 : 0, -14 + t, 1, 10, trim);
+    if (view !== 'back') r(side ? 1 : 0, -14 + t, 1, 10, trim);
+    else {
+      // From behind: two folds and a pale hem, so it is cloth with somebody in it.
+      r(-2, -7 + t, 1, 4, deep);
+      r(2, -7 + t, 1, 4, deep);
+      r(-5, -4 + t, 11, 1, trim);
+    }
   }
   if (view === 'front' && l.cut === 'coat') r(0, -14 + t, 1, 5, dark);
   if (l.head === 'straw') {
@@ -470,17 +496,17 @@ function groundShadow(ctx: Ctx, px: number, py: number): void {
   ctx.fillRect(px - 4, py - 1, 9, 3);
 }
 
-function ownRing(ctx: Ctx, px: number, py: number): void {
-  // The same ring `drawFounder` stands in.
+function ownRing(ctx: Ctx, px: number, py: number, wide = 0): void {
+  // The same ring `drawFounder` stands in, drawn out round somebody lying down.
   ctx.fillStyle = 'rgba(255, 246, 214, 0.8)';
-  ctx.fillRect(px - 4, py - 3, 9, 1);
-  ctx.fillRect(px - 4, py + 3, 9, 1);
-  ctx.fillRect(px - 7, py - 2, 3, 1);
-  ctx.fillRect(px + 5, py - 2, 3, 1);
-  ctx.fillRect(px - 7, py + 2, 3, 1);
-  ctx.fillRect(px + 5, py + 2, 3, 1);
-  ctx.fillRect(px - 8, py - 1, 1, 3);
-  ctx.fillRect(px + 8, py - 1, 1, 3);
+  ctx.fillRect(px - 4 - wide, py - 3, 9 + wide * 2, 1);
+  ctx.fillRect(px - 4 - wide, py + 3, 9 + wide * 2, 1);
+  for (const dy of [-2, 2]) {
+    ctx.fillRect(px - 7 - wide, py + dy, 3, 1);
+    ctx.fillRect(px + 5 + wide, py + dy, 3, 1);
+  }
+  ctx.fillRect(px - 8 - wide, py - 1, 1, 3);
+  ctx.fillRect(px + 8 + wide, py - 1, 1, 3);
 }
 
 /**
@@ -541,7 +567,7 @@ function loadBehind(r: Plot, load: PersonLoad | undefined, view: PersonView, t: 
     r(2, -22 + t, 7, 1, CLOTH);
     r(8, -20 + t, 2, 8, shade(CLOTH, -0.2));
   }
-  if (load === 'sticks' && view === 'back') sticks(r, -8, -13 + t, 17);
+  if (load === 'sticks' && view === 'back') sticks(r, -12, -11 + t, 25);
 }
 
 /** Cut branches laid together and tied: uneven ends, a band round the middle. */
@@ -593,11 +619,12 @@ function loadFront(
       r(3, -10 + t, 4, 2, arm);
       r(7, -11 + t, 2, 3, skin);
     } else if (view === 'front') {
-      sticks(r, -8, -13 + t, 17);
-      r(-5, -14 + t, 2, 5, arm);
-      r(-4, -10 + t, 3, 2, skin);
-      r(4, -14 + t, 2, 5, arm);
-      r(2, -10 + t, 3, 2, skin);
+      // Low across the belly and longer than they are wide, on both forearms.
+      r(-6, -14 + t, 2, 5, arm);
+      r(5, -14 + t, 2, 5, arm);
+      sticks(r, -12, -10 + t, 25);
+      r(-6, -7 + t, 3, 2, skin);
+      r(4, -7 + t, 3, 2, skin);
     }
   }
   if (load === 'sack') {
@@ -614,11 +641,16 @@ function loadFront(
       r(1, -17 + t, 2, 3, arm);
       r(1, -18 + t, 2, 2, skin);
     } else if (view === 'back') {
-      r(-3, -21 + t, 7, 1, CLOTH);
-      r(-5, -20 + t, 11, 11, CLOTH);
-      r(-4, -9 + t, 9, 1, d);
-      r(5, -19 + t, 1, 10, d);
-      r(-2, -17 + t, 1, 5, d);
+      // Low on the back, so the head and the hat stand over it.
+      r(-4, -15 + t, 8, 8, CLOTH);
+      r(-5, -13 + t, 10, 6, CLOTH);
+      r(-4, -7 + t, 8, 1, d);
+      r(4, -13 + t, 1, 6, d);
+      r(-2, -12 + t, 1, 3, d);
+      r(2, -17 + t, 3, 3, CLOTH);
+      r(2, -15 + t, 3, 1, PAL.woodDark); // tied, and held at the shoulder
+      r(4, -18 + t, 2, 2, skin);
+      r(5, -16 + t, 2, 4, arm);
     } else {
       r(4, -14 + t, 2, 3, arm);
       r(3, -16 + t, 2, 2, skin);
@@ -631,15 +663,15 @@ function loadFront(
       r(-2, -15 + t, 1, 6, PAL.woodDark);
       r(2, -15 + t, 1, 6, PAL.woodDark);
     } else {
-      r(-6, -20 + t, 13, 13, PAL.wood);
-      r(-6, -20 + t, 13, 2, PAL.woodLight);
-      r(-6, -14 + t, 13, 1, PAL.woodDark);
-      r(-6, -8 + t, 13, 1, PAL.woodDark);
-      r(-1, -13 + t, 3, 3, PAL.woodLight);
-      r(-7, -24 + t, 15, 4, '#b7553f');
-      r(-7, -24 + t, 15, 1, '#d4775c');
-      r(-4, -24 + t, 1, 4, CLOTH);
-      r(4, -24 + t, 1, 4, CLOTH);
+      // The head stands over the roll, and both boots show under the pack.
+      r(-5, -14 + t, 11, 8, PAL.wood);
+      r(-5, -11 + t, 11, 1, PAL.woodDark);
+      r(-5, -6 + t, 11, 1, PAL.woodDark);
+      r(-1, -12 + t, 3, 3, PAL.woodLight);
+      r(-6, -16 + t, 13, 3, '#b7553f');
+      r(-6, -16 + t, 13, 1, '#d4775c');
+      r(-4, -16 + t, 1, 3, CLOTH);
+      r(4, -16 + t, 1, 3, CLOTH);
     }
   }
 }
@@ -743,6 +775,9 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   head(r, l, -2 + lean, -20 + t, view, false, hurt);
   if (hurt) {
     bandage(r, -2, -20 + t);
+    // Whatever was on the head is round the neck, so they are still themselves.
+    r(-4, -16 + t, 7, 2, l.trim);
+    r(-5, -15 + t, 2, 3, shade(l.trim, -0.16));
     // The crutch, from the armpit to the ground a little ahead.
     r(4, -15 + t, 5, 1, PAL.woodDark);
     r(6, -14 + t, 1, 14 - t, PAL.wood);
@@ -789,15 +824,15 @@ function chop(ctx: Ctx, px: number, py: number, s: PersonState): void {
   if (raised) {
     r(0, -17 + t, 2, 4, arm);
     r(-1, -18 + t, 2, 2, l.skin);
-    for (let i = 0; i < 8; i++) r(-1 - i, -19 + t - (i >> 1), 1, 1, PAL.woodLight);
-    r(-10, -26 + t, 3, 4, PAL.stoneDark);
-    r(-10, -26 + t, 1, 4, '#eef2f4');
+    for (let i = 0; i < 8; i++) r(-1 - i, -19 + t - (i >> 1), 1, 2, i % 3 ? PAL.wood : PAL.woodDark);
+    r(-10, -26 + t, 3, 5, PAL.stoneDark);
+    r(-11, -27 + t, 1, 7, '#eef2f4');
   } else {
     r(1, -13 + t, 5, 2, arm);
     r(6, -13 + t, 2, 2, l.skin);
-    for (let i = 0; i < 8; i++) r(6 + i, -13 + t + (i >> 2), 1, 1, PAL.woodLight);
-    r(12, -13 + t, 3, 4, PAL.stoneDark);
-    r(14, -13 + t, 1, 4, '#eef2f4');
+    for (let i = 0; i < 8; i++) r(6 + i, -13 + t + (i >> 2), 1, 2, i % 3 ? PAL.wood : PAL.woodDark);
+    r(12, -13 + t, 3, 5, PAL.stoneDark);
+    r(15, -14 + t, 1, 7, '#eef2f4');
     const f = Math.floor((k - 0.625) * 13);
     r(13 - f, -15 - f, 1, 1, '#fff3c4');
     r(11 - f * 2, -10 - f, 2, 1, PAL.woodLight);
@@ -881,9 +916,11 @@ function hammer(ctx: Ctx, px: number, py: number, s: PersonState): void {
   } else {
     r(2, -11, 5, 2, arm);
     r(7, -11, 2, 2, l.skin);
-    r(8, -10, 4, 1, PAL.woodLight);
-    r(11, -11, 4, 6, PAL.stoneDark);
-    r(11, -11, 1, 6, '#eef2f4');
+    // The haft level, the head across it and flat on the peg.
+    r(8, -11, 5, 2, PAL.woodDark);
+    r(11, -13, 4, 8, PAL.stoneDark);
+    r(11, -13, 4, 1, '#eef2f4');
+    r(11, -6, 4, 1, PAL.ink);
     r(9, -7, 1, 1, '#fff3c4');
     r(16, -8, 1, 1, '#fff3c4');
     r(17, -5, 2, 1, '#fff3c4');
@@ -899,15 +936,21 @@ function sleep(ctx: Ctx, px: number, py: number, s: PersonState): void {
   ctx.fillStyle = PAL.shadow;
   ctx.fillRect(px - 14, py - 1, 29, 3);
   // The rolled sack under the head.
-  r(6, -5, 9, 5, CLOTH);
-  r(6, -1, 9, 1, shade(CLOTH, -0.24));
-  // The face, turned to the sky, and hair spread on the pillow.
-  r(7, -9, 5, 5, l.skin);
+  r(5, -4, 13, 4, LINEN);
+  r(5, -1, 13, 1, shade(LINEN, -0.24));
+  // The face, turned to the sky: a nose, a shut eye, the hair under it.
+  r(7, -9, 5, 4, l.skin);
+  r(8, -10, 1, 1, l.skin);
+  r(8, -5, 6, 2, l.hair);
   r(11, -9, 3, 5, l.hair);
-  r(8, -7, 1, 2, shade(l.skin, -0.45));
+  r(9, -8, 1, 2, PAL.ink);
   if (l.beard) r(5, -8, 3, 4, l.hair);
   if (l.head === 'topknot') r(14, -8, 3, 3, l.hair);
-  if (l.head === 'kerchief') r(11, -10, 3, 6, l.trim);
+  if (l.head === 'kerchief') {
+    r(11, -10, 3, 7, l.trim);
+    r(12, -8, 1, 1, LINEN);
+    r(12, -5, 1, 1, LINEN);
+  }
   if (l.head === 'hood') {
     r(11, -10, 3, 7, l.coat);
     r(14, -8, 2, 3, d);
@@ -922,12 +965,16 @@ function sleep(ctx: Ctx, px: number, py: number, s: PersonState): void {
   r(-8, -5, 1, 4, d);
   r(5, -7, 2, 7, shade(l.coat, 0.34));
   if (l.head === 'straw') {
-    // The hat, on the ground by the pillow.
-    r(12, 0, 9, 1, trimStraw);
-    r(14, -3, 5, 3, trimStraw);
-    r(14, -1, 5, 1, l.trim);
+    // The hat, on their belly, going up and down with it.
+    r(-7, -8 - breath, 11, 1, trimStraw);
+    r(-7, -7 - breath, 11, 1, shade(trimStraw, -0.3));
+    r(-5, -12 - breath, 7, 4, trimStraw);
+    r(-5, -9 - breath, 7, 1, l.trim);
   }
-  if (l.head === 'cap') r(14, -2, 6, 2, l.trim);
+  if (l.head === 'cap') {
+    r(-5, -10 - breath, 7, 3, l.trim);
+    r(-7, -8 - breath, 3, 1, shade(l.trim, -0.3));
+  }
 }
 
 /** Sitting on the ground, hands out to whatever is in front of them. */
@@ -1001,14 +1048,14 @@ function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
     r(3, -8, 2, 2, l.skin);
   }
   head(r, l, 3, -20 + y, 'side', true);
-  // A breath let out, and a drop off the brow.
+  // Sweat, off the brow and off the back of the neck.
   const k = frac(phase * 0.55);
-  if (k < 0.6) {
-    const d = Math.floor(k * 8);
-    r(11 + d, -15 + (d >> 2), 2, 2, 'rgba(253,248,239,0.85)');
-    if (d > 1) r(14 + d, -17, 2, 1, 'rgba(253,248,239,0.55)');
-  }
-  r(1, -19 + Math.floor(k * 7), 1, 2, PAL.waterLight);
+  const drop = (dx: number, dy: number) => {
+    r(dx, dy, 1, 1, LINEN);
+    r(dx, dy + 1, 1, 2, '#4f9bd6');
+  };
+  drop(11, -15 + Math.floor(k * 9));
+  drop(0, -19 + Math.floor(frac(k + 0.5) * 5));
   if (s.torch !== undefined) {
     const [dx, dy] = torchFoot(s);
     drawTorch(ctx, right ? px + dx : px - dx - 1, py + dy, s.torch, phase * 2, TORCH_LEN);
@@ -1068,7 +1115,7 @@ export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void
 
   const theirs = founderDoes(s);
   if (!low && !theirs) groundShadow(ctx, px, py);
-  if (l.ring && s.act !== 'sleep' && !theirs) ownRing(ctx, px, py);
+  if (l.ring && !theirs) ownRing(ctx, px, py, s.act === 'sleep' ? 13 : 0);
   if (flag) {
     const back = low ? 11 : s.load === 'pack' || s.load === 'sack' ? 11 : 6;
     drawPennant(ctx, px - (right ? back : -back), py - (low ? 0 : 5), flag, !right, phase, low ? 30 : 32);
@@ -1207,7 +1254,7 @@ export function drawHandcart(ctx: Ctx, x: number, y: number, s: HandcartState): 
       const rows = Math.max(1, Math.round(load * 4));
       for (let i = 0; i < rows; i++) {
         const inset = i > 2 ? 5 : i > 1 ? 3 : 0;
-        const yy = -15 - i * 4;
+        const yy = -18 - i * 4;
         const bark = shade(PAL.woodDark, i % 2 ? -0.02 : 0.1);
         r(-33 + inset, yy, 23 - inset * 2, 4, bark);
         r(-33 + inset, yy, 23 - inset * 2, 1, shade(bark, 0.24));
@@ -1216,8 +1263,8 @@ export function drawHandcart(ctx: Ctx, x: number, y: number, s: HandcartState): 
         r(-35 + inset, yy + 1, 1, 2, PAL.wood);
       }
       if (rows > 2) {
-        r(-27, -15 - (rows - 1) * 4, 1, rows * 4, CLOTH);
-        r(-19, -15 - (rows - 1) * 4, 1, rows * 4, CLOTH);
+        r(-27, -18 - (rows - 1) * 4, 1, rows * 4, CLOTH);
+        r(-19, -18 - (rows - 1) * 4, 1, rows * 4, CLOTH);
       }
     } else {
       const spots: [number, number][] = [

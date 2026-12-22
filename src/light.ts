@@ -48,11 +48,11 @@ export interface NightView {
 
 /** What light is made of, as the share of each colour it gives back. */
 export const TINT = {
-  fire: '#ffc480',
-  torch: '#ffc98a',
-  lamp: '#ffd99a',
-  window: '#ffd08c',
-  embers: '#ff8a55',
+  fire: '#ff9a52',
+  torch: '#ffa05a',
+  lamp: '#ffb66e',
+  window: '#ffab66',
+  embers: '#ff7a48',
 } as const;
 
 /** How far up the screen a pool reaches, against how far across. */
@@ -127,7 +127,7 @@ export function makeNightLayer(): NightLayer {
 }
 
 /** How much of a light's reach is bright enough to show in the air. */
-const AIR = 0.42;
+const AIR = 0.58;
 const POOL_R = 48;
 function pool(layer: NightLayer, tint: string): HTMLCanvasElement {
   let c = layer.pools.get(tint);
@@ -235,7 +235,7 @@ export function paintNight(
         a.imageSmoothingEnabled = true;
         for (const l of near) {
           const r = l.r * AIR;
-          a.globalAlpha = 0.2 * Math.min(1, l.strength) * seen;
+          a.globalAlpha = 0.27 * Math.min(1, l.strength) * seen;
           a.drawImage(pool(layer, tintOf(l)), l.x - fx - r, l.y - 4 - fy - r * 0.8, r * 2, r * 1.6);
         }
         ctx.globalCompositeOperation = 'lighter';

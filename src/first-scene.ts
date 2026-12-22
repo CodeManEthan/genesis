@@ -105,7 +105,9 @@ export function paintFirstScene(out: Ctx, o: FirstSceneOptions): void {
   const add = (y: number, draw: (ctx: Ctx) => void) => things.push({ y, draw });
   const rng = mulberry32(20);
   const clear = (x: number, y: number) =>
-    Math.hypot((x - WATCHER[0]) * 0.8, (y - WATCHER[1] - 8) * 1.5) < 30 || Math.hypot(x - 18, (y + 48) * 1.6) < 26;
+    Math.hypot((x - WATCHER[0]) * 0.8, (y - WATCHER[1] - 8) * 1.5) < 30 ||
+    // A dark gap for the second pair of eyes to look out of.
+    (Math.abs(x - 6) < 17 && y > -100 && y < -34) || Math.hypot(x - 18, (y + 48) * 1.6) < 26;
   for (let i = 0; i < 260; i++) {
     // The wood on the far bank, thickening away from the water.
     const x = Math.round((rng() - 0.5) * 760);
@@ -141,7 +143,7 @@ export function paintFirstScene(out: Ctx, o: FirstSceneOptions): void {
   add(fy + 22, (c) => drawSackPile(c, 40, fy + 18, 2));
   const [wx, wy] = WATCHER;
   add(wy, (c) => drawWolf(c, wx, wy, { pose: 'stand', faceRight: false }));
-  const eyes = [[wx - WOLF_EYES.ahead, wy, WOLF_EYES.up], [96, -62, 15], [22, -84, 14]] as const;
+  const eyes = [[wx - WOLF_EYES.ahead, wy, WOLF_EYES.up], [6, -78, 15]] as const;
 
   // The other one: watching the far bank at dusk, half way there at night.
   const other: PersonState = night
