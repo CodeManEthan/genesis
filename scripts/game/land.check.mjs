@@ -1,7 +1,7 @@
 // The land and the start, in 200 valleys: what docs/game/survey.md says of them, and the rows "The land", "A cart" and "The start" of the floor and the foundation.
 import { G, N, begin, court, least, middle, most, parts, seedOf, surveyFor } from './lib.mjs';
 
-const VALLEYS = 200; const L = 'l0_0'; const tiles = (a, b) => Math.sqrt(G.apart2(a, b) / 2); const one = (n) => n.toFixed(1);
+const { WIDE: W, HIGH: H } = G; const VALLEYS = 200; const L = 'l0_0'; const tiles = (a, b) => Math.sqrt(G.apart2(a, b) / 2); const one = (n) => n.toFixed(1);
 const col = (all, k) => all.map((r) => r[k]).filter((n) => n !== undefined);
 /** The bare land of a survey, with whatever is laid on it. */
 const bare = (survey, ...things) => { const w = G.newWorld(1); const bag = { parts: [], refused: [], flow: {} }; G.live(w, [{ t: 0, by: 'u0', k: 'world/survey', d: survey }], 1, [], bag); G.apply(w, 'hands', things.map((more) => ({ do: 'thing', kind: 'hands/path', land: L, at: 0, more })), bag); return w; };
@@ -32,5 +32,17 @@ const laws = [
       if (v.t >= from + 300) return { bad: `from ${who ? 'the camp' : 'home'} it takes over 15 seconds to stand beside the other` }; row.tap = Math.max(row.tap ?? 0, (v.t - from) / 20); }
     return row;
   }, (all) => { const many = {}; for (const k of col(all, 'kind')) many[k] = (many[k] ?? 0) + 1; return `${Object.entries(many).map(([k, n]) => `${k} ${n}`).join(', ')}; ${one(least(col(all, 'far')))} to ${one(most(col(all, 'far')))} tiles apart, ${one(middle(col(all, 'walk')))} s on foot, ${one(most(col(all, 'walk')))} at most; round a belt ${least(col(all, 'round')).toFixed(2)} times as long at least; beside the other in ${one(most(col(all, 'tap')))} s at most; a cart can go round in ${col(all, 'cart').reduce((a, b) => a + b, 0)}`; }],
+
+  ['the edge', 40, async (i) => {
+    const s = await surveyFor(seedOf(i)); const b = begin(seedOf(i), s, parts, 0); const w = b.world; const me = b.first[0]; const ring = (c, k) => { const u = c % W, v = (c - u) / W; return u < k || v < k || u >= W - k || v >= H - k; }; const g = G.unrun(s.ground); for (let c = 0; c < N; c++) if ((g[c] === '#') !== ring(c, 2)) return { bad: `'${g[c]}' at ${c}` };
+    const { bounds } = G.generateMap(seedOf(i)); if (bounds.u1 - bounds.u0 !== W || bounds.v1 - bounds.v0 !== H) return { bad: 'the drawn land has another size' }; G.live(w, [b.log.at(-1)], 2, parts); let walks = 0; let far = 0;
+    const open = []; for (let c = 0; c < N; c++) if (ring(c, 3) && G.openAt(w, L, c) && G.reach(w, L, s.places.home, c)) open.push(c);
+    for (let k = i % 7; k < open.length; k += 7) for (let h = 1 + (k % 2); h <= 16; h += 2) { // from the last open cell with every heading, half of them at a time
+      G.apply(w, 'life', [{ do: 'move', who: me, land: L, at: open[k] }], b.bag); G.live(w, [{ t: w.t, by: 'u1', k: 'world/walk', d: h }], w.t + 30, parts); const p = w.people[me]; if (ring(G.placeOf(w, p), 2) || !G.openAt(w, L, G.placeOf(w, p))) return { bad: `off the land at ${G.placeOf(w, p)} with heading ${h} from ${open[k]}` }; walks++; }
+    for (const to of [0, W - 1, N - W, N - 1, W * 40, W * 41 - 1, 40, N - 40]) { // a tap beyond it: nothing by itself, and the page's nearest cell is inside
+      const at = G.placeOf(w, w.people[me]); G.live(w, [{ t: w.t, by: 'u1', k: 'world/walk', d: 0 }], w.t + 1, parts); G.live(w, [{ t: w.t, by: 'u1', k: 'world/go', d: to }], w.t + 1, parts); if (w.people[me].plan || G.apart2(G.placeOf(w, w.people[me]), at) > 2) return { bad: `a tap on ${to} sends somebody over the edge` }; const c = G.stand(w, L, to); if (ring(c, 2)) return { bad: `stand gives ${c}` };
+      if (!G.reach(w, L, at, c)) continue; G.live(w, [{ t: w.t, by: 'u1', k: 'world/go', d: c }], w.t + 1, parts); for (let t = 0; t < 4000 && w.people[me].plan; t += 40) { G.live(w, [], w.t + 40, parts); if (ring(G.placeOf(w, w.people[me]), 2)) return { bad: 'a walk goes over the edge' }; } if (G.placeOf(w, w.people[me]) === c) far++; }
+    return { walks, far };
+  }, (all) => `${col(all, 'walks').reduce((a, b) => a + b, 0)} walks by hand against it and ${col(all, 'far').reduce((a, b) => a + b, 0)} taps into its corners and sides, nobody past it; two cells of drawn land lie beyond the last one that is open`],
 ];
 if (!(await court(import.meta.url, laws, process.argv.slice(2)))) process.exitCode = 1;

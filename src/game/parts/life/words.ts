@@ -31,3 +31,5 @@ export function nameFor(seed: number, what: string, when: number, taken: readonl
 }
 /** The two for `life/begin`, and for `life/begin-again` on a later day. */
 export function firstNames(seed: number, day = 0): [string, string] { const a = nameFor(seed, 'first', day); return [a, nameFor(seed, 'second', day, [a])]; }
+/** What the same two look like: two different ones of the four looks from 0 to 3. */
+export function firstLooks(seed: number, day = 0): [number, number] { const a = pickOf(seed, 'life/look', 'first', day, 4); return [a, (a + 1 + pickOf(seed, 'life/look', 'second', day, 3)) % 4]; }

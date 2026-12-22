@@ -7,7 +7,7 @@ import { toCell } from './survey.ts';
 const TAME = new Set(['rowboat', 'jetty', 'crop', 'sheep', 'fenceL', 'fenceR', 'drystoneL', 'drystoneR', 'stump']);
 /** The land as it is drawn: the map the survey measured, with nobody on it. Houses, stores and fires are things, drawn by their parts. */
 export function wildMap(m: GenesisMap, s: Survey): GenesisMap {
-  const kept = new Set(s.trees.map(([id]) => id)); const rooms = [s.places.home, s.places.landing, s.places.over, s.places.camp].filter((c) => c !== undefined);
+  const kept = new Set(s.trees.map(([id]) => id)); const rooms = [s.places.home, s.places.landing, s.places.over, s.places.camp, s.house].filter((c) => c !== undefined);
   return {
     ...m, sites: [{ ...m.sites[0], buildings: [], props: [] }], roads: [], bridges: [], fords: [], ferry: null, chests: [],
     trees: m.trees.filter((t) => kept.has(Number(t.id.slice(2)))),

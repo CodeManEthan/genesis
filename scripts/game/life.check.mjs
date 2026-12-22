@@ -1,4 +1,5 @@
 // The rules of `life`: the start from either side, meals, hunger, being down. `node scripts/game/life.check.mjs [part of a row's name]`, after a build.
+import { readFileSync } from 'node:fs';
 import { DAY, G, HOUR, L, Play, WIDE, food, heap, middle, rows, surveyFor } from './play.mjs';
 
 const sec = (t) => (t / G.HZ).toFixed(1); const store = (p, of) => p.store(of).holds ?? {};
@@ -89,11 +90,52 @@ const bite = (seed) => {
   if (seed % 2) { p.run(8 * HOUR); return p.p(p.b).ate === G.dayOf(p.w.t) || p.p(p.b).down === null ? {} : { bad: `nobody brought anything: ate ${p.p(p.b).ate} on day ${G.dayOf(p.w.t)}` }; }
   p.put(['life', { do: 'die', who: p.a, how: { key: 'life/lay-out' } }], heap({ meat: 1 }, c + 1)); p.run(HOUR + 1); return p.p(p.b).ate === G.dayOf(p.w.t) && p.p(p.b).fed === 1 ? {} : { bad: 'did not eat what lies beside them' };
 };
+/** The house: its walls, its door, what lies before it, and that it is in nobody's way. */
+const houseOf = (p) => G.thingsOf(p.w, L, 'homes/house')[0]; const inside = (p) => { for (const x of G.thingsOf(p.w, L)) if (x.shut) for (const q of G.peopleOf(p.w)) if (x.shut.includes(p.at(q.id)) || x.shut.includes(G.cellOf(q.u, q.v))) return `${q.id} in the walls at tick ${p.w.t}`; return null; };
+const walls = (p, x, plain) => {
+  const { w } = p; const { places } = w.lands[L].survey; const g = G.gridOf(w, L).ground; const a = x.at; if (x.shut?.join() !== [a, a + 1, a - 1, a + WIDE, a - WIDE].join() || x.door !== a + WIDE - 1) return `walls ${x.shut}, door ${x.door}`;
+  if (x.shut.some((c) => G.openAt(w, L, c))) return 'open walls'; for (const m of ['foot', 'cart']) if (!G.openAt(w, L, x.door, m) || x.shut.some((c) => G.stand(w, L, c, m) !== x.door)) return 'the door is not where whoever goes there stands';
+  if (Object.values(places).some((c) => x.shut.includes(c) || c === x.door) || G.thingsOf(w, L).some((y) => y !== x && (x.shut.includes(y.at) || y.at === x.door))) return 'it stands on something';
+  if (plain) for (let v = -1; v <= 3; v++) for (let u = -2; u <= 2; u++) if ('w~#:='.includes(g[a + v * WIDE + u])) return `'${g[a + v * WIDE + u]}' ${u} and ${v} cells from it`;
+  const none = { ...w, lands: structuredClone(w.lands), things: Object.fromEntries(Object.entries(w.things).filter(([, y]) => y !== x)) }; // the same land without it
+  for (const m of ['foot', 'cart', 'beast']) for (const from of new Set([places.home, places.landing, places.camp, places.over])) { const s = G.stand(none, L, from, m); const before = G.field(none, L, s, 0, m); const after = G.field(w, L, G.stand(w, L, from, m), 0, m); for (let c = 0; c < before.length; c++) if (before[c] < 1e9 && !x.shut.includes(c) && after[c] > 1e9) return `cell ${c} is cut off (${m})`; }
+  return null;
+};
+const house = (seed) => {
+  const p = new Play(seed); const x = houseOf(p); const s = surveyFor(seed); const bad = walls(p, x, true); if (bad) return { bad }; if (x.at !== s.house) return { bad: 'not where the survey made room' }; if (G.apart2(x.at, p.store().at) > 11) return { bad: 'too far from the store' };
+  /* by hand against it from all sides */
+  p.alone(); for (let h = 1; h <= 16; h++) { const [u, v] = G.HEAD[h - 1]; const c = G.stand(p.w, L, x.at - Math.round((u * 3) / 1024) - WIDE * Math.round((v * 3) / 1024)); p.put(['life', { do: 'move', who: p.a, land: L, at: c }]); p.give('world/walk', h); for (let t = 0; t < 60; t++) { p.run(1); const b = inside(p); if (b) return { bad: `by hand: ${b}` }; } p.give('world/walk', 0).run(1); }
+  if (p.go(x.at) < 0 || p.at(p.a) !== x.door) return { bad: 'a walk to the house does not end at the door' };
+  /* a night in it, watched on even seeds: all three beds taken, up again before the door */
+  const q = new Play(seed).met(); q.put(['life', { do: 'join', name: 'Reed', born: -400, look: 9, trait: 'hardy', land: L, at: q.store().at, town: 't2' }]); q.w.things[q.store().id].holds.food = 9; if (seed % 2 === 0) q.watch(); let slept = 0;
+  while (q.w.t < DAY + HOUR) { q.run(seed % 2 ? HOUR : 20); const b = inside(q) ?? (G.peopleOf(q.w).some((z) => !G.openAt(q.w, L, q.at(z.id))) ? 'on shut ground' : null); if (b) return { bad: b }; const l = G.peopleOf(q.w).filter((z) => z.plan?.steps[0]?.do === 'sleep' && z.plan.steps[0].at === x.id); slept = Math.max(slept, l.length); if (l.some((z) => q.at(z.id) !== x.door)) return { bad: 'somebody sleeps in it from elsewhere' }; }
+  return slept === 3 ? { off: x.at - s.places.home + 3 * WIDE } : { bad: `${slept} slept in it` };
+};
+/** Begun again after the house is gone; a survey from before it named a place for one; walls set where people stand. */
+const houses = (seed) => {
+  const d = { town: 'Newholt', names: ['Finch', 'Moss'], who: 1, trait: 'charismatic' }; const p = new Play(seed); const { a, b } = p; p.put(['homes', { do: 'gone', id: houseOf(p).id }]); for (const i of [a, b]) p.put(['life', { do: 'die', who: i, how: { key: 'life/lay-out' } }]);
+  p.give('life/begin-again', d, 'u0').run(1); const x = houseOf(p); if (!x) return { bad: 'no house' }; const bad = walls(p, x, true); if (bad) return { bad: `begun again: ${bad}` }; p.run(DAY); if (inside(p)) return { bad: inside(p) };
+  const { house: _, ...old } = surveyFor(seed); void _; const q = new Play(seed, { survey: old }); const y = houseOf(q); const wrong = y.shut ? walls(q, y, false) : null; if (wrong) return { bad: `an older survey: ${wrong}` };
+  const r = new Play(seed).met(); const c = r.near(r.at(r.a), (i) => G.apart2(i, r.at(r.a)) > 64 && [-2, -1, 0, 1, 2].every((u) => [-2, -1, 0, 1, 2].every((v) => G.gridOf(r.w, L).ground[i + u + v * WIDE] === '.' && G.openAt(r.w, L, i + u + v * WIDE)))); if (c === null) return { bad: 'no such spot' };
+  const go = (to) => ({ do: 'plan', who: r.b, plan: { from: 'hands', why: { key: 'hands/tap' }, steps: [{ do: 'go', to }], gone: 0, start: c } }); r.put(['life', { do: 'move', who: r.a, land: L, at: c }], ['life', { do: 'move', who: r.b, land: L, at: c }], ['hands', go(r.store().at)], ['homes', { do: 'thing', kind: 'homes/house', land: L, at: c, more: { town: 't2', beds: 3, shut: [c, c + 1, c - 1, c + WIDE, c - WIDE], door: c + WIDE - 1 } }]);
+  if (inside(r) || r.at(r.a) !== c + WIDE - 1) return { bad: 'walls set round somebody' }; for (let t = 0; t < 400; t++) { r.run(1); if (inside(r)) return { bad: inside(r) }; } return r.sums().length ? { bad: 'loads lost' } : { walls: y.shut ? 1 : 0 };
+};
+/** Written by the game before the house had walls: it opens, nothing is lost, and people live on in it. */
+const older = () => {
+  const { save, slot, copy } = JSON.parse(readFileSync(new URL('old/save-1.json', import.meta.url), 'utf8')); const slots = [null, null, null]; slots[slot] = copy; const o = G.open(JSON.stringify(save), slots, G.parts); if (!o.ok || o.lost || o.world.t !== save.t) return { bad: `does not open whole: ${JSON.stringify([o.ok, o.why, o.lost])}` };
+  const w = o.world; const s = Object.fromEntries(o.texts.filter(([n]) => /-\d$/.test(n)).map(([n, t]) => [n.at(-1), t])); const again = G.open(JSON.stringify(o.save), [0, 1, 2].map((k) => s[k] ?? slots[k]), G.parts); if (!again.ok || G.worldText(again.world) !== G.worldText(w)) return { bad: 'opens differently the second time' };
+  G.live(w, [{ t: w.t, by: 'u0', k: 'world/away', d: 5 * 24 }], w.t + DAY, G.parts); const l = G.peopleOf(w); return l.length === 2 && l.every((q) => !q.hunger && q.health === 10 && G.openAt(w, L, G.placeOf(w, q))) ? {} : { bad: 'they do not get on' };
+};
+/** Two looks out of four, and never the same two times: the first of a valley, and of those who come again. */
+const looks = (seed) => { const p = new Play(seed); const l = [p.a, p.b].map((i) => p.p(i).look); return l[0] === l[1] || l.some((x) => !(x >= 0 && x < 4)) ? { bad: `looks ${l}` } : { pair: l.join('') }; };
 const games = (seed) => { const a = new Play(seed).run(DAY); const b = new Play(seed).run(DAY); if (G.checksum(a.w) !== G.checksum(b.w)) return { bad: 'one seed, two worlds' }; const c = new Play(seed + 1); return G.run(surveyFor(seed).ground) === G.run(surveyFor(seed + 1).ground) || c.w.seed === a.w.seed ? { bad: 'two seeds, one valley' } : {}; };
 
 const t = (l) => `middle ${sec(middle(l.filter((x) => x.ticks).map((x) => x.ticks)))} s, worst ${sec(Math.max(...l.map((x) => x.ticks ?? 0)))} s`;
 await rows(import.meta.url, [
   ['the start from either side', 200, start, (l) => `Beside each other: ${t(l)}`],
+  ['the house: walls, door, what is before it, nobody cut off or walled in', 200, house, (l) => `Right above the store in ${l.filter((x) => x.off === 0).length}`],
+  ['a house begun again, by an older survey, round somebody', 40, houses, (l) => `By an older survey with walls in ${l.filter((x) => x.walls).length}`], ['a save from before the house had walls', 1, older],
+  ['two people who look different', 200, looks, (l) => `${new Set(l.map((x) => x.pair)).size} pairs, the rarest in ${Math.min(...Object.values(Object.groupBy(l, (x) => x.pair)).map((x) => x.length))}`],
   ['the two left alone, 10 days, near', 100, (s) => alone(s, true), (l) => `Left in the emptier store: ${Math.min(...l.map((x) => x.food ?? 9))} food, ${Math.min(...l.map((x) => x.wood ?? 99))} wood`],
   ['the two left alone, 10 days, far', 100, (s) => alone(s, false), (l) => `Left in the emptier store: ${Math.min(...l.map((x) => x.food ?? 9))} food, ${Math.min(...l.map((x) => x.wood ?? 99))} wood`],
   ['food over the river, in the arms, on a trip', 20, afar],

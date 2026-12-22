@@ -111,6 +111,7 @@ export interface Survey {
   side: string; // one letter a cell, run lengths: 'h' home bank, 'f' far bank, '-' water and what is cut off
   gap: { kind: 'shallows' | 'wood' | 'stones' | 'wet'; cells: Cell[] }; // what lies between home and camp
   flow: Cell[]; // down the middle of the river, from where it comes in to where it goes out
+  house?: Cell; // where the first house goes. A survey from before there was room made for it has none
 }
 export interface Land {
   id: LandId; survey: Survey;
@@ -195,6 +196,7 @@ export interface Thing {
   beds?: number;
   way?: { cells: Cell[]; pace: number; cart: 0 | 1; beast: 0 | 1 }; // makes these cells walkable; pace in hundredths
   shut?: Cell[]; // nobody walks through these
+  door?: Cell; // where whoever goes to one of those cells stands, and comes out again: see `stand`
   n: Record<string, number | string>; // its owner's own numbers
 }
 export interface Keep { what: Good; n: number } // "keep this much here", six for a town at most
@@ -245,7 +247,7 @@ export interface World {
 type Some<T, K extends keyof T> = Partial<Pick<T, K>>;
 export type Effect =
   | { do: 'thing'; kind: Kind; land: LandId; at: Cell; more?: Partial<Omit<Thing, 'id' | 'kind' | 'land' | 'at'>> } // a new one
-  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'town' | 'room' | 'n'> } // your own things only
+  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'door' | 'town' | 'room' | 'n'> } // your own things only
   | { do: 'gone'; id: ThingId } // your own; what it held lies there as a heap
   | { do: 'burn'; id: ThingId; ticks: number } // anybody may feed anything that gives light
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
@@ -289,7 +291,7 @@ export const OWNERS: Record<string, readonly PartName[]> = {
 export interface Offer {
   act: Act; say: Say; cost?: Goods; whyNot?: Say;
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
-  rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all
+  rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */
 export interface Task { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number; trade?: Job } // rank: lower is first
@@ -388,7 +390,7 @@ to the person of the player who sent it. So lifting is a plan with one `take`, p
 **A part's places** are laid by its `land`, which is called once: when a land's survey is entered, or when a world that already has the land meets the part for the first time. Not in `hour`, and not by looking whether a slice is empty.
 
 **Ground.** A cell is open, shut, or opened by a `Thing.way`. The little obstacle between the first two is `;`, open on foot at 50 of 100 and shut to carts, unless it is the river, and then it is the shallows. Deep water, the narrows and the edge are shut from the start. The shallows are open on foot from the first day at 70 of 100. Woods are open on foot and shut to carts. The survey does not mark bog or rock: the parts that need them shut some cells with a thing's `shut`, and open a way with another's `way`.
-Whatever changes a `way` or a `shut` first stands everybody who is walking there where they have got to, then raises the land's `stamp`, and paths are worked out again. A `shut` always beats a `way`. The two outermost rings of cells are `#`: that is the edge of the land, and nobody passes it.
+Whatever changes a `way` or a `shut` first stands everybody who is walking there where they have got to, then raises the land's `stamp`, and paths are worked out again. A `shut` always beats a `way`. Whoever stands in a cell that is shut now steps out of it. **A house** has its walls in `shut` and the cell before its door in `door`: whoever is sent to its `at` or to any of its walls goes to the door, because `stand` answers with it, and with it every walk, every cost and every `reach`. So nobody has to know that the middle of a house cannot be stood on. The two outermost rings of cells are `#`: that is the edge of the land, and nobody passes it.
 
 ### Pace
 
@@ -738,7 +740,7 @@ export declare const offers: Offers;
 | Nonsense in an entry | It throws, or changes anything |
 | 200 random letters changed in a tail | It throws, or takes over 50 ms, or what it gives back does not open again |
 | Walking at random for 9,000 ticks | Anybody is on shut ground or off the land |
-| Walking by hand | From any place where a tap would get there, a heading held towards the way 5 cells ahead stands still for over 2 seconds in more than 1 of 100 valleys. None here; 8 without the sliding, 42 without the step round corners (**measured**) |
+| Walking by hand | From any place where a tap would get there, a heading held towards the way 5 cells ahead stands still for over 2 seconds in more than 1 of 100 valleys. None here; 8 without the sliding, 42 without the step round corners, 12 where the walls of a house were in the way until a heading held against them led round it (`round` in the core) (**measured**) |
 | Something seen | It begins past step 0, moves twice in 12 hours or past step 3, open or closed |
 | A save | It opens as another world, or a broken newest copy does not fall back on the one before |
 | The land | One of the 13 places is missing (the tower may be) or cannot be reached, in 200 valleys |

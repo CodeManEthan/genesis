@@ -3,6 +3,7 @@ import { generateMap } from '../../gen.ts';
 import type { GenesisMap, Vec2 } from '../../types.ts';
 import { HIGH, WIDE, type Cell, type Ground, type LandId, type PlaceName, type Survey } from '../types.ts';
 import { cost, newWorld, pickOf, roll, run } from '../core.ts';
+import { about, doorOf, fitsHouse, spotsBy, wallsOf } from './house.ts';
 
 const seg = (x: number, y: number, a: Vec2, b: Vec2) => {
   const vx = b[0] - a[0], vy = b[1] - a[1];
@@ -133,7 +134,7 @@ export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
   for (const [k, least] of [['wood', 0.6], ['stones', 0.5], ['wet', 0.55]] as const) { const s = onBank(k, least, 1.55); if (s) could.push(s); }
   if (!could.length) { const s = onBank('wood', 0, 1.55) ?? onBank('wood', 0, 1.2) ?? river; if (s) could.push(s); }
   const start: Start = could[pickOf(m.seed, 'start', 'gap', 0, could.length)];
-  const { camp, shallows } = start; const gapped = new Set(start.cells); for (let c = 0; c < N; c++) g[c] = start.ground[c];
+  const { camp, shallows } = start; let gapped = new Set(start.cells); for (let c = 0; c < N; c++) g[c] = start.ground[c];
   /* the rest */
   const pl: Partial<Record<PlaceName, Cell>> = { home, landing, over, narrows, shallows, camp };
   const far = (c: Cell) => D(c, over), hd = (c: Cell) => D(c, home); const inb = (c: Cell) => { const u = c % WIDE, v = Math.floor(c / WIDE); return u > 6 && v > 6 && u < WIDE - 7 && v < HIGH - 7; };
@@ -155,15 +156,24 @@ export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
   for (const c of [home, landing, over, camp, pl.meadow, pl.den, pl.thicket, pl.bog, pl.crag, pl.tower, pl.water]) if (c !== undefined) for (const d of [c, c + 1, c - 1, c + WIDE, c - WIDE]) if (g[d] === 'w') g[d] = '.';
   /* room to stand at the door, at the camp and at both landings, a lane the cart can take to the water, and one from the camp: to the door, whole once the obstacle is dealt with, and over the river to the raft's far end.
    * Trees standing there are not in the survey, and `wildMap` leaves them out of the picture. Trees in the obstacle stay: they are the obstacle */
-  const lane = new Set<Cell>();
-  for (const [from, goal] of [[home, landing], [home, narrows], [home, camp], ...(start.kind === 'shallows' ? [[camp, over]] : [])]) { const d = new Map<Cell, number>([[from, 0]]); const via = new Map<Cell, Cell>(); const q: Cell[] = [from];
-    while (q.length) { let k = 0; for (let i = 1; i < q.length; i++) if (d.get(q[i])! < d.get(q[k])!) k = i; const c = q.splice(k, 1)[0]; if (c === goal) break;
-      for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (gapped.has(n) ? goal !== camp : from === camp ? !F.has(n) : !H.has(n) && !(goal === camp && F.has(n))) continue; const nd = d.get(c)! + (g[n] === 'w' && !lane.has(n) ? 6 : gapped.has(n) ? 2 : 1); if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
-    for (let c: Cell | undefined = goal; c !== undefined; c = via.get(c)) lane.add(c); }
-  const kept = trees.filter(([, c, k]) => (gapped.has(c) && g[c] === ';') || (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over, camp].some((p) => cellsApart(c, p) <= 4)));
-  const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
-  for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
-  return { land, ground: run(g.join('')), places: pl, trees: kept, side, gap: { kind: start.kind, cells: start.cells }, flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
+  let kept = trees; let house: Cell | undefined; const base = g.slice(), whole = gapped;
+  /* the first house goes in with them: its walls are shut, so the lanes go round it. No wood stands under it, close by it or before its front, no water is there, and the obstacle gives up what lies under it */
+  const layOut = (at: Cell | null): boolean => {
+    const walls = new Set(at === null ? [] : wallsOf(at)), room = at === null ? [] : about(at, 2, 2, 3), yard = new Set(at === null ? [] : about(at, 3, 2, 3)); for (let c = 0; c < N; c++) g[c] = base[c];
+    if (at !== null && (room.some((c) => !H.has(c) || '~#:='.includes(g[c])) || Object.values(pl).some((c) => walls.has(c) || c === doorOf(at)))) return false;
+    gapped = new Set([...whole].filter((c) => !walls.has(c) && !(at !== null && c === doorOf(at)))); for (const c of room) if (!gapped.has(c)) g[c] = '.';
+    const lane = new Set<Cell>();
+    for (const [from, goal] of [[home, landing], [home, narrows], [home, camp], ...(start.kind === 'shallows' ? [[camp, over]] : [])]) { const d = new Map<Cell, number>([[from, 0]]); const via = new Map<Cell, Cell>(); const q: Cell[] = [from];
+      while (q.length) { let k = 0; for (let i = 1; i < q.length; i++) if (d.get(q[i])! < d.get(q[k])!) k = i; const c = q.splice(k, 1)[0]; if (c === goal) break;
+        for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (walls.has(n) || (gapped.has(n) ? goal !== camp : from === camp ? !F.has(n) : !H.has(n) && !(goal === camp && F.has(n)))) continue; const nd = d.get(c)! + (g[n] === 'w' && !lane.has(n) ? 6 : gapped.has(n) ? 2 : 1); if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
+      for (let c: Cell | undefined = goal; c !== undefined; c = via.get(c)) lane.add(c); }
+    kept = trees.filter(([, c, k]) => !yard.has(c) && ((gapped.has(c) && g[c] === ';') || (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over, camp].some((p) => cellsApart(c, p) <= 4))));
+    const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
+    for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
+    if (at === null) return true; const w = worldOf(g); Object.assign(w.lands.l0_0.survey.places, pl); return fitsHouse(w, 'l0_0', at);
+  };
+  house = spotsBy(home).find(layOut); if (house === undefined) layOut(null);
+  return { land, ground: run(g.join('')), places: pl, trees: kept, side, gap: { kind: start.kind, cells: start.cells.filter((c) => gapped.has(c)) }, ...(house === undefined ? {} : { house }), flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
 }
 /** The map of each land comes from its own seed. Home has the world's. */
 export const landSeed = (seed: number, land: LandId): number => (land === 'l0_0' ? seed : roll(seed, 'land', land, 0));
