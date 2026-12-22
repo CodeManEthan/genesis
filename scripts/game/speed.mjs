@@ -1,5 +1,5 @@
 // How fast the page draws a crowd, measured so that two ways can be told apart: every scene many times, the ways in turn, and nothing measured while something else is at work.
-//   node scripts/game/speed.mjs [--scenes squads-500-night,work-100-night] [--runs 8] [--seconds 5] [--slow 1,4] [--ways "now;plain:join=0,half=0"] [--size phone]
+//   node scripts/game/speed.mjs [--scenes squads-500-night-far,squads-500-night,work-100-night] [--runs 8] [--seconds 5] [--slow 1,4] [--ways "now;plain:join=0,half=0,keep=0"] [--size phone]
 // A way is a name and what it switches of `Steps` in src/game/page/settings.ts; `now` is as the page has them. A scene is an id of `TRIALS` in src/game/page/Speed.tsx.
 // A scene holds when in every run there are 30 frames a second on the average and 95 of 100 frames take under 40 ms. No run is left out and none is repeated.
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { onePage } from './one-page.mjs';
 
 export const LEAST = 30; export const SLOWEST = 40; // frames a second on the average; milliseconds that 95 of 100 frames stay under
 export const REST = 0.4; // processors at work beside ours that do not matter
-export const NIGHTS = ['squads-500-night', 'work-100-night'];
+export const NIGHTS = ['squads-500-night-far', 'squads-500-night', 'work-100-night']; // the first: all 500 on the screen
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ticks = () => cpus().reduce(([b, a], { times: t }) => { const all = t.user + t.nice + t.sys + t.irq + t.idle; return [b + all - t.idle, a + all]; }, [0, 0]);
 /** How many processors are at work now, ours resting. */
@@ -19,9 +19,9 @@ async function busy(ms = 300) { const [b, a] = ticks(); await sleep(ms); const [
 /** Waits until the machine is at rest, `most` seconds at the longest, and gives how busy it still is. */
 export async function quiet(most = 20) { const end = Date.now() + most * 1000; let n = await busy(); while (n > REST && Date.now() < end) n = await busy(); return n; }
 
-/** One run in a page opened with ?check=1&speed=1. `slow`: how many times the processor is slowed. */
-export async function once(page, id, seconds, { slow = 1, steps, honest = false } = {}) {
-  const cdp = page.cdp ??= await page.createCDPSession(); await cdp.send('HeapProfiler.collectGarbage'); const rest = await quiet();
+/** One run in a page opened with ?check=1&speed=1. `slow`: how many times the processor is slowed; `wait`: seconds at the longest for the machine to come to rest. */
+export async function once(page, id, seconds, { slow = 1, steps, honest = false, wait = 20 } = {}) {
+  const cdp = page.cdp ??= await page.createCDPSession(); await cdp.send('HeapProfiler.collectGarbage'); const rest = await quiet(wait);
   if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
   try { return { ...(await page.evaluate((id, s, h, steps) => __genesis.trial(id, s, h, steps), id, seconds, honest, steps)), rest }; } finally { if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); }
 }

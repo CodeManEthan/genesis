@@ -22,12 +22,16 @@ export function reachOf(l: Lens, zoom: number): Reach {
   const lad = ladder(l); if (zoom <= lad[0] + 1e-3) return 'wide'; const walk = walkZoom(l); let under = lad[0]; for (const z of lad) if (z < walk - 1e-3) under = z; return zoom >= under - 1e-3 ? 'close' : 'middle';
 }
 
+/** A light that is carried. Of those that stand close one keeps the light for all, and the others' own fade: `own` is how much of theirs is left, `dx`, `dy` and `more` where the common one lies from its keeper and how much wider it is. */
+interface Flame { x: number; y: number; own: number; by: string | null; dx: number; dy: number; more: number; seed: number }
+const NEAR = 4, APART = 5.5; // cells: within the one they join, beyond the other they part. Between the two nothing changes, or somebody on the line would flicker
 /** How somebody is on the screen. The world knows a cell and a tick; what is between is made up here. */
 interface Body { x: number; y: number; ax: number; ay: number; bx: number; by: number; ox: number; oy: number; vx: number; vy: number; right: boolean; view: 'side' | 'front' | 'back'; moving: boolean; phase: number; t: number; ranks: boolean; still: number }
 const WALK = 49.8; // world pixels a second across the screen at full pace, half of it up and down
+const TORCH = 35 * 3.46; const PAST = TORCH * 1.6; // world pixels a torch throws its light to each side, and the most a common light of several does
 const STEP = 25; // world pixels to a full stride of two steps
 export interface Watch { w: World; land: LandId; map: GenesisMap; lens: Lens; cam: Cam; me: Person | null; picked: string | null; ahead: number; dt: number; clock: number; dots: boolean; goal: Goal | null; full?: number; only?: ReadonlySet<PersonId> } // ahead: how far into the next tick, 0 to 1. dots: the first two are marked from far off. full, only: for `/speed`
-export type Seen = View & { box: { x0: number; y0: number; x1: number; y1: number }; full: number; goal: Goal | null; dots: boolean };
+export type Seen = View & { box: { x0: number; y0: number; x1: number; y1: number }; full: number; goal: Goal | null; dots: boolean; past: { torches: [Person, Px][]; lamps: Thing[] } }; // past: what stands just past the edge of the screen and throws light into it
 
 const SHOWS = new Map<string, Painter>(); for (const p of PAINTERS) for (const k of p.kinds) SHOWS.set(k, p);
 const PEOPLE = PAINTERS.filter((p) => p.person), GROUND = PAINTERS.filter((p) => p.ground), SHINE = PAINTERS.filter((p) => p.shine), LIGHTS = PAINTERS.filter((p) => p.lights);
@@ -61,21 +65,21 @@ export function makeFramer(steps: Steps = STEPS) {
 
   /** Whoever and whatever is on the screen. */
   function look(o: Watch): Seen {
-    const { w, land, lens, cam, me, map } = o; if (world !== w) { bodies.clear(); roads.clear(); world = w; pass = null; marked = null; }
+    const { w, land, lens, cam, me, map } = o; if (world !== w) { bodies.clear(); roads.clear(); flames.clear(); world = w; pass = null; marked = null; }
     const rung = reachOf(lens, cam.zoom); const x0 = cam.cx, y0 = cam.cy, x1 = x0 + lens.vw / cam.zoom, y1 = y0 + lens.vh / cam.zoom; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     const first = ((w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []); const own = (p: Person): boolean => p === me || p.id === o.picked || first.includes(p.id);
-    const list: [Person, number][] = []; const wide = rung === 'wide';
+    const list: [Person, number][] = []; const wide = rung === 'wide'; const past: Seen['past'] = { torches: [], lamps: [] };
     for (const p of peopleIn(w, land)) {
       if ((wide && !own(p)) || (o.only && !o.only.has(p.id))) continue; let b = bodies.get(p.id);
-      if (b && !own(p) && b.t !== w.t && (b.x < x0 - 160 || b.x > x1 + 160 || b.y < y0 - 120 || b.y > y1 + 160) && (w.t + p.look) % 16 > 1 && w.t - b.t < 40) continue; // far off the screen: looked at again now and then
-      b = body(w, p); move(b, o.ahead, o.dt); if (b.x < x0 - 40 || b.x > x1 + 40 || b.y < y0 - 8 || b.y > y1 + 48) continue; list.push([p, own(p) ? -1 : Math.hypot(b.x - mx, (b.y - my) * 1.4)]);
+      if (b && !own(p) && p.hand !== 'torch' && b.t !== w.t && (b.x < x0 - 160 || b.x > x1 + 160 || b.y < y0 - 120 || b.y > y1 + 160) && (w.t + p.look) % 16 > 1 && w.t - b.t < 40) continue; // far off the screen: looked at again now and then
+      b = body(w, p); move(b, o.ahead, o.dt); if (b.x < x0 - 40 || b.x > x1 + 40 || b.y < y0 - 8 || b.y > y1 + 48) { if (p.hand === 'torch' && p.down === null && b.x > x0 - PAST && b.x < x1 + PAST && b.y > y0 - PAST / 2 && b.y < y1 + PAST / 2) past.torches.push([p, [b.x, b.y]]); continue; } list.push([p, own(p) ? -1 : Math.hypot(b.x - mx, (b.y - my) * 1.4)]);
     }
     list.sort((a, b) => a[1] - b[1]); const shown = list.map(([p]) => p); const here = new Set(shown);
     const where = (p: Person): { gx: number; gy: number } => { const b = bodies.get(p.id) ?? body(w, p); return tileOf(b.x, b.y); };
-    const things: Thing[] = []; for (const x of thingsOf(w, land)) { if (x.puller && w.people[x.puller]) { if (here.has(w.people[x.puller])) things.push(x); continue; } const [px, py] = cellPx(x.at); if (px > x0 - 90 && px < x1 + 90 && py > y0 - 40 && py < y1 + 110) things.push(x); }
+    const things: Thing[] = []; for (const x of thingsOf(w, land)) { if (x.puller && w.people[x.puller]) { if (here.has(w.people[x.puller])) things.push(x); continue; } const [px, py] = cellPx(x.at); if (px > x0 - 90 && px < x1 + 90 && py > y0 - 40 && py < y1 + 110) things.push(x); else if (x.light) { const r = 35 * x.light.r + PAST; if (px > x0 - r && px < x1 + r && py > y0 - r / 2 && py < y1 + r / 2) past.lamps.push(x); } } // as far as it dims another that can still be seen
     const rank = new Map(shown.map((p, i) => [p, i]));
     const v: Seen = {
-      w, land, me, reach: rung, shown, things, map, clock: o.clock, dark: darkAt(w.t + o.ahead), box: { x0, y0, x1, y1 }, full: o.full ?? (rung === 'close' ? FULL_PEOPLE : 0), goal: o.goal, dots: o.dots, at: (c) => { const [x, y] = cellPx(c); return tileOf(x, y); }, where,
+      w, land, me, reach: rung, shown, things, map, clock: o.clock, dark: darkAt(w.t + o.ahead), box: { x0, y0, x1, y1 }, full: o.full ?? (rung === 'close' ? FULL_PEOPLE : 0), goal: o.goal, dots: o.dots, past, at: (c) => { const [x, y] = cellPx(c); return tileOf(x, y); }, where,
       how: (p) => { const b = bodies.get(p.id) ?? body(w, p); const q = p.squad ? w.squads[p.squad] : null; return settled({ look: dress(w, p, rank.get(p) ?? 0, own(p)).look, faceRight: b.right, view: b.view, moving: b.moving, phase: b.phase, ...(q && q.who[0] === p.id ? { leader: true } : {}) }); },
     };
     return v;
@@ -111,7 +115,26 @@ export function makeFramer(steps: Steps = STEPS) {
   }
 
   /* ---- light ---- */
-  const TORCH_R = 3.46;
+  const flames = new Map<string, Flame>(); let burnt = -1;
+  /** Torches that stand close together as one light. Nothing about it is sudden: whoever joins or parts, their light fades, and the common one slides and widens. */
+  function joined(l: [key: string, at: Px, seed: number][], clock: number): Light[] {
+    const dt = burnt < 0 ? 0 : Math.max(0, Math.min(0.25, clock - burnt)); burnt = clock; const here = new Set(l.map(([k]) => k)); const cells = (a: Flame, b: Flame): number => Math.hypot((a.x - b.x) / CW, (a.y - b.y) / CH); const fresh: Flame[] = [];
+    for (const [k, [x, y], seed] of l) { const f = flames.get(k); if (f) { f.x = x; f.y = y; } else { const n: Flame = { x, y, own: 1, by: null, dx: 0, dy: 0, more: 0, seed }; flames.set(k, n); fresh.push(n); } }
+    for (const [k, f] of flames) if (!here.has(k)) { // it went out: the first of the others goes on with the light, from where it is
+      flames.delete(k); if (f.by) continue; let heir: string | null = null; for (const [q, m] of flames) if (m.by === k && here.has(q)) { if (heir) m.by = heir; else { heir = q; Object.assign(m, { by: null, own: f.own, dx: f.x + f.dx - m.x, dy: f.y + f.dy - m.y, more: f.more }); } }
+    }
+    for (const f of flames.values()) if (f.by && cells(f, flames.get(f.by)!) > APART) f.by = null;
+    const keepers: [string, Flame][] = []; for (const e of flames) if (!e[1].by) keepers.push(e);
+    for (let i = keepers.length - 1; i > 0; i--) { const [k, f] = keepers[i]; let to: string | null = null; let bd = NEAR; for (let j = 0; j < i; j++) { const d = cells(f, keepers[j][1]); if (d <= bd) { bd = d; to = keepers[j][0]; } } if (!to) continue; f.by = to; for (const m of flames.values()) if (m.by === k) m.by = cells(m, flames.get(to)!) > APART ? null : to; }
+    const of = new Map<string, { x: number; y: number; n: number; far: number }>(); for (const [k, f] of flames) { const g = f.by ?? k; const q = of.get(g) ?? { x: 0, y: 0, n: 0, far: 0 }; q.x += f.x; q.y += f.y; q.n++; of.set(g, q); }
+    for (const [k, f] of flames) { const q = of.get(f.by ?? k)!; q.far = Math.max(q.far, Math.hypot(f.x - q.x / q.n, (f.y - q.y / q.n) * 2)); }
+    const ease = 1 - Math.exp(-dt * 3); const out: Light[] = [];
+    for (const [k, f] of flames) {
+      const q = f.by ? null : of.get(k)!; const dx = q ? q.x / q.n - f.x : 0, dy = q ? q.y / q.n - f.y : 0, more = q ? q.far * 0.7 : 0; const quick = fresh.includes(f) ? 1 : ease; f.dx += (dx - f.dx) * quick; f.dy += (dy - f.dy) * quick; f.more += (more - f.more) * quick;
+      f.own = f.by ? (quick === 1 ? 0 : Math.max(0, f.own - dt / 0.8)) : Math.min(1, f.own + dt / 0.8); if (f.own > 0.01) out.push({ x: f.x + f.dx, y: f.y + f.dy, r: TORCH + f.more, squash: 0.5, strength: 0.95 * f.own * flicker(clock, f.seed), tint: 'torch' });
+    }
+    return out;
+  }
   function lights(v: Seen, torches: [Person, Px][]): Light[] {
     const { w } = v; const out: Light[] = []; if (v.dark <= 0) return out;
     if (v.reach === 'wide') { // one light for a town, larger for more people; and whatever burns outside one
@@ -119,14 +142,12 @@ export function makeFramer(steps: Steps = STEPS) {
       for (const t of Object.values(w.towns)) if (t.land === v.land) { const n = v.things.some((x) => x.town === t.id && x.light && (x.light.to < 0 || x.light.to > w.t)); if (!n) continue; const [px, py] = cellPx(t.at); out.push({ x: px, y: py, r: 130 + Math.min(170, 12 * Math.sqrt(sizeOf(w, t.id)) * 1.5), squash: 0.5, strength: 0.95, tint: 'window' }); }
       return out;
     }
-    for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > w.t)) { const [px, py] = cellPx(x.at); const fire = x.kind === 'hands/fire'; out.push({ x: px, y: py, r: 35 * x.light.r, squash: 0.5, strength: fire ? Math.min(1, flicker(v.clock, Number(x.id.slice(1)))) : 0.9, tint: fire ? 'fire' : 'window' }); }
-    const lit = new Set<SquadId>(); const joined: Light[] = [];
-    for (const [p, [x, y]] of torches) { // one light for a squad, never one a head
-      if (p.squad && ranked(w, p)) { if (lit.has(p.squad)) continue; lit.add(p.squad); }
-      if (steps.join) { const n = joined.find((l) => Math.hypot((l.x - x) / CW, (l.y - y) / CH) <= 4); if (n) { n.r = Math.min(35 * 6, n.r + 9); continue; } }
-      joined.push({ x, y, r: 35 * TORCH_R, squash: 0.5, strength: 0.95 * flicker(v.clock, p.look), tint: 'torch' });
+    for (const x of [...v.things, ...v.past.lamps]) if (x.light && (x.light.to < 0 || x.light.to > w.t)) { const [px, py] = cellPx(x.at); const fire = x.kind === 'hands/fire'; out.push({ x: px, y: py, r: 35 * x.light.r, squash: 0.5, strength: fire ? Math.min(1, flicker(v.clock, Number(x.id.slice(1)))) : 0.9, tint: fire ? 'fire' : 'window' }); }
+    const lit = new Map<SquadId, [number, number]>(); const burn: [string, Px, number][] = [];
+    for (const [p, at] of [...torches, ...v.past.torches]) { // one light for a squad, never one a head: the leader's, or else the first in its ranks
+      const e: [string, Px, number] = [p.id, at, p.look]; if (p.squad && ranked(w, p)) { const n = w.squads[p.squad].who.indexOf(p.id); const had = lit.get(p.squad); e[0] = p.squad; if (had) { if (n < had[1]) { burn[had[0]] = e; had[1] = n; } continue; } lit.set(p.squad, [burn.length, n]); } burn.push(e);
     }
-    out.push(...joined); for (const q of LIGHTS) out.push(...q.lights!(v)); return shared(out);
+    if (steps.join) out.push(...joined(burn, v.clock)); else for (const [, [x, y], seed] of burn) out.push({ x, y, r: TORCH, squash: 0.5, strength: 0.95 * flicker(v.clock, seed), tint: 'torch' }); for (const q of LIGHTS) out.push(...q.lights!(v)); return shared(out);
   }
   /** Many lights on one spot are no brighter than two: each gives its share, or the air over a crowd would turn white. */
   function shared(l: Light[]): Light[] {
@@ -164,7 +185,7 @@ export function makeFramer(steps: Steps = STEPS) {
     const l = lights(v, torches); spent.people = performance.now() - t0;
     return { cam, land: v.land, hour: (7 + v.w.t / HOUR) % 24, dark: v.dark, clock: v.clock, flat, standing, lights: l, shine };
   }
-  return { look, frame, spent, at: (p: Person): Px | null => { const b = bodies.get(p.id); return b ? [b.x, b.y] : null; }, facing: (p: Person): readonly [number, number] | null => { const b = bodies.get(p.id); if (!b?.moving) return null; const d = Math.hypot(b.vx, b.vy) || 1; return [b.vx / d, b.vy / d]; }, sizeOf, forget: () => { bodies.clear(); } };
+  return { look, frame, spent, at: (p: Person): Px | null => { const b = bodies.get(p.id); return b ? [b.x, b.y] : null; }, facing: (p: Person): readonly [number, number] | null => { const b = bodies.get(p.id); if (!b?.moving) return null; const d = Math.hypot(b.vx, b.vy) || 1; return [b.vx / d, b.vy / d]; }, sizeOf, forget: () => { bodies.clear(); flames.clear(); } };
 }
 export type Framer = ReturnType<typeof makeFramer>;
 /** Which season colours the land on a day: twelve days each, and the first is spring. */

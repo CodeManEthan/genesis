@@ -2,13 +2,13 @@
  * The only file of the game that knows there is a canvas. A picture is drawn once and kept on a big sheet; from then on it is stamped. */
 import type { Ctx } from '../../art.ts';
 import { PLAIN_DAY, type Season } from '../../daytype.ts';
-import { makeNightLayer, paintNight } from '../../light.ts';
-import { buildGenesisSceneSteps, invalidateVeg, makeAmbient, renderGenesis, type GenesisScene, type SceneExtra } from '../../scene.ts';
+import { darkness, makeNightLayer, paintNight, type Light } from '../../light.ts';
+import { addRect, buildGenesisSceneSteps, invalidateVeg, keptFrame, makeAmbient, renderGenesis, type GenesisScene, type KeptBox, type KeptRect, type SceneExtra } from '../../scene.ts';
 import { emptySnapshot } from '../../timeline.ts';
 import type { GenesisMap, WorldSnapshot } from '../../types.ts';
 import type { LandId } from '../types.ts';
-import { STEPS, type Steps } from './settings.ts';
-import type { Pic, Stage, Stamp } from './types.ts';
+import { HALF_FROM, STEPS, type Steps } from './settings.ts';
+import type { Frame, Pic, Stage, Stamp } from './types.ts';
 
 /* ---- pictures drawn once ---- */
 interface Kept { c: HTMLCanvasElement; sx: number; sy: number; w: number; h: number; ox: number; oy: number } // ox, oy: from the foot to its top left corner
@@ -55,29 +55,41 @@ export interface CanvasStage extends Stage {
   pictures: Pictures;
 }
 export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): CanvasStage {
-  const ctx = el.getContext('2d', { alpha: false })!; const pictures = makePictures(); const night = makeNightLayer(); const amb = makeAmbient(1);
+  const ctx = el.getContext('2d', { alpha: false })!; const pictures = makePictures(); const night = makeNightLayer(); const kept = keptFrame(); let lit = new Map<string, KeptBox>(); let seenAs = ''; const amb = makeAmbient(1);
   let vw = 1, vh = 1, dpr = 1; let ground: Ground | null = null; let small: Ctx | null = null;
   let next: { id: LandId; season: Season; map: GenesisMap; steps: Generator<void, GenesisScene, void> } | null = null; let felled: readonly number[] = [];
   const spent = { land: 0, light: 0, stretch: 0 };
   const cut = (g: Ground): void => {
-    if (g.felled === felled.length) return; if (g.felled > felled.length) { g.snap = emptySnapshot(g.map); g.snap.t = 12; invalidateVeg(g.scene); }
+    if (g.felled === felled.length) return; kept.good = false; if (g.felled > felled.length) { g.snap = emptySnapshot(g.map); g.snap.t = 12; invalidateVeg(g.scene); }
     for (const n of felled) { const id = g.ids.get(n); if (id) g.snap.trees.set(id, 'stump'); } g.felled = felled.length;
   };
   /** A new valley or a new season is made a slice at a time, while the old one is still on the screen. */
   const build = (ms: number): void => {
     if (!next) return; const till = performance.now() + ms; let r = next.steps.next(); while (!r.done && performance.now() < till) r = next.steps.next(); if (!r.done) return;
-    const { id, season, map } = next; const snap = emptySnapshot(map); snap.t = 12; ground = { id, season, map, scene: quiet(r.value), snap, ids: new Map(map.trees.map((t) => [Number(t.id.slice(2)), t.id])), felled: 0 }; next = null; cut(ground);
+    const { id, season, map } = next; const snap = emptySnapshot(map); snap.t = 12; ground = { id, season, map, scene: quiet(r.value), snap, ids: new Map(map.trees.map((t) => [Number(t.id.slice(2)), t.id])), felled: 0 }; next = null; kept.good = false; cut(ground);
   };
   const extra = (s: Stamp): SceneExtra => {
     const k = pictures.get(s.pic, s.flip); const x = Math.round(s.x), y = Math.round(s.y); const foot = Math.round(s.foot ?? s.y); const down = y - foot;
-    return { gx: x / 32 + foot / 16, gy: foot / 16 - x / 32, box: [k.ox, down + k.oy, k.w, k.h], draw: (c, px, py) => pictures.stamp(c, k, px, py + down, s.fade) };
+    return { gx: x / 32 + foot / 16, gy: foot / 16 - x / 32, box: [k.ox, down + k.oy, k.w, k.h], draw: (c, px, py) => pictures.stamp(c, k, px, py + down, s.fade), still: nameOf(s) };
   };
+  const nameOf = (s: Stamp): string => `${s.pic.key}${s.flip ? '<' : ''}${s.fade === undefined ? '' : `~${s.fade}`}`;
+  /** The nearer in front; two on one line always the same way round, or they would change places as people walk. */
+  const order = (a: Stamp, b: Stamp): number => Math.round(a.foot ?? a.y) - Math.round(b.foot ?? b.y) || a.x - b.x || (a.pic.key < b.pic.key ? -1 : a.pic.key > b.pic.key ? 1 : 0);
+  const named = (s: Stamp): [string, KeptBox] => { const k = pictures.get(s.pic, s.flip); const x = Math.round(s.x) + k.ox, y = Math.round(s.y) + k.oy; return [`${nameOf(s)}|${x}|${y}`, [x, y, k.w, k.h]]; };
+  /** What a light reaches, on the ground and in the air. */
+  const pool = (l: Light): KeptBox => { const h = l.r * Math.max(l.squash ?? 1, 0.6) + 8; return [l.x - l.r - 4, l.y - h, l.r * 2 + 8, h * 2]; };
+  /** Which parts of the finished picture are another than in the frame before: where the land was painted again, where a light or a flame changed. All of it when the view or the dark did. */
+  function changed(f: Frame, as: string, o: { x0: number; y0: number; dw: number; dh: number }, k: number): KeptRect[] {
+    const now = new Map<string, KeptBox>(f.shine.map(named)); if (f.dark > 0.002) for (const l of f.lights) now.set(`${l.x} ${l.y} ${l.r} ${l.squash} ${l.strength} ${l.tint}`, pool(l)); const was = lit; lit = now; const all: KeptRect[] = [[0, 0, o.dw, o.dh]]; const same = as === seenAs; seenAs = as; if (!same || !kept.parts || k % 1) return all;
+    const l: KeptRect[] = []; const add = (x0: number, y0: number, x1: number, y1: number): void => { const r: KeptRect = [Math.max(0, x0) * k, Math.max(0, y0) * k, Math.min(o.dw, x1 * k), Math.min(o.dh, y1 * k)]; if (r[2] > r[0] && r[3] > r[1]) addRect(l, r); };
+    for (const r of kept.parts) add(...r); const box = ([x, y, w, h]: KeptBox): void => add(Math.floor(x) - o.x0, Math.floor(y) - o.y0, Math.ceil(x + w) - o.x0, Math.ceil(y + h) - o.y0); for (const [n, b] of now) if (!was.has(n)) box(b); for (const [n, b] of was) if (!now.has(n)) box(b); return l;
+  }
   const done = (c: Ctx): void => { if (stage.honest) c.getImageData(0, 0, 1, 1); };
   const stage: CanvasStage = {
     spent, pictures, honest: false, oldNight: false, ready: () => !!ground,
     size(w, h, d) {
       vw = w; vh = h; dpr = d; const dw = Math.max(1, Math.round(vw * dpr)), dh = Math.max(1, Math.round(vh * dpr));
-      if (el.width !== dw || el.height !== dh) { el.width = dw; el.height = dh; }
+      if (el.width !== dw || el.height !== dh) { seenAs = ''; el.width = dw; el.height = dh; }
     },
     land(id, map, gone, season = 'summer') {
       felled = gone; if (ground?.map === map && ground.season === season) { cut(ground); return; }
@@ -88,14 +100,16 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
       build(ground ? 4 : 24); if (!ground || ground.id !== f.land) return;
       const t0 = performance.now(); const dw = el.width, dh = el.height; const scale = f.cam.zoom * dpr;
       // Made at the size of the art and stretched once. Below one pixel to a pixel there is nothing to save, but the shrinking may then be a smooth one.
-      const tiny = steps.small || scale < 1; const z = tiny ? 1 : f.cam.zoom; const bw = tiny ? Math.ceil(dw / scale) : vw, bh = tiny ? Math.ceil(dh / scale) : vh; let g = ctx;
+      const tiny = (steps.small && scale !== 1) || scale < 1; const z = tiny ? 1 : f.cam.zoom; const bw = tiny ? Math.ceil(dw / scale) : vw, bh = tiny ? Math.ceil(dh / scale) : vh; let g = ctx;
       if (tiny) { small ??= canvas(1, 1).getContext('2d', { alpha: false })!; if (small.canvas.width !== bw || small.canvas.height !== bh) { small.canvas.width = bw; small.canvas.height = bh; } g = small; }
       const cx = Math.round(f.cam.cx), cy = Math.round(f.cam.cy);
       const flat = (c: Ctx): void => { for (const s of f.flat) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); };
-      if (stage.oldNight) { ground.snap.t = f.hour; const b = f.cam; ctx.setTransform(1, 0, 0, 1, 0, 0); renderGenesis(ctx, ground.scene, amb, ground.snap, { cx, cy, zoom: b.zoom, vw, vh, dpr }, f.clock, null, [...f.standing.map(extra), ...f.lights.map((l): SceneExtra => ({ gx: l.x / 32 + l.y / 16, gy: l.y / 16 - l.x / 32, box: [0, 0, 1, 1], draw: () => {}, glow: l.r / 2 }))], flat); done(ctx); ground.snap.t = 12; spent.land = performance.now() - t0; spent.light = spent.stretch = 0; return; }
-      renderGenesis(g, ground.scene, amb, ground.snap, { cx, cy, zoom: z, vw: bw, vh: bh, dpr: tiny ? 1 : dpr }, f.clock, null, f.standing.map(extra), flat); done(g);
+      if (stage.oldNight) { seenAs = ''; ground.snap.t = f.hour; const b = f.cam; ctx.setTransform(1, 0, 0, 1, 0, 0); renderGenesis(ctx, ground.scene, amb, ground.snap, { cx, cy, zoom: b.zoom, vw, vh, dpr }, f.clock, null, [...f.standing.map(extra), ...f.lights.map((l): SceneExtra => ({ gx: l.x / 32 + l.y / 16, gy: l.y / 16 - l.x / 32, box: [0, 0, 1, 1], draw: () => {}, glow: l.r / 2 }))], flat); done(ctx); ground.snap.t = 12; spent.land = performance.now() - t0; spent.light = spent.stretch = 0; return; }
+      const view = { cx, cy, zoom: z, vw: bw, vh: bh, dpr: tiny ? 1 : dpr }; const standing = f.standing.sort(order).map(extra); const k = tiny ? 1 : scale;
+      const over = { x0: cx, y0: cy, scale: k, dw: tiny ? bw : dw, dh: tiny ? bh : dh, cell: steps.half && (bw * bh) / (tiny ? 1 : (scale / dpr) ** 2) > HALF_FROM ? 2 : 1 }; const shine = (c: Ctx): void => { for (const s of f.shine) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); };
+      if (!steps.keep) { renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat); done(g); } else { kept.flat.clear(); for (const s of f.flat) { const [n, b] = named(s); kept.flat.set(n, b); } renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat, kept); done(ground.scene.frame.getContext('2d')!); }
       const t1 = performance.now();
-      paintNight(g, night, { x0: cx, y0: cy, scale: tiny ? 1 : scale, dw: tiny ? bw : dw, dh: tiny ? bh : dh }, f.lights, f.dark, (c) => { for (const s of f.shine) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); }); done(g);
+      if (!steps.keep) paintNight(g, night, over, f.lights, f.dark, shine); else { const from = ground.scene.frame; paintNight(g, night, { ...over, parts: changed(f, `${cx} ${cy} ${over.dw} ${over.dh} ${k} ${darkness(f.dark)} ${Math.min(1, f.dark * 1.6)}`, over, k), under: (c, [x0, y0, x1, y1]) => { c.imageSmoothingEnabled = false; c.drawImage(from, x0 / k, y0 / k, (x1 - x0) / k, (y1 - y0) / k, x0, y0, x1 - x0, y1 - y0); } }, f.lights, f.dark, shine); } done(g);
       const t2 = performance.now();
       if (tiny) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = scale < 1; ctx.imageSmoothingQuality = 'medium'; ctx.drawImage(small!.canvas, 0, 0, bw, bh, 0, 0, bw * scale, bh * scale); done(ctx); }
       spent.land = t1 - t0; spent.light = t2 - t1; spent.stretch = performance.now() - t2;

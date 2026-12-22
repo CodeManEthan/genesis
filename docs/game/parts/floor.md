@@ -212,20 +212,29 @@ The scenes of [the foundation](../foundation.md), section 9, are made by `src/ga
 - A town of 60 houses at night: 14 ms with either light; slowed, 88 with the homepage's and 119 with `paintNight`.
 - A simple figure is about 7 x 16. At 5 x 9 it looks like a child beside the others. The change at the lower zooms was judged by size and not measured.
 
-**The page as it is, both crowds in deep night** (**measured** with `node scripts/game/speed.mjs`: 8 runs of 5 seconds each, none left out). A scene holds when every run has 30 frames a second on the average and 95 of 100 frames are under 40 ms.
+**The page as it is, in deep night at 390 x 844** (**measured** with `node scripts/game/speed.mjs`: 8 runs of 5 seconds each, the ways in turn, none left out). A scene holds when every run has 30 frames a second on the average and 95 of 100 frames are under 40 ms. **The scene that counts is all 500 on the screen at once.** Three of the four steps for the night were taken for it, in this order:
 
-| Deep night, 390 x 844 | Frames a second, middle and worst run | 95 of 100 frames under | Work of a frame: rules, people, land, light | Runs that hold |
+| All 500 on the screen, in squads, both sides | Frames a second, middle and worst run | 95 of 100 frames under | Work of a frame: rules, people, land, light | Runs that hold |
 | --- | --- | --- | --- | --- |
-| 500 in squads, before | 49 and 38; in a later trial 35 and 25 | 50 to 67 ms | 12.5 ms: 0.5, 1.0, 5.2, 5.9 | 7 of 8; 0 of 4 |
-| **500 in squads, now** | **55 and 48** | 33 ms | 14 ms: 0.6, 1.1, 5.7, 6.8 | **8 of 8** |
-| 100 at their own work, before | 51 and 46; in a later trial 39 and 37 | 33 to 67 ms | 11.6 ms: 0.4, 0.8, 3.9, 6.5 | 8 of 8; 0 of 4 |
-| **100 at their own work, now** | **55 and 46** | 33 ms | 15 ms: 0.5, 1.0, 5.0, 8.6 | **8 of 8** |
-| 500 in squads, slowed four times | 8 and 5 | 317 ms | 103 ms: 13, 6, 56, 29 | 0 of 8 |
-| 100 at their own work, slowed four times | 7 and 6 | 317 ms | 130 ms: 13, 6, 58, 52 | 0 of 8 |
+| Before | 20 and 15 | 83 ms | 41 ms: 1.4, 1.6, 11, 27 | 0 of 8 |
+| 1. Torches within 4 cells one light (`join`) | 19 and 14 | 83 ms | 43 ms: 1.6, 1.7, 11, 28 | 0 of 8 |
+| 2. And the night at half the size (`half`) | 34 and 30 | 50 ms | 21 ms: 0.9, 1.5, 11, 7 | 5 of 8 |
+| **3. And the frame before kept (`keep`)** | **45 and 41** | 33 ms | 17 ms: 0.7, 1.5, 2.5, 12 | **8 of 8** |
+| 4. The graphics chip | Not taken: it holds without | | | |
 
-- **What was slow was the measuring.** Opened with `?speed`, as the checks do, the page went on drawing the whole valley behind the speed page, at about 10 ms a frame that no column showed. Now nothing is drawn under it (`cover` in `engine.ts`). With two processors kept busy beside it both nights still hold: 53 and 54 in the middle, 47 at worst.
-- **None of the four steps for the night is taken**, since it holds without them. In this order, if a phone needs them: torches within 4 cells of each other drawn as one light (`join`, written and off; about 1 ms less, and a light may jump when another torch comes first, which has to be mended before it is used); the night painted at half the size and stretched (`half`, a name only); the land behind the crowd kept from the frame before (`keep`, a name only); drawing on the graphics chip (not begun).
-- **Slowed four times neither holds, by far:** this machine paints without a graphics chip and the painting is slowed too, so it says little about a phone, and no phone was tried.
+| As it is now | Frames a second, middle and worst run | 95 of 100 frames under | Work of a frame: rules, people, land, light | Runs that hold |
+| --- | --- | --- | --- | --- |
+| **All 500 on the screen** | 49 and 44 | 33 ms | 15 ms: 0.6, 1.4, 2.3, 11 | **8 of 8** |
+| 500 in squads, close | 48 and 44 | 33 ms | 17 ms: 0.7, 1.6, 5.2, 9.7 | **8 of 8** |
+| 100 at their own work, close | 52 and 38 | 33 ms | 16 ms: 0.6, 1.4, 4.1, 9.7 | **8 of 8** |
+| Slowed four times: the same three | 7, 6 and 7; 4 to 5 at worst | 367 to 450 ms | 106, 135 and 123 ms | none |
+
+- **`join`:** one torch of a group keeps the light, and the others' fade within a second; the common one slides to their middle and widens. They join within 4 cells and part beyond 5.5. From one frame to the next no spot of the ground changes more than it does with every torch by itself. It halves the torches, but 100 of the 125 lights in that scene are windows and fires, so it gains next to nothing here.
+- **`half`:** a cell of the light map is 2 x 2 art pixels and lies on the land, not on the screen. People and land keep every pixel. Only from 300,000 art pixels on the screen (`HALF_FROM`): nearer, the cells could be seen, and there is little to save.
+- **`keep`:** only what came, went or changed is painted again, land and night alike, and the picture moves along with the camera. Against painting all of it: 720 frames in eight scenes, still, walking and dragged, with trees falling, the same to the pixel. While the view moves, the land is saved and the night is not.
+- **Lights past the edge of the screen** now count while they reach into it. Before, a fire or a torch went out the moment it left the screen by a little.
+- **What was slow at first was the measuring.** Opened with `?speed`, as the checks do, the page went on drawing the whole valley behind the speed page. Now nothing is drawn under it (`cover` in `engine.ts`).
+- **Slowed four times none of them holds, by far:** this machine paints without a graphics chip and the painting is slowed too, so it says little about a phone, and no phone was tried. If one needs more, the graphics chip is next: a file of its own that answers `Stage`.
 
 ## 7. Checks, and the numbers that fail them
 
@@ -246,7 +255,7 @@ The laws in section 9 of the foundation, both scenes there, and:
 | Somebody goes down 20 cells from home, at noon, at 20, at 1 and at 4, nobody steers, 100 valleys each, after the two have met | They are not home by the dawn that decides |
 | A squad of two, a leader steered by hand for 5 minutes, 50 valleys | The follower is over 3 cells behind for more than 5 seconds, on shut ground, or cannot be controlled and let go again |
 | In Chromium at 390 x 844 and 1280 x 800 | Walking, felling, lifting, putting down, going wide, going to a place and being the person there, closing and opening again does not work with touch alone, or with keys alone |
-| 500 in one spot in squads, both sides together, and 100 in one spot each at their own work, at the phone size, by day and in deep night, without the slowing here and on a real phone when there is one | Under 30 a second in either |
+| 500 in one spot in squads, both sides together, close and with all of them on the screen, and 100 in one spot each at their own work, at the phone size, by day and in deep night, without the slowing here and on a real phone when there is one | Under 30 a second in either |
 | Frames, two people in a valley | Under 50 a second on the desk size or 30 at the phone size with the processor slowed four times, by day |
 | Two new games in a row | They have the same seed |
 | `tidy` | A file with rules in it imports a picture, a light or the page; anything but `stage-canvas.ts` draws on a canvas outside `Pic.draw`; the camera's sums are in two files |

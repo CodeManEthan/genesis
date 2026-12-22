@@ -46,6 +46,15 @@ export interface NightView {
   /** The canvas, in device pixels. */
   dw: number;
   dh: number;
+  /** World pixels to a cell of the light map, across and down: 1 if absent. At 2
+   * the map is a quarter of the size and is stretched over the frame. Its cells
+   * lie on the world and not on the screen, so they do not swim as the view moves. */
+  cell?: number;
+  /** Only these rectangles of the canvas are painted, in device pixels, each by
+   * itself and from the bottom up: `under` first, which lays the frame as it is
+   * by day, then the night over it. All of the canvas if absent. */
+  parts?: readonly (readonly [x0: number, y0: number, x1: number, y1: number])[];
+  under?: (ctx: Ctx, part: readonly [x0: number, y0: number, x1: number, y1: number]) => void;
 }
 
 /** What light is made of, as the share of each colour it gives back. */
@@ -167,16 +176,15 @@ export function paintNight(
   ctx: Ctx, layer: NightLayer, view: NightView, lights: readonly Light[], dark: number,
   shine?: (ctx: Ctx) => void
 ): void {
-  const { x0, y0, scale, dw, dh } = view;
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
+  const { x0, y0, scale, dw, dh, cell = 1, parts, under } = view;
+  let multiply: (() => void) | null = null;
+  let glow: (() => void) | null = null;
   if (dark > 0.002) {
-    const fx = Math.floor(x0);
-    const fy = Math.floor(y0);
+    const fx = Math.floor(x0 / cell) * cell;
+    const fy = Math.floor(y0 / cell) * cell;
     // One cell over on each side, for a view that starts part way into a pixel.
-    const w = Math.ceil(dw / scale) + 1;
-    const h = Math.ceil(dh / scale) + 1;
+    const w = Math.ceil(dw / scale / cell) + 1;
+    const h = Math.ceil(dh / scale / cell) + 1;
     const { map, ctx: g } = layer;
     if (map.width < w || map.height < h) {
       map.width = Math.max(map.width, w);
@@ -193,17 +201,20 @@ export function paintNight(
     g.imageSmoothingEnabled = true;
     for (const l of lights) {
       if (l.strength <= 0.01 || l.r < 1) continue;
-      const ry = l.r * (l.squash ?? POOL_SQUASH);
-      const x = l.x - fx;
-      const y = l.y - fy;
-      if (x + l.r < 0 || y + ry < 0 || x - l.r > w || y - ry > h) continue;
+      const r = l.r / cell;
+      const ry = (l.r * (l.squash ?? POOL_SQUASH)) / cell;
+      const x = (l.x - fx) / cell;
+      const y = (l.y - fy) / cell;
+      if (x + r < 0 || y + ry < 0 || x - r > w || y - ry > h) continue;
       near.push(l);
       g.globalAlpha = Math.min(1, l.strength) * seen;
-      g.drawImage(pool(layer, tintOf(l)), x - l.r, y - ry, l.r * 2, ry * 2);
+      g.drawImage(pool(layer, tintOf(l)), x - r, y - ry, r * 2, ry * 2);
     }
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(map, 0, 0, w, h, (fx - x0) * scale, (fy - y0) * scale, w * scale, h * scale);
+    multiply = () => {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(map, 0, 0, w, h, (fx - x0) * scale, (fy - y0) * scale, w * cell * scale, h * cell * scale);
+    };
     if (near.length) {
       // A little of each light in the air close about it. Gathered in a second
       // small map and laid down once, over no more of the frame than it covers:
@@ -218,11 +229,11 @@ export function paintNight(
       let bx1 = 0;
       let by1 = 0;
       for (const l of near) {
-        const r = l.r * AIR;
-        bx0 = Math.min(bx0, l.x - fx - r);
-        bx1 = Math.max(bx1, l.x - fx + r);
-        by0 = Math.min(by0, l.y - 4 - fy - r * 0.8);
-        by1 = Math.max(by1, l.y - 4 - fy + r * 0.8);
+        const r = (l.r * AIR) / cell;
+        bx0 = Math.min(bx0, (l.x - fx) / cell - r);
+        bx1 = Math.max(bx1, (l.x - fx) / cell + r);
+        by0 = Math.min(by0, (l.y - 4 - fy) / cell - r * 0.8);
+        by1 = Math.max(by1, (l.y - 4 - fy) / cell + r * 0.8);
       }
       bx0 = Math.max(0, Math.floor(bx0));
       by0 = Math.max(0, Math.floor(by0));
@@ -236,24 +247,45 @@ export function paintNight(
         a.globalCompositeOperation = 'lighter';
         a.imageSmoothingEnabled = true;
         for (const l of near) {
-          const r = l.r * AIR;
+          const r = (l.r * AIR) / cell;
           a.globalAlpha = 0.27 * Math.min(1, l.strength) * seen;
-          a.drawImage(pool(layer, tintOf(l)), l.x - fx - r, l.y - 4 - fy - r * 0.8, r * 2, r * 1.6);
+          a.drawImage(pool(layer, tintOf(l)), (l.x - fx) / cell - r, (l.y - 4 - fy) / cell - r * 0.8, r * 2, r * 1.6);
         }
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(
-          air, bx0, by0, bw, bh,
-          (bx0 + fx - x0) * scale, (by0 + fy - y0) * scale, bw * scale, bh * scale
-        );
+        glow = () => {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(
+            air, bx0, by0, bw, bh,
+            (bx0 * cell + fx - x0) * scale, (by0 * cell + fy - y0) * scale, bw * cell * scale, bh * cell * scale
+          );
+        };
       }
     }
+  }
+  const paint = (): void => {
+    multiply?.();
+    glow?.();
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-  }
-  if (shine) {
-    ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
-    shine(ctx);
+    if (shine) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
+      shine(ctx);
+    }
+  };
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  if (!parts) paint();
+  else {
+    for (const p of parts) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
+      ctx.clip();
+      under?.(ctx, p);
+      paint();
+      ctx.restore();
+    }
   }
   ctx.restore();
 }

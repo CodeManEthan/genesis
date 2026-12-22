@@ -11,10 +11,13 @@ export const FAST = 840; // ticks a second while everybody near sleeps
 export const FRAMES = { walk: 60, rest: 30, idle: 15 } as const; // most frames a second: something moves with the thumb, plain watching, nothing asked for a while
 export const IDLE_AFTER = 60; // seconds without a touch before `idle`
 
+export const HALF_FROM = 300_000; // art pixels on the screen from which `half` counts. Nearer, the steps between its cells could be seen, and there is little to save
+
 /** What may be switched while the page runs. `/speed` measures with them, and a slower phone may want one.
  * `small`: the picture is made at the size of the art and stretched once, at the end. To the eye it is the same.
- * The others are the steps for a deep night that is too slow, to be taken in this order. **None is taken:** both crowds hold without them (`scripts/game/speed.mjs`).
- * `join`, torches within four cells of each other are one light. It works, but a light jumps when another torch comes first: to be mended before it is switched on.
- * `half`, the night is made at half size and stretched; `keep`, the land behind a crowd is kept from the frame before while the camera rests. Names only, with nothing behind them yet. */
+ * The others are the steps for a deep night with a crowd in it, in the order they were taken; all 500 on the screen hold 30 frames a second only with all three (`scripts/game/speed.mjs`).
+ * `join`, torches within four cells of each other are one light, which slides and fades and never jumps; `half`, the night is made at half size and stretched, where there is much to see;
+ * `keep`, the picture of the frame before is kept, and only what changed in it is painted again. To the pixel it is the same as without.
+ * Not taken: drawing on the graphics chip, which would be another `Stage`. */
 export interface Steps { small: boolean; join: boolean; half: boolean; keep: boolean }
-export const STEPS: Steps = { small: true, join: false, half: false, keep: false };
+export const STEPS: Steps = { small: true, join: true, half: true, keep: true };

@@ -4200,6 +4200,8 @@ interface Item {
   bw: number;
   bh: number;
   draw: (c: Ctx) => void;
+  /** The frame before (additive): all its picture depends on but the place. */
+  still?: string;
 }
 
 interface Halo {
@@ -4253,8 +4255,107 @@ export interface SceneExtra {
   draw: (c: Ctx, x: number, y: number) => void;
   /** Light it throws after dark: radius in world pixels. */
   glow?: number;
+  /** Everything its picture depends on but the place. Only asked for by `KeptFrame`. */
+  still?: string;
 }
 /* ---- end extras (additive) ---------------------------------------------- */
+
+/* ---- the frame before (additive) ------------------------------------------ *
+ * For a page that shows one still valley with a crowd in it. The world buffer
+ * is kept from one frame to the next, moved along with the view, and painted
+ * again only where something came, went or changed: the ground, and then every
+ * item over it, clipped to that rectangle. What it shows is what a whole frame
+ * would have shown. Whatever says nothing of itself counts as changed each time.
+ *
+ * The buffer, `scene.frame`, is then all there is: nothing is laid on `ctx`, and
+ * no sky, lamp or weather either. The page puts it on the screen with a night of
+ * its own.
+ * -------------------------------------------------------------------------- */
+export type KeptBox = readonly [x: number, y: number, w: number, h: number];
+export interface KeptFrame {
+  /** Set to false when the land itself is another: the next frame is painted whole. */
+  good: boolean;
+  /** What `under` lays down in this frame, by all it depends on, with its box in world pixels. */
+  flat: Map<string, KeptBox>;
+  /** What was painted again, in pixels of the buffer; null for all of it. */
+  parts: KeptRect[] | null;
+  /** The rest belongs to `renderGenesis`. */
+  cx: number;
+  cy: number;
+  was: Map<string, KeptBox>;
+  loose: KeptBox[];
+  spare: HTMLCanvasElement | null;
+}
+export const keptFrame = (): KeptFrame => ({ good: false, flat: new Map(), parts: null, cx: 0, cy: 0, was: new Map(), loose: [], spare: null });
+
+/** Rectangles of the buffer, few enough to paint one by one. */
+export type KeptRect = [x0: number, y0: number, x1: number, y1: number];
+const KEPT_MOST = 6;
+const rectArea = (a: KeptRect) => (a[2] - a[0]) * (a[3] - a[1]);
+const joinRect = (a: KeptRect, b: KeptRect): KeptRect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+export function addRect(l: KeptRect[], r: KeptRect): void {
+  for (;;) {
+    // One that costs little more joined than apart, or the cheapest there is when there are too many.
+    let at = -1;
+    let least = Infinity;
+    for (let i = 0; i < l.length; i++) {
+      const more = rectArea(joinRect(l[i], r)) - rectArea(l[i]) - rectArea(r);
+      if (more < least) {
+        least = more;
+        at = i;
+      }
+    }
+    if (at < 0 || (least > 4096 && l.length < KEPT_MOST)) break;
+    r = joinRect(l[at], r);
+    l.splice(at, 1);
+  }
+  l.push(r);
+}
+/** What has to be painted again, or null for all of it. Moves the kept picture along with the view. */
+function keptParts(scene: GenesisScene, kept: KeptFrame, items: readonly Item[], cx: number, cy: number, fresh: boolean): KeptRect[] | null {
+  const now = new Map(kept.flat);
+  const loose: KeptBox[] = [];
+  for (const it of items) {
+    if (it.still === undefined) loose.push([it.bx - 3, it.by - 3, it.bw + 6, it.bh + 6]);
+    else now.set(`${it.still}|${it.bx}|${it.by}|${it.depth}`, [it.bx, it.by, it.bw, it.bh]);
+  }
+  const { was, loose: before, good } = kept;
+  const f = scene.frame;
+  const bw = f.width;
+  const bh = f.height;
+  const mx = cx - kept.cx;
+  const my = cy - kept.cy;
+  Object.assign(kept, { was: now, loose, good: true, cx, cy });
+  if (!good || fresh || Math.abs(mx) > bw / 3 || Math.abs(my) > bh / 3) return null;
+  const l: KeptRect[] = [];
+  const add = (x0: number, y0: number, x1: number, y1: number) => {
+    const r: KeptRect = [Math.max(0, x0), Math.max(0, y0), Math.min(bw, x1), Math.min(bh, y1)];
+    if (r[2] > r[0] && r[3] > r[1]) addRect(l, r);
+  };
+  if (mx) add(mx > 0 ? bw - mx : 0, 0, mx > 0 ? bw : -mx, bh);
+  if (my) add(0, my > 0 ? bh - my : 0, bw, my > 0 ? bh : -my);
+  const box = (b: KeptBox) => add(Math.floor(b[0]) - cx, Math.floor(b[1]) - cy, Math.ceil(b[0] + b[2]) - cx, Math.ceil(b[1] + b[3]) - cy);
+  for (const [k, b] of now) if (!was.has(k)) box(b);
+  for (const [k, b] of was) if (!now.has(k)) box(b);
+  for (const b of before) box(b);
+  for (const b of loose) box(b);
+  if (l.reduce((n, r) => n + rectArea(r), 0) > bw * bh * 0.7) return null;
+  if (mx || my) {
+    const to = (kept.spare ??= document.createElement('canvas'));
+    if (to.width !== bw || to.height !== bh) {
+      to.width = bw;
+      to.height = bh;
+    }
+    const g = to.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(f, -mx, -my);
+    kept.spare = f;
+    scene.frame = to;
+  }
+  return l;
+}
+/* ---- end the frame before (additive) ------------------------------------- */
 
 export function renderGenesis(
   ctx: Ctx,
@@ -4270,7 +4371,9 @@ export function renderGenesis(
   /** Absent on every seed-only world, on the same terms as the avatar. */
   extras?: readonly SceneExtra[],
   /** What lies flat on the ground, under every plant and everybody. `ctx` is in world pixels. Absent on every seed-only world. */
-  under?: (ctx: Ctx) => void
+  under?: (ctx: Ctx) => void,
+  /** Absent on every seed-only world: see the frame before, above. */
+  kept?: KeptFrame | null
 ): void {
   const { zoom, vw, vh } = view;
   // `?perf=2` only: a stopwatch that is lapped at each phase boundary below.
@@ -4301,12 +4404,13 @@ export function renderGenesis(
   const dh = Math.max(1, Math.round(vh * dpr));
   const bw = Math.max(1, Math.ceil(dw / scale));
   const bh = Math.max(1, Math.ceil(dh / scale));
-  const f = scene.frame;
-  if (f.width !== bw || f.height !== bh) {
+  let f = scene.frame;
+  const fresh = f.width !== bw || f.height !== bh;
+  if (fresh) {
     f.width = bw;
     f.height = bh;
   }
-  const g = f.getContext('2d')!;
+  let g = f.getContext('2d')!;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = false;
 
@@ -4334,24 +4438,6 @@ export function renderGenesis(
   const cx = Math.round(view.cx);
   const cy = Math.round(view.cy);
 
-  /* ---- beyond the map: endless woodland -------------------------------- */
-  g.fillStyle = scene.beyond;
-  g.fillRect(0, 0, bw, bh);
-  const pat = g.createPattern(scene.surround, 'repeat');
-  if (pat) {
-    try {
-      pat.setTransform(new DOMMatrix([1, 0, 0, 1, -cx, -cy]));
-      g.fillStyle = pat;
-      g.fillRect(0, 0, bw, bh);
-    } catch {
-      /* setTransform unsupported — the flat fill already covers it. */
-    }
-  }
-
-  g.drawImage(scene.layer, scene.lx - cx, scene.ly - cy);
-  g.translate(-cx, -cy);
-  if (P) lap('bg');
-
   const wx0 = cx - 72;
   // Generous at the top: a mill's sails or a tower's flag can stand 150px above
   // the anchor tile that decides whether the sprite is culled.
@@ -4360,60 +4446,82 @@ export function renderGenesis(
   const wy1 = cy + bh + 64;
   const inView = (x: number, y: number) => x > wx0 && x < wx1 && y > wy0 && y < wy1;
 
-  /* ---- roads, clipped to what has actually been built ------------------
-   * The finished ones are already on their own layer, in map order and under
-   * everything the per-frame pass is about to lay over them; only the road
-   * still growing is stroked here. */
-  syncRoads(scene, snap);
-  if (scene.roads.n) g.drawImage(scene.roads.c, scene.roads.x, scene.roads.y);
-  for (let i = 0; i < scene.map.roads.length; i++) {
-    if (scene.roads.baked[i]) continue;
-    const road = scene.map.roads[i];
-    const frac = snap.roads.get(road.id) ?? 0;
-    if (frac <= 0.001) continue;
-    const geo = scene.roadGeo.get(road.id)!;
-    const pts = cutPolyline(road.pts, geo, frac);
-    if (pts.length < 2) continue;
-    paintRoad(g, pts, road.kind, road.width, roadStoneSeed(road));
-    // A ribboned stake marks the head of an unfinished road.
-    if (frac < 0.995) {
-      const head = pts[pts.length - 1];
-      const hx = isoX(head[0], head[1]);
-      const hy = isoY(head[0], head[1]);
-      rect(g, hx, hy - 12, 1, 12, PAL.woodLight);
-      poly(
-        g,
-        [
-          [hx + 1, hy - 12],
-          [hx + 8, hy - 9.5],
-          [hx + 1, hy - 7.5],
-        ],
-        '#63c9a8'
-      );
+  /** Everything under the items: a closure, so that a kept frame can lay it again over a part of itself. */
+  const ground = (): void => {
+    /* ---- beyond the map: endless woodland -------------------------------- */
+    g.fillStyle = scene.beyond;
+    g.fillRect(0, 0, bw, bh);
+    const pat = g.createPattern(scene.surround, 'repeat');
+    if (pat) {
+      try {
+        pat.setTransform(new DOMMatrix([1, 0, 0, 1, -cx, -cy]));
+        g.fillStyle = pat;
+        g.fillRect(0, 0, bw, bh);
+      } catch {
+        /* setTransform unsupported — the flat fill already covers it. */
+      }
     }
-  }
 
-  /* ---- fords ------------------------------------------------------------
-   * Terrain, so they are here from midnight whether or not the track has
-   * reached them yet — but they have to be laid over the road rather than
-   * under it, which is why they are not on the terrain bake. There are only
-   * ever a handful, and each is a dozen small polys. */
-  for (const fd of scene.map.fords ?? []) {
-    drawFord(g, scene.map.river, fd.gx, fd.gy, fd.span);
-  }
+    g.drawImage(scene.layer, scene.lx - cx, scene.ly - cy);
+    g.translate(-cx, -cy);
+    if (P) lap('bg');
 
-  /* ---- bridges --------------------------------------------------------- */
-  for (const br of scene.map.bridges) {
-    const stage = snap.bridges.get(br.id) ?? 0;
-    if (!stage) continue;
-    drawBridge(g, scene.map.river, br.gx, br.gy, br.span, stage, br.material);
-  }
-  under?.(g);
-  if (P) lap('roads');
+    /* ---- roads, clipped to what has actually been built ------------------
+     * The finished ones are already on their own layer, in map order and under
+     * everything the per-frame pass is about to lay over them; only the road
+     * still growing is stroked here. */
+    syncRoads(scene, snap);
+    if (scene.roads.n) g.drawImage(scene.roads.c, scene.roads.x, scene.roads.y);
+    for (let i = 0; i < scene.map.roads.length; i++) {
+      if (scene.roads.baked[i]) continue;
+      const road = scene.map.roads[i];
+      const frac = snap.roads.get(road.id) ?? 0;
+      if (frac <= 0.001) continue;
+      const geo = scene.roadGeo.get(road.id)!;
+      const pts = cutPolyline(road.pts, geo, frac);
+      if (pts.length < 2) continue;
+      paintRoad(g, pts, road.kind, road.width, roadStoneSeed(road));
+      // A ribboned stake marks the head of an unfinished road.
+      if (frac < 0.995) {
+        const head = pts[pts.length - 1];
+        const hx = isoX(head[0], head[1]);
+        const hy = isoY(head[0], head[1]);
+        rect(g, hx, hy - 12, 1, 12, PAL.woodLight);
+        poly(
+          g,
+          [
+            [hx + 1, hy - 12],
+            [hx + 8, hy - 9.5],
+            [hx + 1, hy - 7.5],
+          ],
+          '#63c9a8'
+        );
+      }
+    }
 
-  /* ---- the standing wood, the stumps and the dressing, off one layer ----- */
-  g.drawImage(scene.veg.c, scene.lx, scene.ly);
-  if (P) lap('veg');
+    /* ---- fords ------------------------------------------------------------
+     * Terrain, so they are here from midnight whether or not the track has
+     * reached them yet — but they have to be laid over the road rather than
+     * under it, which is why they are not on the terrain bake. There are only
+     * ever a handful, and each is a dozen small polys. */
+    for (const fd of scene.map.fords ?? []) {
+      drawFord(g, scene.map.river, fd.gx, fd.gy, fd.span);
+    }
+
+    /* ---- bridges --------------------------------------------------------- */
+    for (const br of scene.map.bridges) {
+      const stage = snap.bridges.get(br.id) ?? 0;
+      if (!stage) continue;
+      drawBridge(g, scene.map.river, br.gx, br.gy, br.span, stage, br.material);
+    }
+    under?.(g);
+    if (P) lap('roads');
+
+    /* ---- the standing wood, the stumps and the dressing, off one layer ----- */
+    g.drawImage(scene.veg.c, scene.lx, scene.ly);
+    if (P) lap('veg');
+  };
+  if (!kept) ground();
 
   /* ---- one depth-sorted pass over everything that is changing ---------- */
   const items: Item[] = [];
@@ -4885,6 +4993,7 @@ export function renderGenesis(
         bw: e.box[2],
         bh: e.box[3],
         draw: (c) => e.draw(c, px, py),
+        still: e.still,
       });
       if (e.glow && sky.lamps > 0.02) halos.push({ x, y: y - 4, r: e.glow, a: sky.lamps * 0.8 });
     }
@@ -5093,7 +5202,36 @@ export function renderGenesis(
     P.halos += halos.length;
   }
   items.sort((a, b) => a.depth - b.depth);
-  for (const it of items) it.draw(g);
+  /* ---- the frame before (additive) ---- */
+  if (kept) {
+    // Birds and sparks have no box of their own: while there are any, all of it.
+    const air = wild.birds.length + amb.sparks.length + amb.smoke.length > 0;
+    const parts = keptParts(scene, kept, items, cx, cy, fresh || air);
+    if (air) kept.good = false;
+    kept.parts = parts;
+    f = scene.frame;
+    g = f.getContext('2d')!;
+    g.imageSmoothingEnabled = false;
+    for (const r of parts ?? [[0, 0, bw, bh]]) {
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath();
+      g.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+      g.clip();
+      ground();
+      for (const it of items) {
+        const pad = it.still === undefined ? 3 : 0;
+        const x = it.bx - cx;
+        const y = it.by - cy;
+        if (x - pad < r[2] && y - pad < r[3] && x + it.bw + pad > r[0] && y + it.bh + pad > r[1]) it.draw(g);
+      }
+      g.restore();
+    }
+    g.setTransform(1, 0, 0, 1, -cx, -cy);
+  } else {
+    /* ---- end the frame before (additive) ---- */
+    for (const it of items) it.draw(g);
+  }
   /* ---- the founder (additive: PLAY only) --------------------------------
    * Behind a tree, a roof or a townsperson the founder shows through faintly,
    * so whoever is walking them can. Drawn whole on a scratch canvas first and
@@ -5127,6 +5265,8 @@ export function renderGenesis(
   if (P) lap('wild');
   drawSmoke(g, amb.smoke, wx0, wy0, wx1, wy1, sky.night);
   if (P) lap('fx');
+
+  if (kept) return; // the frame before (additive)
 
   /* ---- blit the world buffer to the viewport --------------------------- */
   // From here down the viewport is measured in device pixels; no transform is
