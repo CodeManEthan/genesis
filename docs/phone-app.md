@@ -54,7 +54,9 @@ already has. The number inside the app is 1, so the first one published is 2. Gi
 ```
 
 **Whoever can push to `phone-builds` decides what runs in the app.** The hash guards against a broken download, not
-against that. The page can reach nothing outside itself, but it can read and write the game's saves on the phone.
+against that. Such a page could read and change the game's saves on the phone, though not the reports. So keep the
+branch protected, and never give up the account's or the repository's name while the app is in use: whoever took the
+name over would own the address.
 
 ## Updates, step by step
 
@@ -65,9 +67,10 @@ against that. The page can reach nothing outside itself, but it can read and wri
   place by a rename. It is checked again each time it is opened.
 - If it arrives within eight seconds of opening and nothing has been touched, it takes over. Otherwise "New version
   ready" shows for half a minute, and the menu goes on offering it. It is used at the next opening in any case.
-- A version has twenty seconds on screen to report itself started. If it doesn't, or stops twice within its first
-  minute, it is dropped: the last version that did start comes back, and one line says so. It is not fetched again
-  unless "Check now" or "Try version N again" is pressed.
+- A version has twenty seconds on screen to report itself started. If it doesn't, it is dropped, except that one which
+  has started before is opened once more first. One that stops twice within its first minute is dropped too, and so is
+  one that is closed twice while still blank after eight seconds. When a version is dropped, the last version that did start comes back, and one line says so. It is not fetched again
+  unless "Check now" or "Try version N again" is pressed, or a newer app is installed.
 - Three versions are kept, besides the one inside the app. The one running, the one being stayed on and the last good
   one are never thrown out.
 - "Go back to version N" stays there, through new openings and new versions, until "Use version N" is pressed.
@@ -80,8 +83,10 @@ page keeps in its own storage belongs to that address. A game should keep its re
 `src/phone-bridge.ts`, which writes the whole text beside the old one, reads it back, and then swaps them. The copy
 before it is kept in case the newest is ever damaged.
 
-Every save says which version of the game wrote it. After going back, an older game may find a save from a newer one:
-**the game has to check `gameVersion` before writing over it.** The app doesn't judge.
+Every save says which version of the game wrote it, and the last save by each of three other versions is kept too. After
+going back, an older game may find a save from a newer one. If it can't read it, `others` in what `load()` gives has the
+one it wrote itself. The app doesn't judge which to use; **the game has to look at `gameVersion`.** What a page keeps in
+its own storage has none of this.
 
 Uninstalling the app deletes the saves. So does "Clear storage" in Android's settings. The app is left out of Android's
 cloud backup and phone-to-phone copying, so that nothing leaves the phone unasked; the price is that a new phone starts
@@ -103,7 +108,10 @@ No address for reports exists in the code.
 
 It is one file, and may use what is in it. Requests are answered from memory or refused; a content security policy
 refuses them before that; the WebView is told to load nothing from the network; its proxy is set to a port where nobody
-listens; and the parts of the browser for calls between devices are taken away. Android's WebView is also told not to
+listens; and the parts of the browser for calls between devices are taken away. That stops mistakes and ordinary code.
+It is not proof against a page written on purpose to get out: a browser has corners that no setting covers, such as
+looking up a name, or a call made from inside an empty frame. What the page could carry out that way is the game's
+saves. It has no way to ask for a report. Android's WebView is also told not to
 report to its maker (usage statistics and Safe Browsing are off). The app's own request sends no more than
 "Genesis" as its name, in place of the usual line with the phone's model.
 
@@ -133,7 +141,10 @@ Make the key once:
 keytool -genkeypair -keystore genesis.jks -alias genesis -keyalg RSA -keysize 4096 -validity 20000 -dname CN=Genesis
 ```
 
-Check the hash, then sign. `apksigner` comes with the Android build tools:
+Take the app from the right run. Anyone can propose a change to a public repository, and a run of theirs can carry an
+artifact of the same name. Open the run from the list for the branch, see that it was started by a push and shows the
+commit that is wanted, and compare the hash with the one in that run's own summary. The hash file beside the app only
+shows that the download is whole. Then sign. `apksigner` comes with the Android build tools:
 
 ```sh
 sha256sum -c genesis-unsigned.apk.sha256

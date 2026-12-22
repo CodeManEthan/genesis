@@ -37,6 +37,9 @@ class Shelf(
 
     @Synchronized fun has(version: Int) = version == first.version || version in kept
     @Synchronized fun isDropped(version: Int) = version in dropped
+    @Synchronized fun tried(version: Int) = tries[version] ?: 0
+    /** Everything that was put aside and is still here, newest first. */
+    @Synchronized fun dropped(): List<Int> = versions().filter { it in dropped }
     @Synchronized fun isGood(version: Int) = version in good
     @Synchronized fun entry(version: Int): Entry? = if (version == first.version) first else kept[version]
     @Synchronized fun versions(): List<Int> = (kept.keys + first.version).sortedDescending()
@@ -224,6 +227,8 @@ class Shelf(
         fun numbers(key: String) = (m[key] as? List<*>).orEmpty().mapNotNull { (it as? Double)?.toInt() }
         held = m.whole("held", 1L..999_999L)?.toInt()
         good.addAll(numbers("good"))
+        // What failed may have been the app's fault, so a new app gives every version a new chance.
+        if (m.whole("app", 1L..999_999L)?.toInt() != app) return
         dropped.addAll(numbers("dropped"))
         (m["tries"] as? Map<*, *>)?.forEach { (k, v) ->
             val version = k.toString().toIntOrNull()
@@ -239,6 +244,7 @@ class Shelf(
             memory.writeWhole(
                 Json.write(
                     linkedMapOf(
+                        "app" to app,
                         "held" to held,
                         "good" to good.toList(),
                         "dropped" to dropped.toList(),

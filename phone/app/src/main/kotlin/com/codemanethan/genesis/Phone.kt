@@ -25,10 +25,14 @@ class Phone : Application() {
     val reports by lazy { Reports(File(filesDir, "reports")) }
     val updater by lazy { Updater(BuildConfig.ADDRESS, shelf, BuildConfig.VERSION_CODE) }
 
-    /** Three lines of work that never wait for each other: a slow download must not hold up a save. */
+    /**
+     * Four lines of work that never wait for each other: a slow download must not hold up a save, and a
+     * picked folder whose program never answers must not hold up the writing of a report.
+     */
     val network = Executors.newSingleThreadExecutor()
     val saving = Executors.newSingleThreadExecutor()
     val reporting = Executors.newSingleThreadExecutor()
+    val copying = Executors.newSingleThreadExecutor()
 
     private fun asset(name: String) = assets.open(name).use { it.readBytes() }
 

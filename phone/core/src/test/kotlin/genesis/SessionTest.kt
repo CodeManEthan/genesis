@@ -63,7 +63,7 @@ class SessionTest {
 
     @Test fun `leaving early any number of times drops nothing`() {
         begin(); p.run(); p.put(2)
-        repeat(6) { p.reopen().shows(2) }
+        repeat(6) { p.reopen().shows(2); p.wait(Session.PATIENCE - 1) }
     }
 
     @Test fun `a version that takes the whole app down twice is dropped`() {
@@ -129,7 +129,7 @@ class SessionTest {
 
     @Test fun `going back stays there through openings and updates until told otherwise`() {
         begin(); p.run(); p.put(2); p.reopen(); p.run()
-        p.session.goBack(p.t).shows(1); p.run()
+        p.session.goBack(1, p.t).shows(1); p.run()
         p.reopen().shows(1); p.run()
         assertEquals(Session.Stay, p.session.arrived(p.put(3), p.t))
         p.reopen().shows(1)
@@ -140,7 +140,7 @@ class SessionTest {
     @Test fun `a dropped version can be asked for again, and a good one is still in reach`() {
         begin(); p.run(); p.put(2); p.reopen(); p.run(); p.put(3); p.reopen()
         p.wait(Session.START_LIMIT).shows(2, "Version 3"); p.run()
-        p.session.goBack(p.t).shows(1); p.run()
+        p.session.goBack(1, p.t).shows(1); p.run()
         p.session.useNewest(p.t).shows(2); p.run()
         p.session.tryAgain(3, p.t).shows(3); p.run()
         p.reopen().shows(3)
@@ -149,23 +149,74 @@ class SessionTest {
 
     @Test fun `going back again goes one further, and stops at the oldest`() {
         begin(); p.run(); p.put(2); p.reopen(); p.run(); p.put(3); p.reopen(); p.run()
-        p.session.goBack(p.t).shows(2)
-        p.session.goBack(p.t).shows(1)
-        assertIs<Session.Say>(p.session.goBack(p.t))
+        p.session.goBack(p.shelf.before(3)!!.version, p.t).shows(2)
+        p.session.goBack(p.shelf.before(2)!!.version, p.t).shows(1)
+        assertNull(p.shelf.before(1))
+        assertIs<Session.Say>(p.session.goBack(9, p.t))
     }
 
     @Test fun `going back to one that no longer starts still ends on one that does`() {
         begin(); p.run(); p.put(2); p.reopen(); p.run()
-        p.session.goBack(p.t).shows(1)
+        p.session.goBack(1, p.t).shows(1)
+        p.wait(Session.START_LIMIT).shows(1, "opened again")
         p.wait(Session.START_LIMIT).shows(2, "Version 1")
         p.run(); p.reopen().shows(2)
+    }
+
+    @Test fun `one slow start does not cost a version that has worked, nor the choice to stay on it`() {
+        begin(); p.run(); p.put(2); p.reopen(); p.run(); p.put(3); p.reopen(); p.run()
+        p.session.goBack(2, p.t).shows(2); p.run()
+        p.reopen().shows(2)
+        p.wait(Session.START_LIMIT).shows(2, "opened again"); p.run()
+        assertEquals(2, p.shelf.holding)
+        p.wait(Session.SETTLED)
+        p.reopen().shows(2)
+        p.session.gone(p.t).shows(2, "opened again"); p.run()
+        p.wait(Session.SETTLED)
+        p.reopen().shows(2)
+    }
+
+    @Test fun `a good version that has stopped starting is still dropped`() {
+        begin(); p.run(); p.put(2); p.reopen(); p.run()
+        p.reopen().shows(2)
+        p.wait(Session.START_LIMIT).shows(2, "opened again")
+        p.wait(Session.START_LIMIT).shows(1, "Version 2")
+    }
+
+    @Test fun `the button that says 2 goes to 2, even when the app got there first`() {
+        begin(); p.run(); p.put(2); p.reopen(); p.run(); p.put(3); p.reopen()
+        val said = p.shelf.before(3)!!.version
+        p.wait(Session.START_LIMIT).shows(2, "Version 3")
+        assertEquals(Session.Stay, p.session.goBack(said, p.t))
+        assertEquals(2, p.shelf.holding)
+        p.run(); p.reopen().shows(2)
+    }
+
+    @Test fun `closing the app on a blank page twice is enough`() {
+        begin(); p.run(); p.put(2)
+        p.reopen().shows(2); p.wait(15_000)
+        p.reopen().shows(2); p.wait(15_000)
+        p.reopen().shows(1, "Version 2")
+    }
+
+    @Test fun `a late start is a start, and is not played over`() {
+        begin(); assertIs<Session.Say>(p.wait(Session.START_LIMIT))
+        p.t += 2_000; p.run()
+        assertFalse(p.session.gaveUp)
+        p.session.touched()
+        assertIs<Session.Offer>(p.session.arrived(p.put(2), p.t + 600_000))
+    }
+
+    @Test fun `a newer app gives a dropped version a new chance`() {
+        begin(); p.run(); p.put(5); p.reopen(); p.wait(Session.START_LIMIT).shows(1, "Version 5"); p.run()
+        TestPhone(p.dir, first = 5, app = 2).reopen().shows(5)
     }
 
     @Test fun `three are kept, with the one stayed on and the last good one among them`() {
         begin(); p.run()
         for (v in 2..6) { p.put(v); p.reopen().shows(v); p.run() }
         assertEquals(listOf(6, 5, 4, 1), p.shelf.versions())
-        p.session.goBack(p.t); p.session.goBack(p.t).shows(4); p.run()
+        p.session.goBack(4, p.t).shows(4); p.run()
         for (v in 7..9) p.put(v)
         assertContains(p.shelf.versions(), 4)
         assertContains(p.shelf.versions(), 6)

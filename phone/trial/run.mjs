@@ -249,6 +249,7 @@ await step('a report is kept, with nobody to give it to', async () => {
   picture('9-report');
   await tap('Keep it');
   await hear('kept a report');
+  await sleep(1000);
   await tap('Menu');
   await find('1 report is waiting');
   sh('input keyevent KEYCODE_BACK');

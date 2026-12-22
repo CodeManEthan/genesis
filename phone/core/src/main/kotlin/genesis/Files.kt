@@ -34,7 +34,7 @@ internal fun File.syncFolder() {
 }
 
 /** Replace the file whole, or leave the old one as it was. */
-internal fun File.writeWhole(bytes: ByteArray) {
+fun File.writeWhole(bytes: ByteArray) {
     val new = File(parentFile, "$name.new")
     try {
         new.writeThrough(bytes)

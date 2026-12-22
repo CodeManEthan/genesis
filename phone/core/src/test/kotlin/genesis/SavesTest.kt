@@ -14,7 +14,7 @@ class SavesTest {
         assertNull(saves.load("valley"))
         for (t in listOf("", "one", "two\nlines\r\n é 😀 \u0000", "x".repeat(3_000_000))) {
             save(t, 4)
-            assertEquals(Saves.Saved(t, 4, "2026-01-01T00:00:00Z", false), Saves(dir).load("valley"))
+            assertEquals(Saves.Saved(t, 4, "2026-01-01T00:00:00Z"), Saves(dir).load("valley"))
         }
     }
 
@@ -49,6 +49,29 @@ class SavesTest {
         assertEquals("first", saves.load("valley")!!.text)
         assertFailsWith<IOException> { save("half \uD800 a pair") }
         assertEquals("first", saves.load("valley")!!.text)
+    }
+
+    @Test fun `a new version that writes nonsense and is dropped costs the old one nothing`() {
+        save("months of work", 1)
+        repeat(5) { save("nonsense $it", 2) }
+        val s = saves.load("valley")!!
+        assertEquals("nonsense 4", s.text)
+        assertEquals(listOf("months of work"), s.others.map { it.text })
+        // And the other way: the old one writing over the new one's.
+        save("more work", 1)
+        assertEquals(listOf("nonsense 4"), saves.load("valley")!!.others.map { it.text })
+        for (v in 3..9) save("by $v", v)
+        assertEquals(listOf(8, 7, 6), saves.load("valley")!!.others.map { it.gameVersion })
+    }
+
+    @Test fun `a save left without its name is not written over by one that fails`() {
+        save("first"); save("second")
+        File(dir, "valley.save").renameTo(File(dir, "valley.new"))
+        assertFailsWith<IOException> { save("half \uD800 a pair") }
+        assertEquals("second", saves.load("valley")!!.text)
+        save("third")
+        assertEquals("third", saves.load("valley")!!.text)
+        assertTrue(String(File(dir, "valley.before").readBytes()).endsWith("second"))
     }
 
     @Test fun `names cannot leave the folder`() {

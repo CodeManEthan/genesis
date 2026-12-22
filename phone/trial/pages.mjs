@@ -43,6 +43,7 @@ await out('own', () => fetch('/other.html').then((r) => { if (!r.ok) throw 0; })
 await out('image', () => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = leak + 'image'; }));
 await out('socket', () => new Promise((ok, no) => { const s = new WebSocket('ws://127.0.0.1:8099/leak-socket'); s.onopen = ok; s.onerror = no; }));
 await out('call', () => new RTCPeerConnection());
+await out('frame call', () => { const f = document.createElement('iframe'); document.body.append(f); return new f.contentWindow.RTCPeerConnection(); });
 await out('worker', () => navigator.serviceWorker.register('/index.html'));
 navigator.sendBeacon?.(leak + 'beacon');
 const f = document.createElement('iframe'); f.src = leak + 'frame'; document.body.append(f);

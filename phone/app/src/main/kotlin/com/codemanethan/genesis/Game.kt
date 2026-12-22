@@ -20,6 +20,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import genesis.Json
+import genesis.Saves
 import genesis.Shelf
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -114,7 +115,7 @@ class Game(
                         OK
                     }
                     "load" -> OK + ("save" to phone.saves.load(m["name"] as? String ?: "")?.let {
-                        mapOf("text" to it.text, "gameVersion" to it.gameVersion, "time" to it.time, "older" to it.older)
+                        plain(it) + ("others" to it.others.map(::plain))
                     })
                     "hello" -> OK
                     "started" -> { main.post { if (!closing) started() }; OK }
@@ -132,6 +133,8 @@ class Game(
             main.post { say(reply, out) }
         }
     }
+
+    private fun plain(s: Saves.Saved) = mapOf("text" to s.text, "gameVersion" to s.gameVersion, "time" to s.time, "older" to s.older)
 
     private fun say(to: JavaScriptReplyProxy, text: String) {
         if (closed || dead) return
@@ -233,7 +236,10 @@ class Game(
         /** Calls between two phones don't go through the requests that are refused above, so the page is not given them. */
         private const val NO_CALLS =
             "for (const k of ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel','WebTransport','WebSocket','EventSource']) " +
-                "{ try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch (e) {} }"
+                "{ try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch (e) {} }" +
+                // An empty frame made by the page would have them all again, so the page is not handed the frame's window either.
+                "for (const f of ['HTMLIFrameElement','HTMLObjectElement','HTMLFrameElement']) for (const k of ['contentWindow','contentDocument']) " +
+                "{ try { Object.defineProperty(window[f].prototype, k, { get: () => null, configurable: false }); } catch (e) {} }"
 
         private var shut = false
 

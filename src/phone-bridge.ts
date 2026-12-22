@@ -29,12 +29,16 @@ export interface PhoneHandover {
 export interface PhoneSave {
   text: string;
   /** The version of the game that wrote it; 0 in a browser. After going back,
-   * this can be higher than the version running: check before writing over it. */
+   * this can be higher than the version running. */
   gameVersion: number;
   /** When it was written, as an ISO date and time. */
   time: string;
   /** The last copy was damaged, and this is the one before it. */
   older: boolean;
+  /** The last save each other version of the game wrote, newest version first,
+   * three at most. If `text` came from a newer version and means nothing to
+   * this one, the one to go on with is here. Empty in a browser. */
+  others: Omit<PhoneSave, 'others'>[];
 }
 
 export interface PhoneBridge {
@@ -169,7 +173,7 @@ function inBrowser(): PhoneBridge {
     onLeaving: () => {},
     save: async (name, text) => {
       check(name);
-      const saved: PhoneSave = { text, gameVersion: 0, time: new Date().toISOString(), older: false };
+      const saved: PhoneSave = { text, gameVersion: 0, time: new Date().toISOString(), older: false, others: [] };
       await store('readwrite', (s) => s.put(saved, name));
     },
     load: async (name) => {

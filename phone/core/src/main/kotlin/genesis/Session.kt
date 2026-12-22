@@ -63,7 +63,8 @@ class Session(private val shelf: Shelf) {
         if (!visible) return
         shownFor = onScreen(t)
         visible = false
-        uncount()
+        // Someone who gives up on a blank page and closes the app has seen it fail as surely as the clock would have.
+        if (started || shownFor < PATIENCE) uncount()
     }
 
     private fun uncount() {
@@ -76,6 +77,7 @@ class Session(private val shelf: Shelf) {
     fun started(t: Long) {
         if (started) return
         started = true
+        gaveUp = false
         startedAfter = onScreen(t)
         shelf.started(version)
     }
@@ -93,6 +95,10 @@ class Session(private val shelf: Shelf) {
 
     private fun didNotStart(t: Long): Step {
         val bad = version
+        if (shelf.isGood(bad) && shelf.tried(bad) < 2) {
+            // It has worked before, so once may be the phone's doing. The second time in a row it is dropped.
+            return show(shelf.open(prefer = bad), t, "Version $bad did not start this time, so it was opened again.")
+        }
         shelf.failed(bad)
         counted = false
         val next = shelf.open(fallBack = true)
@@ -147,11 +153,11 @@ class Session(private val shelf: Shelf) {
         return go(dropped, t)
     }
 
-    /** Go to the version before, and stay there. */
-    fun goBack(t: Long): Step {
-        val to = shelf.before(version) ?: return Say("There is no older version on this phone.")
-        shelf.hold(to.version)
-        return go(to.version, t)
+    /** Go to [to], an older version, and stay there. It may be the one running by the time the button is pressed. */
+    fun goBack(to: Int, t: Long): Step {
+        if (!shelf.has(to)) return Say("Version $to is no longer on this phone.")
+        shelf.hold(to)
+        return if (to == version && !gaveUp) Stay else go(to, t)
     }
 
     private fun go(to: Int, t: Long): Step {
@@ -165,6 +171,8 @@ class Session(private val shelf: Shelf) {
         const val START_LIMIT = 20_000L
         /** Time on screen after that before it is trusted. */
         const val SETTLED = 60_000L
+        /** Time on screen without a start after which closing the app counts against the version. */
+        const val PATIENCE = 8_000L
         /** How soon after opening a new version may take over by itself. */
         const val FIRST_SECONDS = 8_000L
     }

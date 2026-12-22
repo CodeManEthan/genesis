@@ -35,6 +35,7 @@ import genesis.Reports
 import genesis.Session
 import genesis.Shelf
 import genesis.Updater
+import genesis.writeWhole
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -66,6 +67,7 @@ class MainActivity : Activity() {
     private var lookSaid = "Not looked for a newer version yet."
     private var waitingSaid = ""
     private var folderSaid: String? = null
+    private var folderPicked = false
     private var shot: Shot? = null
 
     /** What a report is made of, taken before the menu covered the game. */
@@ -177,7 +179,8 @@ class MainActivity : Activity() {
         game = g
         stage.addView(g.web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         if (!visible && hiddenAt != 0L) g.pause()
-        if (panel == null) g.web.requestFocus()
+        // An open menu speaks of the version that was here before.
+        if (panel == null) g.web.requestFocus() else if (panel?.tag == MENU) openMenu()
     }
 
     /* ---------------------------------- updates ---------------------------------- */
@@ -264,18 +267,17 @@ class MainActivity : Activity() {
         if (session.gaveUp) list.add(button("Open the game again", strong = true) { switchTo(session.useNewest(now())) })
         val newest = phone.shelf.newest().version
         if (newest > e.version) list.add(button("Use version $newest", strong = true) { switchTo(session.useNewest(now())) }, 12)
-        val top = phone.shelf.versions().first()
-        if (top > newest && top > e.version) list.add(button("Try version $top again") { switchTo(session.tryAgain(top, now())) })
+        for (v in phone.shelf.dropped()) if (v != e.version) list.add(button("Try version $v again") { switchTo(session.tryAgain(v, now())) })
         list.add(text(lookSaid, 14f, R.color.soft))
         list.add(button("Check now") { lookForNewer(asked = true); openMenu() })
         phone.shelf.before(e.version)?.let { b ->
-            list.add(button("Go back to version ${b.version}") { switchTo(session.goBack(now())) })
+            list.add(button("Go back to version ${b.version}") { switchTo(session.goBack(b.version, now())) })
         }
         list.add(button("Say what's wrong", strong = true) { openForm() }, 16)
         if (waitingSaid.isNotEmpty()) list.add(text(waitingSaid, 14f, R.color.soft))
         val names = waitingNames
         if (names.isNotEmpty()) list.add(button("Waiting reports") { openWaiting() })
-        list.add(button(if (folderSaid == null) "Pick a folder for reports" else "Pick another folder for reports") { pickFolder() })
+        list.add(button(if (!folderPicked) "Pick a folder for reports" else "Pick another folder for reports") { pickFolder() })
         list.add(button("Back to the game") { closePanel() }, 16)
         list.add(text("App ${BuildConfig.VERSION_NAME}", 13f, R.color.soft))
         openPanel(list, MENU)
@@ -310,7 +312,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(WRAP_CONTENT, dp(140)).apply { topMargin = dp(8) },
         ) else list.add(text("There is no picture this time.", 14f, R.color.soft))
         list.add(words)
-        list.add(row(button("Not now") { keepDraft(); openMenu() }, button("Keep it", strong = true) { it.isEnabled = false; keep(s, words.text.toString(), it) }))
+        list.add(row(button("Not now") { if (keepDraft()) openMenu() }, button("Keep it", strong = true) { it.isEnabled = false; keep(s, words.text.toString(), it) }))
         list.add(text("Kept with it: the picture, the time, the versions, the phone's model, and what the game says of itself.", 13f, R.color.soft))
         openPanel(list, FORM)
         words.requestFocus()
@@ -320,11 +322,13 @@ class MainActivity : Activity() {
     private fun keep(s: Shot, words: String, pressed: TextView) {
         val phone = phone
         val about = phone.about(s.opened)
+        val form = panel
+        keepDraft()
         phone.reporting.execute {
             val kept = try {
                 val png = s.picture?.let { b -> ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }
                 phone.reports.make(LocalDateTime.now().format(STAMP), Reports.Parts(png, words, about, s.log, s.state, s.console))
-                draftFile.delete()
+                if (draft() == words) draftFile.delete()
                 true
             } catch (_: IOException) {
                 false
@@ -336,7 +340,7 @@ class MainActivity : Activity() {
                     return@post say("The report could not be written. Is the phone full? The words are still here.", long = true)
                 }
                 Log.i(TAG, "kept a report")
-                drop()
+                if (panel === form) drop()
                 copyReports(tell = true)
             }
         }
@@ -387,8 +391,7 @@ class MainActivity : Activity() {
     }
 
     private fun closePanel() {
-        keepDraft()
-        drop()
+        if (keepDraft()) drop()
     }
 
     private fun drop() {
@@ -407,43 +410,55 @@ class MainActivity : Activity() {
     private fun draft() = try { draftFile.readText() } catch (_: IOException) { "" }
 
     /** Words typed and not yet kept are there the next time, even if the phone closes the app. */
-    private fun keepDraft() {
-        val words = panel?.takeIf { it.tag == FORM }?.findViewById<EditText>(R.id.words)?.text?.toString() ?: return
-        try { if (words.isBlank()) draftFile.delete() else draftFile.writeText(words) } catch (_: IOException) {}
+    private fun keepDraft(): Boolean {
+        val words = panel?.takeIf { it.tag == FORM }?.findViewById<EditText>(R.id.words)?.text?.toString() ?: return true
+        return try {
+            if (words.isBlank()) draftFile.delete() else draftFile.writeWhole(words.toByteArray())
+            true
+        } catch (_: IOException) {
+            say("The phone is full, so the words can't be put aside. They stay here until there is room.", long = true)
+            false
+        }
     }
 
     private fun copyReports(tell: Boolean = false) {
         val phone = phone
-        phone.reporting.execute {
+        phone.copying.execute {
             val folder = PickedFolder.picked(phone)
             val done = if (folder != null && phone.reports.waiting().isNotEmpty()) phone.reports.copyAll(folder) else null
             if (done != null) Log.i(TAG, "copied ${done.done} reports, ${done.left} left")
+            val called = folder?.name()
             main.post {
                 if (isDestroyed) return@post
-                countReports {
-                    if (tell) say(if (done != null && done.left == 0) "Kept, and copied to the folder." else "Kept on this phone. $waitingSaid")
-                }
+                folderIs(folder != null, called)
+                countReports()
+                if (tell && done?.left == 0) say("Copied to the folder.")
             }
         }
+        if (tell) countReports { say("Kept on this phone. $waitingSaid", log = false) }
+    }
+
+    private fun folderIs(picked: Boolean, called: String?) {
+        folderPicked = picked
+        folderSaid = called
     }
 
     private fun countReports(then: () -> Unit = {}) {
         val phone = phone
         phone.reporting.execute {
             val names = phone.reports.waiting()
-            val folder = PickedFolder.picked(phone)
-            val called = folder?.name()
+            val picked = PickedFolder.picked(phone) != null
             main.post {
                 if (isDestroyed) return@post
                 waitingNames = names
-                folderSaid = called
+                folderPicked = picked
                 val n = when (names.size) { 0 -> "No reports are waiting."; 1 -> "1 report is waiting."; else -> "${names.size} reports are waiting." }
                 waitingSaid = when {
-                    folder == null && names.isEmpty() -> ""
-                    folder == null -> "$n No folder is picked yet."
-                    called == null -> "$n The folder can't be reached. Pick it again."
-                    names.isEmpty() -> "Reports are copied to $called. None are waiting."
-                    else -> "$n They will be copied to $called at the next opening."
+                    !picked && names.isEmpty() -> ""
+                    !picked -> "$n No folder is picked yet."
+                    folderSaid == null -> "$n The folder has not answered. If that goes on, pick it again."
+                    names.isEmpty() -> "Reports are copied to $folderSaid. None are waiting."
+                    else -> "$n They go to $folderSaid, now or at the next opening."
                 }
                 if (panel?.tag == MENU) openMenu()
                 then()
@@ -554,8 +569,9 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun say(words: String, long: Boolean = false) {
-        Log.i(TAG, "said: $words")
+    /** [log] is off for words that hold a name of the owner's own, such as the folder's. */
+    private fun say(words: String, long: Boolean = false, log: Boolean = true) {
+        if (log) Log.i(TAG, "said: $words")
         line.text = words
         line.visibility = View.VISIBLE
         line.bringToFront()
