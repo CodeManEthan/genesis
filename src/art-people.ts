@@ -216,6 +216,7 @@ export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0
     drawFlame(ctx, px + 1, py - len - 1, 5 + 4 * Math.min(1, lit), phase);
     return;
   }
+  if (flameOnly) return;
   // Out: the rag it is wound with, burnt ragged at the top, and a last wisp.
   const put = (dx: number, dy: number, w: number, h: number, c: string) => {
     ctx.fillStyle = c;
@@ -234,7 +235,7 @@ export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0
 /** The foot of a carried torch, from the anchor and facing right. */
 function torchFoot(s: PersonState): [dx: number, dy: number] {
   if (s.act === 'sit') return [8, -5];
-  if (s.act === 'tired') return [8, -9];
+  if (s.act === 'tired') return [8, -9 + (s.wade ? WADE[s.wade] : 0)];
   const phase = s.phase ?? 0;
   const rise = strideOf(!!s.moving, phase).bob + breathOf(s) - (s.look.tall ?? 0);
   const side = s.act !== undefined || (s.view ?? 'side') === 'side';
@@ -263,7 +264,7 @@ export function drawPersonShine(ctx: Ctx, x: number, y: number, s: PersonState):
 
 /** Both hands are taken in the other poses, so no torch is drawn in them. */
 const holdsTorch = (s: PersonState): boolean =>
-  s.torch !== undefined && (s.act === undefined || s.act === 'sit' || s.act === 'tired');
+  s.torch !== undefined && s.load !== 'sticks' && (s.act === undefined || s.act === 'sit' || s.act === 'tired');
 
 /* ---------------------------------- heads --------------------------------- */
 
@@ -516,7 +517,7 @@ function ownRing(ctx: Ctx, px: number, py: number, wide = 0): void {
 /**
  * The leader's pennant: a pole with its foot at (x, y) and a swallow-tailed
  * flag at 34px, half as high again as the person under it, so it stands clear
- * of a crowd and of a hat. `away` is the side it streams to.
+ * of a crowd and of a hat. `streamRight` is the side it streams to.
  */
 export function drawPennant(
   ctx: Ctx, x: number, y: number, color: string = PENNANT_GOLD,
@@ -1049,7 +1050,7 @@ function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
   drop(11, -15 + Math.floor(k * 9));
   drop(0, -19 + Math.floor(frac(k + 0.5) * 5));
   if (s.torch !== undefined) {
-    const [dx, dy] = torchFoot(s);
+    const [dx, dy] = torchFoot({ ...s, wade: undefined });
     drawTorch(ctx, right ? px + dx : px - dx - 1, py + dy, s.torch, phase * 2, TORCH_LEN);
   }
 }
@@ -1061,7 +1062,7 @@ function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
  *
  * `x`,`y` is the ground between the feet, or the middle of somebody asleep, or
  * the water's surface for somebody wading. The upright figure is 24px tall and
- * stays inside 17px either side; a leader's pennant reaches 38 up.
+ * stays inside 18px either side; a leader's pennant reaches 38 up.
  */
 export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void {
   const px = Math.round(x);
@@ -1135,9 +1136,18 @@ function figure(ctx: Ctx, px: number, py: number, s: PersonState): void {
   return upright(ctx, px, py, s);
 }
 
+/** The founder's own look, however it was passed; a ring alone is not enough. */
+const isFounder = (l: Look): boolean => {
+  const f: Look = LOOKS.founder;
+  return l === f || (
+    !!l.ring && l.head === f.head && l.cut === f.cut && l.coat === f.coat && l.trim === f.trim &&
+    l.skin === f.skin && l.hair === f.hair && !l.beard && !l.tall
+  );
+};
+
 /** True where `drawFounder` already draws this and should be asked to. */
 const founderDoes = (s: PersonState): boolean =>
-  !!s.look.ring && !s.load && !s.wade && s.torch === undefined &&
+  isFounder(s.look) && !s.load && !s.wade && s.torch === undefined &&
   (s.act === undefined || s.act === 'chop');
 
 /* ------------------------------- two and one ------------------------------ */
@@ -1179,7 +1189,7 @@ export function drawLongLog(
   const uy = dy / len;
   const lift = -15;
   const over = 9;
-  const sh = steep ? 5 : 0;
+  const sh = steep ? (right ? 5 : -5) : 0; // the shoulder the raised arm is on
   const log = () => drawBeam(
     ctx,
     ax + ux * over + sh, ay + uy * over + lift,
@@ -1193,11 +1203,12 @@ export function drawLongLog(
   if (ay < by) { front(); back(); } else { back(); front(); }
   log();
   // The hands come over the log.
-  for (const [x, y, l] of [[ax, ay, s.front], [bx, by, s.back]] as const) {
+  for (const [x, y, l, ahead] of [[ax, ay, s.front, true], [bx, by, s.back, false]] as const) {
     const r = plotter(ctx, Math.round(x), Math.round(y), right);
     r(3, -14 - (l.tall ?? 0), 2, 3, l.skin);
-    const bob = strideOf(!!s.moving, l === s.front ? phase : phase + 0.5).bob;
-    head(r, l, -2, -20 + bob - (l.tall ?? 0), 'side');
+    const p = ahead ? phase : phase + 0.5;
+    const t = strideOf(!!s.moving, p).bob + breathOf({ look: l, moving: s.moving, phase: p });
+    head(r, l, -2, -20 + t - (l.tall ?? 0), 'side');
   }
 }
 
@@ -1216,7 +1227,7 @@ export interface HandcartState {
 /**
  * A handcart and whoever is between its shafts.
  *
- * `x`,`y` is the ground under the person; the cart trails 34px behind. With
+ * `x`,`y` is the ground under the person; the cart trails 36px behind. With
  * nobody pulling, it is the ground under the shaft ends, and the cart is where
  * it would have been. The wheel turns with the phase, so it rolls as far as
  * they walk.

@@ -147,8 +147,9 @@ export function drawShallows(
     rect(ctx, x - s / 2, y - 1, s, 1, PAL.stone);
     if (Math.abs(a) < w * 0.5) rect(ctx, x - s / 2 - 1, y + 1, s + 2, 1, PAL.waterFoam);
   }
-  // White water: short broken lines, sliding a pixel or two with the current.
-  const slide = frac(phase) * 0.5;
+  // White water: short broken lines going down with the current, the length of
+  // the shallows to a phase of 1, so they come round without a jump.
+  const slide = frac(phase);
   for (let i = 0; i < Math.round(7 * len); i++) {
     const a = (rng() * 2 - 1) * w * 0.66;
     const b = -half * 0.9 + frac(rng() + slide) * half * 1.8;
@@ -276,12 +277,14 @@ export function raftSpot(dir: number, a: number, b: number): Pt {
  * A raft, from a couple of loose logs to something that will take people over.
  *
  * The anchor is its middle at the waterline, or on the ground. `dir` is the
- * heading in screen terms, 0 to the right. `built`:
+ * heading over the ground, 0 to the right of the screen and a quarter turn
+ * straight down it; for a run of (dx, dy) on the screen it is
+ * `Math.atan2(2 * dy, dx)`. `built`:
  *
  *   to 0.55   logs dragged side by side, one by one, lying crooked
  *   from 0.6  squared up, with two poles laid across
  *   from 0.8  lashed
- *   1         a rail at the stern and a pole to push with
+ *   1         a rail at the stern; whoever poles it brings the pole
  */
 export function drawRaft(
   ctx: Ctx, x: number, y: number,
@@ -364,7 +367,7 @@ function drawLine(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, colo
   }
 }
 
-/** One tied sack, 9px high. The anchor is the middle of its foot. */
+/** Tied sacks, each 11px high. The anchor is the middle of its foot. */
 export function drawSackPile(ctx: Ctx, x: number, y: number, count: 1 | 2 | 3): void {
   const one = (sx: number, sy: number) => {
     rect(ctx, sx - 4, sy - 7, 8, 7, '#e9d6b0');
@@ -590,8 +593,8 @@ export function drawFire(
 }
 
 /**
- * A lamp on a post. Lit, it is `buildLamp` (or `buildStoneLamp`) as the valley
- * has always drawn it; below that its glass goes dark. The anchor is the foot.
+ * A lamp on a post. It is `buildLamp` (or `buildStoneLamp`) with its
+ * glass painted over: bright when lit, dark with a cold wick when not. The anchor is the foot.
  */
 export function drawPostLight(
   ctx: Ctx, x: number, y: number, lit: number, stone = false, part: 'all' | 'shine' = 'all'
@@ -727,8 +730,8 @@ export function drawBedroll(
 /**
  * Two eyes in the dark, and nothing else: draw them in `shine`, after the night.
  *
- * (x, y) is the ground under them; they hang `up` px above it, 15 for a wolf
- * standing. `open` from 1, wide, to 0, shut, is how a caller blinks them.
+ * (x, y) is the ground under them; they hang `up` px above it: 15 for
+ * something crouched, `WOLF_EYES.up` for a wolf standing. `open` from 1, wide, to 0, shut, is how a caller blinks them.
  */
 export function drawEyes(
   ctx: Ctx, x: number, y: number, o: { open?: number; up?: number; tint?: string } = {}
@@ -1028,7 +1031,7 @@ export function cliffWay(spec: CliffSpec = {}): Pt[] {
  * A cliff with grass along its top, stone lying up there, and a way up.
  *
  * The anchor is the foot of the face, at its middle. The top is `h` up and 26px
- * deep. Bake it into a sprite if it stands still: it is a few hundred fills.
+ * deep. Bake it into a sprite if it stands still: it is about two thousand fills.
  */
 export function drawCliff(ctx: Ctx, x: number, y: number, spec: CliffSpec = {}): void {
   const w = spec.w ?? 150;

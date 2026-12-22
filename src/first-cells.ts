@@ -34,7 +34,7 @@ export interface FirstCell {
   ox: number;
   oy: number;
   /** What it stands on. `none` is a cell that brings its own ground. */
-  ground?: 'grass' | 'water' | 'none';
+  ground?: 'grass' | 'none';
   draw: (ctx: Ctx, t: number) => void;
   /** Laid over the cell by `paintNight`. Absent is daylight. */
   night?: {
@@ -106,6 +106,18 @@ function carrying(): FirstCell[] {
     w: 66, h: 54, ox: 16, oy: 32,
     draw: (ctx, t) => drawLongLog(ctx, 30, 15, 0, 0, { front: L.hood, back: L.topknot, moving: true, phase: phaseOf(t, 'walk') }),
   });
+  out.push({
+    key: 'long-log-left', label: 'one long log between two', sub: 'going the other way, standing',
+    w: 66, h: 38, ox: 50, oy: 31,
+    draw: (ctx, t) => drawLongLog(ctx, -32, 0, 0, 0, { front: L.topknot, back: L.cap, phase: t }),
+  });
+  for (const [key, ax, ay, sub] of [['down', 6, 28, 'straight down the screen'], ['up', -6, -28, 'straight up it']] as const) {
+    out.push({
+      key: `long-log-${key}`, label: 'one long log between two', sub,
+      w: 50, h: 76, ox: 25, oy: ay > 0 ? 34 : 62,
+      draw: (ctx, t) => drawLongLog(ctx, ax, ay, 0, 0, { front: L.cap, back: L.kerchief, moving: true, phase: phaseOf(t, 'walk') }),
+    });
+  }
   for (const goods of ['logs', 'sacks'] as const) {
     for (const [load, word] of [[0, 'empty'], [0.5, 'half full'], [1, 'full']] as const) {
       if (load === 0 && goods === 'sacks') continue;
@@ -180,9 +192,9 @@ function crossings(): FirstCell[] {
   });
   const out: FirstCell[] = [];
   out.push(on('deep', 'the river, deep', 'for comparison: bakeRiver', () => {}));
-  out.push(on('shallows', 'a shallow place', 'pale, stony, broken water', (c, t) => drawShallows(c, REACH, 0, 0, HALF, 3, t * 0.4)));
+  out.push(on('shallows', 'a shallow place', 'pale, stony, broken water', (c, t) => drawShallows(c, REACH, 0, 0, HALF, 3, t * 0.2)));
   out.push(on('wade-knee', 'wading, to the knee', 'in the shallow place', (c, t) => {
-    drawShallows(c, REACH, 0, 0, HALF, 3, t * 0.4);
+    drawShallows(c, REACH, 0, 0, HALF, 3, t * 0.2);
     drawPerson(c, 2, 2, { look: L.kerchief, wade: 'knee', moving: true, phase: phaseOf(t, 'walk') });
   }));
   out.push(on('wade-waist', 'wading, to the waist', 'in deep water, arms up', (c, t) =>
@@ -195,18 +207,22 @@ function crossings(): FirstCell[] {
     drawFallenTree(c, -32, 0, 34, 4, { leaves: 0 });
     drawPerson(c, 2, 2 - FALLEN_TREE_TOP, { look: L.hood, moving: true, phase: phaseOf(t, 'walk') });
   }, tree));
-  for (const [b, word] of [[0.2, 'the first logs'], [0.5, 'the logs, still loose'], [0.7, 'poles across'], [1, 'lashed and finished']] as const) {
+  for (const [b, word] of [[0.2, 'the first logs'], [0.5, 'the logs, still loose'], [0.7, 'poles across'], [0.9, 'lashed'], [1, 'finished, with a rail']] as const) {
     out.push({
       key: `raft-${b}`, label: 'raft, on the bank', sub: `built ${b}: ${word}`, w: 64, h: 40, ox: 32, oy: 26,
       draw: (c) => drawRaft(c, 0, 0, { built: b }),
     });
   }
   out.push(on('raft-afloat', 'raft, afloat', 'nobody aboard', (c, t) => drawRaft(c, 0, 4, { built: 1, afloat: true, phase: t }), {}, WIDE));
+  out.push(on('raft-angled', 'raft, afloat', 'dir 0.8: heading down and to the right', (c, t) =>
+    drawRaft(c, 0, 4, { built: 1, dir: 0.8, afloat: true, phase: t }), {}, WIDE));
+  out.push(on('raft-crates', 'raft, crossing', 'one person and crates', (c, t) =>
+    drawRaftCrossing(c, 0, 6, { crew: [L.cap], goods: 0.6, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
   out.push(on('raft-crossing', 'raft, crossing', 'two people and sacks', (c, t) =>
     drawRaftCrossing(c, 0, 6, { crew: [L.cap, L.founder], goods: 0.3, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
   out.push(on('raft-crossing-full', 'raft, crossing', 'three people and a full load', (c, t) =>
     drawRaftCrossing(c, 0, 6, { crew: [L.topknot, L.kerchief, L.hood], goods: 1, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
-  for (const [b, word] of [[0.1, 'posts and a cord'], [0.3, 'one log over'], [0.65, 'boards going down'], [1, 'finished']] as const) {
+  for (const [b, word] of [[0.1, 'posts and a cord'], [0.3, 'one log over'], [0.42, 'both logs over'], [0.65, 'boards going down'], [1, 'finished']] as const) {
     out.push(on(`footbridge-${b}`, 'footbridge', `built ${b}: ${word}`, (c) => drawFootbridge(c, -30, 0, 30, 0, { built: b })));
   }
   out.push(on('footbridge-walk', 'footbridge, in use', 'behind the rail', (c, t) => {
@@ -416,7 +432,7 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
   },
   {
     id: 'first-river', title: 'Getting over the river',
-    blurb: 'Six ways over, each at every state it can be in. How far a raft or a bridge is built is one number from 0 to 1.',
+    blurb: 'Six ways over, each through its stages. How far a raft or a bridge is built is one number from 0 to 1.',
     cells: crossings(),
   },
   {
@@ -436,16 +452,13 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
   },
 ];
 
-/** Every cell of every group, for a script. */
-export const firstCells = (): FirstCell[] => FIRST_GROUPS().flatMap((g) => g.cells);
-
 /** Lay the cell's ground, then the cell, at `scale` device pixels an art pixel. */
 export function paintCell(ctx: Ctx, cell: FirstCell, t: number, scale: number, ground = true): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const g = cell.ground ?? 'grass';
   if (ground && g !== 'none') {
-    ctx.fillStyle = g === 'water' ? PAL.water : PAL.biome.meadow;
+    ctx.fillStyle = PAL.biome.meadow;
     ctx.fillRect(0, 0, cell.w * scale, cell.h * scale);
   } else ctx.clearRect(0, 0, cell.w * scale, cell.h * scale);
   ctx.setTransform(scale, 0, 0, scale, Math.round(cell.ox) * scale, Math.round(cell.oy) * scale);
