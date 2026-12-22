@@ -99,7 +99,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const store = others.life.storeOf(w, p.id); const cart = p.pulls ? w.things[p.pulls] : null;
   for (const [x, d] of by) {
     if (d > 4 || x.id === p.pulls || x.puller || !(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue; const free = (x.room ?? 1e9) - loads(x.holds ?? {});
-    for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), free); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 2, say('hands/put', g)); }
+    for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), free); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 2, say(x.kind === 'life/store' ? 'hands/put-store' : x.pull ? 'hands/put-cart' : 'hands/put', g)); }
   }
   for (const g of GOODS) if (p.load[g]) give('hands/put', c, { at: null, what: g, n: p.load[g] }, 10, say('hands/lay', g));
   if (isDark(w.t) && !w.rules.homes) {

@@ -198,6 +198,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); const { places } = w.lands[land].survey; const { landing, narrows } = places; const out: Offer[] = [];
   const add = (act: Omit<Act, 'kind'> & { kind: Kind }, rank: number, more: Partial<Offer> = {}): void => { out.push({ act, say: { key: act.kind }, ...more, rank: more.whyNot ? 9 : isDark(w.t) && act.kind !== 'river/ride' ? Math.max(6, rank) : rank }); }; // in the dark a light and a bed come first
   if (riverOf(w, land).banks.has(c) && fills(p.load) < bears(w, p, 'withies')) add({ kind: 'river/withies', on: c, need: 100, own: 1 }, 7);
+  if (!p.pulls && loads(p.load) > 1 && !wayOf(w, land) && riverOf(w, land).ford.some((x) => apart2(x, c) <= 8)) add({ kind: 'hands/down', on: c, need: 0, own: 1, data: 1 }, 6, { say: say('lay-down') }); // what wading takes, laid down first
   if (land !== HOME) return out;
   const raft = raftBy(w, p, c); if (raft) add({ kind: 'river/ride', on: raft.id, need: RIDE }, 2, raft.n.grade === 'rough' ? { say: say('ride-rough') } : {}); if (!grown) return out;
 
@@ -275,7 +276,7 @@ function goal(w: World): Goal | null {
   const l = w.lands[HOME]; if (!l || sliceOf(w).over || !others.life.met(w)) return null; const { landing, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford } = riverOf(w, HOME);
   const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const at = way ? way.at : raft ? raft.at : treeStand(w) ?? landing; if (at === undefined) return null;
   if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (waters(w) === 2) { const { far } = riverOf(w, HOME); return { say: say('too-high'), land: HOME, at: !way && !raft && far !== null && sideOf(w, HOME, c) === sideOf(w, HOME, far) ? far : at }; } if (loads(me.load) > 1 && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
-  return { say: say('way-over'), land: HOME, at };
+  return { say: say(way ? (way.kind === 'river/bridge' ? 'bridge-stands' : 'trunk-lies') : raft ? 'raft-lies' : 'way-over'), land: HOME, at };
 }
 
 export const part: Part = {

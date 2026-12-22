@@ -792,10 +792,17 @@ export function pack(s: Save, w: World): Written {
 }
 /** The most a tail may ask for. A copy is taken every minute or two, so an honest tail is far under it. */
 export const MOST_TAIL = 10 * 1200;
-/** `text` is the save, `slots` the texts of its three copies, null where there is none. Never throws. */
-export function open(text: string, slots: readonly (string | null)[], parts: readonly Part[]): Opened {
+/** Is it a world from the first letter to the last, and of this save? */
+function whole(text: string | null, s: Save): World | null { try { const w = text ? worldFrom(text) : null; return w && w.seed === s.seed && Number.isInteger(w.t) && worldText(w) === text ? w : null; } catch { return null; } }
+/** `text` is the save, `slots` the texts of its three copies, null where there is none. Never throws.
+ * `loose`: the last resort, when no copy is the one the save speaks of, as after two windows on one world have taken turns in the slots. The newest copy that is whole goes on; the log beside it belongs to another, and a new piece is begun. */
+export function open(text: string, slots: readonly (string | null)[], parts: readonly Part[], loose = false): Opened {
   try {
-    const s = JSON.parse(text) as Save; if (s.format !== 1 || parts.some((p) => (s.rules[p.name] ?? 0) > p.version)) return { ok: false, why: 'newer' };
+    let s = JSON.parse(text) as Save; if (s.format !== 1 || parts.some((p) => (s.rules[p.name] ?? 0) > p.version)) return { ok: false, why: 'newer' };
+    if (loose) {
+      const l = ([0, 1, 2] as const).flatMap((slot) => { const w = whole(slots[slot], s); return w ? [{ slot, t: w.t, sum: hash(slots[slot]!), rules: w.rules }] : []; }).sort((a, b) => a.t - b.t); const best = l[l.length - 1]; if (!best) return { ok: false, why: 'damaged' }; if (parts.some((p) => (best.rules[p.name] ?? 0) > p.version)) return { ok: false, why: 'newer' };
+      s = { ...s, copies: l.map(({ slot, t, sum }) => ({ slot, t, sum })), t: best.t, last: best.t, tail: '', old: { n: s.old.n + 1, from: best.t, log: '' } };
+    }
     for (let i = s.copies.length - 1; i >= 0; i--) {
       const c = s.copies[i]; const had = slots[c.slot]; if (!had || hash(had) !== c.sum) continue;
       const w = worldFrom(had); let raised = false; const bag = { parts, refused: [], flow: {} };
@@ -807,7 +814,7 @@ export function open(text: string, slots: readonly (string | null)[], parts: rea
       }
       const newest = i === s.copies.length - 1; const log = newest && s.t > c.t && s.t - c.t <= MOST_TAIL ? decode(s.tail, c.t, s.t) : null;
       if (log && !log.some((e) => e.k === 'world/away' || e.k === 'world/survey')) live(w, log, s.t, parts); // after either the page packs at once
-      const lost = Math.max(0, s.t - w.t); if (!raised && !lost && newest) return { ok: true, world: w, lost, save: { ...s, last: log?.at(-1)?.t ?? c.t }, texts: [] };
+      const lost = Math.max(0, s.t - w.t); if (!raised && !lost && newest && !loose) return { ok: true, world: w, lost, save: { ...s, last: log?.at(-1)?.t ?? c.t }, texts: [] };
       const next = pack({ ...s, copies: s.copies.slice(0, i + 1), t: w.t, tail: log && !lost ? s.tail : '' }, w); return { ok: true, world: w, lost, ...next };
     }
   } catch { /* whatever is wrong with it, it does not open */ }

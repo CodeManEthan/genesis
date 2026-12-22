@@ -52,32 +52,36 @@ export interface Session {
   parting(): void;
   sincePack(): number; // ticks lived since the last copy
   trouble(): boolean; // the last save was refused
+  elsewhere(): boolean; // another window has gone on with this world: here it stands still, and nothing of it is written any more
   texts(): { log: string; state: string }; // for a report: the small text, and the newest copy
   /** After a while away: how many hours to live, 0 for none. `pass` lives them a day at a time, and `show` is asked between two days. */
   away(): number; pass(hours: number, show: (day: number, of: number) => Promise<boolean>): Promise<Passed | null>;
 }
 
 export function makeSession(phone: PhoneBridge, clock: Clock, w: World, save: Save, name: string, fresh: Entry[] = []): Session {
-  const bag: Bag = { parts, refused: [], flow: {} }; let good = save; let next: Entry[] = []; let bad = false; let copyText = ''; let busy: Promise<boolean> | null = null; let again: { full: boolean; p: Promise<boolean> } | null = null; let passing = false; let packed = w.t;
+  const bag: Bag = { parts, refused: [], flow: {} }; let good = save; let next: Entry[] = []; let bad = false; let copyText = ''; let busy: Promise<boolean> | null = null; let again: { full: boolean; p: Promise<boolean> } | null = null; let passing = false; let packed = w.t; let head: string | null = null; let other = false;
   const stamp = (): Save => ({ ...good, closedAt: clock.now() });
   async function write(full: boolean): Promise<boolean> {
-    if (passing) return false; const n = fresh.length; const small = put(stamp(), w, fresh); const wr = full ? pack(small.save, w) : small; const at = w.t;
+    if (passing || other) return false;
+    /* the first text written here takes the world over; if it is not the last one the next time, another window has done the same since */
+    if (head !== null && !phone.inApp) { const now = await phone.load(save.id).then((x) => x?.text, () => undefined); if (now !== undefined && now !== head) { other = true; return false; } }
+    const n = fresh.length; const small = put(stamp(), w, fresh); const wr = full ? pack(small.save, w) : small; const at = w.t;
     try { for (const [k, text] of wr.texts) await phone.save(k, text); } catch { bad = true; return false; }
-    good = wr.save; fresh.splice(0, n); bad = false; if (full) { packed = at; copyText = wr.texts.find(([k]) => /-\d$/.test(k))?.[1] ?? copyText; } return true;
+    good = wr.save; head = wr.texts[wr.texts.length - 1][1]; fresh.splice(0, n); bad = false; if (full) { packed = at; copyText = wr.texts.find(([k]) => /-\d$/.test(k))?.[1] ?? copyText; } return true;
   }
   const s: Session = {
     w, bag, id: save.id, name,
     give(k, d, by = 'u1') { next.push({ t: 0, by, k, d } as Entry); },
     waiting: () => next.length > 0,
     run(ticks) {
-      if (ticks < 1 || passing) return; const now = next.map((e) => ({ ...e, t: s.w.t })); next = []; live(s.w, now, s.w.t + ticks, parts, bag); fresh.push(...now); bag.refused.length = 0;
+      if (ticks < 1 || passing || other) return; const now = next.map((e) => ({ ...e, t: s.w.t })); next = []; live(s.w, now, s.w.t + ticks, parts, bag); fresh.push(...now); bag.refused.length = 0;
     },
     store(full = false) {
       if (!busy) { busy = write(full).finally(() => { busy = null; }); return busy; }
       if (again) { again.full ||= full; return again.p; } const mine = { full, p: Promise.resolve(false) }; mine.p = busy.then(() => { again = null; return s.store(mine.full); }); again = mine; return mine.p;
     },
-    parting() { if (phone.inApp || passing) return; try { localStorage.setItem(PARTING, put(stamp(), s.w, fresh).texts[0][1]); } catch { /* the last text in the database is a few seconds old */ } },
-    sincePack: () => s.w.t - packed, trouble: () => bad,
+    parting() { if (phone.inApp || passing || other) return; try { localStorage.setItem(PARTING, put(stamp(), s.w, fresh).texts[0][1]); } catch { /* the last text in the database is a few seconds old */ } },
+    sincePack: () => s.w.t - packed, trouble: () => bad, elsewhere: () => other,
     texts: () => ({ log: put(stamp(), s.w, fresh).texts[0][1], state: copyText || pack(put(stamp(), s.w, fresh).save, s.w).texts.find(([k]) => /-\d$/.test(k))![1] }),
     away: () => awayHours(s.w.t, good.closedAt, clock.now()),
     async pass(hours, show) {
@@ -103,10 +107,11 @@ export async function remember(phone: PhoneBridge, x: Listed): Promise<void> { c
 export async function openGame(phone: PhoneBridge, clock: Clock, x: Listed): Promise<Session | Lost> {
   const names = [x.id, ...[0, 1, 2].map((k) => `${x.id}-${k}`)]; const got: (PhoneSave | null)[] = []; for (const n of names) got.push(await phone.load(n).catch(() => null));
   const every = (p: PhoneSave | null): string[] => (p ? [p.text, ...p.others.map((o) => o.text)] : []); let why: Lost['why'] = 'damaged';
-  for (const text of [...(phone.inApp ? [] : parted(x.id, got[0]?.text)), ...every(got[0])]) {
+  const heads = [...(phone.inApp ? [] : parted(x.id, got[0]?.text)), ...every(got[0])];
+  for (const loose of [false, true]) for (const text of heads) {
     let sums: (number | undefined)[] = []; try { const c = (JSON.parse(text) as Save).copies; sums = [0, 1, 2].map((k) => c.find((q) => q.slot === k)?.sum); } catch { continue; }
     const slots = [1, 2, 3].map((k) => { const all = every(got[k]); return all.find((t) => hash(t) === sums[k - 1]) ?? all[0] ?? null; });
-    const r = open(text, slots, parts); if (!r.ok) { if (r.why === 'newer') why = 'newer'; continue; }
+    const r = open(text, slots, parts, loose); if (!r.ok) { if (r.why === 'newer') why = 'newer'; continue; }
     for (const [k, t] of r.texts) await phone.save(k, t); return makeSession(phone, clock, r.world, r.save, x.name);
   }
   return { id: x.id, name: x.name, why, texts: names.flatMap((n, i): [string, string][] => (got[i] ? [[n, got[i]!.text]] : [])) };

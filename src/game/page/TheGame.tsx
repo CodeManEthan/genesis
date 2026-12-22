@@ -26,6 +26,7 @@ type Stage = 'opening' | 'first' | 'play' | 'passing' | 'lost';
 type Over = 'menu' | 'more' | 'news' | 'how' | null;
 const params = (): URLSearchParams => new URLSearchParams(window.location.search);
 const touchOnly = (): boolean => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const TWICE = 350; // milliseconds in which a second tap belongs to the first
 const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seedOf = (s: string): number => (/^\d{1,10}$/.test(s) ? Number(s) >>> 0 : [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261));
 
@@ -35,7 +36,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   const engine = useRef<Engine | null>(null); const session = useRef<Session | null>(null); const phone = useRef<PhoneBridge | null>(null); const drawn = useRef<(() => void)[]>([]); const listed = useRef<Listed | null>(null);
   const [stage, setStage] = useState<Stage>('opening'); const [ui, setUi] = useState<Ui | null>(null); const [over, setOver] = useState<Over>(null); const [speed, setSpeed] = useState(() => whole && params().has('speed'));
   const [list, setList] = useState<Listed[]>([]); const [lost, setLost] = useState<Lost | null>(null); const [passing, setPassing] = useState<[number, number] | null>(null); const [passed, setPassed] = useState<Passed | null>(null); const [first, setFirst] = useState<ReturnType<typeof preview> | null>(null);
-  const [who, setWho] = useState<0 | 1 | null>(null); const [failed, setFailed] = useState(false); const [flip, setFlip] = useState(false); const [touch] = useState(touchOnly); const [kept, setKept] = useState<string | null>(null); const [steady] = useState(() => makeSteady((o) => words(o.say))); const pressing = useRef(false); const hidden = useRef(true); const known = useRef(new Set<string>()); const flipped = useRef(false); const opened = useRef(0); const stageNow = useRef(stage); stageNow.current = stage;
+  const [who, setWho] = useState<0 | 1 | null>(null); const [failed, setFailed] = useState(false); const [flip, setFlip] = useState(false); const [touch] = useState(touchOnly); const [kept, setKept] = useState<string | null>(null); const [steady] = useState(() => makeSteady((o) => words(o.say))); const pressing = useRef(false); const hidden = useRef(true); const deaf = useRef(0); const answered = useRef(0); const known = useRef(new Set<string>()); const flipped = useRef(false); const opened = useRef(0); const stageNow = useRef(stage); stageNow.current = stage;
 
   /* ---- one game, and the next ---- */
   const go = useCallback((s: Session, slow: boolean): void => { session.current = s; setLost(null); setPassed(null); setOver(null); setStage('play'); opened.current = performance.now(); engine.current?.play(s, mapOf, slow); }, []);
@@ -77,24 +78,34 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   /* ---- what lies on top, and the way back ---- */
   const picked = ui?.picked ?? null; const depth = speed ? 1 : over ? 1 : passed ? 1 : picked ? 1 : 0; const top = useRef<() => void>(() => {});
   top.current = () => { if (speed) setSpeed(false); else if (over) setOver(null); else if (passed) setPassed(null); else if (picked) engine.current?.pick(null); };
-  const pushed = useRef(false); const letPass = useRef(false); const depthNow = useRef(depth); depthNow.current = depth;
-  useEffect(() => {
-    if (depth && !pushed.current) { window.history.pushState({ over: 1 }, ''); pushed.current = true; } else if (!depth && pushed.current) { pushed.current = false; letPass.current = true; window.history.back(); }
-  }, [depth]);
-  useEffect(() => {
-    const pop = (): void => { if (letPass.current) { letPass.current = false; if (depthNow.current && !pushed.current) { window.history.pushState({ over: 1 }, ''); pushed.current = true; } return; } if (!pushed.current) return; pushed.current = false; top.current(); setTimeout(() => { if (depthNow.current && !pushed.current) { window.history.pushState({ over: 1 }, ''); pushed.current = true; } }, 60); };
-    window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop);
+  /* one entry of the browser's own history stands for whatever lies on top. Whether we are on it is read there and never remembered: going back takes a moment, and something else may have been opened by then */
+  const mark = useRef({ over: '' }); if (!mark.current.over) mark.current.over = real.id(); const goingBack = useRef(0); const depthNow = useRef(depth); depthNow.current = depth;
+  const match = useCallback((): void => {
+    if (goingBack.current) return; const on = (window.history.state as { over?: string } | null)?.over === mark.current.over;
+    if (depthNow.current && !on) window.history.pushState(mark.current, ''); else if (!depthNow.current && on) { goingBack.current = window.setTimeout(() => { goingBack.current = 0; match(); }, 700); window.history.back(); }
   }, []);
+  useEffect(match, [depth, match]);
+  useEffect(() => {
+    const pop = (): void => { if (goingBack.current) { clearTimeout(goingBack.current); goingBack.current = 0; match(); return; } if ((window.history.state as { over?: string } | null)?.over !== mark.current.over && depthNow.current) top.current(); setTimeout(match, 60); };
+    window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop);
+  }, [match]);
 
   /* ---- the keys ---- */
   const toDo = !!ui && ui.reach !== 'wide' && !ui.away && ui.me?.down === null; const free = toDo && !ui.doing;
-  const { own: shown, rest } = useMemo(() => { const r = steady.show(free ? ui.offers : [], performance.now(), pressing.current, !free || hidden.current); hidden.current = !free; return r; }, [ui]);
+  const { own: shown, rest } = useMemo(() => { const r = steady.show(free ? ui.offers : [], performance.now(), pressing.current, !free || hidden.current || (!pressing.current && performance.now() < answered.current)); hidden.current = !free; return r; }, [ui]);
   /** A press means what the button said when it was pressed. What is no longer in reach is said, not done. */
-  const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = still(ui?.offers ?? [], o); if (l) e.act(l); else e.say('That is out of reach from here.', 3); };
+  const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = still(ui?.offers ?? [], o); deaf.current = performance.now() + TWICE; answered.current = performance.now() + 2500; if (l) e.act(l); else e.say('That is out of reach from here.', 3); };
   const meant = useRef<Offer | undefined>(undefined);
+  /* After a press the buttons change at once, and what was under the finger is something else: the second half of a double tap, in the same spot, does nothing. Nor does a finger that came down on another button, or on none, than the one it is lifted from. The ring is always free. */
+  useEffect(() => {
+    let on: Element | null = null; let skip = false; let last = [-999, -999]; const button = (e: Event): Element | null => (e.target instanceof Element ? e.target.closest('button') : null);
+    const down = (e: PointerEvent): void => { on = button(e); skip = performance.now() < deaf.current && Math.hypot(e.clientX - last[0], e.clientY - last[1]) < 40 && e.target instanceof Element && !e.target.closest('.gen-pad') && !!root.current?.contains(e.target); last = [e.clientX, e.clientY]; if (skip) { e.stopPropagation(); e.preventDefault(); } };
+    const click = (e: MouseEvent): void => { const b = button(e); if (e.detail > 0 && b && root.current?.contains(b) && (skip || on !== b)) { e.stopPropagation(); e.preventDefault(); } };
+    window.addEventListener('pointerdown', down, true); window.addEventListener('click', click, true); return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('click', click, true); };
+  }, []);
   useEffect(() => { const down = (): void => { meant.current = undefined; }, up = (): void => { setTimeout(() => { pressing.current = false; }, 60); }; window.addEventListener('pointerdown', down, true); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }; }, []);
   useEffect(() => { const o = free && !over && shown[0] && !shown[0].whyNot && shown[0].say.key !== 'hands/lay' ? shown[0] : null; engine.current?.point(o && !(o.act.own && !['hands/forage', 'hands/fire', 'life/carry'].includes(o.act.kind)) ? o.act.on : null); }, [ui]);
-  const tip = touch && stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || ui.asleep || ui.hint || ui.news)) : null;
+  const tip = stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || ui.asleep || ui.hint || ui.news), touch) : null;
   const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
   const press = (k: string, shift: boolean): boolean => {
     const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => doIt(shown[i]);
@@ -142,7 +153,8 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
             <button onClick={() => setOver('menu')} aria-label="Valley menu" title="Menu (Esc)"><Icon of="menu" /></button>
           </span>
           {ui.goal && !passed && <button className="gw-goal" onClick={() => engine.current?.look(ui.goal!)} title={byKeys ? 'Show where (O)' : undefined}><i aria-hidden="true" />{words(ui.goal.say)}</button>}
-          {failed && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
+          {session.current?.elsewhere() && <button className="gw-goal bad" onClick={() => { if (listed.current) void openIt(listed.current); }}>This valley is open in another window, and it goes on there. Press here to go on with it in this one.</button>}
+          {failed && !session.current?.elsewhere() && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
           {ui.news && !passed && <button className="gw-goal news" role="status" onClick={() => setOver('news')}>{told(ui.news)}</button>}
           {tip && <p className="gw-goal tip" role="status" onClick={() => tips.drop((performance.now() - opened.current) / 1000)}>{tip}</p>}
         </div>
@@ -169,12 +181,12 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
       {over === 'menu' && stage === 'play' && <Sheet title={session.current?.name ?? 'Genesis'} close={() => setOver(null)}><div className="gw-list">
         <button onClick={() => void leave().then(begin)}><span>A new valley</span><small>{session.current?.name} is kept</small></button>
         {list.filter((x) => x.id !== session.current?.id).slice(0, 6).map((x) => <button key={x.id} onClick={() => void leave().then(() => openIt(x))}><span>Open {x.name}</span></button>)}
-        {touch && <button onClick={() => setOver('how')}><span>How to</span></button>}
+        <button onClick={() => setOver('how')}><span>How to</span></button>
         {touch && <button onClick={turn}><span>Walk with the {flip ? 'left' : 'right'} thumb</span></button>}
         {session.current && <button onClick={() => { const s = session.current!; const t = s.texts(); file([[s.id, t.log], [`${s.id}-copy`, t.state]], s.name); }}><span>Keep a copy as a file</span>{kept && <small role="status">{kept}</small>}</button>}
-        {whole && <button onClick={() => { setOver(null); void leave().then(() => setSpeed(true)); }}><span>Speed</span><small>How fast it draws on this machine</small></button>}
+        {whole && <button onClick={() => { setOver(null); void leave().then(() => setSpeed(true)); }}><span>Test the drawing speed</span><small>How fast it draws on this machine</small></button>}
       </div>{byKeys && <p className="gw-keys">Arrows or WASD walk · E and Q do what the buttons say, F shows the rest · Tab picks the next person, B goes on as them, G walks to them, H goes back to whoever is walking · O shows what comes next · V the whole valley · + and − nearer and farther · N what has happened · Esc closes</p>}</Sheet>}
-      {over === 'how' && stage === 'play' && <Sheet title="How to" close={() => setOver(null)}><dl className="gw-how">{HOW.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></Sheet>}
+      {over === 'how' && stage === 'play' && <Sheet title="How to" close={() => setOver(null)}><dl className="gw-how">{HOW.filter(([, , thumb]) => touch || !thumb).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></Sheet>}
       {speed && <Speed onClose={() => setSpeed(false)} phone={phone.current ?? undefined} />}
     </div>
   );
@@ -233,12 +245,12 @@ function First({ first, who, choose, give, engine, speed, back }: { first: Retur
   const look = (i: 0 | 1) => lookOf(first.w, first.two[i]);
   return (
     <section className="gw-first" ref={el}>
-      <h1>{first.begin.town}</h1><p>Two people in a valley, and what lies between them. Tap one of them and a gift, and the day begins.</p>
+      <h1>{first.begin.town}</h1><p>Two people in a valley, and what lies between them. Choose one of them and a gift, and the day begins.</p>
       <h2 id="gw-who">{trait && who === null ? 'Who gets it, and the day begins' : 'Who to walk with'}</h2>
       <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={standingPic(look(i).key, look(i).look, who === i ? trait ?? undefined : undefined)} scale={3} crop={[-11, -28, 22, 31]} /><span>{first.two[i].name}</span></button>)}</div>
       <h2 id="gw-gift">{who === null ? 'A gift for them' : `A gift for ${first.two[who].name}, and the day begins`}</h2>
       <div className="gw-gifts" role="radiogroup" aria-labelledby="gw-gift">{TRAITS.map((t) => <button key={t} role="radio" aria-checked={trait === t} onClick={() => setTrait(t)}><b>{TRAIT[t].name}</b><small>{GIFT[t]}</small></button>)}</div>
-      {(speed || back) && <div className="gw-small">{back && <button onClick={back}>Back to the last valley</button>}{speed && <button onClick={speed}>Speed</button>}</div>}
+      {(speed || back) && <div className="gw-small">{back && <button onClick={back}>Back to the last valley</button>}{speed && <button onClick={speed}>Test the drawing speed</button>}</div>}
     </section>
   );
 }

@@ -13,6 +13,7 @@ that says what was seen.
 | The laws: same log same world, copies, cut logs, forgotten paths, nothing lost from the sums, near and far, nonsense, speed, `tidy` | [The foundation](foundation.md), section 9 |
 | The made-up world of 5,000 in 50 towns; in one spot 500 in squads, both sides together, and 100 each at their own work, by day and in deep night. 500 at their own work and 1,000 are only written down | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
 | One `<part>.check.mjs` for each part | The table at the end of each brief |
+| `together.check.mjs`: river, night and homes in one valley | [What was tried](tried.md), under their name: each row says what would have to go wrong |
 | A save from every released version | Fails when one does not open, or somebody in it is missing |
 | Every way of every place | Fails when one cannot end it with the people it says are enough |
 | Time alone | Fails when a place ends, opens or gets worse because 30 days went by with nobody touching it, unless its brief says so |
@@ -121,3 +122,5 @@ Goals 3 to 6 open from kept saves. A goal whose part has not landed is left out,
 - Programs are more patient and read more carefully than people do. When they say "clear", believe it less than when they say "lost".
 
 Ten minutes by hand on a real phone, after wave 1 and again after wave 2, say more about these than everything above.
+
+**The first days, played through by a script:** `node scripts/game/whole.mjs touch 1 30` and `node scripts/game/whole.mjs keys 1 6`, with `--pictures <folder>` for a picture of each step. It starts at the first screen, brings the two together, builds a house, sleeps through the first night and goes over the river, by presses alone; only the clock is hurried. A valley takes about a minute and a half, three at a time. It fails when a step cannot be done, when a press does something other than its button said, or when the page complains. Run by hand, because it is long.

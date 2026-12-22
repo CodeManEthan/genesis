@@ -1,4 +1,4 @@
-/* The names over the wide view. Each keeps the spot it was given: towns and places once for as long as the view stands still, people until something else is in the way. They are words of the page, and what is tapped is the picture under them; only a town's name is a thing of its own and opens its card. */
+/* The names over the wide view. Each keeps the spot it was given: towns and places once for as long as the view stands still, people until something else is in the way. They are words of the page. A tap on the name of a town opens its card, one on the name of a place goes to the place, wherever there was room to write it. */
 import type { Cam, Lens } from '../../camera.ts';
 import type { Px } from './ground.ts';
 

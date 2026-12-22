@@ -382,6 +382,30 @@ The three were made apart, each on the floor alone. `scripts/game/together.check
 | A plan without a single step stopped the game | It is passed over |
 | At dusk by the narrows the first button was to fell the tree across, before the light and the bed | In the dark the river's own work comes after them |
 
+Then the joined rules were read, and the page was played, by two who had not seen how either came about:
+
+| What they found | What it is now |
+| --- | --- |
+| A raft at the landing counted as a dry way home at night, and people waded in the dark | `offers.river.dry` answers for a walk from one cell to another; a raft is none, nor is a trunk where the shallows are the shorter way |
+| A house laid out over the river became the town's: its timber was swept off, and its beds given to people of the other bank | It is the town's only where a trunk or a bridge leads there |
+| Somebody lay by a fire on the far bank beside a house with a free bed | The bed comes first: `offers.homes.bedBy` |
+| Sent home before dark with two loads, one was lost in the river | One is laid down first |
+| The fires of the night still burnt wood that lay by the landing | A heap within 5 cells of the landing or the narrows is left alone |
+| After a cart had come over the river, things stood in another order than in the same world opened from its save | A list of things is in the order of their numbers, whatever has happened |
+| A look at the world before or during an absence changed what the hours brought | What is looked up about torches is forgotten at every hour |
+| Two windows on one valley wrote over each other's copies, until the valley could not be opened | The window that opened it last goes on, the other stands still, says so and can take it back. A save that is already so opens at its newest whole copy |
+| A sheet closed and another opened within a moment, and the next closing left the game | Whether there is something to go back from is read from the browser, not remembered |
+| Two quick taps on a button: the first began the work, the second sent them walking | For a third of a second a second tap on the same spot does nothing |
+| A finger put down on "Stop" as the work ended opened "More" | A button takes only a press that began on it |
+| To bed in a house after two in the night, and in the morning "The fire went out" | The button says that too little of the night is left, and the morning says the same |
+| "Pour the water in" beside "Put water in" | They name the barrel, the store and the cart |
+| The names of places in the wide view are moved to make room, and a tap on one went to the ground under it | It goes to the place |
+| The ring stood at the very edge of the ground from which the tree falls across, and one step on the button was "Fell the tree" | It stands where most of the ground around will do, and from the wrong side the button is there with the reason |
+| With a trunk over the river the line still asked for a way over | It says that the trunk lies there and can be walked |
+| Water, the river and the keys were explained nowhere | In "How to", which is there for the keys as well; the first hints are given for keys too |
+
+Seen and left: after the river the line at the top is empty until later parts have something to ask; a file that was kept cannot be opened again from the page; a cart counts the wood in the arms and a raft only what lies by the landing.
+
 ### What the parts had asked for
 
 | Asked | What came of it |
@@ -420,5 +444,7 @@ The three were made apart, each on the floor alone. `scripts/game/together.check
 | `river`, wading | They are wet at some moment on the way; by a fire they may be dry again on arrival | Somebody comes over dry |
 | `night`, all | Players keep to their bank in the dark, lie down by the button of `homes`, and one bed is taken away each evening where a row is about somebody with none | As before: somebody hurt, a fire out, a light missing |
 | `night`, light at 19 | Builders at a house may be as far as 14 cells from a light | Anybody else is out in the dark, or builders farther off |
+| `river`, the wrong side of the tree | The button may be there with its reason | It can be pressed there, or bridges |
+| The laws, 200 letters | The quickest of up to 16 openings counts and not of 4, because others are at work on the machine; the limit is the same 50 ms | An opening takes longer than that on its own |
 
 No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.

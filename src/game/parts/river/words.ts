@@ -2,10 +2,11 @@
 export const text: Record<string, string> = {
   /* the one line, by where whoever is being controlled stands */
   'way-over': 'The river cuts the valley in two. Find a way over that carries more than one load.',
+  'trunk-lies': 'A trunk lies over the river. Walk across it.', 'raft-lies': 'A raft lies at the landing. Ride it over.', 'bridge-stands': 'A bridge stands over the river. Walk across it.',
   'one-load': 'Through the pale water one load is safe. The river takes the rest.',
   'too-high': 'The river runs high. Nobody can wade before the next morning.',
   /* acts */
-  lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away, and nobody gets over by it', withies: 'Cut withies',
+  lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away, and nobody gets over by it', withies: 'Cut withies to tie a raft with', 'lay-down': 'Lay down all but one load',
   tie: 'Tie a raft, seven hours alone', ride: 'Ride the raft over, three at most', 'ride-rough': 'Ride the raft over, two at most', bridge: 'Build a bridge, twenty hours alone',
   /* why not */
   'wrong-side': 'It falls away from whoever fells it: go round to the side away from the water.',

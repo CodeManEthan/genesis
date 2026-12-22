@@ -34,7 +34,7 @@ Owns `src/game/parts/homes/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pan
 | Entry, through `Offer.give` (`homes/build` and `homes/pour` as well) | Offered | Answer |
 | --- | --- | --- |
 | `homes/stack` `{ at }` | Wood in the arms, a site within reach (3.4 cells, as for building) with room. Rank 2 | A plan with one `put` |
-| `homes/lie` `{ at }` | Dark, awake for 7 hours or more: a thing with a free bed, or a burning fire of 7 cells, within 3 cells, rank 4; else `at: null`, rank 8. `worn` by day: the same, a bed or a fire only | By night a plan with one `sleep`. By day one `homes/rested`. Not offered to whoever is asleep already |
+| `homes/lie` `{ at }` | Dark, awake for 7 hours or more: a thing with a free bed, or a burning fire of 7 cells, within 3 cells, rank 4, with `homes/lie-late` where less than four hours of the night are left and they will wake worn; else `at: null`, rank 8. `worn` by day: the same, a bed or a fire only | By night a plan with one `sleep`. By day one `homes/rested`. Not offered to whoever is asleep already |
 
 `ready` for `homes/build` is false while there is no timber on the stack, so a piece waits for its load; the offer then has `whyNot: homes/needs-timber`. With four at it or on their way the offer has `whyNot: homes/elbows`, which says no number, and whoever nobody steers does something else.
 A free bed is `beds` less everybody with a `sleep` or `rested` step for that thing in their plan. A thing with beds and `town: null` is anybody's.
