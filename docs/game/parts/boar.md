@@ -5,7 +5,7 @@ Wave 2. The one early problem on the home side of the water. He stands in the be
 ## What a player can do afterwards
 
 See more red berries than anywhere else near home, torn ground, and a boar getting up. Throw him food at one edge and pick at the other. Set nine
-hurdles and leave him his half. Or take spears, let him charge past a tree, and go in while he stands dazed. Wear the hide.
+hurdles and leave him his half. Or take a spear, step behind a tree while he scrapes, and go in while he stands dazed. Wear the hide.
 
 ## Files
 
@@ -22,7 +22,7 @@ Let `T` be `thicket`. `d` is the one of the four straight directions that leads 
 
 | Kind | Where | What it is |
 | --- | --- | --- |
-| `boar/boar` | The lair | `n: { is, from, to, t0, t1, way, hits, near, spared, struck }`; `is` is `stand`, `scrape`, `charge`, `dazed`, `walk`, `eat`, `back`, `run` or `down`; `way` is the cells he goes over, `struck` who has thrust since he was last dazed, `near` and `spared` are in rule 4 |
+| `boar/boar` | The lair | `n: { is, from, to, t0, t1, way, hits, near, spared, struck }`; `is` is `stand`, `round`, `scrape`, `charge`, `dazed`, `walk`, `eat`, `back`, `run` or `down`; `way` is the cells he goes over, `struck` who has thrust since he was last dazed, `near` and `spared` are in rule 4, `who` is whom he is after, `left` whom he lets be |
 | `boar/bush` | Near half: `T + 2d - 2p`, `T + 2d`, `T + 2d + 2p`. Far half: `T - 2d - 2p`, `T - 4d`, `T - 2d + 2p`. Each moved as the lair is, and none beside another | `n: { left: 4 }`, pickings on it |
 | `boar/hurdle` | A cell of the line | `shut`: that cell; `n: { flat }`, 1 when the line runs across the screen |
 | `boar/hide` | Where he fell, or where somebody changed | `n: { what }`, `hide` or what was taken off for it. To be put on |
@@ -37,21 +37,22 @@ Those marked own are `own: 1`. The number after it is the offer's `rank`. Pickin
 | `boar/pick`, own, 3 | Within 1.4 cells (2 squared) of a bush with `left` over 0, room for 1 load | The bush | 600 | | `left` one less, 2 food in the arms; what does not fit lies at their feet as a `hands/heap` |
 | `boar/withies`, own, 7 | On his ground or within 2 cells of it, room for 1 | Own cell | 60 | | 1 withies in the arms |
 | `boar/hurdle`, 2 | Within 2.4 cells of the next open cell of the line (rule 2), 1 wood in the arms | That cell | 266 | 1 wood | The hurdle |
+| `boar/feed`, own, 2 | A load of food or meat in the arms, grown, and his ground within 3 cells or `T` within 5.6 | The cell it goes to: the nearest of his ground, or their own | 20 | 1 food or 1 meat | A `hands/heap` there, for rule 8 |
 | `boar/strike`, own, 1 | He is `dazed`, within 2.4 cells, `hand` is `spear` | The boar | 40 | | `hits` and 1, if he is still dazed. One for each person each time |
 | `boar/shoot`, own, 1 | `state` under 2, within 6 cells of him, `hand` is `bow` | The boar | 120 | | `hits` and 1 |
 | `boar/wear`, own, 3 | Within 2.4 cells of the hide | The hide | 40 | | `wear: 'hide'`, the hide `gone`. What was worn before is left there as a thing |
 | `boar/fill`, 3 | Within 2.4 cells of a hole | The hole | 60 | | `gone` |
 
-`boar/hurdle` without wood in the arms is offered with `whyNot: boar/needs-wood`, and with `boar/in-the-way` while anybody stands on that cell. Picking with full arms and striking without a spear have their reasons too. In the dark, picking and the hurdle have rank 6, after a light and a bed; whatever cannot be done has 9. Children pick, cut withies and fill holes in. Its `ready` is false while whoever finishes it has no wood, or while anybody stands on that cell; the work is kept. Every `done` looks again.
+`boar/hurdle` without wood in the arms is offered with `whyNot: boar/needs-wood`, and with `boar/in-the-way` while anybody stands on that cell. With wood in the arms and within 12 cells it says `boar/at-the-ring` until they are close enough. Picking with full arms and striking without a spear, or before he is dazed, have their reasons too. In the dark, picking and the hurdle have rank 6, after a light and a bed; whatever cannot be done has 9. Children pick, cut withies and fill holes in. Its `ready` is false while whoever finishes it has no wood, or while anybody stands on that cell; the work is kept. Every `done` looks again.
 
 ## Rules
 
 1. **His ground** is every cell with `apart2` to `T` of 20 or less. It is torn up and looks it. A cell in the near half stops being his when a hurdle stands on the line at the same `t`. When the fence is closed only the far half is his.
 2. **The fence** goes from the ends to the middle: the next cell is the one with the largest `t` without its sign that has no hurdle, the positive one first. Where water leaves nowhere safe to set that one from, the next that has such a place comes first. The two outermost are set from grass, and every later one can be set from behind the last. A cell of the line that is not open counts as done. All nine: `state` 1, `deed` 1 for whoever set the last, news of weight 2, `boar/fenced`. Nine wood and just under 2,400 ticks. No health.
 3. **He notices**, near only. While he stands, once a second: whoever is within 5.6 cells (32 squared) he turns to face. He scrapes at the nearest (then the lowest number) who is on his ground and either within 3 cells of him or doing an act of this part there. Not at anybody who is on a `go` that ends off his ground and is not one of rule 7: they are passing. Nor at somebody nobody steers who is there for something else than this part's acts, unless they follow whoever is being controlled: other parts send them, and not all ask `minds`. Grass is always safe, also while he runs.
-4. **The charge.** 40 ticks of scraping. If that person is then no longer as rule 3 says, he stops. Else he runs in a straight line from his cell through the cell they stand on now, 4 ticks a cell, and the line does not bend. It ends at the edge of his ground. Whoever he has run into and who stays on that cell and does nothing he lets be, until somebody thrusts at him: one press costs one charge. As he sets off, the numbers of everybody within 12 cells are written in `near`, and only they are looked at while he runs. The line: with `m` the larger of the two differences, the cells `from + trunc(k * difference / m)`, `k` from 1, until 8.5 cells (72 squared) from the start.
+4. **The charge.** First he looks whether his line would reach them. If a tree or a hurdle is in the way he goes round, 8 ticks a cell, to the nearest cell of his ground within 3 cells of them from which it does, and stays with whom he set out for. Where there is no such cell he lets them be, and the button names no price. Then 40 ticks of scraping, in which there is time to step behind a tree. If that person is then no longer as rule 3 says, he stops. Else he runs in a straight line from his cell through the cell they stand on now, 4 ticks a cell, and the line does not bend. It ends at the edge of his ground. Whoever he has run into and who stays on that cell and does nothing he lets be, until somebody thrusts at him: one press costs one charge. As he sets off, the numbers of everybody within 12 cells are written in `near`, and only they are looked at while he runs. The line: with `m` the larger of the two differences, the cells `from + trunc(k * difference / m)`, `k` from 1, until 8.5 cells (72 squared) from the start.
    - Somebody within 1 cell of him as he passes: `hurt` 1, or 2 if they are `worn`. He stops there. If they hold a spear he is `dazed` for 80 ticks, else he stands for 20.
-   - A standing tree's cell, a hurdle or a shut cell: he stops before it and is `dazed` for 80 ticks. A thrust takes 40 and may be begun until the end of it: then he stays dazed until it is done, 120 ticks more at most.
+   - A standing tree's cell, a hurdle or a shut cell: he stops before it and is `dazed` for 80 ticks, which is said (`boar/stunned`) to whoever is being controlled. A thrust takes 40 and may be begun until the end of it: then he stays dazed until it is done, 120 ticks more at most.
    - Nothing: he stands for 20 ticks.
    Then he goes back to the lair, 8 ticks a cell, and can be made to scrape again on the way.
    **A good hunter** takes 1 off the price: the first time he would hurt anybody while somebody with a spear and `offers.jobs.level(w, who, 'hunter')` of 1 or more is within 8 cells (nobody while `w.rules.jobs` is 0), it is 1 less, and `spared` is 1. Once in all.
@@ -64,15 +65,16 @@ Those marked own are `own: 1`. The number after it is the offer's `rank`. Pickin
 10. **Fields.** At a dawn while `state` is 0 and no hole stands in this land: for the first field, by number, within 11.3 cells (128 squared) of `T` with no `away/fence` within 3 cells of its middle, if `pickOf(seed, 'boar', land, day, 4)` is 0: a hole at its middle, `dug` 1, news of weight 1. One hole at a time, so at most one while the game is closed. Closed, he digs only if `dug` was already 1.
 11. **Unsteered people** never go to him by themselves. Tasks: once one hurdle stands and there is wood in the store of a town on that bank, `boar/fence-<land>`, 1 hand, rank 5, `trade: 'builder'` (store, take 1 wood, go behind the last hurdle on the near side or onto the grass, set the next). `boar/pick-<bush>`, 1 hand, rank 5, `trade: 'forager'`, when `lacks` names food and the bush is not on his ground (go, pick, store, put). `boar/fill-<hole>`, 1 hand, rank 5.
 12. **Far:** he stands in his lair and hurts nobody. Work on the fence and picking go on. **Closed:** the same, and rule 10. That he hurts nobody then is this part's own rule.
-13. **Alone**, somebody can do any of it. The steered way is a tree at one's back: a careful player alone can come out unhurt.
+13. **Alone**, somebody can do any of it. The steered way is a step behind a tree while he scrapes: a careful player alone can come out unhurt.
 14. **He never** leaves his ground but for a heap beside it. The hole in a field is there in the morning, and nobody sees him go. He never comes within 8.5 cells of the home fire, and does not come back.
 15. **The story's step.** While `state` is 0 in `l0_0`, `goal` answers `boar/berries` and the place `thicket`; after that null. Close by it says what the grass and the torn ground are (`boar/edge`, `boar/on-his`), and that the fence goes on once it is begun (`boar/begun`). `STORY` says whose turn it is, and nothing waits for it.
-16. **His card.** A tap on him says what he is at and lists every way of dealing with him beside its price, leaving him be first. A button for work on his ground says what a charge costs whoever would press it. It names no price while there is enough before him for all of that work at their pace, and says so when there is not.
+16. **His card.** A tap on him says what he is at and lists every way of dealing with him beside its price, leaving him be first. Its button goes to the nearest grass by his ground; the page's own, which would walk up to him, is hidden there. A button for work on his ground says what a charge costs whoever would press it. It names no price while there is enough before him for all of that work at their pace, and says so when there is not.
 
 ## Art
 
 **Used, `src/art-beasts.ts`:** `drawBoar` in all its poses, `drawBerryBush`, `drawHurdle` in five steps, `drawTornGround`. `src/art.ts`: `buildDeer`, two of them by the far bushes at dusk once he is gone. `src/art-people.ts`: `drawPerson` with `act: 'gather'` for picking, `'hammer'` for a hurdle, `'dig'` for a hole, `'hurt'` for 20 ticks after a hit, `spear: 'level'` for a thrust, `worn: 'hide'`.
 **New, `boar/art.ts`:** his ground, cell by cell, with thrown turf along its edge so that it can be seen where it ends, and grown over once it is free; the line he will run along, on the ground while he scrapes; a hole in a field; a hide or a pelt lying; a bow, drawn.
+With wood in the arms the whole rest of the line shows faintly, the next hurdle less so, and a ring marks where to stand for it. He shows through the trees before him, and in the dark the edge of his ground shows too.
 The painter draws him along `way` by `t0` and `t1`. Everything is given as a `Stamp` of a `Pic`, for `close` and `middle`; `wide` shows none of it. Everything is on `sheet.tsx`, by day and by night.
 
 ## Checks (`boar.check.mjs`)
@@ -83,13 +85,19 @@ The painter draws him along `way` by `t0` and `t1`. Everything is given as a `St
 | The fence, by one and by two steered walkers who follow rule 2 | It takes more than 9 wood or 2,400 ticks of work, or anybody loses health |
 | 1, 2, 3 and 4 beginners with spears, rested, none of them adventurous, who stand within 3 cells of the lair, take each charge and strike | He is alive after five minutes, or they lose over 4, 3, 2 and 2 health in all, or a second person's thrust does not count as a second hit |
 | The same with one good hunter among them; with a bow | The price is not 1 less; any health is lost |
-| One steered walker with a spear who always steps behind a tree | More than 2 health is lost in the middle valley |
+| One steered walker with a spear who steps behind a tree as he scrapes | He is alive after ten minutes, more than 4 health is lost anywhere or more than 2 in the middle valley |
+| Picking at a third of the cells beside the bushes | The button names a price and nothing is lost, or names none and something is |
+| One press on his ground, then nothing | More than one charge |
+| Across his ground to the grass beyond | He scrapes |
+| What is pressed while he eats | Its price is not what it costs |
+| Food thrown to him from the grass | He does not eat it, anybody is hurt, or a load does not meet |
 | A walker on grass round his ground for five minutes | He charges |
 | Food at one edge, picking at the far bush | Anybody is hurt |
-| Two people nobody touches, 30 days, near, 24 valleys | Any health is lost to him |
+| Two people nobody touches, 30 days, near, 24 valleys | He scrapes at anybody |
 | Closed for a year, fields beside him, `dug` 0 and 1, 40 valleys | Any hole with 0; more than one with 1 |
 | The sum of food, meat, wood and withies | One load does not meet |
-| In a browser, phone size | Somebody shown the thicket cannot say that he is dangerous, or where his ground ends |
+| `touch 1 30`: 30 valleys in a browser, phone size, by touch alone | He is not said to be there, a price is not what it costs, he cannot be fed, or neither fence nor spear ends it |
+| In a browser, phone size, by eye | Somebody shown the thicket cannot say that he is dangerous, or where his ground ends |
 
 ## Must not touch
 

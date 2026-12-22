@@ -483,6 +483,11 @@ No rule set changed its number: none of the three had been played outside these 
 | The fence always from the same end | Where water lies beside that end there is no grass to set it from, in 3 of 200 valleys: then the next cell with a safe place comes first |
 | A hurdle set while standing on its cell: the work went by and nothing came of it | The button says that somebody stands where it goes |
 | Dazed for 60 ticks, a thrust taking 40 | 80, and a thrust that has begun is let finish: with a tree between, the walk to him alone takes half of it |
+| He charged from where he lay. The thicket is full of trees, so 1,454 of 1,660 pickings beside him went through untouched while the button named a price | He goes round to where nothing stands between. The price is true at 1,844 places tried, 49 of which he cannot get at, and there the button names none. The tree is still the careful way: a step behind one while he scrapes |
+| Going round to any cell with a clear line, chosen again each second | Within three cells of them, or he forgets them on arriving; and he stays with whom he set out for, or he walks to and fro between two people for ever |
+| Food for him only through `hands/down`, last in "More" | A button of this part, `boar/feed` |
+| The card with "Go there", the only button on it, which walked them onto him | To the edge of his ground |
+| The next hurdle shown only within reach | The whole line, and a ring where to stand |
 | The line he will run along, drawn to where a walk had begun | To where they are now |
 | The prices only on buttons, one at a time as one comes near | All of them on his card as well, leaving him be first |
 
@@ -493,7 +498,8 @@ He does not stop for a bow yet in play, because nobody makes one before `jobs`; 
 | Where | Line | Why |
 | --- | --- | --- |
 | `hands/rules.ts`, where people who are not being controlled are sent for berries or to a tree | leave a cell out when `others.boar.minds(w, land, cell)` | So that nobody is seen picking beside him. Until then he lets them be |
+| `hands/rules.ts`, the offers `hands/forage` and `hands/fell` | not offered, or with what a charge costs, where `others.boar.minds(w, land, cell)` | On his ground they stand beside this part's buttons without a price, and a charge there costs the same |
 | `work` | hands out `boar/fence-`, `boar/pick-` and `boar/fill-` | No part asks for `tasks` yet, so until then only whoever is being controlled sets hurdles |
 | `river.check.mjs`, `swept`, after `p.alone();` | `for (const x of thingsOf(p.w, L, 'boar/boar')) p.put(['boar', { do: 'gone', id: x.id }]);` | In valleys 105 and 147 a load of food comes ashore beside his ground, and he eats it. With the line 200 of 200 |
 | `night.check.mjs`, `trip` | `(p.p(i).hand !== 'torch' && !litAt(p.w, L, p.at(i)))` for `p.p(i).hand !== 'torch'` | In valley 8 they walk in the light of the squad beside them and need none of their own. Without this part the same happens in valley 47. With the line 10 of 10 |
-| `page/frame.ts`, `see` | the feet of `boar/boar`, when he is within 12 cells of whoever is being controlled | So that the trees before him turn part clear, as they do before people |
+| `page/frame.ts`, `see` | the feet of `boar/boar`, when he is within 12 cells of whoever is being controlled | So that the trees before him turn part clear, as they do before people. Until then his own picture is laid over them, faintly |
