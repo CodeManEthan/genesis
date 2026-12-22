@@ -132,13 +132,19 @@ class Session(private val shelf: Shelf) {
         return Offer(entry)
     }
 
-    /** Switch because it was asked for: the newest version there is. */
+    /** Switch because it was asked for: the newest version that has not been dropped. */
     fun useNewest(t: Long): Step {
         shelf.release()
-        val top = shelf.versions().first()
-        if (top > version && shelf.isDropped(top)) shelf.forgive(top)
         val to = shelf.newest().version
         return if (to == version && !gaveUp) Stay else go(to, t)
+    }
+
+    /** Give a dropped version another chance, because it was asked for. */
+    fun tryAgain(dropped: Int, t: Long): Step {
+        if (!shelf.has(dropped)) return Say("Version $dropped is no longer on this phone.")
+        shelf.release()
+        shelf.forgive(dropped)
+        return go(dropped, t)
     }
 
     /** Go to the version before, and stay there. */

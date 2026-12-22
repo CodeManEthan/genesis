@@ -137,6 +137,16 @@ class SessionTest {
         p.reopen().shows(3)
     }
 
+    @Test fun `a dropped version can be asked for again, and a good one is still in reach`() {
+        begin(); p.run(); p.put(2); p.reopen(); p.run(); p.put(3); p.reopen()
+        p.wait(Session.START_LIMIT).shows(2, "Version 3"); p.run()
+        p.session.goBack(p.t).shows(1); p.run()
+        p.session.useNewest(p.t).shows(2); p.run()
+        p.session.tryAgain(3, p.t).shows(3); p.run()
+        p.reopen().shows(3)
+        assertIs<Session.Say>(p.session.tryAgain(9, p.t))
+    }
+
     @Test fun `going back again goes one further, and stops at the oldest`() {
         begin(); p.run(); p.put(2); p.reopen(); p.run(); p.put(3); p.reopen(); p.run()
         p.session.goBack(p.t).shows(2)

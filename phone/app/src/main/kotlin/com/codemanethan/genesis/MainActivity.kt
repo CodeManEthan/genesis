@@ -254,7 +254,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openMenu() = with(look) {
+    private fun openMenu(): Unit = with(look) {
         val e = session.now.entry
         val list = column()
         list.add(text("Genesis", 22f, bold = true), 0)
@@ -262,11 +262,10 @@ class MainActivity : Activity() {
         if (e.news.isNotEmpty()) list.add(text("What's new: ${e.news}"), 0)
         phone.shelf.holding?.let { list.add(text("Staying on version $it until a newer one is chosen here.", 14f, R.color.soft), 0) }
         if (session.gaveUp) list.add(button("Open the game again", strong = true) { switchTo(session.useNewest(now())) })
+        val newest = phone.shelf.newest().version
+        if (newest > e.version) list.add(button("Use version $newest", strong = true) { switchTo(session.useNewest(now())) }, 12)
         val top = phone.shelf.versions().first()
-        if (top > e.version) {
-            val again = phone.shelf.isDropped(top)
-            list.add(button(if (again) "Try version $top again" else "Use version $top", strong = !again) { switchTo(session.useNewest(now())) }, 12)
-        }
+        if (top > newest && top > e.version) list.add(button("Try version $top again") { switchTo(session.tryAgain(top, now())) })
         list.add(text(lookSaid, 14f, R.color.soft))
         list.add(button("Check now") { lookForNewer(asked = true); openMenu() })
         phone.shelf.before(e.version)?.let { b ->
@@ -282,7 +281,7 @@ class MainActivity : Activity() {
         openPanel(list, MENU)
     }
 
-    private fun openForm() = with(look) {
+    private fun openForm(): Unit = with(look) {
         val s = shot ?: return@with
         val words = EditText(this@MainActivity).apply {
             id = R.id.words
@@ -343,7 +342,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openWaiting() = with(look) {
+    private fun openWaiting(): Unit = with(look) {
         val list = column()
         list.add(text("Waiting reports", 22f, bold = true), 0)
         for (name in waitingNames.asReversed()) {

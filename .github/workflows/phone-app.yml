@@ -60,3 +60,56 @@ jobs:
           name: genesis-unsigned
           path: out/
           if-no-files-found: error
+
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Let this machine run an emulator, and fetch the phone's system
+        run: |
+          sudo chmod 666 /dev/kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$SDK/sdkmanager" --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+          echo no | "$SDK/avdmanager" create avd -n trial -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
+
+      - name: Assemble the trial app and the release app
+        working-directory: phone
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --console=plain -q :app:assembleTrial :app:assembleRelease
+          mkdir "$RUNNER_TEMP/apps"
+          cp app/build/outputs/apk/trial/app-trial.apk "$RUNNER_TEMP/apps/trial.apk"
+          # A key made here, used once and gone with the machine.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname CN=throwaway 2>/dev/null
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$RUNNER_TEMP/apps/release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 34 -v "$RUNNER_TEMP/apps/release.apk" | head -6
+
+      - name: Start the emulator
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate | grep -i 'current webview' || true
+
+      - name: Try the app
+        timeout-minutes: 22
+        run: node --no-warnings phone/trial/run.mjs "$RUNNER_TEMP/apps/trial.apk" "$RUNNER_TEMP/apps/release.apk" pictures
+
+      - name: Say how it went
+        if: always()
+        run: |
+          { echo "### In the emulator"; echo '```'; cat pictures/results.txt || echo "It did not get to the end."; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          adb emu kill || true
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: emulator-pictures
+          path: pictures/
