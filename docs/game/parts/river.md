@@ -73,6 +73,7 @@ Everything new, and every stage of the raft, goes on `sheet.tsx` with a line of 
 | Check, 200 valleys unless it says | Fails when |
 | --- | --- |
 | Each way alone brings somebody over, for 1 and for 4 people (the raft for 2 and 4) | One does not |
+| Wherever the ring by the tree is drawn, and one step from its middle, the tree it is meant for can be felled across by one of the first two buttons | It cannot, or another tree is meant |
 | Before anything is built, with `:` shut | The far bank can be reached, or from the far bank no trunk can be dragged over |
 | The cart crosses | By the raft or the bridge it does not; by the trunk or the shallows it does |
 | `river/lay` from the wrong side of the tree | It bridges |
