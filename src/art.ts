@@ -2437,38 +2437,35 @@ export function drawBot(
  * The one person in the valley who is not a villager, because somebody is
  * driving them. Nothing in a seed-only world ever calls this.
  *
- * The brief for the sprite was "a person of this valley, not a marker", so it
- * is drawn to drawBot's rules — 1px features, the same skin and ink, the same
- * two-pixel legs and the same whole-pixel bob — and separated from a villager
- * by silhouette rather than by colour:
+ * Drawn to drawBot's rules — 1px features, the same skin and ink, whole-pixel
+ * moves — and separated from a villager by three things nobody else has:
  *
- *   taller       21px against a villager's 17, which is as far as it can go
- *                before it stops belonging to the same crowd
- *   a long coat  a skirt that flares past the belt and swings on the step;
- *                every other figure in the valley stops at the hip
- *   a hat        an 11px brim, the widest horizontal on any figure here, and
- *                the thing that finds the founder in a busy yard at 1x
- *   a satchel    a strap across the coat and a bag on the off hip, so the
- *                back half of the silhouette is not a flat rectangle
+ *   a straw hat   an 11px pale brim: the widest, lightest shape on any figure,
+ *                 which finds the founder over dark firs and at night
+ *   a red coat    deep and long, where every villager is pastel and stops at
+ *                 the hip
+ *   height        24px against a villager's 17
  *
- * At the fitted overview the coat and the brim are all that survive, and that
- * is deliberate: they are the two shapes nothing else in the valley makes.
+ * and by a pale ring on the ground, since a hat can be behind a tree.
+ *
+ * Three views: across the screen, towards it and away from it. Walking up the
+ * screen shows a back and a pack, not a face.
  * ------------------------------------------------------------------------- */
 
-/** The founder's coat. Deep and cool, so it reads against meadow, road and a
- * cream town alike — and one of the few things here that is not on the biome's
- * side of the palette. */
-export const FOUNDER_COAT = '#4a5aa8';
-/** Scarf, cuffs and hat band: the warm note that keeps the coat from reading
- * as a hole in the picture. */
-export const FOUNDER_TRIM = '#e0a35a';
+export const FOUNDER_COAT = '#c23a4b';
+/** Scarf and hat band. */
+export const FOUNDER_TRIM = '#3f5a9e';
+/** The hat. */
+export const FOUNDER_STRAW = '#f6dd94';
+
+/** Ticks in one swing of the axe; a felling is three of them. */
+const CHOP = 16;
 
 /**
- * The founder, ~21px tall, drawn straight into the frame buffer like a bot.
+ * The founder, 24px tall, drawn straight into the frame buffer like a bot.
  *
- * `moving` picks the walk cycle; a standing founder gets a still pose rather
- * than marching on the spot, which is what `AvatarState.phase` freezing on a
- * stopped tick is for.
+ * `phase` counts walk cycles of two steps each. It is fed by ground covered
+ * and not by time, so the boot that is down stays where it landed.
  */
 export function drawFounder(
   ctx: Ctx,
@@ -2479,156 +2476,211 @@ export function drawFounder(
   phase: number,
   /** Seconds stood still. Drives the idle; ignored while moving. */
   still = 0,
-  /** Ticks left of the axe swing, 0 for none. See `SWING_TICKS` in play.ts. */
-  act = 0
+  /** Ticks left of the axe work, 0 for none. See `SWING_TICKS` in play.ts. */
+  act = 0,
+  view: 'side' | 'front' | 'back' = 'front',
+  /** 0..1, how lit the lantern in the off hand is. 0 is no lantern. */
+  lamp = 0
 ): void {
   const px = Math.round(x);
   const py = Math.round(y);
-  const s = faceRight ? 1 : -1;
-  const coat = FOUNDER_COAT;
-  const dark = shade(coat, -0.3);
-  const light = shade(coat, 0.26);
-
-  // A shade more shadow than a villager's, because there is a shade more of
-  // them standing on it.
-  ctx.fillStyle = PAL.shadow;
-  ctx.fillRect(px - 4, py - 1, 9, 2);
-  ctx.fillRect(px - 5, py, 11, 1);
-
-  const step = moving ? Math.sin(phase * 9) : 0;
-  const bob = step !== 0 && Math.abs(step) > 0.6 ? -1 : 0;
-
-  /* the idle. A stopped walk with the phase frozen is a figure caught between
-     steps, and it reads that way — poised, about to go. Standing is a
-     different thing: the weight goes onto one hip after a couple of seconds
-     and the rear boot steps out to take it, the arms hang, and the torso
-     lifts a pixel on a slow breath while the boots stay planted. Everything
-     is keyed on `still`, which is tick-derived, so a replayed founder breathes
-     on the same frames the live one did. */
-  /* the swing. Two frames over the whole of it: the axe up over the far
-     shoulder for the first two thirds, then down into the trunk, both hands
-     on the haft. The head is drawn last so it crosses the body rather than
-     vanishing behind the coat. No breath, no settling — this is work. */
   const swinging = act > 0;
-  const raised = swinging && act > 16;
+  const side = swinging || view === 'side';
+  const back = !side && view === 'back';
+  /** A rect in the founder's own frame: +x is the way they face. */
+  const r = (dx: number, dy: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(faceRight ? px + dx : px - dx - w + 1, py + dy, w, h);
+  };
+  const coat = FOUNDER_COAT;
+  const lit = shade(coat, 0.2);
+  const dark = shade(coat, -0.24);
+  const deep = shade(coat, -0.42);
+  const skin = '#f7e2c8';
+  const skinDark = '#e8cba9';
+  const hair = PAL.woodDark;
+  const boot = shade(PAL.woodDark, -0.35);
+
+  /* the ground: the villagers' shadow, inside a pale ring that is yours */
+  ctx.fillStyle = PAL.shadow;
+  ctx.fillRect(px - 4, py - 1, 9, 3);
+  ctx.fillStyle = 'rgba(255, 246, 214, 0.8)';
+  ctx.fillRect(px - 4, py - 3, 9, 1);
+  ctx.fillRect(px - 4, py + 3, 9, 1);
+  ctx.fillRect(px - 7, py - 2, 3, 1);
+  ctx.fillRect(px + 5, py - 2, 3, 1);
+  ctx.fillRect(px - 7, py + 2, 3, 1);
+  ctx.fillRect(px + 5, py + 2, 3, 1);
+  ctx.fillRect(px - 8, py - 1, 1, 3);
+  ctx.fillRect(px + 8, py - 1, 1, 3);
+
+  /* the walk, on eight frames a cycle */
+  const a = moving ? (Math.floor((phase - Math.floor(phase)) * 8) / 8 + 1 / 16) * Math.PI * 2 : 0;
+  const sn = moving ? Math.sin(a) : 0;
+  const cs = moving ? Math.cos(a) : 0;
+  // Highest as the legs pass each other, lowest with them spread.
+  const bob = moving && Math.abs(sn) < 0.5 ? -1 : 0;
+
+  /* the swing: up and back for ten ticks, into the trunk for six */
+  const beat = swinging ? (act - 1) % CHOP : 0;
+  const raised = swinging && beat >= 6;
+
+  /* standing: a slow breath, and a blink */
   const idle = !moving && !swinging;
-  const breath = idle && Math.sin(still * 1.9) > 0.72 ? -1 : 0;
-  const settled = idle && still > 2.4;
-  /** The rear boot steps out on the side away from the camera. */
-  const stance = settled ? 1 : 0;
-  // The boots take `bob` (the walk) but not `breath` (the idle); the rest of
-  // the figure takes both, so a breath lifts the coat off the belt line.
-  const top = py + bob;
-  const tor = top + breath;
+  const breath = idle && Math.sin(still * 1.9) > 0.6 ? 1 : 0;
+  const blink = idle && still % 3.7 > 3.55;
 
-  /* legs and boots — two pixels wide, same as everybody else's */
-  ctx.fillStyle = PAL.ink;
-  ctx.fillRect(px - 2 - (faceRight ? stance : 0), top - 3, 2, 3 + (step > 0 ? -1 : 0));
-  ctx.fillRect(px + 1 + (faceRight ? 0 : stance), top - 3, 2, 3 + (step < 0 ? -1 : 0));
-  ctx.fillStyle = PAL.woodDark;
-  ctx.fillRect(px - 2 - (faceRight ? stance : 0), top - 3, 2, 1);
-  ctx.fillRect(px + 1 + (faceRight ? 0 : stance), top - 3, 2, 1);
+  const t = bob + (swinging && !raised ? 1 : 0) + breath;
 
-  /* the coat skirt — flared past the hip, and it swings a pixel on the step.
-     Three rows, three values: the fold catching the light where it leaves the
-     belt, the cloth, and a dark hem. Flat, it read as a slab of navy bolted to
-     the waist; the hem is what makes it hang. */
-  // Settled, the skirt hangs a pixel toward the hip the weight is on — the
-  // camera-side hip, which is where the stepped-out boot is not.
-  const sway = step > 0.5 ? 1 : step < -0.5 ? -1 : settled ? s : 0;
-  ctx.fillStyle = shade(coat, -0.44);
-  ctx.fillRect(px - 4 + sway, tor - 4, 9, 1);
-  ctx.fillStyle = dark;
-  ctx.fillRect(px - 4 + sway, tor - 5, 9, 1);
-  ctx.fillStyle = coat;
-  ctx.fillRect(px - 3, tor - 6, 7, 1);
-  // The split up the skirt, on the side turned away from the camera.
-  ctx.fillStyle = shade(coat, -0.44);
-  ctx.fillRect(px + (faceRight ? -4 : 3) + sway, tor - 5, 1, 2);
-
-  /* the belt */
-  ctx.fillStyle = PAL.woodDark;
-  ctx.fillRect(px - 3, tor - 7, 7, 1);
-  ctx.fillStyle = FOUNDER_TRIM;
-  ctx.fillRect(px + (faceRight ? 0 : -1), tor - 7, 1, 1);
-
-  /* the body of the coat */
-  ctx.fillStyle = coat;
-  ctx.fillRect(px - 3, tor - 12, 7, 5);
-  ctx.fillStyle = dark;
-  ctx.fillRect(px + (faceRight ? 3 : -3), tor - 12, 1, 5);
-  ctx.fillStyle = light;
-  ctx.fillRect(px + (faceRight ? -3 : 3), tor - 12, 1, 3);
-
-  /* the bag on the hip behind, then the strap that carries it */
-  ctx.fillStyle = PAL.woodDark;
-  ctx.fillRect(px - s * 5, tor - 9, 3, 4);
-  ctx.fillStyle = PAL.wood;
-  ctx.fillRect(px - s * 5, tor - 9, 3, 1);
-  for (let i = 0; i < 4; i++) ctx.fillRect(px + s * 2 - s * i, tor - 12 + i, 1, 1);
-
-  /* arms — one swings forward while the other goes back, cuffs in the trim.
-     Standing, they hang: the near hand drops a pixel to rest on the belt line
-     once the weight has settled, and the far one stays on the satchel strap. */
-  const nearDrop = settled ? 1 : 0;
-  ctx.fillStyle = shade(coat, -0.16);
-  if (swinging) {
-    // Both arms on the facing side: up and back for the raise, straight out
-    // and down for the strike.
-    const ay = raised ? tor - 16 : tor - 9;
-    ctx.fillRect(px + s * 3, ay, 1, 3);
-    ctx.fillRect(px + s * 4, ay + (raised ? -1 : 0), 1, 3);
-    ctx.fillStyle = FOUNDER_TRIM;
-    ctx.fillRect(px + s * 3, ay + 2, 1, 1);
-    ctx.fillRect(px + s * 4, ay + 2 + (raised ? -1 : 0), 1, 1);
+  /* legs */
+  if (side) {
+    const leg = (reach: number, lift: number, cloth: string) => {
+      const fx = Math.round(reach);
+      const mid = Math.round(reach / 2);
+      r(-1, -7 + bob, 2, 3, cloth);
+      r(mid - 1, -5 + bob, 2, 3 - bob - lift, cloth);
+      r(fx - 1, -2 - lift, 3, 2, boot);
+    };
+    if (swinging) {
+      leg(-3, 0, shade(PAL.ink, -0.2));
+      leg(3, 0, PAL.ink);
+    } else if (moving) {
+      leg(-4 * sn, cs < -0.3 ? 2 : 0, shade(PAL.ink, -0.2));
+      leg(4 * sn, cs > 0.3 ? 2 : 0, PAL.ink);
+    } else {
+      leg(-1, 0, shade(PAL.ink, -0.2));
+      leg(1, 0, PAL.ink);
+    }
   } else {
-    ctx.fillRect(px - 4, tor - 12 + (step > 0 ? 1 : 0) + (faceRight ? 0 : nearDrop), 1, 4);
-    ctx.fillRect(px + 4, tor - 12 + (step < 0 ? 1 : 0) + (faceRight ? nearDrop : 0), 1, 4);
-    ctx.fillStyle = FOUNDER_TRIM;
-    ctx.fillRect(px - 4, tor - 9 + (step > 0 ? 1 : 0) + (faceRight ? 0 : nearDrop), 1, 1);
-    ctx.fillRect(px + 4, tor - 9 + (step < 0 ? 1 : 0) + (faceRight ? nearDrop : 0), 1, 1);
+    // Towards or away: the boot in the air is drawn short, the one planted
+    // slides from the far edge of the ring to the near one and back.
+    const leg = (dx: number, k: number, c: number) => {
+      const lift = moving && c > 0.3 ? 2 : 0;
+      const fy = moving ? Math.round((back ? -1 : 1) * k * 1.4) : 0;
+      r(dx, -6 + bob, 2, 5 - bob - lift + fy, PAL.ink);
+      r(dx, -2 - lift + fy, 2, 2, boot);
+    };
+    leg(-2, sn, cs);
+    leg(1, -sn, -cs);
   }
 
-  /* the scarf, over the collar */
-  ctx.fillStyle = FOUNDER_TRIM;
-  ctx.fillRect(px - 3, tor - 13, 7, 1);
-  ctx.fillStyle = shade(FOUNDER_TRIM, -0.24);
-  ctx.fillRect(px - s * 3, tor - 12, 1, 2);
+  /* the far arm goes on before the coat */
+  const swingArm = Math.round(2.6 * sn);
+  if (side && !swinging) {
+    r(-swingArm * -1 - 1, -13 + t, 2, 4, deep);
+    r(-swingArm * -1 - 1, -9 + t, 2, 1, skinDark);
+  }
+
+  /* the coat: skirt, belt, body */
+  if (side) {
+    const flare = moving ? (Math.abs(sn) > 0.5 ? 1 : 0) : 0;
+    r(-4 - flare, -8 + t, 7 + flare, 3, dark);
+    r(-4 - flare, -6 + t, 7 + flare, 1, deep);
+    r(-3, -15 + t, 6, 7, coat);
+    r(-3, -15 + t, 1, 6, dark);
+    r(2, -14 + t, 1, 4, lit);
+    r(-3, -9 + t, 6, 1, PAL.woodDark);
+    // the pack
+    r(-6, -14 + t, 3, 5, PAL.wood);
+    r(-6, -14 + t, 3, 1, PAL.woodLight);
+    r(-6, -10 + t, 3, 1, PAL.woodDark);
+  } else {
+    const sway = moving ? (sn > 0.5 ? 1 : sn < -0.5 ? -1 : 0) : 0;
+    r(-4 + (sway < 0 ? -1 : 0), -8 + t, 9 + Math.abs(sway), 3, dark);
+    r(-4 + (sway < 0 ? -1 : 0), -6 + t, 9 + Math.abs(sway), 1, deep);
+    r(-3, -15 + t, 7, 7, coat);
+    r(3, -15 + t, 1, 7, dark);
+    r(-3, -14 + t, 1, 5, lit);
+    r(-3, -9 + t, 7, 1, PAL.woodDark);
+    if (back) {
+      r(-2, -14 + t, 5, 6, PAL.wood);
+      r(-2, -14 + t, 5, 2, PAL.woodLight);
+      r(0, -12 + t, 1, 2, PAL.woodDark);
+      r(-2, -9 + t, 5, 1, PAL.woodDark);
+    } else {
+      r(0, -14 + t, 1, 5, dark);
+      r(0, -9 + t, 1, 1, FOUNDER_STRAW);
+      r(0, -8 + t, 1, 3, deep);
+    }
+  }
+
+  /* arms */
+  if (swinging) {
+    if (raised) {
+      r(0, -17 + t, 2, 4, dark);
+      r(-1, -18 + t, 2, 2, skin);
+    } else {
+      r(1, -13 + t, 4, 2, dark);
+      r(5, -13 + t, 2, 2, skin);
+    }
+  } else if (side) {
+    r(-swingArm, -14 + t, 2, 5, dark);
+    r(-swingArm + (sn < 0 ? 1 : 0), -9 + t, 2, 1, skin);
+  } else {
+    const up = moving ? Math.round(sn * 1.4) : 0;
+    r(-5, -14 + t, 2, 5 - up, dark);
+    r(-5, -9 + t - up, 2, 1, skin);
+    r(4, -14 + t, 2, 5 + up, deep);
+    r(4, -9 + t + up, 2, 1, skinDark);
+  }
+  if (lamp > 0 && !swinging) {
+    // The lantern, low in the off hand.
+    const lx = side ? 5 : 6;
+    r(lx, -10 + t, 1, 1, PAL.ink);
+    r(lx - 1, -9 + t, 3, 4, '#ffdf7e');
+    r(lx, -8 + t, 1, 2, '#fffbe6');
+    r(lx - 1, -5 + t, 3, 1, PAL.ink);
+  }
 
   /* the head */
-  ctx.fillStyle = '#f7e2c8';
-  ctx.fillRect(px - 2, tor - 18, 5, 5);
-  ctx.fillStyle = '#e8cba9';
-  ctx.fillRect(px + (faceRight ? 2 : -2), tor - 18, 1, 5);
-  ctx.fillStyle = PAL.ink;
-  ctx.fillRect(px + (faceRight ? 1 : -2), tor - 16, 1, 1);
-  ctx.fillRect(px + (faceRight ? -1 : 0), tor - 16, 1, 1);
+  if (side) {
+    r(-2, -20 + t, 5, 5, skin);
+    r(-2, -20 + t, 2, 4, hair);
+    r(3, -18 + t, 1, 1, skinDark);
+    if (!blink) r(1, -18 + t, 1, 1, PAL.ink);
+  } else {
+    r(-2, -20 + t, 5, 5, back ? hair : skin);
+    if (back) r(-1, -16 + t, 3, 1, skinDark);
+    else {
+      r(-2, -20 + t, 1, 3, hair);
+      r(2, -20 + t, 1, 3, hair);
+      if (!blink) {
+        r(-1, -18 + t, 1, 1, PAL.ink);
+        r(1, -18 + t, 1, 1, PAL.ink);
+      }
+    }
+  }
+  /* the scarf, and its tail when there is wind to walk into */
+  r(side ? -2 : -3, -16 + t, side ? 5 : 7, 1, FOUNDER_TRIM);
+  if (side) {
+    r(-4, -16 + t, 2, 1, FOUNDER_TRIM);
+    if (moving) r(-6, -16 + t + (sn > 0 ? 1 : 0), 2, 1, shade(FOUNDER_TRIM, 0.2));
+  } else if (!back) r(1, -15 + t, 1, 2, FOUNDER_TRIM);
 
-  /* the hat: an 11px brim and a low crown — the widest horizontal on any
-     figure in the valley, and what finds the founder in a busy yard */
-  ctx.fillStyle = shade(coat, -0.44);
-  ctx.fillRect(px - 5, tor - 19, 11, 1);
-  ctx.fillStyle = shade(coat, -0.36);
-  ctx.fillRect(px - 3, tor - 21, 6, 2);
-  ctx.fillStyle = FOUNDER_TRIM;
-  ctx.fillRect(px - 3, tor - 20, 6, 1);
-  // A pinch of light on the crown, on the side the sun is on in every other
-  // sprite in this file.
-  ctx.fillStyle = shade(coat, -0.08);
-  ctx.fillRect(px - 3, tor - 21, 2, 1);
+  /* the hat */
+  const straw = FOUNDER_STRAW;
+  r(-5, -21 + t, 11, 1, straw);
+  r(-4, -20 + t, 9, 1, shade(straw, -0.3));
+  r(-3, -24 + t, 7, 3, straw);
+  r(-3, -22 + t, 7, 1, FOUNDER_TRIM);
+  r(3, -24 + t, 1, 2, shade(straw, -0.18));
 
-  /* the axe, over everything: a haft the length of a forearm and a head the
-     colour of every other iron in the valley */
+  /* the axe, over everything, and what it knocks off the tree */
   if (swinging) {
-    ctx.fillStyle = PAL.wood;
     if (raised) {
-      for (let i = 0; i < 6; i++) ctx.fillRect(px + s * (4 + i), tor - 14 - i, 1, 1);
-      ctx.fillStyle = PAL.stoneDark;
-      ctx.fillRect(px + s * 9 - (faceRight ? 0 : 2), tor - 22, 3, 3);
+      for (let i = 0; i < 8; i++) r(-1 - i, -19 + t - (i >> 1), 1, 1, PAL.woodLight);
+      r(-10, -26 + t, 3, 4, PAL.stoneDark);
+      r(-10, -26 + t, 1, 4, '#eef2f4');
     } else {
-      for (let i = 0; i < 6; i++) ctx.fillRect(px + s * (4 + i), tor - 7 + Math.floor(i / 2), 1, 1);
-      ctx.fillStyle = PAL.stoneDark;
-      ctx.fillRect(px + s * 10 - (faceRight ? 0 : 2), tor - 5, 3, 3);
+      for (let i = 0; i < 8; i++) r(6 + i, -13 + t + (i >> 2), 1, 1, PAL.woodLight);
+      r(12, -13 + t, 3, 4, PAL.stoneDark);
+      r(14, -13 + t, 1, 4, '#eef2f4');
+      if (beat < 5) {
+        const f = 5 - beat;
+        r(13 - f, -15 - f + (f >> 2) * 2, 1, 1, '#fff3c4');
+        r(11 - f * 2, -10 - f, 2, 1, PAL.woodLight);
+        r(15 + (f >> 1), -14 - f, 1, 1, PAL.woodLight);
+      }
     }
   }
 }
@@ -2640,43 +2692,31 @@ const OFFER_CREAM = '#fdf8ef';
 /**
  * A diamond on the ground, `w` px to either side and `h` px above and below.
  *
- *   reach    dashed and faint: how far the founder can act from here. Drawn
- *            under the boots so the visitor can see WHY an offer came and went.
- *   target   solid, cased in cream so it reads over pixel art, with a stake
- *            driven in at the top vertex: the thing on offer stands on this.
+ * Solid, cased in cream so it reads over pixel art, with a stake driven in at
+ * the top vertex: the thing on offer stands on this.
  *
  * A thin mint line on its own vanishes into the wood; the casing is the
- * lesson of the first round's offer surface, and it is one pixel each side.
+ * difference, and it is one pixel each side.
  */
 export function drawOfferMark(
   ctx: Ctx,
   x: number,
   y: number,
   w: number,
-  h: number,
-  style: 'reach' | 'target'
+  h: number
 ): void {
   const px = Math.round(x);
   const py = Math.round(y);
-  const plot = (color: string, pad: number, dashed: boolean) => {
+  const plot = (color: string, pad: number) => {
     ctx.fillStyle = color;
-    let i = 0;
-    for (let dx = -w; dx <= w; dx++, i++) {
-      if (dashed && (i >> 2) & 1) continue;
+    for (let dx = -w; dx <= w; dx++) {
       const dy = Math.round(h * (1 - Math.abs(dx) / w));
       ctx.fillRect(px + dx - pad, py - dy - pad, 1 + pad * 2, 1 + pad * 2);
       ctx.fillRect(px + dx - pad, py + dy - pad, 1 + pad * 2, 1 + pad * 2);
     }
   };
-  if (style === 'reach') {
-    ctx.globalAlpha = 0.8;
-    plot(OFFER_CREAM, 1, true);
-    plot(OFFER_MINT, 0, true);
-    ctx.globalAlpha = 1;
-    return;
-  }
-  plot(OFFER_CREAM, 1, false);
-  plot(OFFER_MINT, 0, false);
+  plot(OFFER_CREAM, 1);
+  plot(OFFER_MINT, 0);
   // The stake: a post at the top vertex with a mint pennant off it.
   ctx.fillStyle = PAL.woodDark;
   ctx.fillRect(px, py - h - 7, 1, 8);
