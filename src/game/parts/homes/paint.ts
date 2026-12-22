@@ -1,21 +1,80 @@
-import { peopleIn } from '../../core.ts';
-import type { Painter, Stamp, View } from '../../page/types.ts';
-import { pxOfTile } from '../../page/ground.ts';
-import type { Thing } from '../../types.ts';
-import { housePic, type HouseLook } from './art.ts';
+import type { PersonState } from '../../../art-people.ts';
+import { fills, loads, peopleIn, placeOf } from '../../core.ts';
+import { offers } from '../../offers.ts';
+import type { Person, PersonId, Thing, ThingId, TownId, World } from '../../types.ts';
+import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
+import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
+import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
 
-const within = new WeakMap<object, { t: number; n: Set<string> }>();
-/** In which houses somebody sleeps, looked at once a tick. */
-function asleep(v: View): Set<string> {
-  let m = within.get(v.w); if (!m || m.t !== v.w.t) { m = { t: v.w.t, n: new Set() }; for (const p of peopleIn(v.w, v.land)) { const s = p.plan?.steps[0]; if (s?.do === 'sleep' && s.at && !p.mask) m.n.add(s.at); } within.set(v.w, m); }
-  return m.n;
+const num = (id: string): number => Number(id.slice(1));
+/** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
+export function lying(p: Person): ThingId | null | undefined {
+  if (p.mask) return undefined; const s = p.plan?.steps; if (s?.[0]?.do === 'sleep') return s[0].at; const n = s?.[1]; return s?.[0]?.do === 'wait' && n?.do === 'act' && n.act.kind === 'homes/rested' ? `x${n.act.data ?? 0}` : undefined;
 }
-const look = (v: View, x: Thing): HouseLook => { const n = Number(x.id.slice(1)); const lit = v.dark > 0.35; return { seed: (n % 3) + 1, lit, asleep: asleep(v).has(x.id), smoke: lit && v.reach !== 'wide' ? Math.floor(v.clock * 8 + n * 3) % 8 : -1 }; };
-const spot = (v: View, x: Thing): [number, number] => { const { gx, gy } = v.at(x.at); return pxOfTile(gx, gy); };
 
-/** Until the homes part takes this over: a house that stands there, and is lit in the evening. */
+/* ---- looked at once a tick, or once in a while ---- */
+interface Seen { t: number; within: Map<string, number>; busy: Map<string, number>; roofless: Set<PersonId>; land: string }
+const kept = new WeakMap<object, Seen>();
+/** In which houses how many lie, who builds where, and who has no bed. */
+function seen(v: View): Seen {
+  let m = kept.get(v.w); if (m && m.t === v.w.t && m.land === v.land) return m; const here = peopleIn(v.w, v.land); const old = m && m.land === v.land && Math.floor(m.t / 40) === Math.floor(v.w.t / 40) ? m.roofless : null; m = { t: v.w.t, within: new Map(), busy: new Map(), roofless: old ?? roofless(v.w, here), land: v.land };
+  for (const p of here) { const at = lying(p); if (at) m.within.set(at, (m.within.get(at) ?? 0) + 1); const s = p.plan?.steps[0]; if (s?.do === 'act' && s.act.kind === 'homes/build' && !p.mask) m.busy.set(String(s.act.on), (m.busy.get(String(s.act.on)) ?? 0) + 1); }
+  kept.set(v.w, m); return m;
+}
+/** Whoever the beds of their town do not go round to: those with a bed of last evening have one, then by number. */
+export function roofless(w: Readonly<World>, here: readonly Person[]): Set<PersonId> {
+  const out = new Set<PersonId>(); if (!offers.life.met(w as World)) return out; const { beds } = (w.slices.homes as { beds?: Record<PersonId, ThingId> } | undefined) ?? {}; const by = new Map<TownId, Person[]>(); for (const p of here) if (!p.trip) { const t = p.stays ?? p.town; const l = by.get(t); if (l) l.push(p); else by.set(t, [p]); }
+  for (const [t, l] of by) { const n = offers.homes.beds(w as World, t); if (n >= l.length) continue; const has = (p: Person): boolean => !!beds?.[p.id] && !!w.things[beds[p.id]]?.beds; l.sort((a, b) => Number(has(b)) - Number(has(a)) || num(a.id) - num(b.id)); for (const p of l.slice(n)) out.add(p.id); }
+  return out;
+}
+
+/* ---- a piece drops into its place ---- */
+const grown = new WeakMap<object, Map<string, { n: number; at: number }>>(); const DROP = 0.5; // seconds
+/** How long ago, in seconds, this spot last had a piece more; the page's own memory, and nothing the rules know. */
+function since(v: View, x: Thing, n: number): number {
+  let m = grown.get(v.w); if (!m) { m = new Map(); grown.set(v.w, m); } const k = `${x.land}|${x.at}`; const had = m.get(k); if (!had) { m.set(k, { n, at: -9 }); return 9; } if (had.n !== n) { had.at = n > had.n ? v.clock : -9; had.n = n; } return v.clock - had.at;
+}
+function dropped(v: View, x: Thing, n: number, great: boolean, px: number, py: number): { down: number; dust: Stamp[] } {
+  const s = since(v, x, n); if (s < 0 || s >= DROP) return { down: 0, dust: [] }; const f = Math.floor((s / DROP) * 6); return { down: f === 0 ? 3 : f === 1 ? 1 : 0, dust: [{ pic: dustPic(f, great), x: px, y: py, foot: py + 13 }] };
+}
+
+const spot = (v: View, x: Thing): [number, number] => { const { gx, gy } = v.at(x.at); return pxOfTile(gx, gy); };
+function house(v: View, x: Thing): Stamp[] {
+  const [px, py] = spot(v, x); const n = num(x.id); const lit = v.dark > 0.35; const asleep = Math.min(3, seen(v).within.get(x.id) ?? 0); const look: HouseLook = { seed: n, lit, asleep, smoke: asleep && v.reach !== 'wide' ? Math.floor(v.clock * 8 + n * 3) % 8 : -1, rough: x.n.grade === 'rough' };
+  const { down, dust } = dropped(v, x, 12, true, px, py); return [{ pic: housePic(look), x: px, y: py - down, foot: py }, ...dust];
+}
+function site(v: View, x: Thing): Stamp[] {
+  const [px, py] = spot(v, x); const n = Math.max(0, Math.min(11, Number(x.n.built ?? 0))); const { down, dust } = dropped(v, x, n, false, px, py); const wood = Math.min(12, x.holds?.wood ?? 0); const out: Stamp[] = [{ pic: sitePic(n, num(x.id)), x: px, y: py - down, foot: py }, ...dust];
+  if (wood) out.push({ pic: stackPic(wood), x: px - 40, y: py + 14 }); const hands = seen(v).busy.get(x.id) ?? 0; if (hands && v.reach === 'close') for (let i = 0; i < Math.min(2, hands); i++) out.push({ pic: chipsPic(Math.floor(v.clock * 10 + i * 4) % 8), x: px + (i ? -20 : 12), y: py + (i ? 4 : 8), foot: py + 9 }); return out;
+}
+export const fillOf = (x: Thing): Fill => { const n = loads(x.holds ?? {}); return !n ? 'dry' : n * 3 < (x.room ?? 20) ? 'low' : n * 5 < (x.room ?? 20) * 4 ? 'half' : 'full'; };
+
+/** How somebody without a bed, without rest or without water is to be known: a roll on their back, a bent back and a slow drag of the feet, an empty pail. */
+function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
+  if (p.down !== null) return {}; const w = v.w; const at = lying(p); const dry = !!(w.slices.homes as { dry?: Record<PersonId, 1> } | undefined)?.dry?.[p.id];
+  if (at !== undefined) {
+    const x = at ? w.things[at] : null; if (x?.beds) return { hide: true }; const cold = !x || (!!x.light && x.light.to >= 0 && x.light.to <= w.t); const beat = Math.floor(v.clock * 9 + num(p.id) * 5);
+    return { act: 'sleep', ...(dry ? { over: PAIL } : {}), ...(cold && beat % 27 < 8 ? { dx: beat % 2 } : {}) }; // whoever is cold shivers now and then
+  }
+  const s = p.mask ? undefined : p.plan?.steps[0];
+  if (s?.do === 'act') {
+    const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 };
+    if (s.act.kind === 'homes/draw') return { act: 'tired', over: DIPPING, faceRight: waterRight(v, p) }; if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn };
+    if (s.act.kind === 'homes/build') { const n = Number(w.things[on as ThingId]?.n.built ?? 0); return { act: n < 2 ? 'dig' : 'hammer', ...turn }; } return {};
+  }
+  if (s?.do === 'wait' || p.pulls) return {}; const n = fills(p.load); let over = seen(v).roofless.has(p.id) && !n && p.back !== 'pack' ? ROLL : undefined; if (dry && !n) over = both(over, PAIL);
+  if (p.worn) { if (p.load.wood || p.back === 'pack') over = burden(p.back === 'pack' ? 'pack' : 'wood', n); return { act: 'tired', load: undefined, ...(over ? { over } : {}) }; }
+  return over ? { over } : {};
+}
+/** Which side of somebody the water is on. */
+function waterRight(v: View, p: Person): boolean { const c = placeOf(v.w, p); for (let d = 1; d < 4; d++) { if ('~:='.includes(letterAt(v.w, v.land, c + d))) return true; if ('~:='.includes(letterAt(v.w, v.land, c - d))) return false; } return true; }
+
+/** Mats under whoever lies by a fire: the roll they carry by day. On the bare ground there is none. */
+function mats(v: View): Stamp[] {
+  if (v.reach === 'wide') return []; const out: Stamp[] = []; for (const p of v.shown) { const at = lying(p); const x = at ? v.w.things[at] : null; if (!x || x.beds) continue; const { gx, gy } = v.where(p); const [px, py] = pxOfTile(gx, gy); out.push({ pic: matPic(v.how(p).faceRight !== false), x: px, y: py }); } return out;
+}
 export const painters: Painter[] = [{
-  kinds: ['homes/house'],
-  things: (v, x): Stamp[] => { const [px, py] = spot(v, x); return [{ pic: housePic(look(v, x)), x: px, y: py }]; },
-  person: (v, p) => { const s = p.plan?.steps[0]; return s?.do === 'sleep' && s.at && !p.mask && v.w.things[s.at]?.beds ? { hide: true } : {}; },
+  kinds: ['homes/house', 'homes/site', 'homes/barrel'],
+  things: (v, x): Stamp[] => { if (x.kind === 'homes/house') return house(v, x); if (x.kind === 'homes/site') return site(v, x); const [px, py] = spot(v, x); return [{ pic: barrelPic(fillOf(x)), x: px, y: py }]; },
+  ground: mats, person: drawnAs,
 }];
