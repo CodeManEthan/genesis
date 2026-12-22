@@ -7,7 +7,7 @@ Wave 4. Open grass and black soil, and everything a house needs is on the wrong 
 ## What a player can do afterwards
 
 Light a fire on any clear ground far enough from home, put down a floor for goods beside it, and call it something. Carry the first loads there, or tell it "keep 24 wood here" and see
-people bring them. Go and live there with whoever came along, or tap somebody at home and send them. Wake up there in a bed. Then find that the two places need different things.
+people bring them. Go there as a [trip](trips.md), with as many as leaders can lead, or tap somebody at home and send them. Wake up there in a bed. Then find that the two places need different things.
 
 ## Files
 
@@ -34,6 +34,7 @@ Owns `src/game/parts/meadow/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 1. **Where.** `meadow/found` is offered on an open `.` cell, within 3 cells of a burning `hands/fire`, more than 20 cells (400 squared) from the `at` of every town of this land, no thing with `holds` within 2 cells but heaps and carts; 2 wood in the arms. Rank 4. With less wood it is there with `whyNot`. The survey's `meadow` is a suggestion and nothing more: any such ground takes a town, on either bank and in any land. If a land has no `meadow`, nothing else changes.
    How many towns there are is not limited. Twenty cells between them is.
 2. **Founding.** `done` looks again, takes the 2 wood from the arms, and gives in this order: `thing` `life/store` at the cell; `found` on it, which is `` `t${w.next + 1}` ``, at the same cell; `thing` `meadow/board` for that town; `slice`. The name is the first of this part's list in `words.ts` that no town has, begun at `pickOf(seed, 'meadow', 'name', <the town's number>, <length of the list>)`. News of weight 2, `meadow/begun`. The name can be changed at any time, home's too.
+   If a trip stands within 14 cells, `at` it or not, its people get `stay` here and still belong to the towns they came from. What the trip put down stays the trip's; a `trips/store` within 14 cells is emptied into the new store by whoever is idle. They belong here from the moment they say so (`meadow/live`), and can go home as easily.
    Nobody lives there yet. It is a town all the same, so `work` hauls to it and a house marked there belongs to it. A house or site of nobody's within 14 cells joins it by `homes`.
 3. **What it is good at** is settled then, from its `at`: the nearest, by `apart2`, of the survey's `meadow` (`soil`), `crag` (`stone`), `bog` (`peat`) and `water` (`fish`), within 14 cells; none: `wood`. The town's panel says it in a line. `helps` gives 125 to everybody within 14 cells of that town's `at` for:
 
@@ -46,7 +47,7 @@ Owns `src/game/parts/meadow/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
    | `wood` | `hands/fell`, `wolves/fell` |
 
    Each place is good at one thing and lacks another, so hauling both ways has a reason.
-4. **Sending somebody.** The card lists the towns with their free beds. No bed free: it can still be done, and it says that they will sleep by the fire. `live` is at once. On the `hour`, from 7 to 14, near and far, whoever is in `moving`, unsteered, follows nobody and is not down: a plan, job `meadow/go`: go to the old store, take food, go to the new store, put it. The food is what they can carry, never more than leaves the old town two for each person; 1 if the way is over water and no trunk or bridge stands. If the walk, `cost / 75`, does not end by 18, not today. A child under 5 goes when `family` sends it after its parents.
+4. **Sending somebody.** The card lists the towns with their free beds. No bed free: it can still be done, and it says that they will sleep by the fire. `live` is at once. On the `hour`, from 7 to 14, near and far, whoever is in `moving`, unsteered, follows nobody and is not down: a plan, job `meadow/go`: go to the old store, take food, go to the new store, put it. The food is what they can carry, never more than leaves the old town two for each person, and eaten on the way like any food; 1 if the way is over water and no trunk or bridge stands. If the walk, `cost / 75`, does not end by 18, not today. A child under 5 goes when `family` sends it after its parents.
    Within 5 cells of the new store, or steered, or down, they are taken out of `moving`. A town in another land: `live` and nothing more here; [lands](lands.md) brings them.
    No way there: the card says so and nothing happens. The last grown person of a town may be sent too; the card says that the place will stand empty. Houses, stores and fires there stay.
 5. **It is over** when somebody of the town wakes there in a bed: at `dawn` with the game open, somebody whose first step is `sleep`, or for whom `homes.asleep` says yes, within 3 cells of a thing with `beds` of that town. `home` 1; `deed` 2 for `by`, if they are alive, and 1 for everybody else who slept there; news of weight 3, `meadow/home`, and the page asks for a name once.
@@ -69,6 +70,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | --- | --- |
 | Founding at `meadow` by one steered walker who has crossed | It cannot be done within 4 cells of it in more than 2 |
 | Founding 20 cells or less from a town, without a fire, without wood | It works |
+| A trip of 2, 10 and 40 founds a town with food for four days | Anybody eats from the old store, is moved into the new town without asking, or a load of the trip is lost |
 | Ids: town, store and board after founding, with other parts making things in the same tick | One points at the wrong thing |
 | What a town is good at, for home and for `meadow` | Both say the same in more than 1 of 3 |
 | 30 loads and a house there, by one to six people, on foot and with raft and cart | Any of them cannot end it; one way is quicker for every number of people |

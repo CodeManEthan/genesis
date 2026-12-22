@@ -16,6 +16,8 @@ timber. Good stone on top of a cliff. A bog full of fuel. A dark lake with big f
 stand. They can be met in any order. Nothing opens on a certain day, nothing is won by waiting, and nothing is given out as a prize. Every job
 has an easy way and a hard way.
 
+When a new town is to be built, or a mountain climbed, a whole group goes. They carry what they can and eat it on the way. Each evening somebody has to say how they will sleep: by a fire, under branches, in tents, or in the open. Leaders bring their own people, and one leader can lead them all.
+
 What the player does with their hands changes the world. What nobody is steering goes on by itself: people cook, fell, carry and build. A town is
 asked to "keep this much here", and its people see to it. They carry something both ways when there is something to carry.
 
@@ -40,7 +42,7 @@ It is played on a phone, with one thumb. It is slow, and there is always somethi
 | **Then** | [work](parts/work.md) · [lead](parts/lead.md) · [boar](parts/boar.md) · [wolves](parts/wolves.md) |
 | | [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
 | | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
-| | [food](parts/food.md) · [trades](parts/trades.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) |
+| | [food](parts/food.md) · [trades](parts/trades.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) · [trips](parts/trips.md) |
 | **Around it** | [The places and the first ten minutes](places.md) · [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
 | **Set aside** | [Later](later/README.md). Nothing above needs it |
 
@@ -72,6 +74,12 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | A year is 48 days; children help at 2, are grown at 5; people slow at 24 and die between 26 and 36 | A life is about 20 to 30 hours of play |
 | A tree across the river lets wolves over, near its home end only, never to the house | The easy way has a price |
 | Somebody down can be fetched until the next dawn, or the one after if it is under 6 hours off | Time for one brave trip, and somebody at home goes by themselves if nobody else does |
+| Somebody hungry slows from the first missed day, is hurt from the third and can die on the sixth. Nobody leaves because of it | A bad guess costs time first |
+| Everybody eats where they are, from what is with them | Otherwise it never matters what a group carries |
+| Two loads of food take six hours to gather | At a tenth of that nobody ever needs to carry food, hunt or sow |
+| Hands 2, sack 3, backpack 4, cart 8. Nothing is given out | Each is best somewhere, and none of them is a step to the next |
+| Open country, half a day of it, between two valleys | A valley is an hour across, so nobody would ever sleep on the way |
+| A trip waits while the game is closed | Otherwise closing it would be the best way to travel, or the worst |
 | Travellers early; raiders only once there is more than one town | |
 | A town without its king is slower and joins nothing, and goes on | |
 | If everybody dies, houses and ways stay and new people can come | |

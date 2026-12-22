@@ -51,6 +51,7 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
    | By a fire that went out before that | `woke`, worn |
    | In the open | `woke`, worn, 1 health lost (`homes/cold-night`) |
 
+   Whoever has a `trip` and is under no `beds` gets what `offers.trips.slept` says in place of the last three rows.
    `woke` is `w.t`. Whoever has `hunger` 1 or more mends nothing. Slept for less: nothing changes.
 3. **Worn.** At `dawn`, after rule 2, whoever has been awake for 22 hours or more: `worn`. `paceOf` has the price, work at 70 of 100. Somebody worn is drawn stooped.
 4. **Whose bed.** At 18 each town gives out its beds and writes `beds`: first those who had one last night and are still there; then children; then the worn; then by health, lowest first; then by number. Whoever is left has none, and goes to the fire.

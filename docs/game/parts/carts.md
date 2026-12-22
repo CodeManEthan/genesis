@@ -1,10 +1,10 @@
 # Carts
 
-Wave 4. Two arms carry two loads. A sledge carries five more and a handcart eight, but only where the ground lets them. The rest of this part is about the ground.
+Wave 4. Two hands carry two loads, a sack three, a backpack four. A sledge carries five and a cart eight, but only where the ground lets them, and whoever pulls has their hands full and eats more. The rest of this part is about the ground.
 
 ## What a player can do afterwards
 
-Knock a sledge together out of four loads of timber, anywhere. Build a second handcart beside the store. Stand at the foot of the crag, say "a cart road to here", and cut it
+Knock a sledge together out of four loads of timber, anywhere. Build a cart, anywhere there is wood enough and open ground. Stand at the foot of the crag, say "a cart road to here", and cut it
 a cell at a time. See somebody nobody is steering set out with a full cart, and come home with it full of something else. See grass turn into a path where people walk most, and walk faster on it.
 
 ## Files
@@ -17,12 +17,12 @@ Owns `src/game/parts/carts/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `she
 
 | Kind | Where | What it is |
 | --- | --- | --- |
-| `hands/cart` | Beside the store | The floor's own kind, made here a second time: `room: 8`, the maker's town |
+| `hands/cart` | Beside the store | The floor's own kind and the floor's own act, `hands/build-cart`: 16 wood, `room: 8` |
 | `carts/sledge` | Where it was made | `room: 5`, `pull: 1`, `n: {}`, the maker's town |
 | `carts/lane` | The first cell of the lane | `way: { cells: those cut, pace: 100, cart: 1, beast: 1 }`, `n: { goal }`. The cells are empty at first |
 | `carts/worn` | One or two in a land, at their first cell | `way: { cells, pace: 115, cart, beast: 1 }`, `n: { wood }`. `wood` 0: cells with the letter `.`, `cart: 1`. `wood` 1: cells with the letter `w`, `cart: 0` |
 
-Hitching, unhitching, filling and emptying are the floor's, and hold for the sledge as for the cart. Whoever pulls carries the `room` besides what is in their arms.
+Hitching, unhitching, filling and emptying are the floor's, and hold for the sledge as for the cart. Whoever pulls carries the `room`, and a backpack's 4 if they have one on. Their arms hold nothing. What they pull makes them hungrier: `toil`, which is `life`'s. A sledge counts like a cart.
 
 ## Acts
 
@@ -31,7 +31,6 @@ Hitching, unhitching, filling and emptying are the floor's, and hold for the sle
 | Act | Offered when | `on` | Ticks | Cost | Result |
 | --- | --- | --- | --- | --- | --- |
 | `carts/sledge` | On a cell open to carts, no thing with `room` within 2 cells; 4 wood to hand, or 1 in the arms. Rank 7 | Own cell | 600, up to 2 people | 4 wood | The sledge |
-| `carts/cart` | Within 5 cells of a store of theirs, on a cell open to carts, 1 wood or withies in the arms. Rank 7 | Own cell | 3,200, up to 3 | 8 wood and 2 withies | A `hands/cart` |
 | `carts/apart` | Within 2 cells of an empty sledge that nobody pulls. Rank 8 | The sledge | 200 | | `gone`, and a heap of 4 wood |
 | `carts/mark` | Rule 1. Rank 8 | Own cell | 60 | | A `carts/lane` with nothing cut |
 | `carts/cut` | Within 2.4 cells of the next cell of a marked lane. Rank 5 | That cell | 200, and 120 for each standing tree on it. Up to 3 | | Rule 2 |
@@ -39,7 +38,7 @@ Hitching, unhitching, filling and emptying are the floor's, and hold for the sle
 
 What is short is named in `whyNot`. Every `done` looks again.
 
-**The choice.** A sledge costs half a minute and half the timber and can be made on the spot. A cart costs five times the work and carries more for the same pair of hands. Many hands and little time: sledges. Few hands and a long way: the cart.
+**The choice.** A sledge costs half a minute and half the timber and can be made on the spot. A cart costs five times the work and carries more for the same pair of hands. Many hands and little time: sledges. Few hands and a long way: the cart. Water, woods and a hurry: neither, but backpacks.
 
 ## Rules
 
@@ -52,12 +51,12 @@ What is short is named in `whyNot`. Every `done` looks again.
 4. **Carts in the hauling.** This part gives `work` jobs of rank 3, one for each cart or sledge that is empty, that nobody pulls, that belongs to the town or to none and stands within 14 cells of its store:
    - Named `haul/<from>/<to>/<good>/<n>/<good>/<n>/<cart>`. The first seven pieces are as `work` writes them, so it counts these loads as on their way.
    - Steps: go to the cart, `hitch`, go to the store, take the good out, go to the other store, put it, take the good for home, go home, put it, `unhitch`.
-   - The two goods and how many are found by the three conditions of rule 6 in [work](work.md), up to `room` and 2 more. Loads already claimed are read off `Plan.job`, going over the people once for each call.
+   - The two goods and how many are found by the three conditions of rule 6 in [work](work.md), up to what `carries` will say with that cart. Loads already claimed are read off `Plan.job`, going over the people once for each call.
    - Only when out and back together are 5 loads or more; both stores `reach` each other in mode `cart`; the whole way, `cost / 75` for each walk, ends by 18; and fewer than one in three of the town are out on a `haul/`.
    The river stands in the way of this until there is a bridge. By raft a cart goes only with somebody who is steered.
 5. **A cart left with something in it**, over 6 cells from its town's store: job `carts/bring-<cart>`, 1 hand, rank 5: go, `hitch`, go to the store, put each good, `unhitch`. Not within 5 cells of `landing` or `narrows` while no crossing stands, not within 6 cells of a `homes/site`, and not within 8 cells of somebody who is steered: it was put there on purpose.
 6. **Nobody drags a cart into a wood.** Near every 20 ticks, and on each `hour` in a far land: somebody unsteered who pulls something, and whose plan is not named `haul/…` or `carts/…`, gets the same plan with `unhitch` put before it. Plans from `lead` are left alone as long as every `go` in them can be reached with a cart. What is in the cart stays in it, and rule 5 fetches it.
-7. **Unsteered people also** cut on at a lane that has one cell cut (`carts/cut-<lane>`, 2 hands, rank 6: go beside the next cell, cut), and make one sledge (`carts/sledge-<town>`, 1 hand, rank 6: go to the nearest cell 3 or more from the store where the act is allowed, `carts/sledge`; the wood in the store is to hand) when their town has nothing to pull, another town's store can be reached with a cart, and there are 8 wood over what is kept. They never mark a lane and never build a handcart unasked.
+7. **Unsteered people also** cut on at a lane that has one cell cut (`carts/cut-<lane>`, 2 hands, rank 6: go beside the next cell, cut), and make one sledge (`carts/sledge-<town>`, 1 hand, rank 6: go to the nearest cell 3 or more from the store where the act is allowed, `carts/sledge`; the wood in the store is to hand) when their town has nothing to pull, another town's store can be reached with a cart, and there are 8 wood over what is kept. They never mark a lane and never build a cart unasked. A cart or sledge with `trip` set is not the town's until the trip is over: no job here touches it.
 8. **Somebody alone** can do all of it. **Closed:** hauls, cutting and wearing go on by the hour. Nothing breaks and nothing is stolen from a cart.
 
 ## Art
@@ -72,11 +71,11 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | --- | --- |
 | Every tree of a wood cell felled, nothing cut | A cart can go there |
 | A lane marked from the store to `thicket`, and from `over` to `crag`, `den` and `meadow`, those on that bank | A cart cannot reach within 3 cells of it when the last cell is cut, or the lane touches water or a shut cell |
-| Loads for one walk between two stores with a bridge, one person | Not 2 by hand, 7 with a sledge, 10 with the cart |
+| Loads for one walk between two stores with a bridge, one person | Not 2 by hand, 3 with a sack, 4 with a backpack, 5 with a sledge, 8 with the cart; a backpack's 4 more for either |
 | Two towns with a bridge and one cart, 12 days, each short of what the other has | Fewer loads arrive than without the cart; or over 30 in 100 of the cart's long walks are empty |
 | Two carts and one load of 8 | Both set out |
 | Somebody is steered with a cart, then somebody else is steered, in a wood, at dusk, on the raft | The first is caught for over 40 ticks near or an hour far, or a load is lost |
-| The starting cart left at `landing` before a crossing | It is brought home |
+| A cart left at `landing` before a crossing | It is brought home |
 | Two people walking one way all day, 3 days; one walk a day, 30 days | It has not worn in; it has |
 | The same 10 days near and far | Worn cells differ by more than 1 in 5 |
 | Worn ways, 30 days, 40 people | Over 0.3 ms a tick on average near, or a land's `stamp` goes up by more than one a day for them |
@@ -84,4 +83,4 @@ All of it goes on `sheet.tsx` with a line of coverage.
 
 ## Must not touch
 
-The foundation, `river/raft` and `river/bridge`, the plans of `work`. No animals that pull, no wheel that breaks, no better cart after this one, no stone roads.
+The foundation, `river/raft` and `river/bridge`, the plans of `work`. No animals that pull, no wheel that breaks, no better cart after this one, no cart that has to be unlocked, no stone roads.

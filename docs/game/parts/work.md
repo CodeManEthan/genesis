@@ -5,7 +5,7 @@ Wave 2. A town is told what to keep, and its people see to it. Nobody is given a
 ## What a player can do afterwards
 
 Tap a town and say "keep 24 wood here", and then go and do something else. Come back to 24 wood. See two people meet on the way between two towns, one with
-wood and one with food, both with full arms. Weave a pack frame out of withies, and carry three where it was two. Read in one line what the town did yesterday and why.
+wood and one with food, both with full arms. See them take a sack for a walk by day, or a backpack where there are hides for one. Read in one line what the town did yesterday and why.
 
 ## Files
 
@@ -19,14 +19,13 @@ Owns `src/game/parts/work/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pane
 | Entry or act | From | Needs | Result |
 | --- | --- | --- | --- |
 | `work/keep` `{ town, what, n }` | The town's panel | A town, a good, a whole number 0 to 500 | `town` with the new `keeps`. 0 takes the line out. A seventh line gives `[]` |
-| `work/frame` | Anywhere, 2 withies in the arms, no frame on the back. Rank 4 | 400 ticks, `on` own cell, `own` | 2 withies from the arms, `back: 'frame'`: 3 loads, not 2 |
 
 No things. A town with no line for food or for wood behaves as if it had one: food for 3 days of `eats`, 12 wood. These are shown in grey and are not written down.
 **The panel**, slot `town`: up to six lines of picture, held, kept, and two buttons of 48 pixels, 6 less and 6 more. Below them the town's line.
 
 ## Rules
 
-1. **Asked.** `next` of this part gives a plan to somebody unsteered with nothing to do, in their own town's land. In the dark, at `hunger` 3, or in another land: null. It never breaks a plan off.
+1. **Asked.** `next` of this part gives a plan to somebody unsteered with nothing to do, in their own town's land. In the dark, at `hunger` 3, or in another land: null. It never breaks a plan off. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null.
 2. **The index.** Nobody is ever looked for by going through everybody. The first `next` goes over the people once and writes down:
    - `claims`: how many have each `Plan.job`;
    - `coming` and `taking`: loads on their way to and from each store, by good, read out of the job names of rule 5;
@@ -55,7 +54,8 @@ No things. A town with no line for food or for wood behaves as if it had one: fo
    | `tree/<id>` | Go to the nearest standing tree on this bank, `hands/fell`. The next one asked fetches the heap |
    | `forage/<town>/<cell>` | Go to a `w` cell, `hands/forage`, go to the store, put. The cells: the 24 nearest by `cost` that are at least 4 apart, one person on each |
    | `withies/<town>` | Go to the nearest bank cell, `river/withies` twice, go to the store, put. 2 people at most |
-   | `frame/<town>` | Go to the store, take 2 withies, `work/frame`. Before a haul, for somebody without one, while the store has 2 |
+   | `pack/<town>` | Go to the store, take 2 hide, `hands/pack`. Before a haul, for somebody without one, while the store has 2 |
+   | `sack/<town>` | `hands/sack` where grass is nearest. Before a haul that ends by 18, for somebody without a backpack and with nothing in the hand |
    | `haul/<from>/<to>/<good>/<n>/<good>/<n>` | Rule 6 |
    | `back/<from>/<to>/<good>/<n>` | Rule 6 |
 
@@ -78,7 +78,7 @@ In the trial, 24 valleys of two towns that each lacked what the other had: both 
 
 **Used:** `drawPerson` with `load: 'log'`, `'sack'`, `'sticks'`, `'pack'` in `src/art-people.ts`; `drawSackPile` in `src/art-first.ts`; `buildLumber`, `buildCrates`, `buildBarrels` in `src/art.ts` for how full a store is, in four steps by share of what is kept.
 What is in the arms is what is drawn: wood a log, withies sticks, all else a sack.
-**New, in `work/art.ts`:** the empty frame on a back; a frame with three loads, clearly larger than arms can hold; somebody plaiting one; a small picture for each of the seven goods, 12 pixels.
+**New, in `work/art.ts`:** a small picture for each of the eight goods, 12 pixels.
 All of it goes on `sheet.tsx` with a line of coverage.
 
 ## Checks (`work.check.mjs`)
@@ -98,7 +98,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | Shallows only, 24 valleys | Anybody unsteered sets out over them with more than 1 load |
 | 16 wood put at the landing by hand | Any of it is carried off before something crosses the river |
 | Anybody with `follows` null, by day, while a number is not met and work can be reached | Stands still for more than 200 ticks |
-| Frame | It does not carry 3, or 2 withies do not go |
+| A haul of 4 loads with hides in the store, with none, and with somebody holding a spear | It is not carried by a backpack at 4, a sack at 3, hands at 2; or somebody out after dark has a sack and no light by them |
 
 ## Must not touch
 

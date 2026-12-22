@@ -1,6 +1,6 @@
 # Leading
 
-Wave 2. Hands are what make things quick. Anybody can ask one person to come along. Somebody the others look up to can take five.
+Wave 2. Hands are what make things quick. Anybody can ask one person to come along. Somebody the others look up to can take five, and more the more they are looked up to. A leader can follow another leader and bring everybody along.
 
 ## What a player can do afterwards
 
@@ -10,7 +10,7 @@ and walk out with five. Then be somebody else on the other side of the river, an
 ## Files
 
 Owns `src/game/parts/lead/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/lead.check.mjs`.
-**Reads:** the world, core, `offers.river.crossings`, `offers.night.fireBy`, `offers.homes.asleep`, `offers.boar.minds`, `offers.work.lacks` and `spare`. **Offers:** `group(w, leader)`: everybody whose `follows` is them, by number, without the leader. `mayLead(w, who)`: is in `leaders`. `keepsUp(w, who)`: not to be sent to bed or home at dusk, because their leader is steered, in the same land and not asleep, or because the order of their group has `night` 1. For the leader's own number too.
+**Reads:** the world, core, `offers.river.crossings`, `offers.night.fireBy`, `offers.homes.asleep`, `offers.boar.minds`, `offers.work.lacks` and `spare`. **Offers:** `group(w, leader)`: everybody whose `follows` is them, by number, without the leader. Only those: whoever wants all the people below somebody asks again for each of them. `mayLead(w, who)`: is in `leaders`. `keepsUp(w, who)`: not to be sent to bed or home at dusk, because their leader is steered, in the same land and not asleep, or because the order of their group has `night` 1. For the leader's own number too.
 **Slice:** `{ leaders: PersonId[]; asked: Record<PersonId, number>; orders: Record<PersonId, Order> }`, `land` gives `{ leaders: [], asked: {}, orders: {} }` if there is none yet. `asked` is the reputation at which the player said not yet.
 
 ```ts
@@ -28,7 +28,7 @@ interface Order {
 
 | Entry | Needs | Result |
 | --- | --- | --- |
-| `lead/come` `{ who }` | Within 8 cells of me; grown, not down, unsteered, `follows` null, nobody following them, `hunger` under 2, health over 6; I follow nobody; my group has room: 1, or 5 if I may lead | `follows: me`, their plan is dropped |
+| `lead/come` `{ who }` | Within 8 cells of me; grown, not down, unsteered, `follows` null, nobody following them unless I may lead and they may too, `hunger` under 2, health over 6; I am not below them in a line of `follows`; my group has room: 1, or if I may lead 5, 10 from reputation 8, 20 from 16. A leader who brings ten counts as one | `follows: me`, their plan is dropped |
 | `lead/part` `{ who }` | Follows me | `follows: null`. They go back to what their town needs |
 | `lead/yes` `{ who }`, `lead/not-yet` `{ who }` | Grown, reputation 3 or more, not a leader, and more than `asked`, which is not looked at when it comes from `u0` | Into `leaders`, or `asked` is set to their reputation |
 | `lead/no-more` `{ who }` | Is a leader | Out of `leaders`, `asked` set. All but the lowest number of their group part |
@@ -53,6 +53,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
 
    Near, every 10 ticks: a follower with a `go` of this part whose goal is over 12 cells from the leader, or who does an act the leader has left off, gets a new plan. No other plan is broken off.
    They go to bed when the leader does (`homes`, through `keepsUp`). In the dark they walk inside the leader's light, or make their own (`night`, which is asked first).
+   **Groups inside groups.** A leader who follows is a follower to the one above and a leader to those below: they do as this table says, and their people do what they do. On a [trip](trips.md) that is moving, everybody goes to the cell of the trip's leader and not to their own leader's, so that two hundred people need one way worked out and not two hundred.
 3. **Water.** If the leader is over the water and a trunk or a bridge stands, followers go by way of its `at`. If the only way is through the shallows, somebody with more than one load stays on the bank and shakes their head, `lead/cannot-wade`. The raft takes two of them along (`river`).
 4. **What the order is.** While a leader or anybody with a companion is steered, every 20 ticks the order is read off what they do, and shown on the line: "If you leave: go on felling by the narrows."
    - `hands/fell`: `fell`, `at` the tree. `hands/forage`: `forage`, `at` the cell.
@@ -78,7 +79,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
    Each end but dusk is `news` of weight 2, in one line with its reason: "Wren's group came home. Ash was bitten." "Wren's group took all the stone to the landing."
    Somebody who may not lead and had one companion: when their order ends, the two part.
 7. **When the player comes back to the leader**, the followers in that land are asked again at their next free moment, and come. If the player steers a follower, the group stays as it was.
-8. **A leader who dies** leaves nobody following (the core does it). Their order is taken out at the next `hour`, and so is their name.
+8. **A leader who dies** leaves their people to whoever they followed themselves; if that was nobody, nobody is followed (the core does both). Their order is taken out at the next `hour`, and so is their name. **A leader who is down** keeps their people: in a group inside a group they do what the leader above does until theirs is up again.
 9. **Closed:** orders stand as for any leader left alone, with dusk each day. Nobody starts anything new.
 
 ## Art
@@ -96,7 +97,9 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | Be the leader, begin each of the five orders, then be somebody else, 100 valleys | Any follower does something else within 200 ticks by day, or the order is not finished |
 | The same, watched and unwatched for 5 days | The order ends otherwise, or the loads differ by more than 4 a person |
 | A copy the tick after leaving, and lived on | Any difference |
-| Asked for a second companion with reputation 2; for a sixth follower | Either comes |
+| Asked for a second companion with reputation 2; for a sixth follower at 3, an eleventh at 8, a twenty-first at 16 | Any of them comes |
+| 156 people, leaders of leaders, three deep; one in the middle dies | One is over 14 cells behind on open ground for more than 10 seconds, does nothing for 200 ticks, or has nobody to follow |
+| A leader is asked along by somebody below them | They come |
 | Reputation 3 and nobody says yes, 30 days | They lead, or are asked about more than once |
 | Nobody steers the leader at 19, `night` 0 | Somebody of the group is over 10 cells from a light |
 | `night` 1 in the dark | One of them is without a light, or it still holds the next night |

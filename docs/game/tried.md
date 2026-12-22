@@ -100,6 +100,23 @@ A copy is 33 to 35 KB. Opening the ten-hour game took 13 to 21 ms in Node, 50 ms
 
 **Saves:** 200 of 200 opened equal to the world that was closed, after a fix: at first none did, because a new world did not write down its rule versions. 1,600 damaged ones all opened without an error, the slowest in 30 ms, some with the last minute missing.
 
+## Away from home, and a crowd
+
+The core was changed for meals where people are, hunger in days, carrying, trips and large crowds, and the laws were run again with a new `life` and a rough `hands`. All **measured** there.
+
+| Asked | Found |
+| --- | --- |
+| Same log, copies, forgotten paths, a page that looks in between, loads counted, nobody on shut ground | 192 of 192 |
+| Absences whole and in pieces, with nobody and with somebody on a trip | 72 of 72 |
+| Two people left alone for ten days, gathering at six hours for two loads | Never hungry, 110 of 110. The store kept at 6 food |
+| Saves, damaged tails, nonsense | 294 of 294 |
+| Watched, unwatched and changing, 8 people | 32 of 32 within the limits |
+| 5,000 people, 500 in one spot | A tick 0.3 ms by day, 0.4 at night. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 39, 108 at worst |
+| 1,000 in one spot | 0.7 and 0.8 ms a tick |
+| A copy of 5,000 people | 2.7 MB and 114 ms, once a minute. **That is a stop the eye can see**, several times longer on a phone |
+
+No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
+
 ## Bringing the branches together
 
 Valley and then first pictures: three files conflict, types and build pass, `npm run check` prints the same 1,511 lines as `main` and `npm run sweep` the same as well.
