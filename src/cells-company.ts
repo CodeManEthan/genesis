@@ -32,6 +32,8 @@ export function COMPANY_GROUPS(): FirstGroup[] {
   });
   one(signs, 'eat', 'eating', 'from a bowl', { look: L.cap, act: 'eat' });
   one(signs, 'eat-2', 'eating', 'a child', { look: { ...L.kerchief, age: 'child' }, act: 'eat', faceRight: false });
+  one(signs, 'dig', 'digging', 'a cut brick on the spade', { look: L.cap, act: 'dig' });
+  one(signs, 'prise', 'prising', 'leaning on a pole', { look: L.hood, act: 'prise' });
   signs.push({
     key: 'talk', label: 'talking', sub: 'a hand and a balloon', w: 76, h: 58, ox: 22, oy: 51,
     draw: (c, t) => {

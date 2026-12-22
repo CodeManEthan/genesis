@@ -1031,6 +1031,11 @@ const COVERAGE: { head: string; body: string }[] = [
       'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks, runs, lies, sleeps, bites and coughs (drawWolfRest, art-beasts.ts), and does not sit or howl. The boar (drawBoar) is seen from the side, except when he warns and turns his face to you; he is no more alive than the wolf is. The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
   },
   {
+    head: 'The early places are drawn in every state, and nothing puts them in a valley',
+    body:
+      'art-river, art-beasts, art-ground and art-homes hold the narrows and the falling tree, the boar and the wolves’ wood, the crag, the bog and the black water, and the old tower, the house in stages and the white oak. How far cut, laid, woven, cleared or roofed is a number from the caller. The house here is not buildStructure’s: its roof goes on before its walls and its door is a person’s height; and the tower is not the small stump buildRuinWall leaves about the land. Everything is seen from one side. Nothing is drawn wearing out, coming apart or snowed on.',
+  },
+  {
     head: 'shed is the last role with no art of its own',
     body:
       'Every role now draws something only it draws, except house — the deliberate baseline — and shed, which is still a small house with timber walls. A lean-to roof, an open front or a stack of tools would separate it from a cottage without costing much; at w24–28 there is not a lot of wall to spend on.',

@@ -18,6 +18,7 @@ anything, and no page except `/catalog` calls any of it yet.
 | `src/art-beasts.ts` | the boar, his thicket, woven fences; fire baskets, the den shut or smoked, wolves at rest | `@codemanethan/genesis/art-beasts` |
 | `src/art-river.ts` | the narrows, the broken trunk, driftwood, withies, a load afloat, a tree falling | `@codemanethan/genesis/art-river` |
 | `src/art-homes.ts` | the old tower, a house from pegs to smoke, the white oak | `@codemanethan/genesis/art-homes` |
+| `src/art-ground.ts` | the crag and its ways up, the bog and its peat, the black water | `@codemanethan/genesis/art-ground` |
 | `src/light.ts` | darkness and light over a finished frame | `@codemanethan/genesis/light` |
 | `src/first-cells.ts` | one worked call for every state, as the catalog shows them | not exported |
 | `src/first-scene.ts` | the assembled still, and the order a night frame is painted in | not exported |
@@ -69,7 +70,7 @@ a leader's pennant reaches 38 up.
 | `faceRight` | default true | |
 | `view` | `side` `front` `back` | upright only; all work is seen from the side |
 | `moving`, `phase` | | see above |
-| `act` | `chop` `gather` `hammer` `pull` `pole` `sleep` `sit` `tired` `hurt` `wave` `point` `warm` `talk` `ask` `eat` `down` | absent: standing or walking. `wave` and `point` have all three views |
+| `act` | `chop` `gather` `hammer` `pull` `pole` `sleep` `sit` `tired` `hurt` `wave` `point` `warm` `talk` `ask` `eat` `down` `dig` `prise` | absent: standing or walking. `wave` and `point` have all three views |
 | `load` | `log` `sticks` `sack` `pack` `frame` `fish` `shoulder` | upright only. `frame` is a pack frame, filled by `full`, 0 to 1. `shoulder` is an arm up under one end of something longer |
 | `torch` | 0 out, 1 burning | absent: no torch. Not drawn while both hands are busy |
 | `spear` | `up` `level` | with no act, load or torch. Upright it reaches 41 up; levelled, 26 ahead |
@@ -161,6 +162,9 @@ Somebody inside a larger drawing needs their own state and place:
 
 ![hands and what they say](first-pictures/signs.png)
 ![worn, held and pulled](first-pictures/gear.png)
+
+`dig` and `prise` bring the spade and the pole. What `prise` lifts is 20 ahead at
+the feet.
 
 `eat` sits with a bowl. `down` lies face down as they fell, with no pillow or
 blanket, 31 to 42 long with a hat. `ask` is somebody asking to lead: draw them a
@@ -373,6 +377,59 @@ window and a pair of boots by the door for each. Three is full.
 | `houseLights(x, y, lit)` | | the `Light`s of its windows |
 | `HOUSE_SMOKE` | | the chimney's mouth, from the anchor |
 | `drawWhiteOak(ctx, x, y, {birds = 6, perched = 2, phase, seed})` | | the foot of its trunk; 101 high, 110 wide, nearly twice the tallest living tree |
+
+## The crag, the bog and the black water — `art-ground.ts`
+
+![the crag](first-pictures/crag.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawCutPath(ctx, x, y, {...CliffSpec, built})` | 0 all bramble; to 0.55 cut back from the foot; then steps; 1 finished | `drawCliff`'s, straight after it, on the left end |
+| `cutWay(spec)`, `wayAt(way, k)` | | the way up it; a point `k` of the way along |
+| `drawHoist(ctx, x, y, {built, lift, h = 62, block, phase})` | under 0.35 one upright; the frame; from 0.7 a wheel and line; 1 working. `lift` 0 the ground, 1 the edge | the lip of the rock; 52 wide, 36 over the lip |
+| `hoistBlock(lift, h)` | | the foot of the block, from the anchor |
+| `drawStoneBlocks(ctx, x, y, count)` | 1 to 3 lie about, 4 to 10 are stacked | the middle of the foot; up to 44 wide, 36 high |
+| `drawLooseBlock(ctx, x, y, {prise, fall, dust, h = 72, phase})` | `prise` 0 to 1, then `fall` 0 to 1, then `dust` 1 to 0 | where it lands; it starts `h` above |
+| `drawLandingShadow(ctx, x, y, k)` | how plain | the same place, under everybody; 40 wide |
+| `drawScar(ctx, x, y, w = 24, seed)` | | hangs from the lip |
+| `drawRubbleRamp(ctx, x, y, {fallen, h = 62, seed})` | a heap, half way, 1 a way up and down | the foot of the face; 84 wide. `rubbleWay(h)` is the way |
+| `drawSledgeRun(ctx, ax, ay, bx, by, {built, seed})` | to 0.4 scraped, to 0.9 rollers, 1 guide logs | its top and its foot; 24 wide |
+
+![the bog](first-pictures/bog.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawBogPool(ctx, x, y, {w = 60, seed, phase})` | | its middle; half as deep as wide |
+| `drawTussock(ctx, x, y, {holds, sunk, seed, phase})` | bright if it holds; a dull one goes down as `sunk` goes to 1 | the water; 24 wide. Somebody on it stands 5 up |
+| `drawMarkerStick(ctx, x, y, {cloth, phase, lean})` | | its foot; 20 high |
+| `drawBoardWalk(ctx, ax, ay, bx, by, {built})` | under 0.1 a stack behind a, then board by board | the ground at each end. Walk `BOARDWALK_TOP` (4) up |
+| `drawBrushRoad(ctx, ax, ay, bx, by, {built, seed})` | the same, of branches; 1 is trodden, with wheel marks | 30 wide |
+| `drawPeatBank(ctx, x, y, {cut, spade = true, seed})` | 0 as found, 0.4 one bench, 0.7 two | the foot of its face; 84 wide. Whoever digs stands at `PEAT_FACE` |
+| `drawPeatSpade(ctx, x, y, up = 3)` | | the spade alone |
+| `drawPeatBricks(ctx, x, y, {count, dry})` | up to 12; from 0.5 dry they lean in threes | |
+| `drawPeatStack(ctx, x, y, full)` | six courses; 1 has a turf roof | 40 wide |
+| `drawPeatFire(ctx, x, y, state, phase, part)` | `fresh` `burning` | 40 wide, 14 high: wide, low and even, for a whole night |
+| `peatLight(x, y, k = 1)` | 0.5 for `fresh`; no `flicker`, it burns steadily | a `Light`, reach 90 |
+
+![the black water](first-pictures/water.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawBlackWater(ctx, x, y, {w = 200, h, seed, phase, reeds, layer})` | `layer` `water`, then what floats, then `near` | its middle |
+| `drawFishTrap(ctx, x, y, {built, fish, phase})` | to 0.4 stakes, to 0.95 weaving, 1 set; then `fish` 0 to 1 | 102 wide |
+| `drawUnderFish(ctx, x, y, {dir, phase, deep, len = 40, part})` | a long shape under the surface; `turnTowards(from, to, k)` turns it to a light | its middle |
+| `drawBigFish(ctx, x, y, {pose, faceRight, skin})` | `lying` `held` | 32 long. For somebody walking with one, use the `fish` load |
+| `drawOilJar(ctx, x, y, {lit, phase, part})` | lit, it is a lamp: `oilLight(x, y, lit)` | its foot; 20 high |
+| `drawFireFloat(ctx, x, y, {built, lit, faceRight, phase, part, afloat})` | under 0.5 loose logs, then tied, 1 with its basket | the waterline; 56 long and the arm. People stand at `floatSpots(faceRight)` |
+| `floatLight(x, y, faceRight, k)` | the float's own anchor | a `Light`, reach 104 |
+| `drawLitWater(ctx, x, y, r, k)`, `drawWaterGlow(ctx, x, y, {r, phase, k})` | light on the water, and its glitter | under the fish; and in `shine`, before the flame |
+| `drawTorchStone(ctx, x, y, {lit, phase, part})` | | a flat stone on the bank with a torch stood by it |
+
+At night on water: `drawBlackWater`, `drawLitWater`, the fish, the float, whoever
+poles, whoever stands at the bow, the near reeds; then `paintNight`, with the
+fish, `drawWaterGlow` and the float again in `shine`.
+
+The cut path, the ramp, the bank and the road are many small fills. Bake them.
 
 ## Light — `light.ts`
 

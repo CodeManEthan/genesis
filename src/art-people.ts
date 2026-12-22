@@ -105,14 +105,15 @@ export type PersonView = 'side' | 'front' | 'back';
 export type PersonAct =
   | 'chop' | 'gather' | 'hammer' | 'pull' | 'pole'
   | 'sleep' | 'sit' | 'tired' | 'hurt'
-  | 'wave' | 'point' | 'warm' | 'talk' | 'ask' | 'eat' | 'down';
+  | 'wave' | 'point' | 'warm' | 'talk' | 'ask' | 'eat' | 'down'
+  | 'dig' | 'prise';
 
 /** What is being carried. `shoulder` is the arm up with nothing on it: the
  * pose for one end of something longer than one person. */
 export type PersonLoad = 'log' | 'sticks' | 'sack' | 'pack' | 'frame' | 'fish' | 'shoulder';
 
 /** Poses that are only drawn from the side. */
-const SIDE_ONLY: readonly (PersonAct | undefined)[] = ['hurt', 'pull', 'pole', 'warm', 'talk', 'ask'];
+const SIDE_ONLY: readonly (PersonAct | undefined)[] = ['hurt', 'pull', 'pole', 'warm', 'talk', 'ask', 'dig', 'prise'];
 
 export interface PersonState {
   look: Look;
@@ -995,7 +996,7 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const t = st.bob + breath - up;
   // Somebody old carries the head low and ahead of the feet.
   const stoop = isOld(l) ? 1 : 0;
-  const lean = s.act === 'pull' ? 2 : s.act === 'warm' ? 1 : stoop && side ? 2 : 0;
+  const lean = s.act === 'pull' ? 2 : s.act === 'warm' ? 1 : s.act === 'dig' ? 2 : stoop && side ? 2 : 0;
   const stick = stoop && s.act === undefined && !s.load && s.torch === undefined && !s.wade && !s.spear;
   const armed = s.act === undefined && !s.load && s.torch === undefined ? s.spear : undefined;
   const arm = sleeve(l);
@@ -1014,7 +1015,9 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   } else legs(r, l, view, st);
 
   /* the far arm */
-  if (side && (s.act === 'warm' || s.act === 'ask')) {
+  if (s.act === 'dig' || s.act === 'prise') {
+    // Both hands are on the shaft, drawn below.
+  } else if (side && (s.act === 'warm' || s.act === 'ask')) {
     r(2, -12 + t, 5, 2, far);
     r(7, -14 + t, 2, 4, shade(skin, -0.12));
   } else if (armed && side) {
@@ -1043,6 +1046,30 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
       r(-5, -14 + t, 2, 5, arm);
       r(-5, -9 + t, 2, 1, skin);
     }
+  } else if (s.act === 'dig') {
+    // Down: the blade in the ground ahead. Up: a cut brick coming out on it.
+    const up = frac(phase) < 0.5;
+    const y = t + (up ? -4 : 0);
+    for (let i = 0; i < 14; i++) r(1 + (i >> 1), -17 + y + i, 1, 1, PAL.woodLight), r(2 + (i >> 1), -17 + y + i, 1, 1, PAL.woodDark);
+    r(-1, -18 + y, 4, 1, PAL.wood); // the crosspiece at the top
+    r(7, -4 + y, 4, up ? 6 : 5, PAL.stoneDark);
+    r(7, -4 + y, 1, 5, STEEL);
+    if (up) { r(8, -8 + y, 7, 4, '#3a2820'); r(8, -8 + y, 7, 1, '#6b4a38'); }
+    r(-1, -14 + t, 3, 2, arm);
+    r(1, -16 + y, 2, 2, skin);
+    r(1, -12 + t, 4, 2, arm);
+    r(4, -10 + y, 2, 2, skin);
+  } else if (s.act === 'prise') {
+    // Hanging on the high end of a pole, its foot under whatever is to go.
+    const push = Math.sin(phase * 3) > 0 ? 1 : 0;
+    for (let i = 0; i < 27; i++) {
+      r(-7 + i, -19 + t + push + Math.round((i * (19 - push)) / 27), 1, 2, i % 6 ? PAL.woodLight : PAL.wood);
+      r(-7 + i, -17 + t + push + Math.round((i * (19 - push)) / 27), 1, 1, PAL.woodDark);
+    }
+    r(-2, -14 + t, 3, 2, arm);
+    r(-3, -17 + t + push, 2, 3, skin);
+    r(1, -14 + t, 3, 2, arm);
+    r(3, -13 + t + push, 2, 3, skin);
   } else if (s.act === 'warm') {
     // Both palms held flat to the heat, closing and opening a little.
     const rub = Math.sin(phase * 3) > 0 ? 1 : 0;
