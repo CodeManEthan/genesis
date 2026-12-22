@@ -1,0 +1,80 @@
+# The game in the valley
+
+*This page can be read aloud. Everything after it is detail.*
+
+It is morning in a valley. There is one house, a fire, a cart with some food and wood on it, and two people. The player can be either of them, and can change whenever
+they like. Neither is the main one. There is no main one.
+
+In front of them is a river. On the other side somebody has a fire going, and they are waving.
+
+Whoever is being controlled walks down to the water. Where it turns pale it can be waded, with one thing in the arms. Where the rocks squeeze it, a
+tall tree can be felled across. Or a raft can be tied, slowly, and the cart comes too. The river is behind them when a fire of theirs burns on the far
+side, and the person there comes home with them.
+
+After that the land is a handful of places, each with something worth having and something in the way. A boar in the best berries. Wolves in the best
+timber. Good stone on top of a cliff. A bog full of fuel. A dark lake with big fish. An old tower. And a wide meadow where a second town could
+stand. They can be met in any order. Nothing opens on a certain day, nothing is won by waiting, and nothing is given out as a prize. Every job
+has an easy way and a hard way.
+
+What the player does with their hands changes the world. What nobody is steering goes on by itself: people cook, fell, carry and build. A town is
+asked to "keep this much here", and its people see to it. They carry something both ways when there is something to carry.
+
+Night comes. Anything can be done in the dark, but it is riskier, and light keeps trouble off. Light is also seen from far away.
+
+People eat, get hurt, rest, and one day die, and so can whoever is being controlled. The marker then moves to somebody else. People who have done things others talk about
+can be asked to lead: first a small group, later a town, one day all the towns. When the player goes and is somebody else, the leader carries on with the last order.
+
+Near the first house it is always safe. Farther out a town needs a roof for everybody, light that lasts and a closed side. When the game is closed the world goes on for a while, slowly. Only
+trouble that could already be seen can do harm, and the worst of it waits until the player is back. Then one short account says what happened and why.
+
+It is played on a phone, with one thumb. It is slow, and there is always something to do.
+
+---
+
+## The files
+
+| | |
+| --- | --- |
+| **To build from** | [The foundation](foundation.md): the clock, the exact types and functions, the log and the save, who owns what · [The core](core.md): its code, whole · [The survey](survey.md): the land in whole numbers · [The build plan](build.md): what is built when, and what is there after each step |
+| **First** | [Floor](parts/floor.md), then side by side [river](parts/river.md) · [night](parts/night.md) · [homes](parts/homes.md) |
+| **Then** | [work](parts/work.md) · [lead](parts/lead.md) · [boar](parts/boar.md) · [wolves](parts/wolves.md) |
+| | [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
+| | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
+| | [food](parts/food.md) · [trades](parts/trades.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) |
+| **Around it** | [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
+| **Set aside** | [Later](later/README.md). Nothing above needs it |
+
+Where two files disagree: the foundation wins, then the part's own brief, then the rest.
+
+## The rules everything keeps to
+
+1. There is no main character. Two equal people at the start, and the player can be anybody, in any town.
+2. Hands count, and people nobody steers do the same work.
+3. No challenge is about time passing. Seasons are background.
+4. Night is played through. It is riskier, and light matters both ways.
+5. Nothing is unlocked by size or by a title. Things need material, people and work.
+6. Leaders are earned by what they did, then agreed to by the player.
+7. Health, hunger, reputation, gear. Houses are the real limit on people.
+8. The start is safe. A town farther out needs protection, and its place decides how much.
+9. One challenge at a time, slowly, with something to do now.
+10. What is set aside stays out.
+11. After every step it is a whole game.
+12. A phone, one thumb.
+
+## Choices that were made
+
+| Choice | Why, or what it replaces |
+| --- | --- |
+| A day is 12 minutes of play, five and a half of them dark | At three minutes nearly every walk ends in the dark |
+| One clock for hands and for towns: 20 ticks a second near, an hour at a time far, and the same plans in both | Two clocks could not agree on where anybody was |
+| Away: a day for each 8 hours in the first week, then one for every two days, up to 480 | A night is felt, two months still leaves the same people |
+| Nobody dies, leaves, is born or grows too old while the game is closed | Coming back is to people the player knows |
+| A year is 48 days; children help at 2, are grown at 5; people slow at 24 and die between 26 and 36 | A life is about 20 to 30 hours of play |
+| A tree across the river lets wolves over, near its home end only, never to the house | The easy way has a price |
+| Somebody down can be fetched until the next dawn | Time for one brave trip, and somebody at home goes by themselves if nobody else does |
+| Travellers early; raiders only once there is more than one town | |
+| A town without its king is slower and joins nothing, and goes on | |
+| If everybody dies, houses and ways stay and new people can come | |
+| No thirst, no happiness bar, no tools that wear out, no research, no waiting on real time | Each is work without a choice in it |
+
+**Questions that are open:** none that building has to wait for.
