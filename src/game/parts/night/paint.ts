@@ -11,7 +11,7 @@ const beat = (v: View, x: { id: string }, a: number, n: number): number => (Math
 const left = (v: View, x: Thing): number => ((x.light?.to ?? 0) < 0 ? 1e9 : (x.light?.to ?? 0) - v.w.t);
 /** High while there is an hour in it, low until it is out, black ends for an hour after, then nothing. */
 const stateOf = (v: View, x: Thing): PostState => { const n = left(v, x); return x.n.oil ? (n > 0 ? 'oil' : 'oil-out') : n > 600 ? 'high' : n > 0 ? 'low' : n > -600 ? 'cold' : 'empty'; };
-const POSE: Record<string, PersonAct> = { 'night/sticks': 'gather', 'night/torch': 'gather', 'night/feed': 'warm', 'night/post': 'hammer', 'night/fill': 'point', 'night/out': 'gather' };
+const POSE: Record<string, PersonAct> = { 'night/sticks': 'gather', 'night/torch': 'warm', 'night/douse': 'warm', 'night/feed': 'warm', 'night/post': 'hammer', 'night/fill': 'point', 'night/out': 'point' };
 
 /** Everybody with a torch as it is seen from far off: one light for a squad. */
 function carried(v: View): Stamp[] {

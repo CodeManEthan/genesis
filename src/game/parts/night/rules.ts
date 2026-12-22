@@ -3,7 +3,7 @@ import {
   CELL, DAY, HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
 } from '../../types.ts';
-import { along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, lineOf, litAt, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
+import { along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -72,13 +72,13 @@ const postAt = (w: World, land: LandId, c: Cell): boolean => dry(w, land, c) && 
 /* ---- what can be done from here ---- */
 const sticksAct = (c: Cell): Act => ({ kind: 'night/sticks', on: c, need: TIE, own: 1 });
 /** What a torch in the hand means for what is in it now: it is laid down, and the button says so. */
-const swap = (p: Person, key: 'sticks' | 'torch'): Say => (p.hand && p.hand !== 'torch' ? say(key === 'sticks' ? 'night/sticks-lay' : 'night/torch-lay', p.hand) : say(key === 'sticks' ? 'night/sticks' : 'night/torch'));
+const swap = (p: Person, key: 'sticks' | 'torch', until = false): Say => (key === 'sticks' && p.hand === 'sack' && p.back !== 'pack' && fills(p.load) > 2 ? say('night/sticks-lay-load') : key === 'torch' && until && (!p.hand || p.hand === 'torch') ? say('night/torch-until') : p.hand && p.hand !== 'torch' ? say(key === 'sticks' ? 'night/sticks-lay' : 'night/torch-lay', p.hand) : say(key === 'sticks' ? 'night/sticks' : 'night/torch'));
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const dark = isDark(w.t); const out: Offer[] = []; const has = p.load;
   const add = (act: Act, rank: number, s: Say, more: Partial<Offer> = {}) => { out.push({ act, say: s, ...more, rank: more.whyNot ? 9 : rank }); };
   if (torchLeft(w, p) < LOW) {
-    const rank = !dark ? 9 : p.hand === 'torch' ? 3 : litAt(w, land, c) ? 7 : 2;
-    if (has.wood) add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch'), { cost: { wood: 1 } }); else if (dark) add(sticksAct(c), rank, swap(p, 'sticks'));
+    const rank = !dark ? (hourOf(w.t) === 18 && !litAt(w, land, c) ? 4 : 9) : p.hand === 'torch' ? 3 : litAt(w, land, c) ? 7 : 2;
+    if (has.wood) add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { cost: { wood: 1 } }); else if (dark) add(sticksAct(c), rank, swap(p, 'sticks'));
   }
   if (p.hand === 'torch') add({ kind: 'night/douse', on: c, need: 10, own: 1 }, 9, say('night/douse'));
   let posts = false;
@@ -121,7 +121,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     case 'night/feed': case 'night/fill': case 'night/out': {
       const x = w.things[act.on as ThingId]; const kind = act.kind === 'night/feed' ? 'hands/fire' : act.kind === 'night/fill' ? 'night/post' : null;
       if (!x?.light || x.land !== land || (kind ? x.kind !== kind : x.kind !== 'hands/fire' && x.kind !== 'night/post') || apart2(x.at, c) > 11 || sideOf(w, land, x.at) !== sideOf(w, land, c)) return [];
-      if (act.kind === 'night/out') return burns(w, x) && x.light.to >= 0 ? [{ do: 'burn', id: x.id, ticks: w.t - x.light.to }] : [];
+      if (act.kind === 'night/out') return burns(w, x) && x.light.to >= 0 ? [{ do: 'burn', id: x.id, ticks: w.t - x.light.to }, ...(slice.peat[x.id] ? [{ do: 'slice', value: { ...slice, peat: Object.fromEntries(Object.entries(slice.peat).filter(([k]) => k !== x.id)) } } as const] : [])] : [];
       const what = fuel(act); if (left(w, x) >= (what === 'oil' ? DAY : 2 * LOW) || (p.plan?.slot?.startsWith('night/watch') && x.light.to >= morning(w.t))) return []; const at = source(w, p, what); if (!at) return []; // an hour more than the button asks: far lands look once an hour
       if (act.kind === 'night/fill') return [{ do: 'pay', at, cost: { [what]: 1 }, then: [{ do: 'burn', id: x.id, ticks: LAMP[what as 'wood' | 'oil'] }, { do: 'set', id: x.id, set: { n: { oil: act.data === 1 ? 1 : 0 } } }] }];
       return [{ do: 'pay', at, cost: { [what]: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED[what as 'wood' | 'peat'] }, ...(what === 'peat' ? [{ do: 'slice', value: { ...slice, peat: { ...slice.peat, [x.id]: Math.max(x.light.to, w.t) + FED.peat } } } as const] : [])] }];
@@ -158,7 +158,9 @@ function toLight(w: World, p: Person, c: Cell, l: readonly Thing[]): { x: Thing;
   }
   return best;
 }
-const plan = (w: World, p: Person, why: Kind, steps: Step[], slot?: string): Plan => ({ from: 'night', why: { key: why }, steps, gone: 0, start: placeOf(w, p), ...(slot ? { slot } : {}) });
+/** Where a cart does not get through it is left standing, and `hands` fetches it by day. */
+const onFoot = (w: World, p: Person, steps: Step[]): Step[] => { const s = p.pulls ? steps.find((x) => x.do === 'go') : undefined; return s?.do === 'go' && !reach(w, p.land, placeOf(w, p), s.to, 'cart') ? [{ do: 'unhitch' }, ...steps] : steps; };
+const plan = (w: World, p: Person, why: Kind, steps: Step[], slot?: string): Plan => ({ from: 'night', why: { key: why }, steps: onFoot(w, p, steps), gone: 0, start: placeOf(w, p), ...(slot ? { slot } : {}) });
 
 /* ---- a light before setting out ---- */
 /** Would they walk or work without seeing anything? From one light to another within ten cells nobody needs one. */
@@ -169,15 +171,19 @@ function blind(w: World, p: Person): boolean {
 }
 /** The same plan, with sticks tied first. */
 const lightFirst = (w: World, p: Person): Effect => { const q = p.plan!; return { do: 'plan', who: p.id, plan: { ...q, steps: [{ do: 'act', act: sticksAct(placeOf(w, p)) }, ...q.steps] } }; };
-const alone = (p: Person): boolean => !p.by && p.down === null && !p.trip;
+const free = (p: Person): boolean => !p.by && p.down === null;
+const alone = (p: Person): boolean => free(p) && !p.trip;
+/** Do they go by the light of the head of their squad? Those in the ranks do, and whoever is as near as a torch reaches. */
+const goesWith = (w: World, q: Squad, p: Person): boolean => p.land === q.land && (ranked(w, p) || apart2(placeOf(w, p), q.trail[0]) <= 12);
+const marches = (w: World, p: Person): boolean => !!p.squad && w.squads[p.squad].order.do !== 'camp';
 
 /** Is the head of a squad going somewhere? */
 function moves(w: World, q: Squad, front: Squad | null): boolean {
-  const h = w.people[q.who[0]]; const s = h.plan?.steps[0]; if (h.by) return !!h.mask || s?.do === 'go'; const o = q.order.do; return o === 'go' || o === 'meet' || (o === 'follow' && front ? apart2(q.trail[0], front.trail[front.trail.length - 1]) > 2 : (o === 'follow' || o === 'work') && s?.do === 'go');
+  const h = w.people[q.who[0]]; const s = h.plan?.steps[0]; if (h.by) return !!h.mask || s?.do === 'go'; const o = q.order.do; return o === 'go' || o === 'meet' || (o === 'follow' && front ? apart2(q.trail[0], front.trail[front.trail.length - 1]) > 2 : ((o === 'follow' || o === 'work') && s?.do === 'go') || (o === 'work' && s?.do === 'act'));
 }
 /** Who ties a squad's light: the leader, if nobody steers them and nothing is in their hand; else the first in the ranks whose hand is free, and only if there is none somebody who lays something down. */
 function bearer(w: World, q: Squad): Person | null {
-  const l = q.who.slice(0, q.wide * 2 + 1).map((i) => w.people[i]).filter((p) => alone(p) && isAble(w, p) && (ranked(w, p) || p.id === q.who[0]) && p.hand !== 'torch'); return l.find((p) => !p.hand && !p.pulls) ?? l[0] ?? null;
+  const l = q.who.slice(0, q.wide * 2 + 1).map((i) => w.people[i]).filter((p) => free(p) && isAble(w, p) && goesWith(w, q, p) && p.hand !== 'torch'); return l.find((p) => !p.hand && !p.pulls) ?? l[0] ?? null;
 }
 
 /* ---- by themselves ---- */
@@ -193,6 +199,17 @@ function ownHearth(w: World, p: Person, c: Cell): Thing | null {
   const s = w.things[others.life.storeOf(w, p.id)]; if (!s || s.land !== p.land || !(s.holds?.wood || p.load.wood) || sideOf(w, p.land, s.at) !== sideOf(w, p.land, c) || !reach(w, p.land, c, s.at)) return null;
   return thingsOf(w, p.land, 'hands/fire').some((x) => apart2(x.at, s.at) <= 36 && sideOf(w, p.land, x.at) === sideOf(w, p.land, s.at)) ? s : null;
 }
+/** Felling the nearest tree. Not a big one by the narrows: that is somebody's way over. */
+function treeBy(w: World, land: LandId, c: Cell, d: number, ok: (x: Cell) => boolean): Step[] | null {
+  const { trees, places } = w.lands[land].survey; const { felled } = w.lands[land]; let best: (typeof trees)[number] | null = null;
+  for (const t of trees) if (apart2(t[1], c) <= d && (!best || apart2(t[1], c) < apart2(best[1], c)) && !(t[2] && places.narrows !== undefined && apart2(t[1], places.narrows) <= 11) && !felled.includes(t[0]) && ok(t[1])) best = t;
+  return best && [{ do: 'go', to: best[1] }, { do: 'act', act: { kind: 'hands/fell', on: best[1], need: 120, data: best[0], trade: 'builder' } }];
+}
+/** Is there wood by a camp fire to burn it until morning? */
+function lastsAll(w: World, p: Person, f: Thing): boolean {
+  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 64) n += x.holds.wood;
+  return f.light!.to < 0 || f.light!.to + n * FED.wood >= morning(w.t);
+}
 /** Nothing that is lit can be reached: a fire of their own, from what is there. */
 function campHere(w: World, p: Person, c: Cell): Plan {
   const { land } = p; const side = sideOf(w, land, c); const may = ours(w, p); const ok = (x: Cell) => sideOf(w, land, x) === side && may(x) && reach(w, land, c, x); const why = 'night/camp';
@@ -200,13 +217,13 @@ function campHere(w: World, p: Person, c: Cell): Plan {
     let old: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (apart2(x.at, c) <= 64 && ok(x.at) && (!old || apart2(x.at, c) < apart2(old.at, c))) old = x;
     if (old) return plan(w, p, why, [{ do: 'go', to: beside(w, p, old) }, { do: 'act', act: { kind: 'hands/relight', on: old.id, need: 20 } }]);
   }
+  /* no arm is free for a load of wood: one is laid down first, food last */
+  const lay = (on: Cell): Step[] => (fills(p.load) >= carries(w, p) ? [{ do: 'act', act: { kind: 'hands/down', on, need: 0, own: 1, data: loads(p.load) - 1 } }] : []);
   if (dry(w, land, c)) {
     if (p.load.wood) return plan(w, p, why, [fireAct(w, land, c)]);
-    if (fills(p.load) < carries(w, p)) for (const x of thingsOf(w, land, 'hands/heap')) if (x.holds?.wood && !x.trip && (!x.town || x.town === mineOf(p)) && apart2(x.at, c) <= 64 && ok(x.at) && dry(w, land, x.at)) return plan(w, p, why, [{ do: 'go', to: x.at }, { do: 'take', at: x.id, what: 'wood', n: 1 }, fireAct(w, land, x.at)]);
-    if (isGrown(w, p) && fills(p.load) < carries(w, p)) {
-      const { trees, places } = w.lands[land].survey; const { felled } = w.lands[land]; let best: (typeof trees)[number] | null = null;
-      for (const t of trees) if (apart2(t[1], c) <= 64 && (!best || apart2(t[1], c) < apart2(best[1], c)) && !(t[2] && places.narrows !== undefined && apart2(t[1], places.narrows) <= 11) && !felled.includes(t[0]) && ok(t[1])) best = t;
-      if (best) return plan(w, p, why, [{ do: 'go', to: best[1] }, { do: 'act', act: { kind: 'hands/fell', on: best[1], need: 120, data: best[0], trade: 'builder' } }]);
+    for (const x of thingsOf(w, land, 'hands/heap')) if (x.holds?.wood && !x.trip && (!x.town || x.town === mineOf(p)) && apart2(x.at, c) <= 64 && ok(x.at) && dry(w, land, x.at)) return plan(w, p, why, [{ do: 'go', to: x.at }, ...lay(x.at), { do: 'take', at: x.id, what: 'wood', n: 1 }, fireAct(w, land, x.at)]);
+    if (isGrown(w, p)) {
+      const t = treeBy(w, land, c, 64, ok); if (t) return plan(w, p, why, t);
     }
   }
   return plan(w, p, 'night/wait', [{ do: 'wait', ticks: 200 }]);
@@ -216,6 +233,13 @@ function next(w: World, p: Person): Plan | null {
   if (sits && sits[0] === p.id && sits[1] === dayOf(w.t)) { const t = w.towns[mineOf(p)]; const q = t.land === land ? watch(w, p, t) : null; if (q) return q; }
   const by = thingLit(w, land, c); const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
   if (cold && warmAt(w, land, c, 5)) return plan(w, p, 'night/dry', [{ do: 'wait', ticks: 200 }]);
+  if (by && !cold) { // home is over dark water: they lie down by this fire, or `hands` would send them through it
+    const s = w.things[others.life.storeOf(w, p.id)]; const f = s?.land === land && sideOf(w, land, s.at) !== sideOf(w, land, c) && !others.river.crossings(w, land).length ? offers.fireBy(w, land, c) : null;
+    if (f && apart2(f.at, c) <= HOME && sideOf(w, land, f.at) === sideOf(w, land, c)) {
+      const t = isGrown(w, p) && !lastsAll(w, p, f) ? treeBy(w, land, f.at, 25, (x) => sideOf(w, land, x) === sideOf(w, land, c) && reach(w, land, c, x)) : null; if (t) return plan(w, p, 'night/camp', t);
+      return plan(w, p, 'night/by-fire', [{ do: 'go', to: beside(w, p, f) }, { do: 'sleep', at: f.id }]);
+    }
+  }
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
   if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && p.trait === 'hardy' && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
   if (peopleIn(w, land).some((q) => q.down !== null)) return torch || by ? null : sticks(); // `life` sees to them first
@@ -276,7 +300,7 @@ function fires(w: World, land: LandId, slice: Slice): Effect[] {
   for (const x of thingsOf(w, land, 'hands/fire')) {
     if (own.has(x.id) || !burns(w, x) || x.light!.to < 0 || left(w, x) > LOW || x.light!.to >= end) continue;
     const l = peopleIn(w, land).filter((p) => p.down === null && !p.trip && p.plan?.steps[0]?.do === 'sleep' && apart2(cellOf(p.u, p.v), x.at) <= 25 && sideOf(w, land, x.at) === sideOf(w, land, cellOf(p.u, p.v)) && isGrown(w, p));
-    for (const p of l) { const at = p.by || others.life.met(w) ? source(w, p, 'wood') : null; if (!at) continue; out.push({ do: 'pay', at, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED.wood }, ...(p.by ? [tell(w, p, 2, { key: 'night/stirred', with: { name: p.name } })] : [])] }); break; }
+    for (const p of l) { const at = p.by ? nearBy(w, p, 'wood')?.id : others.life.met(w) ? source(w, p, 'wood') : null; if (!at) continue; out.push({ do: 'pay', at, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED.wood }, ...(p.by ? [tell(w, p, 2, { key: 'night/stirred', with: { name: p.name } })] : [])] }); break; }
   }
   return out;
 }
@@ -303,15 +327,15 @@ function lights(w: World, land: LandId, slice: Slice): Effect[] {
   for (const id in slice.torch) { const p = w.people[id as PersonId]; if (p && (p.land !== land || (p.hand === 'torch' && torch[p.id] > w.t))) continue;
     drop(id); if (p?.hand === 'torch') { gone.add(p.id); out.push({ do: 'person', who: p.id, set: { hand: null } }); if (p.by && dark) out.push(tell(w, p, 2, { key: 'night/burnt-out', with: { name: p.name } })); } }
   /* a squad on the move carries one light, never one a head. Somebody ties it as they walk, and nobody stops for it: whoever stood still to do it would be left behind in the dark with the light */
-  const soon = dark || isDark(w.t + TIE); const has = (i: PersonId): boolean => w.people[i].hand === 'torch' && !gone.has(i);
+  const soon = dark || isDark(w.t + TIE); const has = (q: Squad, i: PersonId): boolean => w.people[i].hand === 'torch' && !gone.has(i) && goesWith(w, q, w.people[i]);
   const kindle = (p: Person): void => { out.push(...lit(p), ...(gone.has(p.id) ? [{ do: 'person', who: p.id, set: { hand: 'torch' } } as const] : [])); count(p.id); };
-  const untie = (id: string): void => { newTies(); delete ties[id as PersonId]; }; for (const id in slice.ties) { const p = w.people[id as PersonId]; if (!p || !p.squad || !alone(p) || !soon) untie(id); }
+  const untie = (id: string): void => { newTies(); delete ties[id as PersonId]; }; for (const id in slice.ties) { const p = w.people[id as PersonId]; if (!p || !p.squad || !free(p) || !soon) untie(id); }
   if (soon) for (const [q, front] of lineOf(w, land)) {
-    if (q.order.do === 'camp') continue; const torches = q.who.filter(has); const keep = torches.find((i) => w.people[i].by) ?? torches[0];
-    for (const i of torches) if (i !== keep && ranked(w, w.people[i]) && alone(w.people[i])) { out.push({ do: 'person', who: i, set: { hand: null } }); drop(i); }
+    if (q.order.do === 'camp') continue; const torches = q.who.filter((i) => has(q, i)); const keep = torches.find((i) => i === q.who[0]) ?? torches.find((i) => ranked(w, w.people[i])) ?? torches[0]; // not that of somebody steered who only comes by: it goes when they do
+    for (const i of q.order.do === 'work' ? q.who.filter((x) => w.people[x].hand === 'torch' && !gone.has(x)) : torches) if (i !== keep && (q.order.do === 'work' || ranked(w, w.people[i])) && free(w.people[i])) { out.push({ do: 'person', who: i, set: { hand: null } }); drop(i); }
     const ends = keep === undefined ? 0 : (torch[keep] ?? 1e12) - w.t; const at = q.who.find((i) => ties[i] !== undefined);
     if (at !== undefined) { if (ties[at] <= w.t && dark && (ends <= 0 || at === keep)) { untie(at); kindle(w.people[at]); } continue; }
-    if (ends > TYING + 20 || !moves(w, q, front)) continue; const p = keep !== undefined && alone(w.people[keep]) ? w.people[keep] : bearer(w, q); if (!p) continue;
+    if (ends > TYING + 20 || !moves(w, q, front)) continue; const p = keep !== undefined && free(w.people[keep]) ? w.people[keep] : bearer(w, q); if (!p) continue;
     if (live) { newTies(); ties[p.id] = w.t + (dark ? TYING : TIE); } else if (dark) kindle(p);
   }
   slice.torch = torch; slice.ties = ties; return out;
@@ -322,8 +346,8 @@ function setOut(w: World, land: LandId, turn: number, slice: Slice): Effect[] {
   let { torch } = slice;
   const out: Effect[] = []; if (!isDark(w.t)) return out;
   for (const p of peopleIn(w, land)) {
-    if (!p.plan || (turn >= 0 && num(p.id) % 20 !== turn)) continue; if (!alone(p) || !isAble(w, p) || ranked(w, p) || still(w, p)) continue; const s = p.plan.steps[0]; if ((s?.do !== 'go' && s?.do !== 'act') || (s.do === 'go' && p.squad && w.squads[p.squad].order.do !== 'camp')) continue; // whoever walks with a squad, or back to it, goes by its light
-    if (p.hand === 'torch' ? turn >= 0 && torchLeft(w, p) <= LOW && torchLeft(w, p) + w.t < morning(w.t) && !(s.do === 'act' && s.act.kind === 'night/sticks') && !thingLit(w, land, placeOf(w, p)) : blind(w, p)) { out.push(lightFirst(w, p)); if (p.hand === 'torch') { if (torch === slice.torch) torch = { ...torch }; torch[p.id] = Math.min(w.t + STICKS, morning(w.t)); } } // the new one counts from here, for all of them at once
+    if (!p.plan || (turn >= 0 && num(p.id) % 20 !== turn)) continue; if (!free(p) || !isAble(w, p) || marches(w, p) || still(w, p)) continue; const s = p.plan.steps[0]; if (s?.do !== 'go' && s?.do !== 'act') continue; // whoever is with a squad, or on the way back to it, goes by its light
+    if (p.hand === 'torch' ? turn >= 0 && torchLeft(w, p) <= LOW && torchLeft(w, p) + w.t < morning(w.t) && !(s.do === 'act' && s.act.kind === 'night/sticks') && !thingLit(w, land, placeOf(w, p)) : blind(w, p)) { if (p.hand === 'spear' && p.plan.steps.some((x) => x.do === 'act')) { out.push({ do: 'plan', who: p.id, plan: null }); continue; } /* the light would cost them what the work is done with, so they leave it */ out.push(lightFirst(w, p)); if (p.hand === 'torch') { if (torch === slice.torch) torch = { ...torch }; torch[p.id] = Math.min(w.t + STICKS, morning(w.t)); } } // the new one counts from here, for all of them at once
   }
   slice.torch = torch; return out;
 }
@@ -342,6 +366,7 @@ export const part: Part = {
   hour(w, land, near) {
     const slice = { ...sliceOf(w) }; const out = [...lights(w, land, slice), ...chill(w, land, near), ...homeward(w, land)]; const f = fires(w, land, slice);
     for (const id in slice.peat) if (slice.peat[id as ThingId] <= w.t || !w.things[id as ThingId]) { slice.peat = { ...slice.peat }; delete slice.peat[id as ThingId]; }
+    for (const t in slice.watched) if (!w.towns[t as TownId] || !w.people[slice.watched[t as TownId][0]]) { slice.watched = { ...slice.watched }; delete slice.watched[t as TownId]; }
     const told = new Set(f.flatMap((e) => (e.do === 'plan' ? [e.who] : []))); return [...out, ...f, ...setOut(w, land, -1, slice).filter((e) => e.do !== 'plan' || !told.has(e.who)), ...kept(w, slice)];
   },
   dawn(w, land) {

@@ -46,6 +46,6 @@ export const smokePic = (frame: number): Pic => ({ key: `night/peat|${frame}`, w
 } });
 /** A flame as it is seen from the other end of the valley: a little of it, and light all about. `large` for a fire. */
 export const farPic = (frame: number, large: boolean): Pic => ({ key: `night/far|${frame}|${large ? 1 : 0}`, w: 112, h: 88, ax: 56, ay: 56, draw: (c, x, y) => {
-  const k = large ? 1.35 : 1; c.save(); for (const [r, a] of [[76, 0.1], [54, 0.14], [34, 0.22]] as const) { c.globalAlpha *= a; for (let j = -Math.floor((r * k) / 4); j <= (r * k) / 4; j++) { const w = Math.round(((r * k) / 2) * Math.sqrt(1 - (j / ((r * k) / 4 + 0.5)) ** 2)); rect(c, x - w, y - 6 + j, w * 2, 1, '#ffb066'); } c.globalAlpha /= a; } c.restore();
+  const k = large ? 1.35 : 1; c.save(); for (const [r, a] of [[76, 0.03], [70, 0.03], [63, 0.035], [56, 0.04], [49, 0.045], [42, 0.05], [35, 0.055], [28, 0.06], [21, 0.07], [14, 0.08]] as const) { c.globalAlpha *= a; for (let j = -Math.floor((r * k) / 4); j <= (r * k) / 4; j++) { const w = Math.round(((r * k) / 2) * Math.sqrt(1 - (j / ((r * k) / 4 + 0.5)) ** 2)); rect(c, x - w, y - 6 + j, w * 2, 1, '#ffb066'); } c.globalAlpha /= a; } c.restore();
   const w = large ? 8 : 6; const h = (large ? 17 : 13) + (frame % 2 ? 2 : 0); rect(c, x - w / 2, y - h, w, h, FLAME.mid); rect(c, x - w / 2 + 1 + (frame % 2), y - h - 3, w - 3, 3, FLAME.deep); rect(c, x - 2, y - h + 5, 4, h - 6, FLAME.heart);
 } });
