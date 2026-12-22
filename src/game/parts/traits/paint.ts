@@ -1,11 +1,11 @@
 import type { PersonState } from '../../../art-people.ts';
 import { offers } from '../../offers.ts';
-import { dayOf, thingsOf } from '../../core.ts';
+import { dayOf, fills, thingsOf } from '../../core.ts';
 import { YEAR, type Person, type PersonId } from '../../types.ts';
 import { cellPx, isShallow, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
 import { liftOf } from './rules.ts';
-import { MARKED, SIGNS, drawFigureSign, hardyLook, plainLook, sizeOf } from './art.ts';
+import { CROWD, MARKED, SIGNS, drawFigureSign, hardyLook, plainLook, sizeOf } from './art.ts';
 
 type Drawn = Partial<PersonState> & Shift;
 const GROWN = 5 * YEAR; // days
@@ -29,9 +29,10 @@ function nod(v: View, p: Person): Drawn | null {
   return { act: undefined, view: 'side', ...(Math.abs(to) < 3 ? {} : { faceRight: to > 0 }), dy: (at > 0.35 && at < 0.55) || (at > 0.8 && at < 1) ? 1 : 0 };
 }
 
+const bare = (v: View, p: Person): boolean => v.shown.length > 100 && p !== v.me && p.back === null && p.down === null && p.plan?.steps[0]?.do !== 'act' && !fills(p.load);
 /** The sign goes on everybody at all times. A cart or a raft that draws its own crew has no use for it, and it does no harm there. */
 function drawnAs(v: View, p: Person): Drawn {
-  const { look } = v.how(p); const own = p.trait === 'hardy' ? hardyLook(look) : plainLook(look); const out: Drawn = { over: (p.trait === 'adventurous' && v.me?.id === p.id ? MARKED : SIGNS[p.trait])[sizeOf(offers.traits.level(v.w as Parameters<typeof offers.traits.level>[0], p.id))] };
+  const { look } = v.how(p); const own = p.trait === 'hardy' ? hardyLook(look) : plainLook(look); const out: Drawn = { over: (p.trait === 'adventurous' && v.me?.id === p.id ? MARKED : bare(v, p) ? CROWD[p.trait] : SIGNS[p.trait])[sizeOf(offers.traits.level(v.w as Parameters<typeof offers.traits.level>[0], p.id))] };
   if (own !== look) out.look = own; const n = nod(v, p); return n ? Object.assign(out, n) : out;
 }
 /* ---- where the page asks no painter about people: the simple figures of the middle view, and whoever is between the shafts of a cart ---- */
@@ -64,8 +65,11 @@ function shine(v: View): Stamp[] {
   let lamps: [number, number, number][] | null = null; const lit = (): [number, number, number][] => { if (lamps) return lamps; lamps = []; for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > v.w.t)) lamps.push([...cellPx(x.at), 16 * x.light.r]); return lamps; };
   const full = close ? (v as View & { full?: number }).full ?? v.shown.length : 0; // past so many people the close view has simple figures too
   const felled = goneFrom(v);
+  /* In the dark every one of these that moves has its patch of the night painted anew. For 500 that took a tenth of the frame and more, so only those nearest the middle have one, and close by nobody who is not drawn in full. */
+  let left = v.dark > 0 ? 100 : 300;
   for (const [i, p] of v.shown.entries()) {
-    const cart = close && !!p.pulls && i < full; if (close ? !cart && (i < full || p.down !== null) : p.pulls || p.down !== null) continue; const s = p.plan?.steps[0]; if (s?.do === 'sleep') continue;
+    if (close && i >= full && v.dark > 0) break;
+    const cart = close && !!p.pulls && i < full; if (close ? !cart && (i < full || p.down !== null) : p.pulls || p.down !== null) continue; const s = p.plan?.steps[0]; if (s?.do === 'sleep') continue; if (left-- <= 0) break;
     const { gx, gy } = v.where(p); const [x, y] = pxOfTile(gx, gy);
     if (cart && '~='.includes(letterAt(v.w, v.land, Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40))) ) continue; // on a bridge or a raft the cart rides higher
     // the page makes trees clear before whoever is steered

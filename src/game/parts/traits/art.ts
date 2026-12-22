@@ -47,9 +47,11 @@ const own = new Plain(), dyed = new Plain(); const seen = new Uint8Array(W * H),
 const DYED = new WeakMap<Look, Look>();
 const dye = (l: Look): Look => { let d = DYED.get(l); if (!d) { d = { ...l, cut: l.cut === 'apron' ? 'skirt' : l.cut, ...DYE }; DYED.set(l, d); } return d; };
 /** What stands at each pixel round the foot, facing right, and OTHER where anything lies over the figure or beside it. On a sheet the ground is painted behind them, and a pixel like the corner of the picture is empty. */
+/** Reading the picture back costs more than all the rest of a sign. In a great crowd it is left out for whoever has nothing in their arms or on their back. */
+let blind = false;
 function look(c: Ctx, px: number, py: number, s: PersonState): Uint8Array {
   own.clear(); dyed.clear(); drawPerson(own as unknown as Ctx, L, UP, s); drawPerson(dyed as unknown as Ctx, L, UP, { ...s, wet: undefined, look: dye(s.look) });
-  const m = c.getTransform(); const plain = m.a === 1 && m.d === 1 && !m.b && !m.c && Number.isInteger(m.e) && Number.isInteger(m.f); const now = plain ? new Uint32Array(c.getImageData(px - L + m.e, py - UP + m.f, W, H).data.buffer) : null; // stretched, nothing can be said of what others laid over it
+  const m = c.getTransform(); const plain = m.a === 1 && m.d === 1 && !m.b && !m.c && Number.isInteger(m.e) && Number.isInteger(m.f); const now = plain && !blind ? new Uint32Array(c.getImageData(px - L + m.e, py - UP + m.f, W, H).data.buffer) : null; // stretched, nothing can be said of what others laid over it
   const code = codeOf(); const right = s.faceRight !== false; const a = own.px, b = dyed.px;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const d = b[i]; let k = d <= FAINT ? NONE : code.get(d) ?? OTHER; const to = right ? i : y * W + W - 1 - x; bareOf[to] = k; if (now) { const n = now[i]; if (n >>> 24 === 255 && (a[i] > FAINT ? a[i] !== n : !a[i] && n !== now[0])) k = OTHER; } seen[to] = k;
@@ -171,6 +173,9 @@ const DRAW: Record<Trait, (c: Ctx, x: number, y: number, s: PersonState, big: Si
 const signs = (t: Trait): readonly [Over, Over] => [{ key: `${t}0`, draw: (c, x, y, s) => DRAW[t](c, x, y, s, 0) }, { key: `${t}1`, draw: (c, x, y, s) => DRAW[t](c, x, y, s, 1) }];
 /** What is painted over them, by trait and size. */
 export const SIGNS: Record<Trait, readonly [Over, Over]> = { adventurous: signs('adventurous'), hardy: signs('hardy'), charismatic: signs('charismatic') };
+/** The same for one of a great crowd with nothing in their arms: nobody looks what others laid over them. */
+const unseeing = (o: Over): Over => ({ key: `${o.key}c`, draw: (c, x, y, s) => { blind = true; try { o.draw(c, x, y, s); } finally { blind = false; } } });
+export const CROWD = Object.fromEntries(Object.entries(SIGNS).map(([t, l]) => [t, l.map(unseeing)])) as unknown as typeof SIGNS;
 /** The feather of whoever is controlled: it lies back, clear of the mark over the head. */
 export const MARKED: readonly [Over, Over] = [{ key: 'adventurous0m', draw: (c, x, y, s) => drawFeather(c, x, y, s, 0, true) }, { key: 'adventurous1m', draw: (c, x, y, s) => drawFeather(c, x, y, s, 1, true) }];
 

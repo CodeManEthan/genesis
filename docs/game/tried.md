@@ -479,6 +479,7 @@ No rule set changed its number: none of the three had been played outside these 
 - **The line for a new level with weight 1.** The page never shows it. With weight 2 and no more to it, it covered whatever else had happened that morning.
 - **The second meal at the dawn itself.** `dawn` comes before the meals of the morning, so a hardy person ate the last load as the extra one and went without the real one, or somebody beside them did.
 - **A small sign for everybody one step out.** It is painted over everything, so a sash hung on the pile of the store with nobody in it. Leaving it out in every wood took it away nearly everywhere. Now each tree, bush and thing is asked whether it stands before them.
+- **A small sign for each of 500 by night, and every sign looking at what lies under it.** Each of the first that moves has a patch of the night painted anew, and the second reads the picture back. Together 2 to 4 ms of a frame of 18, and the crowd check failed three times out of three. Now the small ones are for those nearest the middle, and of more than 100 on the screen only whoever carries something or is at work is looked at first.
 
 ### Measured
 
@@ -491,7 +492,19 @@ No rule set changed its number: none of the three had been played outside these 
 | Hardy, at work until dusk and past it | Level 2 on day 24, level 3 on day 57 to 60 |
 | Three people in a picture: who walks fastest, who stands the cold, whom would people follow | 29 of 30 by somebody who had not seen the part, 12 of the pictures by night |
 
-`work` was not there, so all but the last is with a stand-in inside the check: a walk, an hour and a half of work, and the way home.
+Time, three runs of each in turn on one machine with nothing else running, milliseconds:
+
+| | Before | After |
+| --- | --- | --- |
+| 5,000 by day, half of all seconds, limit 4 | 3.6, 3.8, 4.4 | 3.3, 3.8, 3.3 |
+| 95 in 100, limit 15 | 12, 15, 15 | 12, 12, 10 |
+| 100 at work in deep night, half of all ticks, limit 1 | 0.27, 0.42, 0.32 | 0.28, 0.22, 0.38 |
+| Work for a frame, 500 in squads by night, close by, five runs, the middle one | 21.8 with nothing of this part drawn | 21.7 |
+| The same with all of them on the screen | 17.6 with nothing of this part drawn | 18.0 |
+
+This part by itself: 3.3% of the time of the 5,000, 27 ms of 1,326 for 100 at work by night, 0.06 ms for an hour of 120 people. **On the edge:** on this machine the crowd by night on the page fails in one run of three, before as after, and so did the big world once before (4.4) and once after (4.3 of 4).
+
+`work` was not there, so the numbers of points and work are with a stand-in inside the check: a walk, an hour and a half of work, and the way home.
 
 ### Lines that others would have to change
 
