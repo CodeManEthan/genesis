@@ -519,6 +519,9 @@ What this part would need elsewhere. None of it is done; the part works round it
 
 - The adventurous lose one more on every hurt, by the core. A night wet through costs them twice what it costs others.
 - A squad's light tied by a `plan` left the bearer behind, and the squad walked on in the dark. Tied while walking there is one light all night, in 10 of 10.
+- Speed, **measured** in Node and in Chromium without a graphics chip, the floor and this part in turn. 500 in squads in deep night: half of the ticks 0.02 to 0.03 ms and 0.02 to 0.03, 99 in 100 under 2.0 to 2.9 ms and 1.7 to 2.3, the beginning of an hour 2.6 to 4.0 ms and 3.5 to 4.3. Drawn at 390 x 844: 46 to 51 frames a second and 47 to 53.
+- The world of 5,000 by day has a limit of 4 ms for half of its seconds, and on this machine it stood there before: 12 runs each gave 3.3 to 6.2 ms on the floor, 3.9 in the middle, and 3.6 to 6.2 with this part, 4.7 in the middle. The part itself takes 0.2 ms of it.
+- Each torch written into the slice by itself held a tick up for 30 ms, when hundreds are tied at once. Now they are counted together.
 - A far land lives an hour at a time, so a fire that goes out at 19 is lit again by 21 there.
 
 ## Not proven

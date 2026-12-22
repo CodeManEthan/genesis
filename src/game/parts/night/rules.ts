@@ -272,11 +272,11 @@ function fires(w: World, land: LandId, slice: Slice): Effect[] {
     if (f && s.holds?.peat) { const p = sitters(w, t, null, true).filter((q) => !q.plan?.slot).map((q) => ({ q, d: apart2(placeOf(w, q), f.at) })).sort((a, b) => a.d - b.d || num(a.q.id) - num(b.q.id))[0]?.q; if (p) { out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/tend', [{ do: 'go', to: beside(w, p, f) }, { do: 'act', act: { kind: 'night/feed', on: f.id, need: 20, data: 1 } }], `night/peat-${t.id}`) }); continue; } }
     if ((s.holds?.wood ?? 0) < (first ? 3 : 1)) continue; for (const p of sitters(w, t, wasLast, false)) { const q = watch(w, p, t); if (q) { out.push({ do: 'plan', who: p.id, plan: q }); slice.watched = { ...slice.watched, [t.id]: [p.id, today] }; break; } }
   }
-  /* away from any town whoever sleeps by it wakes, puts wood on and lies down again: it is done in a moment, and whoever is steered would not be asked */
+  /* away from any town whoever sleeps by it wakes, puts wood on and lies down again: it is done in a moment, and whoever is steered would not be asked. Until the first two have met, those nobody steers leave it: the wood it takes would send them farther out, and past each other */
   for (const x of thingsOf(w, land, 'hands/fire')) {
     if (own.has(x.id) || !burns(w, x) || x.light!.to < 0 || left(w, x) > LOW || x.light!.to >= end) continue;
     const l = peopleIn(w, land).filter((p) => p.down === null && !p.trip && p.plan?.steps[0]?.do === 'sleep' && apart2(cellOf(p.u, p.v), x.at) <= 25 && sideOf(w, land, x.at) === sideOf(w, land, cellOf(p.u, p.v)) && isGrown(w, p));
-    for (const p of l) { const at = source(w, p, 'wood'); if (!at) continue; out.push({ do: 'pay', at, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED.wood }, ...(p.by ? [tell(w, p, 2, { key: 'night/stirred', with: { name: p.name } })] : [])] }); break; }
+    for (const p of l) { const at = p.by || others.life.met(w) ? source(w, p, 'wood') : null; if (!at) continue; out.push({ do: 'pay', at, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED.wood }, ...(p.by ? [tell(w, p, 2, { key: 'night/stirred', with: { name: p.name } })] : [])] }); break; }
   }
   return out;
 }
