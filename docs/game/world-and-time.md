@@ -98,6 +98,7 @@ Hurrying and time away both shorten that. At five hours a week, the Host arrives
 | --- | --- | --- |
 | Eight hours | 2 days, with the rest carried over | Nearly as you left it. A roof finished, a cart come in |
 | A week | 56 days, 7 seasons | Seven seasons lived. Children grown, a harvest or two, perhaps a raid |
+| A week, with something great on the move | Only up to the day before its next step | The eve of it, and time to give orders |
 | Two months | Those 7 seasons, then about 7 and a half more at the slow pace | About three and a half years older, and no smaller |
 | A year | 7 seasons, then about 51 slow ones | Many of the people you knew are old or gone. Their towns are standing |
 
@@ -116,14 +117,18 @@ you meet them when you come back.
    live there. Limits: 0, 3, 8, 18, 40 and 80 for the grades 0 to 5.
 4. **So a town can promise.** If its guards and its wall are worth at least that most, it always holds. When you close the
    game each town says one of three things: *will hold*, *may be hurt*, or *could fall*. The first is a promise. To keep
-   it, an empty guard post is filled before any other job.
+   it, an empty guard post is filled before any other job, the guard grows before the town does, and no helpers are sent
+   that would leave it short.
    A new town also has two quiet years before its first raid.
 5. **Losing is slow.** The first time a town is broken into, it loses up to half its stores and one step of its wall. It
    only falls if it happens again inside a year.
 6. **There is a worst case.** In one absence, however long, at most one town is lost, never home, and at least two thirds
-   of its people reach the next town.
-7. **Nothing great starts without you.** No great danger wakes or moves on to its next stage while you are away, and the
-   Host neither sets out nor arrives.
+   of its people reach the next town. Raids never take more than one town in any world year either, open or closed. A
+   visit shorter than one open day counts as still being away, so looking in does no harm.
+7. **The world waits on the eve of anything great.** No great danger wakes, and the Host does not set out, until you are
+   there. If one is already stirring, or abroad, or on its way, the world lives on only to the day before its next move.
+   Then everything stops there, the fields and the builders too, and waits for you. So nothing is lost by being away, and
+   nothing is gained.
 
 *Did you have a way to prevent it?* Yes, always: a wall and guards, a road or beacon to a neighbour, fuller stores, or not
 settling there yet.
@@ -168,8 +173,8 @@ When you open the game, the page reads the clock and writes one entry in the log
 and how many at the slow one. The rules read that entry and live those days one at a time, exactly as if you had watched.
 No rule ever looks at a clock. A clock set backwards counts as no time.
 
-- **It is quick.** In the model, a week away with about 1,100 people took 5 ms and a year took 49 ms, 116 ms at worst
-  (**measured** on this machine; allow ten times that on an old phone).
+- **It is quick.** In the model, a week away with about 1,000 people took 5 ms and a year took 50 ms, 162 ms at worst
+  (**measured** on this machine; the real rules will be heavier, perhaps fifteen times, so a year away may take a second or more and is lived in slices).
 - **It is the same everywhere.** The rules use whole numbers only. Living 20 years twice, and again by way of a saved copy
   every 77 days, gave the same world in 40 of 40 tries (**measured**, on one kind of machine).
 - **The days ahead can be worked out too.** After each order you give, it can live the coming week in private, find the

@@ -47,8 +47,8 @@ agree on the log.
 1. **One small service keeps the log.** It takes each order, gives it a place in the line and a day, and sends it to
    everybody. It never needs to know the rules of the game.
 2. **An order counts from the next day.** With a day lasting at least a minute, a slow connection changes nothing.
-3. **The service also writes the days.** In a shared world no phone's clock is trusted. "Three more days have passed" is
-   written once, by the service.
+3. **The service also writes the days.** In a shared world no phone's clock is trusted. The day is moved on
+   in one place, by the service.
 4. **Every device works out the same world.** Every so often each sends a short sum of its world. If one differs, it
    fetches a full copy and carries on.
 5. **Where people are walking** is sent for show only. It is never in the log.
@@ -67,7 +67,7 @@ A log grows by perhaps a hundred short lines in an evening of play, a few kiloby
 | Every order says which day it counts from, never "now" | They may arrive late or out of line |
 | The world has a list of players, with one in it today | Towns need somebody to belong to |
 | Each town says who speaks for it | The same |
-| Days are written in the log and not read from a clock by the rules | One place has to be able to write them |
+| How many days have been lived is kept beside the log, and no rule reads a clock | One place has to be able to move it on |
 | Rules use whole numbers only | Different phones must agree exactly |
 | The rules have a check sum of the whole world | A difference has to be noticed |
 | Nothing about walking, the camera or the screen is in the world | It would make every device disagree |

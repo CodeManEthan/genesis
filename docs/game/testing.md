@@ -1,6 +1,6 @@
 # Testing
 
-The aim is that nobody has to sit and test. Three kinds of checking run by themselves, and each step of building has to
+Three kinds of checking run by themselves, and each step of building has to
 pass them. At the end this file says what they cannot tell.
 
 Numbers called limits are guesses until the real game has run once. After that they are set from what it measures. Those
@@ -53,9 +53,9 @@ player sees.
 | **Broken** | Worlds that die out, Steady | under 1% | 0 of 24 |
 | | Deaths from hunger, share of all deaths, Steady | under 5% | 0.4% |
 | | Year Steady reaches 100 people | 9 to 14 | 11.3 |
-| | One day of rules at 1,000 people | under 2 ms here | 0.3 |
+| | One day of rules at 1,000 people | under 4 ms here | 0.1 in the model; 1.5 at 1,259 people in the foundation's first trial |
 | **Too easy** | Nobody reaches a second town | never | never |
-| | Builder of one city reaches the Host | under 5% | never got past 300 |
+| | Builder of one city reaches the Host | under 5% | never passed 300 people |
 | | Steady beats the Host the first time | 40 to 70% | not modelled whole |
 | | Raids that get in, Steady | 3 to 15% | 5% |
 | **Unfair** | Worlds broken into during a week away, Careful | under 10% | 5% |
@@ -68,7 +68,7 @@ player sees.
 | | Each great danger: fighters only, or one town only | under 25% win | see [danger](danger.md) |
 | **Fussing pays too well** | Fusser over Delegator at 10 people | 5 to 20% | 5% |
 | | The same at 600 people | under 1% | 0.1% |
-| **Dull** | Longest stretch open, at the usual pace, with nothing to decide | under 8 minutes | not run |
+| **Dull** | Longest stretch open, at the usual pace, with nothing worth deciding (a matter, an empty works line, somebody without a trade, a land to look at) | under 8 minutes | not run |
 | | Matters where the default is the best answer | 30 to 60% | not run |
 | | Matters whose answer changes nothing a year later | under 25% | not run |
 | **Nothing to notice** | Ordinary sickness, deaths a world in sixty years | 5 to 20 | 1, too low |
@@ -131,7 +131,7 @@ Reports go in one folder by build, with the counts in one table that only grows.
 
 ## 5. The least that answers it
 
-Something to look at, not a job to do. After each wave of building:
+Something to look at. After each wave of building:
 
 - **A ninety-second film** of one world, made by the game from its own log, with no words over it.
 - **One question** at the end: "Which moment would you have wanted to be there for?"

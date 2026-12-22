@@ -86,8 +86,8 @@ A notice is for a town in trouble, and for nothing else by default.
 - **After the week** the slow pace begins and no new danger starts, so nothing more is booked but, if you allow it, one
   line at the end: the valley has slowed down and is waiting.
 - **Quiet hours** are ten at night to eight in the morning, and yours to change. A notice in them moves to the morning.
-  A sign shows a full real day ahead, so nothing is lost by waiting.
-- **Words:** which town, what is coming, how long there is, whether it will hold: "Wolves near Ashford. A raid in about
+  A sign shows a full real day ahead, so at least fourteen hours are left in the morning.
+- **Words:** which town, what is coming, how long there is, whether it will hold: "Smoke near Ashford. A raid in about
   a day. It may be hurt." Never "we miss you", no red number on the icon.
 - Ask for permission at the first sign of danger, when the reason is plain. Playing without notices loses nothing but
   the warning, since the rules for being away are the same.

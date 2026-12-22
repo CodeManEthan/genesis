@@ -1,7 +1,8 @@
 # Questions
 
 Each can be asked and answered out loud. Each has a pick, and building goes ahead on the pick. Only the first five are
-worth settling before the foundation is built, because changing them later means changing what is underneath.
+worth settling before the foundation is built, because changing them later means changing what is underneath. All numbers
+here are guesses, explained in the other files.
 
 ## Before the foundation
 
@@ -118,6 +119,6 @@ fingers, which a phone and time away do not suit.
 
 - Whether the first half hour, with only two people, holds anybody's attention.
 - Whether four of the great dangers work at all: the flood, the walking stones, the creature under the mine, and the false king. None has been tried.
-- Whether stopping the clock before a danger, to let the barns fill, is worth doing. If so it needs a limit.
+- Whether stopping the whole world on the eve of a danger feels fair, or feels like the world has frozen.
 - Whether tools against arms is a real choice every winter, or has one right answer.
 - How crowded a city can be drawn on an ordinary phone. Only measured without a graphics card so far.

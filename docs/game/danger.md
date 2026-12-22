@@ -8,7 +8,7 @@ Every number here is a **guess** unless it is marked **measured**. Measured mean
 
 **Danger belongs to the land.** Each land has a grade from 0 to 5, and you are told it before you settle: "Quiet", "Tracks in the snow", "Smoke at night", "Burnt posts", "Nobody stays", "Nobody comes back". Better iron and deeper soil tend to lie in worse land.
 
-**The small stuff** comes first: a fox at the store, a wolf at the edge of the wood, a stranger who takes a sack and runs. It costs a sack or a sore leg, never a life or a town, and it teaches you to read signs.
+**The small stuff** comes first: a fox at the store, a wolf at the edge of the wood, a stranger who takes a sack and runs. It costs a sack or a sore leg, never a life or a town, and it teaches you to read signs. At home a fence stops nearly all of it, about two sacks a season.
 
 **Raids** come to towns beyond home. They are a handful of hungry people near home, and eighty at the very worst.
 
@@ -34,9 +34,11 @@ If defence is at least the raid's strength, the town holds and nobody is hurt. I
 
 **The promise while you are away**
 1. A town that said "will hold" does hold. For that to be true, an empty guard post is filled before any other job. Without this rule the promise broke (section 7).
-2. Raids may come in the first seven seasons away, each with its sign. After that the world goes slowly and no new sign appears. So two months away are no more dangerous than one week.
-3. At most one town is lost in one absence, and never home. A second town that would have fallen is stripped of its store and stands.
-4. No great danger wakes or moves on. The Host never sets out and never arrives.
+2. Raids may come in the first seven seasons away, each with its sign. After that the world goes slowly and no new sign appears.
+   A visit of less than one open day does not start those seasons again. So two months away are no more dangerous than one week.
+3. At most one town is lost in one absence, or in any one year, and never home. A second town that would have fallen is stripped of its store and stands.
+4. The world waits on the eve of anything great. If a danger or the Host has a move due, the world lives to the day before
+   it and stops there, fields and builders too, until you are back.
 
 **Losing a town.** A town falls only when it is breached twice within one year. At least two thirds of its people walk out, with what they can carry, to the next town. That town now has more mouths than it planned for. What stays behind is worth going back for: cleared fields that need one season instead of three, the well, the road, foundations that save half the stone, cairns with names. Resettle and the first person through the gate finds something somebody left.
 
@@ -53,9 +55,9 @@ There are nine. Each stands behind a kind of land or a way of living, and each g
 | Over | It lies still, or it went away by itself | Never, or it sleeps ten years and wakes heavier | Use what it left |
 
 The shared rules:
-- **It never moves unseen.** It changes stage only while you are there. If a change falls due while you are away, it waits. When you return you see the sign first, and the change comes at the end of the first full day you spend there (three minutes). This way it also works for somebody who plays ten minutes at a time.
+- **It never moves unseen.** It changes stage only while you are there. If a change falls due while you are away, the whole world stops on the day before and waits. When you return you see the sign first, and the change comes at the end of the first full day you spend there (three minutes). A sickness that moves every day therefore stands still while you are gone. This way it also works for somebody who plays ten minutes at a time.
 - **Only one is abroad at a time**, with one quiet year between two.
-- **It never ends a world.** Left alone, each does its harm, tires and goes back to sleep. It takes two towns at most, and never home.
+- **It never ends a world.** Left alone, each does its harm, tires and goes back to sleep. It takes two towns at most, and never home. At home it takes stores and a wall step, and moves on.
 - **Somebody tells you the truth.** At least one person knows part of the answer: a stranger who saw it elsewhere, an old person, a mark on a ruin. The game never hides the rule it will judge you by.
 - **You decide, then towns do.** You settle the plan. No great danger needs quick fingers.
 - **A town will tell you when it can't.** If your plan would starve it, it says so before you give the order.
@@ -112,7 +114,7 @@ What you do is different each time:
 - **How you learn of it.** A carter sits down by the road. Then lamps burn all night in one town.
 - **What it does.** The sick can't work for six days. Without a healer one in three of them dies. A town is sick for **five days before anybody can tell**.
 - **What beats it.** By the time you know, the next towns have it too. So you shut the roads **beyond the neighbours first**, then the sick town's own. You send your healers inside the ring. Then you wait about two seasons, opening again from the clean side. Each town must be able to live alone that long.
-- **Why many fighters do not.** Patrols walk from town to town. They carry it. **Why watching one town does not.** Shut one town tight and it lives, while the rest lose a third.
+- **Why many fighters do not.** Patrols walk from town to town. They carry it. **Why watching one town does not.** Shut one town tight and it lives, while the rest pass it on among themselves.
 - **Afterwards.** Whoever had it never has it again. Travellers come back, and some stay.
 - **The picture.** A road with a rope across it, a basket left on the near side, one figure waiting on the far side.
 
@@ -145,7 +147,7 @@ What you do is different each time:
 - **What it does.** It follows the sound of picks. Walls sink a step at a time in every town near the mine, and houses go.
 - **What beats it.** Two hard orders. **Leave the best mine idle** for a year, so it goes looking. Then **empty one town**, send its people to neighbours, and pile ore in its square. It comes up there, into daylight, and cannot dig back through its own spoil. You choose which town you give up.
 - **Why many fighters do not.** It never surfaces where people stand and stamp. Digging after it is the sound it likes. **Why watching one town does not.** Your best town is usually the one on the iron, and the one you will not give up.
-- **Afterwards.** Its tunnel runs right through the mountains. That is the pass, and it opens both ways.
+- **Afterwards.** Its tunnel runs right through the mountains. That is the pass. It stays blocked until you give the order to open it, and you are told what may come through.
 - **The picture.** An empty town square with a red-brown heap, a ring of cracked ground, a blunt grey head coming up.
 
 ### The Long Dark
@@ -165,10 +167,24 @@ What you do is different each time:
 - **What it does.** The town stops sharing, then stops answering. A second one starts to listen. Nobody is hurt.
 - **What beats it.** Nothing quick. **Families who live across towns**, an heir who has been taught, and your store opened to that town in a bad year. When it is hungry and your carts come, it has to choose. Then you go there and ask it.
 - **Why many fighters do not.** March on them and the two towns that were unsure join them. **Why watching one town does not.** Neglect is what they grow on. Every town you left alone is theirs to ask.
-- **Afterwards.** They tell you who sent the ring, and **which road the Host will come by**. They may stay, as anybody.
+- **Afterwards.** They tell you who sent the ring, and **which of its three roads the Host will take first**. They may stay, as anybody.
 - **The picture.** An ordinary hall with too many candles, a person in a paper-yellow crown, people looking at the floor.
 
 ## 4. How many, and in what order
+
+Each danger needs something exact before it stirs, so that none wakes before it can be beaten:
+
+| Danger | Stirs when |
+| --- | --- |
+| Grey Pack | Two towns stand beside one old wood |
+| Drowner | Two towns stand on the same slow water |
+| Toll Stones | Three roads, one of them through high country. It then stirs for three years, not one, to leave time for teaching |
+| Cough | Four towns are linked, and one has a healer |
+| Swarm | Three towns in corn within two lands, and at least one town further off to send carts |
+| Breathing Hill | Three towns, and a crown |
+| Worm | Four towns, and the best mine has been dug for five years |
+| Long Dark | A town three lands to the north, with two more between |
+| False King | Six towns, one of them with no family elsewhere and no order from you in three years |
 
 Where you build decides which wake. **Measured** over 2,000 worlds for each way of settling, with six to ten towns and one quiet year between dangers:
 
@@ -219,7 +235,7 @@ When you have 600 people, **however many towns they live in**, or when you open 
 
 ### The four seasons
 
-Each season waits for your orders. While you are away the Host stays where it is: it storms nothing, takes nothing and loses nobody.
+Each season waits for your orders. While you are away the world stands still, theirs and yours.
 
 **Spring, they arrive.** *You decide: what they will find.* Leave the stores standing, burn them, or carry them off to the crown's shared granary. Carrying takes roads, carts and hands, and must be started before they come. The first town on each road is shut in.
 
@@ -333,6 +349,8 @@ What was wrong at first, and what changed:
 
 ### The Host, 1,500 worlds a row
 
+One city of 600 cannot really be reached, since no single land feeds that many. Those rows check the rule, not a game.
+
 About 600 people arranged in three ways. First version, everything done well:
 
 | | Held | Shared | Scarred | Fallen |
@@ -375,7 +393,7 @@ After:
 - **Trying a bare year with thin stores is worse than ignoring the Swarm**: 30% lost against 22%. The town's warning before the order is not optional.
 - **One of the Cough's losing answers is close.** Shutting everything with deep stores loses few people, 8%, but is counted as a failure because one town, left without healers, loses more than a quarter. Some will call that a win.
 - **A grade 5 town that isn't leaning on guard is lost in 78% of runs.** That is meant, but it must be said very clearly before anybody settles there.
-- **Stopping the clock can be used.** Great dangers and the Host wait while you are away, but fields keep growing. Somebody could close the game for a week to fill the barns. The four-season limit on stores keeps this small. It has not been measured.
+- **Waiting on the eve has not been tested.** The whole world stops with the danger, so closing the game should gain nothing. The runs above were made before that rule, with a danger that waited and fields that did not.
 - **Eight towns may be too safe** against the Host: done well, almost nothing goes wrong. A larger world might need a larger Host.
 - **The Host was tested with one plan for all four seasons**, not with a player who changes their mind, and never against a realm that simply raises more fighters. If the king or queen dies during it, "no crown" is the nearest guess.
 - **Nobody has played any of it.** Whether waiting out the Cough or sowing nothing is a good hour is an open question.
