@@ -23,7 +23,7 @@ export const trade = (job: Job, level: Level): Over => ({ key: `trade:${job}${le
     if (v === 'back') { rect(c, x - 5, y - 11, 10, 1, k); rect(c, x - 1, y - 11, 2, 5, k); } else if (v === 'front') { rect(c, x - 4, y - 12, 8, 8, LINEN); rect(c, x - 5, y - 12, 10, 2, k); rect(c, x - 4, y - 5, 8, 1, k); sign(c, x - 1, y - 8, job); }
     else { r(c, 0, y - 12, 5, 8, LINEN); r(c, -5, y - 12, 10, 2, k); r(c, 0, y - 5, 5, 1, k); sign(c, (s.faceRight ?? true) ? x + 1 : x - 4, y - 8, job); }
   }
-  if (level === 2 && (!s.act || s.act === 'sit' || s.act === 'warm' || s.act === 'talk')) { const top = y - 29 + dy; rect(c, x - 7, top + 4, 14, 2, shade(k, -0.25)); rect(c, x - 5, top, 10, 4, k); rect(c, x - 5, top, 10, 1, shade(k, 0.3)); rect(c, x - 5, top + 3, 10, 1, LINEN); r(c, -5, top - 5, 2, 6, '#fdf8ef'); r(c, -4, top - 6, 1, 2, '#c4304a'); }
+  if (level === 2 && (!s.act || s.act === 'sit' || s.act === 'warm' || s.act === 'talk')) { const top = y - 25 + dy; rect(c, x - 7, top + 4, 14, 2, shade(k, -0.25)); rect(c, x - 5, top, 10, 4, k); rect(c, x - 5, top, 10, 1, shade(k, 0.3)); rect(c, x - 5, top + 3, 10, 1, LINEN); r(c, -5, top - 4, 2, 5, '#fdf8ef'); r(c, -4, top - 5, 1, 2, '#c4304a'); }
 } });
 /** A bow over the back. */
 export const BOW: Over = { key: 'bow', draw: (c, x, y, s) => {
@@ -80,7 +80,7 @@ export const longPic = (lit: boolean, asleep: 0 | 1 | 2, smoke: number): Pic => 
   for (let i = 0; i < asleep * 3; i++) { const bx = x - 40 + i * 6, by = y + 18 + i * 2; rect(c, bx, by - 5, 3, 5, '#6b4a34'); rect(c, bx - 2, by - 1, 5, 2, '#4b3325'); }
 } });
 /** A piece of work of a master's that is begun: a cloth on the ground with what belongs to it, and pegs all round. `k`: how far, 0 to 3. */
-export const begunPic = (what: 'boat' | 'net' | 'well' | 'longhouse', k: number): Pic => ({ key: `jobs/begun|${what}|${k}`, w: 110, h: 64, ax: 55, ay: 40, draw: (c, x, y) => {
+export const begunPic = (what: 'boat' | 'net' | 'well' | 'longhouse', k: number): Pic => ({ key: `jobs/begun|${what}|${k}`, w: 110, h: 76, ax: 55, ay: 52, draw: (c, x, y) => {
   if (what === 'boat') { for (let i = 0; i < 3 + k * 2; i++) { const d = -24 + i * 6; line(c, x + d, y + 3, x + d - 3, y - 5 - k, PAL.woodLight, 2); line(c, x + d, y + 3, x + d + 4, y - 4 - k, PAL.wood, 2); } rect(c, x - 28, y + 3, 57, 3, PAL.woodDark); rect(c, x - 28, y + 3, 57, 1, PAL.wood); return; }
   if (what === 'net') { for (const d of [-22, 20]) { rect(c, x + d, y - 22, 3, 22, PAL.wood); rect(c, x + d, y - 22, 1, 22, PAL.woodLight); } for (let i = 0; i < (k + 1) * 10; i += 4) for (let j = 0; j < 14; j += 4) { rect(c, x - 19 + i, y - 20 + j, 1, 4, '#efe4c4'); rect(c, x - 19 + i, y - 20 + j, 4, 1, '#efe4c4'); } return; }
   if (what === 'well') { poly(c, diamond(x, y, 40), PAL.till); poly(c, diamond(x, y + 1, 26), '#4a3a3c'); for (let i = 0; i <= k * 3; i++) { const a = (i / 10) * 6.28; rect(c, Math.round(x + Math.cos(a) * 17) - 3, Math.round(y + Math.sin(a) * 9) - 4, 7, 5, i % 2 ? PAL.stone : PAL.stoneLight); } return; }

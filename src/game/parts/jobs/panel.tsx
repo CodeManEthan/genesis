@@ -17,10 +17,10 @@ const names = (l: readonly Person[]): string => (l.length > 4 ? `${l.slice(0, 3)
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
   const [open, setOpen] = useState(false); const w = v.w as World; if (!isGrown(w, p)) return null; const { is, learns } = standing(w, p); const b = best(p); const asked = p.aim;
   return <><dl className="gl"><Row is="Work">{is === 'beginner' ? (learns ? `a beginner, ${LEARNS[learns]}` : 'a beginner at everything') : `a ${is}${learns ? `, ${LEARNS[learns]}` : ''}`}</Row>{b && <Row is="Makes">{CAN[b.job][b.level - 1]}</Row>}</dl>
-    {!!w.rules.work && <div className="gj">{!open ? <button className="quiet" onClick={() => setOpen(true)}>Ask {p.name} to take something up</button> : <>
+    {!!w.rules.work && <div className="gj">{!open ? <button onClick={() => setOpen(true)}>Ask {p.name} to take something up</button> : <>
       <p>It takes some days at it to get good, and half as long beside somebody who is. What they know already fades a little.</p>
-      {JOBS.map((j) => <button key={j} className={asked === j ? 'main' : 'quiet'} aria-pressed={asked === j} onClick={() => { give('jobs/aim', { who: p.id, job: j }); setOpen(false); }}>{j.replace(/^./, (c) => c.toUpperCase())}</button>)}
-      <button className="quiet" onClick={() => { give('jobs/aim', { who: p.id, job: null }); setOpen(false); }}>As they like</button></>}</div>}</>;
+      {JOBS.map((j) => <button key={j} className={asked === j ? 'main' : undefined} aria-pressed={asked === j} onClick={() => { give('jobs/aim', { who: p.id, job: j }); setOpen(false); }}>{j.replace(/^./, (c) => c.toUpperCase())}</button>)}
+      <button onClick={() => { give('jobs/aim', { who: p.id, job: null }); setOpen(false); }}>As they like</button></>}</div>}</>;
 }
 function Card(o: PanelProps) {
   const w = o.v.w as World; const p = w.people[o.picked as PersonId]; if (p) return <Trade key={p.id} v={o.v} p={p} give={o.give} />; const x = w.things[o.picked as ThingId]; const { me } = o.v; if (!x) return null;

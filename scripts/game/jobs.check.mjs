@@ -1,6 +1,13 @@
 // The rules of `jobs`: how somebody gets good, what a town of thirty comes to, rough and sound, what only a master makes.
 // `node scripts/game/jobs.check.mjs [part of a row's name]`, after a build.
 // `node scripts/game/jobs.check.mjs touch 30 [folder for pictures]`: the page alone, by one thumb at 390 x 844, in so many valleys.
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isMainThread } from 'node:worker_threads';
+import { onePage } from './one-page.mjs';
 import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows } from './play.mjs';
 
 const T = 't2'; const JOBS = G.JOBS; const J = G.offers.jobs; const of = (p, kind) => G.thingsOf(p.w, L, kind); const pts = (q, j) => q.practice[j] ?? 0; const level = (q, j) => (pts(q, j) >= 288 ? 2 : pts(q, j) >= 48 ? 1 : 0);
@@ -126,7 +133,8 @@ const fill = (seed) => { // by its button until nothing is left, and what the mo
     if (n !== from / load || p.w.things[x.id].n.left !== 0) return { bad: `${n} loads, ${p.w.things[x.id].n.left} left` }; const o = p.offers().find((q) => q.act.kind === act); p.w.people[a].load = {}; if (!o) return { bad: 'nothing says why not' }; p.to(6); p.run(2); if (p.w.things[x.id].n.left !== back) return { bad: `${p.w.things[x.id].n.left} came back` }; p.to(7); } return {};
 };
 const avg = (l, f) => l.reduce((n, x) => n + (f(x) || 0), 0) / Math.max(1, l.length);
-await rows(import.meta.url, [
+const word = process.argv[2];
+if (word !== 'touch' && word !== 'by the keys') await rows(import.meta.url, [
   ['fish and game are laid out', 100, spots, (l) => `${Math.min(...l.map((x) => x.r ?? 0))} to ${Math.max(...l.map((x) => x.r ?? 0))} by the water, ${Math.min(...l.map((x) => x.m ?? 0))} to ${Math.max(...l.map((x) => x.m ?? 0))} with game, the nearest water ${middle(l.map((x) => x.near ?? 0)).toFixed(0)} cells from home`],
   ['fished and snared empty, and back by morning', 6, fill], ['one job all day, alone', 3, days, (l) => `good after ${l[0].good} days, master after ${l[0].master}`], ['a day beside somebody better', 6, beside, (l) => `${l[0].q} points, ${l[0].r} alone`], ['fading', 2, fading], ['asked to take something up, and nonsense', 6, asked],
   ['rough and sound, by one and by several, and made sound', 6, grades], ['what only a master makes', 8, tops, (l) => `${l.filter((x) => x.seen?.includes('no boat')).length} without a shore for a boat`], ['the same work near and far, ten days', 4, steady, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} points apart at most`],
@@ -136,3 +144,49 @@ await rows(import.meta.url, [
   ['the only master dies on day 4', 8, (s) => { const r = next(false)(s); return r.day && r.day < 24 ? { bad: `the next on day ${r.day}` } : r; }, (l) => `the next on day ${middle(l.map((x) => x.day ?? 999))} in the middle, ${Math.min(...l.map((x) => x.day))} to ${Math.max(...l.map((x) => x.day))}`],
 ]);
 
+/* ---- the page, by one thumb, and once by the keys ---- */
+async function hand(b, url, seed, shots, keys) {
+  const c = await b.createBrowserContext(); const p = await c.newPage(); await p.setViewport(keys ? { width: 1280, height: 800 } : { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const faults = []; p.on('pageerror', (e) => faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let n = 0; const shot = async (name) => { if (shots) await p.screenshot({ path: `${shots}/${keys ? 'keys-' : ''}${seed}-${String(++n).padStart(2, '0')}-${name}.png` }); }; const text = () => p.evaluate(() => document.querySelector('.gw')?.innerText.replace(/\n+/g, ' | ') ?? '');
+  const run = (k) => p.evaluate((k) => { __genesis.session().run(k); }, k); const tap = (x, y) => (keys ? p.mouse.click(x, y) : p.touchscreen.tap(x, y)); const fail = async (what) => { throw new Error(`${what}. On the screen: ${(await text()).slice(0, 300)}`); };
+  const place = (t) => p.evaluate((t) => { for (const e of [...document.querySelectorAll('.gw button')].filter((e) => `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t))) { const r = e.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width && e.contains(document.elementFromPoint(x, y))) return { x, y, h: r.height }; } return null; }, t);
+  const shut = async () => { if (keys) { if (await p.$('.gw-over, .gw-card')) await p.keyboard.press('Escape'); } else { const x = await place('Close'); if (x) await tap(x.x, x.y); } await sleep(200); };
+  /** A button that stands still, at least 48 high; by the keys, Tab until it is the one, then Enter. */
+  const press = async (t, tries = 60) => {
+    for (let i = 0; i < tries; i++) {
+      const at = await place(t); if (!at) { if (i % 12 === 8 && !await p.$('.gw-card')) { if (keys) await p.keyboard.press('KeyF'); else { const m = await place('More'); if (m) await tap(m.x, m.y); } } await sleep(100); continue; }
+      await sleep(380); const now = await place(t); if (!now || now.x !== at.x || now.y !== at.y) continue; if (now.h < 48) await fail(`"${t}" is only ${now.h} high`); if (!keys) { await tap(now.x, now.y); await sleep(260); return; }
+      for (let k = 0; k < 60; k++) { if (await p.evaluate((t) => document.activeElement?.closest('button')?.innerText.includes(t) ?? false, t)) { await p.keyboard.press('Enter'); await sleep(260); return; } await p.keyboard.press('Tab'); await sleep(15); } await fail(`the keys never get to "${t}"`);
+    } await fail(`no button "${t}"`); };
+  const wait = async (f, what, ticks, ...arg) => { for (let i = 0; i < ticks; i += 60) { if (await p.evaluate(f, ...arg)) return; await run(60); await sleep(20); } await fail(`${what} never came`); };
+  /** Tap on somebody or something where it is on the screen, a little further up each time, until its card has `t`. */
+  const pick = async (id, t) => { for (const up of [6, 14, 2, 24, 34, -2]) for (const side of [0, 6]) { const at = await p.evaluate((id, up, side) => { const w = __genesis.world(), e = __genesis.engine, c = e.cam(); const q = w.people[id], x = w.things[id]; const [px, py] = q ? e.framer.at(q) : [((x.at % 80) - 40 + 0.5) * 16, (Math.floor(x.at / 80) - 46 + 0.5) * 8]; return [(px + side - c.cx) * c.zoom, (py - up - c.cy) * c.zoom]; }, id, up, side); if (at[0] < 4 || at[1] < 60 || at[0] > (keys ? 1276 : 386) || at[1] > 780) continue; await tap(...at); await sleep(330); if (await p.evaluate((t) => document.querySelector('.gw-card')?.innerText.includes(t), t)) return; await shut(); await p.evaluate(() => { const q = __genesis.steered(); if (q.plan?.from === 'world') q.plan = null; }); } await fail(`no card with "${t}"`); };
+  /** Set down by the script, not walked: getting about is checked by the parts before. Nobody else about but whoever is asked for. */
+  const setDown = async (at) => { await p.evaluate((at) => { const w = __genesis.world(), me = __genesis.steered(); let k = 0; for (const q of Object.values(w.people)) { const c = q === me ? at : at + 3 + 80 * k++; q.u = (c % 80) * 4096 + 2048; q.v = Math.floor(c / 80) * 4096 + 2048; if (q !== me) q.plan = { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 9e6 }], gone: 0, start: 0 }; else q.plan = null; q.hunger = 0; q.worn = false; q.health = 10; } }, at); await run(2); await sleep(700); };
+  const morning = () => p.evaluate(() => { const g = __genesis; const t = (g.world().t + 4200) % 14400; g.session().run((14400 - t + 5400) % 14400 || 1); });
+  try {
+    await p.goto(`${url}?check=1&seed=${seed}`); await p.waitForSelector('.gw-two button'); const who = await p.evaluate(() => document.querySelectorAll('.gw-two button span')[0].innerText); await press('Hardy'); await press(who); await sleep(2200); await p.evaluate(() => { const w = __genesis.world(); w.slices.life.met = 1; const me = __genesis.steered(); for (const q of Object.values(w.people)) q.town = me.town; w.things[w.towns[me.town].store].holds = { food: 60, wood: 30 }; }); await run(620);
+    const w = await p.evaluate(() => JSON.parse(JSON.stringify(__genesis.world()))); const me = Object.values(w.people).find((q) => q.by === 'u1'); const other = Object.values(w.people).find((q) => q !== me && q.id !== me.id); const store = w.things[w.towns[me.town].store]; const at = (kind) => Object.values(w.things).filter((x) => x.kind === kind).sort((x, y) => G.apart2(x.at, store.at) - G.apart2(y.at, store.at));
+    await morning(); const reach = at('jobs/reach')[0]; await setDown(G.stand(w, L, reach.at)); await shot('by-the-water'); await press('Fish with a line'); await run(200); await sleep(700); await shot('fishing'); await wait(() => __genesis.steered().load.food > 0, 'a fish', 9000); await sleep(400); await pick(reach.id, 'plenty'); await shot('fish-left'); await shut();
+    const game = at('jobs/run')[0]; if (game) { await p.evaluate(() => { __genesis.steered().load = {}; }); await setDown(G.stand(w, L, game.at)); await press('Set snares'); await run(200); await sleep(600); await shot('snares'); await wait(() => __genesis.steered().load.meat > 0, 'meat', 9000); await p.evaluate(() => { __genesis.steered().load = {}; }); }
+    // somebody is asked to take something up, and let go as they like
+    await p.evaluate(() => { __genesis.world().rules.work ||= 1; }); /* the button is there once people choose their own work: until then asking would change nothing */ await setDown(G.stand(w, L, store.at)); await pick(other.id, 'beginner'); await shot('a-beginner'); await press(`Ask ${other.name}`); await shot('asked'); await press('Fisher'); await run(3); if (await p.evaluate((id) => __genesis.world().people[id].aim, other.id) !== 'fisher') await fail('the fisher was not taken up'); await sleep(300); await shot('learning'); await press(`Ask ${other.name}`); await press('As they like'); await run(3); if (await p.evaluate((id) => __genesis.world().people[id].aim, other.id) !== null) await fail('not let go'); await shut(); await p.evaluate(() => { __genesis.world().rules.work = 0; });
+    // a master builder: before, the button says who can
+    await p.evaluate((id) => { const g = __genesis, w = g.world(); w.people[id].practice = { fisher: 60 }; const q = g.steered(); q.practice = { builder: 300 }; w.things[w.towns[q.town].store].holds = { food: 60, stone: 8, wood: 40 }; }, other.id); await morning(); await setDown(G.stand(w, L, store.at)); await sleep(400); await shot('a-master'); await setDown(G.stand(w, L, store.at + 80 * 4 + 1)); await pick(store.id, 'Masters'); await shot('the-town'); await shut();
+    const g = G.gridOf(w, L).ground; const spots = [2, -2, 160, -160, 3, -3, 240, -240, 162, -162, 158, -158].map((d) => store.at + d).filter((c) => g[c] === '.' && G.openAt(w, L, c) && G.reach(w, L, c, store.at)); if (!spots.length) return { none: 'no open ground by the store' };
+    let dug = false; for (const spot of spots.slice(0, 4)) { await setDown(spot); try { await press('Dig a well', 24); } catch (e) { if (spot === spots.slice(0, 4).at(-1)) throw e; await shut(); continue; } await run(400); if (dug = await p.evaluate(() => Object.keys(__genesis.world().done).some((k) => k.includes('jobs/well')))) break; }
+    if (!dug) await fail('the well is not begun'); await sleep(500); await shot('well-begun'); await wait(() => Object.values(__genesis.world().things).some((x) => x.kind === 'jobs/well'), 'the well', 9000); await sleep(600); await shot('well'); const id = await p.evaluate(() => Object.values(__genesis.world().things).find((x) => x.kind === 'jobs/well').id); await pick(id, 'as much as is wanted'); await shot('well-card'); await shut();
+    if (faults.length) await fail(`the page complains: ${faults[0]}`); return { ok: true, snares: !!game };
+  } catch (e) { await shot('fault').catch(() => {}); return { bad: e.message + (faults.length ? `; ${faults[0]}` : '') }; } finally { await c.close(); }
+}
+if (isMainThread && (!word || word === 'touch' || word === 'by the keys')) {
+  const site = createRequire(fileURLToPath(new URL('../../site/package.json', import.meta.url))); const chrome = process.env.CHROME ?? '/usr/bin/google-chrome'; let puppeteer; try { puppeteer = (await import(pathToFileURL(site.resolve('puppeteer-core')))).default; } catch { /* said below */ }
+  if (!puppeteer || !existsSync(chrome)) { console.log('FAIL the page: not run, it needs npm install in site/ and Chromium'); process.exitCode = 1; } else {
+    const dir = mkdtempSync(join(tmpdir(), 'genesis-jobs-')); writeFileSync(join(dir, 'game.html'), await onePage({ big: true })); const url = pathToFileURL(join(dir, 'game.html')).href; const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+    try {
+      if (word !== 'touch') { const k = await hand(b, url, 3, process.argv[3], true); if (!k.ok) process.exitCode = 1; console.log(`${k.ok ? 'ok   ' : 'FAIL '}a trade, a master and a well by the keys, 1280 x 800: ${JSON.stringify(k)}`); }
+      const seeds = Array.from({ length: word === 'touch' ? Number(process.argv[3] ?? 2) : word ? 0 : 2 }, (_, i) => Number(process.argv[5] ?? 1) + i); const all = seeds.length; const out = []; const lane = async () => { while (seeds.length) { const s = seeds.shift(); out.push({ s, ...await hand(b, url, s, process.argv[4], false) }); if (word) console.log(`     ${s}: ${JSON.stringify(out.at(-1))}`); } }; await Promise.all([lane(), lane(), lane()]);
+      if (all) { const good = out.filter((x) => x.ok); const bad = out.find((x) => x.bad); if (bad) process.exitCode = 1; console.log(`${bad ? 'FAIL ' : 'ok   '}fish, snares, a trade, a master and a well by touch alone: ${good.length} of ${all}, ${out.filter((x) => x.none).length} without ground, ${good.filter((x) => x.snares).length} with game${bad ? `. First: ${bad.s}: ${bad.bad}` : ''}`); }
+    } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
+  }
+}
