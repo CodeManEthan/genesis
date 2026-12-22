@@ -10,7 +10,7 @@ export const text: Record<string, string> = {
   /* what somebody is doing by themselves */
   heap: 'Fetching what lies there', fell: 'Going to fell a tree', gather: 'Gathering berries', line: 'Fishing', snare: 'Looking to the snares', water: 'Fetching water', withies: 'Cutting withies', home: 'Bringing it home',
   pack: 'Making a backpack for the walk', sack: 'Tying a sack for the walk', yoke: 'Making a yoke', mend: 'Making it sound', yard: 'Working on the yard', way: 'Laying the great way', 'way-load': 'Getting loads for the great way',
-  haul: 'Taking {what} to {town}', 'haul-for': 'Going to {town} for {what}', back: 'Bringing {what} home', 'back-empty': 'Walking home',
+  haul: 'Taking {what} to {town}', 'haul-for': 'Going to {town} for {what}', back: 'Bringing {what} home', 'back-empty': 'Walking home', stay: 'Staying on this bank until it is light',
   /* what a button says */
   'yoke-make': 'Make a yoke. It carries twice the water', 'way-lay': 'Lay this stretch of the great way', 'yard-more': 'Put up a piece of the yard',
   /* why not */

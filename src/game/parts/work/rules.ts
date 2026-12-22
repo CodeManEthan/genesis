@@ -267,17 +267,24 @@ function forHands(a: Ask): boolean {
   if (hourOf(w.t) !== 18 || !S.holds?.wood) return false; let f: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (apart2(x.at, S.at) <= 36 && sideOf(w, land, x.at) === a.side && (!f || apart2(x.at, S.at) < apart2(f.at, S.at))) f = x;
   return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !count(ix, `slot|hands/tend-${f.id}`);
 }
+/** In the dark, and home is through the river: `homes` leaves up whoever is not tired yet, and `hands` would send them into the water. They lie down in a bed on that side, or by a fire, or wait where they are. */
+function overWater(w: World, p: Person, S: Thing): Plan | null {
+  const { land } = p; const c = placeOf(w, p); if (sideOf(w, land, S.at) === sideOf(w, land, c) || others.river.dry(w, land, c, S.at)) return null;
+  const bed = others.homes.bedBy(w, p.id); const x = bed ?? others.night.fireBy(w, land, c); const at = x && sideOf(w, land, x.at) === sideOf(w, land, c) ? x : null; const to = at && (at.beds ? stand(w, land, at.at) : apart2(at.at, c) <= 9 ? c : stand(w, land, at.at + 2));
+  return { from: 'work', why: say('work/stay'), steps: [...(to !== null && to !== c ? [go(to)] : []), at ? { do: 'sleep', at: at.id } : { do: 'wait', ticks: near(w).includes(land) ? 100 : HOUR }], gone: 0, start: c };
+}
 const FREE: readonly Good[] = ['water', 'wood', 'withies', 'stone', 'peat', 'iron']; // everybody's: no job goes with them
 const FETCHES: Readonly<Record<Job, readonly Good[]>> = { forager: [MEALS], hunter: [MEALS, 'hide'], fisher: [MEALS, 'oil'], builder: [] };
 function next(w: World, p: Person): Plan | null {
   if (!CLOSED.goes && w.away !== null) return null;
   const trip = p.trip ? w.trips[p.trip] : null; if (trip && !(p.stays && (trip.stage === 'meet' || trip.stage === 'there'))) return null;
   const t = w.towns[homeOf(p)]; const S = t && w.things[t.store]; if (!S || p.land !== t.land || S.land !== t.land || p.hunger >= 3 || p.pulls || p.down !== null || !others.life.met(w) || (p.squad && w.squads[p.squad]?.order.do !== 'camp')) return null;
-  const past = (w.t + HOUR) % DAY; const dark = isDark(w.t); const extra = p.trait === 'hardy' && !p.worn ? EXTRA[others.traits.level(w, p.id) - 1] : 0; const until = 13 * HOUR + (dark ? extra : 0); if (dark && (past < 13 * HOUR || past >= until)) return null;
+  const past = (w.t + HOUR) % DAY; const dark = isDark(w.t); const extra = p.trait === 'hardy' && !p.worn ? EXTRA[others.traits.level(w, p.id) - 1] : 0; const until = 13 * HOUR + (dark ? extra : 0); if (dark) { const stay = overWater(w, p, S); if (stay) return stay; if (past < 13 * HOUR || past >= until) return null; }
   if (past < 10 && num(p.id) % 16 && near(w).includes(p.land)) return null; // they get up one after another: `hands` sees to it
   const { land } = p; const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); if (!grown && dayOf(w.t) - p.born < 96) return null;
-  const a: Ask = { w, p, t, S, c, land, grown, weak: !grown || p.health <= 6, side, ix: claimsOf(w, land), end: w.t - past + until, n: eatsOf(w, t.id), job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, have: {} };
-  if (!loads(p.load) && grown) { const l = homeward(a, false); if (l) return l; } if (!reach(w, land, c, S.at)) return null; if (sideOf(w, land, S.at) !== side) return grown && !loads(p.load) ? homeward(a, true) : null; if (forHands(a)) return null;
+  /* a far land lives its hour in one go, by the clock of its beginning: the hour in hand counts as gone, or what is begun last would end in the dark */
+  const a: Ask = { w, p, t, S, c, land, grown, weak: !grown || p.health <= 6, side, ix: claimsOf(w, land), end: w.t - past + until - (near(w).includes(land) ? 0 : HOUR), n: eatsOf(w, t.id), job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, have: {} };
+  if (!loads(p.load) && grown) { const l = homeward(a, false); if (l) return l; } if (!reach(w, land, c, S.at)) return null; if (sideOf(w, land, S.at) !== side) return grown && !loads(p.load) ? homeward(a, true) : null; if (!loads(p.load) && forHands(a)) return null;
   return listed(a) ?? (grown && !loads(p.load) ? homeward(a, true) : null);
 }
 /** The list itself, from the top. */
@@ -309,9 +316,10 @@ function listed(a: Ask): Plan | null {
   const job = a.job === 'builder' ? mend(a) ?? hand(begun) ?? onWay(a, heaps) ?? timber(TIMBER) : a.job === 'hunter' ? twice('hide') ?? twice(MEALS) : a.job === 'fisher' ? twice('oil') ?? twice(MEALS) : a.job === 'forager' ? twice(MEALS) ?? twice('wood') : null; if (job) return job;
 
   /* anything left */
-  const other = hand(begun) ?? timber(TIMBER) ?? onWay(a, heaps) ?? yard(a, begun.reduce((n, k) => n + count(a.ix, `slot|${k.id}`), 0)); if (other) return other;
+  const more = hand(begun) ?? timber(TIMBER); if (more) return more;
+  const s = heaps.reduce<Source | null>((b, x) => { const g = GOODS.find((k) => free(a, x, k) > 0); return g && g !== 'water' ? least(b, fetch(a, x, g, [])) : b; }, null); if (s && fits(a, s.ticks)) return give(a, s); // nothing is left lying about, and what is still at the camp comes home
+  const other = onWay(a, heaps) ?? yard(a, begun.reduce((n, k) => n + count(a.ix, `slot|${k.id}`), 0)); if (other) return other;
   for (const { g } of lines) { const q = twice(g); if (q) return q; }
-  const s = heaps.reduce<Source | null>((b, x) => { const g = GOODS.find((k) => free(a, x, k) > 0); return g && g !== 'water' ? least(b, fetch(a, x, g, [])) : b; }, null); if (s && fits(a, s.ticks)) return give(a, s); // nothing is left lying about
   if (grown && a.n >= 8 && have(a, 'withies') < 1 && yokes(a) < Math.floor(a.n / 8)) return bring('withies'); // for a yoke
   return null;
 }
