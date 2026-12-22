@@ -17,7 +17,7 @@ function people(p, n, at) { const w = p.w; const t = Object.values(w.towns)[0]; 
 /** Two who have met, one of them steered, and food that never runs out. */
 function met(seed, more = {}) { const p = new Play(seed, more); p.be(p.a); p.met(); return p; }
 /** Where to stand for the tree to fall across: beside it, and no nearer to the water. */
-function treeSpot(p) { const s = surveyFor(p.w.seed).places; let best = null; for (let c = 0; c < WIDE * G.HIGH; c++) { if (apart2(c, s.narrows) > 40 || !openAt(p.w, L, c)) continue; if (G.reach(p.w, L, c, s.narrows) && G.offersOf(p.w, { ...p.me, u: G.uOf(c), v: G.vOf(c), plan: null, squad: null }, G.parts).some((o) => o.act.kind === 'river/lay') && (best === null || apart2(c, s.narrows) < apart2(best, s.narrows))) best = c; } return best; }
+function treeSpot(p) { const s = surveyFor(p.w.seed).places; let best = null; for (let c = 0; c < WIDE * G.HIGH; c++) { if (apart2(c, s.narrows) > 40 || !openAt(p.w, L, c)) continue; if (G.reach(p.w, L, c, s.narrows) && G.offersOf(p.w, { ...p.me, u: G.uOf(c), v: G.vOf(c), plan: null, squad: null }, G.parts).some((o) => o.act.kind === 'river/lay' && !o.whyNot) && (best === null || apart2(c, s.narrows) < apart2(best, s.narrows))) best = c; } return best; }
 const farEnd = (p) => { const s = surveyFor(p.w.seed).places; const other = sideOf(p.w, L, s.narrows) === 'h' ? 'f' : 'h'; let best = null; const g = lettersOf(p.w.seed); for (let c = 0; c < g.length; c++) if ('.w'.includes(g[c]) && sideOf(p.w, L, c) === other && (best === null || apart2(c, s.narrows) < apart2(best, s.narrows))) best = c; return best; };
 const forRaft = (p, k = 1) => { const s = surveyFor(p.w.seed).places; return p.put(heap({ wood: 16 * k, withies: 2 * k }, s.landing)); };
 /** Everybody of a crowd at one act, each by a plan of their own. */
@@ -29,6 +29,12 @@ const edible = (p) => [...Object.values(p.w.things).map((x) => x.holds), ...G.pe
 const stray = (p) => { for (const q of G.peopleOf(p.w)) if (!openAt(p.w, L, p.at(q.id))) return `${q.id} on shut ground at ${p.at(q.id)}`; return null; };
 
 /* ---- each way by itself ---- */
+/** One step from the middle of the ring, any way that can be walked, the tree it is meant for can be felled across, as one of the first two buttons. */
+const ringed = (seed) => {
+  const p = met(seed); const goal = G.goalOf(p.w, G.parts); if (goal?.say.key !== 'river/way-over') return { bad: `the line is ${goal?.say.key}` }; if (goal.at === surveyFor(seed).places.landing) return { skip: 1 }; let n = 0; const trees = new Set();
+  for (const dv of [-1, 0, 1]) for (const du of [-1, 0, 1]) { const c = goal.at + dv * WIDE + du; if (!openAt(p.w, L, c) || sideOf(p.w, L, c) !== sideOf(p.w, L, goal.at) || !G.reach(p.w, L, goal.at, c)) continue; move(p, p.a, c); const i = p.offers().findIndex((o) => o.act.kind === 'river/lay' && !o.whyNot); if (i < 0 || i > 1) return { bad: `${du}, ${dv} from the middle it is button ${i + 1}` }; trees.add(p.offers()[i].act.data); n++; }
+  return trees.size > 1 ? { bad: 'another tree from another step' } : { n };
+};
 const byTree = (n) => (seed) => {
   const p = met(seed); const s = surveyFor(seed).places; const at = treeSpot(p); let ids; let t0;
   if (at === null) { ids = people(p, n, s.narrows); for (const [id] of surveyFor(seed).trees.filter(([, c, t]) => t && apart2(c, s.narrows) <= 11)) p.put(['hands', { do: 'fell', land: L, tree: id }]); p.put(heap({ wood: 4 }, s.narrows)); p.run(1); t0 = p.w.t; if (!p.press('river/drag')) return { bad: 'no trunk can be dragged' }; }
@@ -186,7 +192,7 @@ async function touch(args) {
   if (out.length) console.log(`  by ${byKeys ? 'keys' : 'touch'} alone: over in ${out.length} of ${out.length + bad} valleys, met after ${sec(middle(out.map((x) => x.met)))} s and over after ${sec(middle(out.map((x) => x.ticks)))} s in the middle, ${middle(out.map((x) => x.taps))} taps`); if (bad) process.exitCode = 1;
 }
 if (process.argv.some((x) => x === '--touch' || x === '--keys')) await touch(process.argv.slice(2)); else await rows(import.meta.url, [
-  ['a tree across, one', 200, byTree(1), (l) => `${quick(l)}; a tall tree in ${l.filter((x) => x.felled).length}`], ['a tree across, four', 200, byTree(4), quick], ['the raft, two', 200, byRaft(2), quick], ['the raft, four', 200, byRaft(4), quick], ['a bridge, one', 200, byBridge(1), (l) => `from ${l.filter((x) => x.on).length} a cart gets on to the landing over there without a road being cut`], ['a bridge, four', 200, byBridge(4)], ['wading, one, and it does not end', 200, wade(1)], ['wading, four, and it does not end', 200, wade(4)],
+  ['the ring by the tree', 200, ringed, (l) => `${l.filter((x) => x.skip).length} have no such tree`], ['a tree across, one', 200, byTree(1), (l) => `${quick(l)}; a tall tree in ${l.filter((x) => x.felled).length}`], ['a tree across, four', 200, byTree(4), quick], ['the raft, two', 200, byRaft(2), quick], ['the raft, four', 200, byRaft(4), quick], ['a bridge, one', 200, byBridge(1), (l) => `from ${l.filter((x) => x.on).length} a cart gets on to the landing over there without a road being cut`], ['a bridge, four', 200, byBridge(4)], ['wading, one, and it does not end', 200, wade(1)], ['wading, four, and it does not end', 200, wade(4)],
   ['nothing built and the shallows shut', 200, shut], ['a cart', 200, cart], ['the wrong side of the tree', 200, wrongSide, (l) => `${l.reduce((n, x) => n + x.tried, 0)} spots tried`], ['what is swept off', 200, swept],
   ['high water, 100 days, open', 30, highWater(false)], ['high water, 100 days, closed', 200, highWater(true), (l) => { const n = l.reduce((a, x) => a + x.days, 0); return whole(n * 10 > l.length * 100, `${n} of ${l.length * 100} days, the most in one valley ${Math.max(...l.map((x) => x.days))}`); }],
   ['a trunk nobody uses, in sight and closed', 200, left], ['30 days and nobody touches it, open', 200, nobody(false)], ['30 days and nobody touches it, closed', 200, nobody(true)], ['both starts, by either, by three ways', 200, starts, (l) => `${l.filter((x) => x.kind).length} begin on two banks`],

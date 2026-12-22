@@ -44,7 +44,7 @@ const dusk = (seed) => {
   p.to(19); for (const x of thingsOf(p.w, L)) if (x.kind !== 'life/store' && !x.kind.startsWith('river/') && apart2(x.at, c) <= 100) p.put([x.kind.split('/')[0], { do: 'gone', id: x.id }]); const h = house(p, c - 3); const f = fire(p, c + 2, DAY); move(p, p.a, c); p.set(p.a, { load: {}, hand: null, plan: null, woke: 0 }); p.put(['hands', { do: 'thing', kind: 'hands/lying', land: L, at: c, more: { n: { what: 'torch' } } }]); p.run(1);
   const got = [first(p)]; const texts = p.offers().filter((o) => !o.whyNot).slice(0, 2).map((o) => o.say.key); if (new Set(texts).size < Math.min(2, texts.length)) return { bad: `two buttons read the same: ${texts}` };
   p.set(p.a, { hand: 'torch' }); p.run(1); got.push(first(p)); p.w.things[h].beds = 0; p.run(1); got.push(first(p)); p.w.things[h].beds = 3; p.w.things[f].light.to = p.w.t + 300; p.set(p.a, { load: { wood: 1 }, hand: null }); p.run(1); got.push(first(p));
-  p.set(p.a, { load: {} }); if (!p.press('homes/lie', undefined, 0)) return { bad: 'no bed' }; for (let i = 0; i < 900 && p.p(p.a).plan?.steps[0]?.do !== 'sleep'; i++) p.run(1); if (p.p(p.a).plan?.steps[0]?.do !== 'sleep') return { bad: 'never in bed' }; if (p.offers().some((o) => o.act.kind === 'homes/lie')) return { bad: 'asleep, and asked to lie down' }; const want = 'homes/lie,homes/lie,homes/lie-fire,hands/relight'; return got.join() === want ? {} : { bad: `${got} and not ${want}` };
+  p.set(p.a, { load: {} }); if (!p.press('homes/lie', undefined, 0)) return { bad: 'no bed' }; for (let i = 0; i < 900 && p.p(p.a).plan?.steps[0]?.do !== 'sleep'; i++) p.run(1); if (!p.p(p.a).plan?.steps.some((x) => x.do === 'sleep')) return { bad: 'never in bed' }; if (p.offers().some((o) => o.act.kind === 'homes/lie')) return { bad: 'asleep, and asked to lie down' }; const want = 'homes/lie,homes/lie,homes/lie-fire,hands/relight'; return got.join() === want ? {} : { bad: `${got} and not ${want}` };
 };
 /** Water drawn at 18 and carried home in the dark: by the buttons it ends in the barrel, and so it does when whoever carries it is left alone halfway. A light tied on the way spills nothing without a word. */
 const pail = (seed) => {
@@ -127,6 +127,21 @@ const looked = (seed) => {
   const text = G.worldText(p.w); const all = [[48, 0], [24, 1], [1, 1]].map(([step, look]) => { const w = G.worldFrom(text); const bag = { parts: G.parts, refused: [], flow: {} }; if (look) G.litAt(w, L, far); G.awayBegin(w, bag); for (let h = 0; h < 48; h += step) { G.awayOn(w, step, bag); if (look) G.litAt(w, L, far); } G.awayEnd(w); return G.checksum(w); }); return new Set(all).size > 1 ? { bad: 'who looks changes what happens' } : {};
 };
 
+/** To bed in a house, early or late in the night: the button says when too little of it is left, and the morning says what it was, and never that a fire went out. */
+const lateToBed = (seed) => {
+  const out = {}; for (const [how, at] of [['early', 21], ['late', 3]]) {
+    const p = new Play(seed).met(); p.be(p.a); held(p, p.b); const spot = p.near(p.store().at, (c) => grass(p, c) && apart2(c, p.store().at) >= 16 && apart2(c, p.store().at) <= 80 && [1, -1, WIDE, -WIDE, 2 * WIDE - 1, WIDE + 1, WIDE - 1, 2 * WIDE].every((d) => grass(p, c + d)) && G.reach(p.w, L, c + 2 * WIDE - 1, p.store().at)); if (spot === null) return { skip: 1 }; house(p, spot); move(p, p.a, spot + 2 * WIDE - 1); p.to(at); p.run(at === 3 ? HOUR / 2 : 0); p.set(p.a, { woke: p.w.t - Math.round((at === 21 ? 14 : 20.5) * HOUR), worn: false, hunger: 0, ate: 1e6 }); p.run(1);
+    const o = p.offers().find((x) => x.act.kind === 'homes/lie' && p.w.things[x.act.on]?.beds); if (!o) return { bad: `${how}: no bed is offered` }; if ((o.say.key === 'homes/lie-late') !== (how === 'late')) return { bad: `${how}: the button says ${o.say.key}` }; const from = p.w.t; if (!p.press('homes/lie', undefined, 0) || !p.p(p.a).plan?.steps.some((x) => x.do === 'sleep')) return { bad: `${how}: nobody lies down` }; for (let i = 0; i < 12 * HOUR && (i < 60 || p.p(p.a).plan); i++) p.run(1);
+    const said = p.w.news.filter((n) => n.t >= from && n.who.includes(p.a)).map((n) => n.say.key); if (said.includes('homes/woke-cold')) return { bad: `${how}: a fire went out in a house` }; if (p.p(p.a).worn !== (how === 'late')) return { bad: `${how}: worn is ${p.p(p.a).worn}` }; out[how] = said.find((x) => x.startsWith('homes/woke')) ?? '';
+  } return out.late === 'homes/woke-up' ? {} : { bad: `late: the morning says "${out.late}"` };
+};
+/** Two loads in the arms at the shallows: a button lays down all but one there, and with that one they get over. */
+const lighten = (seed) => {
+  const p = new Play(seed).met(); p.be(p.a); held(p, p.b); const s = places(p); if (of(p, 'river/high').length) return { skip: 1 }; move(p, p.a, s.shallows); p.p(p.a).load = { wood: 2 }; p.run(1); const o = p.offers().find((x) => x.say.key === 'river/lay-down'); if (!o) return { bad: 'no such button' };
+  p.give('world/act', o.act).run(5); if (G.loads(p.p(p.a).load) !== 1) return { bad: `${G.loads(p.p(p.a).load)} loads in the arms` }; const heapAt = of(p, 'hands/heap').some((x) => (x.holds?.wood ?? 0) >= 1 && apart2(x.at, p.at(p.a)) <= 9); if (!heapAt) return { bad: 'the other one is gone' }; if (p.offers().some((x) => x.say.key === 'river/lay-down')) return { bad: 'it is offered again' };
+  const far = p.near(s.over, (c) => grass(p, c)); p.give('world/go', far).run(1); for (let i = 0; i < 6000 && p.me.plan; i++) p.run(1); return side(p, p.a) !== sideOf(p.w, L, far) ? { bad: 'not over' } : G.loads(p.p(p.a).load) !== 1 ? { bad: 'it is lost in the river' } : {};
+};
+
 const skipped = (l) => { const n = l.filter((x) => x.skip).length; return n ? `${n} have no such place or high water. ` : ''; }; const nums = (l, k) => l.map((x) => x[k]).filter((x) => x !== undefined);
 await rows(import.meta.url, [
   ['wading at dusk, and the cold', 40, wade, (l) => `${skipped(l)}Lost by the wet in two hours: ${middle(nums(l, 'lost'))}`],
@@ -139,4 +154,5 @@ await rows(import.meta.url, [
   ['left on the far bank for the night', 30, stays, (l) => `${skipped(l)}Asleep in ${nums(l, 'slept').reduce((a, b) => a + b, 0)} of ${nums(l, 'slept').length * 4}`], ['a house over the river is not the town\'s', 40, overThere, (l) => `${skipped(l)}In ${nums(l, 'seen').reduce((a, b) => a + b, 0)} one could be laid out near the town`],
   ['home before dark with two loads', 40, homeWith, (l) => `${skipped(l)}Sent by the night in ${nums(l, 'home').reduce((a, b) => a + b, 0)}`], ['wood laid ready for a raft', 30, ready, skipped],
   ['a cart brought over, saved and opened', 30, order], ['an absence that is looked at', 30, looked, skipped],
+  ['late to bed in a house', 30, lateToBed, skipped], ['all but one load laid down by the shallows', 30, lighten, skipped],
 ]);

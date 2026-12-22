@@ -400,7 +400,7 @@ Then the joined rules were read, and the page was played, by two who had not see
 | To bed in a house after two in the night, and in the morning "The fire went out" | The button says that too little of the night is left, and the morning says the same |
 | "Pour the water in" beside "Put water in" | They name the barrel, the store and the cart |
 | The names of places in the wide view are moved to make room, and a tap on one went to the ground under it | It goes to the place |
-| The ring stood at the very edge of the ground from which the tree falls across, and one step on the button was "Fell the tree" | It stands where most of the ground around will do, and from the wrong side the button is there with the reason |
+| The ring stood at the very edge of the ground from which the tree falls across, and one step on the button was "Fell the tree" | It stands where most of the ground around will do, the button is there wherever the ring lies, and from the wrong side the button is there with the reason |
 | With a trunk over the river the line still asked for a way over | It says that the trunk lies there and can be walked |
 | Water, the river and the keys were explained nowhere | In "How to", which is there for the keys as well; the first hints are given for keys too |
 
@@ -444,7 +444,7 @@ Seen and left: after the river the line at the top is empty until later parts ha
 | `river`, wading | They are wet at some moment on the way; by a fire they may be dry again on arrival | Somebody comes over dry |
 | `night`, all | Players keep to their bank in the dark, lie down by the button of `homes`, and one bed is taken away each evening where a row is about somebody with none | As before: somebody hurt, a fire out, a light missing |
 | `night`, light at 19 | Builders at a house may be as far as 14 cells from a light | Anybody else is out in the dark, or builders farther off |
-| `river`, the wrong side of the tree | The button may be there with its reason | It can be pressed there, or bridges |
+| `river`, the wrong side of the tree | The button may be there with its reason, and whoever looks for a place to fell from passes it over | It can be pressed there, or bridges |
 | The laws, 200 letters | The quickest of up to 16 openings counts and not of 4, because others are at work on the machine; the limit is the same 50 ms | An opening takes longer than that on its own |
 
 No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.

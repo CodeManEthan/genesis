@@ -88,6 +88,7 @@ const forBridge = (w: World): Holder[] => lying(w, HOME, w.lands[HOME].survey.pl
 /** The tree that would fall over the narrows from where somebody stands: they are no nearer to the water than it is. */
 export function treeFor(w: World, p: Person, c: Cell): Survey['trees'][number] | null {
   const na = w.lands[p.land].survey.places.narrows; if (p.land !== HOME || na === undefined || sideOf(w, HOME, c) !== sideOf(w, HOME, na) || wayOf(w, HOME)) return null; const k = riverOf(w, HOME); if (!k.line.length) return null;
+  const at = treeStand(w); if (at !== null && apart2(c, at) <= 2) return ringTree(w)!; // wherever the ring lies, the tree it is meant for
   const mine = toWater(k, c); let best: Survey['trees'][number] | null = null;
   for (const t of tallLeft(w, HOME)) if (apart2(t[1], c) <= 5 && toWater(k, t[1]) <= mine && (!best || apart2(t[1], c) < apart2(best[1], c) || (apart2(t[1], c) === apart2(best[1], c) && t[0] < best[0]))) best = t;
   return best;
@@ -203,12 +204,12 @@ function offersFor(w: World, p: Person): Offer[] {
   const raft = raftBy(w, p, c); if (raft) add({ kind: 'river/ride', on: raft.id, need: RIDE }, 2, raft.n.grade === 'rough' ? { say: say('ride-rough') } : {}); if (!grown) return out;
 
   if (drags(w, p, c)) { const has = sum(forDrag(w, c), 'wood'); add({ kind: 'river/drag', on: narrows!, need: 400, trade: 'builder' }, 2, { cost: { wood: DRAG }, ...(has < DRAG ? { whyNot: say('needs-wood', { has, need: DRAG }) } : {}) }); }
-  if (byNarrows(w, p, c, 25)) {
+  if (byNarrows(w, p, c, 40)) {
     const way = wayOf(w, land); const tree = treeFor(w, p, c); const close = byNarrows(w, p, c, 11);
     if (tree) add({ kind: 'river/lay', on: narrows!, need: 160, data: tree[0], trade: 'builder' }, 2);
     else if (!way) { const by = tallLeft(w, HOME).find((t) => apart2(t[1], c) <= 5); if (by) add({ kind: 'river/lay', on: narrows!, need: 160, data: by[0], trade: 'builder' }, 9, { whyNot: say('wrong-side') }); }
     if (way?.kind === 'river/trunk' && close) add({ kind: 'river/roll', on: way.id, need: 200 }, 9, onLine(w) ? { whyNot: say('on-it') } : {});
-    if (way?.kind !== 'river/bridge') { const has = sum(forBridge(w), 'stone'); // a button of its own only once there is stone in the valley
+    if (way?.kind !== 'river/bridge' && byNarrows(w, p, c, 25)) { const has = sum(forBridge(w), 'stone'); // a button of its own only once there is stone in the valley
       if (has || w.rules.crag) add({ kind: 'river/bridge', on: narrows!, need: BRIDGE, trade: 'builder' }, 3, { cost: { stone: STONE }, ...(has < STONE ? { whyNot: say('needs-stone', { has, need: STONE }) } : !others.jobs.makes(w, p.id, 'river/bridge') ? { whyNot: say('needs-master') } : {}) }); }
   }
   if (landing !== undefined && apart2(c, landing) <= 16 && places.over !== undefined && side === sideOf(w, land, landing) && thingsOf(w, land, 'river/raft').length < RAFTS) {
@@ -263,9 +264,10 @@ function tasks(w: World, town: Town): Task[] {
 }
 
 /** Where to stand to fell the tree nearest to the narrows across: beside it, and not between it and the water. */
+const ringTree = (w: World): Survey['trees'][number] | undefined => { const na = w.lands[HOME].survey.places.narrows; return na === undefined ? undefined : tallLeft(w, HOME).reduce<Survey['trees'][number] | undefined>((a, b) => (!a || apart2(b[1], na) < apart2(a[1], na) ? b : a), undefined); };
 const stands = new WeakMap<Survey, Map<number, Cell>>();
 function treeStand(w: World): Cell | null {
-  const na = w.lands[HOME].survey.places.narrows; const t = na === undefined ? undefined : tallLeft(w, HOME).reduce<Survey['trees'][number] | undefined>((a, b) => (!a || apart2(b[1], na) < apart2(a[1], na) ? b : a), undefined); if (!t) return null;
+  const t = ringTree(w); if (!t) return null;
   const s = w.lands[HOME].survey; let m = stands.get(s); if (!m) stands.set(s, m = new Map()); const had = m.get(t[0]); if (had !== undefined) return had; const k = riverOf(w, HOME); const least = toWater(k, t[1]); let best = t[1]; let bd = 1e9; const good = (c: Cell): boolean => apart2(c, t[1]) <= 5 && '.w'.includes(letter(w, HOME, c) ?? '#') && toWater(k, c) >= least && sideOf(w, HOME, c) === sideOf(w, HOME, t[1]);
   for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const c = t[1] + dv * WIDE + du; const d = apart2(c, t[1]); if (d === 0 || !good(c)) continue; let n = 0; for (const e of [1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -WIDE - 1]) if (good(c + e)) n++; const k1 = d - n * 10; if (k1 < bd) { best = c; bd = k1; } } // where most of the ground around will do as well: nobody stops on the very cell
   m.set(t[0], best); return best;
