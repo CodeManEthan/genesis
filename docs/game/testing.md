@@ -46,7 +46,7 @@ Small programs with hands. They hold the same 16 headings, press what `offersOf`
 | Worry | Fails when |
 | --- | --- |
 | Bad luck kills | Careful has anybody down in more than 2 of 100 valleys, or dead in 1. With stand-ins 0 (**measured**) |
-| A learner is crushed | Forgets has somebody dead in 10 of 100 or more. With stand-ins it was 19 dead and 34 down, too harsh (**measured**) |
+| A learner is crushed | Forgets has somebody dead in 10 of 100 or more. With stand-ins it was 15 dead and 34 down, too harsh (**measured**) |
 | Nothing can hurt | No light has somebody down in fewer than 20 of 100, once `wolves` is in. With stand-ins 80 down and 63 dead, far more than is wanted (**measured**) |
 | Left alone it falls apart | Nobody has anybody hungry past 1, hurt or gone. With stand-ins none (**measured**) |
 | Caught on a corner | A heading held towards an open place stands still for over 2 seconds in more than 1 of 100 valleys, or a player who is only looking for the way takes over ten times the middle time. With stand-ins 1 or 2 were caught, and one careful player in a hundred took over an hour to cross (**measured**) |

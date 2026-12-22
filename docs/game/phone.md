@@ -28,7 +28,7 @@ what the build must give the shell, and what must not be done on the way there. 
 
 | Field | What |
 | --- | --- |
-| `build` | A whole number, one higher for every build that is put out, never used twice: `git rev-list --count HEAD` on the branch that is put out. The page has the same number compiled in |
+| `build` | A whole number, one higher for every build that is put out, never used twice: `git rev-list --count HEAD` on the branch that is put out, from a full clone; the build stops if `git rev-parse --is-shallow-repository` says true. The page has the same number compiled in |
 | `shell` | A whole number: the lowest version of the shell this build works in. A browser takes no notice of it |
 | `rules` | Every name of `PART_NAMES` with its `version`, 0 for a stub: the same as `World.rules` of a new world |
 | `files` | Every file of the build but `version.json` itself. The name is its path from the folder `version.json` is in, with `/`, and no `..`; `size` in bytes; `sha256` of its bytes in small hex letters |

@@ -45,7 +45,7 @@ No things. A town with no line for food or for wood behaves as if it had one: fo
    | 8 | Nothing lacks: the same as rank 4 up to half as much again of wood, food and withies, by one person in two |
 
    After that null, and `hands` lets them sit by the fire.
-4. **Time and strength.** A job is only begun if the walk there, the work and the walk back to the town's light end by 18: `cost / 75`, `need`, `cost / 75`, in ticks. Health 6 or less: only what is within 14 cells of the store. Children from 2 years: only that, only fetching and foraging, one load. Nobody under 2 gets a job, and a plan whose job begins `family/with/` is left alone.
+4. **Time and strength.** A job is only begun if the walk there, the work and the walk back to the town's light end by 18: `cost / 75`, `need`, `cost / 75`, in ticks. For work that stays half done, an act that is not `own`, `need` counts as 600 at most here. Health 6 or less: only what is within 14 cells of the store. Children from 2 years: only that, only fetching and foraging, one load. Nobody under 2 gets a job, and a plan whose job begins `family/with/` is left alone.
    Work on the other bank from the store is only for hauls and for jobs of other parts that name it. Unsteered people never fell or forage over the water.
 5. **What each does**, with the name of its job:
 

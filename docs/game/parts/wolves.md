@@ -57,7 +57,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 
    In a hide the first bite comes at 48. In a pelt, the first at 48 and the others every 40. When somebody goes down, all counts are emptied and `rest` is `w.t + 600`; until then nobody is in reach.
 5. **Where they stand.** Each second they are set round the person of rule 4, at 8, 5 or 1 cells by the table: of the sixteen of `HEAD`, begun at `pickOf(seed, 'wolves/side', person, day, 16)`, the first whose cell is open to `beast` and not lit; the second wolf takes the next. None at 1 cell: not in reach. With nobody in reach they walk between `den`, `over` and `narrows`, a cell every 8 ticks, never into light.
-6. **Gentler than the trial**, which bit at 28 seconds and then took 2 every 8. There somebody died in 63 of 100 valleys when nobody carried a light, in 19 when it was forgotten one time in four, and in none for the careful (**measured**). Start from the table above; the checks say what is wanted. Too many die: 20 becomes 30, then 28 becomes 40. Too few: 20 becomes 15. The eyes and the growl stay.
+6. **Gentler than the trial**, which bit at 28 seconds and then took 2 every 8. There somebody died in 63 of 100 valleys when nobody carried a light, in 15 when it was forgotten one time in four, and in none for the careful (**measured**). Start from the table above; the checks say what is wanted. Too many die: 20 becomes 30, then 28 becomes 40. Too few: 20 becomes 15. The eyes and the growl stay.
 
 ### Settling it
 

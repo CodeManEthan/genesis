@@ -30,7 +30,7 @@ interface Order {
 | --- | --- | --- |
 | `lead/come` `{ who }` | Within 8 cells of me; grown, not down, unsteered, `follows` null, nobody following them, `hunger` under 2, health over 6; I follow nobody; my group has room: 1, or 5 if I may lead | `follows: me`, their plan is dropped |
 | `lead/part` `{ who }` | Follows me | `follows: null`. They go back to what their town needs |
-| `lead/yes` `{ who }`, `lead/not-yet` `{ who }` | Grown, reputation 3 or more, not a leader, and more than `asked` | Into `leaders`, or `asked` is set to their reputation |
+| `lead/yes` `{ who }`, `lead/not-yet` `{ who }` | Grown, reputation 3 or more, not a leader, and more than `asked`, which is not looked at when it comes from `u0` | Into `leaders`, or `asked` is set to their reputation |
 | `lead/no-more` `{ who }` | Is a leader | Out of `leaders`, `asked` set. All but the lowest number of their group part |
 | `lead/order` `{ do, night }` | Somebody follows me; `do` is `stay`, `on` or `none` | `stay` here, go `on` with what the line shows, or no order. `night` as given |
 
