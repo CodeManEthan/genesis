@@ -13,8 +13,7 @@ After that the land is a handful of places, and each has something you want with
 berries. Wolves in the best timber. Good stone on top of a cliff. A bog with fuel in it that burns all night. A dark lake where the big fish only
 come up after sunset. An old tower halfway to everywhere. And a wide meadow with black soil, where a second home could stand.
 
-You can meet them in any order. Nothing opens on a certain day, and nothing is won by waiting. Every place has a gentle way that takes longer
-and a harder way that gives more or gets it done sooner.
+You can meet them in any order. Nothing opens on a certain day, and nothing is won by waiting. Nearly every place has a gentle way, and a harder way that gives more or gets it done sooner.
 
 Night is when the light matters. You can do anything in the dark. It is just riskier, and what is lit is safe. A house sleeps three. If there are more of you, somebody
 sleeps by a fire, and somebody stays up to feed it and is slow the next morning.
@@ -25,15 +24,14 @@ done enough that the others look up to them, you decide whether they lead. Leade
 Close to home it is always safe. Farther out, a place can look after itself while you are away if it has a roof for everybody, light that
 lasts, and a closed side. You can see all three from across the valley.
 
-We tried the rules on three thousand valleys with a small program. There was no single best way to play. Careful people never lost anybody.
-People who went out at night without a light lost somebody in one valley out of five. The weak spots: somebody who already
+We tried the rules with a small program, in up to three thousand valleys. There was no single best way to play. Careful people never lost anybody. People who never carried a light lost somebody in one valley out of five. The weak spots: somebody who already
 knows everything could be done in twenty-five minutes, being hurt is a little too cheap, and night makes less difference than it should.
 
 **Three questions**
 
-1. **How long should a day last while you are playing?** I would say twelve minutes. The other plan has three, and then it is dark nearly every time you go anywhere.
+1. **How long should a day last while you are playing?** I would say twelve minutes. At three minutes it is dark nearly every time you go anywhere. At twenty-four you might see one night in the whole early game.
 2. **A tree across the river also lets wolves over, only near your end of it, and never to the house. Is that a fair price?** I would say yes.
-3. **When somebody goes down far from home, you have until the next morning to carry them back, or they die. Is that right?** I would say yes.
+3. **When somebody goes down far from home, you have one full day of play to carry them back, or they die. Is that right?** I would say yes.
 
 ---
 
@@ -104,6 +102,24 @@ At 2.2 tiles a second, 22 tiles is ten seconds. The valley is small. What makes 
 The river comes first because it is nearest and nothing on the far side can be had without it. The boar, the black water and sometimes the crag can be met
 before it by anybody who turns the other way, and that is fine.
 
+### How far off you see each one
+
+What is on the screen is what you can point at. A desk-sized window shows about 9 tiles to either side and 11 up and down. An upright phone shows 3 to the
+sides and 15 up and down (worked out from the walking view). So each far place also has something that reaches past the edge of the screen:
+
+| Place | In the picture from | Before that |
+| --- | --- | --- |
+| River | The door, or a few steps from it | The sound of it |
+| Thicket | 9 tiles: red berries | Birds going up |
+| Wolves' wood | 11: the tallest dark trees | A howl, the first evening |
+| Crag | 11: the pale face over the trees | Its top catches light at dusk |
+| Bog | 9: black pools, bright green | Birds circling, mist some mornings |
+| Black water | 9: flat dark water | Rings and splashes after sunset |
+| Tower | 11: the stump over the trees | A small fire some nights |
+| Far meadow | 11: the white oak | Birds going round it |
+
+A sound or a flock comes from its own side of the screen, from up to 20 tiles off (a guess).
+
 ### The test each one had to pass
 
 | | Can you point at it? | Start it now? | Leave and come back? | Over because of what you did? |
@@ -115,17 +131,17 @@ before it by anybody who turns the other way, and that is fine.
 | Bog | Black pools | Hop | Laid road stays | First peat home by a way you can use again |
 | Black water | The dark lake | Weave a trap by day | Stakes stay | Something of yours works there |
 | Tower | The stump | Shift stones | Stones stay shifted | Door open and slept in, or roofed |
-| Far meadow | The open grass | Carry the first load | Half a house stays | Somebody wakes there in their own bed |
+| Far meadow | The white oak | Carry the first load | Half a house stays | Somebody wakes there in their own bed |
 
 On the far bank, "now" means once you have crossed. Nothing else is ever asked for first.
 
-### Kept, changed and dropped
+### Where these ideas landed
 
 - **Kept:** the three ways over the river, the den, stone on a cliff, houses as the limit with no cap, the worn fire-watcher, light as safe ground, transport that
   suits ground, orders that stand after you switch.
 - **Changed:** the raft does not bring over everything at once for ever. It is best for heavy goods and few hands. Camping no longer costs a whole next day, only a morning.
-- **Dropped:** a separate cart for rougher ground, which belongs with wheelwrights and roads in the wider design.
-- **Added:** the boar, the bog, the black water and the tower, because after the wolves and the cliff the land still had too little to walk to.
+- **Dropped:** nothing outright.
+- **Added:** a big cart for rougher ground, the boar, the bog, the black water and the tower, because after the wolves and the cliff the land still had too little to walk to.
 
 ## What is assumed about the wider design
 

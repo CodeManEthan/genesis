@@ -16,7 +16,7 @@ their sleep.
 | Needs | 60 hand-seconds | 6 loads of timber, 120 hand-seconds | 440 hand-seconds cutting and laying |
 | Who | Anybody | Two | Anybody |
 | Takes out | One load each | As much as you can carry | A cart full |
-| What is left behind | Nothing. You know the way | Nothing. The boards go home with you | A dry road |
+| What is left behind | Nothing. You know the way | The boards, laid by the edge for next time | A dry road |
 | Peat this time | 9 loads | 15 | 24 |
 | Over the whole early game, for two (**measured**) | the yardstick | 0.8 minutes slower, 6 loads richer | 2.9 slower, 15 richer |
 

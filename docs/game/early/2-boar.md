@@ -17,14 +17,13 @@ Behind him: food for weeks, and the best bendy wood for baskets, fences and raft
 | --- | --- | --- |
 | Needs | 9 loads of wood, 120 hand-seconds | Spears, 80 hand-seconds |
 | Who | Anybody, alone if need be | Better with every pair of hands |
-| Price | He keeps half the berries | Health: 4 in all for one person, 3 for two, 2 for three, 1 for four or more |
+| Price | He keeps half the berries | Health, for every hit you do not dodge. The model charged an average: 4 in all for one person, 3 for two, 2 for three, 1 for four or more |
 | Gives | Half the thicket, for good, and he keeps everything else out of it | All of the thicket, meat, a hide to wear |
 
-Compared with fencing, taking him on saved two people under a minute over the whole early game and cost them 2 more health
-(**measured**).
+Compared with fencing, taking him on saved under a minute over the whole early game (**measured**, a pair joined by a third person at the river).
 
 There is also a way to have berries **today** without settling anything: drop a load of food at one edge, and pick at the other
-while he eats. It works every time and it ends nothing.
+while he eats. Two loads for one, and each time that day he finishes sooner: the third time there is only time for one. It ends nothing. This trick was not in the model.
 
 ## Step by step
 
@@ -60,6 +59,5 @@ somebody's back, and deer moving into it in the evening.
 1. The thicket is the densest group of trees and bushes 9 to 18 tiles from home on the home bank.
 2. He notices people within 4 tiles. Two seconds of scraping, a straight charge of up to 6 tiles, then 3 seconds dazed if he
    hits a tree or a hurdle, 1 if he hits nothing.
-3. A hit costs 1 health and one more if that person is tired. A clean fight by one person costs about 4 in all. There is no roll of
-   chance in it.
+3. A hit costs 1 health and one more if that person is tired. Dodge every charge and it costs nothing. There is no roll of chance in it. The totals in the table are what simulated players are charged.
 4. Four spear hits while dazed end it. At two he may be driven off instead by walking at him with a torch.

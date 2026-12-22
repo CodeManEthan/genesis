@@ -15,9 +15,11 @@ either way.
 | --- | --- | --- | --- |
 | Needs | 240 hand-seconds clearing a path | A pole each, 100 hand-seconds | 15 loads of timber and ties, 280 hand-seconds |
 | Who | Anybody | Anybody | Two or more |
-| Price | One load each, every trip | 2 health in knocks and falls | The timber |
+| Price | One load each, every trip | Knocks, if you misjudge. The model charged 2 health | The timber |
 | Stone this time | 12 loads | 12 loads | 24 loads, and it goes on giving |
 | Over the whole early game, for two (**measured**) | the yardstick | 2.1 minutes quicker | 1.4 minutes slower, 12 loads richer |
+
+**Getting up with empty hands** takes a scramble at the low end that anybody can climb and nobody can carry stone down. Prising and the hoist both start from there.
 
 ## Step by step
 
@@ -40,8 +42,7 @@ It stands there. **With the game closed:** the same.
 
 ## What is different afterwards
 
-The path, the ramp or the hoist stays in the picture and works for everybody. A pale scar shows where blocks came from. Prising
-uses up the loose edge, so the next stone from there needs a hoist or the path.
+The path, the ramp or the hoist stays in the picture and works for everybody. A pale scar shows where blocks came from. Prising uses up the loose edge. The ramp of rubble it leaves is a way up and down for one load each, so stone still comes, slowly. A hoist can go up later.
 
 ## What is drawn
 
@@ -55,7 +56,6 @@ frontier sketch `buildScreeBlock`, `buildSpoil`, `bakeScree`.
 ## Rules
 
 1. It sits on the nearest outcrop across the river, or the nearest on this side if there is none across.
-2. The face is a line people cannot walk through. The top is ordinary ground reached by the path or the ramp.
-3. A block gives 2 seconds of dust and 2 of shadow. A person in the shadow loses 3 health. The 2 health in the table is
-   strained backs and scrapes, shared, and always the same.
+2. The face is a line people cannot walk through. The top is ordinary ground, reached by the scramble with empty hands, or by the path or the ramp with one load.
+3. A block gives 2 seconds of dust and 2 of shadow. A person in the shadow loses 3 health. Stand clear and it costs nothing. The 2 health in the table is the average the simulated players are charged.
 4. Stone weighs a load a block.

@@ -24,7 +24,7 @@ line. Today's halos are far too small for that (a campfire is drawn 30 pixels wi
 - Wolves, where there are wolves: the far bank, and the ground right by a dry crossing. See
   [the wolves' wood](3-wolves.md) for exactly when they bite. First eyes, then a growl, then teeth. That is 28 seconds in which
   one step into light ends it.
-- Wet and dark and no fire: 1 health every 30 seconds.
+- Wet and dark and no fire: 1 health after 20 seconds, once for each soaking.
 - **Inside the home ring the dark is only dark.**
 
 ## Rest
@@ -42,7 +42,7 @@ Worn people work at 0.7 and lose 1 more health whenever they are hurt. A bed tha
 sleeps in it in the morning while the others go, and is up by noon.
 
 That last rule was added because the model needed it. Without it, a household of five with three beds waited for its tired
-watcher every morning and took 14 days over what others did in 2 (**measured**).
+watcher every morning and took 14 days over what others did in 2 (**measured**, on the first set of rules).
 
 ## Houses are the limit
 
@@ -58,9 +58,9 @@ at every size from four to eight (**measured**), so it is a fair way to live, no
 
 ## Night is never something you sit through
 
-- **Everybody asleep?** The night goes by in about 8 seconds. That is the only skip.
+- **Everybody asleep or settled on watch?** The night goes by in about 8 seconds, fire-watcher and all. So does a lone watcher's sleep the next morning. If something needs you, it stops there.
 - **Want to stay up?** Then stay up, and sleep in the morning.
-- **Somebody else is awake?** Switch to them.
+- **Somebody of yours is down and not yet fetched?** Then the night does not skip until you say so twice.
 
 In the model, being unable to do anything took 2.3% of play for careful people of every habit, and about 7% at the shortest day
 tried (**measured**).
@@ -71,7 +71,7 @@ tried (**measured**).
 - **The wolves' den**, empty while they hunt.
 - **Fires you had not noticed**: the stranger across the river, the traveller in the tower. Far lights show best at night.
 - **Getting on with it.** People who worked on by torchlight got through everything in 2.2 days instead of 3.3, for 2 minutes
-  more play and the wood (**measured**, three people).
+  more play and the wood (**measured**, three people, joined by two).
 
 ### What the model says is thin
 
@@ -92,8 +92,7 @@ stranger, who has done this before and takes the second watch, so nobody wakes w
 
 ## The length of a day
 
-Everything here was tried with a day of **12 minutes** while you play, of which about 5 and a half are dark at today's sky. The other
-designs use 3 and 24. For three people, going home each night (**measured**):
+Everything here was tried with a day of **12 minutes** while you play, of which about 5 and a half are dark at today's sky. For three people, joined by two more on the way, going home each night (**measured**):
 
 | A day lasts | Nights during the whole early game | Time spent unable to act |
 | --- | --- | --- |

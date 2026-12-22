@@ -27,7 +27,7 @@ Checked in the source at `b5987c5` on main, and on four branches: `claude/genesi
 | The river stops you within 1.1 tiles of its middle, everywhere | The same, except on a reach, a trunk or a raft | `footingAt` |
 | Nothing stops you at the edge of the land, so one could walk round the river's end | An edge | `footingAt` |
 | One offer: fell the nearest tree | An offer from whatever place or thing is nearest, the same mark and the same key | `offerAt`, `Offer` |
-| Felling has no direction the rules know. The lean is only drawn | The fall direction is part of the entry, because it decides whether a tree bridges the water | `PlayerInput`, `src/types.ts` |
+| Felling has no direction the rules know. On the walk branch each tree leans left or right by its own seed, and the founder steps out of the way | The fall direction is part of the entry, because it decides whether a tree bridges the water | `PlayerInput`, `src/types.ts` |
 | Night light is painted: 30 pixels for a campfire, 26 for a lamp, and it is added over the dark | One table of rings used by both the rules and the drawing, about three times the size | `makePools`, `src/scene.ts:282`; halos in `renderGenesis` |
 | People cast no light on main. The founder has a lantern on the walk branch | Anybody can hold a light | as above |
 | Animals are decoration, held by the renderer | The boar and the wolves belong to the rules. Deer, fox and birds stay decoration | new module |
@@ -52,7 +52,7 @@ of tasks and no map screen.
 
 ## What the art says about reach
 
-A tree is drawn 32 to 57 pixels tall. The river's water is between 21 and 43 pixels across on the screen, depending on its direction. So a drawn tree
+Trees are drawn from about 27 pixels tall (blossom) to 52 (fir). The river's water is between 21 and 43 pixels across on the screen, depending on its direction. So a drawn tree
 cannot honestly span it everywhere, and does at the narrows, where it is two thirds as wide. The rule is written in tiles so that direction never
 decides it.
 

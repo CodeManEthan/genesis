@@ -16,11 +16,13 @@ bones, and a hole under a bank with two shapes asleep in it.
 | When | Day | Day, while they sleep | Day | **Night**, while they are out |
 | Who | Anybody | Two | Three or more | Anybody, with torches |
 | Needs | 9 loads, 140 hand-seconds | 9 loads, 160 hand-seconds | Spears, 60 hand-seconds | 3 loads of stone or logs, 60 hand-seconds |
-| Price | Fuel for the posts | 2 health between you | 6 health between three, less with more people | Your nerve |
+| Price | Fuel for the posts | 2 health between you | about 6 health between three, less with more people | Your nerve |
 | What becomes of them | They keep the deep wood and stay out of the light | They leave the valley | They are dead | They leave the wood and still roam at night |
 | Also gives | A lit way into the wood | The wood | The wood, two warm pelts, and a name for whoever led | The wood |
 
-Everything a wolf does can be read. They sleep by day. They never step into light. They leave four people together alone.
+**What is in the way:** an axe within 8 tiles of the den wakes them, day or night. Ears up at the first stroke, a growl at the third, and then they come for whoever is chopping. A torch guards the one who holds it, and nobody can swing an axe while holding one. So you can walk through the wood by day, and you cannot take its timber until you have dealt with them.
+
+Everything a wolf does can be read. They never step into light. At night they leave four people together alone. Smoking them out is no quicker than lighting the edge and costs blood (**measured**). What it buys is quiet nights for good, which the model does not count.
 
 ## Step by step
 
@@ -52,7 +54,7 @@ Neither is the right answer, and the difference is one you can see.
 
 ## What is drawn
 
-**Reused:** `buildTree` kinds 1, 5 and 6, `buildDeer`, `buildCampfire`, `buildLamp`, `drawSmoke`, `glowSprite`; from the
+**Reused:** `buildTree` kinds 1 and 6, `buildDeer`, `buildCampfire`, `buildLamp`, `drawSmoke`, `glowSprite`; from the
 frontier sketch `buildDeepwoodTree`, `buildDeepwoodFell`, `bakeDeepwoodFloor`. The fox (`src/art.ts:4013`) is the pattern
 to follow for size and poses.
 **New:** the wolf (asleep, walking, watching, biting), a pair of eyes in the dark, the den open and blocked, a fire basket on
@@ -65,4 +67,5 @@ a post, prints on the ground, a pelt worn.
 3. Alone or up to three together, in the dark, with no light: eyes show at once, a growl at 10 seconds, the first bite at
    28, then 2 health every 8 seconds, always to the healthiest. Stepping into any light stops it.
 4. Four or more people together, or any flame in a hand, and they keep their distance.
-5. Smoked or hunted wolves are gone for good. Blocked-out wolves lose the wood and keep the night.
+5. Chopping within 8 tiles of a live den wakes them, however many you are, unless the tree stands inside a lit post's ring. This rule was added after the model, which only charged for the four ways.
+6. Smoked or hunted wolves are gone for good. Blocked-out wolves lose the wood and keep the night.

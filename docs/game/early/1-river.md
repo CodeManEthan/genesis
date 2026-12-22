@@ -36,12 +36,11 @@ which one depends on the way you turn.
 | Where | Shallows | Narrows | Landing |
 | Needs | Nothing | One tall tree by the bank | 4 trees, 2 bundles of withies, two people |
 | Takes over | 1 load each | 2 loads each, single file | The loaded cart, or 3 people at a time |
-| Price | You arrive wet. No use on a flood day | Anything on four legs can use it too | It is always on one side or the other |
+| Price | You arrive wet. No use on a flood day | Anything on four legs can use it too | It is on one side or the other, and somebody has to haul it back |
 | Seconds, two people who know what they are doing (**measured**) | 60 | 85 | 194 |
 | Best at | Being over **now** | Everyday coming and going | Heavy goods, few hands |
 
-Later, with stone from [the crag](4-crag.md), a **bridge**: 18 loads and 600 hand-seconds. It takes the cart, any
-number of people, and works in flood.
+Later, with stone from [the crag](4-crag.md), a **bridge**: about 27 loads and 600 hand-seconds. It takes the cart, any number of people, and works in flood.
 
 None of these is a step towards another. People who waded on the first morning can live a long time without a raft.
 Somebody who builds the raft first has the cart over on the first day and no tree to go back for.
@@ -52,13 +51,12 @@ Somebody who builds the raft first has the cart over on the first day and no tre
 the second is swept off and lies on the next bend, where you can fetch it. Deep water anywhere else pushes you back to the
 bank. You come out dripping, and a fire dries you.
 
-**Tree.** Stand by a tall tree at the narrows and fell it. It falls away from you, as felled trees already do on the
-walking branch, so standing on the land side drops it over the water. If it reaches the other bank it stays and can be
+**Tree.** Stand by a tall tree at the narrows and fell it. It falls away from you, so standing on the land side drops it over the water. (Today a tree falls left or right by its own nature. Falling away from the axe is new, and the mark on the ground shows where it will lie before you swing.) If it reaches the other bank it stays and can be
 walked on. If it falls short or along the bank it is timber, and there is another tree. A tall tree stood within reach of
 the narrows in 99.3% of valleys (**measured**). In the rest, drag one there.
 
 **Raft.** Four trunks laid side by side on the landing sand become a raft when somebody ties them. Withies come off the
-willows and reeds along the bank. Two people push off. Without a rope it lands a few tiles downstream.
+willows and reeds along the bank. A line of twisted withies runs from each end to a stake on each bank, so it always comes in at the landing. Two people pole it. One person alone can haul it across by the line, empty or not, at half the pace, **from either bank**. So it can never be out of reach.
 
 ## When is it over?
 
@@ -91,11 +89,9 @@ empty and loaded; a wader cut off at the waist; a wet person; a load floating; t
 
 1. `placesOf(seed)` gives the three reaches. Shallows 8 to 16 tiles along the river from the landing, narrows 5 to 12 the
    other way, preferring a spot with a tall tree within 1.5 tiles.
-2. Water is walkable at the shallows at 0.7 of walking speed. Crossing takes about 6 seconds.
+2. Water is walkable at the shallows at 0.7 of walking speed. The shallows are broad, with sand on both sides, and the whole wade takes about 6 seconds.
 3. At the narrows the water is 1.3 tiles wide instead of 1.9. A tall tree (oak, pine, fir, birch, willow) lying within 35
    degrees of straight across reaches. Its top is walkable, one at a time, 2 seconds each.
-4. A raft takes 200 hand-seconds after the withies, holds a loaded cart or 3 people and 10 loads, and crosses in 12 seconds.
-5. Wet lasts 40 seconds in daylight, twice that in the dark, and none by a fire. Wet **and** in the dark **and** away from
-   fire costs 1 health every 30 seconds.
-6. On a flood day the shallows close. If that leaves somebody on the far side, there are tall trees there too: lay one from
-   that bank.
+4. A raft takes 200 hand-seconds after the withies, holds the loaded cart and 3 people with their loads, and crosses in 12 seconds. More people take turns. The line and the lone hauling were not in the model.
+5. Wet lasts 40 seconds in daylight, twice that in the dark, and none by a fire. Wet **and** in the dark **and** away from fire for 20 seconds costs 1 health, once for each soaking.
+6. On a flood day the shallows close. If that leaves somebody on the far side, there are tall trees there too: lay one from that bank. One stood within 1.5 tiles of the far end of the narrows in 82% of valleys and within 4 in every one of 750 (**measured**), so `placesOf` moves the narrows' far tree to the bank where it has to. Every grown person always has a hand axe.

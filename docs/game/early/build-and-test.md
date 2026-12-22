@@ -48,12 +48,12 @@ night, random.
 | Bad luck kills | A careful player loses anybody in more than 0.5% of valleys | 0% |
 | Nothing can hurt you | Players with no light lose somebody in fewer than 5% | 20% |
 | A learner is crushed | Forgetting one time in four loses somebody in more than 5% | 1.0% |
-| One right answer | Any way in more than 90% of the best plans on both speed and goods, or in fewer than 5% on both | Highest 93 and 87 (feet, four people, so 90 is just met), lowest 8 and 5 (wading) |
-| One right order | Any place second in more than 40% of the quickest plans | 26% |
-| Hard ways are pointless | Every hard way is both slower and poorer than the gentle one | None is |
-| Blood is free | Fighting everywhere is in more than 85% of the best plans | 82% for the boar. Close |
+| One right answer | Any way in more than 90% of the best plans on both speed and goods, or in fewer than 5% on both | Highest 93 and 87 (feet, four people), lowest 6 and 5 (wading, two people). Close at both ends |
+| One right order | Any place second in more than 40% of the quickest plans | 23% |
+| Hard ways are pointless | At any place, every other way is slower and poorer than the gentle one | True of the tower's roof. **This would fail today.** Smoking the den also loses, but two other ways there do not |
+| Blood is free | Fighting everywhere is in more than 85% of the best plans | 80% for the boar. Close |
 | Night is waiting | Unable to act for more than 5% of play | 2.3% |
-| Night is nothing | The three habits finish within 5% of each other **and** bring home the same goods | 22.0, 23.4 and 24.1 minutes: 9%, same goods. Close |
+| Night is nothing | The three habits finish within 5% of each other **and** bring home the same goods | 22.0, 23.6 and 24.1 minutes: 9%, same goods. Close |
 | Too short | A player who knows everything finishes all eight in under 20 minutes | 25 |
 | Alone is impossible | One person cannot finish in 1% of valleys | 0% |
 

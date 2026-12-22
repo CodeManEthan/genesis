@@ -16,9 +16,9 @@ You want it because it is **halfway to everywhere**. Without it, a long trip end
 | --- | --- | --- |
 | Needs | 200 hand-seconds shifting stone | The same, with 15 loads of timber and thatch: 360 hand-seconds in all |
 | Gives | The traveller out, a dry corner out of the wind for two | The traveller out, beds for four, a door that shuts, a flat top for a light |
-| Price | Your time | The carrying: 15 loads a long way |
+| Price | Your time | The carrying: 15 loads a long way, and 2 to 3 minutes |
 
-For two people the roof cost nothing extra over the whole early game. For four it cost about a minute (**measured**).
+**A bad result, kept here.** In the model neither pays for itself inside the early game. With nobody joining, a pair took 33 minutes without the tower, 36 with the corner and 39 with the roof, and the beds saved almost no bad nights, because everything is close to home (**measured**, 500 valleys). So the corner is what you do for the traveller. The roof is for when you mean to live there: four beds for 15 loads, against three for 12 at home.
 
 ## Step by step
 
@@ -47,5 +47,5 @@ out at night can see which way to walk, and the ground round its foot is safe.
 ## Rules
 
 1. The first ruin the map already has. No ruin, no tower: that valley has seven places, and nothing else depends on it.
-2. The corner sleeps two and the roof four, rested, with no fire to feed. The model gave everybody the roof.
+2. The corner sleeps two and the roof four, rested, with no fire to feed. The door always opens for one person working alone.
 3. A light on top is worth a walking pace of full speed at night within 12 tiles, and the ring at the foot is 5 tiles.
