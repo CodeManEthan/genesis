@@ -42,7 +42,7 @@ interface Stand {
 | `lead/over` `{ squad, land, at }`, from `u0` only | [Lands](lands.md) takes a squad over an edge | `cross` for it and for each squad under it whose leader is within 14 cells. Its `Stand` is kept |
 | `lead/muster` `{ leader, who }`, from `u0` only | Another part has carried a squad apart | They are one squad again, `follow`, and its `Stand` is kept |
 
-Where a need is not met the card says which. Somebody alone sees nothing of this part. Whoever has a `trip` is not asked along by anybody outside it, and the rules 3 to 7 leave them to [trips](trips.md) but for the work beside a steered leader.
+Where a need is not met the card says which. Somebody alone sees nothing of this part. Whoever has a `trip` is not asked along by anybody outside it, and the rules 3 to 7 and 9 leave them to [trips](trips.md) but for the work beside a steered leader.
 
 ## Rules
 
