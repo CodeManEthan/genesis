@@ -78,8 +78,11 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (isWide()) { let best: (typeof marks)[number] | null = null; let bd = 40 / cam.zoom; for (const m of marks) { const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; best = m; } } const p = me(); if (best?.id && best.id === p?.id) { follows = true; goTo(closeCam(best.x, best.y), 600); } else showAt(best?.x ?? x, best?.y ?? y); return; }
     let who: Person | null = null; let bd = near; for (const p of seen.shown) { const [ax, ay] = feet(p); const d = Math.hypot(ax - x, Math.max(0, Math.abs(ay - 11 - y) - 8)); if (d < bd) { bd = d; who = p; } } if (who) { pick(who.id); return; }
     let thing: ThingId | null = null; bd = near * 0.8; for (const q of seen.things) { if (q.kind === 'hands/path') continue; const [ax, ay] = cellPx(whereIs(w, q)); const tall = q.beds ? 40 : 14; const d = Math.hypot(Math.max(0, Math.abs(ax - x) - (q.beds ? 18 : 8)), y < ay ? Math.max(0, ay - tall - y) : y - ay); if (d < bd) { bd = d; thing = q.id; } } if (thing) { pick(thing); return; }
-    if (picked) { pick(null); return; } const p = me(); if (!p || p.land !== land || p.down !== null) return;
-    const go = tapGo(w, p, cellAt(x, y)); if (go.why === 'shallows') say('Too much to carry through the shallows. One load is the most.'); else if (go.why === 'far') say('There is no way there from here.'); if (go.to !== cellOf(p.u, p.v)) give('world/go', go.to as Cell); spot = { x: cellPx(go.to)[0], y: cellPx(go.to)[1], till: now() + 700 };
+    if (picked) { pick(null); return; } const p = me(); if (!p || p.land !== land || p.down !== null) return; walkTo(cellAt(x, y));
+  }
+  function walkTo(c: Cell): void {
+    const p = me(); if (!w || !p) return; const go = tapGo(w, p, c); if (picked) pick(null); if (go.why === 'shallows') say('Too much to carry through the shallows. One load is the most.'); else if (go.why === 'far') say('There is no way there from here.');
+    if (go.to !== cellOf(p.u, p.v)) give('world/go', go.to as Cell); spot = { x: cellPx(go.to)[0], y: cellPx(go.to)[1], till: now() + 700 };
   }
   /** Before the game has begun a tap can only choose one of the two. */
   function choose(px: number, py: number): void { if (!lens) return; const x = cam.cx + px / cam.zoom, y = cam.cy + py / cam.zoom; const m = marks.filter((q) => q.id && q.id[0] === 'p').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (m && Math.hypot(m.x - x, m.y - y) < 60 / cam.zoom) o.chose(m.id as PersonId); }
@@ -145,8 +148,9 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     const boxes: [number, number, number, number][] = [];
     for (const x of l.sort((a, b) => 'who town place'.indexOf(a.kind) - 'who town place'.indexOf(b.kind))) {
       let el = tags.get(x.key); if (!el) { el = document.createElement('span'); el.className = `gw-tag ${x.kind}`; o.labels.append(el); tags.set(x.key, el); } if (el.textContent !== x.text) el.textContent = x.text; if (x.size) el.style.fontSize = `${x.size}px`;
-      const wpx = el.offsetWidth || 60, hpx = el.offsetHeight || 20; const px = Math.max(6, Math.min(lens!.vw - wpx - 6, (x.x - cam.cx) * cam.zoom - wpx / 2)); let py = (x.y - cam.cy) * cam.zoom - (x.kind === 'who' ? hpx + 2 : 0);
-      for (let i = 0; i < 6 && boxes.some((b) => px < b[2] && px + wpx > b[0] && py < b[3] && py + hpx > b[1]); i++) py += x.kind === 'who' ? -hpx / 2 : hpx / 2; boxes.push([px, py, px + wpx, py + hpx]); el.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
+      const wpx = el.offsetWidth || 60, hpx = el.offsetHeight || 20; const ax = (x.x - cam.cx) * cam.zoom, ay = (x.y - cam.cy) * cam.zoom; const mid = ax - wpx / 2; const up = ay - hpx - 4, under = ay + 5, level = ay - hpx / 2;
+      const spots: Px[] = x.kind === 'who' ? [[mid, up], [ax + 8, level], [ax - wpx - 8, level], [mid, under]] : [[mid, under], [mid, up], [ax + 10, level], [ax - wpx - 10, level], [mid, under + hpx], [mid, up - hpx]]; const free = ([px, py]: Px): boolean => !boxes.some((q) => px < q[2] + 2 && px + wpx + 2 > q[0] && py < q[3] && py + hpx > q[1]);
+      const at = spots.map(([px, py]): Px => [Math.max(6, Math.min(lens!.vw - wpx - 6, px)), py]).find(free); el.style.visibility = at || x.kind !== 'place' ? 'visible' : 'hidden'; const [px, py] = at ?? spots[0]; if (at) boxes.push([px, py, px + wpx, py + hpx]); el.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`; // a place whose name has no room is left without, and can still be tapped
     }
   }
 
@@ -163,7 +167,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   }
 
   const api = {
-    heading, wide, zoom, next, enter, isWide, pick, be, act, give, key, say, tap, cam: (): Readonly<Cam> => cam, lens: () => lens, stage, framer, world: () => w, session: () => s, ui: () => { lastUi = -1e9; }, clearKeys: () => keys.clear(),
+    heading, wide, zoom, next, enter, isWide, aim: () => aim, pick, be, act, walkTo, give, key, say, tap, cam: (): Readonly<Cam> => cam, lens: () => lens, stage, framer, world: () => w, session: () => s, ui: () => { lastUi = -1e9; }, clearKeys: () => keys.clear(),
     /** The valley before anybody has been chosen. `up`: how much of the screen a panel covers from below. */
     show(world: World, m: GenesisMap, up: number): void { s = null; w = world; map = m; mapFor = () => m; land = 'l0_0'; lift = up; lens = null; picked = null; glide = null; news = hint = null; size(); if (!running) api.start(); },
     lift(up: number): void { lift = up; if (lens && (!s || isWide())) { glide = null; Object.assign(cam, wideCam()); } },

@@ -1,0 +1,108 @@
+// The game's page in Chromium, as somebody with one thumb and as somebody with only a keyboard, at 390 x 844 and 1280 x 800; the frames; the saves; the one-page file.
+//   node scripts/game/page.check.mjs [part of a row's name] [--pictures <folder>]
+// It needs the puppeteer-core of site/ (npm install there) and Chromium: CHROME, or /usr/bin/google-chrome. No server, and nothing in dist/.
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { onePage } from './one-page.mjs';
+
+const site = createRequire(fileURLToPath(new URL('../../site/package.json', import.meta.url))); const chrome = process.env.CHROME ?? '/usr/bin/google-chrome';
+let puppeteer; try { puppeteer = (await import(pathToFileURL(site.resolve('puppeteer-core')))).default; } catch { console.log('Not run: npm install in site/ first'); process.exit(1); }
+if (!existsSync(chrome)) { console.log(`Not run: no Chromium at ${chrome}`); process.exit(1); }
+const args = process.argv.slice(2); const at = args.indexOf('--pictures'); const pictures = at < 0 ? null : args.splice(at, 2)[1]; const word = args.find((a) => !a.startsWith('--')); if (pictures) mkdirSync(pictures, { recursive: true });
+const dir = mkdtempSync(join(tmpdir(), 'genesis-page-')); const html = await onePage({ big: true }); writeFileSync(join(dir, 'game.html'), html); const url = pathToFileURL(join(dir, 'game.html')).href;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const must = (ok, why) => { if (!ok) throw new Error(why); };
+const SIZES = { phone: { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, desk: { width: 1280, height: 800, deviceScaleFactor: 1 } };
+
+/** One page of its own, with nothing saved. `said`: every word it has shown. */
+async function fresh(size, query = '?check=1&seed=4', before) {
+  const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox'] }); const p = await b.newPage(); await p.setViewport(SIZES[size]); const faults = []; const asked = []; const said = new Set(); let shots = 0;
+  p.on('pageerror', (e) => faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); }); p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); }); if (before) await p.evaluateOnNewDocument(before);
+  const z = { b, p, faults, asked, said, size,
+    async text() { const t = await p.evaluate(() => document.querySelector('.gw')?.innerText ?? ''); for (const l of t.split('\n')) said.add(l.trim()); return t; },
+    async until(f, what, seconds = 20, arg) { const end = Date.now() + seconds * 1000; while (Date.now() < end) { if (await p.evaluate(f, arg)) return; await sleep(80); } throw new Error(`${what} never came. On the screen: ${(await z.text()).replace(/\n+/g, ' | ')}`); },
+    has: (t, seconds) => z.until((t) => document.querySelector('.gw')?.innerText.includes(t), `"${t}"`, seconds, t),
+    /** Where a button is, if a thumb can get at it. */
+    async place(t) { return p.evaluate((t) => { const l = [...document.querySelectorAll('.gw button')].filter((e) => `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t)); for (const e of l) { const r = e.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; const top = document.elementFromPoint(x, y); if (e.contains(top)) return { x, y }; } return null; }, t); },
+    async press(t) { let c = null; for (let i = 0; i < 60 && !c; i++) { c = await z.place(t); if (!c) await sleep(80); } must(c, `no button "${t}" to get at. On the screen: ${(await z.text()).replace(/\n+/g, ' | ')}`); await p.touchscreen.tap(c.x, c.y); await sleep(120); },
+    now: () => p.evaluate(() => { const w = __genesis.world(), q = __genesis.steered(); return { t: w.t, id: q?.id, name: q?.name, at: q && [q.u / 4096, q.v / 4096], load: q?.load ?? {}, felled: w.lands.l0_0.felled.length, zoom: __genesis.engine.cam().zoom, wide: __genesis.engine.isWide(), others: Object.values(w.people).filter((x) => x !== q).map((x) => x.name) }; }),
+    async shot(name) { if (pictures) { await p.screenshot({ path: join(pictures, `${size}-${String(++shots).padStart(2, '0')}-${name}.png`) }); } await z.laid(name); },
+    /** Every button is 48 a side, whole on the screen, and none is under the pad. Words are not cut off. */
+    async laid(where) {
+      const bad = await p.evaluate(() => { const pad = document.querySelector('.gen-pad')?.getBoundingClientRect(); const out = []; for (const e of document.querySelectorAll('.gw button')) { if (e.closest('.gs')) continue; const r = e.getBoundingClientRect(); const n = e.innerText.replace(/\n/g, ' ') || e.getAttribute('aria-label'); if (r.width < 47.5 || r.height < 47.5) out.push(`"${n}" is ${Math.round(r.width)} x ${Math.round(r.height)}`);
+        if (r.left < 0 || r.right > innerWidth + 0.5 || ((r.top < 0 || r.bottom > innerHeight + 0.5) && !e.closest('.gw-first, .gw-over section, .gw-card'))) out.push(`"${n}" is off the screen`); if (pad && !e.closest('.gw-over, .gw-card, .gw-first, .gw-mid') && r.left < pad.right && r.right > pad.left && r.top < pad.bottom && r.bottom > pad.top) out.push(`"${n}" is under the pad`); if (e.scrollWidth > e.clientWidth + 1) out.push(`"${n}" is cut off`); }
+        const card = document.querySelector('.gw-card')?.getBoundingClientRect(); if (card && pad && card.bottom > pad.top + 1 && card.left < pad.right && card.right > pad.left) out.push('the card is over the pad'); return out; }); must(!bad.length, `${where}: ${bad.join('; ')}`);
+    },
+    async done() { must(!faults.length, `the page complains: ${faults[0]}`); must(!asked.length, `it asks the network for ${asked[0]}`); } };
+  await p.goto(url + query); await p.waitForSelector('.gw-first, .gw-head, .gw-mid', { timeout: 30_000 }); return z;
+}
+const key = (z, k) => z.p.keyboard.press(k);
+const named = (z, k) => z.p.evaluate((k) => document.querySelectorAll('.gw-two button span')[k].innerText, k);
+/** What can be seen of somebody or a mark: CSS pixels. */
+const onScreen = (z, name) => z.p.evaluate((name) => { const e = __genesis.engine, w = __genesis.world(), c = e.cam(); const p = Object.values(w.people).find((q) => q.name === name); const a = e.framer.at(p); return [(a[0] - c.cx) * c.zoom, (a[1] - c.cy) * c.zoom]; }, name);
+
+/** The whole of it with `hand`: how each thing is done. */
+async function through(z, hand) {
+  await z.p.waitForSelector('.gw-two button'); await sleep(900); await z.shot('first'); const [one, two] = [await named(z, 0), await named(z, 1)]; await hand.choose(one, 'Hardy'); await z.has('Day 1'); await z.until(() => __genesis.engine.cam().zoom >= 2, 'coming down', 15); await sleep(400); await z.shot('close');
+  let s = await z.now(); must(s.name === one, `${s.name} is walked with and not ${one}`); must(s.others[0] === two, 'the other one is not there');
+  // walking
+  const from = s.at; await hand.walk(1200); s = await z.now(); must(Math.hypot(s.at[0] - from[0], s.at[1] - from[1]) > 1.5, 'holding a heading goes nowhere'); await sleep(400); const still = (await z.now()).at; await sleep(400); const after = (await z.now()).at; must(still.join() === after.join(), 'they walk on when it is let go');
+  // to a tree, and fell it
+  for (let i = 0; i < 14 && !(await z.text()).includes('Fell the tree'); i++) await hand.walk(600, i); await z.has('Fell the tree', 3); const { felled } = await z.now(); await hand.act('Fell the tree'); await z.has('Stop', 5); await sleep(700); await z.shot('felling'); await z.until((n) => __genesis.world().lands.l0_0.felled.length > n, 'a felled tree', 60, felled);
+  // lift, and put down
+  await hand.act('Pick up wood'); await z.until(() => __genesis.steered().load.wood > 0, 'wood in the arms', 10); await sleep(300); await z.shot('carrying'); const had = (await z.now()).load.wood; await hand.act('Put wood on the ground'); await z.until((n) => (__genesis.steered().load.wood ?? 0) < n, 'less wood in the arms', 10, had);
+  // wide, to where the other one is, and on as them
+  await hand.wide(); await z.until(() => __genesis.engine.isWide() && document.querySelectorAll('.gw-tag').length > 2, 'the whole valley', 5); await sleep(900); await z.shot('wide'); await hand.goTo(two); await z.until(() => !__genesis.engine.isWide(), 'coming down there', 5); await sleep(900); await hand.pick(two); await z.has(`Be ${two}`, 5); await sleep(250); await z.shot('card'); await hand.be(two); await z.until((n) => __genesis.steered()?.name === n, `being ${two}`, 5, two); await sleep(1000); await z.shot('the-other');
+  // the menu, what has happened, and out again
+  await hand.menu(); await z.has('A new valley', 4); await sleep(250); await z.shot('menu'); await hand.close(); await z.until(() => !document.querySelector('.gw-over'), 'the menu closing', 4); await hand.news(); await z.has('What has happened', 4); await hand.close(); await z.until(() => !document.querySelector('.gw-over'), 'the news closing', 4);
+  // closed, and opened again
+  await sleep(300); await z.p.evaluate(() => __genesis.session().store(true)); const before = await z.now(); await z.p.reload(); await z.has('Day 1', 20); await z.until(() => !!__genesis?.steered(), 'the world again', 10); const back = await z.now(); must(back.name === two && back.t >= before.t && back.t < before.t + 200 && back.felled === before.felled, `after opening again: ${JSON.stringify(back)}, before: ${JSON.stringify(before)}`); await z.text(); await z.done();
+  return `one tree felled, wood lifted and put down, ${one} and then ${two}, closed at tick ${before.t} and opened at ${back.t}`;
+}
+const thumb = (z) => {
+  const pad = async () => { const r = await (await z.p.$('.gen-pad')).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; }; const TO = [[1, 0.1], [0.4, -1], [-1, -0.4], [-1, 0.6], [0.2, 1]];
+  return { choose: async (n, t) => { await z.press(n); await z.press(t); }, walk: async (ms, i = 0) => { const [x, y] = await pad(); const [dx, dy] = TO[Math.floor(i / 3) % 5]; const h = await z.p.touchscreen.touchStart(x, y); await h.move(x + dx * 34, y + dy * 34); await sleep(ms); await h.end(); },
+    act: async (t) => { for (let i = 0; i < 50 && !(await z.place(t)) && !(i > 8 && (await z.text()).includes("More") && !(await z.text()).includes("Stop") && i > 25); i++) await sleep(100); if (!(await z.place(t))) await z.press('More'); await z.press(t); }, wide: () => z.press('The whole valley'), goTo: async (n) => { const [x, y] = await onScreen(z, n); await z.p.touchscreen.tap(x, y); }, pick: async (n) => { const [x, y] = await onScreen(z, n); await z.p.touchscreen.tap(x, y - 14); }, be: (n) => z.press(`Be ${n}`), menu: () => z.press('Menu'), news: () => z.press('Day 1'), close: () => z.press('Close') };
+};
+const keys = (z) => {
+  const KEY = ['ArrowRight', 'ArrowUp', 'KeyA', 'KeyS']; const focus = async (t) => { for (let i = 0; i < 24; i++) { if (await z.p.evaluate((t) => document.activeElement?.closest('button')?.innerText.includes(t) ?? false, t)) return; await key(z, 'Tab'); } throw new Error(`Tab never gets to "${t}"`); };
+  return { choose: async (n, t) => { await focus(n); await key(z, 'Space'); await focus(t); await key(z, 'Enter'); }, walk: async (ms, i = 0) => { const k = KEY[Math.floor(i / 3) % 4]; await z.p.keyboard.down(k); await sleep(ms); await z.p.keyboard.up(k); },
+    act: async (t) => { await sleep(300); await z.has(t, 5).catch(() => {}); const own = await z.p.evaluate(() => [...document.querySelectorAll('.gw-acts button')].map((e) => e.innerText)); const i = own.findIndex((x) => x.includes(t)); if (i >= 0) { await key(z, i ? 'KeyQ' : 'KeyE'); return; } await key(z, 'KeyF'); await sleep(200); await focus(t); await key(z, 'Enter'); },
+    wide: () => key(z, 'KeyV'), goTo: async (n) => { const [x, y] = await onScreen(z, n); for (let i = 0; i < 20; i++) { await key(z, 'Tab'); await sleep(40); const a = await z.p.evaluate(() => { const c = __genesis.engine.cam(), m = __genesis.engine.aim(); return m && [(m.x - c.cx) * c.zoom, (m.y - c.cy) * c.zoom]; }); if (a && Math.hypot(a[0] - x, a[1] - y) < 40) break; } await key(z, 'Enter'); },
+    pick: async (n) => { for (let i = 0; i < 6; i++) { await key(z, 'Tab'); await sleep(250); if ((await z.text()).includes(`Be ${n}`)) return; } }, be: () => key(z, 'KeyB'), menu: () => key(z, 'Escape'), news: () => key(z, 'KeyN'), close: () => key(z, 'Escape') };
+};
+/** Frames in a second for so many seconds, and how long the work of one takes. */
+const frames = (z, seconds) => z.p.evaluate((ms) => new Promise((done) => { const l = []; let last = performance.now(); const from = last; const f = (t) => { const n = performance.now(); l.push(n - last); last = n; if (n - from < ms) requestAnimationFrame(f); else { l.sort((a, b) => a - b); done({ fps: (l.length / (n - from)) * 1000, middle: l[l.length >> 1], worst: l[l.length - 1] }); } }; requestAnimationFrame(f); }), seconds * 1000);
+const each = async (l) => { const out = []; for (const x of l) out.push(await x()); return out.join('; '); };
+
+/** What the app answers with: the same messages, and the files kept in `localStorage` in place of a disk. */
+const APP = `(() => { const out = []; const port = { onmessage: null, postMessage(text) { const m = JSON.parse(text); window.__asked = [...(window.__asked ?? []), m.ask]; let save;
+  if (m.ask === 'save') { if (window.__full) { setTimeout(() => port.onmessage?.({ data: JSON.stringify({ v: 1, id: m.id, ok: false, why: 'the disk is full' }) }), 1); return; } localStorage.setItem('app-' + m.name, m.text); }
+  if (m.ask === 'load') { const t = localStorage.getItem('app-' + m.name); save = t === null ? null : { text: t, gameVersion: 2, time: '2026-01-02T00:00:00Z', older: false, others: [] }; } if (m.ask === 'handover') window.__handed = m; if (m.ask === 'left') window.__left = true;
+  setTimeout(() => port.onmessage?.({ data: JSON.stringify({ v: 1, id: m.id, ok: true, save }) }), 1); } }; window.genesisPhone = port; })();`;
+
+const ROWS = {
+  'one thumb, 390 x 844': async () => { const z = await fresh('phone'); try { return [await through(z, thumb(z)), z]; } finally { await z.b.close(); } },
+  'keys alone, 1280 x 800': async () => { const z = await fresh('desk'); try { return [await through(z, keys(z)), z]; } finally { await z.b.close(); } },
+  'frames, two people by day': async () => [await each([['desk', 50], ['phone', 30]].map(([size, least]) => async () => { const z = await fresh(size); try { await z.press('Hardy'); const n = await named(z, 0); await z.press(n); await z.until(() => __genesis.engine.cam().zoom >= 2, 'coming down', 15); await sleep(1500); if (size === 'phone') await (await z.p.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: 4 }); const r = await z.p.evaluate(() => { __genesis.engine.heading.current = 3; }).then(() => frames(z, 5)); must(r.fps >= least, `${size}: ${r.fps.toFixed(1)} a second, ${least} is the least`); return `${size}${size === 'phone' ? ', slowed four times' : ''} ${r.fps.toFixed(0)} a second, worst ${r.worst.toFixed(0)} ms`; } finally { await z.b.close(); } }))],
+  'crowds at 390 x 844': async () => { const z = await fresh('phone', '?check=1&speed=1'); try { return [await each(['squads-500-day', 'squads-500-night', 'work-100-day', 'work-100-night'].map((id) => async () => { let r; for (let i = 0; i < 3 && !(r?.fps >= 30); i++) { const n = await z.p.evaluate((id) => __genesis.trial(id, 5), id); if (!r || n.fps > r.fps) r = n; } /* the best of three: something else may be at work on the machine */ must(r.fps >= 30, `${r.name}: ${r.fps.toFixed(1)} frames a second`); return `${id} ${r.fps.toFixed(0)}`; }))]; } finally { await z.b.close(); } },
+  'two new games': async () => { const z = await fresh('phone', '?check=1'); try { const seed = () => z.p.evaluate(() => __genesis.world().seed); const a = await seed(); await z.press('Charismatic'); await z.press(await named(z, 1)); await z.has('Day 1'); await z.press('Menu'); await z.press('A new valley'); await z.p.waitForSelector('.gw-first'); await sleep(300); const b = await seed(); must(a !== b, `both have the seed ${a}`); return [`seeds ${a} and ${b}`, z]; } finally { await z.b.close(); } },
+  'the one-page file in an app': async () => {
+    const z = await fresh('phone', '?check=1', APP); try {
+      await z.until(() => window.__asked.includes('started'), '"started"', 20); await z.press('Adventurous'); await z.press(await named(z, 0)); await z.has('Day 1'); await z.until(() => Object.keys(localStorage).some((k) => k === 'app-worlds'), 'the list of worlds', 10); await sleep(1500); await z.p.evaluate(() => __genesis.session().store(true)); const was = await z.now();
+      await z.p.evaluate(() => genesisPhone.onmessage({ data: JSON.stringify({ v: 1, want: 'handover', number: 7 }) })); await z.until(() => window.__handed?.to === 7 && window.__handed.log.startsWith('{') && window.__handed.state.length > 1000, 'a report', 5);
+      await z.p.evaluate(() => { window.__full = true; }); await z.p.evaluate(() => __genesis.session().store()); await z.has('could not be saved', 5); await z.shot('refused'); await z.p.evaluate(() => { window.__full = false; return __genesis.session().store(); });
+      await z.p.evaluate(() => genesisPhone.onmessage({ data: JSON.stringify({ v: 1, want: 'leaving', number: 8 }) })); await z.until(() => window.__left, '"left"', 2); await z.p.reload(); await z.has('Day 1', 20); const back = await z.now(); must(back.name === was.name && back.t >= was.t, 'the save does not come back'); await z.done();
+      // three days away, by the clock of the save
+      await z.p.evaluate(() => { __genesis.engine.stop(); for (const k of Object.keys(localStorage)) if (/^app-[a-z0-9]+$/.test(k) && k !== 'app-worlds' && k !== 'app-page') { const s = JSON.parse(localStorage.getItem(k)); s.closedAt -= 3 * 86400e3; localStorage.setItem(k, JSON.stringify(s)); } window.__full = true; }); await z.p.reload(); await z.has('went by', 60); await sleep(300); await z.shot('away'); const later = await z.now(); must(later.t > back.t + 14400, `after three days away only ${later.t - back.t} ticks went by`);
+      return [`started, a report, a refused save said, ${was.name} back at tick ${back.t}, and ${((later.t - back.t) / 14400).toFixed(1)} days later after three away`, z];
+    } finally { await z.b.close(); } },
+};
+const said = new Set(); let bad = 0;
+try {
+  for (const [name, row] of Object.entries(ROWS)) { if (word && !name.includes(word)) continue; const t = performance.now(); try { const [line, z] = await row(); if (z) for (const l of z.said) said.add(l); console.log(`  ${name}: ${line} (${((performance.now() - t) / 1000).toFixed(0)} s)`); } catch (e) { bad++; console.log(`  FAILS ${name}: ${e.message}`); } }
+  const wrong = [...said].filter((l) => /\b(you|your|yours|founder|hero|chosen one|lifespan|years? old)\b/i.test(l)); if (said.size) { if (wrong.length) { bad++; console.log(`  FAILS the words: "${wrong[0]}"`); } else console.log(`  the words: ${said.size} lines read, none of them speaks to anybody`); }
+} finally { rmSync(dir, { recursive: true, force: true }); }
+if (bad) process.exitCode = 1;

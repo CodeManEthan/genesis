@@ -11,7 +11,8 @@ function Body({ v, picked }: PanelProps) {
     <dl className="gl">
       <div><dt>Health</dt><dd><span className="gl-bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < h ? (h <= 2 ? 'on low' : h <= 6 ? 'on mid' : 'on') : ''} />)}</span><span>{h} of 10{p.down !== null ? ', cannot walk' : h <= 6 ? ', slow' : ''}</span></dd></div>
       <div><dt>Food</dt><dd>{BEHIND[p.hunger]}{p.hunger ? ', slower for it' : ''}</dd></div>
-      <div><dt>Known for</dt><dd>{p.rep} good {p.rep === 1 ? 'deed' : 'deeds'}{isGrown(v.w, p) ? '' : ' · a child'}</dd></div>
+{p.rep > 0 && <div><dt>Known for</dt><dd>{p.rep} good {p.rep === 1 ? 'deed' : 'deeds'}</dd></div>}
+      {!isGrown(v.w, p) && <div><dt>Still</dt><dd>a child</dd></div>}
     </dl>
   );
 }

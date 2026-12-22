@@ -17,7 +17,7 @@ function Gear({ v, picked }: PanelProps) {
 }
 /** What a heap, a cart or a fire has to say for itself. */
 function Holds({ v, picked }: PanelProps) {
-  const x = v.w.things[picked as `x${number}`]; if (!x || !x.kind.startsWith('hands/')) return null; const left = x.light ? (x.light.to < 0 ? 1 : x.light.to - v.w.t) : 0;
+  const x = v.w.things[picked as `x${number}`]; if (!x || (!x.kind.startsWith('hands/') && x.kind !== 'life/store')) return null; const left = x.light ? (x.light.to < 0 ? 1 : x.light.to - v.w.t) : 0;
   return (
     <dl className="gl">
       {x.kind === 'hands/fire' && <div><dt>Burning</dt><dd>{left > 600 ? 'high' : left > 0 ? 'low, it wants wood' : 'out, it can be lit again'}</dd></div>}
