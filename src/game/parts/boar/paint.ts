@@ -1,12 +1,12 @@
 import { drawBerryBush, drawBoar, drawHurdle, type BoarPose } from '../../../art-beasts.ts';
 import { buildDeer } from '../../../art.ts';
 import type { PersonState } from '../../../art-people.ts';
-import { placeOf, roll, thingsOf, unrun } from '../../core.ts';
+import { apart2, placeOf, roll, thingsOf, unrun } from '../../core.ts';
 import { WIDE, type Cell, type LandId, type Person, type Survey, type Thing, type World } from '../../types.ts';
 import { cellPx } from '../../page/ground.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
-import { drawBow, drawGround, drawHide, drawHole, drawRunLine } from './art.ts';
-import { NEED, chargeOf, lieOf, minds, openLine, plotOf } from './rules.ts';
+import { drawBow, drawGround, drawHide, drawHole, drawRim, drawRunLine, drawSpot } from './art.ts';
+import { NEED, chargeOf, lieOf, minds, openLine, plotOf, standFor } from './rules.ts';
 
 /* ---- the pictures ---- */
 const box = (w: number, h: number, up: number): { w: number; h: number; ax: number; ay: number } => ({ w, h, ax: w >> 1, ay: Math.round(h * up) });
@@ -18,8 +18,10 @@ export const holePic: Pic = { key: 'boar/hole|0', ...box(64, 40, 0.5), draw: dra
 export const hidePic = (what: string): Pic => ({ key: `boar/hide|${what}`, ...box(44, 28, 0.6), draw: (c, x, y) => drawHide(c, x, y, what) });
 export const groundPic = (cells: readonly (readonly [number, number])[], fresh: number, seed: number): Pic => ({ key: `boar/ground|${seed}|${fresh}|${cells.map((c) => c.join()).join(' ')}`, ...box(176, 104, 0.5), draw: (c, x, y) => drawGround(c, x, y, cells, fresh, seed) });
 export const linePic = (dx: number, dy: number, beat: number): Pic => ({ key: `boar/line|${dx},${dy}|${beat}`, ...box(320, 180, 0.5), draw: (c, x, y) => drawRunLine(c, x, y, dx, dy, beat) });
-/** Where the next hurdle goes: its stakes, faint. */
-export const nextPic = (flat: boolean): Pic => ({ key: `boar/next|${flat ? 1 : 0}`, ...box(48, 48, 0.68), draw: (c, x, y) => { c.save(); c.globalAlpha *= 0.55; hurdlePic(flat, 5).draw(c, x, y); c.restore(); } });
+/** Where hurdles go: faint, and the next one less so. */
+export const nextPic = (flat: boolean, next = true): Pic => ({ key: `boar/next|${flat ? 1 : 0}|${next ? 1 : 0}`, ...box(48, 48, 0.68), draw: (c, x, y) => { c.save(); c.globalAlpha *= next ? 0.65 : 0.28; hurdlePic(flat, 5).draw(c, x, y); c.restore(); } });
+export const spotPic = (beat: number): Pic => ({ key: `boar/spot|${beat}`, ...box(32, 20, 0.5), draw: (c, x, y) => drawSpot(c, x, y, beat) });
+export const rimPic = (cells: readonly (readonly [number, number])[], key: string): Pic => ({ key: `boar/rim|${key}`, ...box(176, 104, 0.5), draw: (c, x, y) => drawRim(c, x, y, cells) });
 const EYES: Partial<Record<BoarPose, readonly (readonly [number, number])[]>> = { stand: [[11, -12]], warn: [[8, -12], [14, -12]], charge: [[13, -9]] };
 /** What is left of him in the dark. Dazed, eating or making off he shows none. */
 export const eyesPic = (pose: BoarPose, right: boolean): Pic => ({ key: `boar/eyes|${pose}|${right ? 1 : 0}`, ...box(48, 40, 0.8), draw: (c, x, y) => { c.fillStyle = '#ffb23c'; for (const [dx, dy] of EYES[pose] ?? []) c.fillRect(right ? x + dx : x - dx - 2, y + dy, 2, 2); } });
@@ -37,18 +39,19 @@ export function him(v: View, x: Thing): { px: number; py: number; pose: BoarPose
   if (is === 'scrape') { const p = v.w.people[x.n.who as Person['id']]; if (p) to(cellOf(v, p)); return { px, py, pose: 'warn', right, frame: beat(v, 10, 6), of: 6 }; }
   if (is === 'charge') return { px, py, pose: 'charge', right, frame: beat(v, 14, 4), of: 4 }; if (is === 'run') return { px, py, pose: 'run', right, frame: beat(v, 12, 4), of: 4 };
   if (is === 'back' || is === 'walk') return { px, py, pose: 'stand', right, frame: beat(v, 6, 4), of: 4 }; if (is === 'eat') return { px, py, pose: 'root', right, frame: beat(v, 6, 6), of: 6 };
-  if (is === 'dazed') return { px, py, pose: 'dazed', right, frame: beat(v, 6, 8), of: 8 }; if (is === 'down') return { px, py, pose: 'down', right, frame: 0, of: 1 };
+  if (is === 'dazed') return { px: px + (t - Number(x.n.t0) < 14 ? (Math.floor(t / 2) % 2 ? 3 : -3) : 0), py, pose: 'dazed', right, frame: beat(v, 6, 8), of: 8 }; if (is === 'down') return { px, py, pose: 'down', right, frame: 0, of: 1 };
   let best = 1e9; for (const p of v.shown) { if (p.down !== null) continue; const c = cellPx(cellOf(v, p)); const d = (c[0] - px) ** 2 + 4 * (c[1] - py) ** 2; if (d < best && d < 90 * 90) { best = d; right = Math.abs(c[0] - px) > 3 ? c[0] > px : right; } } // he turns to whoever is close
   return { px, py, pose: 'stand', right, frame: beat(v, 2, 4), of: 4 };
 }
 const cellOf = (v: View, p: Person): Cell => placeOf(v.w as World, p); // on the way as well
 
 /* ---- his ground: worked out again only when a hurdle has gone up or he is gone ---- */
-const grounds = new WeakMap<Survey, { key: string; stamps: Stamp[] }>();
-function ground(v: View): Stamp[] {
-  const k = lieOf(v.w, v.land); if (!k || !(v.w.slices.boar as Partial<Record<LandId, unknown>> | undefined)?.[v.land]) return []; const s = v.w.lands[v.land].survey; const { state } = plotOf(v.w, v.land); const key = `${state}|${v.w.lands[v.land].stamp}|${thingsOf(v.w, v.land, 'boar/hurdle').length}`; const had = grounds.get(s); if (had?.key === key) return had.stamps;
+const grounds = new WeakMap<Survey, { key: string; stamps: Stamp[]; rim: Stamp | null }>();
+const NOTHING: { stamps: Stamp[]; rim: Stamp | null } = { stamps: [], rim: null };
+function ground(v: View): { stamps: Stamp[]; rim: Stamp | null } {
+  const k = lieOf(v.w, v.land); if (!k || !(v.w.slices.boar as Partial<Record<LandId, unknown>> | undefined)?.[v.land]) return NOTHING; const s = v.w.lands[v.land].survey; const { state } = plotOf(v.w, v.land); const key = `${state}|${v.w.lands[v.land].stamp}|${thingsOf(v.w, v.land, 'boar/hurdle').length}`; const had = grounds.get(s); if (had?.key === key) return had;
   const of = (l: Cell[]): [number, number][] => l.map((c) => [(c % WIDE) - (k.at % WIDE), Math.floor(c / WIDE) - Math.floor(k.at / WIDE)]); const w = v.w; const letters = unrun(s.ground); const dry = k.ground.filter((c) => '.w'.includes(letters[c])); const his = dry.filter((c) => minds(w, v.land, c)); const free = dry.filter((c) => !his.includes(c)); const [x, y] = cellPx(k.at); const seed = roll(w.seed, 'boar/ground', v.land, k.at) % 97;
-  const stamps: Stamp[] = []; if (free.length) stamps.push({ pic: groundPic(of(free), 0.2, seed), x, y }); if (his.length) stamps.push({ pic: groundPic(of(his), 1, seed), x, y }); grounds.set(s, { key, stamps }); return stamps;
+  const stamps: Stamp[] = []; if (free.length) stamps.push({ pic: groundPic(of(free), 0.2, seed), x, y }); if (his.length) stamps.push({ pic: groundPic(of(his), 1, seed), x, y }); const out = { key, stamps, rim: his.length ? { pic: rimPic(of(his), `${w.seed}|${v.land}|${key}`), x, y } : null }; grounds.set(s, out); return out;
 }
 function person(v: View, p: Person): Partial<PersonState> & Shift {
   const x = thingsOf(v.w, v.land, 'boar/boar')[0]; const s = p.plan?.steps[0]; if (x && x.n.hit === p.id && v.w.t - Number(x.n.when) < 20 && p.down === null) return { act: 'hurt' };
@@ -64,17 +67,23 @@ export const painters: Painter[] = [{
     const [px, py] = cellPx(x.at); if (x.kind === 'boar/hole' || x.kind === 'boar/hide') return x.kind === 'boar/hide' ? [{ pic: hidePic(String(x.n.what)), x: px, y: py }] : [];
     if (x.kind === 'boar/bush') { const out: Stamp[] = [{ pic: bushPic(Number(x.n.left), 1 + (x.at % 4)), x: px, y: py }]; const i = v.dark > 0 && v.dark < 0.8 && plotOf(v.w, v.land).state === 2 && !thingsOf(v.w, v.land, 'boar/boar').length ? (lieOf(v.w, v.land)?.bushes.indexOf(x.at) ?? -1) : -1; if (i > 3) out.push({ pic: deerPic(i % 2 ? 1 : 0, i % 2 > 0, i), x: px + (i % 2 ? -22 : 22), y: py + 5 }); return out; } // once he is gone two deer come at dusk
     if (x.kind === 'boar/hurdle') return [{ pic: hurdlePic(!!x.n.flat, 5), x: px, y: py }];
-    const h = him(v, x); const t1 = Number(x.n.t1); const fade = x.n.is === 'down' || x.n.is === 'run' ? Math.max(0, Math.min(1, (t1 - v.w.t) / 20)) : 1; return [{ pic: boarPic(h.pose, h.right, h.frame, h.of), x: h.px, y: h.py, ...(fade < 1 ? { fade } : {}) }];
+    const h = him(v, x); const t1 = Number(x.n.t1); const fade = x.n.is === 'down' || x.n.is === 'run' ? Math.max(0, Math.min(1, (t1 - v.w.t) / 20)) : 1; return [{ pic: boarPic(h.pose, h.right, h.frame, h.of), x: h.px, y: h.py, ...(x.n.is === 'eat' ? { foot: h.py + 6 } : {}), ...(fade < 1 ? { fade } : {}) }]; // before what he eats
   },
   ground: (v): Stamp[] => {
-    if (v.reach === 'wide') return []; const out = [...ground(v)]; const k = lieOf(v.w, v.land); if (!k) return out; for (const x of thingsOf(v.w, v.land, 'boar/hole')) { const [px, py] = cellPx(x.at); out.push({ pic: holePic, x: px, y: py }); }
+    if (v.reach === 'wide') return []; const out = [...ground(v).stamps]; const k = lieOf(v.w, v.land); if (!k) return out; for (const x of thingsOf(v.w, v.land, 'boar/hole')) { const [px, py] = cellPx(x.at); out.push({ pic: holePic, x: px, y: py }); }
     const x = thingsOf(v.w, v.land, 'boar/boar')[0]; if (!x) return out;
     if (x.n.is === 'scrape') { const p = v.w.people[x.n.who as Person['id']]; if (p) { const { way } = chargeOf(v.w as View['w'], v.land, k, x.at, cellOf(v, p)); const [a, b] = [cellPx(x.at), cellPx(way[way.length - 1])]; if (way.length > 1) out.push({ pic: linePic(b[0] - a[0], b[1] - a[1], beat(v, 8, 3)), x: a[0], y: a[1] }); } }
-    const begun = openLine(v.w as View['w'], v.land); if (v.me?.land === v.land && begun.length) { const at = k.line[begun[0] + 4]; const s = share(v, 'hurdle', at, NEED.hurdle); const [px, py] = cellPx(at); const mine = cellOf(v, v.me); const close = (mine % WIDE - at % WIDE) ** 2 + (Math.floor(mine / WIDE) - Math.floor(at / WIDE)) ** 2 <= 25; if (s > 0) out.push({ pic: hurdlePic(k.p === 1, Math.max(1, Math.ceil(s * 5))), x: px, y: py }); else if (close && v.me.load.wood) out.push({ pic: nextPic(k.p === 1), x: px, y: py }); }
+    const begun = v.me?.land === v.land ? openLine(v.w as World, v.land) : []; if (v.me && begun.length) {
+      const at = k.line[begun[0] + 4]; const s = share(v, 'hurdle', at, NEED.hurdle); const [px, py] = cellPx(at); const mine = cellOf(v, v.me); const flat = k.p === 1; if (s > 0) out.push({ pic: hurdlePic(flat, Math.max(1, Math.ceil(s * 5))), x: px, y: py });
+      if (v.me.load.wood && apart2(mine, k.at) <= 144) { for (const t of [...begun].sort((a, b) => a - b)) if (t !== begun[0] || s <= 0) { const [x1, y1] = cellPx(k.line[t + 4]); out.push({ pic: nextPic(flat, t === begun[0]), x: x1, y: y1 }); } const from = standFor(v.w as World, v.land, begun[0]); if (from !== null && from !== mine) { const [x2, y2] = cellPx(from); out.push({ pic: spotPic(beat(v, 4, 6)), x: x2, y: y2 }); } } // the whole line, and where to stand
+    }
     return out;
   },
+  /** He shows through the trees before him, more so when he is about to run; in the dark his eyes and the edge of his ground. */
   shine: (v): Stamp[] => {
-    if (v.dark < 0.5 || v.reach === 'wide') return []; const x = v.things.find((q) => q.kind === 'boar/boar'); if (!x) return []; const h = him(v, x); return EYES[h.pose] ? [{ pic: eyesPic(h.pose, h.right), x: h.px, y: h.py }] : [];
+    if (v.reach === 'wide') return []; const out: Stamp[] = []; if (v.dark > 0.3) { const { rim } = ground(v); if (rim) out.push({ ...rim, fade: 0.4 }); }
+    const x = v.things.find((q) => q.kind === 'boar/boar'); if (!x || x.n.is === 'down' || x.n.is === 'run') return out; const h = him(v, x); out.push({ pic: boarPic(h.pose, h.right, h.frame, h.of), x: h.px, y: h.py, fade: x.n.is === 'stand' || x.n.is === 'back' ? 0.35 : 0.55 });
+    if (v.dark >= 0.5 && EYES[h.pose]) out.push({ pic: eyesPic(h.pose, h.right), x: h.px, y: h.py }); return out;
   },
   person,
 }];

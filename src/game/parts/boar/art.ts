@@ -40,3 +40,9 @@ export function drawBow(c: Ctx, x: number, y: number, s: PersonState, pull: numb
   const back = hx - d * (2 + Math.round(pull * 7)); for (let i = 0; i <= 10; i++) { const k = i / 10; const sx = Math.round(hx - d * 2 + (back - hx + d * 2) * (1 - k)); rect(c, sx, y - 15 - i, 1, 1, PAL.chalk); rect(c, sx, y - 15 + i, 1, 1, PAL.chalk); }
   if (pull > 0) { for (let i = 0; i < 13; i++) rect(c, back + d * i, y - 15, 1, 1, PAL.wood); rect(c, back + d * 13, y - 16, 2, 2, PAL.stoneDark); }
 }
+/** The edge of his ground as a thin line of thrown turf, to be seen in the dark. */
+export function drawRim(c: Ctx, x: number, y: number, cells: readonly (readonly [number, number])[]): void {
+  const has = new Set(cells.map(([u, v]) => `${u},${v}`)); for (const [u, v] of cells) { const px = x + u * CW - 8; const py = y + v * CH - 4; for (const [du, dv, dx, dy, w, h] of [[1, 0, 15, 0, 1, 8], [-1, 0, 0, 0, 1, 8], [0, 1, 0, 7, 16, 1], [0, -1, 0, 0, 16, 1]]) if (!has.has(`${u + du},${v + dv}`)) for (let i = 0; i < Math.max(w, h); i += 4) rect(c, px + dx + (w > 1 ? i : 0), py + dy + (h > 1 ? i : 0), w > 1 ? 3 : 1, h > 1 ? 3 : 1, '#e0b98a'); }
+}
+/** Where to stand for the next hurdle: a broken ring on the grass. */
+export function drawSpot(c: Ctx, x: number, y: number, beat: number): void { for (let i = 0; i < 24; i++) if ((i + beat) % 6 < 4) { const a = (i / 24) * Math.PI * 2; rect(c, Math.round(x + Math.cos(a) * 11), Math.round(y + Math.sin(a) * 5.5), 2, 2, PAL.shadow); rect(c, Math.round(x + Math.cos(a) * 11), Math.round(y + Math.sin(a) * 5.5) - 1, 2, 2, '#fff3cf'); } }

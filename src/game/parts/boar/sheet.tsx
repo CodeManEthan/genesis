@@ -4,7 +4,7 @@ import { drawGood } from '../../page/goods.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { drawBow } from './art.ts';
-import { boarPic, bushPic, deerPic, eyesPic, groundPic, hidePic, holePic, hurdlePic, linePic, nextPic } from './paint.ts';
+import { boarPic, bushPic, deerPic, eyesPic, groundPic, hidePic, holePic, hurdlePic, linePic, nextPic, rimPic, spotPic } from './paint.ts';
 
 type Tile = { name: string; note?: string; pic: Pic; ground?: string }; const NIGHT = 'rgba(24,30,84,0.62)';
 /** The same picture with the dark over it, and whatever shines in it. */
@@ -18,12 +18,12 @@ const Him = () => <Shelf of={both([...POSES.map(([p, name, note]) => ({ name, no
 const CELLS: [number, number][] = []; for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) if (u * u + v * v <= 20) CELLS.push([u, v]); const his = CELLS.filter(([u]) => u <= 0); const free = CELLS.filter(([u]) => u > 0);
 const line = (n: number, u = 0): Pic['draw'] => (c, x, y) => { for (let v = -4; v <= 4; v++) if (Math.abs(v) > 4 - n) hurdlePic(false, 5).draw(c, x + u * 16, y + v * 8); };
 const Ground = () => <Shelf scale={2} of={both([
-  { name: 'his ground', note: 'the grass round it is safe', pic: groundPic(CELLS, 1, 5) }, { name: 'once he is gone', pic: groundPic(CELLS, 0.2, 5) },
+  { name: 'his ground', note: 'the grass round it is safe', pic: groundPic(CELLS, 1, 5) }, { name: 'once he is gone', pic: groundPic(CELLS, 0.2, 5) }, { name: 'its edge', note: 'over the dark', pic: rimPic(CELLS, 'sheet'), shine: rimPic(CELLS, 'sheet') },
   { name: 'fenced off', note: 'the half behind the hurdles is free', pic: pic('fenced', 200, 130, 0.5, (c, x, y) => { groundPic(free, 0.2, 5).draw(c, x, y); groundPic(his, 1, 5).draw(c, x, y); line(5)(c, x, y); boarPic('stand', true, 0).draw(c, x - 40, y + 4); }) },
   { name: 'where he will run', note: 'while he scrapes', pic: pic('run', 220, 130, 0.5, (c, x, y) => { groundPic(CELLS, 1, 5).draw(c, x, y); linePic(80, 20, 0).draw(c, x - 40, y - 6); boarPic('warn', true, 2).draw(c, x - 40, y - 6); drawPerson(c, x + 24, y + 10, { look: LOOKS.cap, faceRight: false }); }) },
 ])} />;
 const Bushes = () => <Shelf of={both([4, 3, 2, 1, 0].map((n) => ({ name: n ? `${n} pickings on it` : 'picked bare', pic: bushPic(n, 1) })).concat([2, 3, 4].map((s) => ({ name: `another, ${s} of 4`, pic: bushPic(4, s) }))))} />;
-const Hurdles = () => <Shelf of={both([...[1, 2, 3, 4, 5].flatMap((b) => [{ name: `across, ${b} of 5`, pic: hurdlePic(true, b) }, { name: `down, ${b} of 5`, pic: hurdlePic(false, b) }]), { name: 'where the next one goes', pic: nextPic(true) }, { name: 'the same, down', pic: nextPic(false) }, { name: 'nine across', pic: pic('nine', 190, 50, 0.7, (c, x, y) => { for (let u = -4; u <= 4; u++) hurdlePic(true, 5).draw(c, x + u * 16, y); }) }])} />;
+const Hurdles = () => <Shelf of={both([...[1, 2, 3, 4, 5].flatMap((b) => [{ name: `across, ${b} of 5`, pic: hurdlePic(true, b) }, { name: `down, ${b} of 5`, pic: hurdlePic(false, b) }]), { name: 'where the next one goes', pic: nextPic(true) }, { name: 'the same, down', pic: nextPic(false) }, { name: 'and the others', pic: nextPic(true, false) }, { name: 'where to stand for it', pic: spotPic(0) }, { name: 'nine across', pic: pic('nine', 190, 50, 0.7, (c, x, y) => { for (let u = -4; u <= 4; u++) hurdlePic(true, 5).draw(c, x + u * 16, y); }) }])} />;
 const who = (key: string, s: Partial<PersonState>, more?: Pic['draw']): Pic => pic(key, 84, 60, 0.8, (c, x, y) => { drawPerson(c, x, y, { look: LOOKS.kerchief, phase: 0.2, ...s }); more?.(c, x, y); });
 const People = () => <Shelf of={both([
   { name: 'picking', pic: who('pick', { act: 'gather' }, (c, x, y) => bushPic(3, 2).draw(c, x + 24, y - 3)) }, { name: 'setting a hurdle', pic: who('hurdle', { act: 'hammer' }) }, { name: 'filling a hole', pic: who('fill', { act: 'dig' }) },

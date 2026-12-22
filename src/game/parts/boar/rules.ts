@@ -16,7 +16,7 @@ const CLOSED: Does = { digs: 'again', grows: true };
 const does = (w: World): Does => (w.away === null ? OPEN : CLOSED);
 
 const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what a bush gives
-export const NEED = { pick: 600, withies: 60, hurdle: 266, strike: 40, shoot: 120, wear: 40, fill: 60 } as const;
+export const NEED = { pick: 600, withies: 60, hurdle: 266, strike: 40, shoot: 120, wear: 40, fill: 60, feed: 20 } as const;
 export const GIVES = 2; const FULL = 4; export const HITS = 4; const MEAT = 4;
 const SCRAPE = 40; const DAZED = 80; const HELD = 120; const PAUSE = 20; const RUN = 4; const TROT = 8; const EATS = 800; const FADES = 80; // ticks. HELD: how much longer a thrust already begun keeps him where he is
 const GROUND = 20; const SEES = 9; const EATING = 4; const REACH = 5; const SMELLS = 32; const FIRE = 72; // squares of cells
@@ -105,7 +105,9 @@ export function chargeOf(w: World, land: LandId, k: Lie, from: Cell, through: Ce
   }
   return { way, stops: false };
 }
-const charge = (w: World, land: LandId, k: Lie, x: Thing, p: Person): Effect => { const { way, stops } = chargeOf(w, land, k, x.at, placeOf(w, p)); if (way.length < 2) return stops ? be(w, x, 'dazed', DAZED, { struck: '' }) : be(w, x, 'stand', PAUSE); return go(w, x, 'charge', way, { ends: stops ? 1 : 0, near: near(w, land, x.at, 144, () => true).map((q) => q.id).join() }); };
+/** He has run against a tree, a hurdle or water. It is said to whoever he ran at. */
+const stunned = (w: World, land: LandId, x: Thing, at: Cell): Effect[] => { const p = w.people[x.n.who as PersonId]; return [...(p?.by ? [{ do: 'news', weight: 2, who: [p.id], at, land, say: say('stunned', { name: p.name }) } satisfies Effect] : []), be(w, x, 'dazed', DAZED, { struck: '' }, at)]; };
+const charge = (w: World, land: LandId, k: Lie, x: Thing, p: Person): Effect[] => { const { way, stops } = chargeOf(w, land, k, x.at, placeOf(w, p)); if (way.length < 2) return stops ? stunned(w, land, x, x.at) : [be(w, x, 'stand', PAUSE)]; return [go(w, x, 'charge', way, { ends: stops ? 1 : 0, near: near(w, land, x.at, 144, () => true).map((q) => q.id).join() })]; };
 
 /** Is a good hunter with a spear close by, who turns him once? */
 const turned = (w: World, land: LandId, at: Cell): boolean => !!w.rules.jobs && near(w, land, at, 64, (q) => q.hand === 'spear' && others.jobs.level(w, q.id, 'hunter') >= 1).length > 0;
@@ -136,6 +138,11 @@ function bait(w: World, land: LandId, k: Lie, x: Thing): { heap: Thing; way: Cel
   for (const heap of l) { const way = wayTo(w, land, x.at, heap.at, 24); if (way) return { heap, way }; } return null;
 }
 
+/** Where food goes that is thrown to him from here: onto his ground, within three cells, or at one's feet where he still smells it. */
+function before(w: World, land: LandId, k: Lie, c: Cell): Cell | null {
+  let best: Cell | null = null; for (const g of k.ground) if (apart2(g, c) <= 9 && openAt(w, land, g, 'beast') && minds(w, land, g) && (best === null || apart2(g, c) < apart2(best, c))) best = g; if (best !== null) return best;
+  return apart2(c, k.at) <= SMELLS && openAt(w, land, c, 'beast') && !past(w, land, k, c) && plotOf(w, land).state < 2 ? c : null;
+}
 /** One look round: whoever has a torch or a bow, whoever stands too close. Null: nothing that changes what he is at. Most people in a land are passed over without asking where they are. */
 function looks(w: World, land: LandId, k: Lie, x: Thing, busy: boolean): Effect[] | null {
   const hurt = Number(x.n.hits) >= 2; let archer = false; let best: Person | null = null; let bd = 1e9;
@@ -163,14 +170,14 @@ function lives(w: World, land: LandId, x: Thing): Effect[] {
     const pace = is === 'back' || is === 'walk' ? TROT : RUN; const way = listed(x.n.way).map(Number); const i = Math.floor((t - t0) / pace); const at = way[Math.min(i, way.length - 1)];
     if (is === 'run') return t >= t1 ? [{ do: 'gone', id: x.id }] : at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
     if (is === 'charge') {
-      if ((t - t0) % pace === 0 && i > 0 && i < way.length) for (const id of listed(x.n.near)) { const p = w.people[id as PersonId]; if (!p || p.down !== null || p.land !== land) continue; const c = placeOf(w, p); if (apart2(c, at) <= 1 && minds(w, land, c)) return ran(w, land, x, at, p); } // on the grass nobody is touched
-      if (t >= t1) return [Number(x.n.ends) ? be(w, x, 'dazed', DAZED, { struck: '' }, at) : be(w, x, 'stand', PAUSE, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
+      if ((t - t0) % pace === 0 && i > 0 && i < way.length) for (const id of listed(x.n.near)) { const p = w.people[id as PersonId]; if (!p || p.down !== null || p.land !== land) continue; const c = placeOf(w, p); if (apart2(c, at) <= 1 && minds(w, land, c)) return ran(w, land, x, at === c ? way[i - 1] : at, p); } // on the grass nobody is touched
+      if (t >= t1) return Number(x.n.ends) ? stunned(w, land, x, at) : [be(w, x, 'stand', PAUSE, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
     }
     const on: Thing = at === x.at ? x : { ...x, at }; if (way.slice(i + 1).some((c) => !openAt(w, land, c, 'beast'))) return [be(w, x, 'stand', 0, {}, at)]; // a hurdle has come between
     if (second) { const l = looks(w, land, k, on, is === 'walk'); if (l?.length) return l; } if (t >= t1) return [is === 'walk' ? be(w, x, 'eat', EATS, {}, at) : be(w, x, 'stand', 0, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
   }
   if (is === 'scrape') {
-    if (t < t1) return NONE; const p = w.people[x.n.who as PersonId]; if (!p || !minded(w, land, x, p) || near(w, land, x.at, 36, (q) => q.hand === 'bow').length) return [be(w, x, 'stand', 0)]; return [charge(w, land, k, x, p)];
+    if (t < t1) return NONE; const p = w.people[x.n.who as PersonId]; if (!p || !minded(w, land, x, p) || near(w, land, x.at, 36, (q) => q.hand === 'bow').length) return [be(w, x, 'stand', 0)]; return charge(w, land, k, x, p);
   }
   if (is === 'dazed') {
     if (t >= t1 && (t >= t1 + HELD || !near(w, land, x.at, REACH, (p) => doing(p)?.kind === 'boar/strike').length)) return [be(w, x, 'stand', 0)]; return second ? helpers(w, land, x) : NONE;
@@ -231,9 +238,12 @@ function offersFor(w: World, p: Person): Offer[] {
   if (bush) add({ kind: 'boar/pick', on: bush.id, need: NEED.pick, own: 1, trade: 'forager' }, late(3), roomy(w, p, BERRIES) < 1 ? { whyNot: say('arms-full') } : { say: priced('pick', price(w, p, c, NEED.pick), say('pick')) });
   if (plot.state === 2) return out; const x = boarOf(w, land); if (!x) return out;
   if (minds(w, land, c) || k.ground.some((g) => apart2(g, c) <= 4 && minds(w, land, g))) { if (roomy(w, p, 'withies') >= 1) add({ kind: 'boar/withies', on: c, need: NEED.withies, own: 1 }, 7, { say: priced('withies', price(w, p, c, NEED.withies), say('withies')) }); }
+  const bite = EDIBLE.find((g) => p.load[g]); const to = bite ? before(w, land, k, c) : null; if (bite && to !== null && isGrown(w, p)) add({ kind: 'boar/feed', on: to, need: NEED.feed, own: 1 }, late(2), { say: say('feed', { what: bite }), cost: { [bite]: 1 } });
   if (!isGrown(w, p)) return out;
-  const open = openLine(w, land); if (open.length && close(k.line[open[0] + 4], REACH)) add({ kind: 'boar/hurdle', on: k.line[open[0] + 4], need: NEED.hurdle, trade: 'builder' }, late(2), { say: priced('hurdle', price(w, p, c, NEED.hurdle), open.length === 1 ? say('hurdle-last') : say('hurdle', { n: open.length })), cost: { wood: 1 }, ...(!p.load.wood ? { whyNot: say('needs-wood', { n: open.length }) } : taken(w, land, k.line[open[0] + 4]) ? { whyNot: say('in-the-way') } : {}) });
+  const open = openLine(w, land); if (open.length && p.load.wood && !close(k.line[open[0] + 4], REACH) && apart2(c, k.at) <= 144) add({ kind: 'boar/hurdle', on: k.line[open[0] + 4], need: NEED.hurdle, trade: 'builder' }, 9, { say: say('hurdle', { n: open.length }), cost: { wood: 1 }, whyNot: say('at-the-ring') });
+  if (open.length && close(k.line[open[0] + 4], REACH)) add({ kind: 'boar/hurdle', on: k.line[open[0] + 4], need: NEED.hurdle, trade: 'builder' }, late(2), { say: priced('hurdle', price(w, p, c, NEED.hurdle), open.length === 1 ? say('hurdle-last') : say('hurdle', { n: open.length })), cost: { wood: 1 }, ...(!p.load.wood ? { whyNot: say('needs-wood', { n: open.length }) } : taken(w, land, k.line[open[0] + 4]) ? { whyNot: say('in-the-way') } : {}) });
   if (x.n.is === 'dazed' && close(x.at, REACH) && !listed(x.n.struck).includes(p.id)) add({ kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' }, 1, p.hand === 'spear' ? { say: say(Number(x.n.hits) >= HITS - 1 ? 'strike-last' : 'strike', { n: HITS - Number(x.n.hits) }) } : { whyNot: say('needs-spear') });
+  if (x.n.is !== 'dazed' && p.hand === 'spear' && close(x.at, 36)) add({ kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' }, 9, { say: say('strike', { n: HITS - Number(x.n.hits) }), whyNot: say('not-dazed') });
   if (p.hand === 'bow' && close(x.at, 36)) add({ kind: 'boar/shoot', on: x.id, need: NEED.shoot, own: 1, trade: 'hunter' }, 1, { say: say('shoot', { n: HITS - Number(x.n.hits) }) });
   return out;
 }
@@ -250,6 +260,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
       const n = Math.min(GIVES, roomy(w, p, BERRIES)); if (!x || x.kind !== 'boar/bush' || !by(2) || Number(x.n.left) < 1 || n < 1) return [];
       return [{ do: 'set', id: x.id, set: { n: { left: Number(x.n.left) - 1 } } }, { do: 'goods', at: p.id, what: BERRIES, n }, ...(n < GIVES ? [{ do: 'thing', kind: 'hands/heap', land, at: c, more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: { [BERRIES]: GIVES - n } } } as const] : [])];
     }
+    case 'boar/feed': { const bite = EDIBLE.find((g) => p.load[g]); const to = k && plotOf(w, land).state < 2 ? before(w, land, k, c) : null; return !bite || to === null ? [] : [{ do: 'pay', at: p.id, cost: { [bite]: 1 }, then: [{ do: 'thing', kind: 'hands/heap', land, at: to, more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: { [bite]: 1 } } }] }]; }
     case 'boar/withies': return k && plotOf(w, land).state < 2 && apart2(c, k.at) <= 49 && roomy(w, p, 'withies') >= 1 ? [{ do: 'goods', at: p.id, what: 'withies', n: 1 }] : [];
     case 'boar/hurdle': {
       const open = openLine(w, land); if (!k || !open.length || k.line[open[0] + 4] !== act.on || apart2(act.on as Cell, c) > REACH) return []; const then: Effect[] = [{ do: 'thing', kind: 'boar/hurdle', land, at: act.on as Cell, more: { shut: [act.on as Cell], n: { flat: k.p === 1 ? 1 : 0 } } }];
@@ -279,6 +290,11 @@ function tasks(w: World, town: Town): Task[] {
 const freeBy = (w: World, land: LandId, k: Lie, at: Cell): Cell | null => [k.d, 0, k.p, -k.p, -k.d].map((e) => at + e).find((c) => openAt(w, land, c) > 0 && !minds(w, land, c)) ?? null;
 
 /** One line, by where whoever is being controlled stands. */
+/** The nearest place to look at him from where nobody comes to harm. */
+export function edgeFor(w: World, p: Person): Cell | null {
+  const k = lieOf(w, p.land); if (!k) return null; const c = placeOf(w, p); let best: Cell | null = null; for (let v = -6; v <= 6; v++) for (let u = -6; u <= 6; u++) { const q = k.at + v * WIDE + u; if (u * u + v * v > 40 || !openAt(w, p.land, q) || minds(w, p.land, q) || !reach(w, p.land, q, k.home) || sideOf(w, p.land, q) !== sideOf(w, p.land, c)) continue; if (best === null || apart2(q, c) < apart2(best, c)) best = q; }
+  return best;
+}
 function goal(w: World): Goal | null {
   const k = lieOf(w, HOME); if (!k || !boarOf(w, HOME) || plotOf(w, HOME).state !== 0) return null; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const g = (key: string): Goal => ({ say: say(key), land: HOME, at: k.at });
   if (c === null || apart2(c, k.at) > 100) return g('berries'); if (minds(w, HOME, c)) return g('on-his'); return g(thingsOf(w, HOME, 'boar/hurdle').length ? 'begun' : 'edge');
