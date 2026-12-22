@@ -647,11 +647,12 @@ function loadFront(
       r(1, -18 + t, 2, 2, skin);
     } else if (view === 'back') {
       // Low on the back, so the head and the hat stand over it.
-      r(-2, -14 + t, 5, 7, CLOTH);
-      r(-3, -12 + t, 7, 5, CLOTH);
-      r(-2, -7 + t, 5, 1, d);
-      r(3, -12 + t, 1, 5, d);
-      r(-1, -11 + t, 1, 3, d);
+      // Wider than they are, or it is taken for a pale shirt.
+      r(-5, -14 + t, 9, 8, CLOTH);
+      r(-6, -12 + t, 11, 6, CLOTH);
+      r(-5, -6 + t, 9, 1, d);
+      r(4, -12 + t, 1, 6, d);
+      r(-3, -11 + t, 1, 4, d);
       r(2, -17 + t, 3, 3, CLOTH);
       r(2, -15 + t, 3, 1, PAL.woodDark); // tied, and held at the shoulder
       r(4, -18 + t, 2, 2, skin);
@@ -669,16 +670,18 @@ function loadFront(
       r(2, -15 + t, 1, 6, PAL.woodDark);
     } else {
       // The head stands over the roll, and both boots show under the pack.
-      // Narrower than the shoulders, so there is somebody on both sides of it.
-      r(-3, -14 + t, 7, 7, PAL.wood);
-      r(-3, -14 + t, 7, 1, PAL.woodLight);
-      r(-3, -11 + t, 7, 1, PAL.woodDark);
-      r(-3, -7 + t, 7, 1, PAL.woodDark);
-      r(0, -11 + t, 1, 2, PAL.woodLight);
-      r(-4, -16 + t, 9, 2, '#b7553f');
-      r(-4, -16 + t, 9, 1, '#d4775c');
-      r(-2, -16 + t, 1, 2, CLOTH);
-      r(2, -16 + t, 1, 2, CLOTH);
+      // Square, with a flap, and the roll slung under it: a band of red between
+      // the hood and the pack makes the two of them into a face.
+      r(-4, -15 + t, 9, 8, PAL.wood);
+      r(-4, -15 + t, 9, 3, PAL.woodLight);
+      r(-4, -12 + t, 9, 1, PAL.woodDark);
+      r(4, -14 + t, 1, 7, PAL.woodDark);
+      r(-2, -13 + t, 1, 3, PAL.woodDark);
+      r(2, -13 + t, 1, 3, PAL.woodDark);
+      r(-6, -7 + t, 13, 3, '#b7553f');
+      r(-6, -7 + t, 13, 1, '#d4775c');
+      r(-3, -7 + t, 1, 3, CLOTH);
+      r(3, -7 + t, 1, 3, CLOTH);
     }
   }
 }

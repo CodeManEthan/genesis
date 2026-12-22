@@ -275,6 +275,8 @@ Things that sound alike, and which to use.
   throws a shadow away from a fire.
 - On grass a warm light still leans to yellow, because the grass under it is
   green.
+- A pack or a sack seen from behind is the hardest thing here to read at phone
+  size, and shallow water the next. The side views are plain.
 - Work is seen from the side only. Nobody chops or hammers facing up or down the
   screen.
 - An unlit post light is hard to find in deep night.
