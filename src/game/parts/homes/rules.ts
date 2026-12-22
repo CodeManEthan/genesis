@@ -112,16 +112,17 @@ function wet(g: string, c: Cell): boolean { const u = c % WIDE; for (let dv = -2
 function plot(w: World, land: LandId, c: Cell, cleared = false): boolean {
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 5 || v < 5 || u > WIDE - 6 || v > HIGH - 6) return false; const g = gridOf(w, land).ground; const k = landOf(w, land); const { felled } = w.lands[land];
   for (const x of [...wallsOf(c), doorOf(c)]) if (g[x] !== '.' && !(cleared && g[x] === 'w')) return false;
-  for (const x of about(c, 2, 2, 2)) if (!openAt(w, land, x) || '~:='.includes(g[x])) return false; for (const x of about(c, 2, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return false;
+  for (const x of about(c, 2, 2, 2)) if (apart2(x, c) <= 4 && (!openAt(w, land, x) || '~:='.includes(g[x]))) return false; for (const x of about(c, 1, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return false;
   for (const x of thingsOf(w, land)) { const d = apart2(x.at, c); if (d <= 25 && (x.beds || x.kind === 'homes/site' || x.kind === 'food/field')) return false; if (d <= 4 && (x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind === 'homes/barrel')) return false; }
   return fitsHouse(w, land, c);
 }
-const WAYS = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [-1, 0]] as const;
-/** The spot a town takes by itself: round its store, the nearest first, and never right below it, where a house would hide it. -1: nowhere. */
+/** Every cell from 4 to 14 cells away, the nearest first; not right below, where a house would hide what stands there. */
+const AROUND: readonly (readonly [number, number])[] = (() => { const l: [number, number][] = []; for (let v = -14; v <= 14; v++) for (let u = -14; u <= 14; u++) { const d = u * u + v * v; if (d >= 16 && d <= 196 && !(Math.abs(u) <= 3 && v > 0 && v < 8)) l.push([u, v]); } return l.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1] || a[1] - b[1] || a[0] - b[0]); })();
+/** The spot a town takes by itself: the nearest to its store that will do; if there is none, one where trees have been felled. -1: nowhere. */
 function spotFor(w: World, t: Town): Cell {
-  const at = w.things[t.store]?.at ?? t.at; const side = sideOf(w, t.land, at); const { not } = sliceOf(w);
-  for (const cleared of [false, true]) for (const d of [4, 6, 8, 10, 13]) for (const [du, dv] of WAYS) {
-    const u = (at % WIDE) + du * d; const v = Math.floor(at / WIDE) + dv * d; const c = v * WIDE + u; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || sideOf(w, t.land, c) !== side || not.some(([l, x]) => l === t.land && apart2(x, c) <= 9)) continue;
+  const at = w.things[t.store]?.at ?? t.at; const side = sideOf(w, t.land, at); const { not } = sliceOf(w); const su = at % WIDE; const sv = Math.floor(at / WIDE);
+  for (const cleared of [false, true]) for (const [du, dv] of AROUND) {
+    const u = su + du; const v = sv + dv; const c = v * WIDE + u; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || apart2(c, t.at) > 196 || sideOf(w, t.land, c) !== side || not.some(([l, x]) => l === t.land && apart2(x, c) <= 9)) continue;
     if (plot(w, t.land, c, cleared) && cost(w, t.land, c, at) < 100_000) return c;
   }
   return -1;
