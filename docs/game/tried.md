@@ -237,6 +237,31 @@ The core was changed for meals where people are, hunger in days, carrying, trips
 
 No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
 
+## The floor's own `life` and `hands`
+
+The real parts, by `scripts/game/life.check.mjs` and `hands.check.mjs`. **Measured** here in Node.
+
+| Asked | Found |
+| --- | --- |
+| From either of the first two, one tap on the other, 200 valleys | Beside each other after 4.2 seconds in the middle, 5.7 at worst |
+| The two left alone for ten days, 100 valleys, near and far | Never hungry or hurt, not met, never less than 4 food and 12 wood in either store. **Failed at first**: near, in 6 valleys of 20, both worked at the edge of their halves and met by accident |
+| Ten hours at the shaft each day | 14 meals by the end of the tenth day, 16 by the end of the eleventh, near and far, of food and of meat |
+| Without food | Cannot stand at the 5th dawn without, dead at the 6th; the adventurous a dawn sooner each |
+| Down 20 cells from home at noon, 20, 1 and 4, nobody steers, 100 valleys each | By a bed or a fire after 25 to 50 seconds near, up to 63 far, all of them |
+| 5,000 people in 50 towns: a day of absence; a tick | 0.4 to 0.5 s; 0.05 to 0.3 ms on average, 0.1 to 4 in 99 of 100, 11 to 22 at worst from run to run. **Failed at first** at 1.7 s a day: whoever waits asked six times an hour what to do and got the same answer. In far lands they now wait an hour |
+| 500 near people who all wake on one tick | 14 to 60 ms. Now they get up one after another within eight seconds, and that tick is 3 to 4 |
+| 500 near people waking at once, one at each berry cell | 13 to 39 ms a tick for three seconds, because more than the 150 paths that are kept were walked at once. With room for three at a cell it is gone |
+
+**What a hunt is worth**, 10 valleys, twelve days from 7 to 19, out and back with the arms full, for one person:
+
+| Meals for each hour | Hands | Backpack |
+| --- | --- | --- |
+| Berries | 0.33 | 0.33 |
+| A hunt when it gave 3 food | 0.35 | |
+| A hunt now, 2 meat | 0.35 | 0.35 |
+
+So meat changes nothing in the balance: a hunt feeds as well as berries, and gives 1.4 hides a day besides. The two left alone never hunt, so nothing changed for them either: 8 meals between them after ten days, and by day they stand by the fire 7 hours of 10.
+
 ## Bringing the branches together
 
 Valley, second pictures, first pictures and the phone app, in that order: types and build pass, `npm run check` and `npm run sweep` print the same as `main`, line for line. How each conflict is settled is in [the floor](parts/floor.md).

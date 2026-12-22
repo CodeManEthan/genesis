@@ -1,0 +1,107 @@
+// The rules of `life`: the start from either side, meals, hunger, being down. `node scripts/game/life.check.mjs [part of a row's name]`, after a build.
+import { DAY, G, HOUR, L, Play, WIDE, food, heap, middle, rows, surveyFor } from './play.mjs';
+
+const sec = (t) => (t / G.HZ).toFixed(1); const store = (p, of) => p.store(of).holds ?? {};
+/** Take every bite there is out of the world. */
+const bare = (p) => { for (const x of Object.values(p.w.things)) if (x.holds) for (const k of G.EDIBLE) delete x.holds[k]; for (const q of Object.values(p.w.people)) for (const k of G.EDIBLE) delete q.load[k]; };
+const warm = (p, id) => { const c = p.at(id); return G.thingsOf(p.w, L).some((x) => (x.beds || (x.light && x.light.r >= 7 && (x.light.to < 0 || x.light.to > p.w.t))) && G.apart2(x.at, c) <= 11); };
+
+const start = (seed) => {
+  const s = surveyFor(seed); const gap = new Set(s.gap.cells); const out = { ticks: 0 }; const tiles = Math.sqrt(G.apart2(s.places.home, s.places.camp) / 2); if (tiles > 11) return { bad: `${tiles.toFixed(1)} tiles apart` }; if (!gap.size) return { bad: 'nothing between them' };
+  for (const who of [0, 1]) {
+    const p = new Play(seed, { who }); const me = who ? p.b : p.a; const you = who ? p.a : p.b; p.be(me); const g = G.goalOf(p.w, G.parts); const things = Object.keys(p.w.things).length;
+    if (g?.say.key !== 'life/meet' || g.at !== p.at(you) || g.land !== L) return { bad: 'no line or no place before they met' };
+    p.give('world/be', you, 'u2').run(1).give('world/go', p.at(you)); let over = false; let t = 0; for (; t < 400 && !G.offers.life.met(p.w); t++) { p.run(1); over ||= gap.has(p.at(me)); }
+    if (t > 300) return { bad: `${sec(t)} s from ${who ? 'the camp' : 'home'}` }; if (!over) { while (p.me.plan) { p.run(1); over ||= gap.has(p.at(me)); } if (!over) return { bad: 'the way does not lead through it' }; }
+    if (G.goalOf(p.w, G.parts)) return { bad: 'the line is still there' }; if (!p.w.news.some((n) => n.weight === 3 && n.say.key === 'life/met')) return { bad: 'nobody was told' }; if (Object.keys(p.w.things).length !== things) return { bad: 'something was built' };
+    if (p.w.people[me].trait !== 'hardy' || p.w.people[you].trait === 'hardy') return { bad: 'the wrong trait' }; out.ticks = Math.max(out.ticks, t);
+  }
+  return out;
+};
+const alone = (seed, near) => {
+  const p = new Play(seed); if (near) p.watch(); const s = surveyFor(seed).places; const ids = [p.a, p.b];
+  for (let h = 0; h < 240; h++) { p.run(HOUR); for (const [i, id] of ids.entries()) { const q = p.w.people[id]; if (!q) return { bad: `${id} is gone` }; const c = p.at(id); const [own, other] = i ? [s.camp, s.home] : [s.home, s.camp]; if (q.hunger || q.health < 10) return { bad: `day ${G.dayOf(p.w.t)}: hunger ${q.hunger}, health ${q.health}` }; if (G.apart2(c, own) > G.apart2(c, other)) return { bad: 'over the obstacle' }; } }
+  if (G.offers.life.met(p.w)) return { bad: 'they have met' }; if (p.sums().length) return { bad: `loads lost: ${p.sums()}` }; return { food: Math.min(...ids.map((i) => store(p, i).food ?? 0)), wood: Math.min(...ids.map((i) => store(p, i).wood ?? 0)) };
+};
+/** On a day's march from any food: only what the row lays out is there. */
+const afar = (seed) => {
+  const p = new Play(seed).alone().set('p8', { ate: 1e6 }); const c = p.at(p.a); bare(p); const s = surveyFor(seed).places; const ate = () => p.p(p.a).ate;
+  const over = p.near(s.over, (i) => G.openAt(p.w, L, i) && G.apart2(i, s.landing) <= 100); p.put(['life', { do: 'move', who: p.a, land: L, at: s.landing }], heap({ food: 9 }, over), ['life', { do: 'thing', kind: 'life/store', land: L, at: over, more: { town: null, holds: { food: 9 } } }]); const all = food(p);
+  p.to(12).run(DAY); if (food(p) !== all || ate() !== 0) return { bad: 'ate from over the river' };
+  p.put(['hands', { do: 'goods', at: p.a, what: 'food', n: 2 }]); p.run(21); if (p.p(p.a).load.food !== 1 || food(p) !== all + 2 || ate() !== G.dayOf(p.w.t) || p.p(p.a).hunger) return { bad: `food in the arms: ate ${ate()}, ${JSON.stringify(p.p(p.a).load)}, hunger ${p.p(p.a).hunger}` };
+  /* on a trip, with a cart of the trip's that somebody else pulls */
+  const far = p.near(s.home, (i) => G.apart2(i, s.home) >= 300 && G.apart2(i, s.camp) >= 300 && G.openAt(p.w, L, i, 'cart') && G.reach(p.w, L, i, s.home)); if (far === null) return { bad: 'no such spot' };
+  p.put(['life', { do: 'move', who: p.a, land: L, at: far }], ['life', { do: 'move', who: p.b, land: L, at: far }], ['trips', { do: 'trip', town: 't2', leader: p.a, land: L, at: far, who: [p.a, p.b] }]); const trip = p.p(p.a).trip; p.set(p.b, { ate: G.dayOf(p.w.t) - 1 }); const cart = `x${p.w.next}`;
+  p.put(['hands', { do: 'thing', kind: 'hands/cart', land: L, at: far, more: { town: 't2', trip, room: 8, pull: 1, puller: null, holds: { food: 5 } } }], ['life', { do: 'thing', kind: 'life/store', land: L, at: s.home, more: { town: 't2', holds: { food: 9 } } }]); p.to(8).run(DAY);
+  return p.w.things[cart].holds.food > 3 || p.p(p.a).ate !== G.dayOf(p.w.t) || p.p(p.b).ate !== G.dayOf(p.w.t) || p.p(p.a).hunger || c === far ? { bad: `on a trip: ${JSON.stringify(p.w.things[cart].holds)}, ${JSON.stringify([p.a, p.b].map((i) => [p.p(i).ate, p.p(i).hunger]))}` } : {};
+};
+const missed = (trait) => (seed) => {
+  const p = new Play(seed, { trait }).alone(); bare(p); const pace = []; let down = 0; let dead = 0;
+  for (let d = 1; d < 9 && !dead; d++) { p.to(6); p.run(1); const q = p.w.people[p.a]; if (!q) { dead = d; break; } if (q.down !== null && !down) down = d; if (d > 1 && d < 6) pace.push(G.paceOf(p.w, { ...q, down: null, health: 10 }, 'work', true)); }
+  const want = trait === 'hardy' ? '95,85,70,55' : '85,70,55,40'; const soon = trait === 'adventurous' ? 1 : 0; // dawn 1 ends the day they begin on, with a meal behind them: the first without food is dawn 2
+  if (pace.slice(0, 4).join() !== want) return { bad: `pace ${pace}` }; return down !== 6 - soon || dead !== 7 - soon ? { bad: `down at dawn ${down - 1} without food, dead at ${dead - 1}` } : { down: down - 1, dead: dead - 1 };
+};
+const plenty = (good) => (seed) => {
+  const p = new Play(seed).alone().set('p8', { ate: 1e6 }); bare(p); for (let d = 0; d < 6; d++) { p.set(p.a, { health: 10 }); p.to(6); p.run(1); } p.set(p.a, { health: 10 }); if (p.p(p.a).hunger !== 4) return { bad: `hunger ${p.p(p.a).hunger}` };
+  p.to(12).put(['life', { do: 'goods', at: p.store().id, what: good, n: 40 }]); const l = []; let had = food(p); for (let d = 0; d < 6; d++) { p.run(d ? DAY : 30); l.push(`${had - food(p)}:${p.p(p.a).hunger}`); had = food(p); }
+  return l.join(' ') === '4:3 4:2 4:1 4:0 2:0 2:0' ? {} : { bad: `portions and hunger from day to day: ${l.join(' ')}` };
+};
+/** Ten hours at the shaft every day, between two spots by the door. What went off the store and is not in anybody's arms was eaten. */
+const puller = (near, good) => (seed) => {
+  const p = new Play(seed); if (near) p.watch(); const { w } = p; const at = p.at(p.a); bare(p); const id = `x${w.next}`; const got = [];
+  p.put(['life', { do: 'goods', at: p.store().id, what: good, n: 60 }], ['hands', { do: 'thing', kind: 'hands/cart', land: L, at, more: { town: 't2', room: 8, pull: 1, puller: null, holds: {} } }], ['life', { do: 'plan', who: p.a, plan: null }]);
+  const to = p.near(at, (i) => G.apart2(i, at) >= 16 && G.openAt(w, L, i, 'cart') && G.reach(w, L, i, at, 'cart')); const leg = Math.ceil(G.cost(w, L, at, to, 'cart') / 100); p.run(DAY - w.t); // 7 in the morning of the first whole day
+  for (let d = 1; d <= 11; d++) {
+    const steps = [{ do: 'go', to: w.things[id].at }, { do: 'hitch', at: id }]; for (let t = 0, i = 0; t < 6000; t += leg, i++) steps.push({ do: 'go', to: i % 2 ? at : to }); steps.push({ do: 'go', to: at }, { do: 'unhitch' });
+    p.put(['life', { do: 'plan', who: p.a, plan: { from: 'hands', why: { key: 'hands/cart' }, steps, gone: 0, start: p.at(p.a) } }]); p.run(DAY - 3 * HOUR); const q = w.people[p.a]; if (d > 9) got.push((60 * G.FEEDS[good] - G.feeds(p.store().holds) - G.feeds(q.load) - q.fed) / G.MEAL); p.run(3 * HOUR);
+  }
+  return got.join() === '14,16' && !w.people[p.a].hunger ? {} : { bad: `${got.join(' and ')} meals, hunger ${w.people[p.a].hunger}` };
+};
+const lost = (hour) => (seed) => {
+  const p = new Play(seed).met(); if (seed % 2) p.watch(); p.to(hour); const s = surveyFor(seed).places; const c = p.near(s.home, (i) => G.apart2(i, s.home) >= 400 && G.apart2(i, s.camp) >= 200 && G.openAt(p.w, L, i)); if (c === null) return { bad: 'no such spot' };
+  p.put(['life', { do: 'move', who: p.b, land: L, at: c }], ['life', { do: 'hurt', who: p.b, n: 9, how: { key: 'life/lay-out' } }]); const t = p.w.t; if (p.p(p.b).down === null) return { bad: 'still up' }; let home = 0;
+  while (!home && p.w.t - t < DAY) { p.run(60); if (p.w.people[p.b] && warm(p, p.b)) home = p.w.t - t; if (G.hourOf(p.w.t) === 6 && p.w.t - t > 6 * HOUR) break; }
+  if (!home) return { bad: 'not home by the dawn that decides' }; do p.to(6); while (p.w.t - t <= 6 * HOUR); p.run(HOUR); const q = p.w.people[p.b]; if (!q || q.down !== null || q.health < 3) return { bad: `${q ? `health ${q.health}` : 'dead'} after that dawn` };
+  return p.p(p.a).rep < 1 ? { bad: 'nobody is thanked' } : { ticks: home };
+};
+const closed = (seed) => {
+  const p = new Play(seed).met(); p.be(p.a); bare(p); for (const x of Object.values(p.w.things)) if (x.holds) x.holds = {}; const far = p.near(p.at(p.a), (i) => G.apart2(i, p.at(p.a)) >= 400 && G.openAt(p.w, L, i));
+  for (const i of [p.a, p.b]) p.put(['life', { do: 'hurt', who: i, n: 9, how: { key: 'life/lay-out' } }], ['life', { do: 'move', who: i, land: L, at: far }]); p.away(24 * 30 + 1);
+  const l = [p.a, p.b].map((i) => p.w.people[i]); if (l.some((q) => !q || q.down === null || q.hunger !== 2 || q.health !== (q.trait === 'adventurous' ? 0 : 1)) || G.peopleOf(p.w).length !== 2) return { bad: JSON.stringify(l.map((q) => q && [q.down, q.hunger, q.health])) };
+  p.run(DAY); return G.peopleOf(p.w).length ? { bad: 'open again, nothing was decided' } : {};
+};
+const left = (seed) => {
+  const p = new Play(seed).met(); p.put(['life', { do: 'die', who: p.b, how: { key: 'life/lay-out' } }]); p.run(HOUR); const day = p.w.slices.life.comes - G.dayOf(p.w.t); if (day !== 2 && day !== 3) return { bad: `comes in ${day} days` };
+  if (seed % 2) { p.away(24 * 6); if (G.peopleOf(p.w).length !== 1) return { bad: 'somebody came while the game was closed' }; p.to(6).run(1); } else { p.to(6).run((day - 1) * DAY - 1); if (G.peopleOf(p.w).length !== 1) return { bad: 'too soon' }; p.run(2); }
+  const q = G.peopleOf(p.w)[1]; if (!q) return { bad: 'nobody came' }; const years = (G.dayOf(p.w.t) - q.born) / G.YEAR; if (years < 5 || years > 10 || !G.isGrown(p.w, q) || q.name === p.p(p.a).name) return { bad: `${q.name}, ${years} years` }; p.run(5 * DAY); return G.peopleOf(p.w).length === 2 && G.peopleOf(p.w).every((x) => !x.hunger) ? { day } : { bad: 'they do not get on' };
+};
+const again = (seed) => {
+  const d = { town: 'Newholt', names: ['Finch', 'Moss'], who: 1, trait: 'charismatic' }; const p = new Play(seed); p.give('life/begin', d, 'u0').give('life/begin-again', d, 'u0').run(1);
+  if (G.peopleOf(p.w).length !== 2 || Object.keys(p.w.towns).length !== 1) return { bad: 'begun twice' }; p.run(3 * DAY); for (const i of [p.a, p.b]) p.put(['life', { do: 'die', who: i, how: { key: 'life/lay-out' } }]); p.run(DAY); const count = (k) => G.thingsOf(p.w, L, k).length; const [h, f] = ['homes/house', 'hands/fire'].map(count); const was = JSON.stringify(p.w.lands[L].felled);
+  p.give('life/begin-again', d).run(1); if (G.peopleOf(p.w).length) return { bad: 'a player may begin again' }; p.give('life/begin-again', d, 'u0').run(1); const l = G.peopleOf(p.w); if (l.length !== 2 || l[1].trait !== 'charismatic' || Object.keys(p.w.towns).length !== 2 || count('homes/house') !== h || count('hands/fire') !== f) return { bad: `${l.length} people, ${count('homes/house')} houses, ${count('hands/fire')} fires` };
+  if (l.some((q) => p.w.things[G.offers.life.storeOf(p.w, q.id)]?.holds?.food === undefined) || G.thingsOf(p.w, L, 'hands/fire').some((x) => x.light.to <= p.w.t) || JSON.stringify(p.w.lands[L].felled) !== was) return { bad: 'the new store or a fire is not there' };
+  p.run(5 * DAY); return G.peopleOf(p.w).length === 2 && G.peopleOf(p.w).every((q) => !q.hunger && q.health === 10) && !p.sums().length ? {} : { bad: 'they do not get on' };
+};
+/** Somebody who lies by a fire far from any food is brought a bite; food laid beside them feeds them as well. */
+const bite = (seed) => {
+  const p = new Play(seed).met(); p.run(DAY); const s = surveyFor(seed).places; const c = p.near(s.home, (i) => G.apart2(i, s.home) >= 400 && G.apart2(i, s.camp) >= 400 && G.openAt(p.w, L, i)); if (c === null) return { bad: 'no such spot' };
+  p.put(['hands', { do: 'thing', kind: 'hands/fire', land: L, at: c, more: { light: { r: 7, to: -1 } } }], ['life', { do: 'move', who: p.b, land: L, at: c }], ['life', { do: 'hurt', who: p.b, n: 9, how: { key: 'life/lay-out' } }], ['life', { do: 'person', who: p.b, set: { ate: G.dayOf(p.w.t) - 1 } }]);
+  if (seed % 2) { p.run(8 * HOUR); return p.p(p.b).ate === G.dayOf(p.w.t) || p.p(p.b).down === null ? {} : { bad: `nobody brought anything: ate ${p.p(p.b).ate} on day ${G.dayOf(p.w.t)}` }; }
+  p.put(['life', { do: 'die', who: p.a, how: { key: 'life/lay-out' } }], heap({ meat: 1 }, c + 1)); p.run(HOUR + 1); return p.p(p.b).ate === G.dayOf(p.w.t) && p.p(p.b).fed === 1 ? {} : { bad: 'did not eat what lies beside them' };
+};
+const games = (seed) => { const a = new Play(seed).run(DAY); const b = new Play(seed).run(DAY); if (G.checksum(a.w) !== G.checksum(b.w)) return { bad: 'one seed, two worlds' }; const c = new Play(seed + 1); return G.run(surveyFor(seed).ground) === G.run(surveyFor(seed + 1).ground) || c.w.seed === a.w.seed ? { bad: 'two seeds, one valley' } : {}; };
+
+const t = (l) => `middle ${sec(middle(l.filter((x) => x.ticks).map((x) => x.ticks)))} s, worst ${sec(Math.max(...l.map((x) => x.ticks ?? 0)))} s`;
+await rows(import.meta.url, [
+  ['the start from either side', 200, start, (l) => `Beside each other: ${t(l)}`],
+  ['the two left alone, 10 days, near', 100, (s) => alone(s, true), (l) => `Left in the emptier store: ${Math.min(...l.map((x) => x.food ?? 9))} food, ${Math.min(...l.map((x) => x.wood ?? 99))} wood`],
+  ['the two left alone, 10 days, far', 100, (s) => alone(s, false), (l) => `Left in the emptier store: ${Math.min(...l.map((x) => x.food ?? 9))} food, ${Math.min(...l.map((x) => x.wood ?? 99))} wood`],
+  ['food over the river, in the arms, on a trip', 20, afar],
+  ['one missed day after another, hardy', 10, missed('hardy'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
+  ['one missed day after another, charismatic', 10, missed('charismatic'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
+  ['one missed day after another, adventurous', 10, missed('adventurous'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
+  ['five hungry days, then plenty of food', 10, plenty('food')], ['five hungry days, then plenty of meat', 10, plenty('meat')],
+  ...['food', 'meat'].flatMap((g) => [true, false].map((n) => [`ten hours at the shaft, ${g}, ${n ? 'near' : 'far'}`, 8, puller(n, g)])),
+  ...[12, 20, 1, 4].map((h) => [`down 20 cells from home at ${h}`, 100, lost(h), (l) => `By a bed or a fire after: ${t(l)}`]),
+  ['closed for a month, nothing to eat, both down', 10, closed], ['one left', 20, left], ['nobody left, and two come again', 20, again], ['a bite for somebody who lies far off', 20, bite], ['two new games', 10, games],
+]);
