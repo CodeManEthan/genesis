@@ -21,6 +21,9 @@
     "./play":       { "types": "./dist/play.d.ts",       "default": "./dist/play.js" },
     "./fixture":    { "types": "./dist/fixture.d.ts",    "default": "./dist/fixture.js" },
     "./TheGenesis": { "types": "./dist/TheGenesis.d.ts", "default": "./dist/TheGenesis.js" },
+    "./seasons":    { "types": "./dist/seasons.d.ts",    "default": "./dist/seasons.js" },
+    "./homestead":  { "types": "./dist/homestead.d.ts",  "default": "./dist/homestead.js" },
+    "./TheValley":  { "types": "./dist/TheValley.d.ts",  "default": "./dist/TheValley.js" },
     "./PastDays":   { "types": "./dist/PastDays.d.ts",   "default": "./dist/PastDays.js" },
     "./Catalog":    { "types": "./dist/Catalog.d.ts",    "default": "./dist/Catalog.js" },
     "./package.json": "./package.json"
@@ -31,6 +34,8 @@
     "prepare": "tsup",
     "typecheck": "tsc --noEmit",
     "check": "node scripts/stats.mjs && node scripts/timeline-stats.mjs && node scripts/play-stats.mjs",
+    "check:valley": "node scripts/valley-stats.mjs",
+    "preview:valley": "node scripts/valley-preview.mjs",
     "sweep": "node scripts/stats.mjs --sweep 200"
   },
   "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },

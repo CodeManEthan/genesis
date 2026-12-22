@@ -5,7 +5,7 @@ seed is the whole world: the river, the towns, the founders' names, the weather,
 the cart on the bridge. Give the same date back and you get the same valley,
 down to the pixel.
 
-This repo holds the engine, three React islands, and the harness that keeps the
+This repo holds the engine, four React islands, and the harness that keeps the
 generator honest. It started as the homepage of
 [codemanethan.github.io](https://github.com/CodeManEthan/CodeManEthan.github.io)
 and was extracted with its history intact; the portfolio now consumes it as a
@@ -36,7 +36,7 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';                 // is
 The root export is deliberately DOM-free: `types`, `daytype`, `gen`, `timeline`,
 `names`, `living`, `ghost`. The renderer and the components are not re-exported;
 reach for their subpaths. Other subpaths: `/scene`, `/art`, `/fixture`,
-`/PastDays`, `/Catalog`, and each engine module by name.
+`/PastDays`, `/Catalog`, `/TheValley`, and each engine module by name.
 
 ## The rules that matter
 
@@ -86,6 +86,31 @@ The walk is replayed against the snapshot the page opens on, so with `?t=` it
 is exact and on a live page it is honest to within the day's building. A
 truncated or hand-edited log decodes to whatever prefix parses; it never
 throws. Entries with a code the engine does not know are skipped.
+
+## The playable valley
+
+`/valley` mounts `TheValley`: two people, an empty valley, twelve seasons and
+about one choice in each. The design is in `docs/valley-game.md`.
+
+- `src/seasons.ts` is all of the rules. It steps **forward**: the valley after
+  season *n* is a pure function of the seed and the log up to *n*. Chance is
+  keyed to seed, place and season (`roll`), never a running sequence, so a
+  different choice in summer does not change the winter.
+- `src/homestead.ts` is the ground: `generateMap(seed)` with the towns and roads
+  taken off and five places picked out near the first house.
+- `src/TheValley.tsx` draws it and walks about in it, and decides nothing.
+
+Its log is its own, not `/play`'s: `?seed=` and `?log=0f.1h.2s.2w`, one entry a
+choice, with the season, a letter (`f`ield, `h`ouse, `c`hild, `g`ather, `w`ork
+as usual, `s`tranger taken in) and `-name` when somebody other than the first
+player made it. A damaged log reads as whatever start of it makes sense.
+
+```sh
+npm run check:valley     # plays it with several styles over 300 valleys
+npm run preview:valley   # writes preview/valley.html, the whole game in one file
+```
+
+Rebuild `preview/valley.html` in the same change as anything it is made from.
 
 ## Host page contract
 
@@ -163,7 +188,9 @@ one.
 - `src/scene.ts` — the renderer, and the only module that touches the DOM
 - `src/art.ts` — the pixel rasteriser and sprite factories everything draws with
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
+- `src/seasons.ts`, `src/homestead.ts` — the rules and the ground of the playable valley
 - `src/fixture.ts` — hand-built worlds the harness asserts against
-- `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx` — the islands
+- `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx`,
+  `src/TheValley.tsx` — the islands
 - `scripts/` — the check and sweep harness (pure Node, type stripping)
-- `site/` — a standalone Astro site: `/`, `/days`, and a dev-only `/catalog`
+- `site/` — a standalone Astro site: `/`, `/days`, `/play`, `/valley`, and a dev-only `/catalog`

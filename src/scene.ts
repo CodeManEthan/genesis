@@ -951,6 +951,9 @@ export interface GenesisScene {
    * ------------------------------------------------------------------------- */
   chopDone: Map<string, number>;
   /* ---- end living details II (additive) ---------------------------------- */
+  /** Set by a page whose valley nobody lives in yet: no flock, no horses, no
+   * cattle. Absent everywhere else, which is every seeded world. */
+  untamed?: boolean;
 }
 
 /**
@@ -4230,6 +4233,23 @@ export interface AvatarDraw {
 }
 /* ---- end the founder (additive) ----------------------------------------- */
 
+/* ---- extras (additive) --------------------------------------------------- *
+ * Anything a page wants standing in the valley that the map knows nothing
+ * about: a child, a row of corn, a heap of sacks. Each is one entry in the one
+ * depth-sorted list, so it goes behind the house it is behind.
+ * -------------------------------------------------------------------------- */
+export interface SceneExtra {
+  /** Tile space, like everything else. */
+  gx: number;
+  gy: number;
+  /** The box it paints inside, relative to its foot in whole world pixels. */
+  box: readonly [x: number, y: number, w: number, h: number];
+  draw: (c: Ctx, x: number, y: number) => void;
+  /** Light it throws after dark: radius in world pixels. */
+  glow?: number;
+}
+/* ---- end extras (additive) ---------------------------------------------- */
+
 export function renderGenesis(
   ctx: Ctx,
   scene: GenesisScene,
@@ -4240,7 +4260,9 @@ export function renderGenesis(
   /* ---- the founder (additive: PLAY only) ----
    * Absent on every seed-only world, which is what keeps a homepage frame
    * byte-identical: with no avatar the pass below is one null check. */
-  avatar?: AvatarDraw | null
+  avatar?: AvatarDraw | null,
+  /** Absent on every seed-only world, on the same terms as the avatar. */
+  extras?: readonly SceneExtra[]
 ): void {
   const { zoom, vw, vh } = view;
   // `?perf=2` only: a stopwatch that is lapped at each phase boundary below.
@@ -4837,6 +4859,26 @@ export function renderGenesis(
     }
   }
   /* ---- end the founder (additive) --------------------------------------- */
+  /* ---- extras (additive) ---- */
+  if (extras) {
+    for (const e of extras) {
+      const x = isoX(e.gx, e.gy);
+      const y = isoY(e.gx, e.gy);
+      if (!inView(x, y)) continue;
+      const px = Math.round(x);
+      const py = Math.round(y);
+      items.push({
+        depth: y + 1,
+        bx: px + e.box[0],
+        by: py + e.box[1],
+        bw: e.box[2],
+        bh: e.box[3],
+        draw: (c) => e.draw(c, px, py),
+      });
+      if (e.glow && sky.lamps > 0.02) halos.push({ x, y: y - 4, r: e.glow, a: sky.lamps * 0.8 });
+    }
+  }
+  /* ---- end extras (additive) ---- */
 
   if (P) lap('build');
 
@@ -6180,11 +6222,11 @@ function wildCache(scene: GenesisScene): WCache {
   return {
     wet,
     spots,
-    flock,
+    flock: scene.untamed ? null : flock,
     rgeo: map.river.length >= 2 ? cumulative(map.river) : null,
     roofs,
-    paddock,
-    pasture,
+    paddock: scene.untamed ? null : paddock,
+    pasture: scene.untamed ? null : pasture,
     edge,
     lake,
     foxNight,

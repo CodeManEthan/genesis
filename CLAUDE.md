@@ -13,6 +13,8 @@ npm run typecheck    # tsc --noEmit
 npm run build        # tsup: ESM + declarations
 npm run check        # map + timeline harness: reports, invariants, fixtures
 npm run sweep        # invariants across 200 seeds
+npm run check:valley # rules and balance of the playable valley
+npm run preview:valley # rebuild preview/valley.html after touching it
 ```
 
 The site is a separate project with its own lockfile:
