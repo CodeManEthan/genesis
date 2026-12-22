@@ -214,10 +214,8 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 }
 
 /* ---- what a town could use ---- */
-const folk = new WeakMap<World, { t: number; land: LandId; of: Map<TownId, Person[]> }>();
-/** Who lives and works in a town now, whoever only stays there for a while too. Looked up once a tick. */
-function handsOf(w: World, t: Town): readonly Person[] { let k = folk.get(w); if (!k || k.t !== w.t || k.land !== t.land) { k = { t: w.t, land: t.land, of: new Map() }; for (const p of peopleIn(w, t.land)) { const l = k.of.get(homeOf(p)); if (l) l.push(p); else k.of.set(homeOf(p), [p]); } folk.set(w, k); } return k.of.get(t.id) ?? []; }
-const working = (w: World, t: Town, slot: string): number => { let n = 0; for (const q of handsOf(w, t)) if (q.plan?.slot === slot) n++; return n; };
+/** By the slot, which names the town or the house: whoever only stays there for a while counts too. */
+const working = (w: World, t: Town, slot: string): number => { let n = 0; for (const q of peopleIn(w, t.land)) if (q.plan?.slot === slot) n++; return n; };
 function tasks(w: World, t: Town): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const out: Task[] = []; const store = w.things[t.store]; const sites = sitesOf(w, t.land, t.id); const h = hourOf(w.t);
   for (const x of sites) {
