@@ -191,7 +191,7 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
 /* ---- what can be done from here ---- */
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); const { places } = w.lands[land].survey; const { landing, narrows } = places; const out: Offer[] = [];
-  const add = (act: Omit<Act, 'kind'> & { kind: Kind }, rank: number, more: Partial<Offer> = {}): void => { out.push({ act, say: { key: act.kind }, ...more, rank: more.whyNot ? 9 : rank }); };
+  const add = (act: Omit<Act, 'kind'> & { kind: Kind }, rank: number, more: Partial<Offer> = {}): void => { out.push({ act, say: { key: act.kind }, ...more, rank: more.whyNot ? 9 : isDark(w.t) && act.kind !== 'river/ride' ? Math.max(6, rank) : rank }); }; // in the dark a light and a bed come first
   if (riverOf(w, land).banks.has(c) && fills(p.load) < bears(w, p, 'withies')) add({ kind: 'river/withies', on: c, need: 100, own: 1 }, 7);
   if (land !== HOME) return out;
   const raft = raftBy(w, p, c); if (raft) add({ kind: 'river/ride', on: raft.id, need: RIDE }, 2, raft.n.grade === 'rough' ? { say: say('ride-rough') } : {}); if (!grown) return out;
