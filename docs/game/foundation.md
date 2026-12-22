@@ -23,7 +23,7 @@ How the game is built so that many hands can work at once without touching the s
 **What to land on `main`, in this order.** Tried in a scratch copy (**measured**):
 
 1. `claude/genesis-valley`. It sits straight on `main`; no conflict.
-2. `claude/genesis-founder-walk`. Two files conflict, `README.md` (2 places) and `package.json` (1). Keep both sides of each. `art.ts`, `scene.ts` and `Catalog.tsx` merge by themselves.
+2. `claude/genesis-founder-walk`. Two files conflict, `README.md` (2 places) and `package.json` (1). Keep both sides of each, but only one `sweep` line. `art.ts`, `scene.ts` and `Catalog.tsx` merge by themselves.
 3. From `sketch/rings`, only `src/{rings,gen,types,art,scene}.ts`, `src/Catalog.tsx`, `scripts/ring-check.mjs` and `docs/play-rings.md`: no conflict. The branch whole conflicts in six files (`.gitignore`, `package.json`, `tsup.config.ts`, `src/index.ts`, `src/TheGenesis.tsx`, `site/src/pages/play.astro`) because it is older than `/play`.
 
 With all three in, types pass, `npm run check` prints the same 1,511 lines as before, and the branches' own checks pass: 13 for walking, 60 seeds of rings, and the valley's rules over 40 valleys.
@@ -41,11 +41,11 @@ export type LandId = `l${number}_${number}`; // l0_0 is home
 export type PlayerId = `u${number}`; // u0 is the page itself, u1 the first player
 export const PART_NAMES = [
   'land', 'people', 'work', 'building', 'drawing', 'hands', 'keeping', 'players', 'towns', 'danger', 'roads', 'morning', 'crown',
-  'great', 'pack', 'drowner', 'toll', 'cough', 'swarm', 'hill', 'worm', 'dark', 'falseking', 'host', 'phone', 'together',
+  'great', 'pack', 'drowner', 'toll', 'cough', 'swarm', 'hill', 'worm', 'dark', 'falseking', 'host', 'phone', 'together', 'sound',
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 /** One day, in this order, always. Within a phase, parts go in PART_NAMES order. */
-export const PHASES = ['land', 'danger', 'table', 'jobs', 'work', 'build', 'roads', 'people', 'towns', 'night'] as const;
+export const PHASES = ['land', 'jobs', 'danger', 'table', 'work', 'build', 'roads', 'people', 'towns', 'night'] as const;
 export type Phase = (typeof PHASES)[number];
 /** Every stock is kept in eighths of a sack, log, block or tool: a whole one a season is one a day. */
 export const WHOLE = 8; export const SEASON = 8; export const YEAR = 32;
@@ -103,11 +103,12 @@ export interface World {
   players: PlayerId[]; gone: PlayerId[]; // everybody who ever joined, and which of them have left
   rules: Partial<Record<PartName | 'world', number>>; // the version each part was at
   day: DayNo; // the next day to be lived
-  /** Not null on every day lived while you are away, so any part can see it: the days still to live, at each pace. */
+  /** Not null on every day lived while you are away, the days still to live, at each pace. A part never
+   * reads it: it asks `pace(w)`, because the numbers in it depend on when you come back, and `forecast` cannot know that. */
   away: { full: number; slow: number } | null;
-  /** The absence `away` belongs to, and how many full-pace days it has used. It ends when a whole day is lived with you
-   * there, not before, so a shorter visit carries on the same one. */
-  absence: { since: DayNo; used: number } | null;
+  /** The absence `away` belongs to, and how many full-pace days it has used, and the town it cost. It ends when a
+   * whole day is lived with you there, not before, so a shorter visit carries on the same one. */
+  absence: { since: DayNo; used: number; lost: TownId | null } | null;
   nextId: number;
   towns: Record<TownId, Town>; people: Record<PersonId, Person>; dead: Record<PersonId, Grave>;
   slices: Partial<Record<PartName, unknown>>; // one each, plain JSON, whole numbers
@@ -123,11 +124,12 @@ export type Effect =
   | { do: 'move'; who: PersonId; to: TownId } | { do: 'health'; who: PersonId; to: Health }
   | { do: 'arrive'; town: TownId; who: Newcomer } // born; or off the road, who waits at the gate while you are away
   | { do: 'admit'; town: TownId; n: number; in: boolean } // answer whoever is nth at the gate
-  | { do: 'die'; who: PersonId; how: string } | { do: 'wall'; town: TownId; by: 1 | -1 }
+  | { do: 'die'; who: PersonId; how: string } // what they carried goes back in the store, and a crown is laid down
+  | { do: 'wall'; town: TownId; by: 1 | -1 }
   | { do: 'person'; who: PersonId; set: Set<Person, 'partner' | 'job' | 'carries' | 'held'> }
   | { do: 'town'; town: TownId; set: Set<Town, 'name' | 'charter' | 'beds' | 'water' | 'crown'> }
   | { do: 'found'; land: LandId; name: string; from: TownId; by: PlayerId; who: PersonId[]; bring: Partial<Stocks> }
-  | { do: 'fall'; town: TownId; to: TownId | null } // whoever is left walks to `to`
+  | { do: 'fall'; town: TownId; to: TownId | null } // whoever is left walks to `to`; while you are away, one town at most and never home
   | { do: 'slice'; value: unknown } // your own, whole
   | { do: 'ask'; kind: `${PartName}/${string}`; data: unknown } // another part's order, given as u0, at once
   | { do: 'sign'; sign: Sign } | { do: 'unsign'; id: Sign['id'] }
@@ -141,6 +143,9 @@ export const OWNERS: Record<string, readonly PartName[]> = {
 export type Place = 'fire' | 'plot' | 'field' | 'wood' | 'stone' | 'iron' | 'water' | 'road' | 'gate' | 'edge';
 export interface Spot { place: Place; n: number }
 export interface Thing { id: string; kind: `${PartName}/${string}`; at: Spot; look: Record<string, string | number> }
+/** What you have picked on the screen; and something you could do with it, for the card and for a list of orders. */
+export type Picked = { what: 'person'; id: PersonId } | { what: 'town'; id: TownId } | { what: 'land'; id: LandId } | { what: 'thing'; id: Thing['id'] };
+export interface Choice { kind: Order['kind']; data: unknown; say: Say; cost?: Partial<Stocks> }
 /** A land as far as you know it. `facts` is empty until somebody has been there and come back. */
 export interface LandView { id: LandId; seen: boolean; facts: Record<string, string | number> }
 export interface Part {
@@ -155,6 +160,7 @@ export interface Part {
   whyNot?(w: World, o: Order): Say | null;
   order?(w: World, o: Order): Effect[]; // an order that makes no sense any more gives []
   answered?(w: World, m: Matter, option: string): Effect[]; // your own matters only
+  choices?(w: World, by: PlayerId, picked: Picked | null): Choice[]; // your own orders that fit it, even those `whyNot` would stop
   things?(w: World, land: LandId): Thing[];
   lands?(w: World): LandView[]; // the land part's alone
   facts?(w: World, town: TownId): Record<string, string | number>; // for the town's card
@@ -171,6 +177,7 @@ export declare function pickOf(seed: number, what: string, place: string, day: n
 export declare function townsOf(w: World): Town[]; // standing ones, in order of id
 export declare function peopleOf(w: World, town?: TownId): Person[]; // in order of id
 export declare function pace(w: World): 'open' | 'away' | 'slow';
+export declare function mayFall(w: World, town: TownId): boolean; // ask before you send `fall`: while you are away, one town and never home
 export declare function applyEffects(w: World, part: PartName, list: readonly Effect[], bag: Bag): void;
 export declare function startWorld(seed: number, settings?: Settings, parts?: readonly Part[]): World;
 export declare function stepDay(w: World, orders: readonly Order[], parts?: readonly Part[]): Step; // Step: { world, done, refused }
@@ -184,8 +191,10 @@ export declare function checksum(w: World): number; // hashSeed over JSON with s
 export declare function awayFrom(closedAt: number, now: number, carry: number, used?: number): { full: number; slow: number; carry: number };
 export declare function whenClosed(s: Save, day: DayNo, used?: number): number; // the real moment a day begins, if you close now
 export declare function forecast(s: Save, w: World, parts?: readonly Part[]): { sign: Sign; at: number }[];
+export declare function closing(s: Save, now: number, into: number): Save; // the page is hidden or closed, part of the way through a day
 export declare function comeBack(s: Save, w: World, now: number, parts?: readonly Part[], each?: (s: Step) => void): { save: Save; world: World; waits: PartName | null };
 export declare function viewOf(w: World, land: LandId, waiting?: readonly Order[], parts?: readonly Part[]): WorldView;
+export declare function choicesOf(w: World, by: PlayerId, picked: Picked | null, parts?: readonly Part[]): Choice[];
 export declare function wordsOf(s: Say, parts?: readonly Part[]): string;
 ```
 
@@ -196,9 +205,9 @@ export declare function wordsOf(s: Say, parts?: readonly Part[]): string;
 `stepDay` copies the lists of the world it was given, never altering it, and then:
 
 1. Lets go of people whose `busy.until` has come, and drops news older than 16 days that is not for the `book`.
-2. Takes this day's orders, by player, then number, then device, whatever order the log keeps them in. The page (`u0`) comes first. The foundation answers `world/away`, `world/rules`, `world/join`, `world/leave`, `world/hand` (a town to another player) and `world/answer`. The rest go to the part named before the slash. An order from a stranger or somebody gone, or one that throws, does nothing. One that did something sets `heard` on the towns it named.
+2. Asks `waits` if you were leaving today. Takes this day's orders, by player, then number, then device, whatever order the log keeps them in. The page (`u0`) comes first, but `world/away` last, so what you ordered before you left is done as if you were there. The foundation answers `world/rules`, `world/join`, `world/leave`, `world/hand` (a town to another player), `world/answer` and `world/away`. The rest go to the part named before the slash. An order from a stranger or somebody gone, or one that throws, does nothing. One that did something sets `heard` on the towns it named.
 3. Answers every matter whose day has come with its `usual`.
-4. Goes through `PHASES`. In each, every part in turn is handed the world as the part before left it, and its effects are applied at once.
+4. Goes through `PHASES` (jobs first, so a post is filled before a raid). In each, every part in turn is handed the world as the part before left it, and its effects are applied at once.
 5. Moves the day on, and takes one off `away`: the full-pace days first, then the slow. If any are left, it asks every part `waits` about the day to come.
 
 **Two wanting the same thing.** Whoever comes first in that order is served, and the other gets nothing at all, never half:
@@ -210,14 +219,15 @@ export declare function wordsOf(s: Say, parts?: readonly Part[]): string;
 
 **`Step` tells all of it.** `done` lists every effect that was done, with the sacks and heads it really brought in or took out, so "nothing from nothing" is a sum over it. `refused` lists the others: `mistake: true` means the part is wrong (no such person, not a whole number, not its field) and fails its check, while "not enough" is ordinary. **In a phase a part sees `w` as it stands, not its own effects**, so it keeps its own count when it hands out several things from one store.
 
-**While you are away** `w.away` is there for every part to see, and `pace(w)` says whether it is the full or the slow pace. The foundation keeps these:
+**While you are away** `pace(w)` says "away" or "slow". A part reads that and never the numbers in `w.away`, which `forecast` cannot know. The foundation keeps these:
 
 - *Strangers* go to the `gate`, three a town at most, and nobody is let in.
-- *The eve.* A part whose `waits(w)` is true will not have this day lived without you. The days left are dropped, `away` becomes null and the whole world stands there: later absences add nothing, and no hours are saved up. The day is lived when you have been there for it, with your orders. `waits` is asked before the first day away and before each one after, on the world as that day finds it, so it must be pure and quick. The log keeps the absence as it was asked for; `Save.day` says how far it got.
-- *One absence.* `absence` holds the day it began and the full-pace days used. Only a whole day lived with you there clears it. So a shorter visit does not start the 56 days again, and `absence.since` still names the same absence.
+- *The eve.* A part whose `waits(w)` is true will not have this day lived without you. The days left are dropped, `away` becomes null and the whole world stands there: later absences add nothing, and no hours are saved up. `waits` is asked before the first day away and before each one after, on the world as that day finds it, so it must be pure and quick. The log keeps the absence as it was asked for; `Save.day` says how far it got.
+- *One absence.* `absence` holds the day it began and the full-pace days used. Only a day lived with you there clears it, and **the page never lives one you have not seen whole**: your first day back starts from nothing, while the hours left over stay aside in `carry`, and `closing` adds the part of a day you did see. So the rules need no order to tell them, a look of three seconds ends nothing, and no time is lost.
 - *Matters.* One raised in this absence waits: its `by` moves on a day for each day away, and counts again once you are there. One from before you left is settled on its day. Three at most in all; a part refused a fourth asks another day. **A raid is no matter while you are away**: danger does at once what the charter says, and raises nothing.
+- *Lost towns.* While you are away `fall` takes one town in one absence, whoever sends it, and never home; `absence.lost` holds which. A part asks `mayFall` first, and strips the town if it may not.
 
-**The limit on lost towns** is danger's, in its slice: the day it last took a town. It takes none if that day is less than 32 days ago, or not before `absence.since`; the town is stripped and stands.
+**One town a year** is for raids only, and danger keeps it in its slice: the day it last took one, 32 days or more ago.
 
 **When a player leaves** (`world/leave`), their name goes into `gone`, whoever they held is free, and their waiting matters get the `usual` answer. Their towns keep them as speaker and run by charter, until `u0` hands them over. The thirty days are counted by the service, since no rule reads a clock. `world/join` brings them back.
 
@@ -238,12 +248,12 @@ export interface Save {
   log: Order[]; // since the copy
   old: Order[]; // before it, kept for the story and never needed to open
   seq: Partial<Record<PlayerId, number>>;
-  closedAt: number; carry: number; // real milliseconds, for the page only
+  closedAt: number; carry: number; // real milliseconds, for the page only; `carry` is time not yet lived
 }
 export type Opened = { ok: true; world: World; save: Save } | { ok: false; why: 'newer' | 'damaged' };
 ```
 
-**What `world = f(seed, log)` means here.** Exactly: the world on day *D* is a function of the start, the log and *D*. The log does not say how long you sat and watched, so `day` is kept beside it. In a shared world only the service moves `day` on.
+**What `world = f(seed, log)` means here.** Exactly: the world on day *D* is a function of the start, the log and *D*. The log does not say how long you sat and watched, so `day` is kept beside it. In a shared world the service keeps `day`.
 
 **When rules change it is weaker.** Each part has a version. On opening, if any differs from the one in the copy, `world/rules` is written into the log at the start of the copy's day, each changed part's `upgrade` runs once, and life goes on by the new rules. The old code is gone, so living that log again from day 0 gives *another* world (**measured**, it does). From then on the copy is the truth and `old` is only its story. Days since the last copy are lived again under the new rules, so the page takes a copy every season, before an update and when hidden, and stores after every order. A part's stub is version 0, so **a new part joins an old world the same way**: `upgrade(undefined, 0, w)`.
 
@@ -285,20 +295,22 @@ export interface Painter { kinds: readonly Thing['kind'][]; draw(t: Thing, v: Wo
 export interface PanelProps {
   view: WorldView; before: WorldView | null; told: NewsLine[]; me: PersonId | null; ground: Ground | null;
   device: Device; save: Save; load(s: Save): void;
+  picked: Picked | null; pick(p: Picked | null): void; // a tap in the picture or in a list
+  choices(p: Picked | null): Choice[]; // every part's orders for it: the card need not know them
   whyNot(kind: Order['kind'], data?: unknown): Say | null;
   give(kind: Order['kind'], data?: unknown): void;
   speed: 'still' | 'open' | 'hurry' | 'until'; setSpeed(s: PanelProps['speed']): void;
   look(land: LandId): void; be(who: PersonId): void;
 }
 export interface Panel { slot: 'top' | 'side' | 'card' | 'foot' | 'whole'; Show: ComponentType<PanelProps>; css: string }
-/** A part's own sheet on /catalog, with its coverage note. */
-export interface Sheet { title: string; note: string; Show: ComponentType }
+/** A part's own sheet on /catalog, with its coverage note. A kind that is painted and in no sheet fails `check:game`. */
+export interface Sheet { title: string; kinds: readonly Thing['kind'][]; note: string; Show: ComponentType }
 ```
-`TheGame.tsx` does this much: opens or starts a save, comes back, steps a day each three minutes (one when hurrying, none when still; "until" stops at a new sign or matter), draws the `extras` of every painter, walks one person, mounts every panel in its slot with its CSS, and calls `load` and `store`. An order shows at once through `view.waiting` and counts from the next day. No other code reads the clock or touches storage. A lost day is not shown twice: when a step is taken, pictures move from the old view to the new one.
+`TheGame.tsx` does this much: opens or starts a save, comes back, steps a day each three minutes (one when hurrying, none when still; "until" stops at a new sign or matter), draws the `extras` of every painter, walks one person, mounts every panel in its slot with its CSS, keeps what is `picked`, and calls `closing`, `load` and `store`. An order shows at once through `view.waiting` and counts from the next day. No other code reads the clock or touches storage. The card lists `choices(picked)`, each with its cost, and asks `whyNot` for each; so a new part's orders are on it without anybody touching `hands`. Nothing is shown twice: when a day is lived, pictures move from the old view to the new one.
 
 ### 2.8 What was tried
 
-A tiny world with two real parts and 24 empty stubs, in Node, **measured**:
+A tiny world with two real parts and 25 empty stubs, in Node, **measured**:
 
 | Law | Result |
 | --- | --- |
@@ -306,9 +318,10 @@ A tiny world with two real parts and 24 empty stubs, in Node, **measured**:
 | A copy on any day and the rest of the log equal the whole log | 1,005 of 1,005 |
 | 58 days away in one go equal the same days one by one | 40 of 40 |
 | With a part that waits on day N, 58 days away stop at N, twice the same, and equal living to N one by one; more time away then moves nothing; the log or an older copy stops there too | 40 of 40 each |
-| Looking in does not start the week again; one whole day there does | yes |
+| Looking in, for three seconds or longer, does not start the week again and loses no time; one whole day there does | yes |
+| One town in one absence, whoever takes it, and never home | yes |
 | Every sack and every head is in `done` | 8,000 of 8,000 days |
-| Matters wait, leaving and handing over, 49 senseless orders, stubs that change nothing, a part joining an old world, newer and damaged saves | all hold |
+| Orders given before leaving, posts filled before a raid, the tool and crown of the dead, matters that wait, leaving and handing over, 49 senseless orders, stubs that change nothing, a part joining an old world, newer and damaged saves | all hold |
 | 1,259 people | 1.5 ms a day, a copy is 321 KB, its sum takes 5 ms |
 
 The limit is 4 ms a day at 1,000 people with **every** part in. So touch only people whose state changed, and give `practise` once a season. Building a part changed no file but its own. Not tried: other browsers, a phone, and the page itself.
@@ -319,7 +332,9 @@ The limit is 4 ms a day at 1,000 people with **every** part in. So touch only pe
 
 | File | Settled |
 | --- | --- |
-| `package.json`, `tsup.config.ts`, `.github/workflows/check.yml` | Foundation, once: `./game` and `./TheGame`, entries `src/game/index.ts` and `src/game/page/TheGame.tsx`, script and CI step `check:game`. It runs every `scripts/game/*.check.mjs` it finds. `npm run check` stays as it is |
+| `package.json`, `tsup.config.ts`, `.github/workflows/check.yml` | Foundation, once: `./game` and `./TheGame`, entries `src/game/index.ts` and `src/game/page/TheGame.tsx`, script and CI step `check:game`. It runs every `scripts/game/*.check.mjs` it finds, among them `tidy`: no part reads a clock, `w.away`, a picture or more than another's offers, and every kind that is painted is named in a sheet. `npm run check` stays as it is |
+| `site/scripts/ab.mjs` | Foundation, before anything lands: cases for `/`, `/play` and `/days`. Every landing takes the pictures before and after and compares them, and so does CI where there is a Chrome |
+| `site/src/pages/world.astro` | Foundation. The game's own address, `/world` |
 | `src/index.ts` | Not touched. The game is `@codemanethan/genesis/game` |
 | `src/Catalog.tsx` | Foundation, once: `<GameSheets />`, which lists every part's sheet with its coverage note |
 | `src/art.ts`, `src/scene.ts` | Only **drawing**. New sprites go in the part's own picture file and import `PAL`, `rect`, `poly`, `shade`, `makeSprite` |
@@ -330,11 +345,27 @@ The limit is 4 ms a day at 1,000 people with **every** part in. So touch only pe
 | The four lists `all.ts` | Written once by `scripts/game/stubs.mjs`, which also makes every stub |
 | `src/game/offers.ts` | Foundation. All the shapes below are in it from the first day, and each stub gives a safe plain answer |
 
-**Every part owns** `src/game/parts/<name>/`, `src/game/pictures/<name>.ts` (`painters`), `src/game/ui/<name>.tsx` (`panels`), `src/game/catalog/<name>.tsx` (`sheets`) and `scripts/game/<name>.check.mjs`; its slice; and orders called `<name>/…`. **No part may touch** another part's files or slice, the foundation, or the old engine. It reads others by `import { offers as land } from '../land/index.ts'`. **Each is checked alone** by its own script, against stubs or the real parts, and by the laws in 2.8. Below, only what is special is said.
+**Every part owns** `src/game/parts/<name>/`, `src/game/pictures/<name>.ts` (`painters`), `src/game/ui/<name>.tsx` (`panels`), `src/game/catalog/<name>.tsx` (`sheets`) and `scripts/game/<name>.check.mjs`; its slice; and orders called `<name>/…`. **No part may touch** another part's files or slice, the foundation, or the old engine. It reads others by `import { offers as land } from '../land/index.ts'`. **Each is checked alone** by its own script, against stubs or the real parts, and by the laws in 2.8. `swap(offers, {…}, run)` in `scripts/game/lib.mjs` gives another part's offers other answers for one run: work can prove that posts are filled, and people that `room` is kept, before there is any danger. Below, only what is special is said.
+
+**Who draws and minds what is on the screen:**
+
+| What | Whose |
+| --- | --- |
+| The crowd walking about | drawing |
+| The card of a person, town, land or thing; carrying on as the child of somebody who died | hands |
+| Matters, and the hint when there is nothing to settle | towns. Until it lands, the page shows a plain list |
+| "Will hold" and the rest, as you close | danger |
+| A new world, choosing between worlds, and the page when a world is over | keeping |
+| Playing with no network | keeping in a browser, phone in an app |
+| Names, and somebody at the gate when one person is left | people |
+| Sending people back to an empty home | towns |
+| Counts of how it plays | players |
+| The short film of a world | players, told by morning's lines |
+| Sound | **sound**, a small part of its own after wave 2. The name is kept for it |
 
 ### First wave
 
-**land.** *Reads* nothing. *Orders* `land/river` (from `u0`), `land/scout {who, land}`: holds that person some days, then the land is seen and they say one line. *Offers*:
+**land.** *Reads* nothing. *Orders* `land/river` (from the page), `land/change` (from parts), `land/scout {who, land}`: holds that person some days, then the land is seen and they say one line. *Offers*:
 ```ts
 export type LandKind = 'wold' | 'oldwood' | 'high' | 'bog';
 export type Amount = 0 | 1 | 2; // none or thin, fair, rich
@@ -351,6 +382,7 @@ export interface LandOffers {
   where(id: LandId): [right: number, down: number]; // lands from home; the north is below zero
   apart(a: LandId, b: LandId): number; // steps from land to land
   river(w: World, id: LandId): { name: string; slow: boolean; down: LandId | null } | null; // one water, one name
+  change(w: World, id: LandId, set: Partial<Omit<LandFacts, 'id'>>): Effect; // an `ask`: a danger that leaves better ground
   crossings(w: World, id: LandId): Crossing[]; // both lands on a border always give the same place
   winter(w: World, year: number): Amount;
   sky(w: World, id: LandId, day: number): 'fair' | 'rain' | 'dry' | 'snow';
@@ -358,44 +390,48 @@ export interface LandOffers {
 ```
 *Owns also* the agreed places where rivers, roads and paths cross a border, rolled from the border and not from either land. Drawing only paints them. *Things*: woods, stone, iron, water. *Not:* `rings.ts`, towns. *Check:* 200 seeds, facts never change, both sides of a border agree, home is grade 0. *First:* nothing.
 
-**people.** Age, meals, health, pairs, births, strangers, death. *Reads* `land.winter`, `building.dry`, `danger.grow`. *Orders* `people/live {who, town}` (if two players speak for the two towns, the other gets a matter), `people/welcome {town, n, in}`. *Offers*:
+**people.** Age, meals, health, pairs, births, strangers, death. *Reads* `land.winter`, `building.dry`, `danger.grow`, `crown.most`. *Orders* `people/live {who, town}` (if two players speak for the two towns, the other gets a matter), `people/welcome {town, n, in}`. *Offers*:
 ```ts
 export interface PeopleOffers {
   years(w: World, p: Person): number; // whole years: helps at 3, grown at 6, old at 36
   eats(w: World, town: TownId): number; // eighths of a sack a day
-  room(w: World, town: TownId): number; // how many more its beds and fields can carry: asked before a birth or a welcome; it asks danger.grow
+  room(w: World, town: TownId): number; // how many more it can take: beds, food, danger.grow and crown.most. For births, the gate and moving in
   kin(w: World, p: PersonId): PersonId[]; // living parents, children, brothers, sisters, partner
   ties(w: World, town: TownId): Partial<Record<TownId, number>>; // of its people, how many have a parent, child or partner in each other town
 }
 ```
 
-**The guard grows before the town does:** `room` is never more than `danger.grow`, so births and welcomes stop there until a post is filled. *Not:* jobs. It has its own maker of names: `founderNames` gave only 476 different ones for 1,000 people (**measured**). *Check:* 60 years of births and deaths, nobody lost between living and dead, births on the slow pace no more than deaths, `room` respected. *First:* nothing; it starts from the plain life in the foundation.
+**The guard grows before the town does:** `room` is never more than `danger.grow` or `crown.most` leaves. Births, the gate and `people/live` all ask it of the town they go to. While one person is left in a world, somebody comes to the gate every season. *Not:* jobs. It has its own maker of names: `founderNames` gave only 476 different ones for 1,000 people (**measured**). *Check:* 60 years of births and deaths, nobody lost between living and dead, births on the slow pace no more than deaths, `room` respected. *First:* nothing; it starts from the plain life in the foundation.
 
-**work.** Jobs each season, farm and woods output, tools and arms made. *Reads* `land.factsOf`, `people.years`, `building.standing`, `danger.worst`, `towns.lean`, the charter's `smith`. *Orders* `work/learn {who, job}`, `work/carry {who, what}`, `work/stay {who, on}`. *Offers*:
+**work.** Jobs each season; the crop from sowing to reaping; wood, stone (build) and iron (craft) brought in; tools and arms made. *Reads* `land.factsOf`, `people.years`, `building.fields`, `danger.worst`, `towns.lean`, the charter's `smith`. *Orders* `work/learn {who, job}`, `work/carry {who, what}`, `work/stay {who, on}`, `work/bare {town, year}` (sow nothing), and from parts `work/idle` and `work/spoil`. *Offers*:
 ```ts
 export interface WorkOffers {
   skill(p: Person, job: Job): 0 | 1 | 2 | 3;
   free(w: World, town: TownId): Person[]; // grown, able, not held by anybody
   makes(w: World, town: TownId): Stocks; // a day, as things stand
+  crop(w: World, town: TownId): { sown: number; standing: number; ripe: boolean }; // fields sown, and eighths of food on them
+  bare(w: World, town: TownId, year: number): boolean; // nothing is sown that year, by order
+  spoil(w: World, town: TownId, n: number): Effect; // eaten, drowned or trampled where it stands: an `ask`
   mine(w: World, town: TownId): { days: number; idle: number; out: number }; // days dug in all, days since, iron so far
-  rest(w: World, town: TownId, until: DayNo): Effect; // leave the mine alone: an `ask`
+  idle(w: World, town: TownId, until: DayNo): Effect; // leave the mine alone: an `ask`
 }
 ```
-An empty guard post is filled before any other job: the promise "will hold" rests on it. `mine` counts, in this part's slice, each day iron is dug, and `work/rest` (from parts) stops it. *Not:* eating, building. *Check:* a master with the knack and a tool does two and a half times the work; no person has two jobs; output in whole eighths. *First:* nothing.
+An empty guard post is filled before any other job: the promise "will hold" rests on it. `mine` counts, in this part's slice, each day iron is dug. *Not:* eating, building. *Check:* a master with the knack and a tool does two and a half times the work; no person has two jobs; output in whole eighths. *First:* nothing.
 
-**building.** One work in hand and three lined up, houses, fields, wall, beacons; beds, water, dry room; the crop standing. *Reads* `work.free`, `land.factsOf`, `towns.lean`, `town.crown` (a stone wall or tower needs one). *Orders* `building/plan {town, what}`, `building/drop`, `building/bare {town, year}` (sow nothing), and `building/pull` (from parts). *Offers*:
+**building.** One work in hand and three lined up, houses, fields cleared, wall, beacons; beds, water, dry room. *Reads* `work.free`, `land.factsOf`, `towns.lean`, `town.crown` (a stone wall or tower needs one). *Orders* `building/plan {town, what}`, `building/drop`, and `building/pull` (from parts). *Offers*:
 ```ts
 export interface BuildingOffers {
-  standing(w: World, town: TownId, what: string): number; // 'house', 'field', 'store', 'beacon', 'school' …
+  fields(w: World, town: TownId): number; // cleared ones; what grows on them is work's
+  standing(w: World, town: TownId, what: string): number; // 'house', 'store', 'beacon', 'school' …
   dry(w: World, town: TownId): number; // eighths that will keep
   pull(w: World, town: TownId, what: string, n: number): Effect; // knock down or flood: an `ask`
 }
 ```
-*Not:* who does the work. *Check:* nothing is built unpaid, no more fields than the land holds. *First:* nothing.
+*Not:* who does the work, or what grows on a field. *Check:* nothing is built unpaid, no more fields than the land holds. *First:* nothing.
 
-**drawing.** No rules. *Owns also* `src/scene.ts`, `src/art.ts` and `src/game/page/ground.ts` (`Ground` for any land). *Reads* `WorldView`, and `crossings` through things. *Offers* several lands in one frame, the country view, shared figures. *Check:* `npm run check` and the pixel captures of `/`, `/play`, `/days` unchanged, and the limits in section 6. *First:* nothing.
+**drawing.** No rules. *Owns also* `src/scene.ts`, `src/art.ts` and `src/game/page/ground.ts` (the foundation writes a first one, for home; drawing makes it any land). *Reads* `WorldView`, and `crossings` through things. *Offers* several lands in one frame, the country view, shared figures. *Check:* `npm run check` and the pixel captures of `/`, `/play`, `/days` unchanged, and the limits in section 6. *First:* the page (F2).
 
-**hands.** Touch, keys, tap to walk, the thumb pad, picking a person, being somebody, the card. *Offers* the panel `card`, which shows a person, town or thing from its `facts` and the orders it can take. *Not:* anything that lasts; walking is never in the world. *Check:* in a browser at 390 x 844 and 1280 x 800, every order can be reached with one thumb. *First:* nothing.
+**hands.** Touch, keys, tap to walk, the thumb pad, picking, being somebody, the card. *Offers* the panel `card`, which shows whatever is `picked`, from its `facts` and its `choices`. *Not:* anything that lasts; walking is never in the world. *Check:* in a browser at 390 x 844 and 1280 x 800, every order can be reached with one thumb. *First:* the page (F2).
 
 **keeping.** `page/device.ts`: the last three copies in the browser's store, files out and in, the list of worlds. *Reads* `Save`, `openWorld`. *Not:* the shape of a save. *Check:* closed at any moment, an older copy opens; a full disk is said, not lost. *First:* nothing.
 
@@ -414,7 +450,7 @@ export interface TownsOffers {
 ```
 Every order that names a town must ask `speaks`. **Leaning on guard by itself:** the charter's `lean` stays what you set. From the day `outlook` is "falls" until it is "holds", kept in this part's slice, `lean()` answers "guard", unless the charter's `alarm` is "keep", which is how it records that you told it not to. *Not:* a `usual` answer that founds, crowns, marches or gives a town up. *Check:* a world left alone never founds; at most three matters a player. *First:* people, work, building.
 
-**danger.** Grades told, signs, raids, guards counted, breaches, a town lost. *Reads* `land.factsOf`, `work`, `town.founded` (two quiet years). *Orders* `danger/raid` (from parts). *Offers*:
+**danger.** Grades told, signs, raids, guards counted, breaches, a town lost. *Reads* `land.factsOf`, `work`, `roads.helping`, `town.founded` (two quiet years). *Orders* `danger/raid` (from parts). *Offers*:
 ```ts
 export type Outlook = 'holds' | 'hurt' | 'falls';
 export interface DangerOffers {
@@ -423,17 +459,21 @@ export interface DangerOffers {
   outlook(w: World, town: TownId): Outlook; // defence against that worst
   grow(w: World, town: TownId): number; // how many more could live there and it still hold; 999 if it does not hold now
   lend(w: World, town: TownId): number; // how many guards could leave and it still hold; 0 if it does not hold now
+  refuge(w: World, town: TownId, n: number): TownId; // for n on foot: the nearest that can take them and still hold, else home
   raid(w: World, town: TownId, strength: number, id: string, say: Say): Effect; // an `ask`: a sign now, a raid a season on
 }
 ```
-`grow` and `lend` are the sums of `outlook` turned round. It takes its own signs down when their day is past. *Check:* "will hold" is never broken; in 500 worlds and three lengths of absence, one town lost at most, never home, two thirds walk out; every raid had its sign. *First:* land, people, work, building.
+A raid's strength on the day is the smaller of what the sign told and `worst` that day, so a town that shrank is not met by a band drawn for a larger one. A lost town's people go to its `refuge`, which any part may ask. `grow` and `lend` are the sums of `outlook` turned round. It takes its own signs down when their day is past. *Check:* "will hold" is never broken; in 500 worlds and three lengths of absence, one town lost at most, never home, two thirds walk out; every raid had its sign. *First:* land, people, work, building.
 
-**roads.** Roads, carts, trade, runners, help, beacons. *Reads* `towns.spare`, `danger.lend`, `land.crossings`, `building.standing`. *Orders* `roads/open`, `roads/shut`, `roads/help {from, to, n}`, `roads/send` (from parts). *Offers*:
+**roads.** Roads, carts, trade, runners, help, beacons. *Reads* `towns.spare`, `danger.lend`, `land.crossings`, `building.standing`. *Orders* `roads/open`, `roads/shut`, `roads/help {from, to, n}`, and from parts `roads/send` and `roads/block {a, b, until}`. *Offers*:
 ```ts
+export interface Way { a: TownId; b: TownId; through: LandId[]; open: boolean } // both ends are in `through`
 export interface RoadsOffers {
   ways(w: World): Way[]; // every road there is
   days(w: World, a: TownId, b: TownId): number | null; // null when there is no way
   send(w: World, a: TownId, b: TownId, what: Partial<Stocks>, who: PersonId[]): Effect; // an `ask`
+  helping(w: World, town: TownId): PersonId[]; // who has come from elsewhere to stand with it today
+  block(w: World, a: TownId, b: TownId, until: DayNo): Effect; // an `ask`: something is in the way
   shut(w: World, a: TownId, b: TownId): boolean;
   lit(w: World, a: TownId, b: TownId): boolean; // beacons all the way
 }
@@ -449,11 +489,14 @@ export interface RoadsOffers {
 ```ts
 export interface CrownOffers {
   realm(w: World, town: TownId): TownId[]; // itself alone when there is no crown
+  most(w: World, town: TownId): number; // how many may live there: 119 without a crown
+  ready(w: World, town: TownId): boolean; // it may be offered one: 90 people, and none it answers to
+  wait(w: World, town: TownId): number | null; // days until its crown works: 0 when it does, null when nobody wears it
   muster(w: World, town: TownId): PersonId[]; // who could march, for this crown
   heir(w: World, town: TownId): { who: PersonId; taught: boolean } | null;
 }
 ```
-When a crown falls and the charter's `ifCrownFalls` is "heir", the named one is offered it at once, away or not. If nobody is named, or it says "wait", a matter is raised. *Check:* no town passes 119 without one; after a death all four things stop, and nothing built is lost. *First:* towns, roads.
+When a crown falls and the charter's `ifCrownFalls` is "heir", the named one is offered it at once, away or not. If nobody is named, or it says "wait", a matter is raised. It may be offered from 90 people (`ready`); `wait` is the one season or four after a death. *Check:* no town passes `most`; after a death all four things stop, and nothing built is lost. *First:* towns, roads.
 
 **great.** The frame the nine stand in. *Offers*:
 ```ts
@@ -477,19 +520,19 @@ export interface GreatOffers {
   all(w: World): Great[]; // every one that has stirred or is over
 }
 ```
-`define` keeps its `Great` in that danger's slice, and the rules no single danger may break: a stirring of four seasons (or `stirs`) with a sign in each; one abroad at a time and a quiet year after, a stirring Hill first; two towns at most, never home. **The eve:** while you are away it never asks `wakes`, and its `waits` is true when `due` has come, when `next` would answer, and, while it stirs, once half the days that were left at `absence.since` have gone, so that one absence never eats the time to get ready. So `live` is still called on quiet days away, for crews that eat, and never on a day that does harm. The Cough is `due` every day, so with it abroad no day passes without you. There is nothing for a danger to do about `w.away` itself. *Check:* an invented danger that tries to break each rule. *First:* towns, danger.
+`define` keeps its `Great` in that danger's slice, and the rules no single danger may break: a stirring of four seasons (or `stirs`) with a sign in each; one awake at a time, and a quiet year before the next may stir, the Hill first when it could; none stirs unless `host.state` is "far" or "over"; two towns at most, never home. **The eve:** while you are away it never asks `wakes`, and its `waits` is true when `due` has come, when `next` would answer, and, while it stirs, once half the days that were left at `absence.since` have gone, so that one absence never eats the time to get ready. So `live` is still called on quiet days away, for crews that eat, and never on a day that does harm. The Cough is `due` every day, so with it abroad no day passes without you. There is nothing for a danger to do about `w.away` itself. *Check:* an invented danger that tries to break each rule. *First:* towns, danger.
 
 **The nine.** Each is `export const part = great.define({…})`, with its own orders, pictures and words. *Not:* the frame, another danger; nobody imports one of the nine. *Check:* the four answers in [danger](danger.md) (intended 70 to 95% beaten; fighters, one town, nothing: under 25%). *First:* great, and:
 
 | Part | Reads mostly | Its orders |
 | --- | --- | --- |
 | pack | `land.beside`, `roads.days`, `work.free` | the day, and who goes |
-| drowner | `land.river`, `land.sky` | who digs, and when |
-| toll | `roads.ways`, `work.skill` | a master and a rope crew for a stone |
+| drowner | `land.river`, `land.sky`, `work.spoil` | who digs, and when |
+| toll | `roads.ways`, `roads.block`, `work.skill` | a master and a rope crew for a stone |
 | cough | `roads.ways`, `people` | healers sent; roads are shut by the roads part |
-| swarm | `land.apart`, `building.standing`, `towns.spare` | none of its own: fields are left bare by the building part |
-| hill | `building`, `roads.send` | rope crews |
-| worm | `work.mine`, `work.rest`, `building.pull` | leave the mine, empty a town, lay the ore |
+| swarm | `land.apart`, `work.crop`, `work.bare`, `towns.spare` | none of its own: fields are left bare by the work part |
+| hill | `building`, `roads.send`, `land.change` | rope crews |
+| worm | `work.mine`, `work.idle`, `building.pull` | leave the mine, empty a town, lay the ore |
 | dark | `land.where`, `roads.lit`, `building` | timber and keepers for a beacon |
 | falseking | `people.ties`, `town.heard`, `crown.heir` | go and ask them |
 
@@ -502,34 +545,38 @@ export interface HostOffers {
   days(w: World): number | null; // until it is at the gates
 }
 ```
-It sets out, by numbers or by the pass, only on a day you are there. Its `waits` is true once half the days that were left at `absence.since` have gone, on the day it would arrive, and on the first day of each of the four seasons. *Check:* each ending comes from its cause; no season of it begins while you are away. *First:* crown, roads, danger; not the nine.
+It sets out, by numbers or by the pass, only on a day you are there, with 77 to 100 fighters for every 100 of your people that day and never under 150. Storms are settled only at the turn of a season, which needs you there, so it takes no town while you are away. Its `waits` is true once half the days that were left at `absence.since` have gone, on the day it would arrive, and on the first day of each of the four seasons. *Check:* each ending comes from its cause; no season of it begins while you are away. *First:* crown, roads, danger; not the nine.
 
 ### Fourth wave
 
 **phone.** A second `Device` in a thin wrapper, and notices booked from `forecast`. *Not:* any rule. *Check:* the hours booked are the hours the signs are found. *First:* keeping, danger.
 
-**together.** A service that keeps the log and moves the day, joining, leaving, handing towns over, comparing sums. When everybody is away it has to know where the world stands, so it runs the rules or takes `day` from a device that did. *Reads* `Save`, `checksum`. *Not:* the shape of an order. *Check:* two copies and one log, orders late and out of line, 40 worlds alike. *First:* keeping, towns.
+**together.** A service that keeps the log and moves the day, joining, leaving, handing towns over, comparing sums. It never runs the rules. When everybody was away, the first device back lives the time and sends the entry and the day it reached; the others live the same, and the sums must agree. *Reads* `Save`, `checksum`. *Not:* the shape of an order. *Check:* two copies and one log, orders late and out of line, 40 worlds alike. *First:* keeping, towns.
 
 ## 4. The order
 
 ```text
- land the branches (1)
+ captures of / /play /days, then land the branches (1)
         |
- F1 rules, stubs, plain life (1) ----> F2 the page, one land, two people (1)
-        |                                   |
-        +-----------------+-----------------+
-                          |
- WAVE 1   land  people  work  building  drawing  hands  keeping     (7)   + players, throughout (1)
+ F1 rules, stubs, plain life (1)
+        |
+        +--> F2 the page, /world, home's ground, picking (1)
+        |         |
+        |         +--> WAVE 1b  drawing  hands                      (2)
+        +--> WAVE 1a  land  people  work  building  keeping         (5)   + players, throughout (1)
                           |
  WAVE 2   towns   danger   roads   morning                          (4)
                           |
- WAVE 3a  crown   great                                             (2)
+ WAVE 3a  crown   great   sound                                     (3)
                           |
  WAVE 3b  pack drowner toll cough swarm hill worm dark falseking   host   (10 can, 4 or 5 should)
                           |
  WAVE 4   phone   together                                          (2)
 ```
-The counts are how many can work without waiting or meeting in a file. In 3b the files would allow ten, but all ten are balanced against the same players and towns, so more than five at once means tuning against numbers that move. Within a wave each works against stubs, and the last day of a wave is one worker putting it all together and running the limits.
+
+**Wave 1, honestly.** Seven parts share no file, but not all seven can start on one day. **Five** can once F1 is in: land, people, work, building, keeping. Drawing and hands need the real page and make it **seven** when F2 lands. People, work and building share one sum, food: what a person eats, a field gives, a field costs and a bed costs. Write those numbers down once, from [work, food and tools](work-food-tools.md), before the three begin, and let one worker tune all three together on the last day. The captures come before the branches land, or there is nothing to compare with.
+
+In 3b all ten are balanced against the same players and towns, so more than five at once means tuning against numbers that move. Within a wave each works against stubs, and the last day of a wave is one worker putting it all together and running the limits.
 
 | After | You can play |
 | --- | --- |

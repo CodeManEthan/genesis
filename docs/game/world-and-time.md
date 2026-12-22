@@ -12,7 +12,7 @@ You start a world and it is yours for as long as you want it. You can have more 
   same two always give the same world.
 - **You start with one person or two.** Two is the usual way. One is harder: somebody else comes along the road in the
   first year, and it is up to you whether they stay.
-- **They bring a cart.** Two and a half seasons of food, and timber for the first house.
+- **They bring a cart.** Sixteen sacks, which is four seasons of food for two, and timber for the first house.
 - **The home land is safe.** Nothing raids it until the Host comes at the very end. For the first two years nobody there
   dies of hunger, cold or sickness either. After that, home can still have a bad harvest, a hard winter, sickness and old
   age.

@@ -52,6 +52,27 @@ about three people. That rises to 40% more with tools and practice. One year in 
 A land has room for 18, 26 or 34 fields by its soil, and 12 more under a crown. That is what holds a town's size, more
 than any rule.
 
+### The numbers to start from
+
+People, work and building all lean on these, so they are fixed here until one worker tunes all of them together. They are the
+ones the model ended with. Eating and growth came out right with them (**measured**), but each number is itself a guess.
+
+| What | Value |
+| --- | --- |
+| Eaten a season | 2 sacks a grown person, 1 a child |
+| Field, a year | 17, 25 or 32 sacks for thin, fair or rich soil. Up to 40% more with tools and practice |
+| Tending a field | 14 days' work a year. Breaking a new one takes 16 |
+| Room for fields | 18, 26 or 34 by soil, and 12 more under a crown |
+| Food from the woods, one worker a day | 3 eighths of a sack in spring and summer, 4 in autumn, 1 in winter, up to 24, 36 or 48 a day for the whole land |
+| A house | 4 beds, 24 timber, 32 days' work |
+| Fence | 60 timber, 60 days |
+| Stakes and gate | 160 timber, 200 days |
+| Stone wall | 60 timber, 400 stone, 600 days |
+| Tower | 60 timber, 200 stone, 300 days |
+| A tool | 1 iron, 8 days. Lasts about three years |
+| Arms for one | 2 iron, 12 days |
+| The start | 16 sacks and 24 timber |
+
 ## 4. Health
 
 Two things make a town sick: more people than beds, and no healer. A healer halves the chance and doubles how fast people

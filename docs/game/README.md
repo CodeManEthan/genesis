@@ -27,7 +27,7 @@ fear. Out in the new lands there is more, and you were told so before you settle
 A town with enough guards and wall can promise that it will hold, and that promise is kept. The worst that can happen in
 one absence, however long, is that one town is lost, and most of its people walk out of it.
 
-**The middle.** One valley can feed between one and two hundred people, by its soil. So you send some of them out. Eight people take food and
+**The middle.** One valley can feed something like a hundred to two hundred people, by its soil. So you send some of them out. Eight people take food and
 tools over the ridge to a place somebody has gone to look at. Maybe it is rich and quiet. Maybe there is iron in the bank,
 and trouble. Do you send your best people or your youngest? Now there are two towns, then five, with roads between them.
 They share food and send help, if word can reach them. No town becomes a city without a king or a queen. A crown brings
