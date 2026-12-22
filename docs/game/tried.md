@@ -491,6 +491,21 @@ Valley, second pictures, first pictures and the phone app, in that order: types 
 
 So both nights stand on the edge of 30 and do not hold it: row "crowds" of `page.check.mjs` fails now and then until the steps are taken. With the processor slowed four times both were at 2 to 3 (**measured** with an earlier core). Without the picture made small they fell by about a quarter; torches joined gained little.
 
+### The page, after it had been played by somebody who had not seen it
+
+All **measured**, in Chromium without a graphics chip.
+
+| What | Result |
+| --- | --- |
+| Two people by day | 60 frames a second at the desk size, 59 at the phone size slowed four times; the worst single frame 91 ms |
+| 500 in squads at 390 x 844; 100 each at their own work, at night | 49 to 58 a second, none under 49; 54, at worst 46 |
+| Painting only what changed against painting everything | 900 frames in 10 scenes, the same to the pixel |
+| 144 taps in 9 valleys, a third of them on water | Every one goes, or says why |
+| Held against the edge on all four sides, and tapping at it, 4 valleys | Nobody on the two outermost rings |
+| A page closed in the middle of play | Up to 106 ticks were missing. The database does not answer a page that is closing; a small text in `localStorage` does, and none are missing in 6 of 6 |
+
+Not tried: a real phone, the page after somebody has died, and two fingers.
+
 ## Not proven
 
 - What the parts let happen while the game is closed is their choice for now, and still being decided. The numbers above are from a trial in which nobody could die or leave then.
