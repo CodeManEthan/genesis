@@ -1,0 +1,105 @@
+# Four jobs
+
+Forager, hunter, fisher, builder. Farming, smithing, guarding and care come later as more rows in the same tables.
+
+## How somebody gets good
+
+| | Practice | Of full days at it, alone | Beside somebody better |
+| --- | --- | --- | --- |
+| **Beginner** | 0 to 47 | | |
+| **Good** | 48 | 4 | 2 |
+| **Master** | 288 | About 55 more | About 18 more |
+
+- **One point for each 30 seconds** of the job, walking to it included. From good upwards, 90 seconds.
+- **Beside somebody better**, within 6 tiles and at the same job, a beginner learns twice as fast, and a good hand three times. So a good hand beside a
+  master learns as fast as a beginner alone.
+- **Fading.** Each day, every job except the one done most loses 3 points. It stops at 48. Whoever has been good stays good. A master who
+  leaves the trade altogether is one for about a month more, and practice stops at 384.
+- **Changing jobs** needs nobody's leave. Do something else, or ask somebody to (their *aim*). A person keeps the best of
+  one trade and is good at others. Mastering two is possible and slow.
+
+A full day is 390 seconds. Sleeping makes the night go by in seconds, so about 59 days alone is six and a half hours of play as that one person, and 20
+beside somebody better is a bit over two. In a town that works half its daylight, the first master who had nobody to learn from came after
+**96 days** (**measured**, average of 28 towns). With one master in each job at the start, 17 of 30 were
+masters after 240 days, against 13 without.
+
+**Worry:** left for years, nearly half a town are masters of something. That is fine for a village and may make masters ordinary
+in a town that is old. If it does, let a master fade faster before making the way there longer.
+
+## Three levels of thing
+
+| | Anybody | Good | Master |
+| --- | --- | --- | --- |
+| **Simple** | Made properly, at full pace | 20% faster | 40% faster |
+| **Middle** | At two thirds of the pace, and **rough** | Full pace, and **sound** | 25% faster, sound |
+| **Top** | Cannot start it. Can fetch and hold for a master | The same | Can make it |
+
+**Rough** means it does its work and holds less. It does not fall down and it does not get worse. A good hand can make a rough thing sound
+later for a third of the work, so nobody is punished for building early.
+
+**When several work together**, a thing is sound if good hands did a quarter of the work. Top work only moves while a master is working on it.
+When the master stops, everybody stops. That is also how the others learn.
+
+What a master made can be used by anybody and stays until something happens to it. Nobody else can make another or mend it.
+
+## The jobs
+
+### Forager
+
+| | |
+| --- | --- |
+| By hand | Berries, nuts, roots, dead wood, withies |
+| Tools | Basket: 3 loads of anything light. Sickle: reeds and thatch |
+| By themselves | Food and firewood. In winter mostly firewood |
+| Middle | **Dried food**, which keeps through winter: rough loses half of it. **Dressing a wound**: 1 health, or 2 |
+| **Top** | **The waking draught.** Somebody who is down gets up where they lie, with 3 health, and walks home. One a day, and it has to be carried there. **Kept seed.** The seed that a first field needs |
+| At the eight places | Berries behind the boar's fence. Peat: knows the bright tussocks, so takes two loads out by hopping. Withies for raft and trap |
+
+### Hunter
+
+| | |
+| --- | --- |
+| By hand | Small game by snare or stone. Scaring off birds and foxes |
+| Tools | Spear, snares |
+| By themselves | Meat and hides. A hide wears out in about 32 days, and nothing else brings them |
+| Middle | **Taking on the boar or the wolves.** A good hunter in the party takes 1 health off the price. **Hide clothes**: rough last half as long |
+| **Top** | **The bow.** With a bow and a master to use it, the boar costs no health and a wolf hunt needs two people, not three. **The winter coat**, from wolf pelts: being wet and cold costs nothing |
+| At the eight places | The boar, the wolves' wood, deer in the far meadow. Tells by the prints whether the den is empty |
+
+### Fisher
+
+| | |
+| --- | --- |
+| By hand | A line from any bank |
+| Tools | Line, fish spear |
+| By themselves | Fish, all year, and oil for the lamps |
+| Middle | **The trap**: rough gives 4 food at first, sound gives 6. **Fish spearing by torch**: rough 6 food and 2 oil, sound 10 and 4. **Smoked fish**, which keeps |
+| **Top** | **The boat.** One person takes two people or four loads over the river anywhere, on a flood day too. **The great net**: 8 food a day across the narrows, for two people's morning |
+| At the eight places | The river and the black water. Poles the raft and the float alone |
+
+### Builder
+
+| | |
+| --- | --- |
+| By hand | Felling, a fire ring, a fence, a cleared path, a brushwood road, a lean-to, a yoke |
+| Tools | Axe, mallet, and later a crane |
+| By themselves | Whatever the town has in hand, timber for it, and mending |
+| Middle | **House**: rough sleeps 2, sound 3. **Raft**: rough carries the loaded cart and one person, sound three. **Hoist**: 16 stone or 24. **Tower roof**: 3 beds or 4. **Big cart**: 10 loads or 14. **Lamp post**: one oil lasts 2 nights or 3 |
+| **Top** | **The stone bridge. The well. The long house**, which sleeps 8 for the ground of one house |
+| At the eight places | Every place has a way for a beginner. A builder makes the raft, the hoist and the second home worth more |
+
+**Nothing at the eight places needs a master.** Every way the early design gives stays open to anybody, except the stone
+bridge, which was always for later. What a master adds is a new and better way.
+
+## Food by hand
+
+| A load of | Seconds for a beginner | What limits it |
+| --- | --- | --- |
+| Berries and roots | 90. Quicker in autumn, 270 in winter | A patch needs about 6 days to fill again |
+| Small game | 100 | Few places, at least 8 tiles from home. Slow to come back |
+| Fish by line | 110. 165 in winter | Six loads a spot, back in 3 days |
+| Dead wood | 15 | |
+| Timber | 20, after felling | Does not come back |
+
+These are **twice** what the early design asks for food. At its numbers thirty people rested through 61% of the daylight (**measured**). At
+these they rest through 49%.
