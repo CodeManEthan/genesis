@@ -1,16 +1,17 @@
 # Testing
 
-Three kinds of checking run without anybody's hands: the rules, simulated players, and agents who play in a browser. Every part passes the first before it
+Three kinds of checking run without anybody's hands: the rules, simulated players, and playing it cold in a browser. Every part passes the first before it
 lands. Every wave passes all three before the next one is built on it. Numbers are guesses unless marked **measured**. A limit that fails may be changed only in a change of its own
 that says what was seen.
 
 ## 1. Rule checks, on every change
 
-`npm run check:game` runs these side by side, in under a minute:
+`npm run check:game` runs these, in about a minute:
 
 | What | Where it is written |
 | --- | --- |
 | The laws: same log same world, copies, cut logs, forgotten paths, nothing lost from the sums, near and far, nonsense, speed, `tidy` | [The foundation](foundation.md), section 9 |
+| The made-up world of 5,000 in 50 towns, and 1,000 in one spot | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
 | One `<part>.check.mjs` for each part | The table at the end of each brief |
 | A save from every released version | Fails when one does not open, or somebody in it is missing |
 | Every way of every place | Fails when one cannot end it with the people it says are enough |
@@ -36,7 +37,7 @@ Small programs with hands. They hold the same 16 headings, press what `offersOf`
 | Restless | Changes to somebody else every minute |
 | Keeps | Sets "keep this much here" and touches nothing else |
 | Leads | Asks people along for everything, gives an order and goes to be somebody else |
-| Alone | Never brings anybody home |
+| Alone | Never brings the first two together, and builds |
 | Short visits | Five minutes, then closed for a day |
 | Nobody | Never touches anything |
 | Random | Any offer, any heading |
@@ -72,28 +73,31 @@ chiefs only make bad hauling bigger. Once wave 4 is in, the same table is run ag
 | By day, somebody healthy stands idle while their town lacks something they could fetch | Over 5 of 100 of their hours |
 | From the first lack to somebody on the way | Over an hour of the world, by day |
 | Two people go for one load | Ever |
-| A week away with 400 people | Over 10 seconds here. The stand-in took 24.4 (**measured**) |
+| A week away with 5,000 people | Over 2 seconds a day of the world, here. With stand-ins 1.1 (**measured**) |
 | Somebody sets out at dusk for a walk that ends in the dark, without a light | Ever |
 | "Keep this much" | A town that could reach it has not after 6 days, or carries on 5 loads past it |
 | What the town says it did, against the log | One line is not true |
 
-Then an agent watches one town for ten minutes at normal pace, picks five people, and says for each what they are doing and why. Fewer than four right fails.
+Then one town is watched for ten minutes at normal pace, and for five people it is said what they are doing and why, without looking at the rules. Fewer than four right fails.
 
-## 3. Agents who play it cold
+## 3. Playing it cold
 
-A new agent each time gets the page in a browser, a goal, and nothing else: no documents, no source, no reading of the page's insides. It looks, taps, drags, holds and waits.
+Each round begins with nothing known: the page in a browser, a goal, and nothing else, no documents, no source, no reading of the page's insides. Only looking, tapping, dragging, holding and waiting.
 Half play at 390 x 844 with touch alone, half at 1280 x 800 with keys and mouse. Ten runs at each size on ten fixed valleys, for each landing.
 
-**The goals:** 1. You have just found this. See what it is, for 15 minutes. 2. Get over the river. 3. It is getting dark and somebody is on the far side. Do what you think is right.
+**The goals:** 1. You have just found this. See what it is, for 15 minutes. 2. Get the two together, then get the cart over the river. 3. It is getting dark and somebody is on the far side. Do what you think is right.
 4. Get twenty wood to that town without carrying it yourself. 5. You are going away for a week. Get ready, then come back. 6. Somebody has died. Go on.
 Goals 3 to 6 open from kept saves. A goal whose part has not landed is left out, and the report says so.
 
-**The page counts, not the agent:** time to the first act, taps that did nothing, seconds with no offer, times stuck, cards opened and shut at once, people switched to.
-**Each agent writes** what happened in five lines, then every moment it was bored, lost or cheated: the time, a picture, what it expected, what happened. One kept old build is played again each time. If its results move, the players have changed and not the game.
+**The page counts, not the player:** time to the first act, taps that did nothing, seconds with no offer, times stuck, cards opened and shut at once, people switched to.
+**After each round:** what happened, in five lines, then every moment that was dull, unclear or unfair: the time, a picture, what was expected, what happened. One kept old build is played again each time. If its results move, the players have changed and not the game.
 
 | Asked or watched, 20 runs | Fails when |
 | --- | --- |
-| "What is in the way?" after one minute | Fewer than 18 say the river |
+| "What is in the way?" after one minute | Fewer than 18 name what lies between the two |
+| The two have met | Not within 3 minutes in 18 |
+| "How would you just build something?" asked of a round that went for the story, and the other way round | Fewer than 18 can point at it |
+| From the wide view, go to a place and be the person there | Not within 20 seconds in 18 |
 | The first act | Not within 2 minutes in 18 |
 | Somebody is across | Not within 10 minutes in 16 |
 | The ways across | All 20 took the same |
@@ -101,7 +105,7 @@ Goals 3 to 6 open from kept saves. A goal whose part has not landed is left out,
 | "Which of these people is the player?" | More than 2 say that one of them is the main one |
 | "Why did that person get hurt?" | Fewer than 16 name the cause |
 | "What could be done next?" after the river | Fewer than 16 point at two things on the screen |
-| Goal 4 | Fewer than 14 do it, or an agent carries it by hand because it did not trust the others |
+| Goal 4 | Fewer than 14 do it, or it is carried by hand because the others were not trusted |
 | After a week closed: "what happened, and why?" | Fewer than 16 are right |
 | Stuck | Any run with 2 minutes of touching that changes nothing |
 | Cheated | Any that the rules confirm |
@@ -110,10 +114,10 @@ Goals 3 to 6 open from kept saves. A goal whose part has not landed is left out,
 
 ## 4. What none of this can tell
 
-- Whether being slow here is pleasant. An agent can say that it had nothing to do. It cannot be charmed.
+- Whether being slow here is pleasant. A program can say that it had nothing to do. It cannot be charmed.
 - Whether anybody cares when a person they have known for a month dies.
 - Whether somebody would open it again tomorrow. A program comes back because it was told to.
 - Whether it feels good under a real thumb, or a phone gets warm. A browser at phone size is not a phone.
-- Agents are more patient and read more carefully than people do. When they say "clear", believe it less than when they say "lost".
+- Programs are more patient and read more carefully than people do. When they say "clear", believe it less than when they say "lost".
 
 Ten minutes by hand on a real phone, after wave 1 and again after wave 2, say more about these than everything above.
