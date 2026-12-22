@@ -21,7 +21,7 @@ export const text: Record<string, string> = {
   /* his card: every way, and what it costs */
   'card-stand': 'He comes after nobody. The torn ground is his.', 'card-scrape': 'He scrapes the ground, and will charge. On the grass nobody comes to harm.', 'card-charge': 'He runs straight on, and does not turn.', 'card-dazed': 'He is dazed. A spear gets in now.', 'card-eat': 'He eats, and looks up only for somebody close by.', 'card-back': 'He goes back to where he lies.', 'card-fenced': 'He is fenced off. Behind the hurdles is nobody\u2019s but his.',
   'way-leave': 'Leave him be', 'cost-leave': 'Nothing. Other berries grow in the woods.',
-  'way-feed': 'Feed him', 'cost-feed': 'A load of food or meat, laid down near him. While he eats, the bushes away from him are free.',
+  'way-feed': 'Feed him', 'cost-feed': 'A load of food or meat, laid down by the torn ground. While he eats, the bushes away from him are free.',
   'way-fence': 'Fence him off', 'cost-fence': '{n} wood. Nobody is hurt from the grass, and three bushes are free from then on.',
   'way-spear': 'Take spears to him', 'cost-spear': '{n} more thrusts, each up to {h} health, or none from behind a tree: he runs into it. Meat and a hide.',
   'way-torch': 'Drive him off', 'cost-torch': 'Two thrusts, then a torch held close. No meat and no hide.', 'cost-torch-now': 'A torch in the hand, held close. No meat and no hide.',

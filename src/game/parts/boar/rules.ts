@@ -19,7 +19,7 @@ const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what a bush gives
 export const NEED = { pick: 600, withies: 60, hurdle: 266, strike: 40, shoot: 120, wear: 40, fill: 60 } as const;
 export const GIVES = 2; const FULL = 4; export const HITS = 4; const MEAT = 4;
 const SCRAPE = 40; const DAZED = 80; const HELD = 120; const PAUSE = 20; const RUN = 4; const TROT = 8; const EATS = 800; const FADES = 80; // ticks. HELD: how much longer a thrust already begun keeps him where he is
-const GROUND = 20; const SEES = 9; const EATING = 4; const REACH = 5; const FIRE = 72; // squares of cells
+const GROUND = 20; const SEES = 9; const EATING = 4; const REACH = 5; const SMELLS = 32; const FIRE = 72; // squares of cells
 
 /** `state`: 0 he is there, 1 fenced, 2 dead or gone. `dug`: he has been in a field. `seen`: it has been said once that he is there. */
 export interface Plot { state: 0 | 1 | 2; dug: 0 | 1; seen: 0 | 1 }
@@ -53,6 +53,8 @@ const boarOf = (w: Readonly<World>, land: LandId): Thing | null => thingsOf(w as
 const barred = (w: World, land: LandId, c: Cell): boolean => !openAt(w, land, c);
 /** Behind a piece of the fence, on the side of home. */
 const behind = (w: World, land: LandId, k: Lie, c: Cell): boolean => { const t = beside(k, c); return along(k, c) > 0 && t >= -4 && t <= 4 && (plotOf(w, land).state === 1 || barred(w, land, k.line[t + 4])); };
+/** Food there he does not go for: beyond a closed fence, or behind a hurdle that stands. Water across the line is no hurdle. */
+const past = (w: World, land: LandId, k: Lie, c: Cell): boolean => { if (along(k, c) <= 0) return false; const at = k.line[beside(k, c) + 4]; return plotOf(w, land).state === 1 || (at !== undefined && thingsOf(w, land, 'boar/hurdle').some((h) => h.at === at)); };
 /** Is this his ground? What is behind the fence is not. */
 export function minds(w: World, land: LandId, c: Cell): boolean { const k = lieOf(w, land); return !!k && apart2(c, k.at) <= GROUND && plotOf(w, land).state < 2 && !!boarOf(w, land) && !behind(w, land, k, c); }
 /** What is open of the line, the next cell for a hurdle first: from the ends to the middle, the positive end first. Where water lies beside an end, the other end begins. */
@@ -126,10 +128,10 @@ function off(w: World, land: LandId, k: Lie, x: Thing, p: Person): Effect[] {
   let way = [x.at]; for (let i = 1, c = x.at; i < 14; i++) { c -= k.d; const v = Math.floor(c / WIDE); if (v < 1 || v >= HIGH - 1 || c % WIDE < 1 || c % WIDE >= WIDE - 1 || !openAt(w, land, c, 'beast')) break; way = [...way, c]; }
   return [go(w, x, 'run', way), keep(w, land, { state: 2 }), { do: 'deed', who: p.id, n: 1, say: say('gone', { name: p.name }) }, { do: 'news', weight: 3, who: [p.id], at: x.at, land, say: say('gone', { name: p.name }) }];
 }
-/** Something to eat on his ground or close to his lair, and not behind the fence: the nearest. */
+/** Something to eat on his ground, on the grass beside it or close to his lair, and not behind the fence: the nearest. So he can be fed without setting foot there. */
 function bait(w: World, land: LandId, k: Lie, x: Thing): { heap: Thing; way: Cell[] } | null {
-  const l = thingsOf(w, land, 'hands/heap').filter((h) => (apart2(h.at, k.lair) <= 36 || apart2(h.at, k.at) <= GROUND) && !!h.holds && feeds(h.holds) > 0 && apart2(h.at, k.home) > FIRE && !behind(w, land, k, h.at)).sort((a, b) => apart2(a.at, x.at) - apart2(b.at, x.at) || no(a.id) - no(b.id));
-  for (const heap of l) { const way = wayTo(w, land, x.at, heap.at, 16); if (way) return { heap, way }; } return null;
+  const l = thingsOf(w, land, 'hands/heap').filter((h) => (apart2(h.at, k.lair) <= 36 || apart2(h.at, k.at) <= SMELLS) && !!h.holds && feeds(h.holds) > 0 && apart2(h.at, k.home) > FIRE && !past(w, land, k, h.at)).sort((a, b) => apart2(a.at, x.at) - apart2(b.at, x.at) || no(a.id) - no(b.id));
+  for (const heap of l) { const way = wayTo(w, land, x.at, heap.at, 24); if (way) return { heap, way }; } return null;
 }
 
 /** One look round: whoever has a torch or a bow, whoever stands too close. Null: nothing that changes what he is at. Most people in a land are passed over without asking where they are. */
