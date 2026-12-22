@@ -230,6 +230,11 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
 /** A torch on a raft goes with it. */
 function lights(v: View): Light[] { const out: Light[] = []; if (v.dark <= 0) return out; const seen = new Set<Ride>(); for (const [p, r] of rides(v)) if (!seen.has(r) && torchlit(r)) { seen.add(r); out.push({ x: r.at[0], y: r.at[1], r: 35 * 3.46, squash: 0.5, strength: 0.95 * flicker(v.clock, p.look), tint: 'torch' }); } return out; }
 /** Its flame, over the dark. */
-function shine(v: View): Stamp[] { if (v.dark <= 0) return []; const out: Stamp[] = []; for (const r of new Set(rides(v).values())) if (torchlit(r)) { const [x, y] = torchOn(Math.round(r.dir * 100) / 100); out.push({ pic: flamePic(beat(v, 6, 4)), x: r.at[0] + x, y: r.at[1] + y }); } return out; }
+function shine(v: View): Stamp[] {
+  const out: Stamp[] = []; const g = geo(v); if (v.land === HOME && g.way && v.reach !== 'wide' && v.dark < 1) { // the way over, faintly, through whatever grows before it; not while somebody is on it, or they would be under it
+    const x = thingsOf(v.w, HOME, 'river/trunk')[0]; const b = thingsOf(v.w, HOME, 'river/bridge')[0]; const fade = Math.round((1 - v.dark) * 4) / 10; const l = b ? [{ pic: bridgePic(g.way.b[0] - g.way.a[0], g.way.b[1] - g.way.a[1], 8, 'deck'), x: g.way.a[0], y: g.way.a[1] }] : x && v.w.t - Number(x.n.made) > SETTLED ? trunkGround(v, x, g.way) : [];
+    if (fade > 0 && l.length && !v.shown.some((p) => { const { gx, gy } = v.where(p); const [px, py] = pxOfTile(gx, gy); return onWay(g.way!, px, py).k > 0; })) for (const s of l) out.push({ ...s, fade });
+  }
+  if (v.dark <= 0) return out; for (const r of new Set(rides(v).values())) if (torchlit(r)) { const [x, y] = torchOn(Math.round(r.dir * 100) / 100); out.push({ pic: flamePic(beat(v, 6, 4)), x: r.at[0] + x, y: r.at[1] + y }); } return out; }
 
 export const painters: Painter[] = [{ kinds: ['river/stack', 'river/old-trunk', 'river/trunk', 'river/raft', 'river/bridge', 'river/high', 'river/afloat'], ground, things, person, lights, shine }];
