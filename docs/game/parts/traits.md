@@ -46,7 +46,7 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 | Hardy | 1, with 8 hours or more, and 1 more for each hour after dark |
 | Charismatic | 1, with 3 hours or more |
 
-   Whoever crosses to another land around that hour is judged once: `lived` past this dawn means they had it where they came from; a row still written in the land they left is fetched; and if the land they came into has had its morning already, the one they left sees to theirs.
+   Whoever crosses to another land around that hour is judged once: `lived` past this dawn means they had it where they came from; a row still written in the land they left is fetched; and if nobody has fetched it by then, the land they left sees to their morning and marks the row with the day, so that it is not had twice. A second meal missed on the way is eaten on arrival.
 
    At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. In the hour that follows, once `life` has given everybody the meal of the morning, every hardy person eats once more when `(dayOf(w.t) + the
    number in their id) % 4 === 0`: a second meal, taken as `life` takes one: `fed` first, then 1 load, by `goods`, from the first of `tables(w, p)` that has any of `EDIBLE`. `fed` belongs to `life` and only `life` may set it, so what is over from a second meal is kept in this part's slice, for the next second meal.
