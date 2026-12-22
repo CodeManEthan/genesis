@@ -244,6 +244,11 @@ export default function TheValley() {
     setPending(c);
     setNews(null);
   };
+  /** Think again. The season stops hurrying, or it would be gone first. */
+  const unchoose = () => {
+    if (world.current) world.current.rush = false;
+    setPending(null);
+  };
   const skip = () => {
     const w = world.current;
     if (!w || over) return;
@@ -317,7 +322,8 @@ export default function TheValley() {
       raf = requestAnimationFrame(frame);
       const w = world.current;
       if (!w) return;
-      const dt = Math.min(0.05, (now - last) / 1000);
+      // The first frame can carry a time from before the clock was read.
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       const L = live.current;
 
@@ -482,13 +488,13 @@ export default function TheValley() {
 
   // News comes first; a season already spent only needs its line in the hint.
   const card = !intro && !over && near && hush !== near && !news && (!pending || near === 'road') ? cardFor(near) : null;
-  function cardFor(id: PlaceId): { title: string; text: string[]; warn: string[]; go: { c: Choice | 'welcome'; label: string; key: string; no: string | null }[] } {
+  function cardFor(id: PlaceId): { title: string; text: string[]; warn: string[]; go: { c: Choice | 'welcome' | 'turnaway'; label: string; key: string; no: string | null }[] } {
     if (id === 'road' && stranger) {
       return {
         title: `${stranger.name} is on the road`,
         text: [`Grown, ${KNACK_SAYS[stranger.knack]}, and looking for a place. Works from today and eats ${EATS} sacks a season.`],
         warn: asked ? [] : warnings(pending ?? 'hold', true),
-        go: asked ? [] : [{ c: 'welcome', label: 'Take them in', key: 'E', no: null }],
+        go: [asked ? { c: 'turnaway', label: 'Let them walk on after all', key: '', no: null } : { c: 'welcome', label: 'Take them in', key: 'E', no: null }],
       };
     }
     if (id === 'meadow') {
@@ -513,7 +519,7 @@ export default function TheValley() {
       return {
         title: 'Push into the woods',
         text: [`These woods are ${WOODS[land.woods]}. A season out here brings about ${liveSeason(v, land, 'gather', false).report.pushed} sacks.`, v.thinned ? 'They are picked over from last time, so it brings half.' : 'It picks them over: less for two seasons after.'],
-        warn: warnings('gather'), go: [{ c: 'gather', label: 'Send everybody out', key: 'E', no: blocked(v, 'gather') }],
+        warn: warnings('gather'), go: [{ c: 'gather', label: 'Push into the woods', key: 'E', no: blocked(v, 'gather') }],
       };
     }
     return {
@@ -545,10 +551,10 @@ export default function TheValley() {
   // In spring nobody knows the winter, so look ahead to an ordinary one.
   const guess = knowsWinter ? land : { ...land, winters: land.winters.map(() => 1 as const) };
   const look = over ? null : lookAhead(v, guess);
-  const enough = !look || look.out === null;
+  const enough = !look || (look.out === null && !look.cold);
   const outlook = !look ? '' : look.out !== null
     ? `At usual work the food runs out in ${SEASON_NAMES[seasonOfTurn(look.out)]}.`
-    : `At usual work it lasts the winter, with ${plural(Math.floor(look.over), 'sack')} over.`;
+    : `At usual work it lasts the winter, with ${plural(Math.floor(look.over), 'sack')} over${look.cold ? `, but ${look.cold} will go cold for want of a bed` : ''}.`;
 
   return (
     <div className="tv" ref={boxRef}>
@@ -607,16 +613,17 @@ export default function TheValley() {
               {p.weak ? <em>{p.chilled ? 'cold' : 'hungry'}</em> : !grown(p) ? <em>child</em> : null}
             </li>
           ))}
+          {asked && stranger && !over && <li className="beds">{stranger.name} is coming in</li>}
           <li className="beds">{plural(beds(v), 'bed')}{v.houses.some((q) => q.leaks) ? ', a roof leaks' : ''}</li>
           {v.carrying && <li className="beds">a child on the way</li>}
         </ul>
       </header>
 
       <nav className="tv-pace">
-        <button type="button" aria-pressed={speed > 0} onClick={() => setSpeed((speed + 1) % SPEEDS.length)}>
+        <button type="button" aria-pressed={speed > 0} onClick={(e) => { letGo(e); setSpeed((speed + 1) % SPEEDS.length); }}>
           Speed ×{SPEEDS[speed]} <kbd>F</kbd>
         </button>
-        <button type="button" disabled={over || intro} onClick={skip}>
+        <button type="button" disabled={over || intro} onClick={(e) => { letGo(e); skip(); }}>
           {pending || over ? 'Next season' : 'Let it go by'} <kbd>N</kbd>
         </button>
       </nav>
@@ -628,6 +635,7 @@ export default function TheValley() {
             <h2>{turnName(news.n)}</h2>
             {news.lines.slice(0, 8).map((t) => <p key={t}>{t}</p>)}
             <p className="sum">{plural(news.foraged + news.pushed + news.harvested, 'sack')} in, {news.ate} eaten.</p>
+            {late && !pending && <p className="warn">{LATE}</p>}
           </section>
         )}
         {card && (
@@ -636,11 +644,12 @@ export default function TheValley() {
             <h2>{card.title}</h2>
             {card.text.map((t) => <p key={t}>{t}</p>)}
             {card.warn.map((t) => <p className="warn" key={t}>{t}</p>)}
+            {late && !pending && <p className="warn">{LATE}</p>}
             <div className="go">
               {card.go.map((g) => (
-                <button key={g.c} type="button" disabled={!!g.no} className={g.c === 'hold' ? 'quiet' : ''}
-                  onClick={() => (g.c === 'welcome' ? setAsked(true) : choose(g.c))}>
-                  {g.no ?? g.label} {!g.no && <kbd>{g.key}</kbd>}
+                <button key={g.c} type="button" disabled={!!g.no} className={g.c === 'hold' || g.c === 'turnaway' ? 'quiet' : ''}
+                  onClick={() => (g.c === 'welcome' || g.c === 'turnaway' ? setAsked(g.c === 'welcome') : choose(g.c))}>
+                  {g.no ?? g.label} {!g.no && g.key && <kbd>{g.key}</kbd>}
                 </button>
               ))}
             </div>
@@ -649,10 +658,10 @@ export default function TheValley() {
         {!card && !news && !intro && !over && (
           <p className={late ? 'tv-hint late' : 'tv-hint'}>
             {pending ? `This season: ${DOING[pending]}.`
-              : late ? 'The season is nearly gone, and nothing is chosen.'
+              : late ? LATE
                 : stranger && !asked ? `${stranger.name} is on the road, looking for a place.`
                   : 'Walk to a place to choose what this season is spent on.'}
-            {pending && <button type="button" onClick={() => setPending(null)}>Change</button>}
+            {pending && <button type="button" onClick={unchoose}>Change</button>}
           </p>
         )}
       </div>
@@ -683,6 +692,14 @@ export default function TheValley() {
   );
 }
 
+/** After a click the button lets go, so Enter goes back to the place you stand
+ * at. Reached by keyboard it keeps the focus, as it should. */
+const letGo = (e: { detail: number; currentTarget: HTMLElement }) => {
+  if (e.detail > 0) e.currentTarget.blur();
+};
+
+const LATE = 'The season is nearly gone, and nothing is chosen.';
+
 const DOING: Record<Choice, string> = {
   field: 'breaking a field', house: 'building a house', child: 'a child is coming',
   gather: 'out in the woods', hold: 'everybody at their usual work',
@@ -698,8 +715,10 @@ function endLine(v: Valley): string {
   const why: string[] = [];
   if (n < GOAL) why.push(`${plural(n, 'person', 'people')} where it wanted ${GOAL}`);
   if (beds(v) < n) why.push(`beds for only ${beds(v)}`);
-  const weak = v.people.filter((p) => p.weak).length;
+  const cold = v.people.filter((p) => p.weak && p.chilled).length;
+  const weak = v.people.filter((p) => p.weak).length - cold;
   if (weak) why.push(`${weak} of them weak with hunger`);
+  if (cold) why.push(`${cold} of them weak with cold`);
   return `They are still here at the end of the third winter, but there are ${why.join(', and ')}.`;
 }
 

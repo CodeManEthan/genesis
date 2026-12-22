@@ -204,12 +204,6 @@ export function appetite(v: Valley, land: Land, n = v.n): number {
   return eat;
 }
 
-/** Sacks standing in the fields, if somebody is free to cut them. */
-export function standingCrop(v: Valley, land: Land): number {
-  const per = FIELD_YIELD[land.soil] + (knows(v, 'fields') ? 1 : 0);
-  return v.fields.reduce((a, f) => a + (f.broken >= 1 ? Math.floor(per * f.sown) : 0), 0);
-}
-
 /** Sacks the coming winter will take, if nobody comes and nothing is built. */
 export function winterNeed(v: Valley, land: Land): number {
   const n = yearOfTurn(v.n) * 4 + 3;
@@ -219,16 +213,17 @@ export function winterNeed(v: Valley, land: Land): number {
 }
 
 /** Where usual work leaves the stores: sacks over after winter, or the season
- * they run out in. Counts the harvest, and nobody new off the road. */
-export function lookAhead(v0: Valley, land: Land): { over: number; out: number | null } {
+ * they run out in, and how many the cold will weaken. Counts the harvest, and
+ * nobody new off the road. */
+export function lookAhead(v0: Valley, land: Land): { over: number; out: number | null; cold: number } {
   let v = v0;
   for (;;) {
-    if (v.outcome !== 'playing') return { over: v.food, out: null };
+    if (v.outcome !== 'playing') return { over: v.food, out: null, cold: 0 };
     const n = v.n;
     const step = liveSeason(v, land, 'hold', false);
-    if (step.report.short > 0) return { over: 0, out: n };
+    if (step.report.short > 0) return { over: 0, out: n, cold: 0 };
     v = step.v;
-    if (seasonOfTurn(n) === 3) return { over: v.food, out: null };
+    if (seasonOfTurn(n) === 3) return { over: v.food, out: null, cold: v.people.filter((p) => p.weak && p.chilled).length };
   }
 }
 
@@ -717,7 +712,7 @@ export interface Verdict {
 
 const DID: Record<Choice, string> = {
   field: 'you broke a field', house: 'you built a house', child: 'you had a child',
-  gather: 'you sent everybody to the woods', hold: 'you let the season go by',
+  gather: 'you pushed into the woods', hold: 'you let the season go by',
 };
 const INSTEAD: Record<Choice, string> = {
   field: 'Breaking a field', house: 'Building a house', child: 'Having a child',
