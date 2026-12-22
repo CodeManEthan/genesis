@@ -16,7 +16,8 @@ const FAR_JUMP = 100; // squared cells: further than this in one second nobody s
 /** Between two seconds they are on the way from the one cell to the other. */
 function where(v: View, x: Thing): { at: Px; right: boolean; new: number } {
   const from = Number(x.n.from ?? x.at); const since = v.w.t - Number(x.n.t0 ?? 0); const b = cellPx(x.at); const target = typeof x.n.who === 'string' && x.n.who ? v.w.people[x.n.who as Person['id']] : null;
-  const a = cellPx(from); const jump = apart2(from, x.at) > FAR_JUMP; const k = jump ? 1 : Math.max(0, Math.min(1, since / 20)); const at: Px = [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k)];
+  const a = cellPx(from); const mid = Math.floor((Math.floor(from / WIDE) + Math.floor(x.at / WIDE)) / 2) * WIDE + Math.floor(((from % WIDE) + (x.at % WIDE)) / 2); const jump = apart2(from, x.at) > FAR_JUMP || (apart2(from, x.at) > 4 && litAt(v.w, v.land, mid)); // never seen to run through a light
+  const k = jump ? 1 : Math.max(0, Math.min(1, since / 20)); const at: Px = [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k)];
   const to = target && target.land === v.land ? cellPx(placeOf(v.w, target))[0] - at[0] : b[0] - a[0]; return { at, right: Math.abs(to) < 2 ? num(x.id) % 2 === 0 : to > 0, new: jump ? Math.min(1, (since + 4) / 16) : 1 };
 }
 const moves = (v: View, x: Thing): boolean => x.n.from !== x.at && v.w.t - Number(x.n.t0 ?? 0) < 20;
@@ -32,7 +33,7 @@ const awake = (x: Thing): boolean => x.kind === 'wolves/wolf' && x.n.is !== 'sle
 /** Four deer about an empty den, from five in the afternoon until eight. They are away as soon as somebody comes near. */
 function deer(v: View, den: Thing): Stamp[] {
   const h = hourOf(v.w.t); if (sliceOf(v.w)[v.land]?.state !== 3 || h < 17 || h >= 20) return []; const out: Stamp[] = []; const u = den.at % WIDE, r = Math.floor(den.at / WIDE);
-  ([[-5, 3], [-2, 5], [4, 4], [6, 1]] as const).forEach(([du, dv], i) => { const cu = u + du, cv = r + dv; const c: Cell = cv * WIDE + cu; if (cu < 1 || cv < 1 || cu >= WIDE - 1 || cv >= HIGH - 1 || !openAt(v.w, v.land, c) || v.shown.some((p) => apart2(placeOf(v.w, p), c) <= 30)) return; const [px, py] = cellPx(c); const up = Math.floor(v.clock / 3 + i * 1.7) % 4 === 0; out.push({ pic: deerPic(up ? 0 : 1, i % 2 === 0, i), x: px, y: py }); }); return out;
+  ([[-5, 3], [-2, 5], [4, 4], [6, 1]] as const).forEach(([du, dv], i) => { const cu = u + du, cv = r + dv; const c: Cell = cv * WIDE + cu; if (cu < 1 || cv < 1 || cu >= WIDE - 1 || cv >= HIGH - 1 || !openAt(v.w, v.land, c) || v.shown.some((p) => apart2(placeOf(v.w, p), c) <= 12)) return; const [px, py] = cellPx(c); const up = Math.floor(v.clock / 3 + i * 1.7) % 4 === 0; out.push({ pic: deerPic(up ? 0 : 1, i % 2 === 0, i), x: px, y: py }); }); return out;
 }
 /** Is somebody smoking them out now, or was it done within the last two hours? */
 function smoke(v: View, den: Thing): Stamp[] {
@@ -78,6 +79,6 @@ export const painters: Painter[] = [{
   },
   person: (v, p) => {
     const s = p.plan?.steps[0]; if (s?.do !== 'act' || p.mask || p.down !== null || !s.act.kind.startsWith('wolves/')) return {}; const on = typeof s.act.on === 'string' ? v.w.things[s.act.on]?.at : s.act.on; const [x] = pxOfTile(v.where(p).gx, v.where(p).gy); const d = on === undefined ? 0 : cellPx(on)[0] - x;
-    const turn = Math.abs(d) < 3 ? {} : { faceRight: d > 0 }; if (s.act.kind === 'wolves/hunt') return { spear: 'level', ...turn }; const act = POSE[s.act.kind]; return act ? { act, ...turn } : turn;
+    const turn = Math.abs(d) < 3 ? {} : { faceRight: d > 0 }; if (s.act.kind === 'wolves/hunt') return { act: undefined, spear: 'level', ...turn }; const act = POSE[s.act.kind]; return act ? { act, ...turn } : turn;
   },
 }];
