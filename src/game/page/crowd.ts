@@ -37,7 +37,7 @@ export function settled(s: PersonState): PersonState {
   return { ...s, phase: n };
 }
 const keyOf = (d: Dressed, s: PersonState, over?: Shift['over']): string =>
-  `p|${d.key}|${s.faceRight === false ? 'l' : 'r'}${s.view?.[0] ?? 's'}${s.moving ? 'm' : ''}|${s.phase}|${s.act ?? ''}|${s.load ?? ''}${s.full ?? ''}|${s.torch ?? ''}|${s.spear ?? ''}|${s.worn ?? ''}|${s.wet ?? ''}|${s.wade ?? ''}|${s.leader ?? ''}|${over?.key ?? ''}`;
+  `p|${d.key}|${s.faceRight === false ? 'l' : 'r'}${s.view?.[0] ?? 's'}${s.moving ? 'm' : ''}|${s.phase}|${s.act ?? ''}${s.grass ? 'g' : ''}|${s.load ?? ''}${s.full ?? ''}|${s.torch ?? ''}|${s.spear ?? ''}|${s.worn ?? ''}|${s.wet ?? ''}|${s.wade ?? ''}|${s.leader ?? ''}|${over?.key ?? ''}`;
 const BOX = { w: 96, h: 96, ax: 48, ay: 72 } as const;
 /** `s` has been through `settled`. */
 export const personPic = (d: Dressed, s: PersonState, over?: Shift['over']): Pic => ({ key: keyOf(d, s, over), ...BOX, draw: (c, x, y) => { drawPerson(c, x, y, s); over?.draw(c, x, y, s); } });

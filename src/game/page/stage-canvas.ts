@@ -55,8 +55,8 @@ function seeing() {
   /** Slots of the layer that are part clear in this frame, and how much of each is left. */
   return (s: GenesisScene, f: Frame): ReadonlyMap<number, number> => {
     const dt = last < 0 ? 0 : Math.max(0, Math.min(0.1, f.clock - last)); last = f.clock; const before = new Set<number>(); const l = s.veg.items;
-    if (f.see) {
-      const { x, y } = f.see; let a = 0, z = l.length; while (a < z) { const m = (a + z) >> 1; if (l[m].depth <= y) a = m + 1; else z = m; } const x0 = x - BODY.w, x1 = x + BODY.w, y0 = y - BODY.h, y1 = y - BODY.foot;
+    for (const { x, y } of f.see ?? []) {
+      let a = 0, z = l.length; while (a < z) { const m = (a + z) >> 1; if (l[m].depth <= y) a = m + 1; else z = m; } const x0 = x - BODY.w, x1 = x + BODY.w, y0 = y - BODY.h, y1 = y - BODY.foot;
       for (let i = a; i < l.length && l[i].depth < y + 110; i++) {
         const it = l[i]; const bx = Math.round(it.bx), by = Math.round(it.by); if (bx >= x1 || by >= y1 || bx + it.bw <= x0 || by + it.bh <= y0 || (!s.veg.on[i] && !s.faded?.has(i))) continue; const m = solidOf(it.sprite.c); let n = 0;
         for (let q = Math.max(y0, by); q < Math.min(y1, by + it.bh); q++) for (let p = Math.max(x0, bx); p < Math.min(x1, bx + it.bw); p++) n += m[(q - by) * it.bw + p - bx]; if (n >= HIDES) before.add(i);

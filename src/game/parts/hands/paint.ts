@@ -57,7 +57,7 @@ function busy(v: View, p: Person): Partial<PersonState> & Shift {
   const s = p.plan?.steps[0]; if (!s || p.mask) return {}; const [x] = pxOfTile(v.where(p).gx, v.where(p).gy); const to = (c: number): Partial<PersonState> => { const d = cellPx(c)[0] - x; return Math.abs(d) < 3 ? {} : { faceRight: d > 0 }; };
   if (s.do === 'act') {
     const [part, kind] = s.act.kind.split('/'); const on = typeof s.act.on === 'string' ? v.w.things[s.act.on]?.at : s.act.on; const turn = on === undefined ? {} : to(on);
-    if (s.act.kind === 'hands/hunt') return { spear: 'level', ...turn }; const act = part === 'hands' ? POSE[kind] : part === 'life' ? undefined : CHORES[Number(p.id.slice(1)) % 4]; return act ? { act, ...turn, ...(kind === 'pack' && part === 'hands' ? { over: SEWING } : {}) } : turn;
+    if (s.act.kind === 'hands/hunt') return { spear: 'level', ...turn }; const act = part === 'hands' ? POSE[kind] : part === 'life' ? undefined : CHORES[Number(p.id.slice(1)) % 4]; return act ? { act, ...turn, ...(kind === 'pack' && part === 'hands' ? { over: SEWING } : {}), ...(kind === 'sack' && part === 'hands' ? { grass: 1 as const } : {}) } : turn;
   }
   if (s.do === 'sleep') return { act: 'sleep' }; if (s.do !== 'wait') return {};
   for (const f of v.things) if (f.kind === 'hands/fire' && f.light && (f.light.to < 0 || f.light.to > v.w.t) && apart2(f.at, Math.floor(p.v / 4096) * 80 + Math.floor(p.u / 4096)) <= 12) return { act: Number(p.id.slice(1)) % 3 ? 'warm' : 'sit', ...to(f.at) };

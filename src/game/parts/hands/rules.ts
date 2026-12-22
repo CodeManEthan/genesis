@@ -114,7 +114,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const arms: Partial<Offer> = { cost: { wood: 1 }, ...(wood ? {} : { whyNot: say('hands/wood-in-arms') }) };
   if (dry(w, land, c) && !fires.some(([, d]) => d <= 9)) add({ kind: 'hands/fire', on: hearth(w, land, c), need: 60, own: 1 }, isDark(w.t) ? 4 : 8, arms);
   for (const [x, d] of fires) if (d <= 4 && low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, arms);
-  if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, 6);
+  if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 8);
   if (p.hand !== 'spear') add({ kind: 'hands/spear', on: c, need: 160, own: 1 }, 9, arms);
   if (letter === 'w') add({ kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 6, p.hand === 'spear' ? {} : { whyNot: say('hands/needs-spear') });
   if (letter === '.' && p.hand !== 'sack' && p.back !== 'pack' && !p.pulls) add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9);

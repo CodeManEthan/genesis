@@ -65,7 +65,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
     engine.current = e; const p = connectPhone(); phone.current = p; let gone = false;
     p.onLeaving(async () => { if (stageNow.current !== 'play') return; e.rest(); await session.current?.store(true); });
     void (async () => { const l = await worlds(p); const look = await p.load('page').catch(() => null); if (gone) return; try { const x = JSON.parse(look?.text ?? '{}') as { flip?: boolean; known?: unknown }; setFlip(flipped.current = !!x.flip); if (Array.isArray(x.known)) for (const k of x.known) known.current.add(String(k)); } catch { /* as it was */ } setList(l); if (l.length) await openIt(l[0]); else begin(); })();
-    const hide = (): void => { e.stop(); if (stageNow.current === 'play' && session.current) { e.rest(); void session.current.store(true); } };
+    const hide = (): void => { e.stop(); if (stageNow.current === 'play' && session.current) { e.rest(); void session.current.store(); void session.current.store(true); } }; // the small text by itself first: it is the one that is still down when the page is gone the next moment
     const seen = (): void => { if (document.hidden) { hide(); return; } if (!session.current && listed.current && stageNow.current === 'passing') { setPassing(null); void openIt(listed.current); return; } e.start(); void away(); };
     const size = new ResizeObserver(() => e.size()); size.observe(root.current!); document.addEventListener('visibilitychange', seen); window.addEventListener('pagehide', hide); const blur = (): void => e.clearKeys(); window.addEventListener('blur', blur);
     if (params().get('check') === '1') { const g = ((window as { __genesis?: object }).__genesis ??= {}); Object.assign(g, { engine: e, session: () => session.current, world: () => e.world(), steered: () => (e.world() ? steered(e.world()!)[0] ?? null : null) }); }
@@ -104,7 +104,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
       case 'e': case 'enter': if (k === 'enter' && e.enter()) return true; if (ui.away) e.home(); else if (free) o(0); return true; case 'q': if (busy) e.give('world/stop', 0); else if (free) o(1); return true;
       case 'h': e.home(); return true; case 'o': if (ui.goal) e.look(ui.goal); return true; case 'f': if (free && rest.length) setOver('more'); return true; case 'tab': e.next(shift ? -1 : 1); return true; case 'n': setOver('news'); return true;
       case 'b': { const p = picked && e.world()?.people[picked as PersonId]; if (p && canBe(e, p)) e.be(p.id); else if (helper) e.be(helper.id); return true; }
-      case 'g': { const w = e.world(); if (!w || !picked) return true; const p = w.people[picked as PersonId], x = w.things[picked as ThingId]; if ((p || x) && p !== ui.me) e.walkTo(p ? placeOf(w, p) : whereIs(w, x)); return true; }
+      case 'g': { const w = e.world(); if (!w || !picked) return true; const p = w.people[picked as PersonId], x = w.things[picked as ThingId]; if ((p || x) && p !== ui.me) e.walkTo(p ? e.beside(p) : whereIs(w, x)); return true; }
       case 'v': e.wide(); return true; case '+': case '=': e.zoom(1); return true; case '-': e.zoom(-1); return true;
     }
     return false;
@@ -214,7 +214,7 @@ function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e:
         <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
       {PANELS.filter((q) => q.slot === (isStore ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
       {(!p || p !== ui.me) && <div className="gw-row">
-        {ui.me && ui.me.down === null && ui.me.land === v.land && <button className="quiet" onClick={() => e.walkTo(p ? placeOf(w, p) : town ? town.at : whereIs(w, x!))}><span>Go there</span>{keys && <kbd>G</kbd>}</button>}
+        {ui.me && ui.me.down === null && ui.me.land === v.land && <button className="quiet" onClick={() => e.walkTo(p ? e.beside(p) : town ? town.at : whereIs(w, x!))}><span>Go there</span>{keys && <kbd>G</kbd>}</button>}
         {p && canBe(e, p) && <button className="main" onClick={() => e.be(p.id)}><span>Be {p.name}</span>{keys && <kbd>B</kbd>}</button>}</div>}
     </aside>
   );

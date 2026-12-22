@@ -12,7 +12,7 @@ function spots(kind: Label['kind'], x: number, y: number, w: number, h: number):
 }
 const meets = (a: Box, b: Box): boolean => a[0] < b[2] + 2 && a[2] + 2 > b[0] && a[1] < b[3] + 1 && a[3] + 1 > b[1];
 export function makeLabels(host: HTMLElement) {
-  const tags = new Map<string, { el: HTMLElement; w: number; h: number; spot: number }>(); let laidFor = '';
+  const tags = new Map<string, { el: HTMLElement; w: number; h: number; spot: number; since: number }>(); let laidFor = '';
   return {
     /** `solid`: what no name may lie on, in CSS pixels: houses, fires, where people stand. `edge`: how far down and up there is room. */
     show(l: readonly Label[], lens: Lens, cam: Readonly<Cam>, solid: readonly Box[], top: number, bottom: number): void {
@@ -20,11 +20,12 @@ export function makeLabels(host: HTMLElement) {
       const as = `${lens.vw} ${lens.vh} ${cam.zoom.toFixed(4)} ${Math.round(cam.cx)} ${Math.round(cam.cy)} ${top} ${bottom} ${l.map((x) => `${x.key}${x.text}`).join()}`; const anew = as !== laidFor; laidFor = as;
       const all = [...l].sort((a, b) => (anew ? RANK[a.kind] - RANK[b.kind] : Number(a.kind === 'who') - Number(b.kind === 'who')) || (a.key < b.key ? -1 : 1)); // what stands still keeps its spot, and people find theirs round it
       for (const x of all) {
-        let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.className = `gw-tag ${x.kind}`; host.append(el); t = { el, w: 0, h: 0, spot: 0 }; tags.set(x.key, t); }
+        let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.className = `gw-tag ${x.kind}`; host.append(el); t = { el, w: 0, h: 0, spot: 0, since: -1 }; tags.set(x.key, t); }
         if (t.el.textContent !== x.text || !t.w) { t.el.textContent = x.text; if (x.size) t.el.style.fontSize = `${x.size}px`; t.w = t.el.offsetWidth || 60; t.h = t.el.offsetHeight || 20; }
         const { w, h } = t; const at = spots(x.kind, (x.x - cam.cx) * cam.zoom, (x.y - cam.cy) * cam.zoom, w, h); const box = (i: number): Box => { const px = Math.max(6, Math.min(lens.vw - w - 6, at[i][0])); return [px, at[i][1], px + w, at[i][1] + h]; };
         const free = (i: number): boolean => { const b = box(i); return b[1] >= top && b[3] <= bottom && !taken.some((q) => meets(b, q)) && !solid.some((q) => meets(b, q)); };
-        if (x.kind === 'who' ? anew || !free(t.spot) : anew) { let i = 0; while (i < at.length && !free(i)) i++; t.spot = i < at.length ? i : -1; }
+        const now = performance.now(); const ok = x.kind !== 'who' || free(t.spot); if (ok) t.since = -1; else if (t.since < 0) t.since = now; // somebody who walks past something keeps their side of it
+        if (anew || (!ok && now - t.since > 700)) { t.since = -1; let i = 0; while (i < at.length && !free(i)) i++; t.spot = i < at.length ? i : -1; }
         const show = t.spot >= 0 || x.kind !== 'place'; const b = box(Math.max(0, t.spot)); t.el.style.visibility = show ? 'visible' : 'hidden'; if (show) { taken.push(b); t.el.style.transform = `translate(${Math.round(b[0])}px, ${Math.round(b[1])}px)`; } // a place whose name has no room anywhere near is left without, and can still be tapped
       }
     },

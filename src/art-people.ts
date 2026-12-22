@@ -135,6 +135,8 @@ export interface PersonState {
   worn?: 'hide' | 'pelt';
   /** Dripping, 0 to 1: dark cloth, drops, and a pool under them. */
   wet?: number;
+  /** Gathering long grass, with a sheaf beside them in place of a basket and berries. */
+  grass?: 1;
   /** How deep they stand. The anchor is then the water's surface. */
   wade?: 'knee' | 'waist';
   /** A pennant on their back: `true` for gold, or its colour. */
@@ -1360,15 +1362,21 @@ function gather(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const y = down ? 0 : -3;
   legSide(r, 0, 0, -2, 0, TROUSER_FAR);
   legSide(r, 0, 0, 1, 0, TROUSER);
-  // The basket on the ground behind, half full of what has been picked.
-  r(-16, -6, 9, 6, PAL.wood);
-  r(-16, -4, 9, 1, PAL.woodDark);
-  r(-16, -1, 9, 1, PAL.woodDark);
-  r(-17, -7, 11, 1, PAL.woodLight);
-  r(-15, -9, 7, 2, PAL.leafDark);
-  r(-14, -9, 2, 2, '#c4304a');
-  r(-11, -10, 2, 2, '#c4304a');
-  r(-9, -8, 2, 1, '#f08aa0');
+  if (s.grass) {
+    // What has been cut, laid in a sheaf.
+    for (let i = 0; i < 4; i++) r(-17 + (i & 1), -1 - i, 11 - i, 1, i % 2 ? '#c9b45e' : '#e6d488');
+    r(-12, -4, 2, 4, PAL.woodDark);
+  } else {
+    // The basket on the ground behind, half full of what has been picked.
+    r(-16, -6, 9, 6, PAL.wood);
+    r(-16, -4, 9, 1, PAL.woodDark);
+    r(-16, -1, 9, 1, PAL.woodDark);
+    r(-17, -7, 11, 1, PAL.woodLight);
+    r(-15, -9, 7, 2, PAL.leafDark);
+    r(-14, -9, 2, 2, '#c4304a');
+    r(-11, -10, 2, 2, '#c4304a');
+    r(-9, -8, 2, 1, '#f08aa0');
+  }
   // Bent double from the hip.
   if (hasSkirt(l)) r(-5, -9, 7, 8, l.coat);
   if (hasTails(l)) r(-5, -10, 6, 6, dark);
@@ -1383,8 +1391,12 @@ function gather(ctx: Ctx, px: number, py: number, s: PersonState): void {
   } else {
     r(3, -10, 2, 4, arm);
     r(4, -7, 2, 2, l.skin);
-    r(4, -10, 3, 3, PAL.leafDark);
-    r(5, -9, 1, 1, '#c4304a');
+    r(4, -10, 3, 3, s.grass ? '#e6d488' : PAL.leafDark);
+    r(5, -9, 1, 1, s.grass ? '#c9b45e' : '#c4304a');
+  }
+  if (s.grass) {
+    for (let i = 0; i < 5; i++) r(6 + i * 2, -5 - ((i * 3) % 4), 1, 5 + ((i * 3) % 4), i % 2 ? '#c9b45e' : '#a9b25a');
+    return;
   }
   // What they are picking.
   r(8, -4, 1, 4, PAL.leafDark);
