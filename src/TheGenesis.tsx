@@ -1361,7 +1361,8 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       const o = offerRef.current;
       // Dragged away or fitted, the tag would only land on the page's own text.
       if (offerTagRef.current) offerTagRef.current.style.visibility = followRef.current ? '' : 'hidden';
-      if (o) put(offerTagRef.current, Math.round(isoX(o.gx, o.gy)), Math.round(isoY(o.gx, o.gy)) + 13, true);
+      // Under the tree's mark, and under the founder's feet when they are the lower.
+      if (o) put(offerTagRef.current, Math.round(isoX(o.gx, o.gy)), Math.round(Math.max(isoY(o.gx, o.gy) + 13, isoY(gx, gy) + 8)), true);
     }
 
     function paintOnce() {

@@ -33,3 +33,27 @@ Worst first.
     drag scrolls instead of moving the map.
 11. **Fit does not stay.** It frames the valley and the camera slides straight
     back; the next step is then taken by a figure three pixels tall.
+
+## Pictures
+
+Same valley and hour on each side.
+
+- `1-first-look-before.png`, `2-first-look-after.png`: seed 42 at 11:00, as the page opens.
+- `3-walking-right-before.png`, `4-walking-right-after.png`: the middle of the screen while D is held, a frame about every tenth of a second.
+- `5-phone-before.png`, `6-phone-after.png`: seed 1 at 16:00, 400 px wide.
+
+## Found on a second, fresh try, and fixed
+
+- The felled trunk was on the ground before its tree had gone over.
+- A walking key still held after F called the axe off.
+- Changing the pace, a new valley and midnight put the founder back at the first doorstep without a word. They still do, and the page now says so.
+- The lantern went out just before midnight, with the town's own lamps.
+- On a phone the open clock covered the zoom buttons and did not show the time.
+- The offer jumped between trees while walking past them.
+
+## Still open
+
+- Changing the pace, or midnight, still ends the walk.
+- Fit shows the founder very small; the tag over their head is what finds them.
+- There is no pinch zoom; the + and − buttons do it.
+- Reloading a link while the day is playing starts from the hour the link was last written with.
