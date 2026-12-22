@@ -35,7 +35,7 @@ import {
 } from './types';
 import { DAY_TYPES, dayInfo, dayOfType, type DayType } from './daytype.ts';
 /* ---- living details II (additive) ---- */
-import { chopDoneTimes } from './living.ts';
+import { chopDoneTimes, leanDir } from './living.ts';
 /* ---- end living details II (additive) ---- */
 import {
   buildGenesisScene,
@@ -843,6 +843,9 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       cam.cy = my - vh / cam.zoom / 2;
       view.held = false;
     };
+    /** Where they stand, on the element, for a script to hold a link to. */
+    const markFounder = (av: AvatarState) =>
+      wrapRef.current?.setAttribute('data-founder', `${av.tick} ${av.gx} ${av.gy}`);
     /**
      * The walk into the address bar. Written on every change of keys and, so
      * a link copied mid-stride has its end, a few times a second while the
@@ -863,8 +866,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         });
         if (s) url.searchParams.set('log', s);
         else url.searchParams.delete('log');
-        // Where the link says they are, for a script to hold it to.
-        wrapRef.current?.setAttribute('data-founder', `${av.tick} ${av.gx} ${av.gy}`);
+        markFounder(av);
         try {
           window.history.replaceState(null, '', url.toString());
         } catch {
@@ -925,6 +927,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         walkRef.current = [];
         avRef.current = createWalker(world.map, snap);
       }
+      markFounder(avRef.current);
       prevRef.current = { gx: avRef.current.gx, gy: avRef.current.gy };
       goRef.current = null;
       fallRef.current = null;
@@ -1182,10 +1185,11 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         speak(`${INPUT_LOG_MAX} trees is all one day can remember.`, 2600);
         return;
       }
-      // An axe's length to one side of the trunk: the side they are on, if
-      // there is ground there.
+      // An axe's length to one side of the trunk: the side it will not fall
+      // on, if there is ground there.
       const off = (sd: number): [number, number] => [o.gx + 0.44 * sd, o.gy - 0.44 * sd];
-      const mine = av.gx - av.gy >= o.gx - o.gy ? 1 : -1;
+      const tree = world.map.trees.find((tr) => tr.id === o.target);
+      const mine = tree ? -leanDir(tree.seed) : 1;
       const near = off(mine);
       const at = footingAt(world.map, snapRef.current!, near[0], near[1]).walkable ? near : off(-mine);
       goRef.current = { target: o.target, gx: at[0], gy: at[1], left: APPROACH_TICKS };
@@ -1320,7 +1324,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         still: reducedRef.current ? 0 : av.still,
         act: av.act,
         view: viewOf(av),
-        offer: o && !fallRef.current ? o : null,
+        offer: o,
         fall: f ? { ...f, p: 1 - f.left / FALL_TICKS } : null,
       };
     }
@@ -1486,7 +1490,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
           if (walkedFor.current > 45) setWalked(true);
           // What could be done from here, re-read every tick like the presence
           // line; the tag only re-renders when the target changes.
-          const busy = av.act > 0 || goRef.current;
+          const busy = av.act > 0 || goRef.current || fallRef.current;
           const o = busy ? null : offerAt(world.map, snapRef.current!, av, offerRef.current?.target);
           if ((o ? o.target : '') !== (offerRef.current ? offerRef.current.target : '')) {
             offerRef.current = o;
@@ -1800,7 +1804,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
           {say || (
             <>
               <b>This is you.</b>{' '}
-              {touch ? 'Hold the pad to walk.' : 'Hold WASD or the arrow keys to walk.'}
+              {touch ? 'Hold the pad to walk.' : 'WASD or arrows to walk.'}
             </>
           )}
         </p>
