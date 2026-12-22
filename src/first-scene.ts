@@ -136,7 +136,7 @@ export function paintFirstScene(out: Ctx, o: FirstSceneOptions): void {
   const [fx, fy] = FIRE;
   const fire = night ? 'low' : 'large';
   add(fy, (c) => drawFire(c, fx, fy, fire, t));
-  add(fy + 2, (c) => drawPerson(c, fx - 26, fy + 2, { look: LOOKS.founder, act: 'sit', phase: t }));
+  add(fy + 2, (c) => drawPerson(c, fx - 26, fy + 2, { look: LOOKS.straw, act: 'sit', phase: t }));
   add(fy + 14, (c) => drawShelter(c, -112, fy + 14));
   add(fy + 34, (c) => drawBedroll(c, fx + 6, fy + 34, 'laid'));
   add(fy + 48, (c) => drawHandcart(c, 38, fy + 48, { load: 0.5, goods: 'sacks' }));

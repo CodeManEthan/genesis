@@ -19,6 +19,7 @@ import {
 import { bakeRiver } from './scene.ts';
 import { PLAIN_DAY, riverMood } from './daytype.ts';
 import type { Vec2 } from './types.ts';
+import { MARKER_GROUPS } from './cells-marker.ts';
 import {
   LOOKS, drawBeam, drawHandcart, drawLongLog, drawPerson, drawPersonShine, drawTorch,
   type Look, type LookName, type PersonState,
@@ -77,7 +78,7 @@ function people(): FirstCell[] {
   }
   out.push(person('look-hood-back', 'hood', 'walking away', 'walk', { look: L.hood, view: 'back' }, { w: 30, ox: 15 }));
   const flag = { w: 48, ox: 26, h: 50, oy: 44 };
-  out.push(person('leader', 'leader', 'a pennant on the back', 'walk', { look: L.founder, leader: true }, flag));
+  out.push(person('leader', 'leader', 'a pennant on the back', 'walk', { look: L.straw, leader: true }, flag));
   out.push(person('leader-front', 'leader, another look', 'any look, any colour', 'rest', { look: L.cap, view: 'front', leader: '#ef7f93' }, flag));
   out.push(person('leader-sit', 'leader, sitting', 'the pole stands in the ground', 'rest', { look: L.hood, act: 'sit', leader: true }, flag));
   return out;
@@ -134,23 +135,23 @@ function working(): FirstCell[] {
       drawPerson(ctx, 0, 0, { look: L.cap, act: 'chop', phase: phaseOf(t, 'work') });
     },
   });
-  out.push(person('chop-founder', 'chopping', 'the founder: drawFounder', 'work', { look: L.founder, act: 'chop' }));
+  out.push(person('chop-2', 'chopping', 'another look, the same swing', 'work', { look: L.straw, act: 'chop' }));
   out.push(person('gather', 'gathering', 'down, and into the basket', 'work', { look: L.kerchief, act: 'gather' }));
   out.push(person('hammer', 'hammering', 'a peg into a plank', 'work', { look: L.topknot, act: 'hammer' }));
   out.push(person('tired', 'tired', 'hands on knees', 'rest', { look: L.hood, act: 'tired' }));
   out.push(person('tired-walk', 'tired, walking', 'head down', 'walk', { look: L.cap, act: 'tired' }));
   out.push(person('hurt', 'hurt', 'bandage, sling and crutch', 'rest', { look: L.kerchief, act: 'hurt' }));
-  out.push(person('hurt-walk', 'hurt, walking', 'one boot off the ground', 'walk', { look: L.founder, act: 'hurt' }));
+  out.push(person('hurt-walk', 'hurt, walking', 'one boot off the ground', 'walk', { look: L.straw, act: 'hurt' }));
   out.push({
     key: 'sit', label: 'sitting by a fire', sub: 'hands out to it', w: 56, h: 40, ox: 18, oy: 32,
     draw: (ctx, t) => {
-      drawPerson(ctx, 0, 0, { look: L.founder, act: 'sit', phase: t });
+      drawPerson(ctx, 0, 0, { look: L.straw, act: 'sit', phase: t });
       drawFire(ctx, 22, 2, 'low', t);
     },
   });
   out.push(person('sit-2', 'sitting by a fire', 'facing the other way', 'rest', { look: L.topknot, act: 'sit', faceRight: false }));
   out.push(person('sleep', 'asleep', 'under a coat', 'rest', { look: L.kerchief, act: 'sleep' }, { w: 44, ox: 22 }));
-  out.push(person('sleep-2', 'asleep', 'the hat on the belly', 'rest', { look: L.founder, act: 'sleep' }, { w: 48, ox: 22 }));
+  out.push(person('sleep-2', 'asleep', 'the hat on the belly', 'rest', { look: L.straw, act: 'sleep' }, { w: 48, ox: 22 }));
   return out;
 }
 
@@ -203,7 +204,7 @@ function crossings(): FirstCell[] {
   }
   out.push(on('raft-afloat', 'raft, afloat', 'nobody aboard', (c, t) => drawRaft(c, 0, 4, { built: 1, afloat: true, phase: t }), {}, WIDE));
   out.push(on('raft-crossing', 'raft, crossing', 'two people and sacks', (c, t) =>
-    drawRaftCrossing(c, 0, 6, { crew: [L.cap, L.founder], goods: 0.3, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
+    drawRaftCrossing(c, 0, 6, { crew: [L.cap, L.straw], goods: 0.3, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
   out.push(on('raft-crossing-full', 'raft, crossing', 'three people and a full load', (c, t) =>
     drawRaftCrossing(c, 0, 6, { crew: [L.topknot, L.kerchief, L.hood], goods: 1, phase: t * 0.5 }), { h: 74, oy: 46 }, WIDE));
   for (const [b, word] of [[0.1, 'posts and a cord'], [0.3, 'one log over'], [0.65, 'boards going down'], [1, 'finished']] as const) {
@@ -251,7 +252,7 @@ function nightThings(): FirstCell[] {
   out.push({ key: 'torch-out', label: 'torch, out', sub: 'stood in the ground', w: 24, h: 34, ox: 12, oy: 28, draw: (c) => drawTorch(c, 0, 0, 0, 0, 14) });
   out.push({ key: 'torch-lit', label: 'torch, burning', sub: 'stood in the ground', w: 24, h: 34, ox: 12, oy: 28, draw: (c, t) => drawTorch(c, 0, 0, 1, t * 2, 14) });
   out.push(person('torch-walk', 'torch, carried', 'side', 'walk', { look: L.hood, torch: 1 }, { h: 44, oy: 38 }));
-  out.push(person('torch-front', 'torch, carried', 'front', 'walk', { look: L.founder, torch: 1, view: 'front' }, { h: 44, oy: 38 }));
+  out.push(person('torch-front', 'torch, carried', 'front', 'walk', { look: L.straw, torch: 1, view: 'front' }, { h: 44, oy: 38 }));
   out.push(person('torch-back', 'torch, carried', 'back', 'walk', { look: L.cap, torch: 1, view: 'back' }, { h: 44, oy: 38 }));
   out.push(person('torch-carried-out', 'torch, carried, out', 'side', 'walk', { look: L.topknot, torch: 0 }, { h: 44, oy: 38 }));
   for (const lit of [0, 1]) {
@@ -297,7 +298,7 @@ function nights(): FirstCell[] {
         drawShelter(c, -32, 4);
         drawPerson(c, -22, 24, { look: L.kerchief, act: 'sit', phase: t });
         drawFire(c, 4, 20, 'large', t);
-        drawBedroll(c, 34, 32, 'slept', { look: L.founder, phase: t });
+        drawBedroll(c, 34, 32, 'slept', { look: L.straw, phase: t });
         drawPerson(c, 62, 8, walker(t));
       },
       lights: (t) => [fireLight(4, 20, 'large', flicker(t)), torchLight(62, 8, 1, flicker(t, 3))],
@@ -381,7 +382,7 @@ function outThere(): FirstCell[] {
         meadow(c);
         for (const [k, x, y] of [[0, 58, -14], [2, 84, -20], [0, 106, -4]] as const) put(c, trees()[k], x, y);
         drawWolf(c, 80, 4, { pose: 'stand', faceRight: false });
-        drawPerson(c, -24, 8, { look: L.founder, act: 'sit', phase: t });
+        drawPerson(c, -24, 8, { look: L.straw, act: 'sit', phase: t });
         drawFire(c, 0, 6, 'low', t);
       },
       night: {
@@ -401,9 +402,10 @@ function outThere(): FirstCell[] {
 export const FIRST_GROUPS: () => FirstGroup[] = () => [
   {
     id: 'first-people', title: 'People you can tell apart',
-    blurb: 'Five looks, each its own hat, outline and colour, at the founder’s height. The leader carries a pennant that stands clear of a crowd.',
+    blurb: 'Five looks, each its own hat, outline and colour. The leader carries a pennant that stands clear of a crowd.',
     cells: people(),
   },
+  ...MARKER_GROUPS(),
   {
     id: 'first-carrying', title: 'Carrying',
     blurb: 'What is carried is a state of the person; the two-person log and the handcart are drawn whole. A cart’s load runs from 0 to 1.',
@@ -411,7 +413,7 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
   },
   {
     id: 'first-working', title: 'Working and resting',
-    blurb: 'One phase drives each: a swing, a handful, a breath. The founder’s axe is the one the walk already had.',
+    blurb: 'One phase drives each: a swing, a handful, a breath.',
     cells: working(),
   },
   {

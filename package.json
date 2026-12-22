@@ -11,6 +11,8 @@
     ".":            { "types": "./dist/index.d.ts",      "default": "./dist/index.js" },
     "./art":        { "types": "./dist/art.d.ts",        "default": "./dist/art.js" },
     "./art-people": { "types": "./dist/art-people.d.ts", "default": "./dist/art-people.js" },
+    "./marker":     { "types": "./dist/marker.d.ts",     "default": "./dist/marker.js" },
+    "./townsfolk":  { "types": "./dist/townsfolk.d.ts",  "default": "./dist/townsfolk.js" },
     "./art-first":  { "types": "./dist/art-first.d.ts",  "default": "./dist/art-first.js" },
     "./light":      { "types": "./dist/light.d.ts",      "default": "./dist/light.js" },
     "./types":      { "types": "./dist/types.d.ts",      "default": "./dist/types.js" },

@@ -1,10 +1,10 @@
 /**
  * People carrying and working.
  *
- * Everybody here is drawn to `drawFounder`'s frame — 24px tall, one-pixel
- * features, the same skin, ink and stride — so the founder can stand among them
- * and be one of them. The founder's own walk, idle and axe are still
- * `drawFounder`; this module calls it and does not redraw it.
+ * Everybody is drawn by the same code to the same frame: a grown person is 24px
+ * tall with one-pixel features. Nobody has a mark of their own. Who leads is a
+ * pennant, and who is being controlled is `drawMarker` in `marker.ts`; both are
+ * put on from outside and can move to anybody.
  *
  * Every state comes from the caller: what is carried, how deep the water is,
  * whether the torch burns, who leads. Nothing here keeps a clock or a random
@@ -17,22 +17,20 @@
  * The anchor of a figure is the ground between its feet. Nothing here touches
  * the DOM; it all paints straight into the frame buffer.
  */
-import {
-  FOUNDER_COAT,
-  FOUNDER_STRAW,
-  FOUNDER_TRIM,
-  PAL,
-  drawFounder,
-  shade,
-  type Ctx,
-} from './art.ts';
+import { PAL, shade, type Ctx } from './art.ts';
 
 /* --------------------------------- looks --------------------------------- */
 
 /** What is on the head, which is what tells two people apart at phone size. */
-export type HeadWear = 'straw' | 'hood' | 'cap' | 'kerchief' | 'topknot';
+export type HeadWear =
+  | 'straw' | 'hood' | 'cap' | 'kerchief' | 'topknot'
+  | 'crop' | 'long' | 'curls' | 'braid' | 'bald' | 'wool' | 'felt';
 /** The outline from the shoulders down. */
-export type Cut = 'coat' | 'cloak' | 'jacket' | 'skirt' | 'tunic';
+export type Cut =
+  | 'coat' | 'cloak' | 'jacket' | 'skirt' | 'tunic'
+  | 'apron' | 'vest' | 'robe' | 'poncho';
+/** `small` is a child of about four, `child` one of about ten. */
+export type Age = 'small' | 'child' | 'grown' | 'old';
 
 export interface Look {
   head: HeadWear;
@@ -41,24 +39,29 @@ export interface Look {
   /** Belt, scarf, hat band, kerchief: the second colour. */
   trim: string;
   skin: string;
+  /** Hair when grown. Somebody old has gone grey from it by themselves. */
   hair: string;
   beard?: boolean;
+  /** A band of the second colour round the neck. */
+  scarf?: boolean;
   /** Extra leg, in pixels: 1 is tall, -1 is short. */
   tall?: number;
-  /** The pale ring on the ground that says "this one is yours". */
-  ring?: boolean;
+  /** Absent is grown. Change it and nothing else, and they are the same person
+   * at another age. */
+  age?: Age;
 }
 
 /**
- * Five people. Each differs from the other four in headwear, outline AND
- * colour, so losing any one of the three (a hat behind a branch, colour at
- * night) still leaves two.
+ * Five people to begin with, no one of them special. Each differs from the
+ * other four in headwear, outline AND colour, so losing any one of the three (a
+ * hat behind a branch, colour at night) still leaves two. For more people than
+ * this, ask `townLooks` in `townsfolk.ts`.
  */
 export const LOOKS = {
-  /** The founder of `drawFounder`: straw brim, long red coat, pale ring. */
-  founder: {
-    head: 'straw', cut: 'coat', coat: FOUNDER_COAT, trim: FOUNDER_TRIM,
-    skin: '#f7e2c8', hair: PAL.woodDark, ring: true,
+  /** Straw brim and a long oatmeal coat. */
+  straw: {
+    head: 'straw', cut: 'coat', coat: '#d8c6a4', trim: '#3f8f7a',
+    skin: '#f7e2c8', hair: '#8a5a3a', scarf: true,
   },
   /** Pointed hood and a green cloak to the shins. */
   hood: {
@@ -83,6 +86,16 @@ export const LOOKS = {
 } as const satisfies Record<string, Look>;
 
 export type LookName = keyof typeof LOOKS;
+
+/** How much of a grown body each age has below the chin. The head is always
+ * the grown one, which is what makes the short ones children. */
+const BODY: Record<Age, number> = { small: 0.5, child: 0.74, grown: 1, old: 1 };
+export const bodyOf = (l: Look): number => BODY[l.age ?? 'grown'];
+
+const isOld = (l: Look) => l.age === 'old';
+const hairOf = (l: Look) => (isOld(l) ? shade(l.hair, 0.72) : l.hair);
+const hasSkirt = (l: Look) => l.cut === 'skirt' || l.cut === 'apron' || l.cut === 'robe';
+const hasTails = (l: Look) => l.cut === 'cloak' || l.cut === 'coat';
 
 /* --------------------------------- state --------------------------------- */
 
@@ -125,7 +138,11 @@ const LINEN = '#fdf8ef';
 const BLOOD = '#c4303a';
 
 /** A rect in the figure's own frame: +x is the way they face. */
-type Plot = (dx: number, dy: number, w: number, h: number, color: string) => void;
+interface Plot {
+  (dx: number, dy: number, w: number, h: number, color: string): void;
+  /** On a child: a full-size frame for the head whose face is at (hx, hy). */
+  headAt?: (hx: number, hy: number) => Plot;
+}
 
 const plotter = (ctx: Ctx, px: number, py: number, right: boolean): Plot =>
   (dx, dy, w, h, color) => {
@@ -133,6 +150,26 @@ const plotter = (ctx: Ctx, px: number, py: number, right: boolean): Plot =>
     ctx.fillStyle = color;
     ctx.fillRect(right ? px + dx : px - dx - w + 1, py + dy, w, h);
   };
+
+/** The same frame for the body of somebody of any age: a child's is squeezed
+ * towards the anchor, edge by edge, so that nothing parts company. */
+function bodyPlot(ctx: Ctx, px: number, py: number, right: boolean, l: Look): Plot {
+  const raw = plotter(ctx, px, py, right);
+  const k = bodyOf(l);
+  if (k === 1) return raw;
+  const kx = (k + 1) / 2 - 0.06;
+  const r: Plot = (dx, dy, w, h, color) => {
+    const x0 = Math.round(dx * kx);
+    const y0 = Math.round(dy * k);
+    raw(x0, y0, Math.max(1, Math.round((dx + w) * kx) - x0), Math.max(1, Math.round((dy + h) * k) - y0), color);
+  };
+  r.headAt = (hx, hy) => {
+    const ox = Math.round((hx + 2.5) * kx - 2.5) - hx;
+    const oy = Math.round((hy + 5) * k) - 5 - hy;
+    return (dx, dy, w, h, color) => raw(dx + ox, dy + oy, w, h, color);
+  };
+  return r;
+}
 
 /** 0..1 of a phase, for either sign. */
 const frac = (p: number) => p - Math.floor(p);
@@ -233,6 +270,11 @@ export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0
 
 /** The foot of a carried torch, from the anchor and facing right. */
 function torchFoot(s: PersonState): [dx: number, dy: number] {
+  const k = bodyOf(s.look);
+  const [dx, dy] = grownTorchFoot(s);
+  return k === 1 ? [dx, dy] : [Math.round(dx * ((k + 1) / 2)), Math.round(dy * k)];
+}
+function grownTorchFoot(s: PersonState): [dx: number, dy: number] {
   if (s.act === 'sit') return [8, -5];
   if (s.act === 'tired') return [8, -9];
   const phase = s.phase ?? 0;
@@ -272,17 +314,33 @@ function head(
   r: Plot, l: Look, hx: number, hy: number, view: PersonView,
   shut = false, bare = false
 ): void {
-  const { skin, hair, coat, trim } = l;
+  if (r.headAt) r = r.headAt(hx, hy);
+  const { skin, coat, trim } = l;
+  const hair = hairOf(l);
   const skinDark = shade(skin, -0.12);
   const wear = bare ? 'bare' : l.head;
   const side = view === 'side';
   const back = view === 'back';
 
+  if (wear === 'curls') {
+    // All round the face, wider than any hat but the straw one.
+    r(hx - 2, hy - 3, side ? 7 : 9, 7, hair);
+    r(hx - 1, hy - 4, side ? 5 : 7, 1, hair);
+    r(hx - 3, hy - 1, 1, 4, hair);
+    if (!side) r(hx + 7, hy - 1, 1, 4, hair);
+  }
+  if (wear === 'long' && !back) {
+    if (side) r(hx - 2, hy, 3, 10, hair);
+    else {
+      r(hx - 2, hy, 9, 9, hair);
+      r(hx - 2, hy + 8, 9, 1, shade(hair, -0.24));
+    }
+  }
   if (wear === 'topknot') r(side ? hx - 2 : hx + 1, hy - 4, 3, 3, hair);
-  r(hx, hy, 5, 5, back ? hair : skin);
+  r(hx, hy, 5, 5, back && wear !== 'bald' ? hair : skin);
   if (back) r(hx + 1, hy + 4, 3, 1, skinDark);
   else if (side) {
-    r(hx, hy, 2, 4, hair);
+    if (wear !== 'bald') r(hx, hy, 2, 4, hair);
     r(hx + 5, hy + 2, 1, 1, skinDark);
     if (!shut) r(hx + 3, hy + 2, 1, 1, PAL.ink);
     else r(hx + 3, hy + 3, 2, 1, skinDark);
@@ -291,7 +349,7 @@ function head(
       r(hx + 2, hy + 5, 3, 2, hair);
     }
   } else {
-    if (wear !== 'kerchief') {
+    if (wear !== 'kerchief' && wear !== 'bald') {
       r(hx, hy, 1, 2, hair);
       r(hx + 4, hy, 1, 2, hair);
     }
@@ -374,13 +432,86 @@ function head(
       r(hx, hy - 1, 5, 2, hair);
       r(side ? hx - 1 : hx + 1, hy - 2, 3, 1, trim);
       break;
+    case 'crop':
+      // Cut short and flat, with a parting.
+      r(hx, hy - 2, 5, 1, shade(hair, 0.2));
+      r(hx - 1, hy - 1, 6, 2, hair);
+      if (back) r(hx, hy + 1, 5, 2, hair);
+      break;
+    case 'long':
+      r(hx, hy - 2, 5, 1, shade(hair, 0.24));
+      r(hx - 1, hy - 1, 7, 2, hair);
+      r(hx - 1, hy, 6, 1, trim); // a band across the brow
+      if (back) {
+        r(hx - 1, hy + 1, 7, 9, hair);
+        r(hx - 1, hy + 9, 7, 1, shade(hair, -0.24));
+        r(hx + 2, hy + 1, 1, 8, shade(hair, -0.16));
+      }
+      break;
+    case 'curls': {
+      const h = shade(hair, 0.22);
+      r(hx, hy - 4, 2, 1, h);
+      r(hx + 3, hy - 3, 1, 1, h);
+      r(hx - 2, hy - 2, 1, 1, h);
+      if (back) {
+        r(hx - 1, hy, 7, 5, hair);
+        r(hx + 1, hy, 1, 1, h);
+        r(hx + 4, hy + 2, 1, 1, h);
+      } else if (!side) r(hx, hy - 1, 5, 1, hair);
+      break;
+    }
+    case 'braid':
+      r(hx, hy - 2, 5, 1, shade(hair, 0.2));
+      r(hx - 1, hy - 1, 6 + (side ? 0 : 1), 2, hair);
+      if (side) {
+        r(hx - 2, hy + 2, 2, 2, hair);
+        r(hx - 3, hy + 4, 2, 7, hair);
+        r(hx - 3, hy + 6, 2, 1, shade(hair, -0.3));
+        r(hx - 3, hy + 10, 2, 2, trim);
+      } else if (back) {
+        r(hx + 1, hy + 4, 3, 8, hair);
+        r(hx + 1, hy + 6, 3, 1, shade(hair, -0.3));
+        r(hx + 1, hy + 9, 3, 1, shade(hair, -0.3));
+        r(hx + 1, hy + 11, 3, 2, trim);
+      } else {
+        r(hx + 5, hy + 1, 2, 8, hair);
+        r(hx + 5, hy + 4, 2, 1, shade(hair, -0.3));
+        r(hx + 5, hy + 8, 2, 2, trim);
+      }
+      break;
+    case 'bald':
+      r(hx, hy - 1, 5, 1, skin);
+      r(hx + 1, hy - 1, 2, 1, shade(skin, 0.4)); // the shine on it
+      if (side) r(hx - 1, hy + 1, 2, 3, hair);
+      else if (back) r(hx - 1, hy + 2, 7, 2, hair);
+      else {
+        r(hx - 1, hy + 1, 1, 3, hair);
+        r(hx + 5, hy + 1, 1, 3, hair);
+      }
+      break;
+    case 'wool':
+      // Knitted, turned up at the brow, with a bobble.
+      r(hx + 1, hy - 6, 3, 2, LINEN);
+      r(hx, hy - 4, 5, 1, trim);
+      r(hx - 1, hy - 3, 7, 2, trim);
+      r(hx - 1, hy - 1, 7, 2, LINEN);
+      r(hx - 1, hy, 7, 1, shade(LINEN, -0.16));
+      break;
+    case 'felt':
+      // Tall and dark, with a narrow level brim.
+      r(hx, hy - 6, 5, 5, trim);
+      r(hx, hy - 6, 5, 1, shade(trim, 0.24));
+      r(hx, hy - 2, 5, 1, LINEN);
+      r(hx - 2, hy - 1, 9, 1, trim);
+      r(hx - 2, hy, 9, 1, shade(trim, -0.3));
+      break;
     case 'bare':
       r(hx, hy - 1, 5, 2, hair);
       r(hx - 1, hy, 1, 3, hair);
       break;
   }
 }
-const trimStraw = FOUNDER_STRAW;
+const trimStraw = '#ffe9a8';
 
 /** A bandage round a bare head, with the mark coming through it. */
 function bandage(r: Plot, hx: number, hy: number): void {
@@ -398,7 +529,7 @@ const BOOT = shade(PAL.woodDark, -0.35);
 interface Stride { sn: number; cs: number; bob: number; moving: boolean }
 
 function strideOf(moving: boolean, phase: number): Stride {
-  // The founder's own eight frames a cycle, so two people walk in one step.
+  // Eight frames a cycle for everybody, so two people walk in one step.
   const a = moving ? (Math.floor(frac(phase) * 8) / 8 + 1 / 16) * Math.PI * 2 : 0;
   const sn = moving ? Math.sin(a) : 0;
   const cs = moving ? Math.cos(a) : 0;
@@ -427,7 +558,7 @@ function legs(r: Plot, l: Look, view: PersonView, s: Stride): void {
   }
   const one = (dx: number, k: number, c: number) => {
     // Under a long hem a boot lifted by two would be gone.
-    const lift = s.moving && c > 0.3 ? (l.cut === 'cloak' || l.cut === 'skirt' ? 0 : 1) : 0;
+    const lift = s.moving && c > 0.3 ? (l.cut === 'cloak' || hasSkirt(l) ? 0 : 1) : 0;
     const fy = s.moving ? Math.round((view === 'back' ? -1 : 1) * k * 1.4) : 0;
     r(dx, -6 + s.bob - up, 2, 5 - s.bob - lift + fy + up, TROUSER);
     r(dx, -2 - lift + fy, 2, 2, BOOT);
@@ -438,7 +569,8 @@ function legs(r: Plot, l: Look, view: PersonView, s: Stride): void {
 
 /** Shoulders to hem. `t` is the row offset every part above the hip shares. */
 function torso(r: Plot, l: Look, view: PersonView, t: number, s: Stride, lean = 0): void {
-  const { coat, trim } = l;
+  const { trim } = l;
+  const coat = l.cut === 'vest' ? l.trim : l.coat;
   const lit = shade(coat, 0.2);
   const dark = shade(coat, -0.24);
   const deep = shade(coat, -0.42);
@@ -455,7 +587,8 @@ function torso(r: Plot, l: Look, view: PersonView, t: number, s: Stride, lean = 
   };
   if (l.cut === 'coat') hem(-8 + t, 3, side ? 7 : 9, side ? 7 : 9, dark, deep);
   if (l.cut === 'cloak') hem(-10 + t, 7, side ? 7 : 8, side ? 10 : 11, dark, deep);
-  if (l.cut === 'skirt') hem(-9 + t, 8 - Math.min(0, t), side ? 6 : 7, side ? 9 : 10, coat, dark);
+  if (l.cut === 'skirt' || l.cut === 'apron') hem(-9 + t, 8 - Math.min(0, t), side ? 6 : 7, side ? 9 : 10, coat, dark);
+  if (l.cut === 'robe') hem(-9 + t, 8 - Math.min(0, t), side ? 7 : 8, side ? 7 : 8, coat, trim);
   if (l.cut === 'tunic') hem(-8 + t, 2, side ? 6 : 7, side ? 6 : 7, dark, trim);
   if (l.cut === 'jacket') hem(-8 + t, 2, side ? 7 : 9, side ? 7 : 9, coat, dark);
 
@@ -471,8 +604,16 @@ function torso(r: Plot, l: Look, view: PersonView, t: number, s: Stride, lean = 
     r(3 + broad, -15 + t, 1, 7, dark);
     r(-3 - broad, -14 + t, 1, 5, lit);
   }
-  if (l.cut !== 'cloak') {
-    r(side ? -3 : -3 - broad, -9 + t, (side ? 6 : 7) + broad * (side ? 1 : 2), 1, l.cut === 'skirt' ? trim : PAL.woodDark);
+  if (l.cut === 'poncho') {
+    // A blanket with a hole in it: out past the elbows, and a stripe round it.
+    for (let i = 0; i < 10; i++) {
+      const w = (side ? 7 : 9) + (i >> 1);
+      const x = side ? -Math.ceil(w / 2) : -(w >> 1);
+      r(x, -15 + t + i, w, 1, i === 5 || i === 6 ? trim : i === 9 ? dark : coat);
+      r(x, -15 + t + i, 1, 1, side ? dark : lit);
+    }
+  } else if (l.cut !== 'cloak') {
+    r(side ? -3 : -3 - broad, -9 + t, (side ? 6 : 7) + broad * (side ? 1 : 2), 1, l.cut === 'skirt' || l.cut === 'robe' ? trim : PAL.woodDark);
   } else {
     if (view !== 'back') r(side ? 1 : 0, -14 + t, 1, 10, trim);
     else {
@@ -483,7 +624,19 @@ function torso(r: Plot, l: Look, view: PersonView, t: number, s: Stride, lean = 
     }
   }
   if (view === 'front' && l.cut === 'coat') r(0, -14 + t, 1, 5, dark);
-  if (l.head === 'straw') {
+  if (l.cut === 'apron' && view !== 'back') {
+    // Bib and front, pale, over the dress.
+    r(side ? 0 : -2, -13 + t, side ? 3 : 5, 4, LINEN);
+    r(side ? 0 : -3, -9 + t, side ? 4 : 7, 7 - Math.min(0, t), LINEN);
+    r(side ? 0 : -3, -3, side ? 4 : 7, 1, trim);
+  }
+  if (l.cut === 'apron' && view === 'back') {
+    r(-1, -10 + t, 3, 2, LINEN); // the bow of it
+    r(-1, -8 + t, 1, 3, LINEN);
+    r(1, -8 + t, 1, 3, LINEN);
+  }
+  if (l.cut === 'vest' && view === 'front') r(0, -15 + t, 1, 6, l.coat);
+  if (l.scarf) {
     r(side ? -2 + lean : -3, -16 + t, side ? 5 : 7, 1, trim);
     if (side) r(-4 + lean, -16 + t, 2, 1, trim);
   }
@@ -491,26 +644,16 @@ function torso(r: Plot, l: Look, view: PersonView, t: number, s: Stride, lean = 
 
 /** The colour of an arm: sleeves, except where the cut leaves it bare. */
 const sleeve = (l: Look, far = false) =>
-  l.cut === 'tunic' ? shade(l.skin, far ? -0.22 : -0.06) : shade(l.coat, far ? -0.42 : -0.28);
+  l.cut === 'tunic' ? shade(l.skin, far ? -0.22 : -0.06)
+    : l.cut === 'vest' ? shade(l.coat, far ? -0.24 : -0.06)
+      : shade(l.coat, far ? -0.42 : -0.28);
 
 /* ----------------------------- ground and marks --------------------------- */
 
-function groundShadow(ctx: Ctx, px: number, py: number): void {
+function groundShadow(ctx: Ctx, px: number, py: number, k = 1): void {
+  const w = Math.round(9 * k);
   ctx.fillStyle = PAL.shadow;
-  ctx.fillRect(px - 4, py - 1, 9, 3);
-}
-
-function ownRing(ctx: Ctx, px: number, py: number, wide = 0): void {
-  // The same ring `drawFounder` stands in, drawn out round somebody lying down.
-  ctx.fillStyle = 'rgba(255, 246, 214, 0.8)';
-  ctx.fillRect(px - 4 - wide, py - 3, 9 + wide * 2, 1);
-  ctx.fillRect(px - 4 - wide, py + 3, 9 + wide * 2, 1);
-  for (const dy of [-2, 2]) {
-    ctx.fillRect(px - 7 - wide, py + dy, 3, 1);
-    ctx.fillRect(px + 5 + wide, py + dy, 3, 1);
-  }
-  ctx.fillRect(px - 8 - wide, py - 1, 1, 3);
-  ctx.fillRect(px + 8 + wide, py - 1, 1, 3);
+  ctx.fillRect(px - (w >> 1), py - 1, w, 3);
 }
 
 /**
@@ -525,7 +668,7 @@ export function drawPennant(
   const r = plotter(ctx, Math.round(x), Math.round(y), streamRight);
   const wave = Math.floor(frac(phase) * 4) % 2;
   r(0, -len, 1, len, PAL.woodDark);
-  r(0, -len - 1, 1, 1, FOUNDER_STRAW);
+  r(0, -len - 1, 1, 1, trimStraw);
   const flag = (pad: number, main: string, low: string) => {
     for (let i = 0; i < 12; i++) {
       const dy = i > 5 ? wave : 0;
@@ -597,7 +740,8 @@ function loadFront(
   const { skin } = l;
   if (load === 'log' && view === 'side') {
     const at = (dx: number) => (right ? px + dx : px - dx);
-    drawBeam(ctx, at(14), py - 16 + t, at(-15), py - 13 + t, 5);
+    const k = bodyOf(l);
+    drawBeam(ctx, at(14 * k), py + (-16 + t) * k, at(-15 * k), py + (-13 + t) * k, k < 1 ? 4 : 5);
   }
   if (load === 'log' && view !== 'side') {
     // End on: a disc on the shoulder, and the rest of it running away behind.
@@ -691,12 +835,15 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const view: PersonView = side ? 'side' : s.view!;
   const phase = s.phase ?? 0;
   const moving = !!s.moving;
-  const r = plotter(ctx, px, py, right);
+  const r = bodyPlot(ctx, px, py, right, l);
   const st = strideOf(moving, phase);
   const breath = breathOf(s);
   const up = l.tall ?? 0;
   const t = st.bob + breath - up;
-  const lean = s.act === 'pull' ? 2 : 0;
+  // Somebody old carries the head low and ahead of the feet.
+  const stoop = isOld(l) ? 1 : 0;
+  const lean = s.act === 'pull' ? 2 : stoop && side ? 2 : 0;
+  const stick = stoop && s.act === undefined && !s.load && s.torch === undefined && !s.wade;
   const arm = sleeve(l);
   const far = sleeve(l, true);
   const deep = s.wade === 'waist';
@@ -725,12 +872,8 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   }
 
   torso(r, l, view, t, st, lean);
-  if (l.ring && side && s.load !== 'pack' && s.load !== 'sack') {
-    // The small pack the founder is never without.
-    r(-6, -14 + t, 3, 5, PAL.wood);
-    r(-6, -14 + t, 3, 1, PAL.woodLight);
-    r(-6, -10 + t, 3, 1, PAL.woodDark);
-  }
+  // The round of an old back, over the line of the shoulders.
+  if (stoop && side && !s.load) r(-4, -14 + t, 2, 5, shade(l.coat, -0.24));
 
   /* the near arm, or both of them seen square on */
   if (s.act === 'hurt') {
@@ -747,6 +890,22 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
     r(5, -15 + t, 2, 2, skin);
     r(1, -11 + t, 4, 2, arm);
     r(5, -11 + t, 2, 2, skin);
+  } else if (stick) {
+    // One hand on a stick, planted a little ahead; the other hangs.
+    const at = side ? 7 : 6;
+    const foot = moving ? Math.round(st.sn * 2) : 0;
+    r(at + (side ? foot >> 1 : 0), -12 + t, 1, 12 - t, PAL.woodDark);
+    r(at - 1 + (side ? foot >> 1 : 0), -13 + t, 3, 1, PAL.wood);
+    if (side) {
+      r(1, -13 + t, 3, 2, arm);
+      r(3, -12 + t, 3, 2, arm);
+      r(6 + (foot >> 1), -12 + t, 2, 2, skin);
+    } else {
+      r(-5, -13 + t, 2, 5, arm);
+      r(-5, -8 + t, 2, 1, skin);
+      r(4, -13 + t, 2, 3, far);
+      r(5, -11 + t, 2, 2, skin);
+    }
   } else if (!s.load || s.load === 'pack') {
     if (side && deep) {
       r(-2, -15 + t, 2, 2, arm);
@@ -778,7 +937,7 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   }
 
   const hurt = s.act === 'hurt';
-  head(r, l, -2 + lean, -20 + t, view, false, hurt);
+  head(r, l, -2 + lean, -20 + t + stoop, view, false, hurt);
   if (hurt) {
     bandage(r, -2, -20 + t);
     // Whatever was on the head is round the neck, so they are still themselves.
@@ -791,7 +950,7 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   }
   loadFront(ctx, r, l, s.load, view, t, px, py, right);
   // A log rides the far shoulder, so the face stays clear of it.
-  if (s.load === 'log' && side) head(r, l, -2, -20 + t, view);
+  if (s.load === 'log' && side) head(r, l, -2 + lean, -20 + t + stoop, view);
 
   if (s.act === 'pole') {
     // Down in front, hand over hand; the foot of it walks aft with the push.
@@ -805,9 +964,9 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   }
   if (s.torch !== undefined && holdsTorch(s)) {
     const [dx, dy] = torchFoot({ ...s, wade: undefined });
-    r(side ? 5 : 4, -15 + t, dx - (side ? 5 : 4), 2, far);
+    r(side ? 5 : 4, -15 + t, 3, 2, far);
     drawTorch(ctx, right ? px + dx : px - dx - 1, py + dy, s.torch, phase * 2, TORCH_LEN);
-    r(dx - 1, -16 + t, 3, 2, skin);
+    r((side ? 8 : 7) - 1, -16 + t, 3, 2, skin);
   }
 }
 
@@ -815,7 +974,7 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
 
 function chop(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const l = s.look;
-  const r = plotter(ctx, px, py, s.faceRight ?? true);
+  const r = bodyPlot(ctx, px, py, s.faceRight ?? true, l);
   const k = frac(s.phase ?? 0);
   const raised = k < 0.625;
   const up = l.tall ?? 0;
@@ -826,7 +985,6 @@ function chop(ctx: Ctx, px: number, py: number, s: PersonState): void {
   torso(r, l, 'side', t, st, raised ? 0 : 1);
   head(r, l, -2 + (raised ? 0 : 1), -20 + t, 'side');
   const arm = sleeve(l);
-  // The same axe and the same two beats as the founder's.
   if (raised) {
     r(0, -17 + t, 2, 4, arm);
     r(-1, -18 + t, 2, 2, l.skin);
@@ -847,7 +1005,7 @@ function chop(ctx: Ctx, px: number, py: number, s: PersonState): void {
 
 function gather(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const l = s.look;
-  const r = plotter(ctx, px, py, s.faceRight ?? true);
+  const r = bodyPlot(ctx, px, py, s.faceRight ?? true, l);
   const down = frac(s.phase ?? 0) < 0.5;
   const arm = sleeve(l);
   const dark = shade(l.coat, -0.24);
@@ -864,8 +1022,8 @@ function gather(ctx: Ctx, px: number, py: number, s: PersonState): void {
   r(-11, -10, 2, 2, '#c4304a');
   r(-9, -8, 2, 1, '#f08aa0');
   // Bent double from the hip.
-  if (l.cut === 'skirt') r(-5, -9, 7, 8, l.coat);
-  if (l.cut === 'cloak' || l.cut === 'coat') r(-5, -10, 6, 6, dark);
+  if (hasSkirt(l)) r(-5, -9, 7, 8, l.coat);
+  if (hasTails(l)) r(-5, -10, 6, 6, dark);
   r(-5, -12, 6, 5, l.coat);
   r(-1, -13 + (down ? 1 : -1), 6, 5, l.coat);
   r(-5, -8, 10, 1, dark);
@@ -890,7 +1048,7 @@ function gather(ctx: Ctx, px: number, py: number, s: PersonState): void {
 
 function hammer(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const l = s.look;
-  const r = plotter(ctx, px, py, s.faceRight ?? true);
+  const r = bodyPlot(ctx, px, py, s.faceRight ?? true, l);
   const k = frac(s.phase ?? 0);
   const raised = k < 0.6;
   const arm = sleeve(l);
@@ -903,7 +1061,7 @@ function hammer(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const st = strideOf(false, 0);
   // The upright torso, let down by the length of a shin.
   r(-4, -7, 6, 3, shade(l.coat, -0.24));
-  if (l.cut === 'skirt' || l.cut === 'cloak') r(-6, -6, 8, 5, l.cut === 'skirt' ? l.coat : shade(l.coat, -0.24));
+  if (hasSkirt(l) || l.cut === 'cloak') r(-6, -6, 8, 5, hasSkirt(l) ? l.coat : shade(l.coat, -0.24));
   torso(r, { ...l, cut: 'tunic', trim: l.cut === 'tunic' ? l.trim : shade(l.coat, -0.3) }, 'side', 4, st, 1);
   head(r, l, 0, -16, 'side');
   // The peg being driven, and a plank under it.
@@ -936,17 +1094,15 @@ function hammer(ctx: Ctx, px: number, py: number, s: PersonState): void {
 /** Lying down, under their own coat for a blanket. The anchor is the middle. */
 function sleep(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const l = s.look;
-  const r = plotter(ctx, px, py, s.faceRight ?? true);
+  const r = bodyPlot(ctx, px, py, s.faceRight ?? true, l);
   const breath = Math.sin((s.phase ?? 0) * 1.4) > 0.2 ? 1 : 0;
   const d = shade(l.coat, -0.24);
-  ctx.fillStyle = PAL.shadow;
-  ctx.fillRect(px - 14, py - 1, 29, 3);
   // The rolled sack under the head.
   r(5, -4, 13, 4, LINEN);
   r(5, -1, 13, 1, shade(LINEN, -0.24));
   // The head on it, turned to us with the eyes shut: their own head, so it is
   // still plain who it is.
-  head(r, l, 8, -9, 'front', true, l.head === 'straw' || l.head === 'cap');
+  head(r, l, 8, -9, 'front', true, l.head === 'straw' || l.head === 'cap' || l.head === 'felt');
   // The blanket: a low hill from the chin to the toes.
   r(-13, -6, 19, 6, l.coat);
   r(-12, -7, 4, 1, l.coat);
@@ -963,6 +1119,11 @@ function sleep(ctx: Ctx, px: number, py: number, s: PersonState): void {
     r(-5, -12 - breath, 7, 4, trimStraw);
     r(-5, -9 - breath, 7, 1, l.trim);
   }
+  if (l.head === 'felt') {
+    r(-6, -8 - breath, 9, 1, shade(l.trim, -0.3));
+    r(-4, -13 - breath, 5, 5, l.trim);
+    r(-4, -10 - breath, 5, 1, LINEN);
+  }
   if (l.head === 'cap') {
     r(-5, -10 - breath, 7, 3, l.trim);
     r(-7, -8 - breath, 3, 1, shade(l.trim, -0.3));
@@ -973,16 +1134,14 @@ function sleep(ctx: Ctx, px: number, py: number, s: PersonState): void {
 function sit(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const l = s.look;
   const right = s.faceRight ?? true;
-  const r = plotter(ctx, px, py, right);
+  const r = bodyPlot(ctx, px, py, right, l);
   const breath = Math.sin((s.phase ?? 0) * 1.9) > 0.6 ? 1 : 0;
   const arm = sleeve(l);
   const y = 7 + breath;
-  ctx.fillStyle = PAL.shadow;
-  ctx.fillRect(px - 6, py - 1, 14, 3);
-  if (l.cut === 'cloak' || l.cut === 'coat') r(-6, -5, 7, 5, shade(l.coat, -0.24));
+  if (hasTails(l)) r(-6, -5, 7, 5, shade(l.coat, -0.24));
   r(-3, -9 + breath, 6, 9 - breath, l.coat);
   r(-3, -9 + breath, 1, 9 - breath, shade(l.coat, -0.24));
-  if (l.cut === 'skirt') {
+  if (hasSkirt(l)) {
     r(-3, -5, 9, 5, l.coat);
     r(-3, -1, 10, 1, shade(l.coat, -0.24));
     r(7, -1, 2, 1, BOOT);
@@ -993,7 +1152,7 @@ function sit(ctx: Ctx, px: number, py: number, s: PersonState): void {
     r(5, -5, 2, 4, TROUSER);
     r(5, -2, 4, 2, BOOT);
   }
-  if (l.head === 'straw') r(-2, -9 + breath, 5, 1, l.trim);
+  if (l.scarf) r(-2, -9 + breath, 5, 1, l.trim);
   head(r, l, -2, -20 + y, 'side');
   if (s.torch === undefined) {
     r(1, -7 + breath, 2, 2, arm);
@@ -1011,7 +1170,7 @@ function sit(ctx: Ctx, px: number, py: number, s: PersonState): void {
 function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const l = s.look;
   const right = s.faceRight ?? true;
-  const r = plotter(ctx, px, py, right);
+  const r = bodyPlot(ctx, px, py, right, l);
   const phase = s.phase ?? 0;
   const st = strideOf(!!s.moving, phase);
   const heave = Math.sin(phase * (s.moving ? 0 : 3.4)) > 0 ? 1 : 0;
@@ -1025,8 +1184,8 @@ function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
     r(2, -5, 2, 3, TROUSER);
     r(1, -2, 4, 2, BOOT);
   }
-  if (l.cut === 'skirt') r(-5, -9, 8, 8, l.coat);
-  if (l.cut === 'cloak' || l.cut === 'coat') r(-6, -10, 6, 6, shade(l.coat, -0.24));
+  if (hasSkirt(l)) r(-5, -9, 8, 8, l.coat);
+  if (hasTails(l)) r(-6, -10, 6, 6, shade(l.coat, -0.24));
   r(-4, -12 + (heave >> 1), 6, 5, l.coat);
   r(-2, -15 + heave, 6, 5, l.coat);
   r(-4, -12, 1, 4, shade(l.coat, -0.24));
@@ -1073,8 +1232,8 @@ export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void
   const phase = s.phase ?? 0;
 
   if (s.wade && !low) {
-    const d = WADE[s.wade];
-    const dry: PersonState = { ...s, wade: undefined, leader: undefined, look: { ...l, ring: false } };
+    const d = Math.round(WADE[s.wade] * bodyOf(l));
+    const dry: PersonState = { ...s, wade: undefined, leader: undefined };
     // Below the surface: the same figure, seen dimly.
     ctx.save();
     ctx.beginPath();
@@ -1105,24 +1264,20 @@ export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void
     return;
   }
 
-  const theirs = founderDoes(s);
-  if (!low && !theirs) groundShadow(ctx, px, py);
-  if (l.ring && !theirs) ownRing(ctx, px, py, s.act === 'sleep' ? 13 : 0);
+  if (low) {
+    const [x0, w] = s.act === 'sleep' ? [-14, 29] : [-6, 14];
+    ctx.fillStyle = PAL.shadow;
+    ctx.fillRect(px + x0, py - 1, w, 3);
+  } else groundShadow(ctx, px, py, bodyOf(l));
   if (flag) {
     const back = low ? 11 : s.load === 'pack' || s.load === 'sack' ? 11 : 6;
     drawPennant(ctx, px - (right ? back : -back), py - (low ? 0 : 5), flag, !right, phase, low ? 30 : 32);
   }
-  if (theirs) {
-    // The axe counts down through its sixteen ticks, as the walk drives it.
-    const act = s.act === 'chop' ? 16 - Math.floor(frac(phase) * 16) : 0;
-    drawFounder(ctx, px, py, right, !!s.moving, phase, s.moving ? 0 : Math.max(0, phase), act, s.view ?? 'side');
-    return;
-  }
   figure(ctx, px, py, s);
 }
 
-/** The body alone: no shadow, no ring, no pennant. */
-function figure(ctx: Ctx, px: number, py: number, s: PersonState): void {
+/** The body alone: no shadow and no pennant. `py` is the ground, in water too. */
+export function figure(ctx: Ctx, px: number, py: number, s: PersonState): void {
   switch (s.act) {
     case 'chop': return chop(ctx, px, py, s);
     case 'gather': return gather(ctx, px, py, s);
@@ -1135,11 +1290,6 @@ function figure(ctx: Ctx, px: number, py: number, s: PersonState): void {
   return upright(ctx, px, py, s);
 }
 
-/** True where `drawFounder` already draws this and should be asked to. */
-const founderDoes = (s: PersonState): boolean =>
-  !!s.look.ring && !s.load && !s.wade && s.torch === undefined &&
-  (s.act === undefined || s.act === 'chop');
-
 /* ------------------------------- two and one ------------------------------ */
 
 export interface LongLogState {
@@ -1149,6 +1299,24 @@ export interface LongLogState {
   moving?: boolean;
   phase?: number;
   leader?: boolean | string;
+  /** Which of the two leads. The one in front, if not said. */
+  leads?: 'front' | 'back';
+}
+
+/** The two under the log, each as `drawLongLog` draws them: what `drawMarker`
+ * needs to be put on one of them, at that one's end of the log. */
+export function longLogPair(
+  ax: number, ay: number, bx: number, by: number, s: LongLogState
+): { front: PersonState; back: PersonState } {
+  const steep = Math.abs(ay - by) > Math.abs(ax - bx) * 1.4;
+  const view: PersonView = steep ? (ay > by ? 'front' : 'back') : 'side';
+  const phase = s.phase ?? 0;
+  const one = (look: Look, p: number, who: 'front' | 'back'): PersonState => ({
+    look, faceRight: ax >= bx, view, moving: s.moving, phase: p, load: 'shoulder',
+    leader: (s.leads ?? 'front') === who ? s.leader : undefined,
+  });
+  // Half a cycle apart, so the log rides level.
+  return { front: one(s.front, phase, 'front'), back: one(s.back, phase + 0.5, 'back') };
 }
 
 /**
@@ -1166,15 +1334,10 @@ export function drawLongLog(
   const right = dx >= 0;
   const len = Math.hypot(dx, dy) || 1;
   const steep = Math.abs(dy) > Math.abs(dx) * 1.4;
-  const view: PersonView = steep ? (dy > 0 ? 'front' : 'back') : 'side';
   const phase = s.phase ?? 0;
-  const one = (x: number, y: number, look: Look, p: number, leader?: boolean | string) =>
-    drawPerson(ctx, x, y, {
-      look, faceRight: right, view, moving: s.moving, phase: p, load: 'shoulder', leader,
-    });
-  const front = () => one(ax, ay, s.front, phase, s.leader);
-  // Half a cycle apart, so the log rides level.
-  const back = () => one(bx, by, s.back, phase + 0.5);
+  const pair = longLogPair(ax, ay, bx, by, s);
+  const front = () => drawPerson(ctx, ax, ay, pair.front);
+  const back = () => drawPerson(ctx, bx, by, pair.back);
   const ux = dx / len;
   const uy = dy / len;
   const lift = -15;
@@ -1212,6 +1375,11 @@ export interface HandcartState {
   phase?: number;
   leader?: boolean | string;
 }
+
+/** Whoever pulls, as `drawHandcart` draws them, for `drawMarker`. */
+export const cartPuller = (s: HandcartState & { look: Look }): PersonState => ({
+  look: s.look, faceRight: s.faceRight ?? true, moving: s.moving, phase: s.phase ?? 0, act: 'pull', leader: s.leader,
+});
 
 /**
  * A handcart and whoever is between its shafts.
@@ -1304,9 +1472,5 @@ export function drawHandcart(ctx: Ctx, x: number, y: number, s: HandcartState): 
   }
   r(wx - 1, wy - 1, 2, 2, PAL.woodLight);
 
-  if (s.look) {
-    drawPerson(ctx, px, py, {
-      look: s.look, faceRight: right, moving: s.moving, phase, act: 'pull', leader: s.leader,
-    });
-  }
+  if (s.look) drawPerson(ctx, px, py, cartPuller({ ...s, look: s.look }));
 }

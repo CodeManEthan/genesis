@@ -29,7 +29,7 @@ import {
   type Pt,
   type Sprite,
 } from './art.ts';
-import { FLAME, drawBeam, drawFlame, drawPerson, type Look } from './art-people.ts';
+import { FLAME, drawBeam, drawFlame, drawPerson, type Look, type PersonState } from './art-people.ts';
 import { TH, TW, isoX, isoY, type Vec2 } from './types.ts';
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -378,6 +378,27 @@ export function drawSackPile(ctx: Ctx, x: number, y: number, count: 1 | 2 | 3): 
   if (count > 1) one(Math.round(x) + 5, Math.round(y) + 1);
 }
 
+export interface RaftParty {
+  crew: readonly Look[];
+  dir?: number;
+  phase?: number;
+  /** Which of the crew leads, and the pennant's colour. The first, if not said. */
+  leader?: boolean | string;
+  leads?: number;
+}
+
+/** Everybody aboard, as offsets from the raft's anchor and the state each is
+ * drawn in: what `drawMarker` needs to be put on one of them. */
+export function raftCrew(o: RaftParty): { at: Pt; state: PersonState }[] {
+  const dir = o.dir ?? 0;
+  const faceRight = Math.cos(dir) >= -0.01;
+  const spots = [[-0.86, 0.1, 'pole'], [0.95, -0.2, undefined], [0.5, 0.9, 'sit']] as const;
+  return o.crew.slice(0, 3).map((look, i) => ({
+    at: raftSpot(dir, spots[i][0], spots[i][1]),
+    state: { look, act: spots[i][2], faceRight, phase: o.phase ?? 0, leader: i === (o.leads ?? 0) ? o.leader : undefined },
+  }));
+}
+
 /**
  * A finished raft on the water with people and goods aboard.
  *
@@ -387,10 +408,9 @@ export function drawSackPile(ctx: Ctx, x: number, y: number, count: 1 | 2 | 3): 
  */
 export function drawRaftCrossing(
   ctx: Ctx, x: number, y: number,
-  o: { crew: readonly Look[]; goods?: number; dir?: number; phase?: number; leader?: boolean | string }
+  o: RaftParty & { goods?: number }
 ): void {
   const dir = o.dir ?? 0;
-  const right = Math.cos(dir) >= -0.01;
   const phase = o.phase ?? 0;
   const goods = clamp01(o.goods ?? 0);
   drawRaft(ctx, x, y, { built: 1, dir, afloat: true, phase });
@@ -399,13 +419,7 @@ export function drawRaftCrossing(
     const p = raftSpot(dir, a, b);
     load.push({ at: p, draw });
   };
-  // Nobody's ring belongs on a deck.
-  const [first, second, third] = o.crew.map((l) => ({ ...l, ring: false }));
-  if (first) {
-    add(-0.86, 0.1, (px, py) => drawPerson(ctx, px, py, { look: first, act: 'pole', faceRight: right, phase, leader: o.leader }));
-  }
-  if (second) add(0.95, -0.2, (px, py) => drawPerson(ctx, px, py, { look: second, faceRight: right, phase }));
-  if (third) add(0.5, 0.9, (px, py) => drawPerson(ctx, px, py, { look: third, act: 'sit', faceRight: right, phase }));
+  for (const { at, state } of raftCrew(o)) load.push({ at, draw: (px, py) => drawPerson(ctx, px, py, state) });
   if (goods > 0) {
     add(0.08, 0.5, (px, py) => {
       if (goods < 0.5) drawSackPile(ctx, px, py, 2);
