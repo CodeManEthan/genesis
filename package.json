@@ -15,6 +15,7 @@
     "./townsfolk":  { "types": "./dist/townsfolk.d.ts",  "default": "./dist/townsfolk.js" },
     "./art-company": { "types": "./dist/art-company.d.ts", "default": "./dist/art-company.js" },
     "./art-first":  { "types": "./dist/art-first.d.ts",  "default": "./dist/art-first.js" },
+    "./art-beasts": { "types": "./dist/art-beasts.d.ts", "default": "./dist/art-beasts.js" },
     "./light":      { "types": "./dist/light.d.ts",      "default": "./dist/light.js" },
     "./types":      { "types": "./dist/types.d.ts",      "default": "./dist/types.js" },
     "./daytype":    { "types": "./dist/daytype.d.ts",    "default": "./dist/daytype.js" },

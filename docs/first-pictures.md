@@ -15,6 +15,7 @@ anything, and no page except `/catalog` calls any of it yet.
 | `src/townsfolk.ts` | a town of different people from a seed | `@codemanethan/genesis/townsfolk` |
 | `src/marker.ts` | the marker on whoever is being controlled | `@codemanethan/genesis/marker` |
 | `src/art-first.ts` | river crossings, fires, beds, the wolf, the den, the cliff | `@codemanethan/genesis/art-first` |
+| `src/art-beasts.ts` | the boar, his thicket, woven fences; fire baskets, the den shut or smoked, wolves at rest | `@codemanethan/genesis/art-beasts` |
 | `src/light.ts` | darkness and light over a finished frame | `@codemanethan/genesis/light` |
 | `src/first-cells.ts` | one worked call for every state, as the catalog shows them | not exported |
 | `src/first-scene.ts` | the assembled still, and the order a night frame is painted in | not exported |
@@ -253,6 +254,37 @@ gives its windows alone, on the same anchor, for `shine`. Bake it once.
 | `cliffWay(spec)` | the same spec | the way up as points from the cliff's anchor, bottom to top |
 
 `drawCliff` is several hundred fills. Bake it into a sprite.
+
+## The boar and the wolves' wood — `art-beasts.ts`
+
+![the boar](first-pictures/boar.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawBoar(ctx, x, y, {pose, faceRight, phase})` | `stand` `root` `warn` `charge` `dazed` `run` `down` | the ground under his belly; 35 long, 20 at the shoulder, 26 with his bristles up |
+| `drawTornGround(ctx, x, y, {fresh = 1, w = 70, seed})` | 1 this morning; under 0.35 broken up and greening | its middle; flat, half as deep as wide |
+| `drawThicket(ctx, x, y, {berries = 1, seed, layer})` | `berries` 1 thick with them, 0 bare; `layer` `all` `back` `front` | 110 wide, 44 high. `back`, the animal, `front` stands him among the bushes |
+| `drawBerryBush(ctx, x, y, {berries = 1, seed})` | the same | 30 wide, 21 high |
+| `drawHurdle(ctx, ax, ay, bx, by, {built = 1})` | to 0.3 stakes one by one; then woven up from the ground | the ground at each end, any angle; 16 high (`HURDLE_TOP`), stakes 19 |
+| `drawHurdleGate(ctx, ax, ay, bx, by, {open = 0, away})` | `open` 1 is a right angle, down the screen, or up it with `away` | hung at a, closing on b, 24 to 30 apart; posts 25 high. Stop the hurdles 3px short of each post |
+
+One `phase` of the boar is a second standing, a shove rooting, a scrape warning,
+a bound charging or running. Warning, his face is turned full on; charging is
+stretched, head low, with dust to 40px behind; running off, head and tail are up.
+
+Sort a hurdle by the middle of its run, and lay a long one as several. For a
+pen: the back runs, what is inside, then the front runs and the gate.
+
+![the wolves' wood](first-pictures/wolfwood.png)
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawFireBasket(ctx, x, y, lit, phase, part)` | 0 cold wood, above it burns higher to 1 | the foot of the post; 39 to the rim, 54 to the flame's tip |
+| `basketLight(x, y, lit, k)` | `k` from `flicker` | a `Light`, reach 88 |
+| `drawDenSmoke(ctx, x, y, {smoke = 1, phase, part})` | 0 boughs heaped, 0.4 taking, 1 thick | `drawDen`'s, straight after it; 75 high. Its light is `fireLight(x, y + 6, 'low')` |
+| `drawDenBlock(ctx, x, y, blocked = 1)` | 0.4 first stones, 0.75 nearly, above 0.8 logs across | the same |
+| `drawWolfRest(ctx, x, y, {pose, faceRight, phase})` | `asleep` `lying` `bite` `cough` | `drawWolf`'s, at its size; 25 across asleep, 38 long lying, 44 biting |
+| `WOLF_LYING_EYES` | `up`, `ahead` | for `drawEyes`, as `WOLF_EYES` is. One asleep shows none |
 
 ## Light — `light.ts`
 

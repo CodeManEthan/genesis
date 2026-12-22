@@ -19,6 +19,7 @@ import {
 import { bakeRiver } from './scene.ts';
 import { PLAIN_DAY, riverMood } from './daytype.ts';
 import type { Vec2 } from './types.ts';
+import { BEAST_GROUPS } from './cells-beasts.ts';
 import { COMPANY_GROUPS } from './cells-company.ts';
 import { MARKER_GROUPS } from './cells-marker.ts';
 import {
@@ -438,6 +439,7 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
     blurb: 'A wolf and the signs of one, and a height worth climbing. Eyes are drawn after the dark, so they are all that shows past the light.',
     cells: outThere(),
   },
+  ...BEAST_GROUPS(),
 ];
 
 /** Every cell of every group, for a script. */

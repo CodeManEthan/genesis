@@ -1028,7 +1028,7 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'The wolf is a picture of a wolf',
     body:
-      'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks and runs, and does not sit, lie, bite or howl. The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
+      'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks, runs, lies, sleeps, bites and coughs (drawWolfRest, art-beasts.ts), and does not sit or howl. The boar (drawBoar) is seen from the side, except when he warns and turns his face to you; he is no more alive than the wolf is. The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
   },
   {
     head: 'shed is the last role with no art of its own',
