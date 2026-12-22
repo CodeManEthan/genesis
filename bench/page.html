@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Battle test</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #17212b; color: #f3ede0; font: 16px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; touch-action: none; overflow: hidden; }
+  #stage canvas { display: none; position: absolute; left: 0; top: 0; }
+  .panel { position: fixed; left: 0; right: 0; padding: 16px; display: none; }
+  .start #intro { display: block; top: 0; bottom: 0; background: #17212b; padding-top: calc(12vh + env(safe-area-inset-top)); }
+  .running #busy { display: block; bottom: 0; background: #17212bdd; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .done #end { display: block; top: 0; bottom: 0; background: #17212b; overflow: auto; padding: calc(6px + env(safe-area-inset-top)) 8px 24px; }
+  .look #free-bar { display: block; bottom: 0; background: #17212bdd; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); }
+  button { font: inherit; color: #17212b; background: #f0c75e; border: 0; border-radius: 10px; min-height: 48px; padding: 0 16px; }
+  button.quiet { background: #33475a; color: #f3ede0; }
+  #run { display: block; width: 100%; min-height: 96px; font-size: 26px; font-weight: 700; margin: 24px 0 14px; }
+  #intro .quiet { width: 100%; }
+  #track { height: 8px; background: #33475a; border-radius: 4px; margin: 10px 0; }
+  #bar { height: 100%; width: 0; background: #f0c75e; border-radius: 4px; }
+  #busy button { float: right; margin-left: 10px; }
+  h1 { font-size: 17px; margin: 0; }
+  #end p { font-size: 11px; line-height: 1.3; margin: 3px 0; overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.25; margin: 5px 0; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; padding: 1px 3px; }
+  td { text-align: right; padding: 1px 4px; border: 1px solid #17212b; }
+  td i { font-style: normal; font-size: 10px; opacity: .8; display: inline-block; min-width: 24px; }
+  .ok { background: #2f6b4f; } .so { background: #7d6420; } .bad { background: #8a3a3a; } .no { opacity: .5; }
+  #end .row { display: flex; gap: 8px; margin: 8px 0; }
+  #copy { flex: 1; font-weight: 700; }
+  #text { display: none; width: 100%; height: 200px; font: 11px monospace; }
+  #picks { display: flex; flex-wrap: wrap; gap: 6px; }
+  #picks button { padding: 0 11px; background: #33475a; color: #f3ede0; }
+  #picks button.on { background: #f0c75e; color: #17212b; }
+  #fps { font-size: 14px; margin-bottom: 6px; }
+</style>
+</head>
+<body class="start">
+<div id="stage"></div>
+<div class="panel" id="intro">
+  <h1 style="font-size:26px">Battle test</h1>
+  <p>Draws one valley with 100 to 2,000 people in it, two ways, by day and by night, and times it. It takes about two and a half minutes. Hold the phone upright, leave the screen alone, and unplug it if you can.</p>
+  <button id="run">Run the test</button>
+  <button id="free" class="quiet">Just look around</button>
+</div>
+<div class="panel" id="busy"><button id="halt" class="quiet">Stop</button><div id="say">Getting ready</div><div id="track"><div id="bar"></div></div></div>
+<div class="panel" id="end">
+  <div id="out"></div>
+  <div class="row"><button id="copy">Copy all results</button><button id="free2" class="quiet">Look around</button><button id="again" class="quiet">Again</button></div>
+  <textarea id="text" readonly></textarea>
+</div>
+<div class="panel" id="free-bar">
+  <div id="fps">…</div>
+  <div id="picks">
+    <button data-set="n=100">100</button><button data-set="n=250">250</button><button data-set="n=500">500</button><button data-set="n=1000">1000</button><button data-set="n=2000">2000</button>
+    <button data-set="way=A">Canvas</button><button data-set="way=B">WebGL2</button>
+    <button data-set="night=false">Day</button><button data-set="night=true">Night</button>
+    <button data-set="zoom=close">Close</button><button data-set="zoom=middle">Middle</button><button data-set="zoom=far">Far</button>
+    <button id="back">Back</button>
+  </div>
+</div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

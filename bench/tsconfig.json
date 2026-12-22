@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "baseUrl": ".", "paths": { "#engine/*": ["./.cache/f82d71fe/src/*"] }, "types": [] },
+  "include": ["*.ts"]
+}
