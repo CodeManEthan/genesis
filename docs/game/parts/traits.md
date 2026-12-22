@@ -13,7 +13,8 @@ Owns `src/game/parts/traits/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 **Reads:** the world, core. **Offers:** `traits: { level(w, who): 1 | 2 | 3 }`. Plain answer 1.
 **Sets:** `Person.traitPoints`, and nobody else does. `Person.trait` is set when somebody joins, by the foundation, and never changes. The quicker walk of the adventurous is in the core,
 from the same points.
-**Slice:** `{ hours: Record<PersonId, number>; dusk: Record<PersonId, number>; lift: Record<PersonId, number> }`. A missing slice reads as three empty ones.
+**Slice:** `{ lands: Record<LandId, string>; gone: Record<PersonId, string> }`. Each land has one text with a row for everybody there is something to say about: `hours`, `dusk`, `lift`, `over` (portions left from a second meal) and `told` (the highest level that has been news).
+`gone` holds the rows of whoever has left a land until they are met in another. Records of people were tried first: a slice is copied whole each time it is given back, and that took a third of the time of the world of 5,000. A missing slice reads as empty.
 
 ## The three
 
@@ -33,6 +34,7 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
    - **Hours that count today** (`hours`). Adventurous: at an act in another land than their town, or more than 21 cells from its `at`, or away on a trip. Hardy: doing something, so any first step but `wait` and `sleep`.
      Charismatic: at an act with somebody beside them.
    - **Hours after dark** (`dusk`), for the hardy: at an act at 20 or later. The hour that is 19 is dusk itself and does not count.
+     In a far land only 20 counts, and only from level 2: it thinks an hour at a time, so work there runs over into the next hour, and the hardy grew by half as much again where nobody looked.
    - **`lift`**, which holds until the next hour: 110, 115 or 120 for whoever has a charismatic person beside them, by that person's level. Several do not add up, the best one counts.
      95 for a charismatic person with nobody beside them. Everybody else is left out and reads as 100.
 2. **`helps`** answers `lift`.
@@ -45,7 +47,7 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 | Charismatic | 1, with 3 hours or more |
 
    At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. At the same dawn every hardy person eats once more when `(dayOf(w.t) + the
-   number in their id) % 4 === 0`: a second meal, taken as `life` takes one: `fed` first, then 1 load, by `goods`, from the first of `tables(w, p)` that has any of `EDIBLE`, and what is over stays in `fed`.
+   number in their id) % 4 === 0`: a second meal, taken as `life` takes one: `fed` first, then 1 load, by `goods`, from the first of `tables(w, p)` that has any of `EDIBLE`. `fed` belongs to `life` and only `life` may set it, so what is over from a second meal is kept in this part's slice, for the next second meal.
 4. **Nobody works past dusk but the hardy.** The [work](work.md) part reads `level` for how long. The way home is included, so that they are in at the end of it.
 5. **What others ask for.** The `homes` part does not set `worn` for the hardy of level 2 after one bad night, only after the second in a row. The `night` part takes no health from the hardy
    of level 3 for a night outside. The `lead` part reads the level for how many may be asked along: that is an order to a squad, like any other. Until each of them asks, nothing breaks.
@@ -57,12 +59,12 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 
 ## How it shows
 
-- **On the body, always:** a feather, bare arms with broad shoulders, or a sash. Drawn by this part's painter over `drawPerson`, behind anything carried. The feather and the sash have three
-  sizes, the shoulders three widths.
-- **The three sizes may be too alike** on somebody 14 pixels tall. If they are, two are enough: small for level 1, large for 2 and 3.
+- **On the body, always:** a feather, bare arms with broad shoulders, or a sash. Drawn by this part's painter over `drawPerson`, behind anything carried. Each has two sizes.
+- **Two sizes:** small for level 1, large for 2 and 3. Three were too alike on somebody 14 pixels tall.
 - **At work:** whoever is lifted by a sash nods to them now and then. No ring on the ground and no number.
-- **On the card:** one word, first in the line, from `words.ts`. At level 2 *"very hardy"*, at level 3 *"as hardy as they come"*. Points are never shown.
-- **When a level is reached:** `news` of weight 1, *"Wren is known for going far."* Nothing when it falls.
+- **On the card:** three short rows: what they are like and what comes of it, the price, and what makes it grow. At level 2 *"Very hardy"*, at level 3 *"As hardy as they come"*. Points are never shown.
+- **When a level is reached:** *"Wren is known for going far."* Once for each level and person, and nothing when it falls. The page shows only `news` of weight 2 and more, so in the town of whoever is steered it has weight 2: one a morning, and only on a morning with nothing else to say. The others wait. Elsewhere it has weight 1. While closed nothing is said, and it waits.
+- **From farther off:** the same sign, a few pixels large, on the simple figures of the middle view, and on whoever pulls a cart.
 - Everything is on `sheet.tsx`: three traits, three levels, eight ways of facing, carrying and not, with a line of coverage.
 
 ## How strong they are (**measured** in the trial, thirty people, 64 days)
