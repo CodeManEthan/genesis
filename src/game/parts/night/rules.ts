@@ -44,7 +44,13 @@ const lamps = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*
 const thingLit = (w: World, land: LandId, c: Cell): boolean => lamps(w, land).some((x) => burns(w, x) && apart2(x.at, c) <= x.light!.r * x.light!.r);
 const warmAt = (w: World, land: LandId, c: Cell, r: number): boolean => lamps(w, land).some((x) => isFire(w, x) && apart2(x.at, c) <= r * r);
 /** How long a torch in the hand still burns. One nobody has counted, from before this part was there, burns until the morning. */
-const torchLeft = (w: World, p: Person): number => (p.hand !== 'torch' ? 0 : Math.max(0, (sliceOf(w).torch[p.id] ?? morning(w.t)) - w.t));
+export const torchLeft = (w: World, p: Person): number => (p.hand !== 'torch' ? 0 : Math.max(0, (sliceOf(w).torch[p.id] ?? morning(w.t)) - w.t));
+/** Does a fire burn peat? For its smoke. */
+export const peatIn = (w: World, x: Thing): boolean => (sliceOf(w).peat[x.id] ?? 0) > w.t;
+/** Where the cold of the night gets at somebody: no fire within 7 cells and no house within 3. */
+const inCold = (w: World, land: LandId, c: Cell): boolean => isDark(w.t) && !warmAt(w, land, c, WARM) && !lamps(w, land).some((x) => x.beds && apart2(x.at, c) <= 9);
+/** Wet, in the dark, and with nothing that warms: they shiver. */
+export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p) && inCold(w, p.land, placeOf(w, p));
 
 /* ---- to hand ---- */
 /** The first by number of the stores, heaps and standing carts within 8 cells, on this bank, that has it. Not what belongs to another town or another trip. */
@@ -268,7 +274,7 @@ function chill(w: World, land: LandId, near: boolean): Effect[] {
   for (const p of peopleIn(w, land)) {
     if (!wet(w, p) || still(w, p)) continue; const c = placeOf(w, p); if (!near && warmAt(w, land, c, 5)) out.push({ do: 'person', who: p.id, set: { wetTo: w.t } });
     if (!dark || p.down !== null || (w.away !== null && !COLD_WHILE_CLOSED) || p.wetTo - w.t > 1300 || (p.wear === 'pelt' && h % 2) || (p.trait === 'hardy' && others.traits.level(w, p.id) === 3)) continue;
-    if (warmAt(w, land, c, WARM) || lamps(w, land).some((x) => x.beds && apart2(x.at, c) <= 9)) continue;
+    if (!inCold(w, land, c)) continue;
     out.push({ do: 'hurt', who: p.id, n: 1, how: { key: 'night/cold' } }, ...(p.by || p.health <= 7 ? [tell(w, p, p.health <= 5 ? 2 : 1, { key: 'night/chilled', with: { name: p.name } })] : []));
   }
   return out;
