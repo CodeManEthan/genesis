@@ -6,9 +6,9 @@ export const text: Record<string, string> = {
   'too-high': 'The river runs high. Until morning nobody can wade.',
   /* acts */
   lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away', withies: 'Cut withies',
-  tie: 'Tie a raft, 7 hours alone', ride: 'Ride the raft over', bridge: 'Build a bridge, 20 hours alone',
+  tie: 'Tie a raft, seven hours alone', ride: 'Ride the raft over', bridge: 'Build a bridge, twenty hours alone',
   /* why not */
-  'needs-wood': 'Wood by the narrows: {has} of {need}.', 'needs-raft': 'Lying here: {wood} of 16 wood, {withies} of 2 withies.', 'four-at-it': 'Four are at it already.',
+  'needs-wood': 'Wood by the narrows: {has} of {need}.', 'needs-raft': 'By the landing: {wood} of {woods} wood, {withies} of {rods} withies.', 'four-at-it': 'Four are at it already.',
   'needs-stone': 'Stone by the narrows: {has} of {need}.', 'needs-master': 'It takes a master builder.', 'on-it': 'Somebody is on it.',
   /* what somebody is doing by themselves */
   tying: 'Tying the raft', building: 'Building the bridge', landed: 'Just over the river',
