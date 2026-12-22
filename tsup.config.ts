@@ -6,7 +6,7 @@ export default defineConfig({
     'src/art.ts', 'src/types.ts', 'src/daytype.ts', 'src/gen.ts',
     'src/scene.ts', 'src/timeline.ts', 'src/living.ts', 'src/ghost.ts',
     'src/names.ts', 'src/fixture.ts', 'src/play.ts',
-    'src/art-people.ts', 'src/first-cells.ts',
+    'src/art-people.ts', 'src/art-first.ts', 'src/first-cells.ts',
     'src/TheGenesis.tsx', 'src/PastDays.tsx', 'src/Catalog.tsx',
   ],
   format: ['esm'],
