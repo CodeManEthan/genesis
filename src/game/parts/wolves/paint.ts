@@ -4,7 +4,7 @@ import { HIGH, WIDE } from '../../types.ts';
 import { CH, CW, cellPx, pxOfTile, type Px } from '../../page/ground.ts';
 import type { PersonAct } from '../../../art-people.ts';
 import type { Painter, Stamp, View } from '../../page/types.ts';
-import { basketPic, curledPic, deerPic, denPic, denSmokePic, eyesPic, felledPic, floorPic, greatPic, printsPic, roundPic, skinPic, snapPic, spotPic, wolfPic, type PostState } from './art.ts';
+import { basketPic, curledPic, deerPic, denPic, denSmokePic, eyesPic, felledPic, floorPic, greatPic, printsPic, roundPic, skinPic, snapPic, spotPic, wolfPic, type PostState, type WolfPose } from './art.ts';
 import { sliceOf, woodOf } from './rules.ts';
 
 const num = (id: string): number => Number(id.slice(1));
@@ -20,10 +20,11 @@ function where(v: View, x: Thing): { at: Px; right: boolean; new: number } {
   const to = target && target.land === v.land ? cellPx(placeOf(v.w, target))[0] - at[0] : b[0] - a[0]; return { at, right: Math.abs(to) < 2 ? num(x.id) % 2 === 0 : to > 0, new: jump ? Math.min(1, (since + 4) / 16) : 1 };
 }
 const moves = (v: View, x: Thing): boolean => x.n.from !== x.at && v.w.t - Number(x.n.t0 ?? 0) < 20;
+const poseOf = (v: View, x: Thing): WolfPose => x.n.is === 'bite' ? 'bite' : moves(v, x) ? (x.n.is === 'run' || apart2(Number(x.n.from), x.at) > 16 ? 'run' : 'walk') : x.n.is === 'growl' ? 'growl' : 'stand';
 function wolf(v: View, x: Thing): Stamp[] {
   const { at: [px, py], right, new: fresh } = where(v, x); const is = x.n.is; const fade = fresh < 1 ? { fade: Math.ceil(fresh * 4) / 4 } : {}; const going = moves(v, x);
   if (is === 'sleep' && !going) { const wood = woodOf(v.w, v.land); const frame = beat(v, x, 0.7, 2); if (wood && apart2(x.at, wood.den) <= 1 && sliceOf(v.w)[v.land]?.state !== 2) { const [dx, dy] = cellPx(wood.den); const first = x.at === wood.den; return [{ pic: curledPic(first, frame), x: dx + (first ? -6 : 8), y: dy + (first ? 0 : 3), foot: dy + (first ? 1 : 2) }]; } return [{ pic: curledPic(num(x.id) % 2 === 0, frame), x: px, y: py }]; }
-  const pose = is === 'bite' ? 'bite' : going ? (is === 'run' || apart2(Number(x.n.from), x.at) > 16 ? 'run' : 'walk') : is === 'growl' ? 'growl' : is === 'run' ? 'run' : 'stand';
+  const pose = poseOf(v, x);
   return [{ pic: wolfPic(pose, right, Math.floor(v.clock * (pose === 'run' ? 10 : pose === 'walk' ? 7 : 5)) % 4), x: px, y: py, ...fade }];
 }
 const awake = (x: Thing): boolean => x.kind === 'wolves/wolf' && x.n.is !== 'sleep';
@@ -38,6 +39,12 @@ function smoke(v: View, den: Thing): Stamp[] {
   const now = v.shown.some((p) => { const s = p.plan?.steps[0]; return s?.do === 'act' && s.act.kind === 'wolves/smoke'; }); const after = den.n.smoke !== undefined && v.w.t - Number(den.n.smoke) < 1200; if (!now && !after) return []; const [px, py] = cellPx(den.at); return [{ pic: denSmokePic(beat(v, den, 5, 8), now), x: px, y: py, foot: py + 3 }];
 }
 
+/** A crown is as wide as three people and as high as four: it turns part clear before whoever is steered, a wolf that is up, and a light. */
+function hides(v: View, x: number, y: number): boolean {
+  const behind = ([a, b]: Px): boolean => Math.abs(a - x) < 34 && b < y && b > y - 108;
+  if (v.me && v.me.land === v.land) { const { gx, gy } = v.where(v.me); if (behind(pxOfTile(gx, gy))) return true; } return v.things.some((t) => (awake(t) || t.kind === 'wolves/post' || t.kind === 'wolves/den') && behind(cellPx(t.at)));
+}
+
 export const painters: Painter[] = [{
   kinds: ['wolves/den', 'wolves/wolf', 'wolves/great', 'wolves/post', 'wolves/prints', 'wolves/pelt'],
   things: (v, x): Stamp[] => {
@@ -45,7 +52,7 @@ export const painters: Painter[] = [{
     switch (x.kind) {
       case 'wolves/den': return [{ pic: denPic(x.n.used ? 1 : 0, x.n.shut ? (x.n.with === 'wood' ? 'wood' : 'stone') : ''), x: px, y: py }, ...smoke(v, x), ...deer(v, x)];
       case 'wolves/wolf': return wolf(v, x);
-      case 'wolves/great': return [{ pic: greatPic(num(x.id)), x: px, y: py }];
+      case 'wolves/great': return [{ pic: greatPic(num(x.id)), x: px, y: py, ...(hides(v, px, py) ? { fade: 0.35 } : {}) }];
       case 'wolves/post': return [{ pic: basketPic(stateOf(v, x), beat(v, x, 6, 4), 'all'), x: px, y: py }];
       case 'wolves/pelt': return [{ pic: skinPic(String(x.n.what)), x: px, y: py }];
     }
@@ -63,8 +70,8 @@ export const painters: Painter[] = [{
     if (v.dark <= 0 || v.reach === 'wide') return []; const out: Stamp[] = [];
     for (const x of v.things) {
       if (x.kind === 'wolves/post' && stateOf(v, x) !== 'out') { const [px, py] = cellPx(x.at); out.push({ pic: basketPic(stateOf(v, x), beat(v, x, 6, 4), 'shine'), x: px, y: py }); continue; }
-      if (!awake(x) || v.dark < 0.5 || litAt(v.w, v.land, x.at)) continue; const { at: [px, py], right, new: fresh } = where(v, x); const angry = x.n.is === 'growl' && !moves(v, x);
-      if (!litAt(v.w, v.land, Math.floor(py / CH + HIGH / 2) * WIDE + Math.floor(px / CW + WIDE / 2))) { const shut = beat(v, x, 5, 23); out.push({ pic: eyesPic(angry ? 2 : shut === 0 ? 0 : shut === 1 ? 1 : 2, angry, right), x: px, y: py, ...(fresh < 1 ? { fade: Math.ceil(fresh * 4) / 4 } : {}) }); }
+      if (!awake(x) || v.dark < 0.5 || litAt(v.w, v.land, x.at)) continue; const { at: [px, py], right, new: fresh } = where(v, x);
+      if (!litAt(v.w, v.land, Math.floor(py / CH + HIGH / 2) * WIDE + Math.floor(px / CW + WIDE / 2))) { const shut = beat(v, x, 5, 23); out.push({ pic: eyesPic(poseOf(v, x), x.n.is === 'growl' ? 2 : shut === 0 ? 0 : shut === 1 ? 1 : 2, right), x: px, y: py, ...(fresh < 1 ? { fade: Math.ceil(fresh * 4) / 4 } : {}) }); }
       if (x.n.is === 'bite') { const p = v.w.people[String(x.n.who) as Person['id']]; const since = v.w.t - Number(x.n.t0); if (p && since < 12) { const { gx, gy } = v.where(p); const [bx, by] = pxOfTile(gx, gy); out.push({ pic: snapPic(since < 6 ? 0 : 1), x: Math.round(bx), y: Math.round(by) }); } }
     }
     return out;

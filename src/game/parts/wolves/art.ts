@@ -48,7 +48,7 @@ function drawCurled(c: Ctx, x: number, y: number, right: boolean, frame: number)
   const r = (dx: number, dy: number, w: number, h: number, col: string): void => rect(c, right ? x + dx : x - dx - w, y + dy, w, h, col); const up = frame;
   c.fillStyle = PAL.shadow; c.fillRect(x - 12, y - 1, 24, 3);
   r(-7, -11 - up, 13, 1, W.back); r(-9, -10 - up, 17, 2 + up, W.back); r(-11, -8, 21, 3, W.coat); r(-11, -5, 22, 3, W.coat); r(-10, -2, 20, 2, W.leg); r(-6, -8 - up, 9, 1, W.lit); // the back, round as a stone
-  r(3, -8, 7, 5, W.coat); r(4, -10, 2, 3, W.back); r(8, -10, 2, 3, W.back); r(9, -6, 3, 3, W.coat); r(5, -6, 2, 1, W.nose); // the head laid down, one eye shut, two ears
+  r(2, -9, 9, 6, W.lit); r(3, -13 - up, 2, 5 + up, W.back); r(8, -12, 2, 4, W.back); r(4, -11, 1, 2, W.pale); r(9, -6, 3, 3, W.coat); r(5, -6, 2, 1, W.nose); // the head laid down, one eye shut, two ears
   r(-9, -4, 17, 3, W.back); r(6, -4, 4, 3, W.pale); r(10, -3, 2, 2, W.pale); r(-4, -3, 8, 1, W.coat); // the tail round to the nose
 }
 export const curledPic = (right: boolean, frame: number): Pic => pic(`curled|${right ? 1 : 0}|${frame}`, 32, 20, 15, (c, x, y) => drawCurled(c, x, y, right, frame));
@@ -66,8 +66,10 @@ export const wolfPic = (pose: WolfPose, right: boolean, frame: number): Pic => p
   if (pose === 'bite') { drawWolf(c, x, y - 4, { pose: 'run', faceRight: right, phase: 0.5 }); r(14, -24, 7, 2, W.coat); r(20, -24, 1, 1, W.nose); r(14, -22, 6, 3, '#7a2f3d'); r(15, -22, 1, 1, '#ffffff'); r(18, -22, 1, 1, '#ffffff'); r(14, -19, 6, 1, W.pale); r(16, -20, 1, 1, '#ffffff'); return; }
   drawWolf(c, x, y, { pose, faceRight: right, phase: (frame % 4) / 4 + 0.05 });
 });
-/** Two eyes and nothing else, for over the dark. `open` 2 wide, 1 narrow. Angry ones are orange. */
-export const eyesPic = (open: 0 | 1 | 2, angry: boolean, right: boolean): Pic => pic(`eyes|${open}|${angry ? 1 : 0}|${right ? 1 : 0}`, 40, 34, 30, (c, x, y) => drawEyes(c, x + (angry ? 14 : WOLF_EYES.ahead) * (right ? 1 : -1), y, { open: open / 2, up: angry ? 12 : WOLF_EYES.up, ...(angry ? { tint: '#ff9a3c' } : {}) }));
+/** Where the eyes are above the feet, and how far ahead, by how it stands. */
+const EYES: Record<WolfPose, [up: number, ahead: number]> = { stand: [WOLF_EYES.up, WOLF_EYES.ahead], walk: [14, 14], run: [18, 13], growl: [12, 13], bite: [27, 13] };
+/** Two eyes and nothing else, for over the dark. `open` 2 wide, 1 narrow, 0 shut. Growling they are orange. */
+export const eyesPic = (pose: WolfPose, open: 0 | 1 | 2, right: boolean): Pic => pic(`eyes|${pose}|${open}|${right ? 1 : 0}`, 44, 40, 34, (c, x, y) => drawEyes(c, x + EYES[pose][1] * (right ? 1 : -1), y, { open: open / 2, up: EYES[pose][0], ...(pose === 'growl' ? { tint: '#ff9a3c' } : {}) }));
 /** A bite as it lands: three short strokes. */
 export const snapPic = (k: number): Pic => pic(`snap|${k}`, 40, 40, 30, (c, x, y) => { for (const [dx, dy, ex, ey] of [[-9, -20, -4, -14], [0, -23, 0, -16], [9, -20, 4, -14]] as const) for (let i = k; i < 4 + k; i++) rect(c, x + dx + ((ex - dx) * i) / 5, y + dy + ((ey - dy) * i) / 5, 2, 2, k ? '#ffb4a0' : '#ffffff'); });
 
@@ -97,7 +99,7 @@ export const spotPic = (): Pic => pic('spot', 44, 34, 24, (c, x, y) => { for (le
 
 /* ---- what they leave ---- */
 /** Prints in a line, pressed deep and still wet: they came up from the water and went back. `away` for those at a store, which go round. */
-export const printsPic = (): Pic => pic('prints', 96, 56, 30, (c, x, y) => { c.fillStyle = 'rgba(92,70,48,0.34)'; for (const [dx, dy, w] of [[-34, 8, 22], [-12, 2, 26], [14, -6, 24]]) c.fillRect(x + dx, y + dy, w, 3); drawTracks(c, [[x - 42, y + 16], [x - 14, y + 4], [x + 12, y - 4], [x + 40, y - 20]], { kind: 'wolf', fresh: 1 }); drawTracks(c, [[x + 36, y - 10], [x + 8, y + 8], [x - 22, y + 18]], { kind: 'wolf', fresh: 0.8 }); });
+export const printsPic = (): Pic => pic('prints', 96, 56, 30, (c, x, y) => { drawTracks(c, [[x - 42, y + 16], [x - 14, y + 4], [x + 12, y - 4], [x + 40, y - 20]], { kind: 'wolf', fresh: 1 }); drawTracks(c, [[x + 36, y - 10], [x + 8, y + 8], [x - 22, y + 18]], { kind: 'wolf', fresh: 0.8 }); });
 export const roundPic = (step: number): Pic => pic(`round|${step}`, 150, 84, 42, (c, x, y) => { const ring = (rx: number, from: number): Pt[] => Array.from({ length: 13 }, (_, i) => { const a = from + (i / 12) * 5.6; return [x + Math.cos(a) * rx, y + Math.sin(a) * rx * 0.5]; }); drawTracks(c, ring(66, 0.4), { kind: 'wolf', fresh: 0.75 }); if (step > 0) drawTracks(c, ring(42, 2), { kind: 'wolf', fresh: 1 }); if (step > 1) { drawTracks(c, ring(28, 3.6), { kind: 'wolf', fresh: 1 }); for (const [dx, dy] of [[-30, 14], [26, 18], [34, -8]]) { rect(c, x + dx, y + dy, 6, 2, '#d9b97a'); rect(c, x + dx + 2, y + dy - 2, 3, 2, '#c4473f'); } } });
 const SKIN = { pelt: ['#8d90a6', '#4d5167', '#c9ccd6'], hide: ['#6b4433', '#46291f', '#8d6350'], coat: ['#9a6b4b', '#5f3e2c', '#e6d3b4'] } as const;
 /** A skin spread on the ground, legs out: a wolf's pelt, a boar's hide, or a coat. */

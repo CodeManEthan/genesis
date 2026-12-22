@@ -19,6 +19,7 @@ const GROWL = 10; const BITE = 28; const AGAIN = 20; // a growl, the first bite,
 const WARM = 48; const SELDOM = 40; // the first bite through a hide, a pelt or a coat, and the later ones through a pelt or a coat
 const SECOND = 20; // ticks
 const EYES = 8; const CLOSE = 5; // cells off, with eyes only and after the growl
+const SIDE = (far: number): number => (far > CLOSE ? 4 : 3); // but no further than this to the left or the right: a phone shows four and a half, and nobody is warned by what they can't see
 const RESTS = HOUR; // after somebody went down
 const LINGER = 160; // ticks they stay and watch the edge of a light
 
@@ -184,7 +185,7 @@ function range(w: World, land: LandId, r: Rec, wood: Wood): ((c: Cell) => boolea
   return (c) => far(c) || (!bank.has(c) && apart2(c, prints) <= OVER && sideOf(w, land, c) === sideOf(w, land, prints) && towns.every((t) => apart2(t.at, c) > HOUSES));
 }
 /** A cell off somebody, by one of the sixteen headings. Null off the land. */
-function off(c: Cell, k: number, far: number): Cell | null { const [hu, hv] = HEAD[k]; const u = (c % WIDE) + Math.floor((hu * far + 512) / 1024); const v = Math.floor(c / WIDE) + Math.floor((hv * far + 512) / 1024); return u >= 0 && v >= 0 && u < WIDE && v < HIGH ? at(u, v) : null; }
+function off(c: Cell, k: number, far: number): Cell | null { const [hu, hv] = HEAD[k]; const s = SIDE(far); const u = (c % WIDE) + Math.max(-s, Math.min(s, Math.floor((hu * far + 512) / 1024))); const v = Math.floor(c / WIDE) + Math.floor((hv * far + 512) / 1024); return u >= 0 && v >= 0 && u < WIDE && v < HIGH ? at(u, v) : null; }
 /** Where they stand about somebody, `far` cells off or as much nearer as it takes: dark, open to them, on that bank. */
 function round(w: World, land: LandId, p: PersonId, c: Cell, far: number, n: number): Cell[] {
   const out: Cell[] = []; const first = pickOf(w.seed, 'wolves/side', p, tonight(w), HEAD.length); const side = sideOf(w, land, c);

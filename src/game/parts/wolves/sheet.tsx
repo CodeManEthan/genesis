@@ -17,7 +17,7 @@ const pair = (name: string, note: string, day: Draw, shine: Draw = none, o: { w?
     c.restore(); shine(c, x, y);
   } } };
 });
-const wolf = (name: string, note: string, pose: WolfPose, frame = 0): Tile[] => pair(name, note, of(wolfPic(pose, true, frame)), of(eyesPic(2, pose === 'growl', true)), { h: 64 });
+const wolf = (name: string, note: string, pose: WolfPose, frame = 0): Tile[] => pair(name, note, of(wolfPic(pose, true, frame)), of(eyesPic(pose, 2, true)), { h: 64 });
 const den = (name: string, note: string, d: Draw, s: Draw = none): Tile[] => pair(name, note, d, s, { w: 128, h: 112, foot: 24 });
 const post = (name: string, note: string, s: PostState): Tile[] => pair(name, note, of(basketPic(s, 1, 'all')), of(basketPic(s, 1, 'shine')), { h: 96, ...(s === 'out' ? {} : { r: 170 }) });
 const lying = (name: string, note: string, p: Pic, w = 88): Tile[] => pair(name, note, of(p), none, { w, h: Math.max(56, p.h + 4), foot: Math.max(24, p.h - p.ay + 2) });
@@ -33,7 +33,7 @@ const Wood = () => <Shelf of={[
 ]} />;
 const Wolves = () => <Shelf of={[
   ...pair('asleep', 'it breathes', of(curledPic(true, 0)), none, { h: 56 }), ...wolf('stands and looks', 'in the dark only the eyes', 'stand'), ...wolf('walks', '', 'walk', 1), ...wolf('growls', 'low before, hair up, the eyes orange', 'growl'), ...wolf('bites', '', 'bite'), ...wolf('steps back from the light', 'it runs', 'run', 2),
-  ...pair('a bite lands', 'three strokes over whoever is bitten', (c, x, y) => { drawPerson(c, x + 8, y, { look: LOOKS.kerchief, faceRight: false, phase: 0 }); wolfPic('bite', true, 0).draw(c, x - 16, y); }, (c, x, y) => { eyesPic(2, false, true).draw(c, x - 16, y); snapPic(0).draw(c, x + 8, y); }),
+  ...pair('a bite lands', 'three strokes over whoever is bitten', (c, x, y) => { drawPerson(c, x + 8, y, { look: LOOKS.kerchief, faceRight: false, phase: 0 }); wolfPic('bite', true, 0).draw(c, x - 16, y); }, (c, x, y) => { eyesPic('bite', 2, true).draw(c, x - 16, y); snapPic(0).draw(c, x + 8, y); }),
 ]} />;
 const Lights = () => <Shelf of={[...pair('a place for a basket', 'stones and a flag, there from the beginning', of(spotPic()), none, { h: 56 }), ...post('basket, high', 'more than an hour in it', 'high'), ...post('basket, low', 'less than an hour', 'low'), ...post('basket, out', 'black ends', 'out')]} />;
 const Left = () => <Shelf of={[
