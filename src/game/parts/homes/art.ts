@@ -66,7 +66,7 @@ export const barrelPic = (fill: Fill): Pic => ({ key: `homes/barrel|${fill}`, w:
 } });
 
 /** Where the walls would stand, before anything is done: a mark for each corner and a broken line between. */
-export const planPic = (): Pic => ({ key: 'homes/plan|0', w: 110, h: 60, ax: 55, ay: 34, draw: (c, x, y) => { const l = diamond(x, y, 44); for (let i = 0; i < 4; i++) { const [ax, ay] = l[i], [bx, by] = l[(i + 1) % 4]; for (let k = 0; k < 12; k += 2) rect(c, Math.round(ax + ((bx - ax) * k) / 12), Math.round(ay + ((by - ay) * k) / 12), 3, 1, '#fdf8ee'); rect(c, Math.round(ax) - 1, Math.round(ay) - 1, 3, 3, '#f0c75e'); } } });
+export const planPic = (): Pic => ({ key: 'homes/plan|0', w: 110, h: 60, ax: 55, ay: 34, draw: (c, x, y) => { const l = diamond(x, y + 1, 60); for (let i = 0; i < 4; i++) { const [ax, ay] = l[i], [bx, by] = l[(i + 1) % 4]; for (let k = 0; k < 12; k += 2) rect(c, Math.round(ax + ((bx - ax) * k) / 12), Math.round(ay + ((by - ay) * k) / 12), 3, 1, '#fdf8ee'); rect(c, Math.round(ax) - 1, Math.round(ay) - 1, 3, 3, '#f0c75e'); } } });
 
 /* ---- where somebody lies ---- */
 export const matPic = (right: boolean): Pic => ({ key: `homes/mat|${right ? 1 : 0}`, w: 48, h: 24, ax: 24, ay: 14, draw: (c, x, y) => { rect(c, x - 19, y + 2, 39, 2, PAL.shadow); for (const [dy, col] of [[-5, '#e3cb98'], [-4, '#cdb079'], [2, '#a08650']] as const) rect(c, x - 19, y + dy, 38, dy === -4 ? 6 : 1, col); for (let i = 0; i < 6; i++) rect(c, x + (right ? -15 + i * 6 : 14 - i * 6), y - 4, 1, 6, '#b89a63'); } });

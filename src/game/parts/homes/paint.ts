@@ -81,7 +81,7 @@ function mats(v: View): Stamp[] {
 /** Where the stakes would go, while whoever is controlled stands on ground that will do and has the button. */
 const laying = new WeakMap<object, { t: number; at: number; c: number | null }>();
 function plan(v: View): Stamp[] {
-  const p = v.me; if (!p || v.reach !== 'close' || p.land !== v.land || p.down !== null || p.plan) return []; const at = placeOf(v.w, p); let m = laying.get(v.w);
+  const p = v.me; if (!p || v.reach !== 'close' || p.land !== v.land || p.down !== null || p.plan || p.mask) return []; const at = placeOf(v.w, p); let m = laying.get(v.w);
   if (!m || m.at !== at || v.w.t - m.t > 10 || v.w.t < m.t) { m = { t: v.w.t, at, c: layable(v.w as World, p) }; laying.set(v.w, m); } if (m.c === null) return []; const { gx, gy } = v.at(m.c); const [px, py] = pxOfTile(gx, gy); return [{ pic: planPic(), x: px, y: py }];
 }
 export const painters: Painter[] = [{

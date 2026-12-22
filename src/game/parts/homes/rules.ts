@@ -179,12 +179,12 @@ function offersFor(w: World, p: Person): Offer[] {
   }
   if (isGrown(w, p) && !p.pulls) {
     const t = whose(w, land, c); const wants = t !== null && ((p.load.wood ?? 0) >= 2 || (t > 0 && bedless(w, `t${t}`) > 0)) && !laid(w, land, c, t ? `t${t}` : null); const no = wants ? barred(w, land, c, true) : null;
-    if (wants) out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say('homes/mark', { n: PIECES }), ...(no ? { whyNot: say(`homes/no-${no}`) } : {}), rank: no ? 9 : 8 });
+    if (wants) out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say('homes/mark', { n: PIECES }), ...(no ? { whyNot: say(`homes/no-${no}`) } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
   }
   return out;
 }
-/** The cell of the house they could lay out from here, for the page to draw. */
-export const layable = (w: World, p: Person): Cell | null => { const o = offersFor(w, p).find((x) => x.act.kind === 'homes/mark' && !x.whyNot); return o ? (o.act.on as Cell) : null; };
+/** The cell of the house they could lay out from here, for the page to draw: only where beds are short, or whoever has wood in the arms would never be rid of it. */
+export const layable = (w: World, p: Person): Cell | null => { const o = offersFor(w, p).find((x) => x.act.kind === 'homes/mark' && !x.whyNot && x.rank !== 8); return o ? (o.act.on as Cell) : null; };
 const dawnAfter = (t: number): number => { let to = t - (t % HOUR) + HOUR; while (hourOf(to) !== 6) to += HOUR; return to; };
 
 /* ---- the work is done ---- */
