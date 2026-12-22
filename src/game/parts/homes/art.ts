@@ -3,6 +3,7 @@ import { PAL, diamond, mulberry32, poly, rect, shade, type Ctx } from '../../../
 import { drawBeam, type PersonState } from '../../../art-people.ts';
 import { drawHouse } from '../../../art-homes.ts';
 import { drawGood } from '../../page/goods.ts';
+import type { Good } from '../../types.ts';
 import type { Pic, Shift } from '../../page/types.ts';
 
 type Over = NonNullable<Shift['over']>;
@@ -73,8 +74,8 @@ const turned = (x: number, s: PersonState) => (c: Ctx, dx: number, y: number, w:
 const bent = (s: PersonState): number => (s.act === 'tired' ? 1 : 0);
 /** Their bed, rolled up on their back: they have nowhere to put it. */
 export const ROLL: Over = { key: 'roll', draw: (c, x, y, s) => {
-  if (s.act && s.act !== 'tired') return; const v = s.view ?? 'side'; const r = turned(x, s);
-  if (v === 'side' || bent(s)) { const dx = bent(s) ? -9 : -11, top = y - (bent(s) ? 18 : 19); r(c, dx, top, 7, 8, '#a08650'); r(c, dx + 1, top - 1, 5, 10, '#a08650'); r(c, dx + 1, top, 5, 8, MAT); r(c, dx + 2, top + 2, 3, 4, RED); r(c, dx + 3, top + 3, 1, 2, '#e3a08a'); r(c, dx + 6, top - 1, 2, 1, PAL.woodDark); return; }
+  if (s.act === 'sleep' || s.act === 'down') return; const v = s.act ? 'side' : s.view ?? 'side'; const r = turned(x, s);
+  if (s.act === 'sit') y += 7; if (v === 'side') { const dx = bent(s) ? -9 : -11, top = y - (bent(s) ? 18 : 19); r(c, dx, top, 7, 8, '#a08650'); r(c, dx + 1, top - 1, 5, 10, '#a08650'); r(c, dx + 1, top, 5, 8, MAT); r(c, dx + 2, top + 2, 3, 4, RED); r(c, dx + 3, top + 3, 1, 2, '#e3a08a'); r(c, dx + 6, top - 1, 2, 1, PAL.woodDark); return; }
   if (v === 'back') { rect(c, x - 10, y - 17, 20, 6, MAT); rect(c, x - 10, y - 18, 20, 1, '#e3cb98'); rect(c, x - 10, y - 11, 20, 1, '#a08650'); for (const d of [-6, 4]) rect(c, x + d, y - 18, 2, 8, PAL.woodDark); }
   for (const d of [-9, 6]) { rect(c, x + d, y - 17, 4, 6, '#a08650'); rect(c, x + d + 1, y - 16, 2, 4, RED); }
 } };
@@ -87,5 +88,7 @@ export const PAIL: Over = { key: 'pail', draw: (c, x, y, s) => {
 export const burden = (what: 'wood' | 'pack', n: number): Over => ({ key: `bent:${what}${Math.min(2, n)}`, draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; if (what === 'pack') { const r = turned(x, s); r(c, -9, y - 19, 8, 9, '#8a5f3f'); r(c, -9, y - 19, 8, 1, '#c99f74'); r(c, -9, y - 15, 8, 1, '#6d4a30'); return; } for (let i = 0; i < Math.min(2, n); i++) drawBeam(c, x - way * 14, y - 13 - i * 4, x + way * 8, y - 19 - i * 4, 4); } });
 /** Two pails at the water's edge, one going under and coming up full. */
 export const DIPPING: Over = { key: 'dip', draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; const up = (s.phase ?? 0) >= 0.5; drawGood(c, x - way * 10, y + 2, 'water'); if (up) drawGood(c, x + way * 9, y - 1, 'water'); else { rect(c, x + way * 9 - 5, y - 3, 10, 4, PAL.wood); rect(c, x + way * 9 - 5, y - 4, 10, 1, PAL.woodLight); rect(c, x + way * 9 - 7, y + 1, 14, 1, PAL.waterFoam); } line(c, x + way * 7, y - 8, x + way * 9, y - 5, 1, PAL.woodDark); } };
+/** What somebody holds before them, one load beside the other. */
+export const inArms = (what: Good, n: number): Over => ({ key: `hold:${what}${Math.min(2, n)}`, draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; const front = s.view === 'front' || s.view === 'back'; if (s.view === 'back') return; const at = y - (bent(s) ? 3 : 6); if (n > 1) drawGood(c, x + (front ? -6 : way * 2), at, what); drawGood(c, x + (front ? (n > 1 ? 6 : 0) : way * 9), at, what); } });
 /** One over another in the same picture. */
 export const both = (a: Over | undefined, b: Over | undefined): Over | undefined => (a && b ? { key: `${a.key}+${b.key}`, draw: (c, x, y, s) => { a.draw(c, x, y, s); b.draw(c, x, y, s); } } : a ?? b);

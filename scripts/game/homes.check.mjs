@@ -130,6 +130,38 @@ const byHand = (seed) => {
   p.press('homes/mark'); const x = of(p, 'site')[0]; if (!x || x.at !== c || x.town !== T || !G.openAt(p.w, L, p.at(p.a))) return { bad: 'no site, or somebody in its walls' }; if (!p.press('homes/stack') || (x.holds.wood ?? 0) !== 2) return { bad: 'not stacked' }; if (!p.press('homes/clear') || of(p, 'site').length || stock(p) !== had || !G.openAt(p.w, L, c)) return { bad: `not cleared, or wood lost: ${stock(p)} of ${had}` }; return p.offers().some((o) => o.act.kind === 'homes/rested') ? { bad: 'rested is offered' } : {};
 };
 
+/* ---- several at once ---- */
+/** Four stand to a site whoever sent them, and the button says so to a fifth without a number. */
+const elbows = (seed) => {
+  const p = new Play(seed).met(); const l = [p.a, p.b, ...more(p, 8)]; const c = spot(p); noSites(p); full(p); p.watch().to(8); const id = site(p, c, 12); const at = G.stand(p.w, L, c);
+  for (const i of l.slice(0, 2)) { p.be(i); p.put(put(i, at)); if (!p.press('homes/build', undefined, 0)) return { bad: 'not offered' }; } p.be(l[9]); let most = 0; const n = () => G.peopleOf(p.w).filter((q) => q.plan?.steps.some((s) => s.do === 'act' && s.act.on === id)).length;
+  for (let k = 0; k < 30; k++) { p.run(20); most = Math.max(most, n()); } if (most !== 4) return { bad: `${most} at one site` }; p.put(put(l[9], at)); const o = p.offers().find((x) => x.act.kind === 'homes/build'); return o?.whyNot?.key === 'homes/elbows' && !o.whyNot.with ? {} : { bad: `a fifth is told ${JSON.stringify(o?.whyNot)}` };
+};
+/** Two lay out a house at the same moment, and the stakes are taken out under somebody's hands. */
+const quicker = (seed) => {
+  const p = new Play(seed).met(); more(p, 2); const c = spot(p); noSites(p); full(p); const mark = (who) => ['homes', { do: 'plan', who, plan: { from: 'homes', why: { key: 'homes/marking' }, steps: [{ do: 'act', act: { kind: 'homes/mark', on: c, need: 20, data: 2, own: 1 } }], gone: 0, start: 0 } }];
+  const far = p.near(c, (i) => G.apart2(i, c) > 40 && G.openAt(p.w, L, i) && G.reach(p.w, L, i, c)); const other = mark(p.b); other[1].plan.steps[0].act.on = far; p.put(put(p.a, G.stand(p.w, L, c)), put(p.b, far)); p.put(mark(p.a), other); p.watch().run(30); if (of(p, 'site').length !== 1) return { bad: `${of(p, 'site').length} sites` };
+  const x = of(p, 'site')[0]; x.holds = { wood: 6 }; p.put(put(p.a, G.stand(p.w, L, x.at)), put(p.b, G.stand(p.w, L, x.at)), toil(p.b, x.id, 6)); p.be(p.a); p.run(20); if (!p.press('homes/clear', undefined, 0)) return { bad: 'the stakes cannot be taken out' }; p.run(25); if (p.p(p.b).plan?.steps.some((s) => s.do === 'act' && s.act.on === x.id)) return { bad: 'somebody builds at nothing' };
+  noSites(p); for (let k = 0; k < 3; k++) p.run(HOUR); const s = p.w.slices.homes.spots[T]; return s >= 0 && G.apart2(s, x.at) <= 9 ? { bad: 'the town takes the same spot again' } : {};
+};
+/** Of those who only stay in a town, no more go for water or timber than of its own; and the store keeps wood for its fire. */
+const guests = (seed) => {
+  const p = new Play(seed).met(); const l = more(p, 8); const c = spot(p); noSites(p); full(p); p.watch().to(8); p.put(['homes', { do: 'thing', kind: 'life/store', land: L, at: p.near(p.store().at, (i) => G.apart2(i, p.store().at) > 60 && G.openAt(p.w, L, i)), more: { town: null, holds: {} } }]);
+  p.w.towns.t99 = { ...p.w.towns[T], id: 't99', name: 'Elsewhere' }; for (const i of l) Object.assign(p.w.people[i], { town: 't99', stays: T, hand: 'sack' }); site(p, c, 0); for (const x of of(p, 'barrel')) x.holds = {}; p.store().holds.wood = 9; let water = 0; let least = 9; const by = (k) => G.peopleIn(p.w, L).filter((q) => q.plan?.slot?.startsWith(k)).length;
+  for (let k = 0; k < 40; k++) { p.run(20); water = Math.max(water, by('homes/water')); least = Math.min(least, p.store().holds.wood ?? 0); } return water > 3 ? { bad: `${water} fetch water at once` } : least < 4 ? { bad: `the store is left ${least} wood` } : {};
+};
+/** A given bed waits for its owner until 21, and then for nobody. */
+const kept = (seed) => {
+  const p = new Play(seed).met(); more(p, 2); p.watch(); while (G.hourOf(p.w.t) !== 18) { noSites(p); p.run(HOUR); } noSites(p); full(p); p.run(20); const { beds } = p.w.slices.homes; const own = Object.keys(beds); const none = G.peopleOf(p.w).map((q) => q.id).find((i) => !beds[i]); const house = p.w.things[beds[own[0]]]; if (own.length !== 3 || !none || !house) return { bad: 'not three beds given' };
+  p.be(own[0]); p.put(put(own[0], p.near(house.at, (i) => G.apart2(i, house.at) > 100 && G.openAt(p.w, L, i) && G.reach(p.w, L, i, house.door)))); p.to(20); if (p.p(none).plan?.steps.some((s) => s.do === 'sleep' && s.at === house.id)) return { bad: 'somebody lies in a bed that is kept' }; p.to(22); p.put(['hands', { do: 'plan', who: none, plan: null }]); p.run(HOUR); return p.p(none).plan?.steps.some((s) => s.do === 'sleep' && s.at === house.id) ? {} : { bad: 'the bed stays empty' };
+};
+/** The fire by the store is fed at dusk before everybody lies down. */
+const fed = (seed) => {
+  const p = new Play(seed).met(); more(p, 3); noSites(p); full(p); p.store().holds.wood = 30; if (seed % 2) p.watch(); p.to(18); noSites(p); for (const x of G.thingsOf(p.w, L, 'hands/fire')) x.light.to = p.w.t + HOUR + 200; settled(p.to(22)); const s = p.store().at; return G.thingsOf(p.w, L, 'hands/fire').some((x) => G.apart2(x.at, s) <= 36 && x.light.to > p.w.t) ? {} : { bad: 'it went out' };
+};
+/** One barrel for the first twenty and one for each twenty more, however many there are. */
+const crowd = (seed) => { const p = new Play(seed).met(); more(p, 220); p.store().holds = { food: 4000, wood: 200 }; p.run(4 * HOUR); for (let k = 0; k < 14; k++) p.run(HOUR); const n = of(p, 'barrel').length; return n >= 12 ? { n } : { bad: `${n} barrels for 222 people` }; };
+
 /** A row that may fail in a few valleys: how many must hold. */
 const atLeast = (n, want, all) => { if (all >= 100 && n < want) process.exitCode = 1; return `${n} of ${all}${all >= 100 && n < want ? `, and it should be ${want}: FAIL` : ''}`; };
 const day = (l) => l.filter((x) => x.day).map((x) => x.day);
@@ -138,6 +170,7 @@ const word = process.argv[2]; const helper = word !== 'touch' && await rows(impo
   ['two, and two who join: a bed for each', 100, (s) => housed(s), (l) => `Housed: ${atLeast(l.filter((x) => x.day).length, 98, l.length)}; first all housed on day ${middle(day(l))?.toFixed(1)}, at worst ${Math.max(...day(l)).toFixed(1)}${l.some((x) => x.none) ? `; ${l.find((x) => x.none).why}` : ''}`],
   ['rough, sound, and made sound', 6, grade], ['water for five of eight, 20 evenings', 10, thirst], ['water by themselves and by hand', 20, carried], ['every way to sleep, near and far', 10, night], ['three beds and five people, 20 nights', 6, crowded], ['whoever sat up', 20, watcher],
   ['asleep, left and taken again', 20, steered], ['twenty asleep, nine beds', 10, many], ['whose bed', 20, whose], ['nobody left, and two come again', 20, empty], ['room for four houses', 200, ground, (l) => `Four in ${atLeast(l.filter((x) => x.n >= 4).length, 196, l.length)}`], ['a site by hand', 20, byHand],
+  ['elbow room for four', 20, elbows], ['two are quicker than one, and nothing left to build', 20, quicker], ['guests, and wood for the fire', 10, guests], ['a bed is kept until 21', 20, kept], ['the fire is fed at dusk', 20, fed], ['barrels for a great town', 4, crowd],
 ]);
 
 /* ---- the page, by one thumb ---- */

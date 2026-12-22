@@ -1,8 +1,8 @@
-import { isGrown, loads, peopleIn, peopleOf } from '../../core.ts';
+import { isGrown, loads, peopleIn } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import type { Person, PersonId, Thing, ThingId, TownId, World } from '../../types.ts';
-import { lying, roofless } from './paint.ts';
+import { lying, roofless, thirsty } from './paint.ts';
 
 const names = (l: readonly Person[]): string => { const n = l.map((p) => p.name); return n.length > 6 ? `${n.slice(0, 5).join(', ')} and ${n.length - 5} more` : n.join(', '); };
 const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
@@ -17,12 +17,12 @@ function Site({ w, x }: { w: Readonly<World>; x: Thing }) {
   return <dl className="gl"><Row is="Built"><span className="gl-bar" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} className={i < n ? 'on' : i < n + wood ? 'on mid' : ''} />)}</span><span>{n} of 12</span></Row><Row is="Timber">{wood ? `${wood} ${wood === 1 ? 'load' : 'loads'} on the stack` : 'none on the stack'}</Row>{at.length > 0 && <Row is="Building">{names(at)}</Row>}</dl>;
 }
 function Barrel({ w, x }: { w: Readonly<World>; x: Thing }) {
-  const n = loads(x.holds ?? {}); const all = x.town ? peopleOf(w, x.town).length : 0;
+  const n = loads(x.holds ?? {}); const all = x.town ? offers.life.eats(w as World, x.town) : 0;
   return <dl className="gl"><Row is="Water">{n ? `${n} ${n === 1 ? 'load' : 'loads'}` : 'dry'}</Row>{all > 0 && <Row is="At dusk">everybody drinks one, {all} in all. Whoever gets none wakes worn</Row>}</dl>;
 }
 /** Of somebody: how they have slept, and whether there is a bed for them. */
 function Rest({ v, p }: { v: PanelProps['v']; p: Person }) {
-  const w = v.w; const at = lying(p); const bare = roofless(w, peopleIn(w, p.land)).has(p.id); const s = at !== undefined ? (!at ? 'asleep in the open' : w.things[at]?.beds ? 'asleep in a house' : 'asleep by a fire') : p.worn ? 'worn, and slower at work' : '';
+  const w = v.w; const at = lying(p); const bare = roofless(w, peopleIn(w, p.land)).has(p.id); const s = at !== undefined ? (!at ? 'asleep in the open' : w.things[at]?.beds ? 'asleep in a house' : 'asleep by a fire') : p.worn ? `worn, and slower at work${thirsty(w, p) ? '. There was no water' : ''}` : thirsty(w, p) ? 'no water this evening' : '';
   return s || bare ? <dl className="gl">{s && <Row is="Sleep">{s}</Row>}{bare && <Row is="Bed">none in {isGrown(w, p) ? 'any house' : 'a house yet'}</Row>}</dl> : null;
 }
 function Card(o: PanelProps) {
@@ -31,7 +31,7 @@ function Card(o: PanelProps) {
 }
 /** Of a town: beds against people. */
 function Town({ v, picked }: PanelProps) {
-  const t = v.w.towns[picked as TownId]; if (!t) return null; const w = v.w as World; const beds = offers.homes.beds(w, t.id); const n = peopleOf(w, t.id).length; if (!n) return null;
+  const t = v.w.towns[picked as TownId]; if (!t) return null; const w = v.w as World; const beds = offers.homes.beds(w, t.id); const n = offers.life.eats(w, t.id); if (!n) return null;
   return <dl className="gl"><Row is="Beds">{beds}, for {n} {n === 1 ? 'person' : 'people'}</Row></dl>;
 }
 export const panels: Panel[] = [{ slot: 'card', Show: Card, css: '' }, { slot: 'town', Show: Town, css: '' }];

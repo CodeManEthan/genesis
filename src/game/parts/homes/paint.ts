@@ -1,10 +1,10 @@
 import type { PersonState } from '../../../art-people.ts';
 import { fills, loads, peopleIn, placeOf } from '../../core.ts';
 import { offers } from '../../offers.ts';
-import type { Person, PersonId, Thing, ThingId, TownId, World } from '../../types.ts';
+import { GOODS, type Person, type PersonId, type Thing, type ThingId, type TownId, type World } from '../../types.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
-import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
+import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 /** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
@@ -13,6 +13,8 @@ export function lying(p: Person): ThingId | null | undefined {
 }
 
 /* ---- looked at once a tick, or once in a while ---- */
+/** Without water: from the evening they got none until the next. */
+export const thirsty = (w: Readonly<World>, p: Person): boolean => { const s = w.slices.homes as Partial<Record<'dry' | 'thirsty', Record<PersonId, 1>>> | undefined; return !!(s?.dry?.[p.id] || s?.thirsty?.[p.id]); };
 interface Seen { t: number; within: Map<string, number>; busy: Map<string, number>; roofless: Set<PersonId>; land: string }
 const kept = new WeakMap<object, Seen>();
 /** In which houses how many lie, who builds where, and who has no bed. */
@@ -51,20 +53,22 @@ export const fillOf = (x: Thing): Fill => { const n = loads(x.holds ?? {}); retu
 
 /** How somebody without a bed, without rest or without water is to be known: a roll on their back, a bent back and a slow drag of the feet, an empty pail. */
 function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
-  if (p.down !== null) return {}; const w = v.w; const at = lying(p); const dry = !!(w.slices.homes as { dry?: Record<PersonId, 1> } | undefined)?.dry?.[p.id];
+  if (p.down !== null) return {}; const w = v.w; const at = lying(p); const dry = thirsty(w, p);
   if (at !== undefined) {
     const x = at ? w.things[at] : null; if (x?.beds) return { hide: true }; const cold = !x || (!!x.light && x.light.to >= 0 && x.light.to <= w.t); const beat = Math.floor(v.clock * 9 + num(p.id) * 5);
     return { act: 'sleep', ...(dry ? { over: PAIL } : {}), ...(cold && beat % 27 < 8 ? { dx: beat % 2 } : {}) }; // whoever is cold shivers now and then
   }
-  const s = p.mask ? undefined : p.plan?.steps[0];
+  if (p.pulls) return {}; const s = p.mask ? undefined : p.plan?.steps[0]; const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); const bag = p.back === 'pack' || p.hand === 'sack';
+  let sign = seen(v).roofless.has(p.id) && p.back !== 'pack' ? ROLL : undefined; if (dry && !n) sign = both(sign, PAIL);
   if (s?.do === 'act') {
-    const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 };
-    if (s.act.kind === 'homes/draw') return { act: 'tired', over: DIPPING, faceRight: waterRight(v, p) }; if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn };
-    if (s.act.kind === 'homes/build') { const n = Number(w.things[on as ThingId]?.n.built ?? 0); return { act: n < 2 ? 'dig' : 'hammer', ...turn }; } return {};
+    const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 }; const over = sign ? { over: sign } : {};
+    if (s.act.kind === 'homes/draw') return { act: 'tired', over: DIPPING, faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt' || s.act.kind === 'hands/pack') return {};
+    if (p.worn && (v.clock + num(p.id) * 1.7) % 4 < 1.4) return { act: 'tired', grass: undefined, ...over }; // every few seconds they have to stop and lean on their knees
+    if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') return { act: Number(w.things[on as ThingId]?.n.built ?? 0) < 2 ? 'dig' : 'hammer', ...turn, ...over }; return over;
   }
-  if (s?.do === 'wait' || p.pulls) return {}; const n = fills(p.load); let over = seen(v).roofless.has(p.id) && !n && p.back !== 'pack' ? ROLL : undefined; if (dry && !n) over = both(over, PAIL);
-  if (p.worn) { if (p.load.wood || p.back === 'pack') over = burden(p.back === 'pack' ? 'pack' : 'wood', n); return { act: 'tired', load: undefined, ...(over ? { over } : {}) }; }
-  return over ? { over } : {};
+  if (what && what !== 'wood' && !bag && sign) sign = both(sign, inArms(what, n)); // the arms' own load is painted by `hands`, and only one of the two would be seen
+  if (p.worn) { if (p.load.wood || p.back === 'pack') sign = both(sign, burden(p.back === 'pack' ? 'pack' : 'wood', n)); return { act: 'tired', load: undefined, ...(sign ? { over: sign } : {}) }; }
+  return sign ? { over: sign } : {};
 }
 /** Which side of somebody the water is on. */
 function waterRight(v: View, p: Person): boolean { const c = placeOf(v.w, p); for (let d = 1; d < 4; d++) { if ('~:='.includes(letterAt(v.w, v.land, c + d))) return true; if ('~:='.includes(letterAt(v.w, v.land, c - d))) return false; } return true; }

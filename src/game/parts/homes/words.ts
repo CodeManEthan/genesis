@@ -2,7 +2,7 @@
 export const text: Record<string, string> = {
   /* what a button says */
   mark: 'Lay out a house here. It takes {n} loads of wood', build: 'Build', draw: 'Draw water', clear: 'Take the stakes out', stack: 'Stack the wood here', pour: 'Pour the water in',
-  lie: 'Lie down in the house', 'lie-fire': 'Lie down by the fire', 'lie-low': 'Lie down by the fire. It may go out before morning', 'lie-out': 'Lie down in the open, and wake sore',
+  lie: 'Lie down in the house', 'lie-fire': 'Lie down by the fire', 'lie-low': 'Lie down by the fire. It may go out before morning, and nobody wakes rested then', 'lie-out': 'Lie down in the open. It hurts, and nobody wakes rested',
   /* why not */
   'needs-timber': 'It takes a load of wood on the stack.', elbows: 'No elbow room just now.',
   /* what somebody is doing by themselves */
