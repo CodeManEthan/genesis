@@ -1,9 +1,37 @@
-import { peopleIn } from '../../core.ts';
+import { isGrown, loads, peopleIn } from '../../core.ts';
+import { offers } from '../../offers.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
+import type { Person, PersonId, Thing, ThingId, TownId, World } from '../../types.ts';
+import { lying, roofless, thirsty } from './paint.ts';
 
-/** Until the homes part takes this over: the beds of a house, and who is asleep in it. */
-function House({ v, picked }: PanelProps) {
-  const x = v.w.things[picked as `x${number}`]; if (x?.kind !== 'homes/house') return null; const in_ = peopleIn(v.w, x.land).filter((p) => { const s = p.plan?.steps[0]; return s?.do === 'sleep' && s.at === x.id; });
-  return <dl className="gl"><div><dt>Beds</dt><dd>{x.beds ?? 0}</dd></div>{in_.length > 0 && <div><dt>Asleep</dt><dd>{in_.map((p) => p.name).join(', ')}</dd></div>}</dl>;
+const names = (l: readonly Person[]): string => { const n = l.map((p) => p.name); return n.length > 6 ? `${n.slice(0, 5).join(', ')} and ${n.length - 5} more` : n.join(', '); };
+const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
+const bedsOf = (w: Readonly<World>): Record<PersonId, ThingId> => (w.slices.homes as { beds?: Record<PersonId, ThingId> } | undefined)?.beds ?? {};
+
+function House({ w, x }: { w: Readonly<World>; x: Thing }) {
+  const here = peopleIn(w, x.land); const asleep = here.filter((p) => lying(p) === x.id); const beds = bedsOf(w); const whose = here.filter((p) => beds[p.id] === x.id);
+  return <dl className="gl"><Row is="Beds">{x.beds ?? 0}{x.n.grade === 'rough' ? ', and room for one more when it is made sound' : ''}</Row>{whose.length > 0 && <Row is="Beds of">{names(whose)}</Row>}{asleep.length > 0 && <Row is="Asleep">{names(asleep)}</Row>}</dl>;
 }
-export const panels: Panel[] = [{ slot: 'card', Show: House, css: '' }];
+function Site({ w, x }: { w: Readonly<World>; x: Thing }) {
+  const n = Number(x.n.built ?? 0); const at = peopleIn(w, x.land).filter((p) => { const s = p.plan?.steps[0]; return s?.do === 'act' && s.act.kind === 'homes/build' && s.act.on === x.id; }); const wood = x.holds?.wood ?? 0;
+  return <dl className="gl"><Row is="Built"><span className="gl-bar" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} className={i < n ? 'on' : i < n + wood ? 'wait' : ''} />)}</span><span>{n} of 12</span></Row><Row is="Timber">{wood ? `${wood} ${wood === 1 ? 'load' : 'loads'} on the stack` : 'none on the stack'}</Row>{at.length > 0 && <Row is="Building">{names(at)}</Row>}</dl>;
+}
+function Barrel({ w, x }: { w: Readonly<World>; x: Thing }) {
+  const n = loads(x.holds ?? {}); const all = x.town ? offers.life.eats(w as World, x.town) : 0;
+  return <dl className="gl"><Row is="Water">{n ? `${n} ${n === 1 ? 'load' : 'loads'}` : 'dry'}</Row>{all > 0 && <Row is="At dusk">everybody drinks one, {all} in all. Whoever gets none wakes worn</Row>}</dl>;
+}
+/** Of somebody: how they have slept, and whether there is a bed for them. */
+function Rest({ v, p }: { v: PanelProps['v']; p: Person }) {
+  const w = v.w; const at = lying(p); const bare = roofless(w, peopleIn(w, p.land)).has(p.id); const s = at !== undefined ? (!at ? 'asleep in the open' : w.things[at]?.beds ? 'asleep in a house' : 'asleep by a fire') : p.worn ? `${thirsty(w, p) ? 'worn, as there was no water' : 'worn'}. Slower at work until they have slept in a bed or by a fire` : thirsty(w, p) ? 'no water this evening' : '';
+  return s || bare ? <dl className="gl">{s && <Row is="Sleep">{s}</Row>}{bare && <Row is="Bed">none in {isGrown(w, p) ? 'any house' : 'a house yet'}</Row>}</dl> : null;
+}
+function Card(o: PanelProps) {
+  const w = o.v.w; const p = w.people[o.picked as PersonId]; if (p) return <Rest v={o.v} p={p} />; const x = w.things[o.picked as ThingId];
+  return x?.kind === 'homes/house' ? <House w={w} x={x} /> : x?.kind === 'homes/site' ? <Site w={w} x={x} /> : x?.kind === 'homes/barrel' ? <Barrel w={w} x={x} /> : null;
+}
+/** Of a town: beds against people. */
+function Town({ v, picked }: PanelProps) {
+  const t = v.w.towns[picked as TownId] ?? Object.values(v.w.towns).find((q) => q.store === picked); if (!t) return null; const w = v.w as World; const beds = offers.homes.beds(w, t.id); const n = offers.life.eats(w, t.id); if (!n) return null;
+  return <dl className="gl"><Row is="Beds">{beds}, for {n} {n === 1 ? 'person' : 'people'}</Row></dl>;
+}
+export const panels: Panel[] = [{ slot: 'card', Show: Card, css: '.gl-bar i.wait { background: none; box-shadow: inset 0 0 0 1px #a87a1e; }' }, { slot: 'town', Show: Town, css: '' }];

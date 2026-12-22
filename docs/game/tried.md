@@ -582,3 +582,52 @@ What this part would need elsewhere. None of it is done; the part works round it
 - Asleep nights that pass faster were never seen to matter in the trial.
 - Raiders were never run. Only wolves' tracks stood for danger while closed.
 - Several players in one world: the log has room for who did what. Nothing was tried over a network.
+
+## Homes
+
+The real part, by `scripts/game/homes.check.mjs`; the page by one thumb in Chromium.
+
+| What | Measured |
+| --- | --- |
+| A house by one, two and four | 9,600, 4,800 and 2,400 ticks |
+| Two, and two who join | All with a bed on day 1.5 in the middle, day 2.2 at the latest, 100 valleys |
+| Ground for four houses | 200 of 200 valleys |
+| A night on the page, all asleep | 6.4 s |
+| Lay out, build, sleep, draw and pour by touch alone, 390 x 844 | 30 of 30 valleys, a night 8.5 s at most; by the keys alone in one |
+
+**The made-up world of 5,000** costs more, because people who stood by a fire all day now walk for water. A second of it, six runs of each in turn: half 4.5 ms at best and 5.5 in the middle without this part, 5.2 and 7.9 with it, against a limit of 4; 95 in 100 were 11 and 15 ms without, 16 and 23 with it, against 15. About a seventh of the time is this part's own; the rest is the walking. Two things of its own were much dearer at first: sorting every bank for each trip, and counting everybody once for each task. Asking for light only after dark in `advance` made no difference that could be told from the noise.
+
+### What other files would have to change
+
+**`scripts/game/life.check.mjs`, the three rows of missed days.** They measure how far the pace drops with hunger, and hold somebody awake for days to do it. Whoever is held awake is worn now, and slower for that. In `missed`:
+
+```js
+G.paceOf(p.w, { ...q, down: null, health: 10, worn: false }, 'work', true)
+```
+
+**`scripts/game/hands.check.mjs`, two rows.** `hands/rest` stands back where `homes/lie` is offered, so the check has to press that one, and a night in the open costs 1 health. In `CAME` in place of the line `'hands/rest'`, and beside it:
+
+```js
+'homes/lie': (p, o) => p.p(p.a).plan?.steps[0].do === 'sleep' && p.p(p.a).plan.steps[0].at === o.give.d.at,
+'homes/draw': (p) => p.p(p.a).load.water > 0,
+```
+
+In `buttons`: `if (o.act.kind === 'homes/lie') p.run(1);`, and since water is not offered in every valley's scenes, `missing` has to leave out `homes/draw`: `k !== 'homes/draw' &&`. In `rest`: the third case is `[c, null, 0, 4]`, and the button is `p.press('homes/lie', undefined, 0)`.
+
+**`src/game/page/frame.ts`, `people`.** Of what several painters lay over somebody only the last is drawn, so the roll of whoever has no bed takes the place of the feather or the sash. They should add up:
+
+```ts
+const lay = (a: Shift['over'], b: Shift['over']): Shift['over'] => (a && b ? { key: `${a.key}+${b.key}`, draw: (c, x, y, s) => { a.draw(c, x, y, s); b.draw(c, x, y, s); } } : b ?? a);
+// and in the loop over PEOPLE, for `over: over ?? sh.over`:
+over: lay(sh.over, over)
+```
+
+**`src/game/parts/hands/rules.ts`, `next`.** Once `work` is there, the hardy and whoever a squad keeps up stay up a little after dark: `homes` has nothing for them then, and `hands`, asked last, puts them to bed by its own rule, which knows nothing of given beds. With `rules.work` set by hand they stay up with this in place of `if (dark) return lie();`:
+
+```ts
+if (dark) return w.rules.homes ? idle() : lie();
+```
+
+**`src/game/core.ts`, `stay`.** It changes who belongs to a town without building the lists by town again; `homes` counts whoever is at a task over the whole land for that reason.
+
+**`src/game/page/`, what a new pair of eyes stumbled over and this part cannot reach.** A tap on a town's name in the wide view comes down there and opens no card (`engine.ts`), so beds against people are read from the store's card. The blue drops of `tired` (`art-people.ts`) are taken for thirst. "It is getting dark" is still there at first light when the night went by quickly (`TheGame.tsx`).
