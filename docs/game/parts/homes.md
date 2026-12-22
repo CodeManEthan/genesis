@@ -116,3 +116,5 @@ Every stage, both grades and every way of sleeping goes on `sheet.tsx` with a li
 ## Must not touch
 
 The foundation, `src/art.ts`, any other art file. No fires fed and no torches: `night`. No number that people may not go over, no thirst, no upkeep, no rent, no house that must be bigger before something else may happen. Nobody arrives because a bed is free: that is `family`. Stone houses are a later matter.
+
+**Every new house sets `shut` and `door`** (`src/game/land/house.ts`): its walls, and the cell where whoever sleeps in it lies down and wakes. `stand` answers with the door for any cell of the walls.

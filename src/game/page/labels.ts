@@ -7,7 +7,7 @@ export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 const RANK = { who: 0, town: 1, place: 2 } as const;
 /** Where a name may go about its point, the best first: just off it, then a line further out. */
 function spots(kind: Label['kind'], x: number, y: number, w: number, h: number): Px[] {
-  const mid = x - w / 2, up = y - h - 5, under = y + 6, level = y - h / 2; const out: Px[] = kind === 'who' ? [[mid, up], [x + 9, level], [x - w - 9, level], [mid, under]] : [[mid, under], [mid, up], [x + 9, level], [x - w - 9, level]];
+  const mid = x - w / 2, up = y - h - 5, under = y + 6, level = y - h / 2; const out: Px[] = kind === 'who' ? [[mid, up], [x + 9, level], [x - w - 9, level], [mid, under]] : kind === 'town' ? [[mid, up], [x + 9, level], [x - w - 9, level]] : [[mid, under], [mid, up], [x + 9, level], [x - w - 9, level]];
   for (const far of [0.6, 1.2, 1.9, 2.7]) out.push([mid, up - h * far], [mid, under + h * far], [x + 9, up - h * (far - 0.6)], [x - w - 9, up - h * (far - 0.6)], [x + 9, under + h * (far - 0.6)], [x - w - 9, under + h * (far - 0.6)]); return out;
 }
 const meets = (a: Box, b: Box): boolean => a[0] < b[2] + 2 && a[2] + 2 > b[0] && a[1] < b[3] + 1 && a[3] + 1 > b[1];
