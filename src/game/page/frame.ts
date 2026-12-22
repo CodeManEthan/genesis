@@ -63,7 +63,7 @@ export function makeFramer(steps: Steps = STEPS) {
     let b = bodies.get(p.id); if (b && b.t === w.t) return b; const ranks = !!p.squad && ranked(w, p); const [x, y] = spotOf(w, p);
     if (!b) { b = { x, y, ax: x, ay: y, bx: x, by: y, ox: 0, oy: 0, vx: 0, vy: 0, right: (p.look * 7) % 3 > 0, view: 'side', moving: false, phase: (p.look % 10) / 10, t: w.t, ranks, still: 0, slot: -1, close: 0 }; bodies.set(p.id, b); return b; }
     const gone = w.t - b.t; b.t = w.t;
-    if (gone < 0 || gone > 8 || Math.hypot((x - b.x) / CW, (y - b.y) / CH) > 6) { Object.assign(b, { x, y, ax: x, ay: y, bx: x, by: y, ox: 0, oy: 0, slot: -1, close: 0, vx: 0, vy: 0, ranks }); return b; } // carried, or time went by
+    if (gone < 0 || gone > 8 || Math.hypot((x - b.x) / CW, (y - b.y) / CH) > 6) { if (Math.hypot(x - b.x, y - b.y) > 1) Object.assign(b, { ox: 0, oy: 0, slot: -1, close: 0 }); Object.assign(b, { x, y, ax: x, ay: y, bx: x, by: y, vx: 0, vy: 0, ranks }); return b; } // carried, or time went by: who stayed where they were keeps their step aside
     if (ranks || b.ranks) { b.ranks = ranks || Math.hypot((x - b.x) / CW, (y - b.y) / CH) > 0.3; b.ax = b.x; b.ay = b.y; b.bx = x; b.by = y; } // in the ranks they slide to their place
     else { b.ax = b.bx; b.ay = b.by; b.bx = x; b.by = y; const k = 0.75 ** gone; b.vx = b.vx * k + ((x - b.ax) / gone) * 20 * (1 - k); b.vy = b.vy * k + ((y - b.ay) / gone) * 20 * (1 - k); }
     return b;
