@@ -15,7 +15,7 @@ const clear = (c: Claims, m: Mark): void => { for (let i = 0; i < m.keys.length;
 function promise(w: World, c: Claims, m: Mark): void {
   const { p } = m; const { plan } = p; if (!plan) return; const store = p.by ? null : w.towns[m.home]?.store;
   for (const s of plan.steps) {
-    if (s.do === 'act') { const { kind, on, data } = s.act; if (kind === 'hands/fell') { add(c, m, `tree|${data}`, 1); if (store) add(c, m, `come|${store}|wood`, 2); } else add(c, m, `${kind}|${on}`, 1); }
+    if (s.do === 'act') { const { kind, on, data } = s.act; if (kind === 'hands/fell') { add(c, m, `tree|${data}`, 1); if (store && !plan.slot?.startsWith('way/')) add(c, m, `come|${store}|wood`, 2); } else add(c, m, `${kind}|${on}`, 1); }
     else if (!p.by && s.do === 'take') add(c, m, `take|${s.at}|${s.what}`, s.n); else if (!p.by && s.do === 'put') add(c, m, `come|${s.at}|${s.what}`, Math.min(s.n, MOST));
   }
   if (!plan.slot) return; add(c, m, `slot|${plan.slot}`, 1); const [what, from, to, , , back, n] = plan.slot.split('/');

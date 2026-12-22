@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { GOODS, type Good, type PlaceName, type Town, type World } from '../../types.ts';
 import { goodPic, knotPic } from './art.ts';
-import { brought, eatsOf, heldOf, lengthTo, linesOf, MEALS, pegTop, placesOf, sliceOf, stretches, wayOf } from './rules.ts';
+import { brought, eatsOf, heldOf, lengthTo, linesOf, MEALS, overRiver, pegTop, placesOf, sliceOf, stretches, wayOf } from './rules.ts';
 
 const STEP = 6; const LINES = 6; const LAID = ['', ', one side wider', ', both sides wider', ', as wide as it gets'] as const;
 const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Withies', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Hides', water: 'Water', meat: 'Meat' };
@@ -41,13 +41,13 @@ function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
 }
 /** Where the great way goes, what is left of it, and where else it could go, each with its price. */
 function Great({ v, t, give }: PanelProps & { t: Town }) {
-  const w = v.w as World; const y = wayOf(w, t.id); const [open, setOpen] = useState(false); const places = useMemo(() => (open ? placesOf(w, t).map((to) => ({ to, n: lengthTo(w, t, to) })) : []), [open, w.lands[t.land]?.stamp, t.id]);
+  const w = v.w as World; const y = wayOf(w, t.id); const [open, setOpen] = useState(false); const places = useMemo(() => (open ? placesOf(w, t).map((to) => ({ to, n: lengthTo(w, t, to), far: overRiver(w, t, to) })) : []), [open, w.lands[t.land]?.stamp, t.id]);
   const left = y.to ? stretches(w, t).length : 0; const begun = y.laid.length > 0 || y.done.length > 0 || y.wide > 0; if (!open && !y.to && !begun && !placesOf(w, t).length) return null;
   return (
     <section className="wk" aria-label="The great way">
       <h3>The great way</h3>
       <p>{y.to && left ? `To ${PLACE[y.to]!.replace('The ', 'the ')}${LAID[y.wide]}: ${left} ${left === 1 ? 'stretch' : 'stretches'} still to lay.` : begun ? 'Laid as far as it was asked for.' : 'Nobody is laying one yet. It is quicker to walk on, and carts get through the woods on it.'}</p>
-      {open ? <div className="wk-pick" role="radiogroup" aria-label="Where it goes first">{places.map(({ to, n }) => <button key={to} role="radio" aria-checked={y.to === to} aria-disabled={!n} onClick={() => n > 0 && give('work/toward', { town: t.id, place: to })}><span>{PLACE[to]}<small>{n ? `${n} ${n === 1 ? 'stretch' : 'stretches'}, ${n * 4} loads` : 'Laid'}</small></span></button>)}</div>
+      {open ? <div className="wk-pick" role="radiogroup" aria-label="Where it goes first">{places.map(({ to, n, far }) => <button key={to} role="radio" aria-checked={y.to === to} aria-disabled={!n} onClick={() => n > 0 && give('work/toward', { town: t.id, place: to })}><span>{PLACE[to]}<small>{n ? `${n} ${n === 1 ? 'stretch' : 'stretches'}, ${n * 4} loads${far ? ', to the river' : ''}` : 'Laid'}</small></span></button>)}</div>
         : <button className="wide" onClick={() => setOpen(true)}>Say where it goes first</button>}
       {open && <small>A stretch takes four loads of wood or stone, and one person most of a day. One in four of the town goes to it.</small>}
     </section>
