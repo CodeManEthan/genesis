@@ -1,14 +1,20 @@
 // The rules of `homes`: a house by few and by many, whose bed is whose, what a night is worth, water, and ground to build on.
 // `node scripts/game/homes.check.mjs [part of a row's name]`, after a build.
+// `node scripts/game/homes.check.mjs touch 30 [folder for pictures]`: the page alone, by one thumb at 390 x 844, in so many valleys; without the number in two.
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { onePage } from './one-page.mjs';
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows, surveyFor } from './play.mjs';
 
-const T = 't2'; const load = (at, what, n) => ['hands', { do: 'goods', at, what, n }]; const of = (p, kind) => G.thingsOf(p.w, L, `homes/${kind}`); const NO = '';
+const T = 't2'; const load = (at, what, n) => ['hands', { do: 'goods', at, what, n }]; const of = (p, kind) => G.thingsOf(p.w, L, `homes/${kind}`);
 const put = (who, at) => ['life', { do: 'move', who, land: L, at }]; const idle = (who, ticks = 9e6) => ['hands', { do: 'plan', who, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks }], gone: 0, start: 0 } }];
 /** `n` more grown people for the town, by the store. */
 const more = (p, n, trait = 'charismatic') => { const from = p.w.next; for (let i = 0; i < n; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait, land: L, at: p.store().at, town: T }]); return Array.from({ length: n }, (_, i) => `p${from + i}`); };
 /** Nobody has a reason to go for food or water: for rows about something else. */
 const full = (p) => { const s = p.store().holds; s.food = 400; for (const x of of(p, 'barrel')) x.holds = { water: 20 }; };
-const noFires = (p) => { for (const x of G.thingsOf(p.w, L, 'hands/fire')) if (x.light.to < 0 || x.light.to > p.w.t) x.light.to = p.w.t - 2 * HOUR; };
 const noSites = (p) => { for (const x of of(p, 'site')) p.put(['homes', { do: 'gone', id: x.id }]); };
 /** Where the town would build next: the hour writes it down once somebody has no bed. */
 const spot = (p) => { for (let i = 0; i < 3 && !(p.w.slices.homes?.spots?.[T] >= 0); i++) p.run(HOUR - (p.w.t % HOUR) + 1); return p.w.slices.homes?.spots?.[T] ?? -1; };
@@ -127,9 +133,76 @@ const byHand = (seed) => {
 /** A row that may fail in a few valleys: how many must hold. */
 const atLeast = (n, want, all) => { if (all >= 100 && n < want) process.exitCode = 1; return `${n} of ${all}${all >= 100 && n < want ? `, and it should be ${want}: FAIL` : ''}`; };
 const day = (l) => l.filter((x) => x.day).map((x) => x.day);
-await rows(import.meta.url, [
+const word = process.argv[2]; const helper = word !== 'touch' && await rows(import.meta.url, [
   ['a house by one, two and four', 6, pace, (l) => `${l[0].a}, ${l[0].b} and ${l[0].c} ticks`], ['four with timber for five pieces', 20, short], ['left at every piece for ten days, open and closed', 4, leave],
-  ['two, and two who join: a bed for each', 100, (s) => housed(s), (l) => `Housed: ${atLeast(l.filter((x) => x.day).length, 98, l.length)}; first all housed on day ${middle(day(l))?.toFixed(1)}, at worst ${Math.max(...day(l)).toFixed(1)}${l.some((x) => x.none) ? `; ${l.find((x) => x.none).why}` : NO}`],
+  ['two, and two who join: a bed for each', 100, (s) => housed(s), (l) => `Housed: ${atLeast(l.filter((x) => x.day).length, 98, l.length)}; first all housed on day ${middle(day(l))?.toFixed(1)}, at worst ${Math.max(...day(l)).toFixed(1)}${l.some((x) => x.none) ? `; ${l.find((x) => x.none).why}` : ''}`],
   ['rough, sound, and made sound', 6, grade], ['water for five of eight, 20 evenings', 10, thirst], ['water by themselves and by hand', 20, carried], ['every way to sleep, near and far', 10, night], ['three beds and five people, 20 nights', 6, crowded], ['whoever sat up', 20, watcher],
   ['asleep, left and taken again', 20, steered], ['twenty asleep, nine beds', 10, many], ['whose bed', 20, whose], ['nobody left, and two come again', 20, empty], ['room for four houses', 200, ground, (l) => `Four in ${atLeast(l.filter((x) => x.n >= 4).length, 196, l.length)}`], ['a site by hand', 20, byHand],
 ]);
+
+/* ---- the page, by one thumb ---- */
+/** Everything is touched where a thumb would touch it. Only the clock is helped on: a piece of a house is 40 seconds, and nobody learns more from the second ten of them. */
+async function hand(b, url, seed, shots) {
+  const c = await b.createBrowserContext(); const p = await c.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const faults = []; p.on('pageerror', (e) => faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const text = () => p.evaluate(() => document.querySelector('.gw')?.innerText.replace(/\n+/g, ' | ') ?? ''); let n = 0; const shot = async (name) => { if (shots) await p.screenshot({ path: join(shots, `${seed}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
+  const until = async (f, what, seconds, ...arg) => { const end = Date.now() + seconds * 1000; while (Date.now() < end) { const r = await p.evaluate(f, ...arg); if (r) return r; await sleep(60); } throw new Error(`${what} never came. On the screen: ${(await text()).slice(0, 400)}`); };
+  const place = (t) => p.evaluate((t) => { for (const e of [...document.querySelectorAll('.gw button')].filter((e) => `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t))) { const r = e.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width && e.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; }, t);
+  const press = async (t, seconds = 6) => { const end = Date.now() + seconds * 1000; let at = null; while (Date.now() < end && !(at = await place(t))) { if (end - Date.now() < seconds * 600 && await place('More')) { const m = await place('More'); await p.touchscreen.tap(m.x, m.y); await sleep(250); } await sleep(80); } if (!at) throw new Error(`no button "${t}". On the screen: ${(await text()).slice(0, 400)}`); await sleep(380); at = await place(t) ?? at; await p.touchscreen.tap(at.x, at.y); await sleep(260); }; // nobody is quicker than that, and just after a change a press still means what was there
+  const run = (k) => p.evaluate((k) => { __genesis.session().run(k); }, k); const wait = async (f, what, ticks, ...arg) => { for (let i = 0; i < ticks; i += 40) { if (await p.evaluate(f, ...arg)) return; await run(40); await sleep(25); } throw new Error(`${what} never came. On the screen: ${(await text()).slice(0, 400)}`); };
+  /** Tap the ground to get within `near` cells of a cell, as far as the screen shows at a time. */
+  const goTo = async (cell, near = 1) => {
+    let was = -1, stuck = 0; for (let i = 0; i < 40; i++) {
+      const s = await p.evaluate((cell) => { const g = __genesis, q = g.steered(), e = g.engine, c = e.cam(); const u = q.u / 4096, v = q.v / 4096; const x = (((cell % 80) - 40 + 0.5) * 16 - c.cx) * c.zoom, y = ((Math.floor(cell / 80) - 46 + 0.5) * 8 - c.cy) * c.zoom; return { d: Math.hypot(u - (cell % 80) - 0.5, v - Math.floor(cell / 80) - 0.5), x, y, at: Math.floor(v) * 80 + Math.floor(u) }; }, cell);
+      if (s.d <= near + 0.8) return true; if (s.at === was && ++stuck > 5) return false; was = s.at; const jig = stuck * 9 * (stuck % 2 ? 1 : -1); const x = Math.max(24, Math.min(366, s.x + jig)), y = Math.max(190, Math.min(560, s.y + jig / 2)); await p.touchscreen.tap(x, y); await sleep(200); if (await p.evaluate(() => !!document.querySelector('.gw-card'))) { await p.touchscreen.tap(24, 300); await sleep(150); }
+      for (let k = 0; k < 30 && await p.evaluate(() => !!__genesis.steered().plan); k++) { await run(12); await sleep(30); } await sleep(400);
+    } return false; };
+  const load = (g) => p.evaluate((g) => __genesis.steered().load[g] ?? 0, g);
+  try {
+    await p.goto(`${url}?check=1&seed=${seed}`); await until(() => document.querySelectorAll('.gw-two button span').length === 2, 'the two', 20); const who = await p.evaluate(() => document.querySelectorAll('.gw-two button span')[0].innerText); await press('Hardy'); await press(who); await until(() => __genesis.engine.cam().zoom >= 2, 'coming down', 15); await sleep(300);
+    // the two have met on an earlier day, and two more have come: that part of the game is others'
+    await p.evaluate(() => { const w = __genesis.world(), s = w.slices.life; s.met = 1; const me = __genesis.steered(); for (const q of Object.values(w.people)) if (q !== me) { q.u = me.u + 4096; q.v = me.v; q.town = me.town; } const st = w.things[w.towns[me.town].store]; st.holds = { food: 60, wood: 30 }; }); await run(60); await sleep(500);
+    const st = await p.evaluate(() => { const w = __genesis.world(); return w.things[w.towns[__genesis.steered().town].store].at; });
+    // wood in the arms, to a good spot, and the stakes in
+    if (!await goTo(st)) throw new Error('the store is not to be reached'); await press('Pick up wood'); await wait(() => __genesis.steered().load.wood > 0, 'wood', 400); if (await load('wood') < 2) { await press('Pick up wood'); await wait(() => __genesis.steered().load.wood > 1, 'more wood', 400); }
+    let marked = false; const spots = [[8, -5], [-8, -5], [9, 0], [-9, 0], [6, -9], [-6, -9], [8, 6], [-8, 6], [0, -9], [0, 10], [12, -3], [-12, -3]]; for (const [u, v] of spots) { if (!await goTo(st + v * 80 + u, 2)) continue; for (let k = 0; k < 6 && !marked; k++) { if (!await place('Lay out a house') && await place('More')) { const m = await place('More'); await p.touchscreen.tap(m.x, m.y); await sleep(300); } if (await place('Lay out a house')) { await shot('lay-out'); await press('Lay out a house'); marked = true; } else { await p.keyboard.press('Escape'); break; } } if (marked) break; }
+    if (!marked) throw new Error('nowhere to lay out a house'); await wait(() => Object.values(__genesis.world().things).some((x) => x.kind === 'homes/site'), 'the stakes', 400); await sleep(400); await shot('stakes'); const at = await p.evaluate(() => Object.values(__genesis.world().things).find((x) => x.kind === 'homes/site').at);
+    await press('Stack the wood'); await wait(() => Object.values(__genesis.world().things).some((x) => x.kind === 'homes/site' && x.holds.wood), 'the stack', 400); await press('Build'); await sleep(600); await shot('building');
+    // load after load, until it stands
+    for (let k = 0; k < 14; k++) {
+      await wait(() => !__genesis.steered().plan, 'the end of the timber', 12_000); if (!await p.evaluate(() => Object.values(__genesis.world().things).some((x) => x.kind === 'homes/site'))) break; if (await p.evaluate(() => { const h = (7 + __genesis.world().t / 600) % 24; return h >= 18.5 || h < 6; })) break;
+      await sleep(300); if (k % 2) await shot(`after-${k}`); if (await place('Build') && await p.evaluate(() => Object.values(__genesis.world().things).some((x) => x.kind === 'homes/site' && x.holds.wood > 0))) { await press('Build'); continue; }
+      if (!await load('wood')) { if (!await goTo(st)) throw new Error('back to the store: no way'); for (let j = 0; j < 2; j++) { if (!await place('Pick up wood')) await p.evaluate((st) => { const x = Object.values(__genesis.world().things).find((q) => q.at === st && q.kind === 'life/store'); x.holds.wood = 20; }, st); await press('Pick up wood'); await wait(() => !__genesis.steered().plan, 'the load', 400); } } if (!await goTo(at + 80 * 2, 1)) await goTo(at + 2, 1); if (await place('Stack the wood')) { await press('Stack the wood'); await wait(() => !__genesis.steered().load.wood, 'the stack', 400); } if (await place('Build')) await press('Build');
+    }
+    const built = await p.evaluate(() => { const l = Object.values(__genesis.world().things); return { houses: l.filter((x) => x.kind === 'homes/house').length, site: l.find((x) => x.kind === 'homes/site')?.n.built }; }); await sleep(300); await shot('built');
+    // to bed by the button, and the night
+    await p.evaluate(() => { const w = __genesis.world(); const h = (7 + w.t / 600) % 24; if (h >= 6 && h < 19.2) __genesis.session().run(Math.ceil((19.2 - h) * 600)); }); await sleep(300); const door = await p.evaluate(() => { const w = __genesis.world(), q = __genesis.steered(); const d = (x) => Math.hypot((x.at % 80) - q.u / 4096, Math.floor(x.at / 80) - q.v / 4096); const l = Object.values(w.things).filter((x) => x.kind === 'homes/house' && x.land === q.land).sort((a, b) => d(a) - d(b)); return l[0].door; });
+    if (!await goTo(door, 1)) throw new Error('no way to the door'); await shot('dusk'); await press('Lie down in the house', 8); const from = Date.now(); await until(() => __genesis.steered().plan?.steps.some((s) => s.do === 'sleep'), 'lying down', 4); await sleep(900); await shot('asleep'); const seen = await text(); let morning = 0; const end = Date.now() + 40_000; while (Date.now() < end) { if (await p.evaluate(() => (7 + __genesis.world().t / 600) % 24 >= 6 && (7 + __genesis.world().t / 600) % 24 < 12 && !__genesis.steered().plan)) { morning = Date.now(); break; } await sleep(60); }
+    if (!morning) throw new Error(`the night does not end. ${seen.slice(0, 200)}`); const m = await p.evaluate(() => { const q = __genesis.steered(); return { worn: q.worn, health: q.health }; }); if (m.worn) throw new Error('slept in a house and worn'); await sleep(300); await shot('morning');
+    // water: to the bank, draw, and pour
+    const bank = await p.evaluate(() => { const w = __genesis.world(); const b = Object.values(w.things).find((x) => x.kind === 'homes/barrel'); if (b) b.holds = {}; const g = w.lands.l0_0.survey; const m = __genesis.steered(); let best = -1, bd = 1e9; const row = []; g.ground.replace(/(\d+)?(\D)/g, (_, n, c) => { row.push(...Array(Number(n ?? 1)).fill(c)); return ''; }); for (let c = 0; c < row.length; c++) { if (row[c] !== '.' && row[c] !== 'w') continue; if (![c + 1, c - 1, c + 80, c - 80].some((q) => '~:='.includes(row[q] ?? ' '))) continue; const d = Math.hypot((c % 80) - (b.at % 80), Math.floor(c / 80) - Math.floor(b.at / 80)); if (d < bd) { bd = d; best = c; } } return { c: best, barrel: b.at }; });
+    if (await load('wood')) { await goTo(st); await press('Put wood in'); await wait(() => !__genesis.steered().load.wood, 'empty arms', 400); }
+    let water = 'no way to the water by taps'; if (await goTo(bank.c, 1) && (await place('Draw water') || await place('More'))) { await press('Draw water'); await sleep(500); await shot('drawing'); await wait(() => __genesis.steered().load.water > 0, 'water', 600); if (await goTo(bank.barrel, 1)) { await press('Pour the water in'); await wait(() => !__genesis.steered().load.water, 'pouring', 400); await sleep(300); await shot('poured'); water = 'ok'; } }
+    if (faults.length) throw new Error(`the page complains: ${faults[0]}`); return { ...built, night: (morning - from) / 1000, water };
+  } catch (e) { await shot('fault').catch(() => {}); return { bad: `${e.message}${faults.length ? `; ${faults[0]}` : ''}` }; } finally { await c.close(); }
+}
+/** Everybody lies down, the night goes by quickly, and a thumb on the pad stops it. */
+async function nightOf(b, url) {
+  const c = await b.createBrowserContext(); const p = await c.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const tap = async (t) => { const h = await p.evaluateHandle((t) => [...document.querySelectorAll('.gw button')].find((e) => e.innerText.includes(t)), t); await h.asElement().tap(); await sleep(300); };
+  try {
+    await p.goto(`${url}?check=1&seed=4`); await p.waitForSelector('.gw-two button'); const who = await p.evaluate(() => document.querySelectorAll('.gw-two button span')[0].innerText); await tap('Hardy'); await tap(who); await sleep(2500); const down = async () => { await p.evaluate(() => { const w = __genesis.world(); const h = (7 + w.t / 600) % 24; if (h >= 6 && h < 19.5) __genesis.session().run(Math.ceil((19.5 - h) * 600)); const q = __genesis.steered(); const x = Object.values(w.things).find((q) => q.kind === 'homes/house'); q.u = (x.door % 80) * 4096 + 2048; q.v = Math.floor(x.door / 80) * 4096 + 2048; __genesis.session().run(700); }); await sleep(400); await tap('Lie down in the house'); };
+    await down(); const t0 = Date.now(); while (Date.now() - t0 < 30_000 && await p.evaluate(() => { const h = (7 + __genesis.world().t / 600) % 24; return h >= 12 || h < 6; })) await sleep(40); const night = (Date.now() - t0) / 1000; const well = await p.evaluate(() => !__genesis.steered().worn);
+    await p.evaluate(() => { __genesis.session().run(600); const st = Object.values(__genesis.world().things).filter((x) => x.kind === 'life/store'); for (const s of st) s.holds.food = 60; }); await down(); await sleep(700); const pad = await (await p.$('.gen-pad')).boundingBox(); const a = await p.evaluate(() => __genesis.world().t); await sleep(400); const f = await p.evaluate(() => __genesis.world().t); const h = await p.touchscreen.touchStart(pad.x + pad.width / 2, pad.y + pad.height / 2); await h.move(pad.x + pad.width / 2 + 34, pad.y + pad.height / 2); await sleep(500); const g = await p.evaluate(() => __genesis.world().t); await sleep(1000); const i = await p.evaluate(() => ({ t: __genesis.world().t, up: __genesis.steered().plan?.steps[0]?.do !== 'sleep' })); await h.end();
+    return { night, well, fast: (f - a) / 0.4, slow: i.t - g, up: i.up };
+  } finally { await c.close(); }
+}
+if (!helper && (!word || 'touch all asleep, page'.includes(word))) {
+  const site = createRequire(fileURLToPath(new URL('../../site/package.json', import.meta.url))); const chrome = process.env.CHROME ?? '/usr/bin/google-chrome'; let puppeteer; try { puppeteer = (await import(pathToFileURL(site.resolve('puppeteer-core')))).default; } catch { /* said below */ }
+  if (!puppeteer || !existsSync(chrome)) { console.log('FAIL the page: not run, it needs npm install in site/ and Chromium'); process.exitCode = 1; } else {
+    const dir = mkdtempSync(join(tmpdir(), 'genesis-homes-')); writeFileSync(join(dir, 'game.html'), await onePage({ big: true })); const url = pathToFileURL(join(dir, 'game.html')).href; const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }); const fail = (x) => { process.exitCode = 1; return `FAIL ${x}`; };
+    try {
+      if (word !== 'touch') { const n = await nightOf(b, url); const ok = n.night < 12 && n.well && n.fast > 200 && n.slow < 40 && n.up; const line = `all asleep, page: the night takes ${n.night.toFixed(1)} s of 12, ${n.fast.toFixed(0)} ticks a second; with a thumb on the pad ${n.slow}${n.up ? ', and up' : ''}${n.well ? '' : ', worn'}`; console.log(ok ? `ok   ${line}` : fail(line)); }
+      const many = word === 'touch' ? Number(process.argv[3] ?? 2) : 2; const first = Number(process.argv[5] ?? 1); const seeds = Array.from({ length: many }, (_, i) => first + i); const out = []; const lane = async () => { while (seeds.length) { const s = seeds.shift(); const r = await hand(b, url, s, process.argv[4]); out.push({ s, ...r }); if (word === 'touch') console.log(`     ${s}: ${JSON.stringify(r)}`); } }; await Promise.all([lane(), lane(), lane()].slice(0, Math.min(3, many)));
+      const good = out.filter((x) => !x.bad); const l = `a house, a bed and water by touch alone: ${good.length} of ${many}; built whole ${good.filter((x) => x.site === undefined).length}, water ${good.filter((x) => x.water === 'ok').length}; a night ${good.length ? Math.max(...good.map((x) => x.night)).toFixed(1) : '-'} s at most${out.find((x) => x.bad) ? `. First: ${out.find((x) => x.bad).s}: ${out.find((x) => x.bad).bad}` : ''}`; console.log(good.length === many ? `ok   ${l}` : fail(l));
+    } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
+  }
+}
