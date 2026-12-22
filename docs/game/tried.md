@@ -502,6 +502,18 @@ No rule set changed its number: none of the three had been played outside these 
 | Set out by day for a walk that ends in the dark, reckoned by the length of the way | 3 |
 | Wood under half its number at 18, after day 6 | 0. Over twice its number and 5 more: 2 evenings of 600 |
 
-Walks between two towns are in `work.check.mjs`: 730 long ones, 99 in 100 with full arms, 1 in 100 empty. A week with 5,000 people was not measured by itself; `big` has days with nobody looking. Watching a town for ten minutes and guessing what five people do was not done by a person.
+Walks between two towns are in `work.check.mjs`: 762 long ones, 95 in 100 with full arms, 4 with all there was, 2 empty. A week with 5,000 people was not measured by itself; `big` has days with nobody looking. Watching a town for ten minutes and guessing what five people do was not done by a person.
 
 **Found by playing it on the page, and put right.** A town told to keep 14 wood had 12 after 36 hours. The tree felled for the store fell beside the great way, its wood counted as the way's, and they laid road all day. Wood at their feet goes to the store while it is short, and trees within 4 cells of a stretch are left for the way. It takes one or two hours now. The way began under the store, where nobody could see who was at it: it begins two cells out. The page takes Tab for the next person, so no button in a card can be reached by keys: K steps into this panel.
+
+**Found by a reader who had not seen it made, each shown by a script, and put right.**
+
+- In a second town near the rim people felled trees nobody can stand beside, over and over: 660 times of 682 in one valley. Only trees within an arm's reach of open ground count now.
+- One stone lying by a stretch stopped the great way for good: it waited for three more that never came. With no more to come it is laid in wood.
+- A number set in a town's first hour took the other lines away until the next morning.
+- A place over the river had the price of both banks, and only one was laid. The way goes as far as the crossing, and the price is for that.
+- What lay in a town nobody lives in any more was never fetched.
+- Water put in the store while the barrels were full stayed there.
+- Seven rows of the check could not fail. Three were tried on builds broken on purpose: with nobody bringing anything home the two towns fail 12 of 24, with no promises of loads twelve people fail 16 of 16.
+
+**Not put right:** a store emptied by hand while somebody is on the way to it, to haul from it: they set out with nothing in their arms and turn round at the next full hour. The list of tasks of all parts is made again for each person who gets that far down the list, and not once for a town: kept for a tick it could be an old one after a tap, and a copy would go on differently. It costs little, see the speeds.

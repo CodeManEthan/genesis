@@ -181,3 +181,6 @@ Where this says something else than the text above, this holds.
 - **At night** whoever is on the wrong bank of the river with nothing dry to cross on stays there: `work/stay`.
 - **The panel** also shows a line the player has taken to nothing, so that the next tap does not land on another one, and can add a line. Each place the great way could go to has its price beside it: stretches and loads.
 - **Closed game.** Work goes on while the game is closed, by this part's own choice: `CLOSED` in `rules.ts`.
+- **Over the river** the great way goes as far as the crossing. The panel says so beside the price.
+- **The tasks of other parts** are asked for by each person who gets that far down the list, not once for a town.
+- **A town nobody lives in** keeps nothing back: whoever lacks it fetches it.
