@@ -22,7 +22,7 @@ const Posts = () => <Shelf of={[
   ...pair('basket, high', 'an hour or more in it', post('high', false), post('high', true), 170), ...pair('basket, low', 'less than an hour', post('low', false), post('low', true), 170),
   ...pair('basket, just out', 'black ends and ash', post('cold', false), none), ...pair('basket, empty', '', post('empty', false), none),
   ...pair('lamp with oil', '', post('oil', false), post('oil', true), 170, TINT.window), ...pair('lamp, dry', '', post('oil-out', false), none),
-  ...pair('moths', 'only by night', post('oil', false), (c, x, y) => { post('oil', true)(c, x, y); mothPic(3, 1).draw(c, x, y - 30); }, 170, TINT.window),
+  ...pair('moths', '', post('oil', false), (c, x, y) => { post('oil', true)(c, x, y); mothPic(3, 1).draw(c, x, y - 30); }, 170, TINT.window).slice(1),
 ]} />;
 const People = () => <Shelf of={[
   ...pair('torch', '', ...person({ torch: 1 }), 120, TINT.torch), ...pair('torch, nearly out', '', ...person({ torch: 0.3 }), 120, TINT.torch), ...pair('tying sticks', 'without a light', ...person({ act: 'gather', grass: 1 })),
@@ -31,7 +31,7 @@ const People = () => <Shelf of={[
 ]} />;
 const Far = () => <Shelf of={[
   ...pair('fire with peat in it', 'thick blue smoke', (c, x, y) => { fire(c, x - 12, y); smokePic(3).draw(c, x - 12, y); }, (c, x, y) => { flame(c, x - 12, y); c.save(); c.globalAlpha = 0.6; smokePic(3).draw(c, x - 12, y); c.restore(); }, 200),
-  ...pair('a torch from far off', 'only by night; one for a squad', none, (c, x, y) => farPic(0, false).draw(c, x, y - 16)), ...pair('a fire or a post from far off', 'only by night', none, (c, x, y) => farPic(1, true).draw(c, x, y - 16)),
+  ...pair('a torch from far off', 'one for a squad', none, (c, x, y) => farPic(0, false).draw(c, x, y - 16)).slice(1), ...pair('a fire from far off', '', none, (c, x, y) => farPic(1, true).draw(c, x, y - 16)).slice(1),
 ]} />;
 export const sheets: Sheet[] = [
   { title: 'Lamp posts', kinds: ['night/post'], note: 'A basket for wood, a lantern for oil, each by day and by night. High while there is an hour in it, low until it is out, black ends for an hour after, then empty. Both light five cells. Moths come to either, close by and only in the dark.', Show: Posts },

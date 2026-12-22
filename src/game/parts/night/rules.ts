@@ -30,6 +30,7 @@ const TIE = 100; const TYING = 250; // ticks of work in a torch of sticks, and w
 const num = (id: string): number => Number(id.slice(1));
 const mineOf = (p: Person): TownId => p.stays ?? p.town;
 const say = (key: Say['key'], what?: string): Say => (what ? { key, with: { what } } : { key });
+/** The page shows a line for weight 2 and up, so what happens to whoever is steered has that. */
 const tell = (w: World, p: Person, weight: 1 | 2, line: Say): Effect => ({ do: 'news', weight, who: [p.id], at: placeOf(w, p), land: p.land, say: line });
 const burns = (w: World, x: Thing): boolean => !!x.light && (x.light.to < 0 || x.light.to > w.t);
 const left = (w: World, x: Thing): number => (!x.light ? 0 : x.light.to < 0 ? 1e9 : Math.max(0, x.light.to - w.t));
@@ -263,7 +264,7 @@ function fires(w: World, land: LandId, slice: Slice): Effect[] {
   for (const x of thingsOf(w, land, 'hands/fire')) {
     if (own.has(x.id) || !burns(w, x) || x.light!.to < 0 || left(w, x) > LOW || x.light!.to >= end) continue;
     const l = peopleIn(w, land).filter((p) => p.down === null && !p.trip && p.plan?.steps[0]?.do === 'sleep' && apart2(cellOf(p.u, p.v), x.at) <= 25 && sideOf(w, land, x.at) === sideOf(w, land, cellOf(p.u, p.v)) && isGrown(w, p));
-    for (const p of l) { const at = source(w, p, 'wood'); if (!at) continue; out.push({ do: 'pay', at, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED.wood }, ...(p.by ? [tell(w, p, 1, { key: 'night/stirred', with: { name: p.name } })] : [])] }); break; }
+    for (const p of l) { const at = source(w, p, 'wood'); if (!at) continue; out.push({ do: 'pay', at, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: FED.wood }, ...(p.by ? [tell(w, p, 2, { key: 'night/stirred', with: { name: p.name } })] : [])] }); break; }
   }
   return out;
 }
@@ -275,7 +276,7 @@ function chill(w: World, land: LandId, near: boolean): Effect[] {
     if (!wet(w, p) || still(w, p)) continue; const c = placeOf(w, p); if (!near && warmAt(w, land, c, 5)) out.push({ do: 'person', who: p.id, set: { wetTo: w.t } });
     if (!dark || p.down !== null || (w.away !== null && !COLD_WHILE_CLOSED) || p.wetTo - w.t > 1300 || (p.wear === 'pelt' && h % 2) || (p.trait === 'hardy' && others.traits.level(w, p.id) === 3)) continue;
     if (!inCold(w, land, c)) continue;
-    out.push({ do: 'hurt', who: p.id, n: 1, how: { key: 'night/cold' } }, ...(p.by || p.health <= 7 ? [tell(w, p, p.health <= 5 ? 2 : 1, { key: 'night/chilled', with: { name: p.name } })] : []));
+    out.push({ do: 'hurt', who: p.id, n: 1, how: { key: 'night/cold' } }, ...(p.by || p.health <= 7 ? [tell(w, p, p.by || p.health <= 5 ? 2 : 1, { key: 'night/chilled', with: { name: p.name } })] : []));
   }
   return out;
 }
@@ -285,7 +286,7 @@ function chill(w: World, land: LandId, near: boolean): Effect[] {
 function lights(w: World, land: LandId, slice: Slice): Effect[] {
   const out: Effect[] = []; const dark = isDark(w.t); const gone = new Set<PersonId>();
   for (const id in slice.torch) { const p = w.people[id as PersonId]; if (p && p.land !== land) continue; if (p && p.hand === 'torch' && slice.torch[p.id] > w.t) continue;
-    const torch = { ...slice.torch }; delete torch[id as PersonId]; slice.torch = torch; if (p?.hand === 'torch') { gone.add(p.id); out.push({ do: 'person', who: p.id, set: { hand: null } }); if (p.by && dark) out.push(tell(w, p, 1, { key: 'night/burnt-out', with: { name: p.name } })); } }
+    const torch = { ...slice.torch }; delete torch[id as PersonId]; slice.torch = torch; if (p?.hand === 'torch') { gone.add(p.id); out.push({ do: 'person', who: p.id, set: { hand: null } }); if (p.by && dark) out.push(tell(w, p, 2, { key: 'night/burnt-out', with: { name: p.name } })); } }
   /* a squad on the move carries one light, never one a head. Somebody ties it as they walk, and nobody stops for it: whoever stood still to do it would be left behind in the dark with the light */
   const live = nearNow(w, land); const soon = dark || isDark(w.t + TIE); const has = (i: PersonId): boolean => w.people[i].hand === 'torch' && !gone.has(i) && (slice.torch[i] ?? 1e12) > w.t; const kindle = (p: Person): void => { out.push(...lit(p), ...(gone.has(p.id) ? [{ do: 'person', who: p.id, set: { hand: 'torch' } } as const] : [])); slice.torch = { ...slice.torch, [p.id]: Math.min(w.t + STICKS, morning(w.t)) }; };
   const untie = (id: string): void => { const ties = { ...slice.ties }; delete ties[id as PersonId]; slice.ties = ties; }; for (const id in slice.ties) { const p = w.people[id as PersonId]; if (!p || !p.squad || !alone(p) || !soon) untie(id); }
