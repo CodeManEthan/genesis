@@ -172,7 +172,7 @@ No rule ever looks at a clock. A clock set backwards counts as no time.
   (**measured** on this machine; allow ten times that on an old phone).
 - **It is the same everywhere.** The rules use whole numbers only. Living 20 years twice, and again by way of a saved copy
   every 77 days, gave the same world in 40 of 40 tries (**measured**, on one kind of machine).
-- **The days ahead can be worked out too.** When you close the game, it can live the coming week in private, find the
+- **The days ahead can be worked out too.** After each order you give, it can live the coming week in private, find the
   signs, and book its notices for the right hours. No server has to watch your towns. The game never tells you more than
   the people there would know at that moment.
 
