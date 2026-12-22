@@ -1,7 +1,8 @@
 // Run the real app in an emulator that is already up, against a server on this
 // machine that sometimes lies, and look at what it does.
 //
-// Usage: node phone/trial/run.mjs <trial.apk> <release-signed-with-a-throwaway-key.apk> <folder for pictures>
+// Usage: node phone/trial/run.mjs <trial.apk> <release-signed-with-a-throwaway-key.apk> <folder for pictures> [game.html]
+// game.html: the page of node scripts/game/one-page.mjs. It is tried last, in the app itself: that it reports itself started and its save comes back.
 // Needs adb. It installs, removes and clears com.codemanethan.genesis on the one device it finds.
 
 import { execFileSync } from 'node:child_process';
@@ -12,7 +13,7 @@ import { join } from 'node:path';
 import { buildPhone } from '../../scripts/phone-build.mjs';
 import { good, hung, silent } from './pages.mjs';
 
-const [trial, release, pictures] = process.argv.slice(2);
+const [trial, release, pictures, game] = process.argv.slice(2);
 mkdirSync(pictures, { recursive: true });
 const APP = 'com.codemanethan.genesis';
 const work = mkdtempSync(join(tmpdir(), 'trial-'));
@@ -312,6 +313,26 @@ await step('a newer app put over this one keeps the save and the versions', asyn
   await hear('started version 7', 60);
   await find('saved: made in 2 by 2');
   await find('own: made in 2');
+});
+if (game) await step('the game itself starts in the app, and its save comes back', async () => {
+  publish(8, readFileSync(game, 'utf8'));
+  await reopen();
+  await hear('looked: Arrived', 60);
+  await sleep(2500);
+  if (said().slice(read).some((l) => l.includes('offered version 8'))) await tap('New version ready');
+  await hear('started version 8', 60);
+  await tap('Charismatic');
+  const who = await find('Who to walk with');
+  const one = screen().filter((e) => e.text && e.y > who.box[3] && e.x < 540).sort((a, b) => a.y - b.y)[0];
+  tapAt(one.x, one.y);
+  await find('Day 1');
+  await sleep(8000);
+  picture('13-the-game');
+  await reopen();
+  await hear('started version 8', 60);
+  await find('Day 1');
+  must(!screen().some((e) => e.text === 'Who to walk with'), 'it began again');
+  picture('14-the-game-opened-again');
 });
 await step('the server was asked for nothing but updates', async () => {
   const odd = asked.filter((u) => !/^\/(latest\.json|genesis-\d\.html)$/.test(u));

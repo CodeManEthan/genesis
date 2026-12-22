@@ -6,20 +6,20 @@ import type { PhoneBridge } from '../../phone-bridge.ts';
 import { generateMap } from '../../gen.ts';
 import type { GenesisMap } from '../../types.ts';
 import { BIG_SEED, DEEP_NIGHT, NOON, bigWorld, ownWork, squads, type Scene } from '../big.ts';
-import { apart2, apply, live, openAt } from '../core.ts';
+import { apart2, apply, live, openAt, placeOf } from '../core.ts';
 import { landSeed } from '../land/survey.ts';
 import { wildMap } from '../land/wild.ts';
 import { parts } from '../parts/all.ts';
 import { HIGH, HZ, WIDE, type Effect } from '../types.ts';
 import { makeFramer } from './frame.ts';
 import { cellPx } from './ground.ts';
-import { FULL_PEOPLE, SHARP_MOST, STEPS } from './settings.ts';
+import { FULL_PEOPLE, SHARP_MOST, STEPS, type Steps } from './settings.ts';
 import { canvasStage } from './stage-canvas.ts';
 
 type Zoom = 'near' | 'close' | 'middle' | 'wide';
 /** `must`: frames a second it has to hold on a phone; left out, it is only written down. `pace`: ticks a second. */
 export interface Trial { id: string; name: string; make(): Scene; zoom: Zoom; must?: number; pace?: number; count?: number; full?: number; old?: boolean }
-const full = (n: number): Trial => ({ id: `full-${n}`, name: `${n} people drawn in full`, make: () => squads(parts, 1000, NOON), zoom: 'close', count: n, full: n });
+const full = (n: number): Trial => ({ id: `full-${n}`, name: `${n} people drawn in full`, make: () => squads(parts, n > 500 ? 1000 : 500, NOON), zoom: 'close', count: n, full: n });
 /** A town with 60 houses, at midnight. */
 function houses(): Scene {
   const s = bigWorld(parts, DEEP_NIGHT); const { world: w, land, spot } = s; const own = Object.values(w.things).filter((x) => x.kind === 'homes/house' && x.land === land && apart2(x.at, spot) < 200); const at = own.map((x) => x.at); const l: Effect[] = [];
@@ -51,13 +51,13 @@ const mean = (l: number[]): number => l.reduce((a, b) => a + b, 0) / (l.length |
 const maps = new Map<string, GenesisMap>();
 
 /** One scene from beginning to end. `stop` ends it early; `honest` waits for every pixel, which is slower and splits the time rightly. */
-export async function trial(el: HTMLCanvasElement, t: Trial, seconds: number, o: { stop?: () => boolean; honest?: boolean; tell?: (s: string) => void } = {}): Promise<Result> {
+export async function trial(el: HTMLCanvasElement, t: Trial, seconds: number, o: { stop?: () => boolean; honest?: boolean; tell?: (s: string) => void; steps?: Partial<Steps> } = {}): Promise<Result> {
   o.tell?.('Making the scene'); await new Promise((r) => setTimeout(r, 30)); const began = performance.now(); const s = t.make(); const { world: w, land } = s; let map = maps.get(land); if (!map) { map = wildMap(generateMap(landSeed(BIG_SEED, land)), w.lands[land].survey); maps.set(land, map); }
-  const stage = canvasStage(el); stage.honest = !!o.honest; stage.oldNight = !!t.old; const framer = makeFramer(); const dpr = Math.min(SHARP_MOST, window.devicePixelRatio || 1); const c = map.content;
+  const how = { ...STEPS, ...o.steps }; const stage = canvasStage(el, how); stage.honest = !!o.honest; stage.oldNight = !!t.old; const framer = makeFramer(how); const dpr = Math.min(SHARP_MOST, window.devicePixelRatio || 1); const c = map.content;
   const box = { x0: c.u0 * 16, y0: c.v0 * 8, x1: c.u1 * 16, y1: c.v1 * 8 }; const lens: Lens = { vw: el.clientWidth || window.innerWidth, vh: el.clientHeight || window.innerHeight, dpr, fit: box, edge: { x0: map.bounds.u0 * 16, y0: map.bounds.v0 * 8, x1: map.bounds.u1 * 16, y1: map.bounds.v1 * 8 } };
   const lad = ladder(lens); const walk = walkZoom(lens); const under = lad.filter((z) => z < walk - 1e-3); const zoom = t.zoom === 'near' ? walk : t.zoom === 'close' ? under[under.length - 1] : t.zoom === 'wide' ? lad[0] : lad.find((z) => z >= 0.5) ?? lad[0];
   const cam: Cam = { zoom, cx: 0, cy: 0 }; const [x, y] = cellPx(s.spot); centre(lens, cam, x, y); clampCam(lens, cam); stage.size(lens.vw, lens.vh, dpr); stage.land(land, map, w.lands[land].felled, 'summer');
-  const only = t.count ? new Set(s.crowd.slice(0, t.count)) : undefined; const pace = t.pace ?? HZ; live(w, s.log, w.t + 1, s.parts, s.bag); const from = w.t;
+  const only = t.count ? new Set([...s.crowd].sort((a, b) => apart2(placeOf(w, w.people[a]), s.spot) - apart2(placeOf(w, w.people[b]), s.spot)).slice(0, t.count)) : undefined; const pace = t.pace ?? HZ; live(w, s.log, w.t + 1, s.parts, s.bag); const from = w.t;
   const gaps: number[] = [], rules: number[] = [], people: number[] = [], ground: number[] = [], light: number[] = [], seen: number[] = [], lights: number[] = []; let started = 0; let last = 0; let owed = 0; let ready = 0;
   return new Promise((resolve) => {
     const end = (): void => { stage.close(); const sec = (last - started) / 1000; resolve({ id: t.id, name: t.name, must: t.must, seconds: Math.round(sec), fps: gaps.length / (sec || 1), middle: mid(gaps), worst: Math.max(0, ...gaps), bad: mid(gaps, 0.95), rules: mean(rules), people: mean(people), land: mean(ground), light: mean(light), seen: Math.round(mean(seen)), lights: Math.round(mean(lights)), ready }); };
@@ -89,7 +89,7 @@ export function Speed({ onClose, phone }: { onClose?: () => void; phone?: PhoneB
   const now = TRIALS.find((t) => t.id === on);
   useEffect(() => { // for a script that measures: only with ?check=1 in the address
     if (new URLSearchParams(window.location.search).get('check') !== '1') return;
-    Object.assign(((window as { __genesis?: object }).__genesis ??= {}), { trial: async (id: string, seconds: number, honest = false) => { setOn(id); await new Promise((r) => setTimeout(r, 60)); const r = await trial(el.current!, TRIALS.find((t) => t.id === id)!, seconds, { honest }); setOn(null); return r; } });
+    Object.assign(((window as { __genesis?: object }).__genesis ??= {}), { trial: async (id: string, seconds: number, honest = false, steps?: Partial<Steps>) => { setOn(id); await new Promise((r) => setTimeout(r, 60)); const r = await trial(el.current!, TRIALS.find((t) => t.id === id)!, seconds, { honest, steps }); setOn(null); return r; } });
   }, []);
   return (
     <div className="gs">

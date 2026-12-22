@@ -120,7 +120,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           <button className="gw-time" onClick={() => setOver('news')} aria-label={`Day ${ui.day}, ${ui.hour}. What has happened`}><b>Day {ui.day}</b> {ui.hour}{ui.food && <span className={ui.food.has < ui.food.day ? 'low' : ''}>{ui.food.has} {ui.food.has === 1 ? 'meal' : 'meals'} here · {ui.food.day} eaten a day</span>}</button>
           <span className="gw-tools">
             <button onClick={() => engine.current?.wide()} aria-label={ui.reach === 'wide' ? 'Back down' : 'The whole valley'} title={ui.reach === 'wide' ? 'Back down (V)' : 'The whole valley (V)'}>{ui.reach === 'wide' ? <Icon of="near" /> : <Icon of="wide" />}</button>
-            <button onClick={() => setOver('menu')} aria-label="Menu" title="Menu (Esc)"><Icon of="menu" /></button>
+            <button onClick={() => setOver('menu')} aria-label="Valley menu" title="Menu (Esc)"><Icon of="menu" /></button>
           </span>
           {ui.goal && !passed && <p className="gw-goal"><i aria-hidden="true" />{words(ui.goal.say)}</p>}
           {failed && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}

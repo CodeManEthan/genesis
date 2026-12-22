@@ -36,7 +36,7 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';                 // is
 The root export is deliberately DOM-free: `types`, `daytype`, `gen`, `timeline`,
 `names`, `living`, `ghost`. The renderer and the components are not re-exported;
 reach for their subpaths. Other subpaths: `/scene`, `/art`, `/fixture`,
-`/phone-bridge`, `/PastDays`, `/Catalog`, `/TheValley`, and each engine module by
+`/phone-bridge`, `/PastDays`, `/Catalog`, `/TheValley`, `/game`, `/TheGame`, and each engine module by
 name.
 
 ## The rules that matter
@@ -123,6 +123,29 @@ npm run preview:valley   # writes preview/valley.html, the whole game in one fil
 ```
 
 Rebuild `preview/valley.html` in the same change as anything it is made from.
+
+## The game
+
+`/world` mounts `TheGame` from `src/game/page/`: two people, a valley, and what
+lies between them. The design is in `docs/game/`; start with its `README.md`.
+
+- `src/game/core.ts`, `save.ts`, `land/` and every `parts/*/rules.ts` are the
+  rules. A world is a pure function of its seed and its log, in whole numbers,
+  and never sees a page.
+- `src/game/page/` draws and listens. `engine.ts` runs, `session.ts` saves,
+  `frame.ts` makes the world into a `Frame`, and `stage-canvas.ts` alone knows a
+  canvas. The clock and chance come in through `clock.ts` and nowhere else.
+- A new game takes a seed by chance. `?seed=` picks one and `?check=1` leaves a
+  handle, `window.__genesis`; both are for checks. The game is saved through
+  `src/phone-bridge.ts` and never in the address.
+- `/speed` is a list of made-up crowds, twenty seconds each, with the results as
+  text. Nothing on it is saved.
+
+```sh
+npm run check:game                        # every check, after npm run build
+node scripts/game/page.check.mjs          # only the page, in Chromium
+node scripts/game/one-page.mjs game.html  # the game as one file, for the phone app or a folder
+```
 
 ## Host page contract
 
@@ -215,6 +238,7 @@ makes no requests, for trying it on another machine or a phone.
   examples
 - `src/phone-bridge.ts` — what the game and the phone app say to each other; works in a plain browser too
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
+- `src/game/` — the game: its rules, its parts and its page
 - `src/seasons.ts`, `src/homestead.ts` — the rules and the ground of the playable valley
 - `src/play.ts` — the founder: the ground, the walking rules, the log
 - `src/camera.ts` — the camera: zoom steps, dragging, the edges, following somebody
@@ -224,4 +248,4 @@ makes no requests, for trying it on another machine or a phone.
   `src/TheValley.tsx` — the islands
 - `scripts/` — the check and sweep harness (pure Node, type stripping)
 - `phone/` — the Android app that carries the game: see [docs/phone-app.md](docs/phone-app.md)
-- `site/` — a standalone Astro site: `/`, `/days`, `/play`, `/valley`, and a dev-only `/catalog`
+- `site/` — a standalone Astro site: `/`, `/days`, `/play`, `/valley`, `/world`, `/speed`, and a dev-only `/catalog`
