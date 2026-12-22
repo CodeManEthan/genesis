@@ -468,3 +468,32 @@ What was changed, nobody doing less for it: a walk is asked after many times a t
 **On the edge:** with everybody far, the worst single second was 25, 68 and 49 ms of 50 in those three runs. It is the first hour ever lived in a process, before the code is warm. The floor does the same in turn: 35 to 45 ms, and 38 to 45 with all three. It was left as it is, and so was its limit. Taken by themselves, the three runs in turn above also have one of all three over 4 ms, on a machine on which the floor had one at 4.8.
 
 No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.
+
+## Boar
+
+### What was tried, and what stands
+
+| Tried | What stands now |
+| --- | --- |
+| The boar and the bushes made with the survey, in `land` | Made on the first tick or hour that is lived there: the first town and the first two people keep the numbers other checks name |
+| He went for whoever stood on his ground, again and again: one press and a minute without a hand on it, and somebody was down in 13 of 60 valleys | Whoever he has run into and who stays there and does nothing he lets be, until somebody thrusts at him or they move. One press costs one charge |
+| Everybody on his ground counted | Only whoever is being controlled, whoever follows them, and whoever does work of this part: `hands` sends people into that wood for berries and does not ask where his ground is |
+| Food had to lie on his ground, so feeding him began with a charge | It is laid from the grass beside it |
+| "While he eats", with a quarter of a load left | The button counts what is before him against the work at that person's pace, and names the price when it will not do |
+| The fence always from the same end | Where water lies beside that end there is no grass to set it from, in 3 of 200 valleys: then the next cell with a safe place comes first |
+| A hurdle set while standing on its cell: the work went by and nothing came of it | The button says that somebody stands where it goes |
+| Dazed for 60 ticks, a thrust taking 40 | 80, and a thrust that has begun is let finish: with a tree between, the walk to him alone takes half of it |
+| The line he will run along, drawn to where a walk had begun | To where they are now |
+| The prices only on buttons, one at a time as one comes near | All of them on his card as well, leaving him be first |
+
+He does not stop for a bow yet in play, because nobody makes one before `jobs`; the rules for it are lived in `boar.check.mjs`. The same goes for a good hunter, and for holes, which wait for the fields of `food`.
+
+### Lines for other parts
+
+| Where | Line | Why |
+| --- | --- | --- |
+| `hands/rules.ts`, where people who are not being controlled are sent for berries or to a tree | leave a cell out when `others.boar.minds(w, land, cell)` | So that nobody is seen picking beside him. Until then he lets them be |
+| `work` | hands out `boar/fence-`, `boar/pick-` and `boar/fill-` | No part asks for `tasks` yet, so until then only whoever is being controlled sets hurdles |
+| `river.check.mjs`, `swept`, after `p.alone();` | `for (const x of thingsOf(p.w, L, 'boar/boar')) p.put(['boar', { do: 'gone', id: x.id }]);` | In valleys 105 and 147 a load of food comes ashore beside his ground, and he eats it. With the line 200 of 200 |
+| `night.check.mjs`, `trip` | `(p.p(i).hand !== 'torch' && !litAt(p.w, L, p.at(i)))` for `p.p(i).hand !== 'torch'` | In valley 8 they walk in the light of the squad beside them and need none of their own. Without this part the same happens in valley 47. With the line 10 of 10 |
+| `page/frame.ts`, `see` | the feet of `boar/boar`, when he is within 12 cells of whoever is being controlled | So that the trees before him turn part clear, as they do before people |
