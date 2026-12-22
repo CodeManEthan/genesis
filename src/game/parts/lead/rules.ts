@@ -17,6 +17,7 @@ export interface Stand {
   put?: number; // for 'act': what `World.done` held for it when last looked at
   said?: 1; // it was ordered and not read off, so it holds however far off the leader is
   had?: Goods; // what the leader had in the arms when last looked at, to see what was laid on the ground
+  still?: 1; // the leader, steered, stood there with nothing to do a second ago: only then do the others lift and lay down by what is in the leader's arms
   with?: PersonId; // whose squad this one goes with, to find each other again in the morning
   was?: Pick<Stand, 'do' | 'at' | 'act' | 'what' | 'from' | 'to'>; // what it was at before it was told to stay
 }
@@ -51,8 +52,8 @@ export const follow = (w: World, p: Person): number => (isLeader(w, p.id) ? MOST
 const wide = (n: number): number => (n > 12 ? 6 : 3);
 
 /* ---- the slice, copied only where something in it is new ---- */
-interface Draft { s: Slice; new: boolean; next: number } // `next`: the number the next squad gets
-const draft = (w: World): Draft => ({ s: sliceOf(w), new: false, next: w.next });
+interface Draft { s: Slice; new: boolean; next: number; off: Set<SquadId> } // `next`: the number the next squad gets. `off`: those that are being dismissed
+const draft = (w: World): Draft => ({ s: sliceOf(w), new: false, next: w.next, off: new Set() });
 const fresh = (d: Draft): Slice => { if (!d.new) { d.s = { leaders: d.s.leaders, asked: d.s.asked, stands: { ...d.s.stands } }; d.new = true; } return d.s; };
 const put = (d: Draft, i: PersonId, st: Stand | null): void => { if (d.s.stands[i] === st) return; const s = fresh(d); if (st) s.stands[i] = st; else delete s.stands[i]; };
 const kept = (d: Draft): Effect[] => (d.new ? [{ do: 'slice', value: d.s }] : []);
@@ -225,7 +226,7 @@ function beside(w: World, land: LandId, band: readonly Squad[], me: Person, st: 
   if (d.do === 'act') { const c = claimed(); for (const p of l) c.cells.add(placeOf(w, me)); return [...out, ...handOut(w, land, { who: NONE, do: 'act', at, act: { ...d.act! }, night: 0, rests: 0, well: 0 }, l, 1, c)]; }
   /* the same goods into every pair of arms, and out of them again */
   const by = thingsOf(w, land).filter((x) => (x.holds || x.room) && !x.puller && theirs(me, x) && apart2(x.at, at) <= CLOSE && same(w, land, x.at, at)); if (!by.length) return out; const c = claimed(); by.sort((a, b) => apart2(a.at, at) - apart2(b.at, at) || num(a.id) - num(b.id));
-  const what = d.do === 'lift' ? d.what! : (Object.keys(me.load) as Good[])[0]; const lifts = d.do === 'lift' || (d.do === 'still' && what); const taken = d.do === 'lift' ? d.at : st?.from;
+  const what = d.do === 'lift' ? d.what! : (Object.keys(me.load) as Good[])[0]; if (d.do === 'still' && !st?.still) return out; const lifts = d.do === 'lift' || (d.do === 'still' && what); const taken = d.do === 'lift' ? d.at : st?.from;
   for (const p of l) {
     if (lifts) {
       if (loads(p.load) || p.pulls) continue; const x = by.find((y) => (y.kind === 'hands/heap' || y.id === taken) && freeOf(y, what, c) > 0); if (!x) break; const n = Math.min(freeOf(x, what, c), Math.floor(bears(w, p, what) / (what === 'water' ? 2 : 1))); if (n <= 0) continue;
@@ -261,14 +262,14 @@ function read(w: World, me: Person, st: Stand): Stand {
   else if (s?.do === 'put') { const x = w.things[s.at]; if (x) laid(x, s.what); }
   /* something laid on the ground makes no plan: it is seen by what is gone from the arms and lies there now */
   const had = st.had ?? {}; const now = me.load; let other = false; for (const k of new Set([...Object.keys(had), ...Object.keys(now)]) as Set<Good>) if ((had[k] ?? 0) !== (now[k] ?? 0)) { other = true; if ((now[k] ?? 0) < (had[k] ?? 0) && s?.do !== 'put') { const x = thingsOf(w, me.land, 'hands/heap').find((y) => y.at === c && y.holds?.[k]); if (x) laid(x, k); } }
-  if (other) set({ had: { ...now } });
+  if (other) set({ had: { ...now } }); if (w.t % 20 === 0) { const rest = !me.plan && !me.mask; if (rest !== !!n.still) set({ still: rest ? 1 : undefined }); }
   if (!n.said && ['fell', 'forage', 'act'].includes(n.do) && apart2(c, n.at) > LEFT && (n.do === 'act' || !loads(me.load))) begun({ do: 'none', at: c }); return n;
 }
 
 /* ---- when an order is over ---- */
 /** Why there is nothing more to do by it, or null. */
 function over(w: World, land: LandId, band: readonly Squad[], st: Stand): Say | null {
-  const what = st.what ?? 'wood'; const where = whereOf(w, land, st.at); const to = st.to ? w.things[st.to] : null;
+  const what = st.what ?? 'wood'; const where = whereOf(w, land, st.at); const to = st.to ? w.things[st.to] : null; const holding = !!to && roomIn(to) > 0 && (st.do === 'carry' || st.do === 'fell') && band.some((q) => q.who.some((i) => w.people[i].load[what] && w.people[i].down === null)); if (holding) return null; // what is in their arms is brought there first
   switch (st.do) {
     case 'fell': { if (st.to && !to) return say('lead/work-done', { where }); if (to && roomIn(to) <= 0) return say('lead/nowhere-to-put', { what: 'wood' }); const gone = felled(w, land); if (treesBy(w, land, st.at).some(([id, at]) => !gone.has(id) && reach(w, land, at, st.at))) return null; if (to && thingsOf(w, land, 'hands/heap').some((x) => x !== to && !x.trip && x.holds?.wood && apart2(x.at, st.at) <= TREES && same(w, land, x.at, st.at) && apart2(x.at, whereIs(w, to)) > 4)) return null; return say('lead/no-tree'); }
     case 'forage': return bushesBy(w, land, st.at).length ? null : say('lead/no-berries');
@@ -295,6 +296,7 @@ function homeward(w: World, land: LandId, who: readonly PersonId[]): Effect[] {
 /** Everybody of a band goes their own way. Each squad in it keeps in mind which one it goes with; only the first keeps its order. Whoever may not lead has a squad only as long as the order. */
 function apart(w: World, d: Draft, band: readonly Squad[], keep: boolean): Effect[] {
   const top = band[0].who[0]; for (const q of band) {
+    d.off.add(q.id);
     const i = q.who[0]; const st = d.s.stands[i]; if (!st) continue; const above = q.under && w.squads[q.under] ? w.squads[q.under].who[0] : undefined; if (!keep && i === top && !isLeader(w, i)) { put(d, i, null); continue; }
     const n: Stand = { ...st, rests: 1, ...(above ? { with: above } : {}) }; if (!above) delete n.with; if (!keep || i !== top) { n.do = 'none'; for (const k of ['act', 'what', 'from', 'to', 'put', 'said', 'was'] as const) delete n[k]; } put(d, i, n);
   }
@@ -308,8 +310,8 @@ function finish(w: World, d: Draft, band: readonly Squad[], st: Stand, why: Say,
 /** Called together: whoever belongs to it and may come, and the squads that go with it, the hindmost first. */
 function call(w: World, d: Draft, i: PersonId, ok: (p: Person) => boolean): { out: Effect[]; id: SquadId | null; who: PersonId[] } {
   const st = d.s.stands[i]; const lead = w.people[i]; const none = { out: [], id: null, who: [] }; if (!st || !lead || lead.down !== null || lead.squad) return none; const out: Effect[] = []; const over: SquadId[] = []; const all: PersonId[] = [];
-  put(d, i, { ...st, rests: 0 }); for (const k in d.s.stands) if (d.s.stands[k as PersonId].with === i && d.s.stands[k as PersonId].rests && k !== i) { const sub = w.people[k as PersonId]; if (!sub || sub.by || !ok(sub)) continue; const r = call(w, d, k as PersonId, ok); if (r.id) { out.push(...r.out); over.push(r.id); all.push(...r.who); } }
-  const who = st.who.slice(1).filter((x) => { const p = w.people[x]; return p && !p.squad && !p.by && p.down === null && p.land === lead.land && !p.trip && ok(p); }).slice(0, follow(w, lead)); if (!who.length && !over.length) { put(d, i, st); return none; }
+  const most = st.with ? MOST_SQUAD - 1 : follow(w, lead); put(d, i, { ...st, rests: 0 }); for (const k in d.s.stands) if (d.s.stands[k as PersonId].with === i && d.s.stands[k as PersonId].rests && k !== i) { const sub = w.people[k as PersonId]; if (!sub || sub.by || !ok(sub)) continue; const r = call(w, d, k as PersonId, ok); if (r.id) { out.push(...r.out); over.push(r.id); all.push(...r.who); } }
+  const who = st.who.slice(1).filter((x) => { const p = w.people[x]; return p && !p.squad && !p.by && p.down === null && p.land === lead.land && !p.trip && ok(p); }).slice(0, most); if (!who.length && !over.length) { put(d, i, st); return none; }
   const id: SquadId = `s${d.next++}`; out.push({ do: 'muster', leader: i, who, order: orderOf(w, lead, st), wide: wide(who.length + 1), ...(over.length ? { over } : {}) }); put(d, i, { ...st, rests: 0, night: 0, well: wellOf(w, st.who) }); return { out, id, who: [i, ...who, ...all] };
 }
 /** The foundation's order for what a squad was told: it walks them where they are sent, and for work each has a plan of their own. */
@@ -318,7 +320,7 @@ const WORK: readonly Does[] = ['fell', 'forage', 'carry', 'act'];
 
 /* ---- by themselves ---- */
 function next(w: World, p: Person): Plan | null {
-  const st = sliceOf(w).stands[p.id]; const q = st && !st.rests && !p.trip ? ledBy(w, p.id) : null; if (!st || !q || !WORK.includes(st.do) || q.order.do !== 'follow' || !goesOn(w)) return null; const isNear = near(w).includes(p.land);
+  const st = sliceOf(w).stands[p.id]; const q = st && !st.rests && !p.trip ? ledBy(w, p.id) : null; if (!st || !q || st.do === 'none' || q.order.do !== 'follow' || !goesOn(w)) return null; if (!WORK.includes(st.do)) return plan(w, p, 'lead/wait', [{ do: 'wait', ticks: 40 }]); const isNear = near(w).includes(p.land);
   const h = deal(w, p.land, st, [p], isNear ? 1 : FILL, claims(w, p.land))[0]; return h.steps.length ? plan(w, p, WHY[st.do]!, h.steps) : plan(w, p, 'lead/wait', [{ do: 'wait', ticks: isNear ? 60 : HOUR }]);
 }
 
@@ -335,11 +337,11 @@ function passOn(w: World, land: LandId, d: Draft): Effect[] {
   return out;
 }
 /** Those who are together are written down first, the others behind them. */
-function synced(w: World, d: Draft, i: PersonId, q: Squad): Stand { const st = d.s.stands[i]; if (q.who.every((x, k) => st.who[k] === x) && st.who.every((x) => w.people[x])) return st; const n = { ...st, who: [...q.who, ...st.who.filter((x) => w.people[x] && !q.who.includes(x))].slice(0, Math.max(q.who.length, 1 + follow(w, w.people[i]))) }; put(d, i, n); return n; }
+function synced(w: World, d: Draft, i: PersonId, q: Squad): Stand { const st = d.s.stands[i]; if (q.who.every((x, k) => st.who[k] === x) && st.who.every((x) => w.people[x])) return st; const n = { ...st, who: [...q.who, ...st.who.filter((x) => w.people[x] && !q.who.includes(x))].slice(0, Math.max(q.who.length, 1 + (q.under ? MOST_SQUAD - 1 : follow(w, w.people[i])))) }; put(d, i, n); return n; }
 function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => readonly Squad[][], claimed: () => Claims): Effect[] {
   const out: Effect[] = []; const hourly = w.t % HOUR === 0; const h = hourOf(w.t);
   for (const i of Object.keys(d.s.stands) as PersonId[]) {
-    let st = d.s.stands[i]; const p = w.people[i]; if (!st || !p || p.land !== land || p.trip) continue; const q = ledBy(w, i);
+    let st = d.s.stands[i]; const p = w.people[i]; if (!st || !p || p.land !== land || p.trip) continue; const q = ledBy(w, i); if (q && d.off.has(q.id)) continue;
     if (st.rests) { // apart: until morning, or until whoever leads is up and near
       if (q) { put(d, i, { ...st, rests: 0 }); continue; } if (st.with && d.s.stands[st.with]?.rests) continue;
       if (hourly && !isNear && h === 6 && st.do !== 'none' && !p.by) { const r = call(w, d, i, () => true); out.push(...r.out); if (r.id && WORK.includes(st.do)) out.push(...handOut(w, land, d.s.stands[i], r.who.map((x) => w.people[x]), FILL, claimed())); continue; }
@@ -351,6 +353,7 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
       if (others.homes.asleep(w, i)) { out.push(...apart(w, d, band, true)); continue; } if (hourly) continue; if (q.order.do !== 'follow' && q.order.do !== 'camp') out.push({ do: 'squad', id: q.id, order: { do: 'follow' } });
       const n = read(w, p, st); const well = wellOf(w, st.who); if (n !== st || well !== st.well) put(d, i, { ...n, well }); continue;
     }
+    for (const b of band) for (const x of b.who) { const a = w.people[x]; const f = a.by ? undefined : a.plan?.steps[0]; if (f?.do === 'act' && HARM.test(f.act.kind) && (x === i || works(a))) out.push(give(x, null)); } // nobody goes on with a fight they were led into
     if (st.do === 'none' || !goesOn(w)) { out.push(...apart(w, d, band, st.do !== 'none')); for (const b of band) for (const x of b.who) if (works(w.people[x])) out.push(give(x, null)); continue; }
     if (hourly) {
       const well = wellOf(w, st.who); const low = q.who.map((x) => w.people[x]).find((x) => x.down !== null) ?? st.who.map((x) => w.people[x]).filter(Boolean).find((x) => x.down !== null); if (low || well < st.well) { const who = low ?? band.flatMap((b) => b.who).map((x) => w.people[x]).reduce((a, b) => (b.health < a.health ? b : a)); out.push(...finish(w, d, band, st, say(low ? 'lead/fallen' : 'lead/hurt', { who: who.name }), 'lead/came-home')); continue; } if (well !== st.well) put(d, i, st = { ...st, well });
@@ -360,7 +363,7 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
       if (h === 6 && st.night) put(d, i, st = { ...st, night: 0 });
       if (!st.night && dusk(w, land, p, h)) { out.push(...apart(w, d, band, true), ...homeward(w, land, band.flatMap((b) => b.who))); continue; }
     }
-    const o = orderOf(w, p, st); if (o.do === 'follow' ? q.order.do !== 'follow' : q.order.do === 'follow') out.push({ do: 'squad', id: q.id, order: o }); if (!WORK.includes(st.do) || (isNear && hourly)) continue;
+    const o = orderOf(w, p, st); if (o.do === 'follow' ? q.order.do !== 'follow' : q.order.do === 'follow') out.push(...(p.plan ? [give(i, null)] : NONE), { do: 'squad', id: q.id, order: o }); if (!WORK.includes(st.do) || (isNear && hourly)) continue;
     const l = idle(w, band, (x) => !isNear && works(x)); const who = isNear ? l.filter((x) => x !== p) : l; if (who.length) out.push(...handOut(w, land, st, who, isNear ? 1 : FILL, claimed()));
   }
   return out;
@@ -451,7 +454,7 @@ export const part: Part = {
   },
 };
 export const offers = {
-  mayLead: isLeader,
+  mayLead: isLeader, why: comes, question,
   /** Not to be sent to bed or home at dusk: whoever leads them is steered and up, or they were told to go on through the night. */
   keepsUp(w: World, who: PersonId): boolean { let q = squadOf(w, who); if (!q || q.order.do === 'camp') return false; for (let k = 0; q.under && w.squads[q.under] && k < 60; k++) q = w.squads[q.under]; const h = w.people[q.who[0]]; if (h.by) return !others.homes.asleep(w, h.id); const st = sliceOf(w).stands[h.id]; return !!st && !st.rests && st.night === 1; },
 };
