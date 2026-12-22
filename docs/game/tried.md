@@ -411,7 +411,7 @@ Seen and left: after the river the line at the top is empty until later parts ha
 | Asked | What came of it |
 | --- | --- |
 | A cart on a raft | Drawn once, on the raft, for the whole ride |
-| A cart on the bridge | As high as whoever pulls it |
+| A cart on the bridge | On the boards, as high as they are where it stands; on a slope the shaft bends |
 | A ride that was stopped | Given up: the effect `undone`, by which a part drops work of its own kinds that was begun. The river looks for it five times a second, so it does not matter how somebody stopped, and no part has to be told |
 | The camera stays on the bank until a ride is over | It goes along, and so does the tap on whoever is aboard |
 | Sleeping on the trunk | Not offered there, nor in the shallows, and whoever has no fire walks off it before they lie down: `bedded` in the core |

@@ -38,8 +38,9 @@ export interface View {
   clock: number; dark: number; // 0 at 17:30, 1 from 19 to 5, 0 at 6:30, straight between. The rules know only dark or not
 }
 /** Where the page puts somebody, in pixels, and whether at all: `hide` when a boat draws its own crew. `small` draws a child, 1 the smaller.
+ * `trail` is how much lower than them the cart they pull stands, on a slope.
  * `over` is painted on top of them in the same picture, in front of their chest or on their hat: something in the arms, a feather. */
-export interface Shift { lift?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2; over?: { key: string; draw(ctx: Ctx, x: number, y: number, s: PersonState): void } }
+export interface Shift { lift?: number; trail?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2; over?: { key: string; draw(ctx: Ctx, x: number, y: number, s: PersonState): void } }
 export interface Painter { // `paint.ts` of each part exports `painters`
   kinds: readonly Kind[]; // the kinds of thing it draws
   things?(v: View, x: Thing): Stamp[]; // standing things

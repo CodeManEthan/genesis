@@ -105,6 +105,11 @@ function onWay(way: Way, x: number, y: number): { k: number; dx: number; dy: num
   const ax = way.a[0], ay = way.a[1] * 2; const bx = way.b[0] - ax, by = way.b[1] * 2 - ay; const len = Math.hypot(bx, by) || 1; const s = ((x - ax) * bx + (y * 2 - ay) * by) / len; const off = Math.abs((x - ax) * by - (y * 2 - ay) * bx) / len; const e = Math.min(s, len - s);
   const k = ease((e + 2) / 15) * (1 - ease((off - 18) / 10)); const q = Math.max(0, Math.min(len, s)); return { k, dx: (ax + (bx * q) / len - x) * k, dy: ((ay + (by * q) / len) / 2 - y) * k };
 }
+/** How much lower than whoever pulls it a cart stands that is partly on the boards, 23 pixels behind them. */
+function trailOf(v: View, p: Person, { a, b }: Way, top: number, x: number, y: number, q: { k: number; dy: number }): number {
+  if (Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1])) return 0; const cx = x + (v.how(p).faceRight === false ? 23 : -23); const s = (cx - a[0]) / (b[0] - a[0]); const line = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, s)); const k = ease((Math.min(s, 1 - s) * Math.abs(b[0] - a[0]) + 11) / 12); const on = Math.max(k, q.k); if (!q.k && Math.abs(y - line) > 18) return 0; // a wheel is up sooner than a foot
+  return Math.max(-12, Math.min(12, Math.round(y + (line - y) * on - top * k - (y + q.dy - top * q.k))));
+}
 
 /* ---- the raft ---- */
 interface Ride { raft: Thing; who: Person[]; p: number; g: number; at: Px; dir: number; moving: number; seat: Map<Person, Seat>; pole: Person | null; from: Bank; dock: Dock }
@@ -221,7 +226,7 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
       case 'river/withies': return { act: 'chop', ...turn(pxOfTile(near(v.map.river as Vec2[], gx, gy).gx, near(v.map.river as Vec2[], gx, gy).gy)[0]) };
     }
   }
-  if (v.land === HOME) { const g = geo(v); const top = thingsOf(v.w, HOME, 'river/bridge').length ? FOOTBRIDGE_TOP : thingsOf(v.w, HOME, 'river/trunk').some((q) => v.w.t - Number(q.n.made) > DOWN) ? FALLEN_TREE_TOP : 0; if (top && g.way) { const q = onWay(g.way, x, y); if (q.k > 0) { out.lift = Math.round(top * q.k); out.dx = Math.round(x + q.dx) - Math.round(x); out.dy = Math.round(y + q.dy) - Math.round(y); return out; } } }
+  if (v.land === HOME) { const g = geo(v); const top = thingsOf(v.w, HOME, 'river/bridge').length ? FOOTBRIDGE_TOP : thingsOf(v.w, HOME, 'river/trunk').some((q) => v.w.t - Number(q.n.made) > DOWN) ? FALLEN_TREE_TOP : 0; if (top && g.way) { const q = onWay(g.way, x, y); if (p.pulls) { const n = trailOf(v, p, g.way, top, x, y, q); if (n) out.trail = n; } if (q.k > 0) { out.lift = Math.round(top * q.k); out.dx = Math.round(x + q.dx) - Math.round(x); out.dy = Math.round(y + q.dy) - Math.round(y); return out; } } }
   if (!low) { const d = depth(v, p); if (d) out.wade = d; } return out;
 }
 

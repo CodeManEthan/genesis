@@ -53,6 +53,12 @@ function footAt(v: View, c: Cell): Px {
 }
 
 /** Half as wide as what stands in a cell, for the mark round its foot. */
+/** A cart and whoever pulls it are one picture. On a slope the cart in it stands lower or higher than they do, and the shaft bends to it. */
+const trailing = (pic: Pic, n: number, right: boolean): Pic => ({ ...pic, key: `${pic.key}|t${n}`, h: pic.h + 24, ay: pic.ay + 12, draw: (c, x, y) => {
+  for (let i = 0; i < 5; i++) { // from them backwards: themselves, three pieces of the shaft, the cart
+    const from = i ? 3 + i * 2 : -64, to = i < 4 ? 5 + i * 2 : 64; const x0 = right ? x - to : x + from; c.save(); c.beginPath(); c.rect(x0, y - 80, to - from, 120); c.clip(); pic.draw(c, x, y + Math.round((n * i) / 4)); c.restore();
+  }
+} });
 const wideOf = (v: View, c: Cell): number => { let r = 14; for (const x of v.things) if (x.at === c && !x.puller) r = Math.max(r, x.beds ? 34 : x.kind === 'life/store' ? 26 : x.pull ? 20 : 16); return r; };
 
 export function makeFramer(steps: Steps = STEPS) {
@@ -138,7 +144,7 @@ export function makeFramer(steps: Steps = STEPS) {
       const b = bodies.get(p.id)!; const at = spot(b);
       if (i >= v.full) { standing.push({ pic: figureOf(w, p, b.moving && Math.floor(b.phase * 4) % 2 ? 1 : 0), x: at[0], y: at[1] }); if (p.hand === 'torch') torches.push([p, at]); if (p === me) mark(v, p, v.how(p), at, shine); return; }
       const own = p === me || first.includes(p.id); const d = dress(w, p, i, own); let s: PersonState = v.how(p); let sh: Shift = {};
-      for (const q of PEOPLE) { const { lift, dx, dy, hide, small, over, ...more } = q.person!(v, p); s = { ...s, ...more }; if (lift || dx || dy || hide || small || over) sh = { lift: (sh.lift ?? 0) + (lift ?? 0), dx: (sh.dx ?? 0) + (dx ?? 0), dy: (sh.dy ?? 0) + (dy ?? 0), hide: sh.hide || hide, small: small ?? sh.small, over: lay(sh.over, over) }; }
+      for (const q of PEOPLE) { const { lift, dx, dy, hide, small, over, trail: _, ...more } = q.person!(v, p); s = { ...s, ...more }; if (lift || dx || dy || hide || small || over) sh = { lift: (sh.lift ?? 0) + (lift ?? 0), dx: (sh.dx ?? 0) + (dx ?? 0), dy: (sh.dy ?? 0) + (dy ?? 0), hide: sh.hide || hide, small: small ?? sh.small, over: lay(sh.over, over) }; }
       if (s.act && s.act !== 'tired' && s.act !== 'pull' && s.act !== 'wave' && s.act !== 'point') { s.moving = false; s.view = 'side'; } s = settled({ ...s, phase: s.moving ? b.phase : s.act ? b.phase * 1.1 : b.phase }); if (sh.small) s.look = { ...s.look, age: sh.small === 1 ? 'small' : 'child' };
       const dd = s.look === d.look ? d : { key: `${d.key}${s.look.cut}${s.look.age ?? ''}`, look: s.look }; const x = Math.round(at[0]) + (sh.dx ?? 0), y = Math.round(at[1]) + (sh.dy ?? 0) - (sh.lift ?? 0); b.sx = sh.dx ?? 0; b.sy = sh.dy ?? 0;
       if (!sh.hide) standing.push({ pic: personPic(dd, s, sh.over), x, y, foot: at[1] }); if (s.torch) torches.push([p, at]);
@@ -230,8 +236,8 @@ export function makeFramer(steps: Steps = STEPS) {
     const t0 = performance.now(); const { x0, y0, x1, y1 } = v.box; const flat: Stamp[] = [], standing: Stamp[] = [], shine: Stamp[] = []; const torches: [Person, Px][] = [];
     const seen = (s: Stamp): boolean => s.x - s.pic.ax < x1 && s.x - s.pic.ax + s.pic.w > x0 && s.y - s.pic.ay < y1 && s.y - s.pic.ay + s.pic.h > y0;
     for (const q of GROUND) for (const s of q.ground!(v)) if (seen(s)) flat.push(s); for (const x of v.things) {
-      let up = 0, across = 0, down = 0; const by = x.puller && v.w.people[x.puller]; if (by && v.reach !== 'wide') { let away = false; for (const q of PEOPLE) { const o = q.person!(v, by); if (o.hide && o.dx !== undefined) away = true; if (o.lift) { up += o.lift; across += o.dx ?? 0; down += o.dy ?? 0; } } if (away) continue; } // a cart goes over a bridge as high as whoever pulls it, and on a raft it is drawn with the raft
-      const l = SHOWS.get(x.kind)?.things?.(v, x)?.map((s) => (up ? { ...s, x: s.x + across, y: s.y + down - up, foot: s.foot ?? s.y } : s)); if (l) { const k = veils.has(x.id) ? veil(x.id) : 1; for (const s of l) if (seen(s)) standing.push(k < 1 ? { ...s, fade: k } : s); } }
+      let up = 0, across = 0, down = 0, trail = 0; const by = x.puller && v.w.people[x.puller]; if (by && v.reach !== 'wide') { let away = false; for (const q of PEOPLE) { const o = q.person!(v, by); if (o.hide && o.dx !== undefined) away = true; trail += o.trail ?? 0; if (o.lift) { up += o.lift; across += o.dx ?? 0; down += o.dy ?? 0; } } if (away) continue; } // a cart goes over a bridge as high as whoever pulls it, and on a raft it is drawn with the raft
+      const l = SHOWS.get(x.kind)?.things?.(v, x)?.map((s) => (up || trail ? { ...s, pic: trail ? trailing(s.pic, trail, v.how(by as Person).faceRight !== false) : s.pic, x: s.x + across, y: s.y + down - up, foot: s.foot ?? s.y } : s)); if (l) { const k = veils.has(x.id) ? veil(x.id) : 1; for (const s of l) if (seen(s)) standing.push(k < 1 ? { ...s, fade: k } : s); } }
     if (v.goal && v.goal.land === v.land) { const [x, y] = cellPx(v.goal.at); if (v.reach !== 'wide') onGround(v, { pic: goalPic(Math.floor(v.clock * 3), false), x, y }, flat, shine); else if (!(v.dots && v.goal.say.key === 'life/meet')) shine.push({ pic: farGoal(v.clock, cam.zoom), x, y }); }
     if (v.aim !== null && v.reach === 'close') { const [x, y] = footAt(v, v.aim); onGround(v, { pic: aimPic(wideOf(v, v.aim)), x, y }, flat, shine); }
     if (v.reach === 'wide') far(v, flat, shine); else people(v, standing, shine, torches); for (const q of SHINE) for (const s of q.shine!(v)) if (seen(s) && !hidden(v, s.x, s.y)) shine.unshift(s);
