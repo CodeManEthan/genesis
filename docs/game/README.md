@@ -1,0 +1,81 @@
+# Genesis, the game
+
+![The first morning: two people by a fire in an empty spring valley, a river, and a green hill with a sleeping face far off](pictures/1-first-morning.png)
+
+Two people come into an empty valley with a cart. There is a river, a wood, good ground, and a green hill a long way off
+that seems to breathe. They light a fire. That is the first morning, and the world is yours to keep.
+
+It runs by itself. People sow and cut the corn, build houses, marry, teach their children and grow old, and nobody has to
+tell them to. Left alone, a valley does well. It eats, it mends its roofs, and it stays small and safe. What it never does
+alone is take a risk. That part is yours.
+
+You step in where you want to. You can pick any person and decide where they live, what they learn and which good tool
+they carry. You can be them for a while and walk about in their boots, and switch to anybody else whenever you like. You
+can tell a town how to run: grow food, build, guard, open its door or shut it. And now and then somebody comes to you with
+a question. Shall we fence before harvest? There is a stranger at the gate, do they stay? If you say nothing, they tell you
+what they will do instead.
+
+Anybody can die, whether it is somebody you are being or the king. The world goes on, and you go on as somebody else.
+
+**How it starts.** The home valley is safe. No raid ever comes there until the very end. The first years are about small
+things that matter a lot: a field or a house, a child or a full store, another pair of hands or another mouth. By about the
+fourth year there are ten people, and by the eighth there are forty and the valley is getting full.
+
+**The world goes on while the game is closed.** A minute with it open does what an hour does with it closed, so tomorrow
+is always the next season. If you go away for more than a week, it slows right down until you are back. At home there is little to
+fear. Out in the new lands there is more, and you were told so before you settled there. A raid always shows a full real day ahead.
+A town with enough guards and wall can promise that it will hold, and that promise is kept. The worst that can happen in
+one absence, however long, is that one town is lost, and most of its people walk out of it.
+
+**The middle.** One valley cannot feed many more than a hundred and fifty people. So you send some of them out. Eight people take food and
+tools over the ridge to a place somebody has gone to look at. Maybe it is rich and quiet. Maybe there is iron in the bank,
+and trouble. Do you send your best people or your youngest? Now there are two towns, then five, with roads between them.
+They share food and send help, if word can reach them. A town that wants to be a city has to have a king or a queen. A crown brings a shared
+granary, an army that can fight as one, great walls, a healers' house and a school. When the king dies, those stop until
+somebody is offered the crown and takes it. So you had better have taught an heir.
+
+![The country from above: five towns joined by roads, one beacon lit, and the hill walking](pictures/3-the-country.png)
+
+And there are the great dangers. There are nine, and where you build decides which ones you meet. A wolf pack that only falls
+when several towns go into the wood on the same day. A sickness that rides on your own carts, so you have to shut your
+own roads. A swarm that starves only if everybody dares to sow nothing for a year. A darkness in the north that is held back by a line
+of fires, and is let in by your weakest town. The hill that breathes. None of them falls to the biggest fist, and none falls to
+one well-kept town. Each leaves the land changed for the better when it is over.
+
+**The end.** From the first years, strangers on your road tell pieces of the same story. Something is walking, on the
+far side of the mountains. When your world has grown to about six hundred people, it sets out. It is the Host: a whole hungry
+country with an army at the front, looking for something to eat. You have three years to get ready. It comes down three
+roads and stays for four seasons. By then there is no use in watching one town. What counts is what you built: towns
+that stand by themselves, beacons and roads so that help arrives, one crown to lead, and stores the Host cannot reach. You can
+hold until it breaks. You can feed the ones who lay down their spears, until there is no army left, only new neighbours.
+You can come through with scars, or be left with only the first valley. Whichever it is, the world goes on, and so can
+you.
+
+**How it gets built.** First comes a foundation, as small as it can honestly be: a world of days, many towns, orders written
+in a log, saves, catching up after time away, and one valley you can look at. From its first day it is the real game,
+with two people living in it. Then the parts go in side by side, each in its own folder: land, people, work, building,
+drawing, touch, saving, and the players that test it. Then the towns' own minds, danger, roads and the morning page. Then
+crowns, the great dangers one by one, and the Host. The phone app and playing together come last, and nothing before them
+will stand in their way. Programs play thousands of worlds after every change, and agents play the real thing in a browser
+and say where they were bored, lost or cheated. They cannot say whether it is fun. For that, all that is asked of a person
+is to watch a minute and a half of film now and then, and answer one question.
+
+---
+
+## The rest
+
+| File | What is in it |
+| --- | --- |
+| [The world and time](world-and-time.md) | Land, days, the game open and closed, being away |
+| [People and towns](people-and-towns.md) | What you do, what towns do, kings, sizes |
+| [Work, food and tools](work-food-tools.md) | What is in the store, jobs, trade, what is left out |
+| [Danger](danger.md) | Raids, the nine great dangers, the Host, what the tests showed |
+| [The foundation and the parts](foundation.md) | The code: what is kept, the types, who builds what and when |
+| [Testing](testing.md) | How it is checked without anybody having to test it |
+| [The phone](phone.md) | What to do now so an app is possible later |
+| [Playing together](together.md) | Several people in one world |
+| [Questions](questions.md) | What is still open, with a pick for each |
+
+The numbers were tried on small throwaway programs, and each file says which were **measured** there and which are guesses.
+The pictures are mock-ups made with the project's own art. An earlier, smaller design is in `docs/valley-game.md` on another branch;
+where the two differ, these files win.

@@ -52,6 +52,9 @@ in the bank, and something has been at the deer."
 The rules move one **day** at a time. Nothing smaller than a day ever changes the result. What you see between two days,
 people walking and smoke rising, is drawn to fill it in.
 
+**Light is slower than days.** A sunset every three minutes would be tiring to look at. On screen, morning to night takes one
+whole season, 24 minutes, and only the picture knows about it.
+
 | | With the game open | With the game closed |
 | --- | --- | --- |
 | A day | 3 minutes | 3 hours |
