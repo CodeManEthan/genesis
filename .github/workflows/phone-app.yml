@@ -74,6 +74,7 @@ jobs:
           sudo chmod 666 /dev/kvm
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$SDK/sdkmanager" --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo no | "$SDK/avdmanager" create avd -n trial -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
 
       - name: Assemble the trial app and the release app

@@ -36,7 +36,7 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';                 // is
 The root export is deliberately DOM-free: `types`, `daytype`, `gen`, `timeline`,
 `names`, `living`, `ghost`. The renderer and the components are not re-exported;
 reach for their subpaths. Other subpaths: `/scene`, `/art`, `/fixture`,
-`/PastDays`, `/Catalog`, and each engine module by name.
+`/phone-bridge`, `/PastDays`, `/Catalog`, and each engine module by name.
 
 ## The rules that matter
 
@@ -162,8 +162,10 @@ one.
 - `src/names.ts` — towns and founders
 - `src/scene.ts` — the renderer, and the only module that touches the DOM
 - `src/art.ts` — the pixel rasteriser and sprite factories everything draws with
+- `src/phone-bridge.ts` — what the game and the phone app say to each other; works in a plain browser too
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
 - `src/fixture.ts` — hand-built worlds the harness asserts against
 - `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx` — the islands
 - `scripts/` — the check and sweep harness (pure Node, type stripping)
+- `phone/` — the Android app that carries the game: see [docs/phone-app.md](docs/phone-app.md)
 - `site/` — a standalone Astro site: `/`, `/days`, and a dev-only `/catalog`
