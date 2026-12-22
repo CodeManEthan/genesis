@@ -500,6 +500,18 @@ for (const i of l) p.p(i).practice = { builder: 60 };
 const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 60 }; };
 ```
 
+And in `hand`, for *a house, a bed and water by the keys alone* (alone a beginner has 10 of 12 pieces by dusk, by touch as well, where the row does not ask for the whole), after `const me = __genesis.steered();` where the two have met:
+
+```js
+me.practice = { builder: 60 };
+```
+
+With that line in *by the keys*, and in `hand` for *by touch alone* too, a night in valley 2 takes 12.8 to 14.5 s of real time, where it took 8.0 to 8.5 before. No tick costs more: the other one feeds the fire until half past eight, and the page only goes faster once everybody sleeps. Without the line it stays under twelve (10.0 to 11.2 s). The limit would then be:
+
+```js
+if (morning - from > 16_000) throw new Error(`a night of ${(morning - from) / 1000} s`);
+```
+
 `river.check.mjs`, *the raft, four*, *a bridge, one*, *a bridge, four* and *both starts, by either, by three ways*, 200 of 200 each: a rough raft takes two and not three, and `river` itself says that a bridge needs a master. In `byRaft` and in `byBridge` after
 `const ids = people(…);` the first line, in `starts` the second in place of the `p.set` that is there:
 
@@ -516,6 +528,8 @@ for (const k of G.peopleOf(p.w)) k.practice = { builder: 60 };
 
 What is behind it belongs to `night`: slower builders are still at it at dusk, one of them has a torch in the hand, lies down with it, and is then the head of a squad. The torch of somebody asleep counts as the squad's light, so nobody else lights one, and the squad walks in the
 dark for 375 to 450 of 600 ticks.
+
+*A bed too few and 3 wood, 5 nights, near* fails in 1 of its 5 valleys now, and that is chance: over 40 valleys it fails in 3 without `jobs` and in 4 with it. The fire goes out at 3 at night in the hands of whoever sits up. It needs no line but a cure, or more valleys and a number that may fail.
 
 `tidy.mjs`, *food by name only*: fish is food as berries are, and the draught is brewed from them. Two rows for `FOOD`:
 
