@@ -20,6 +20,7 @@ import { bakeRiver } from './scene.ts';
 import { PLAIN_DAY, riverMood } from './daytype.ts';
 import type { Vec2 } from './types.ts';
 import { BEAST_GROUPS } from './cells-beasts.ts';
+import { RIVER_GROUPS } from './cells-river.ts';
 import { COMPANY_GROUPS } from './cells-company.ts';
 import { MARKER_GROUPS } from './cells-marker.ts';
 import {
@@ -440,6 +441,7 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
     cells: outThere(),
   },
   ...BEAST_GROUPS(),
+  ...RIVER_GROUPS(),
 ];
 
 /** Every cell of every group, for a script. */

@@ -16,6 +16,7 @@ anything, and no page except `/catalog` calls any of it yet.
 | `src/marker.ts` | the marker on whoever is being controlled | `@codemanethan/genesis/marker` |
 | `src/art-first.ts` | river crossings, fires, beds, the wolf, the den, the cliff | `@codemanethan/genesis/art-first` |
 | `src/art-beasts.ts` | the boar, his thicket, woven fences; fire baskets, the den shut or smoked, wolves at rest | `@codemanethan/genesis/art-beasts` |
+| `src/art-river.ts` | the narrows, the broken trunk, driftwood, withies, a load afloat, a tree falling | `@codemanethan/genesis/art-river` |
 | `src/light.ts` | darkness and light over a finished frame | `@codemanethan/genesis/light` |
 | `src/first-cells.ts` | one worked call for every state, as the catalog shows them | not exported |
 | `src/first-scene.ts` | the assembled still, and the order a night frame is painted in | not exported |
@@ -285,6 +286,35 @@ pen: the back runs, what is inside, then the front runs and the gate.
 | `drawDenBlock(ctx, x, y, blocked = 1)` | 0.4 first stones, 0.75 nearly, above 0.8 logs across | the same |
 | `drawWolfRest(ctx, x, y, {pose, faceRight, phase})` | `asleep` `lying` `bite` `cough` | `drawWolf`'s, at its size; 25 across asleep, 38 long lying, 44 biting |
 | `WOLF_LYING_EYES` | `up`, `ahead` | for `drawEyes`, as `WOLF_EYES` is. One asleep shows none |
+
+## More of the river — `art-river.ts`
+
+![more of the river](first-pictures/river-2.png)
+
+Paint in this order: `bakeRiver`; then `drawLanding`, `drawNarrows` or
+`drawShallows`; then `drawFallMark`; then everything that stands, by its feet.
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `drawNarrows(ctx, river, gx, gy, halfWidth, len = 3, phase)` | as `drawShallows` | a tile on the river. Rock on both banks leaves `NARROWS` (0.67) of the water |
+| `narrowsSpan(river, gx, gy, halfWidth)` | the same | `{a, b}`: a flat place on the rock each side, for the two ends of a tree |
+| `drawBrokenTrunk(ctx, ax, ay, bx, by, {phase})` | a is the bank it lies on, b the one it no longer reaches | snapped at 0.42 of the way, the outer end in the water |
+| `drawLanding(ctx, river, gx, gy, halfWidth, side, len = 4, deep = 1.7)` | `side` 1 is the `b` bank, -1 the `a` bank | low sand, flat |
+| `drawDriftwood(ctx, x, y, {amount = 1, faceRight})` | above 0 two pieces still tied, 0.4 more, 0.8 a heap | the middle of its foot; 58 wide |
+| `drawWithies(ctx, x, y, {pose, faceRight})` | `lying` `stood` `leaning` | 44 long lying, under its middle; 38 high stood, at its foot |
+| `drawWithyCoil(ctx, x, y)` | | its foot; 24 wide |
+| `drawFloatingLoad(ctx, x, y, {load, dir, sunk, phase})` | `sack` `log` `sticks`; `sunk` 0 high, 1 only rings | the waterline; 26 wide and its wake |
+| `drawFallingTree(ctx, x, y, {kind, seed, fall, dir, reach, cut})` | `buildTree`'s kind and seed; `fall` 0 standing, 1 down; `cut` 0 to 1 while it stands; `dir` from `FALL_DIR` `right` `left` `away` | `buildTree`'s |
+| `drawFallMark(ctx, x, y, {kind, dir, reach, holds, phase})` | the tree's own; `holds: false` is crossed and red | the tree's, flat on the ground |
+| `fallsTo({kind, dir, reach})`, `treeReach(kind)` | | where its top comes down, as an offset; how far it reaches if not told |
+| `drawSmokeThread(ctx, x, y, phase, {h = 52, night})` | `night` thins it | the fire's, straight after it |
+
+`fall` turns the crown evenly, so easing belongs to the caller. `reach` draws the
+trunk out as it falls, up to what the river needs. Somebody on it stands
+`FELLED_TOP` (7) over the line. A tree somebody felled stays `drawFallingTree` at
+1; `drawFallenTree` is one torn up by the roots.
+
+`drawNarrows` is many fills. Bake it if still water will do.
 
 ## Light — `light.ts`
 

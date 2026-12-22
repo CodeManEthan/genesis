@@ -7,7 +7,7 @@ export default defineConfig({
     'src/scene.ts', 'src/timeline.ts', 'src/living.ts', 'src/ghost.ts',
     'src/names.ts', 'src/fixture.ts', 'src/play.ts',
     'src/art-people.ts', 'src/art-first.ts', 'src/light.ts', 'src/first-scene.ts',
-    'src/first-cells.ts', 'src/marker.ts', 'src/townsfolk.ts', 'src/art-beasts.ts', 'src/art-company.ts',
+    'src/first-cells.ts', 'src/marker.ts', 'src/townsfolk.ts', 'src/art-river.ts', 'src/art-beasts.ts', 'src/art-company.ts',
     'src/TheGenesis.tsx', 'src/PastDays.tsx', 'src/Catalog.tsx',
   ],
   format: ['esm'],
