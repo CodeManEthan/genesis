@@ -231,7 +231,8 @@ When you have 600 people, **however many towns they live in**, or when you open 
 
 ### What it is
 
-460 to 600 fighters and as many again who do not fight. They come on three roads: about four tenths, a third and a quarter. They arrive with one season's food. The land they camp on feeds a fifth of them. The rest must come from you, or not at all.
+Nearly one fighter for each of your people, never fewer than 150, and as many again who do not fight. A small realm that opens
+the pass early draws a small Host. Below about 180 people even that is too many, and the game says so before the order. They come on three roads: about four tenths, a third and a quarter. They arrive with one season's food. The land they camp on feeds a fifth of them. The rest must come from you, or not at all.
 
 ### The four seasons
 
@@ -269,13 +270,16 @@ In all four, the world goes on and the Host does not come twice.
 
 | What | Value |
 | --- | --- |
-| Raid strength | From a third of the land's cap up to the smaller of that cap and a third of the town's people, never under 2 |
+| Raid strength | From a third of the most a raid can bring there, up to that most. The most is the smaller of the land's cap and a third of the town's people, never under 2 |
 | Pack | 10 to 16 wolves, 1 to 3 more each winter; about ten tries; a fifth of each town hunts; done when 2 are left |
 | Cough | Shows after 5 days, lasts 6; one in 3 dies without a healer, one in 16 with; two bands of healers |
 | Swarm | Reaches two lands; starts at 150 sacks, doubles what it ate; dies if it finds under a third of its need |
 | Hill | Weighs 95 to 135 and 40 more for each town flattened; a rope pulls one for each person each season |
 | Long Dark | 8 nights a winter; 2 to 4 timber a night for each beacon; six keepers; three winters |
-| Host | 460 to 600 fighters; failed storming costs one in 12, or one in 5 if help stands there |
+| Host | Between 77 and 100 fighters for every 100 of your people, counted the day it sets out, and never under 150 |
+| A column storms a town | It counts its fighters, or three quarters of them if it is hungry. The town counts its guards (3 in 20 of its people) and helpers, doubled by arms, times its wall. At least equal holds |
+| After a storm that held | 1 in 12 on the wall die, and 1 in 12 of the column, or 1 in 5 if the muster stood there |
+| After one that did not | A quarter of those on the wall and 1 in 20 of the town die, half the store goes, the wall drops a step. A second within four seasons loses the town |
 
 ## 7. What the test programs showed
 
@@ -290,15 +294,15 @@ All **measured**. "Before" is the first version of a rule, "after" is the one de
 | **Before**: one guard, no wall | 72% | 97% | 98% | 99.5% | 100% |
 | Before: a sixth on guard, stakes in time | 3% | 35% | 86% | 98% | 100% |
 | Before: leaning on guard | 2% | 7% | 46% | 94% | 99.8% |
-| **Limited by a third of the people**: a sixth on guard | 3% | 21% | 53% | 70% | 84% |
-| The same, leaning on guard | 2% | 4% | 5% | 9% | 13% |
-| **After, with two quiet years as well**: one guard, no wall | 68% | 95% | 98% | 99% | 100% |
-| After: a sixth on guard | 0% | 13% | 48% | 64% | 78% |
+| **Limited by a third of the people**: a sixth on guard | 3% | 9% | 11% | 17% | 27% |
+| The same, leaning on guard | 1% | 1% | 1% | 3% | 4% |
+| **After, with two quiet years as well**: one guard, no wall | 68% | 95% | 97% | 99% | 100% |
+| After: a sixth on guard | 0% | 6% | 8% | 11% | 17% |
 | After: leaning on guard | 0% | 0% | 0% | 0% | 0% |
 
 - Before, hard land could not be settled at all. Now it can, by a town that leans on guard and pays for it in fields.
 - The last losses among careful towns were all in the first two years, before a fence could stand. That is why they are quiet.
-- About 198,000 raids met a town whose defence was at or above the most a raid can bring. **None got in.** That follows from the rule, so it proves the sums are right and no more.
+- About 231,000 raids met a town whose defence was at or above the most a raid can bring. **None got in.** That follows from the rule, so it proves the sums are right and no more.
 
 ### A week or two months away
 
@@ -314,6 +318,7 @@ All **measured**. "Before" is the first version of a rule, "after" is the one de
 - **The promise broke at first.** A guard died or grew old, nobody took the post, and towns that had said "will hold" were breached 2,285 times in 4,000 worlds. Filling posts first brought it to zero.
 - "One town lost" goes up in the careless rows because worlds that would have lost two now lose one. In all, 58% of careless worlds and 73% of unprepared ones lost at least one either way.
 - The rule that only one town can fall is doing real work. At worst 14% of all people died, against 39% without it.
+- This table was run with an earlier, slightly harsher draw of raid strengths, so the careless rows are probably a little high.
 - A different test, with an easier mix of lands, gave 5% breached when prepared and 65% when not. The direction agrees. The gap here is wider because these worlds have more hard land and their guard posts are always filled.
 
 ### Five of the nine, 2,000 worlds for each answer
@@ -382,6 +387,21 @@ After:
 | Eight, no beacons | 9% | 42% | 50% | 0% | 2.8 | 18% |
 | Eight, no crown | 0% | 27% | 73% | 0% | 3.2 | 28% |
 
+Three towns, and other sizes of realm, were run afterwards, with the Host sized to the realm:
+
+| Everything right | Held | Shared | Scarred | Fallen | Towns lost | People lost |
+| --- | --- | --- | --- | --- | --- | --- |
+| 250 people in 3 towns | 23% | 37% | 25% | 16% | 0.7 | 16% |
+| 600 in 3 | 26% | 34% | 26% | 14% | 0.7 | 17% |
+| 600 in 5 | 16% | 66% | 18% | 0% | 0.7 | 12% |
+| 1,000 in 5 | 17% | 67% | 17% | 0% | 0.6 | 12% |
+| 1,000 in 8 | 29% | 71% | 0.2% | 0% | 0.9 | 10% |
+| One city of 240, the most one land feeds | 1% | 0% | 11% | 88% | 0.9 | 47% |
+
+With three towns, "Held" means none is lost. Without beacons, 600 people in three towns fell in 48% of runs, and with full barns
+left standing in 45%. Three big towns can do without a crown better than five small ones (38% Held against none), because so
+many people stand behind each wall.
+
 (Left out: with stores burnt or left standing the city fell in 91% and 98%. Eight towns with no crown, beacons or plan were always Scarred.) "Everything right" means a crown, lit beacons, stores carried off and deserters fed. All four endings come out, and each has a clear cause. Crown and beacons decide how many towns stand. Food decides whether it ends as Held or Shared, and how many of your people die. Burning costs about twice as many lives as carrying off.
 
 ## 8. What is weak or unproven
@@ -392,8 +412,9 @@ After:
 - **The Pack is cheap to ignore.** It costs about 5% of people whether you act well or not at all. The reason to act is the open wood and the dogs. It may need to shut the woods harder.
 - **Trying a bare year with thin stores is worse than ignoring the Swarm**: 30% lost against 22%. The town's warning before the order is not optional.
 - **One of the Cough's losing answers is close.** Shutting everything with deep stores loses few people, 8%, but is counted as a failure because one town, left without healers, loses more than a quarter. Some will call that a win.
-- **A grade 5 town that isn't leaning on guard is lost in 78% of runs.** That is meant, but it must be said very clearly before anybody settles there.
+- **A town at ease on hard land is lost in 8 to 17% of runs** within twenty years. So a town that could fall leans on guard by itself unless you have told it not to. That rule came after these runs.
 - **Waiting on the eve has not been tested.** The whole world stops with the danger, so closing the game should gain nothing. The runs above were made before that rule, with a danger that waited and fields that did not.
+- **The Host is counted on the day it sets out.** What you grow in the three years after was not modelled, and helps you.
 - **Eight towns may be too safe** against the Host: done well, almost nothing goes wrong. A larger world might need a larger Host.
 - **The Host was tested with one plan for all four seasons**, not with a player who changes their mind, and never against a realm that simply raises more fighters. If the king or queen dies during it, "no crown" is the nearest guess.
 - **Nobody has played any of it.** Whether waiting out the Cough or sowing nothing is a good hour is an open question.
