@@ -524,6 +524,15 @@ Not tried: a real phone, the page after somebody has died, and two fingers.
 
 The real part, by `scripts/game/homes.check.mjs`; the page by one thumb in Chromium.
 
+| What | Measured |
+| --- | --- |
+| A house by one, two and four | 9,600, 4,800 and 2,400 ticks |
+| Two, and two who join | All with a bed on day 1.5 in the middle, day 2.2 at the latest, 100 valleys |
+| Ground for four houses | 200 of 200 valleys |
+| A night on the page, all asleep | 6.4 s |
+
+**The made-up world of 5,000** costs more, because people who stood by a fire all day now walk for water. A second of it, six runs of each in turn: half 4.5 ms at best and 5.5 in the middle without this part, 5.2 and 7.9 with it, against a limit of 4; 95 in 100 were 11 and 15 ms without, 16 and 23 with it, against 15. About a seventh of the time is this part's own; the rest is the walking. Two things of its own were much dearer at first: sorting every bank for each trip, and counting everybody once for each task. Asking for light only after dark in `advance` made no difference that could be told from the noise.
+
 ### What other files would have to change
 
 **`scripts/game/life.check.mjs`, the three rows of missed days.** They measure how far the pace drops with hunger, and hold somebody awake for days to do it. Whoever is held awake is worn now, and slower for that. In `missed`:

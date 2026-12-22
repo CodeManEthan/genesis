@@ -53,7 +53,9 @@ function mine(w: World, p: Person, at: Cell): boolean {
 }
 /** Their own bed if it is free and near, else the nearest other one that is, of any town or none. */
 function bedFor(w: World, p: Person): Thing | null {
-  const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const full = taken(w, p); const side = sideOf(w, p.land, c); const town = homeOf(p); const first = (x: Thing) => (x.id === own ? 0 : x.town === town ? 1 : 2);
+  const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const x0 = own ? w.things[own] : undefined;
+  if (x0?.beds && x0.land === p.land) { let n = 0; for (const q of peopleIn(w, p.land)) if (q !== p && lies(q) === own) n++; if (n < x0.beds && mine(w, p, x0.at) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
+  const full = taken(w, p); const side = sideOf(w, p.land, c); const town = homeOf(p); const first = (x: Thing) => (x.id === own ? 0 : x.town === town ? 1 : 2);
   const l = thingsOf(w, p.land).filter((x) => x.beds && x.beds > (full.get(x.id) ?? 0) && (x.id === own || sideOf(w, p.land, x.at) === side) && mine(w, p, x.at)).sort((a, b) => first(a) - first(b) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id));
   for (const x of l.slice(0, 6)) if (cost(w, p.land, c, x.at) <= NEAR_BED) return x; return null;
 }
@@ -105,11 +107,11 @@ function dawn(w: World, land: LandId): Effect[] {
 }
 
 /* ---- ground for a house ---- */
-interface Woods { at: Map<Cell, number[]>; banks: Cell[] }
+interface Woods { at: Map<Cell, number[]>; banks: Cell[]; from: Map<Cell, Cell[]> }
 const kept = new WeakMap<Survey, Woods>(); // the same whenever it is asked: the survey alone
 /** Where the trees stand, and every dry cell within 2 cells of water. */
 function landOf(w: World, land: LandId): Woods {
-  const s = w.lands[land].survey; let k = kept.get(s); if (k) return k; k = { at: new Map(), banks: [] }; for (const [id, at] of s.trees) { const l = k.at.get(at); if (l) l.push(id); else k.at.set(at, [id]); }
+  const s = w.lands[land].survey; let k = kept.get(s); if (k) return k; k = { at: new Map(), banks: [], from: new Map() }; for (const [id, at] of s.trees) { const l = k.at.get(at); if (l) l.push(id); else k.at.set(at, [id]); }
   const g = gridOf(w, land).ground; for (let c = 0; c < g.length; c++) if ((g[c] === '.' || g[c] === 'w') && wet(g, c)) k.banks.push(c); kept.set(s, k); return k;
 }
 function wet(g: string, c: Cell): boolean { const u = c % WIDE; for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) if (du * du + dv * dv <= 4 && u + du >= 0 && u + du < WIDE && '~:='.includes(g[c + dv * WIDE + du] ?? ' ')) return true; return false; }
@@ -226,9 +228,12 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 }
 
 /* ---- what a town could use ---- */
-/** By the slot, which names the town or the house: whoever only stays there for a while counts too. */
-const working = (w: World, t: Town, slot: string): number => { let n = 0; for (const q of peopleIn(w, t.land)) if (q.plan?.slot === slot) n++; return n; };
-function tasks(w: World, t: Town): Task[] {
+/** Are so many at a task already, or on the way to it? By the slot, which names the town or the house; whoever only stays there for a while counts too. */
+function enough(w: World, t: Town, slot: string, hands: number): boolean {
+  let n = 0; for (const q of peopleOf(w, t.id)) if (q.plan?.slot === slot && q.land === t.land && ++n >= hands) return true;
+  for (const q of peopleIn(w, t.land)) if (q.stays !== null && q.town !== t.id && q.plan?.slot === slot && ++n >= hands) return true; return n >= hands;
+}
+function tasks(w: World, t: Town, eats = lives(w, t.id)): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const out: Task[] = []; const store = w.things[t.store]; const sites = sitesOf(w, t.land, t.id); const h = hourOf(w.t);
   for (const x of sites) {
     /* whoever is steered, or was when they began, stands wherever they like and takes up a place */
@@ -237,13 +242,13 @@ function tasks(w: World, t: Town): Task[] {
     const short = (x.room ?? 0) - wood(x); const spare = store ? wood(store) - KEEP : 0;
     if (short > 0 && spare > 0) out.push({ id: `homes/timber-${x.id}`, town: t.id, why: say('homes/timber'), steps: [{ do: 'go', to: store.at }, { do: 'take', at: store.id, what: 'wood', n: Math.min(2, spare, short) }, { do: 'go', to: x.at }, { do: 'put', at: x.id, what: 'wood', n: PIECES }], hands: Math.min(3, Math.ceil(short / 2), Math.max(1, Math.floor(spare / 2))), rank: 3 });
   }
-  const spot = sliceOf(w).spots[t.id]; if (!sites.length && spot !== undefined && spot >= 0 && bedless(w, t.id) > 0) out.push({ id: `homes/mark-${t.id}`, town: t.id, why: say('homes/marking'), steps: [{ do: 'go', to: spot }, { do: 'act', act: { kind: 'homes/mark', on: spot, need: 20, data: num(t.id), own: 1 } }], hands: 1, rank: 3 });
+  const spot = sliceOf(w).spots[t.id]; if (!sites.length && spot !== undefined && spot >= 0 && eats > bedsOf(w, t.id)) out.push({ id: `homes/mark-${t.id}`, town: t.id, why: say('homes/marking'), steps: [{ do: 'go', to: spot }, { do: 'act', act: { kind: 'homes/mark', on: spot, need: 20, data: num(t.id), own: 1 } }], hands: 1, rank: 3 });
   return out;
 }
 /** The nearest dry spot by the water. */
 function bankFor(w: World, t: Town, at: Cell): Cell | null {
-  const side = sideOf(w, t.land, at); const l = landOf(w, t.land).banks.filter((c) => sideOf(w, t.land, c) === side && openAt(w, t.land, c)).sort((a, b) => apart2(a, at) - apart2(b, at) || a - b).slice(0, 12);
-  let best: Cell | null = null; let k = 200_000; for (const c of l) { const d = cost(w, t.land, c, at); if (d < k) { k = d; best = c; } } return best;
+  const side = sideOf(w, t.land, at); const k0 = landOf(w, t.land); let all = k0.from.get(at); if (!all) { all = [...k0.banks].sort((a, b) => apart2(a, at) - apart2(b, at) || a - b); k0.from.set(at, all); } // the order follows from the land and the cell alone
+  let best: Cell | null = null; let k = 200_000; let n = 0; for (const c of all) { if (sideOf(w, t.land, c) !== side || !openAt(w, t.land, c)) continue; const d = cost(w, t.land, c, at); if (d < k) { k = d; best = c; } if (++n === 12) break; } return best;
 }
 /** Until `work` hands things out: water first, then food is left to whoever sees to that, then the house. */
 function busy(w: World, p: Person): Plan | null {
@@ -252,11 +257,11 @@ function busy(w: World, p: Person): Plan | null {
   if (p.load.water && open) return plan('homes/pouring', [{ do: 'go', to: open.at }, { do: 'put', at: open.id, what: 'water', n: BARREL }]);
   if (loads(p.load)) return null; const eats = lives(w, t.id);
   if (open && water(w, p) > 0) {
-    let n = 0; for (const x of barrels) n += x.holds?.water ?? 0; const slot = `homes/water-${t.id}`; const out = working(w, t, slot);
-    if (out < 2 + Math.floor(eats / 10) && n + out < eats) { const to = bankFor(w, t, S.at); if (to !== null) return plan('homes/water', [{ do: 'go', to }, { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, { do: 'go', to: open.at }, { do: 'put', at: open.id, what: 'water', n: BARREL }], slot); }
+    let n = 0; for (const x of barrels) n += x.holds?.water ?? 0; const slot = `homes/water-${t.id}`;
+    if (n < eats && !enough(w, t, slot, Math.min(2 + Math.floor(eats / 25), eats - n))) { const to = bankFor(w, t, S.at); if (to !== null) return plan('homes/water', [{ do: 'go', to }, { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, { do: 'go', to: open.at }, { do: 'put', at: open.id, what: 'water', n: BARREL }], slot); }
   }
   if (hourOf(w.t) < 15 && feeds(S.holds ?? {}) < 2 * MEAL * eats) return null;
-  for (const k of tasks(w, t)) if (working(w, t, k.id) < k.hands) return { from: 'homes', why: k.why, steps: k.steps, gone: 0, start: c, slot: k.id, ...(k.trade ? { trade: k.trade } : {}) };
+  for (const k of tasks(w, t, eats)) if (!enough(w, t, k.id, k.hands)) return { from: 'homes', why: k.why, steps: k.steps, gone: 0, start: c, slot: k.id, ...(k.trade ? { trade: k.trade } : {}) };
   return null;
 }
 /** Until `night` sees to the fires, whoever has their arms do it feeds the one by the store before bed: `hands` is asked after this part. */
@@ -323,7 +328,7 @@ function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['
 
 export const part: Part = {
   name: 'homes', version: 1, text, things: { house: { label: 'House' }, site: { label: 'House being built' }, barrel: { label: 'Water barrel' } },
-  offers: offersFor, tasks, ready, done, entry, next, hour, dawn,
+  offers: offersFor, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
   goal(w) {
     if (!w.lands.l0_0 || !others.life.met(w)) return null;
     const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: 'l0_0', at });
