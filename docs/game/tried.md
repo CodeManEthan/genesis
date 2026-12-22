@@ -544,3 +544,17 @@ dark for 375 to 450 of 600 ticks.
 | Learning in a yard far from the teacher | The next master on day 65. The yard has to be by the store |
 | A long house only on bare ground | Hardly any place in a valley. Trees may stand in the ring now, not under the walls |
 
+### Speed
+
+`big.mjs` in turn on one machine with nothing else running, milliseconds, lowest, the two in the middle, highest. First four whole rounds, the version without `jobs` always first; then four of the world of 5,000 alone, taking turns at being first, after `helps` was made a little cheaper.
+
+| | Limit | Without, first | With, first | Without, second | With, second |
+| --- | --- | --- | --- | --- | --- |
+| 5,000 by day, half of all seconds | 4 | 1.9, 2.8, 3.1, 3.4 | 3.4, 3.4, 4.5, 5.2 | 2.7, 3.0, 3.5, 3.7 | 2.4, 3.5, 4.0, 4.8 |
+| 95 in 100 | 15 | 8.6, 11, 11, 13 | 8.8, 13, 15, 16 | 9.9, 11, 12, 14 | 7.9, 9.2, 12, 17 |
+| 6 in the morning, the longest tick | | 14, 17, 17, 20 | 17, 22, 23, 48 | 17, 18, 18, 18 | 13, 17, 17, 35 |
+| Everybody far, the worst second | 50 | 37, 42, 43, 53 | 29, 37, 38, 43 | 28, 44, 57, 60 | 38, 42, 59, 67 |
+| Closed, 36 hours | 2500 | 968, 1155, 1583, 1610 | 1337, 1505, 1589, 1870 | 1165, 1587, 1682, 1688 | 1195, 1231, 1803, 1960 |
+
+These clocks cannot tell a tenth of a limit from the machine's own ups and downs: the middle of the second turn is half a millisecond higher with `jobs`, where a tenth is 0.4. Counted by a profile of the same 26 seconds of work, both versions take the same, and what `jobs` does itself is about 0.2 s of
+it, under 1 in 100. The crowds in one spot did not differ. Everybody far is on the edge with and without.

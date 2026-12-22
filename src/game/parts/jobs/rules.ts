@@ -262,11 +262,13 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   return [];
 }
 
+/** Asked on every tick of everybody's work: looked up once. */
+const HELPS = new Map(Object.entries(TABLE).map(([kind, row]) => [kind, { job: row![0], k: FAST[row![1]] }] as const));
 export const part: Part = {
   name: 'jobs', version: 1, text,
   things: { reach: { label: 'Fishing water' }, run: { label: 'A run with game' }, boat: { label: 'Boat' }, net: { label: 'The great net' }, well: { label: 'Well' }, longhouse: { label: 'Long house' } },
   offers: offersFor, ready, done, entry, dawn, hour, tick: layOut,
-  helps(w, p, kind) { const row = TABLE[kind]; if (!row) return 100; const k = FAST[row[1]][levelOf(p, row[0])]; return p.hand === 'bow' && row[0] === 'hunter' ? Math.floor((k * BOW) / 100) : k; },
+  helps(w, p, kind) { const row = HELPS.get(kind); if (!row) return 100; const k = row.k[levelAt(p.practice[row.job] ?? 0)]; return p.hand === 'bow' && row.job === 'hunter' ? Math.floor((k * BOW) / 100) : k; },
 };
 export const offers = {
   level: (w: World, who: PersonId, job: Job): Level => { const p = w.people[who]; return p ? levelOf(p, job) : 0; },
