@@ -13,7 +13,7 @@ two begin, and what food costs. The rest can wait for its own part.
 - **Near and far.** The same plan is lived a tick or an hour at a time. So the list needs no second version for days nobody watches.
 - **"Keep this much here"** is the mark on the woodpile.
 - **Health, hunger, being down, worn, wet, reputation, deeds, the three places for gear, who steers whom** are all there. `hunger` 3 is *leaving*, not hurt, and that is
-  kept: whoever is never fed goes away. They do not die of it.
+  kept: whoever is never fed goes away, unless only two are left. They do not die of it, as they could in the model.
 - **While the game is closed** nobody dies, so no master is ever lost that way. Work goes on, so people go on learning.
 - **A year is 48 days.** Children help from two and are grown at five. [Children](person.md#children) uses that.
 
@@ -37,7 +37,8 @@ export interface Person { // new fields; everything there now stays
   hand: 'axe' | 'spear' | 'torch' | 'basket' | 'line' | 'mallet' | 'bow' | null;
   wear: 'hide' | 'pelt' | 'coat' | null; back: 'frame' | 'yoke' | null;
 }
-export interface Keep { what: Good; n: number; days?: 1 } // days: n is days for everybody who lives here, not loads
+export interface Keep { what: Good; n: number; days?: 1 } // days: n is not loads but days, for everybody who lives on that bank.
+// For wood it is nights: 1 load for each house with people in it and 3 for each fire somebody sits up by
 
 // effects: `person` may also set 'points', 'practice' and 'aim'; `join` also takes these two
 { do: 'join'; /* as it is */ trait: Trait; practice?: Partial<Record<JobName, number>> }
@@ -58,6 +59,7 @@ The grade of a thing is kept in `Thing.n.grade`, and who made it in `n.by`. A ro
 | `trait`, `came` | Set once by `join` | Nobody changes them |
 | `points`, `practice`, `aim` | `trades`. New lines in `OWNERS` | The entry `trades/aim` |
 | `hand`, `wear`, `back` | As now, and `trades` for the new tools | `ask` |
+| `worn` | `homes`, as now. The evening drink is `homes` too: at 19 each store on each bank gives one water a person, and whoever went without wakes worn | |
 | Marks | `work`, in `Town.keeps`. Three from the first day: food 3, water 2, wood 2, all `days: 1` | `work`'s own entry |
 | Which line of the list comes next | `NEXT`, as it is | |
 
@@ -91,6 +93,7 @@ Fading, trait points and levels are settled at `dawn`.
 | --- | --- | --- |
 | README 5 to 12 | One house, a cart and two people. Somebody across the river with a fire | One of the two on each bank. The cart is across. The river is behind them when both have sat at one fire |
 | README 51 | Two equal people | The same, one on each bank |
+| build 19, 28 | A river crossed to bring somebody home | Crossed to bring the two together |
 | README 78 | No thirst | No bar for thirst. Water is a good, in a barrel |
 | foundation 83 | Seven goods | `water` and `hide` at the end |
 | foundation 109 to 123 | `Person` | The fields above |
@@ -102,19 +105,25 @@ Fading, trait points and levels are settled at `dawn`.
 | build, wave 5 | `trades` last, reading `family` | **Wave 2, beside `work`.** The trait and its mark come with the floor, because the player picks one on the first screen. `family` stays in wave 5 |
 | build, `water` | Fish and oil in wave 3 | A line from any bank comes with `trades`. The lake, the trap and the oil stay in wave 3 |
 | floor 10 | Nobody is over there yet | The other one of the two is |
+| floor 42, 105 | The world begins at once, and the view travels from the far fire home | The page shows the two and asks for the pick first. The view holds both fires and settles on the one that was tapped. Only then `life/begin` |
 | floor 45 | `life/begin` takes a town and two names | And `trait` and `whose`, 0 or 1: the pick, and which of the two it is for. The other trait by `pickOf` |
-| floor, the table in 3 | Store with 10 food and 4 wood. Cart beside it with 4 and 4. Both people at `home` | Store 4 food, 4 wood and 4 water. The cart at `over`: 6 food, 2 wood, `beds: 1`, and a `hands/fire`. One person at each |
+| floor, the table in 3 | Store with 10 food and 4 wood. Cart beside it with 4 and 4. Both people at `home` | Store 4 food, 4 wood and 4 water. At `over` a second `life/store` with 2 water, the cart with 6 food, 2 wood and `beds: 1`, and a `hands/fire`. The cart is full from the start, so the far bank needs somewhere to put things down. One person at each, each with an axe in the hand |
 | floor 58 | Control goes to one of the two by chance | To the one the player picked for |
-| floor 68 | A meal comes from the town's store | From the nearest store or cart of their town **on their own bank**. Without this the one across goes hungry beside a full cart |
+| floor 68 | One meal at dawn, from the town's store | From the nearest store or cart of their town **on their own bank**, or the one across goes hungry beside a full cart. Whoever is hungry eats later in the day too, from their arms or from what they gather. The hardy take 2 every fourth day |
+| foundation 456 | `eats`: one for each person | And one more for each hardy person every fourth day |
 | floor 70, 72 | Whoever cannot be reached lies there | They crawl to the nearest fire, once, when nobody can get to them |
+| floor 74, 75 | Somebody joins; two new people begin again together | Both need a trait: rolled for a newcomer, picked and rolled for a new pair. A new pair begins together, at what still stands |
 | floor 82 | `hands/forage`: 480 ticks for 2 food, on any wooded cell, for ever | **3,600 ticks for 2, and a patch runs out**: 8 loads, full again after 6 days, slower in winter. See below |
 | floor 92 | Sleep by a house or a fire | Or anything with `beds` |
-| floor 100 | Somebody whose store is on the other bank goes home first | Only if nothing of their town holds goods on this bank. Otherwise the one across wades home in the first minute and the start is gone |
+| floor 100 | Loads go to the town's store, food and wood are counted for the whole town, sleep is at the house, and somebody whose store is on the other bank goes home first | **All of it by bank:** the nearest store, bed and fire of their town on the bank they stand on, and only what is there is counted. They go home first only if there is nothing of their town on this bank. Otherwise the one across wades home in the first minute and the start is gone |
 | floor 122 | Two people nobody touches, 10 days | The same with one on each bank, and 48 days, so that a winter is in it |
-| river 17, 24, 25, 46 | The stranger at `over`, with smoke | Gone. The one across walks along the bank, by `life` or `river`. The stranger moves to the `water` part |
-| river 34, 42 | A raft is tied at `landing` | At `landing` or `over` |
+| river 9 to 11, 17, 18, 24, 25, 32, 46 | The stranger at `over`, with smoke | Gone. The one across walks along the bank, by `life` or `river`. The stranger moves to the `water` part |
+| river 34, 42 | A raft is tied at `landing` | At `landing` or `over`, so that the one with the cart can do it |
+| river 43 | It carries three people, or the cart with two | Sound: the same. Rough: two people, or the cart with one |
+| river 45 | High water puts whoever is wading on their town's side | On the nearest bank |
+| river 48 | Nobody unsteered wanders over | The same, but for somebody who is down |
 | river 47 | Over when a fire of ours burns there and the stranger joins | When the two have been within 6 cells of one burning fire. A deed for both. Nobody joins |
-| river 44 | A bridge: "no other condition" | Only with a master builder there |
+| river 44 | A bridge: "no other condition" | Only with a master builder there. The 18 stone stay |
 | river 67, 73, 75 | Each way brings the stranger home | Each way brings the two together, from either side. Left alone for 30 days, nobody is worse off |
 
 ### Food is the one number that decides whether any of this matters

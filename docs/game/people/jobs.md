@@ -85,7 +85,7 @@ What a master made can be used by anybody and stays until something happens to i
 | By hand | Felling, a fire ring, a fence, a cleared path, a brushwood road, a lean-to, a yoke |
 | Tools | Axe, mallet, and later a crane |
 | By themselves | Whatever the town has in hand, timber for it, and mending |
-| Middle | **House**: rough sleeps 2, sound 3. **Raft**: rough carries the loaded cart and one person, sound three. **Hoist**: 16 stone or 24. **Tower roof**: 3 beds or 4. **Big cart**: 10 loads or 14. **Lamp post**: one oil lasts 2 nights or 3 |
+| Middle | **House**: rough sleeps 2, sound 3. **Raft**: rough carries the loaded cart and one person, sound two. **Hoist**: 16 stone or 24. **Tower roof**: 3 beds or 4. **Big cart**: 10 loads or 14. **Lamp post**: one oil lasts 2 nights or 3 |
 | **Top** | **The stone bridge. The well. The long house**, which sleeps 8 for the ground of one house |
 | At the eight places | Every place has a way for a beginner. A builder makes the raft, the hoist and the second home worth more |
 
@@ -102,7 +102,7 @@ bridge, which was always for later. What a master adds is a new and better way.
 | Winter coat | 2 wolf pelts | 150 |
 | Boat | 8 timber | 400 |
 | Great net | 6 withies | 300 |
-| Stone bridge, as in the early design | 27 stone and timber | 600 |
+| Stone bridge, as the joined river has it | 18 stone | 600 |
 | Well | 6 stone | 400 |
 | Long house, sleeps 8 | 30 timber | 1,200 |
 

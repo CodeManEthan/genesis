@@ -81,7 +81,7 @@ and stays with it until they are good. After that their job is whatever they hav
 - **While being controlled** they follow no list. Hunger, cold and tiredness still count and show on the body. Friends count the controlled person as nobody's hands.
 - **Friends help.** If whoever is being controlled starts something that takes two (a trunk, a raft, somebody who is down), the nearest friend who is at 5, 6 or 7 on their list, within 12 tiles and able to get there
   comes over without being asked. One friend. For more, ask.
-- **Strangers don't.** They run the same list with only their own fire in it.
+- **Strangers don't.** They keep to their own fire, fish there, and wander a little.
 - **Stepping out.** They finish the piece of work in hand, or carry what they hold to the nearest store. Then the list.
 - **Left somewhere bad.** At dusk, far off, with no light: 0 and 1 already cover it. They make a torch and come home.
 

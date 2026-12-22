@@ -129,4 +129,5 @@ comes from outside, that drops to 7% (**measured**, 4,000 family trees).
 | Later ones | The road, when there is a bed and enough food | A random trait. Good at one job. One in six is a master |
 
 **A stranger** has their own fire and looks after themselves first. They help only if asked, and only until dusk. **A friend** is
-anybody who has come to live with us, at whichever fire. A stranger who has slept at one three nights is one. The first two are friends from the start.
+anybody who has come to live with us, at whichever fire. A stranger who has slept at one three nights is one. The first two are friends from the start. In the world a stranger is a thing
+beside a fire, as the joined river had it, until they come to live here. Only then are they a person with a town.

@@ -86,7 +86,7 @@ Every town got one again. What stood stayed. Learning beside a master at twice t
 4. **13 of 30 traits were still at level 1** after 64 days with nobody using them on purpose. The charismatic were worst: 6 of their 10.
 5. **The first list failed.** The hardy were told to go on when others sat down. They did 89 where others did 33, and everybody else learned less.
 6. **The first way of taking up a job failed.** Whatever was nearest made people good at it, and thirty people became 19 foragers, 11 builders and no fishers.
-7. **The first lone start failed.** With only a fire, 92 of 300 people left alone across the river were dead after one winter. See [the start](start.md).
+7. **The first lone start failed.** With only a fire, 92 of 300 people left alone across the river were dead after one winter, of hunger and cold nights together. (The joined design would leave them hungry and slow instead.) See [the start](start.md).
 8. **Being hardy costs a quiet town more than it brings**: 6% less than an average person there, because of the extra meals. With plenty to do it turns around.
 9. **Water is nearly free** near the river: 2.8% of the daylight.
 10. **Finding things is worth little here.** Everything in one valley was found within the 64 days by nearly any town. It has to earn its place in the far places and the next lands.

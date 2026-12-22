@@ -15,7 +15,7 @@ What the early design and the joined one have. Both people at home with the hous
 | | At the house | At the cart |
 | --- | --- | --- |
 | Where | The home bank, 6 tiles from the water in the middle valley | The far bank, by the landing, in sight |
-| Has | A roof with three beds, 4 loads of food, an axe, a full barrel | The handcart: 6 loads of food, 2 of bedding and tools. **Its cover, propped up as a bed for one.** A fire, an axe |
+| Has | A roof with three beds, 4 loads of food, an axe, a full barrel | The handcart: 6 loads of food, 2 of wood. **Its cover, propped up as a bed for one.** A fire, an axe, a small barrel, and room beside it to put things down |
 | Lacks | Food for more than four days, a cart, a second pair of hands | A house, and room for anybody else |
 | Trait | The player picks one of the two. The other is rolled | |
 
@@ -32,7 +32,8 @@ gives ten days, and the floor seven. Half is enough, since either can feed thems
 | Only a fire. They sit up with it and sleep through 216 seconds of the next morning | **208 of 300** | 205 valleys | 38 |
 | The cart's cover as a roof for one. They sleep by night, and a small fire is 1 load | **300 of 300** | None | None |
 
-With only a fire the morning is gone, a night takes 3 loads of wood, and in winter a fish takes half as long again. The day does not add up. In the first eight days nobody died,
+With only a fire the morning is gone, a night takes 3 loads of wood, and in winter a fish takes half as long again. The day does not add up. In the model three days without food begin to cost health, and that is
+what killed them. The joined design lets nobody starve while only two are left, so there they would live on hungry, cold and slow. That is no better a start. In the first eight days nobody died,
 so it would have looked fine to anybody who tried it for an evening. With the cover they are well, always fed, and rest a fifth of the light.
 With the joined design's longer winter, 12 days, and 48 days in all: again 300 of 300, none hungry or cold (**measured**).
 
@@ -53,7 +54,7 @@ With the joined design's longer winter, 12 days, and 48 days in all: again 300 o
 
 - **All three work from both sides, and better than before.** There is a tall tree within 1.5 tiles of the narrows on the home side in 99.8% of
   valleys and on the far side in 83.5%, so on most maps either of the two can drop the bridge.
-- **The raft's line needs a stake on each bank**, and now there is somebody on each bank. It still takes two to tie. So one wades over first.
+- **One person can tie the raft alone**, in twice the time. The row above is for two, after one has waded over.
 - **The raft is the slowest by far.** It is worth it only because it is the one way the cart comes over before there is a bridge, and the cart is what the far
   meadow and the stone want later. That is one good reason and not two.
 
