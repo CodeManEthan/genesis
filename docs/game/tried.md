@@ -556,3 +556,5 @@ if (dark) return w.rules.homes ? idle() : lie();
 ```
 
 **`src/game/core.ts`, `stay`.** It changes who belongs to a town without building the lists by town again; `homes` counts whoever is at a task over the whole land for that reason.
+
+**`src/game/page/`, what a new pair of eyes stumbled over and this part cannot reach.** A tap on a town's name in the wide view comes down there and opens no card (`engine.ts`), so beds against people are read from the store's card. The blue drops of `tired` (`art-people.ts`) are taken for thirst. "It is getting dark" is still there at first light when the night went by quickly (`TheGame.tsx`).

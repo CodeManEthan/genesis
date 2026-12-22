@@ -10,7 +10,7 @@ house, stack timber there and build it a piece at a time, alone or with whoever 
 ## Files
 
 Owns `src/game/parts/homes/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/homes.check.mjs`.
-**Reads:** the world, core, `offers.night.fireBy`, `offers.lead.keepsUp`, `offers.food.fields`, `offers.life.met`, `offers.traits.level`, `offers.jobs.makes`. **Offers:** `asleep(w, who)`: their first step is `sleep`, or the `wait` of a morning's sleep. `beds(w, town)`: the sum of `beds` of the town's things in its own land. `bedless(w, town)`: its people less its beds, never under 0. A newborn counts.
+**Reads:** the world, core, `offers.night.fireBy`, `offers.lead.keepsUp`, `offers.food.fields`, `offers.life.met`, `offers.traits.level`, `offers.jobs.makes`. **Offers:** `asleep(w, who)`: their first step is `sleep`, or the `homes/rested` of a morning's sleep. `beds(w, town)`: the sum of `beds` of the town's things in its own land. `bedless(w, town)`: its people less its beds, never under 0. A newborn counts.
 **Slice:** `{ beds: Record<PersonId, ThingId>; dry: Record<PersonId, 1>; bad: Record<PersonId, 1>; spots: Record<TownId, Cell>; not: [LandId, Cell][] }`: whose bed is whose; who went without water last evening; which of the hardy had a bad night last; where each town's next house would go, -1 when there is no room; the last twelve places where stakes were taken out, which a town does not choose again by itself. All empty when it is missing. Who is asleep is read off their plan.
 
 ## Things and acts
@@ -25,16 +25,16 @@ Owns `src/game/parts/homes/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pan
 
 | Act | Offered when | `on` | Ticks | Result, rank |
 | --- | --- | --- | --- | --- |
-| `homes/mark` | On a plot; within 14 cells of a town's `at`, or within 6 of a burning fire if no town is that near; no site there yet; somebody is bedless, or 2 wood in the arms | Own cell | 20 | A `homes/site` for the nearest such town, or `town: null`. Rank 8 |
+| `homes/mark` | On a plot; within 14 cells of a town's `at`, or within 6 of a burning fire if no town is that near; no site there yet; somebody is bedless, or 2 wood in the arms | Own cell | 20 | A `homes/site` for the nearest such town, or `town: null`. Rank 8, or 3 where beds are short. Where all but the ground is right it is there with `whyNot`: `homes/no-open`, `no-trees`, `no-near` or `no-way`. Whether there is a site already is asked again when it is done |
 | `homes/build` | A site within 3.4 cells, for somebody grown. Sent through `give`: a plan of piece after piece while there is timber, ended by any other order | The site | 800 a piece, `trade: 'builder'`, `cost` 1 wood | `n.built` and 1, and the piece's wood is paid. Rank 2 |
 | `homes/draw` | Within 2 cells of water by the ground's letters, or of a `jobs/well`, with both arms empty | Own cell, `own` | 60 | 1 water in the arms, 2 with a yoke. Rank 6 |
 | `homes/clear` | A site with `built` 0 | The site | 20 | `gone`. What it held lies there as a heap. Rank 9 |
-| `homes/rested` | Never; the last step of a morning's sleep | Own cell, `own` | 1 | As rule 2 says. `data` is the number of the bed or fire |
+| `homes/rested` | Never; it is a morning's sleep | The bed or fire, `own` | 3,300 at anybody's pace | As rule 2 says. `data` is the day, so that what was begun yesterday is not gone on with |
 
 | Entry, through `Offer.give` (`homes/build` and `homes/pour` as well) | Offered | Answer |
 | --- | --- | --- |
-| `homes/stack` `{ at }` | Wood in the arms, a site within 2.4 cells with room. Rank 2 | A plan with one `put` |
-| `homes/lie` `{ at }` | Dark, awake for 7 hours or more: a thing with a free bed, or a burning fire of 7 cells, within 3 cells, rank 4; else `at: null`, rank 8. `worn` by day: the same, a bed or a fire only | By night a plan with one `sleep`. By day `wait` 3,300, `homes/rested` |
+| `homes/stack` `{ at }` | Wood in the arms, a site within reach (3.4 cells, as for building) with room. Rank 2 | A plan with one `put` |
+| `homes/lie` `{ at }` | Dark, awake for 7 hours or more: a thing with a free bed, or a burning fire of 7 cells, within 3 cells, rank 4; else `at: null`, rank 8. `worn` by day: the same, a bed or a fire only | By night a plan with one `sleep`. By day one `homes/rested`. Not offered to whoever is asleep already |
 
 `ready` for `homes/build` is false while there is no timber on the stack, so a piece waits for its load; the offer then has `whyNot: homes/needs-timber`. With four at it or on their way the offer has `whyNot: homes/elbows`, which says no number, and whoever nobody steers does something else.
 A free bed is `beds` less everybody with a `sleep` or `rested` step for that thing in their plan. A thing with beds and `town: null` is anybody's.
@@ -44,7 +44,7 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
 
 ## Rules
 
-1. **Asleep** is a `sleep` step with `at` the house, the fire or null. The foundation ends it at 6, for everybody. A steered sleeper who walks is up, and nothing is gained. If the player leaves a sleeper, they sleep on. Whoever sleeps by day has a `wait`, which the core drops when they are taken, so they are up.
+1. **Asleep** is a `sleep` step with `at` the house, the fire or null. The foundation ends it at 6, for everybody. A steered sleeper who walks is up, and nothing is gained. If the player leaves a sleeper, they sleep on. Whoever sleeps by day is at `homes/rested`, so the page shows how far it is and a way to stop.
 2. **Rest is paid at `dawn`**, near and far alike, to whoever is at a `sleep` step that has lasted 4 hours or more (`plan.gone` 240,000 or more). `homes/rested` pays the row of its bed or fire by day.
 
    | Slept | Then |
@@ -63,12 +63,12 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
    - They have a `trip`: null. Where they lie down is the trip's to say.
    - `offers.lead.keepsUp` says yes: null, until awake for 22 hours. Whoever is in the ranks of a squad is not asked at all; `lead` breaks it up at dusk.
    - The hardy, not worn, up to 500, 800 or 1,100 ticks past 19 by `offers.traits.level`: null, so that `work` may still give them something.
-   - Dark and awake for 7 hours or more, or worn and awake for 22 hours or more at any time: to bed. By night `go`, `sleep`; by day `go`, `wait` 3,300, `homes/rested`.
+   - Dark and awake for 7 hours or more, or worn and awake for 22 hours or more at any time: to bed. By night `go`, `sleep`; by day `go`, `homes/rested`.
    - Else null, but see rule 10.
    Until the first two have met neither lies down on the other's side. While `night` is 0, somebody grown first leaves the feeding of a fire with less than an hour in it to `hands`, or it would go out over everybody's sleep.
    The bed is their own if `cost` to it is 60,000 or less, else another free one that near, of any town or none, else the fire of `fireBy`, else the nearest light. At a fire they `go` to a cell of the ring 2 cells round it: the eight neighbours at distance 2, by `number % 8`, through `stand`. With no light anywhere, `night` has already made a camp.
    Whoever sat up for the fire is worn by then and lies down in the morning in any empty bed. They are up by noon.
-6. **Which spot a town takes** when nobody has marked one: the nearest cell to the store, 4 to 14 cells away, that is a plot with a `cost` under 100,000, not right below the store, where the house would hide it, and not where stakes were taken out. None: again with ground whose trees are down. Still none: it builds nothing, says `homes/no-room` once, and looks again each morning. `hour` looks and writes it in `spots`.
+6. **Which spot a town takes** when nobody has marked one: the nearest cell to the store, 4 to 14 cells away, that is a plot with a `cost` under 100,000, not right below the store, where the house would hide it, and not where stakes were taken out. None: again with ground whose trees are down, and then up to 22 cells away. Still none: it builds nothing, says `homes/no-room` once, and looks again each morning. `hour` looks and writes it in `spots`.
 7. **Tasks**, for `work` to hand out. All rank 3, `trade: 'builder'` for the last, none in the dark.
 
    | Task | When | Steps | Hands |
@@ -83,7 +83,8 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
 10. **Until `work` lands** (`w.rules.work` is 0) `next` gives the tasks of rule 7 itself, and one trip for water while a barrel holds less than 1 for each person: by day, own town, at most two people at once, counted by `Plan.slot` over `peopleOf(w, town)`, before `hands` is asked. Until 15:00, while the store has fewer than two meals a head, food comes first.
 11. **Closed:** all of it goes on by the hour, but a night in the open takes no health: this part's own choice, `OPEN_NIGHT` in `rules.ts`, and it may change. Half a house stays half a house, and nothing falls down.
 12. **Somebody alone** can build a house: 480 seconds of work, over as many days as they like. If everybody has died, houses and sites stay as they are, until somebody lives there again.
-13. **The story's step.** In `l0_0`, once `offers.life.met` and while a town there has somebody bedless, `goal` answers `homes/roof` and that town's `at`; else null. Nothing waits for it.
+13. **The story's step.** In `l0_0`, once `offers.life.met` and while a town there has somebody bedless, `goal` answers `homes/roof` at the spot the town would take, or before its site; without timber on the stack `homes/from-store` at the store, or `homes/to-stack` before the site. Whoever is controlled and has water in the arms is shown the barrel first, `homes/to-barrel`. Else null. Nothing waits for it.
+14. **The morning says why.** Whoever is controlled and wakes worn has one line of news: no water, no sleep, the fire went out, or the bare ground.
 
 One person too many costs about 230 seconds each night, in a lost morning and wood. A house pays that back in roughly two and a half nights (worked out from the numbers, not measured).
 
@@ -114,7 +115,10 @@ Every state is on `sheet.tsx`, by day and by night, with its line of coverage.
 | Two asleep in one house, twenty asleep at once | Either changes how long the other sleeps; more are in a house than it has beds |
 | A plot in 200 valleys, for the first four houses | Fewer than 196 have one each, or one is on water, on a way, or on another house |
 | The night on the page, all asleep | It takes over 12 seconds, or a thumb on the pad does not stop it |
-| By touch alone at 390 x 844: lay out, stack, build, lie down, draw and pour; two valleys, or `touch 30` | Any step has no button, the page complains, or whoever slept in the house wakes worn |
+| Four at a site whoever sent them; two who lay out at once; stakes taken out under somebody's hands | More than four, two sites, or somebody builds at nothing |
+| Eight who only stay in a town | More than three fetch water at once, or the store is left under 4 wood |
+| A given bed; the fire by the store at dusk; 222 people | Somebody else lies in it before 21; it goes out; fewer than 12 barrels |
+| By touch alone at 390 x 844, and by the keys alone at 1280 x 800: lay out, stack, build, lie down, draw and pour; two valleys and one, or `touch 30` | Any step has no button, the page complains, or whoever slept in the house wakes worn |
 
 ## Must not touch
 

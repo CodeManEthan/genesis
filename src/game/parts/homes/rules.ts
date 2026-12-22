@@ -172,7 +172,7 @@ function offersFor(w: World, p: Person): Offer[] {
   /* the site */
   const has = (p.load.wood ?? 0) + (cart?.holds?.wood ?? 0);
   for (const x of by) {
-    if (x.kind !== 'homes/site') continue; if (has && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2);
+    if (x.kind !== 'homes/site') continue; if (has && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2);
     if (!isGrown(w, p)) continue; const why = !wood(x) ? say('homes/needs-timber') : builders(w, x, p).length >= ELBOWS ? say('homes/elbows') : null;
     out.push({ act: piece(x), say: say('homes/build'), cost: { wood: 1 }, ...(why ? { whyNot: why } : {}), give: { k: 'homes/build', d: { at: x.id } }, rank: why ? 7 : 2 });
     if (!built(x)) out.push({ act: { kind: 'homes/clear', on: x.id, need: 20 }, say: say('homes/clear'), rank: 9 });
