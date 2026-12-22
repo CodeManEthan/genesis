@@ -1,6 +1,6 @@
 # Wave 0: the floor
 
-Built alone, before anything else. Everything else is built on what this leaves behind. Read [the foundation](../foundation.md) first; every type and rule named here is there.
+Built alone, before anything else. Everything else is built on what this leaves behind. Read [the foundation](../foundation.md) first; every type and rule named here is there. The code is in `src/game`, and the documents show it.
 
 ## What a player can do afterwards
 
@@ -23,7 +23,7 @@ Tried in a scratch copy, in just this order: types and the build pass, and `npm 
    - `src/art-people.ts` whole from the second: `git checkout --ours -- src/art-people.ts`. Left to itself git mixes the two. `docs/first-pictures/carrying.png` goes with it: `git checkout HEAD --` that file. The other pictures there that conflict: ours.
    - `src/first-cells.ts`: ours at the conflict, and by hand `'water'` added to the kinds of `ground`, with `PAL.water` under it. `tsup.config.ts`: ours. `docs/first-pictures.md`: ours, and both at the last place.
    - `src/art-first.ts` and `src/light.ts` merge by themselves and are right.
-5. `claude/genesis-phone-app` (6f55683 or later): `src/phone-bridge.ts`, `scripts/phone-build.mjs`, `phone/`. Conflicts: `README.md` and `tsup.config.ts`, both sides of each.
+5. `claude/genesis-phone-app` (0c42a39): `src/phone-bridge.ts`, `scripts/phone-build.mjs`, `phone/`. Conflicts: `README.md` and `tsup.config.ts`, both sides of each.
 6. Take the pictures again. Not one pixel of `/`, the archived days, `/play` or `/days` may differ from what `claude/genesis-founder-walk` gives for `/play` and `main` gives for the rest. Only then move the camera, in a change of its own, and look again.
 
 Nothing is taken from `claude/genesis-game-design` or any `sketch/` branch now. Later briefs name what they want from `sketch/frontier`.
@@ -32,19 +32,21 @@ Nothing is taken from `claude/genesis-game-design` or any `sketch/` branch now. 
 
 | File | What |
 | --- | --- |
-| `src/game/types.ts`, `core.ts`, `save.ts` | Section 3 of the foundation, and [the core](../core.md), copied |
+| `src/game/types.ts`, `core.ts`, `save.ts` | The types, which section 3 of the foundation shows, and the code that [the core](../core.md) shows |
 | `src/game/offers.ts` | `Offers` with its plain answers |
-| `src/game/land/survey.ts`, `wild.ts` | [The survey](../survey.md), copied: `surveyOf(m)` measures `m = generateMap(seed)`, and `wildMap(m, survey)` is what is drawn |
+| `src/game/land/survey.ts`, `wild.ts` | What [the survey](../survey.md) shows: `surveyOf(m)` measures `m = generateMap(seed)`, and `wildMap(m, survey)` is what is drawn |
 | `src/game/page/TheGame.tsx`, `ground.ts`, `clock.ts`, `settings.ts`, `types.ts` | The page. `types.ts` holds section 6 of the foundation. `ground.ts` is taps, cells and `headToward` |
 | `src/game/page/frame.ts`, `crowd.ts`, `stage-canvas.ts` | The world made into a `Frame`; the pictures people share; the canvas that draws a `Frame`, on `renderGenesis` with its `extras`. Only the last knows that there is a canvas |
 | `src/game/page/Speed.tsx`, `site/src/pages/speed.astro` | The speed pages, section 6 here. `Speed` comes out of the same entry as `TheGame` |
-| `src/game/big.ts` | The made-up world and the thousand in one spot, for the checks and for `/speed` |
+| `src/game/big.ts` | The made-up world and the crowds in one spot, for the checks and for `/speed` |
 | `src/game/checks.ts` | For the checks only: all of `index.ts`, `surveyOf`, `wildMap`, `big.ts` and the sheets |
 | `src/camera.ts`, `src/WalkPad.tsx` | Moved out of `src/TheGenesis.tsx`, section 6 of the foundation |
 | `src/game/parts/all.ts`, `painters.ts`, `panels.ts`, `sheets.ts` | Every part of `PART_NAMES`, by name, written by `scripts/game/stubs.mjs` |
 | `src/game/parts/<name>/…` | A stub for every part: version 0, empty lists. **Two are real:** `life` and `hands`. `homes` is a stub with a painter and a sheet for `homes/house`, so that there is a house to see; the `homes` part takes both over |
 | `src/game/index.ts` | Types, core, save, offers, the list of parts. No page |
 | `scripts/game/lib.mjs`, `laws.mjs`, `tidy.mjs`, `land.check.mjs`, `life.check.mjs`, `hands.check.mjs`, `big.mjs`, `run.mjs` | `run.mjs` runs every `*.check.mjs`, the laws, `tidy` and `big.mjs`, in about a minute, after a build: they import `dist/game/checks.js` and nothing from `src/`. `big.mjs` runs by itself, last, because it measures time. The Chromium law uses the `puppeteer-core` the site has |
+| `scripts/game/docs.mjs` | Writes the code in the foundation, the core and the survey again from `src/game`. `tidy` fails when the two differ |
+| `scripts/game/play.mjs` | Plays the page in Chromium, with touch alone and with keys alone |
 | `site/scripts/camera-ab.mjs` | The pictures for moving the camera, below. `ab.mjs` has one size and cannot zoom, drag or walk |
 | `site/src/pages/world.astro`, `scripts/game/one-page.mjs` | The game's address, full screen; and the same page as one HTML file that asks the network for nothing, `/speed` in it, for `scripts/phone-build.mjs` |
 
@@ -99,16 +101,16 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 
 **life** (`src/game/parts/life/`): meals, hunger, being down, death, the first step of the story. `dawn` and `hour` are asked for one land at a time.
 
-1. **A meal** is one load of food a day, eaten where somebody is. On each `hour`, for everybody in that land with `ate` before today who is not `still`, by number: 1 food from the first of `tables(w, p)` that has any, and `ate` is today. Whoever is steered is looked at every 20 ticks as well, so walking up to food is enough. Everybody eats the same, children too, and so does somebody who is down. People of one trip share what they have; whoever is over the river with food in the arms eats that; whoever has none eats when they are next beside some. One `goods` for each store, not one for each person, and `tables` once for each cell people stand on. `offers.life.met` says whether the first two have met.
-   Then, for those who ate this hour: with `toil` of 12,000 or more, 1 more, and `toil` 12,000 less; there is none, and `hunger` goes up one instead, which by itself hurts nobody. That is one load for every second full day at the shaft, ten hours each. Then, with `hunger` over 0 and food left, 1 more, and `hunger` goes down one. So what was missed is eaten later and nothing is saved by going without.
+1. **A meal** is two portions a day, eaten where somebody is. A load of food is 2 and a load of meat 3: `FEEDS` says it, and `feeds` and `EDIBLE` are what is asked. On each `hour`, for everybody in that land with `ate` before today who is not `still`, by number: first what they have left over, `fed`; if that is under a meal, 1 load from the first of `tables(w, p)` that has anything to eat, in the order of `EDIBLE`. What is over stays in `fed` for their next meal, and `ate` is today. Whoever is steered is looked at every 20 ticks as well, so walking up to food is enough. Everybody eats the same, children too, and so does somebody who is down. People of one trip share what they have; whoever is over the river with food or meat in the arms eats that; whoever has none eats when they are next beside some. One `goods` for each store, not one for each person, and `tables` once for each cell people stand on. `offers.life.met` says whether the first two have met.
+   Then, for those who ate this hour: with `toil` of 12,000 or more, 1 meal more, and `toil` 12,000 less; there is none, and `hunger` goes up one instead, which by itself hurts nobody. That is one meal for every second full day at the shaft, ten hours each. Then, with `hunger` over 0 and something to eat left, 1 meal more, and `hunger` goes down one. So what was missed is eaten later and nothing is saved by going without.
    **Hunger.** At each `dawn`, whoever did not eat on the day that ended: `hunger` up one, 4 at most. The first missed day already makes them slower at everything, and every day more so (the pace has it). From 3 on it hurts as well, `how` `life/starved`: 3 health when it becomes 3, 4 each day after. A healthy person without a bite cannot stand after five days and dies on the sixth; the adventurous, and whoever was hurt before, sooner. Nobody leaves because of it.
-   While the game is closed `hunger` does not rise past 2, whoever was past it stays there, and nobody is hurt by it.
+   **Closed** (`w.away !== null`). What may happen then is still being decided, and the core decides none of it. This is `life`'s own choice for now, and it stands in one place in `rules.ts`, with a comment that it may change: `hunger` does not rise past 2, whoever was past it stays there, nobody is hurt by it, and somebody who is down lies there until somebody is back (6).
 2. **Health** does not come back by eating. It comes back by rest, and nobody who is hungry mends by rest.
 3. **Down** is health 2 or less. It is not dead, not even at 0. They lie where they are.
-4. **Carrying them:** the act `life/carry`, offered with rank 1 to anybody within 2.4 cells: `on` the cell they lie in, `data` the number in their name, `own: 1`, `need` twice the ticks of the walk to their town's store, `Math.ceil(cost / 50)`, with 40 added. If their town is in another land, they are on a trip, or no bed or burning fire stands within 3.4 cells of that store, it is the nearest bed or burning fire that can be reached instead of the store. If there is none, if it cannot be reached, or while whoever carries is pulling something, the offer has `whyNot`, and nobody unsteered sets out. `done` looks whether they are still down and within 2.4 cells, moves both to that same place and gives a `deed` of 1. Food put down beside somebody who is down feeds them, and somebody unsteered brings 1 to whoever lies hungry.
+4. **Carrying them:** the act `life/carry`, offered with rank 1 to anybody within 2.4 cells: `on` the cell they lie in, `data` the number in their name, `own: 1`, `need` twice the ticks of the walk to their town's store, `Math.ceil(cost / 50)`, with 40 added. If their town is in another land, they are on a trip, or no bed or burning fire stands within 3.4 cells of that store, it is the nearest bed or burning fire that can be reached instead of the store. If there is none, if it cannot be reached, or while whoever carries is pulling something, the offer has `whyNot`, and nobody unsteered sets out. `done` looks whether they are still down and within 2.4 cells, moves both to that same place and gives a `deed` of 1. Food or meat put down beside somebody who is down feeds them, and somebody unsteered brings 1 load to whoever lies hungry.
 5. **By themselves:** somebody unsteered who is well goes to fetch them (`next`), one for each, and at each `hour` the nearest is taken off what they are doing for it. Nobody goes for somebody who lies within 3.4 cells of a bed or a burning fire. In wave 0 they go without a light; the `night` part gives them one.
-6. **At the first dawn more than 6 hours after they went down**, and at every dawn from then on, they mend to 3 if a bed or a burning fire is within 3.4 cells, and die if not. Whoever has `hunger` 3 or more and did not eat that day dies whatever is near; whoever ate mends whatever their `hunger` is. While the game is closed neither happens: they lie there until somebody is back.
-7. **One person left:** at the next dawn but one or two, by `roll`, or the first open one after, somebody joins at the store: 5 to 10 years old, name, look and trait by `roll`. The day is kept in the slice as `comes`, -1 for none.
+6. **At the first dawn more than 6 hours after they went down**, and at every dawn from then on, they mend to 3 if a bed or a burning fire is within 3.4 cells, and die if not. Whoever has `hunger` 3 or more and did not eat that day dies whatever is near; whoever ate mends whatever their `hunger` is. While the game is closed neither happens, by the same choice as in 1: they lie there until somebody is back.
+7. **One person left:** at the next dawn but one or two, by `roll`, or the first open one after, somebody joins at the store: 5 to 10 years old, name, look and trait by `roll`. Not while the game is closed, which is `life`'s own choice too. The day is kept in the slice as `comes`, -1 for none.
 8. **Nobody left:** the page says so and offers to let two new people come to the same land. That is `life/begin-again` by `u0`, with the same `d`. It does nothing while anybody lives. It makes a new store, pile, town and two people at the same two places, by `stand`; a house only where none stands within 10 cells, and a fire only where no `hands/fire` is within 3, else that one is fed with `burn`. `met` stays as it is. Every house, heap and way stays where it is, and the old town stays as a name with nobody in it.
 
 9. **Nobody can stand:** if all who are left are down or children, the page runs the ticks fast until somebody can be steered or nobody is left.
@@ -123,7 +125,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 | `hands/relight` | A `hands/fire` within 2 cells with under 600 ticks left, 1 wood in the arms. Rank 3 | The fire, 20 | `pay` 1 wood, `burn` 2,400, `n.by` set |
 | `hands/clear` | Within 3.4 cells of any of `gap.cells`, not where the gap is the shallows, and no `hands/path` yet. Rank 6 | `gap.cells[0]`, 1,200, `trade: 'builder'` | The thing `hands/path` there, `way: { cells: gap.cells, pace: 100, cart: 1, beast: 1 }`. The trees in it are drawn thinned, and stay in the survey |
 | `hands/spear` | 1 wood in the arms, no spear in the hand. Rank 9 | The cell, 160, own | `pay` 1 wood, `hand: 'spear'`; what was in the hand is laid down, a torch is put out |
-| `hands/hunt` | On a `w` cell, a spear in the hand. Rank 6 | The cell, 4,800, own, `trade: 'hunter'` | 3 food and 1 hide into the arms; what does not fit is a heap of theirs |
+| `hands/hunt` | On a `w` cell, a spear in the hand. Rank 6 | The cell, 4,800, own, `trade: 'hunter'` | 2 meat and 1 hide into the arms, which is three meals; what does not fit is a heap of theirs |
 | `hands/sack` | On a `.` cell, no sack, no backpack, no shaft. Rank 9 | The cell, 300, own. From long grass, nothing to pay | `hand: 'sack'`; what was in the hand is laid down |
 | `hands/pack` | 2 hide to hand, no backpack. Rank 6 | The cell, 600, own | The hides go, `back: 'pack'`; a yoke that was there is gone |
 | `hands/build-cart` | A cell open to carts, no thing with `room` within 2 cells, 16 wood to hand, 1 of it in the arms. Rank 8 | The cell, 3,200, up to 3, `trade: 'builder'` | The wood goes; a `hands/cart`, `room: 8`, `pull: 1`, the maker's town, and their trip's if they are on one |
@@ -136,7 +138,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 | `hands/rest` | In the dark, while `w.rules.homes` is 0: within 3 cells of a house or a burning fire, rank 4; anywhere else, rank 8 | `{ at }`, that thing or null for the bare ground | A plan with one `sleep` |
 | `hands/take-up` | A `hands/lying` within 2 cells, nothing like it in the hand. Rank 6 | `{ at }` | It goes into the hand; a torch there is put out, a spear or a sack laid down |
 
-- `hands/lift` and `hands/put` are one offer for each good, in the order of `GOODS`, for as much as fits. `hands/down`, never offered, `own`, `need` 0, is how somebody unsteered puts all but `data` loads on the ground: `goods` and a `hands/heap` with their town.
+- `hands/lift` and `hands/put` are one offer for each good, meat like any other, in the order of `GOODS`, for as much as fits. `hands/down`, never offered, `own`, `need` 0, is how somebody unsteered puts all but `data` loads on the ground: `goods` and a `hands/heap` with their town.
 - **To hand** means in the arms, in what they pull, or in stores, heaps and standing carts of theirs within 5 cells, by number. **Theirs** is their trip's if they are on one, else of the town they stay in, else of their own. Whoever has the material can make the thing: no other condition, ever. Children under 5 only forage, lift and put.
 - **A cart begun** by somebody within 2 cells is offered on its own cell, so that three can work on one. `life/store` has no `room` and holds any amount.
 - `why` and `whyNot` are the act's own name, and `hands/needs-wood`, `hands/needs-hide`, `hands/needs-spear`, `hands/arms-full`, `hands/no-way`.
@@ -149,7 +151,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 - **"Their store"** is `offers.life.storeOf`: the store of the town they stay in, else of their own, or the slice's `pile` for the one from the camp until the two have met.
 - Empty heaps go at the next `hour`.
 - Whatever looks for the nearest tree or wood keeps the trees in order of distance from each store, once: thousands of people ask.
-- **When nobody steers them** (`next`), and always on the bank they stand on, and before the first two have met only as far as cells nearer their own beginning, `places.home` or `places.camp`, than the other's, counting nobody's work or mouth but their own: somebody on a trip is asked for none of it; pulling something, take it to the store if a cart can get there (`reach` with `'cart'`), put in each good and `unhitch`, in one plan, else `unhitch` where they are; a cart of theirs left with something in it, from which a cart can get to the store, is fetched the same way; something in the arms, take it to the store; food under 4 a person, forage, begun before 15; wood under 12, fetch a heap of their town or fell the nearest tree nobody is at, and carry it home, but never a tall tree within 3.4 cells of `narrows` nor a heap within 5 cells of `landing` or `narrows`; dark, `sleep` at the house or the fire; else stand by the fire, 100 ticks at a time. They light that fire again at dusk with 1 wood from the store, tie no sack or backpack and build no cart or spear here. A store that cannot be reached: they gather, eat from their arms, and sleep by the nearest light, or where they are. Under 2 years old they only wait and sleep. After the two have met, somebody whose store is on the other bank goes home first, with at most 1 load (`hands/down` with `data` 1), by whatever way `cost` finds. The `work` part is asked before `hands` once it lands.
+- **When nobody steers them** (`next`), and always on the bank they stand on, and before the first two have met only as far as cells nearer their own beginning, `places.home` or `places.camp`, than the other's, counting nobody's work or mouth but their own: somebody on a trip is asked for none of it; pulling something, take it to the store if a cart can get there (`reach` with `'cart'`), put in each good and `unhitch`, in one plan, else `unhitch` where they are; a cart of theirs left with something in it, from which a cart can get to the store, is fetched the same way; something in the arms, take it to the store; under 4 meals a person of anything that can be eaten, by `feeds`, forage, begun before 15; wood under 12, fetch a heap of their town or fell the nearest tree nobody is at, and carry it home, but never a tall tree within 3.4 cells of `narrows` nor a heap within 5 cells of `landing` or `narrows`; dark, `sleep` at the house or the fire; else stand by the fire, 100 ticks at a time. They light that fire again at dusk with 1 wood from the store, tie no sack or backpack and build no cart or spear here. A store that cannot be reached: they gather, eat from their arms, and sleep by the nearest light, or where they are. Under 2 years old they only wait and sleep. After the two have met, somebody whose store is on the other bank goes home first, with at most 1 load (`hands/down` with `data` 1), by whatever way `cost` finds. The `work` part is asked before `hands` once it lands.
 
 ## 5. The page
 
@@ -160,7 +162,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 - One marker, `drawMarker` from `src/marker.ts` over `View.me`, the same for whoever it is. It slides to the new person in a third of a second by `drawMarkerPass`. In the wide view it is the point alone.
 - Walking: `WalkPad`, on the lower left, or arrow keys and WASD, through the game's own `headToward(x, y)`: the same sum as `maskToward` in `src/play.ts`, but over `HEAD`, giving 1 to 16. `maskToward` itself gives key masks and is not for the game's log.
 - A tap on the ground is `world/go` with `stand(w, land, cell, mode)`, so a tap on water goes to its edge. On the other bank it goes over by whatever way is open. If only the shallows are and they carry more than one load, it stops at the near end of the shallows and the line says why. If `reach` says no, it goes to the nearest cell of their own bank that can be reached, by `apart2`, then the lowest number.
-- One act button and one line of words, from the first of `offersOf`; a second button when there are two; the rest behind "more". An offer with `whyNot` is shown grey with that line. At least 48 pixels each. Keys: E or Enter the first, Q the second, Tab the next person, B **Be them**, Escape closes. A tap on a thing shows its name and what it holds. The card: name, trait, job, one line; health, hunger, reputation, gear.
+- One act button and one line of words, from the first of `offersOf`; a second button when there are two; the rest behind "more". A tree, a rock or a build has places for a few, and with none free the offer goes to the next one: where it is crowded the reason is room, and nobody is refused with a number. An offer with `whyNot` is shown grey with that line. At least 48 pixels each. Keys: E or Enter the first, Q the second, Tab the next person, B **Be them**, Escape closes. A tap on a thing shows its name and what it holds. A town's store shows what there is to eat, food and meat, and what is eaten in a day, never how long it lasts. The card: name, trait, job, one line; health, hunger, reputation, gear.
 - People are drawn by `drawPerson` with a look from `townLooks`, through a `Pic`. The trait shows on them: a feather, bare arms, a sash. Those three are new art, in `hands/art.ts`, and go on its sheet. Once `traits` has a version above 0 its painter draws them, and `hands` leaves them out.
 - Somebody in the ranks of a squad slides towards where `placeOf` puts them, at walking pace and at most half as fast again. That is the page's, never the world's.
 - Whoever is controlled goes down: "cannot walk", and a button for the nearest who can. Somebody who is down counts as asleep.
@@ -173,16 +175,18 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 
 ## 6. Thousands of people, and the speed pages
 
-The scenes of [the foundation](../foundation.md), section 9, are made by `src/game/big.ts`, which has no page in it, and are used twice: by `scripts/game/big.mjs` in `check:game`, and by the page `/speed`. **Later waves wait until both pass here.** Nothing of battles is built beyond that check's stand-in.
+The scenes of [the foundation](../foundation.md), section 9, are made by `src/game/big.ts`, which has no page in it, and are used twice: by `scripts/game/big.mjs` in `check:game`, and by the page `/speed`. **Later waves wait until the world of 5,000 and the two spots pass here:** 500 people in squads of 25, both sides together, and 100 each at their own work, by day and in deep night. 500 at their own work and 1,000 are measured and written down, and fail nothing. Nothing of battles is built beyond that check's stand-in.
 
 `/speed` has a list, and a button on the first screen of the phone build opens it. Each entry runs 20 seconds by itself and shows its own numbers: frames a second, the middle and the worst frame, and how the time splits between rules, people, land and light. **Copy** puts all of them on the clipboard as text, and they go into `onHandover`'s `state` too.
 
 | Page | What |
 | --- | --- |
 | The world of 5,000 | Close in a town of 100, then wide over the valley, then one hour a second for a day |
-| 500 in one spot, each at their own work, by day, then in deep night, 100 torches | **It has to be smooth in both:** 30 frames a second at the phone size, with people beyond `FULL_PEOPLE` as simple figures |
-| 1,000 in one spot, by day | 40 squads walking up to each other and meeting |
-| The same, in deep night | One light a squad |
+| 500 in one spot in squads of 25, both sides together, by day, then in deep night, one light a squad | **It has to be smooth in both:** 30 frames a second at the phone size, with people beyond `FULL_PEOPLE` as simple figures |
+| 100 in one spot, each at their own work, by day, then in deep night, one in five with a torch | **The same** |
+| 500 in one spot, each at their own work, by day, then in deep night, 100 torches | To see how it does. Written down only |
+| 1,000 in one spot, by day | 40 squads walking up to each other and meeting. Written down only |
+| The same, in deep night | One light a squad. Written down only |
 | The same with 100, 200, 300, 500, 700 drawn in full | To hold beside `FULL_PEOPLE`, which comes from `claude/genesis-battle-test` run on a phone |
 | A big town at night, the present lamplight | 60 houses and their windows, as `renderGenesis` lights them for the homepage |
 | The same town, the new light | `paintNight` |
@@ -196,7 +200,7 @@ The scenes of [the foundation](../foundation.md), section 9, are made by `src/ga
 | Night, slowed, 2 to one; 3 | 60; none | 160; none | 240; none |
 
 - **So 200 in full, and at most 2 canvas pixels to one.** Slowed, that is 17 to 24 ms a frame by day and about 40 in deep night with a crowd, 25 frames a second. With 3 to one the night alone, with nobody in it, is too slow.
-- The whole night frame, slowed, 2 to one: 36 ms with 100 people, 47 with 300, 59 with 1,000. **Deep night with a crowd does not hold 30 on that setting, and it has to for 500 before the floor is done.** In this order, until it does: torches within 4 cells of each other drawn as one light; the night painted at half the size and stretched; the land behind the crowd kept from the frame before; drawing on the graphics chip.
+- The whole night frame, slowed, 2 to one: 36 ms with 100 people, 47 with 300, 59 with 1,000. **Deep night with a crowd does not hold 30 on that setting, and it has to for 500 in squads, and for 100 at their own work, before the floor is done.** In this order, until it does: torches within 4 cells of each other drawn as one light; the night painted at half the size and stretched; the land behind the crowd kept from the frame before; drawing on the graphics chip.
 - **One light a squad:** the night over 1,000 people is 12 ms and not 68, slowed 70 and not 321. A torch for each also burns the middle of a crowd to plain white.
 - `townLooks(1000)` takes 17.7 seconds and 113 MB of pictures. 24 looks take 47 ms and 23 to paint.
 - A town of 60 houses at night: 14 ms with either light; slowed, 88 with the homepage's and 119 with `paintNight`.
@@ -214,18 +218,19 @@ The laws in section 9 of the foundation, both scenes there, and:
 | Every offer, sent as the button sends it | It does nothing, or another person's act is done |
 | The store empty and food over the river only; food in the arms only; on a trip with a cart | Somebody eats from afar, or does not eat what is beside them |
 | One missed day, two, three, and so on, for somebody healthy | The pace is not 85, 70, 55 and 40, for the hardy 95, 85, 70 and 55; they are down before the fifth dawn without food, or alive after the sixth. The adventurous, whom every hurt costs 1 more, a day sooner |
-| Five hungry days, then plenty | It takes other than one load and one day for each step back |
-| Somebody pulls a cart for ten hours a day, ten days | They ate other than 14 loads by the end of the tenth day and 16 by the end of the eleventh, near or far |
-| A sack, a backpack and a cart, each with full loads, then a torch or the shaft taken | A load is missing from the sum, or food goes to the ground while wood is kept |
+| Five hungry days, then plenty | It takes other than one meal more and one day for each step back |
+| Food only, meat only, and both, ten days | Somebody ate other than two portions a day, or what was left of a load is gone from the sum |
+| Somebody pulls a cart for ten hours a day, ten days | They ate other than 14 meals by the end of the tenth day and 16 by the end of the eleventh, near or far |
+| A sack, a backpack and a cart, each with full loads, then a torch or the shaft taken | A load is missing from the sum, or something to eat goes to the ground while wood is kept |
 | Somebody goes down 20 cells from home, at noon, at 20, at 1 and at 4, nobody steers, 100 valleys each, after the two have met | They are not home by the dawn that decides |
 | A squad of two, a leader steered by hand for 5 minutes, 50 valleys | The follower is over 3 cells behind for more than 5 seconds, on shut ground, or cannot be controlled and let go again |
 | In Chromium at 390 x 844 and 1280 x 800 | Walking, felling, lifting, putting down, going wide, going to a place and being the person there, closing and opening again does not work with touch alone, or with keys alone |
-| 500 in one spot at the phone size, by day and in deep night, without the slowing here and on a real phone when there is one | Under 30 a second in either |
+| 500 in one spot in squads, both sides together, and 100 in one spot each at their own work, at the phone size, by day and in deep night, without the slowing here and on a real phone when there is one | Under 30 a second in either |
 | Frames, two people in a valley | Under 50 a second on the desk size or 30 at the phone size with the processor slowed four times, by day |
 | Two new games in a row | They have the same seed |
 | `tidy` | A file with rules in it imports a picture, a light or the page; anything but `stage-canvas.ts` draws on a canvas outside `Pic.draw`; the camera's sums are in two files |
 | The one-page file in Chromium, with a made-up `genesisPhone` beside it. In the app itself, `phone/trial/run.mjs` does the same on an emulator, by hand | It does not report itself started, or its save does not come back |
-| Reading the page's words | One of them calls anybody the founder, the hero or *you* |
+| Reading the page's words | One of them calls anybody the founder, the hero or *you*, says how long food lasts, or counts how long people live |
 
 ## 8. Must not touch
 

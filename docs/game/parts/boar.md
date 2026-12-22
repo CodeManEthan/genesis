@@ -56,14 +56,14 @@ Those marked own are `own: 1`. The number after it is the offer's `rank`. Pickin
    Then he goes back to the lair, 8 ticks a cell, and can be made to scrape again on the way.
    **A good hunter** takes 1 off the price: the first time he would hurt anybody while somebody with a spear and `offers.jobs.level(w, who, 'hunter')` of 1 or more is within 8 cells (nobody while `w.rules.jobs` is 0), it is 1 less, and `spared` is 1. Once in all.
    **A bow** takes all of it off. Only a master hunter makes one, and anybody can hold it. While somebody with a bow is within 6 cells he neither scrapes nor charges. He backs off to the lair and stands, and `boar/shoot` hits him there.
-5. **Four hits end it:** `gone`; a `hands/heap` of 6 food with the town of whoever struck last; the hide; `state` 2; `deed` 2 for whoever struck last and 1 for everybody else with a spear or a bow within 8 cells; news of weight 3, `boar/dead`.
+5. **Four hits end it:** `gone`; a `hands/heap` of 4 meat, which is six meals, with the town of whoever struck last; the hide; `state` 2; `deed` 2 for whoever struck last and 1 for everybody else with a spear or a bow within 8 cells; news of weight 3, `boar/dead`.
 6. **Driven off.** With 2 hits or more, a torch in somebody's hand within 3 cells of him ends it too: he runs, `state` 2, `deed` 1, news `boar/gone`. No meat and no hide.
 7. **Others who come along.** Everybody unsteered in the squad that whoever is being controlled leads (`World.squads`), grown, with a spear, within 12 cells of him and with health over 4: near, every 20 ticks while he is dazed, a plan to the nearest open cell beside him and `boar/strike`. If he picks one of them, they stand and take it on the spear.
-8. **Feeding him.** A `hands/heap` with food on his ground or within 6 cells of the lair: he walks to it and eats 1 food every 800 ticks. While he eats he scrapes only at somebody within 2 cells of him. It works every time and ends nothing.
+8. **Feeding him.** A `hands/heap` with food or meat on his ground or within 6 cells of the lair: he walks to it and eats 1 load of it every 800 ticks. While he eats he scrapes only at somebody within 2 cells of him. It works every time and ends nothing.
 9. **Berries.** At each dawn each bush has `left` one more, up to 4, if `pickOf(seed, 'boar/bush', <bush>, day, 4)` is 0. Once he is dead or gone, all six are free. Fenced, the three in the near half are. A picking brings two loads in the time the woods take for a third of one, while there are any: six full bushes are 48 loads, and after that about 3 a day grow back.
 10. **Fields.** At a dawn while `state` is 0 and no hole stands in this land: for the first field, by number, within 11.3 cells (128 squared) of `T` with no `away/fence` within 3 cells of its middle, if `pickOf(seed, 'boar', land, day, 4)` is 0: a hole at its middle, `dug` 1, news of weight 1. One hole at a time, so at most one while the game is closed. Closed, he digs only if `dug` was already 1.
 11. **Unsteered people** never go to him by themselves. Tasks: once one hurdle stands, `boar/fence-<land>`, 2 hands, rank 5, `trade: 'builder'` (store, take 1 wood, go behind the last hurdle on the near side, set the next). `boar/pick-<bush>`, 1 hand, rank 5, `trade: 'forager'`, when `lacks` names food and the bush is not on his ground (go, pick, store, put). `boar/fill-<hole>`, 1 hand, rank 5.
-12. **Far:** he stands in his lair and hurts nobody. Work on the fence and picking go on. **Closed:** the same, and rule 10.
+12. **Far:** he stands in his lair and hurts nobody. Work on the fence and picking go on. **Closed:** the same, and rule 10. That he hurts nobody then is this part's own rule.
 13. **Alone**, somebody can do any of it. The steered way is a tree at one's back: a careful player alone can come out unhurt.
 14. **He never** leaves his ground but for a heap or a field, never comes within 8.5 cells of the home fire, and does not come back.
 15. **The story's step.** While `state` is 0 in `l0_0`, `goal` answers `boar/berries` and the place `thicket`; after that null. `STORY` says whose turn it is, and nothing waits for it.
@@ -87,7 +87,7 @@ The painter draws him between `from` and `to` by `t0` and `t1`. Everything is gi
 | Food at one edge, picking at the far bush | Anybody is hurt |
 | Two people nobody touches, 30 days, near | Any health is lost to him |
 | Closed for a year, fields beside him, `dug` 0 and 1 | Any hole with 0; more than one with 1 |
-| The sum of food, wood and withies | One load does not meet |
+| The sum of food, meat, wood and withies | One load does not meet |
 | In a browser, phone size | Somebody shown the thicket cannot say that he is dangerous, or where his ground ends |
 
 ## Must not touch

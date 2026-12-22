@@ -63,7 +63,7 @@ Where something is missing the offer is there with a `whyNot` that names it. Two
 8. **Nobody is left out there.** Near every 100 ticks and far on each `hour`, while there is no road: anybody unsteered, or down, on a tussock or the bank is moved to `E`.
 9. **What peat does** is not here. `night/feed` with `data` 1 keeps a fire in for 7,200 ticks. The smoke is another colour, and this part's painter draws it, over any fire that was fed with peat, if `night` says which.
 10. **Alone:** the hops and the road. The boards say that they need a second.
-11. **Closed:** tasks that were running go on. Nothing sinks and nothing gets worse.
+11. **Closed**, by this part's own rule: tasks that were running go on. Nothing sinks and nothing gets worse.
 12. **The story's step.** While `known` is 0 in `l0_0`, `goal` answers `bog/peat-in-there` and `E`; after that, or where there is no bog, null. Nothing waits for it.
 
 ## Art

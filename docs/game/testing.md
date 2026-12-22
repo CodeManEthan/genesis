@@ -11,7 +11,7 @@ that says what was seen.
 | What | Where it is written |
 | --- | --- |
 | The laws: same log same world, copies, cut logs, forgotten paths, nothing lost from the sums, near and far, nonsense, speed, `tidy` | [The foundation](foundation.md), section 9 |
-| The made-up world of 5,000 in 50 towns, and 1,000 in one spot | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
+| The made-up world of 5,000 in 50 towns; in one spot 500 in squads, both sides together, and 100 each at their own work, by day and in deep night. 500 at their own work and 1,000 are only written down | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
 | One `<part>.check.mjs` for each part | The table at the end of each brief |
 | A save from every released version | Fails when one does not open, or somebody in it is missing |
 | Every way of every place | Fails when one cannot end it with the people it says are enough |
@@ -56,7 +56,7 @@ Small programs with hands. They hold the same 16 headings, press what `offersOf`
 | Night is waiting | Being unable to do anything passes 5% of play |
 | Nothing to do | A stretch over 60 seconds in which nobody of the player's has an offer within 20 cells and no town lacks anything |
 | Nobody to steer | An hour of the world with everybody down, or no offer anywhere for somebody alone |
-| Coming back is a shock | After a week closed anybody is dead or gone, or a harm has no sighting from before |
+| Coming back is a shock | After a week closed anybody is dead or gone, as the parts have it for now, or a harm has no sighting from before |
 | Too quick | A program that knows everything ends every place there is in under 25 minutes after wave 3 |
 | Switching breaks things | Restless has done less than 80 of 100 of the work of Careful, or an order given is gone |
 

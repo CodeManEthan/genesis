@@ -30,7 +30,7 @@ can be asked to lead: first a small group, later a town, one day all the towns. 
 The player sees the valley from above, close to whoever is being controlled, or goes out until the whole land is on the screen: the towns and their lights, the roads, a small banner for every group on its way. From there they can go to any place and be anybody. In time there are fifty towns and five thousand people, and every one of them has a name.
 
 Near the first house it is always safe. Farther out a town needs a roof for everybody, light that lasts and a closed side. When the game is closed the world goes on for a while, slowly. Only
-trouble that could already be seen can do harm, and the worst of it waits until the player is back. Then one short account says what happened and why.
+trouble that could already be seen can do harm, and the worst of it waits until the player is back. How much may happen then is still being decided; that is how it stands for now. Then one short account says what happened and why.
 
 It is played on a phone, with one thumb. It is slow, and there is always something to do.
 
@@ -64,7 +64,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 9. One challenge at a time, slowly, with something to do now.
 10. What is set aside stays out.
 11. The story's next step is always easy to see, and nothing ever waits for it.
-12. Nobody who is not looked at costs more than a little: 5,000 people in 50 towns, and 1,000 in one spot. No part sets a limit on how many live in a place.
+12. Nobody who is not looked at costs more than a little: 5,000 people in 50 towns, and in one spot 500 in squads, both sides together, or 100 each at their own work, by day and in deep night. No part sets a limit on how many live in a place. Where it is crowded, a tree, a rock or a build has places for a few, and whoever finds none goes to the next.
 13. After every step it is a whole game.
 14. A phone, one thumb.
 
@@ -74,18 +74,20 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | --- | --- |
 | A day is 12 minutes of play, five and a half of them dark | At three minutes nearly every walk ends in the dark |
 | One clock for hands and for towns: 20 ticks a second near, an hour at a time far, and the same plans in both | Two clocks could not agree on where anybody was |
-| Away: a day for each 8 hours in the first week, then one for every two days, up to 480 | A night is felt, two months still leaves the same people |
-| Nobody dies, leaves or is born while the game is closed | Coming back is to people the player knows |
+| Away: a day for each 8 hours in the first week, then one for every two days, up to 480 | A night is felt, and two months are one year there |
+| **Still being decided:** what may happen to anybody while the game is closed. The core decides nothing, and each part says its own rule in its own brief. For now nobody dies, leaves, joins or is born then | Coming back is to people the player knows |
 | A year is 48 days; children help at 2 and are grown at 5 | A child grows up within a month of play. How long people live is not settled, and no rule asks |
 | Food by hand takes a minute and a half a load | With less, a town of thirty has nothing to do for half the day |
 | A town of twelve or more always lays the great way, with up to one in four of its people | Work that is never short, that anybody can see, and that ends in roads |
 | A good builder makes a rough house sound before anything else | Every early house was rough, and stayed so |
 | Places with game fill up as quickly as places with fish | Hunters were scarce |
+| Hunting gives meat, all else that is eaten is food. A load of food is one meal, two loads of meat are three. A town has no beasts of its own | One table, `FEEDS`, says what feeds how much |
+| What there is to eat is shown as what is there and what is eaten in a day | How far it goes is for whoever looks to judge |
 | Somebody hungry slows from the first missed day, is hurt from the third and can die on the sixth. Nobody leaves because of it | A bad guess costs time first |
 | Everybody eats where they are, from what is with them | Otherwise it never matters what a group carries |
 | Hands 2, sack 3, backpack 4, cart 8. Nothing is given out | Each is best somewhere, and none of them is a step to the next |
 | Three stretches of open country, half a day, between two valleys | A valley is an hour across, so nobody would ever sleep on the way |
-| A trip waits while the game is closed | Otherwise closing it would be the best way to travel, or the worst |
+| A trip waits while the game is closed. **Still being decided** too: it is one switch, `Trip.waits`, and `trips` sets it | Otherwise closing it would be the best way to travel, or the worst |
 | One list of what somebody does next, `Town.keeps` for what a town keeps, and the hauling of the work part | Two designs had each. The trial of the hauling was the better one |
 | Four jobs and no more to begin with | Smith and farmer can be added at the end of the list |
 | A tree across the river lets wolves over, near its home end only, never to the house | The easy way has a price |
@@ -95,4 +97,4 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | If everybody dies, houses and ways stay and new people can come | |
 | Water is carried and kept like food, with no bar for thirst. No happiness bar, no tools that wear out, no research, no waiting on real time | Each is work without a choice in it |
 
-**Questions that are open:** none that building has to wait for.
+**Questions that are open:** what may happen while the game is closed. Building does not have to wait for it: each part has a rule for now, in one place, that can be changed there.

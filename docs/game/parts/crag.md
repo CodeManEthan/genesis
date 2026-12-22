@@ -57,7 +57,7 @@ Where something is missing the offer is there with a `whyNot` that names it. For
 7. **From the top** somebody who is being controlled sees every place of this land marked for as long as they stand there (see Art). Nothing is remembered.
 8. **Unsteered people.** Tasks, for `work`, all `trade: 'builder'`: `crag/path-<land>`, 2 hands, rank 5, once somebody has begun it (there is work in `World.done`). `crag/stone-<land>`, 3 hands, rank 5, when `lacks` names stone and `way` is over 0: go to (0,-10), `crag/lift`, go to the store, put. `crag/lower-<land>`, 2 hands, rank 5, when `lacks` names stone and the hoist stands. Stone lying in heaps is fetched by `work` like any heap. Nobody unsteered prises.
 9. **Nobody is left up there.** While `way` is 0, near every 100 ticks and far on each `hour`: anybody unsteered on the top gets the plan `crag/scramble`, and anybody down on the top is moved to `F`.
-10. **Closed:** begun work goes on by rule 8. Nothing falls by itself and nothing gets worse.
+10. **Closed:** begun work goes on by rule 8. Nothing falls by itself and nothing gets worse. That a fall then hurts nobody (rule 3) is this part's own rule.
 11. **The story's step.** In `l0_0`, until rule 6 has come, `goal` answers `crag/stone-up-there` and the foot `F`; after that, or where there is no crag, null. Nothing waits for it.
 
 ## Art

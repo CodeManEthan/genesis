@@ -51,7 +51,7 @@ What is short is named in `whyNot`. Every `done` looks again.
    At `dawn`, for each land: cells with 12 passes or more, the letter `.` or `w`, open on foot, in no `shut` and in no other part's `way`, join `carts/worn`. Then every count that is left becomes three quarters, rounded down, and noughts are taken out. What is worn stays worn. The thing is changed once a day at most, because each change makes all paths of that land be worked out anew.
    A route that two people walk all day shows after one or two days. One walk a day never does.
 4. **Carts in the hauling.** This part gives `work` tasks of rank 3, one for each cart or sledge that is empty, that nobody pulls, that belongs to the town or to none and stands within 14 cells of its store:
-   - Named `haul/<from>/<to>/<good>/<n>/<good>/<n>/<cart>`. The first seven pieces are as `work` writes them, so it counts these loads as on their way.
+   - Named `haul/<from>/<to>/<good>/<n>/<good>/<n>/<cart>`. The first seven pieces are as `work` writes them, so it counts these loads as on their way. Food and meat go by their own names and are weighed in meals, as there.
    - Steps: go to the cart, `hitch`, go to the store, take the good out, go to the other store, put it, take the good for home, go home, put it, `unhitch`.
    - The two goods and how many are found by the three conditions of rule 7 in [work](work.md), up to what `carries` will say with that cart. Loads already claimed are read off `Plan.slot`, over `peopleOf` the two towns, once for each call.
    - Only when out and back together are 5 loads or more; both stores `reach` each other in mode `cart`; the whole way, `cost / 75` for each walk, ends by 18; and fewer than one in three of the town are out on a `haul/`.

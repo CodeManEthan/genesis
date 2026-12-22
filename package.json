@@ -35,6 +35,7 @@
     "./seasons":    { "types": "./dist/seasons.d.ts",    "default": "./dist/seasons.js" },
     "./homestead":  { "types": "./dist/homestead.d.ts",  "default": "./dist/homestead.js" },
     "./TheValley":  { "types": "./dist/TheValley.d.ts",  "default": "./dist/TheValley.js" },
+    "./game":       { "types": "./dist/game/index.d.ts", "default": "./dist/game/index.js" },
     "./PastDays":   { "types": "./dist/PastDays.d.ts",   "default": "./dist/PastDays.js" },
     "./Catalog":    { "types": "./dist/Catalog.d.ts",    "default": "./dist/Catalog.js" },
     "./package.json": "./package.json"
@@ -45,6 +46,7 @@
     "prepare": "tsup",
     "typecheck": "tsc --noEmit",
     "check": "node scripts/stats.mjs && node scripts/timeline-stats.mjs && node scripts/play-stats.mjs",
+    "check:game": "node scripts/game/run.mjs",
     "check:valley": "node scripts/valley-stats.mjs",
     "preview:valley": "node scripts/valley-preview.mjs",
     "sweep": "node scripts/stats.mjs --sweep 200",

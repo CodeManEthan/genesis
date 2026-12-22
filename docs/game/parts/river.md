@@ -51,7 +51,7 @@ The stack and the old trunk are made by this part's `land`, `stand`. The part `r
    Then `over` is 1, `deed` 1 for them and for everybody within 6 cells of them, and news of weight 3, `river/crossed`. Wading alone does not end it, and is never stopped.
 8. **The story's step.** Once `life` has no step left and `over` is 0, `goal` answers `river/way-over` and the place `narrows` while a tall tree stands there, else `landing`. Once `over` is 1 it answers null. Nothing waits for it.
 9. **Nobody unsteered begins anything here.** A raft or a bridge that has been begun, so that `World.done` holds something for it, is a task for `work`: `river/tie-<land>`, `river/bridge-<land>`, 2 hands, rank 5, `trade: 'builder'`, for people on the home bank, while what it needs lies there. Somebody sent along, or home, walks over whatever is open. Checks that need four at work set their plans themselves.
-10. **Closed:** a raft or a bridge that has been begun goes on by rule 9, and high water comes and goes. Nothing else here changes.
+10. **Closed**, by this part's own rule: a raft or a bridge that has been begun goes on by rule 9, and high water comes and goes. Nothing else here changes.
 
 ## How long it takes (two people who know how, from the early trial, **measured** there)
 

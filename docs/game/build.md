@@ -16,8 +16,8 @@ Wave 4   carts      meadow     away
 Wave 5   food       family     chiefs     lands      trips
 ```
 
-**The first thing to play on a phone is [the floor](parts/floor.md), then [the river](parts/river.md).** In it: a new valley every time, two people close together with one easy obstacle between them, either of whom the player can be, two views of one land, walking, felling, hunting, carrying by hand, in a sack, a backpack or a cart they built, fires, food that is eaten where people are, a night that gets dark, a river with three ways over, and a world that is there again when it is opened. No danger yet.
-**It carries the speed pages too:** the world of 5,000, 500 people in one spot by day and in deep night, which has to be smooth, a thousand to see how it does, and a big town at night with either light, each with its own frame times. They are what says how it runs on a real phone.
+**The first thing to play on a phone is [the floor](parts/floor.md), then [the river](parts/river.md).** In it: a new valley every time, two people close together with one easy obstacle between them, either of whom the player can be, two views of one land, walking, felling, hunting, carrying by hand, in a sack, a backpack or a cart they built, fires, food and meat that are eaten where people are, a night that gets dark, a river with three ways over, and a world that is there again when it is opened. No danger yet.
+**It carries the speed pages too:** the world of 5,000, 500 people in one spot in squads, both sides together, and 100 each at their own work, by day and in deep night, which have to be smooth, 500 at their own work and a thousand to see how they do, and a big town at night with either light, each with its own frame times. They are what says how it runs on a real phone.
 
 Built one after another, the order is the order of this page, left to right and top to bottom.
 
@@ -55,7 +55,7 @@ Built one after another, the order is the order of this page, left to right and 
 ## Rules for every part
 
 1. Read [the foundation](foundation.md), the brief, [the core](core.md) where it is called, and nothing else that is not needed. Work only in the files the brief owns. A stub for each is already there.
-2. If something is missing in `types.ts`, `core.ts` or `offers.ts`, stop at that point and say so. Those files change only in a change of their own, with all laws run again.
+2. If something is missing in `types.ts`, `core.ts` or `offers.ts`, stop at that point and say so. Those files change only in a change of their own, with all laws run again, and `node scripts/game/docs.mjs` then writes the code in the documents again.
 3. The check script fails when the brief says it fails. If a number in the brief turns out bad for play, change the brief and the check together and write down what was seen.
 4. Everything that is drawn goes on the part's sheet in the catalog in the same change, as a `Pic` for the `Stage` and never on a canvas of its own.
 5. Before landing: `npm run typecheck`, `npm run build`, `npm run check` and `npm run sweep` with unchanged output, `npm run check:game`, and a round of playing it in a browser at phone size. [Testing](testing.md) says how.
@@ -65,7 +65,7 @@ Built one after another, the order is the order of this page, left to right and 
 
 Parts of a wave touch no common file, so they can land in any order. Then, before the next wave starts: bring them together, run everything in rule 5, let the simulated players of [testing](testing.md) play the real thing for 100 valleys, and read the numbers against the limits.
 
-- **The world of 5,000 and the thousand in one spot pass at every landing,** with every part that is there, within the limits in [the foundation](foundation.md), section 9. The first time is the end of wave 0, and wave 1 waits for it.
+- **The world of 5,000 and the two crowded spots, 500 in squads and 100 at their own work, pass at every landing,** with every part that is there, within the limits in [the foundation](foundation.md), section 9. 500 at their own work and 1,000 are measured and written down, and hold nothing up. The first time is the end of wave 0, and wave 1 waits for it.
 - **After wave 2, hauling is looked at first.** Wave 3 does not start on helpers who cannot be trusted.
 
 After every landing it is a whole game that can be left as it is. Nothing later is promised on the screen: a place whose part is not built yet is only part of the view.

@@ -64,7 +64,7 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
     A fire away from any town, with sleepers within 5 cells, is kept in the same way by one of the sleepers, from what lies near.
 11. **Posts of a town.** A task for `work`, rank 2, 1 hand, `night/post-<thing>`: when a post of the town with `n.oil` 1 has under 14,400 ticks left and the store has oil: go to the store, take 1 oil, go to the post, fill it. A post lit with wood is only filled by somebody who is steered or in a squad.
 12. **Somebody alone** can do all of it. They feed their own fire and are worn the next day.
-13. **Closed:** the same rules by the hour, but wet and cold take no health.
+13. **Closed:** the same rules by the hour, but wet and cold take no health: this part's own rule, since the core holds no hurt back.
 
 In the early trial, before unsteered people did what rules 7 to 9 say, careful players lost somebody in most valleys. Afterwards none did in 100 (**measured** there, wolves were a stand-in). There a torch of sticks lasted until morning; the check below must show the same for 1,800 ticks.
 

@@ -32,7 +32,7 @@ interface Left { // the last absence
 | --- | --- | --- | --- | --- | --- |
 | `away/fence` | Within 3.4 cells of a piece of a town's ring that does not stand; 1 wood in the arms, else `whyNot`. Rank 7 | The piece's cell, `data` its number | 240, `trade: 'builder'` | 1 wood | The piece |
 | `away/pull-down` | Within 2.4 cells of a piece. Rank 8 | It | 60 | | `gone`, 1 wood in a heap |
-| `away/give` | Within 4 cells of the camp, 6 food in the arms, heaps or carts within 5 cells. Rank 2 | The camp | 40 | 6 food | They eat, and go. Rule 8 |
+| `away/give` | Within 4 cells of the camp, 6 meals, food or meat by `feeds`, in the arms, heaps or carts within 5 cells. Rank 2 | The camp | 40 | 6 food, or 4 meat, or loads of both that make 6 meals | They eat, and go. Rule 8 |
 | `away/drive` | Hour 7 to 17, within 4 cells of the camp, as many grown people with spears within 8 cells as they are, each with health over 4. Rank 3 | The camp | 800 | None | Rule 8 |
 
 What is missing is named in `whyNot`. Every `done` looks again.
@@ -61,24 +61,24 @@ What is missing is named in `whyNot`. Every `done` looks again.
    On the `hour` that is 20, near and far, if `band` is null and `w.t` is past `quiet`: only in the land whose turn it is, number `pickOf(seed, 'away/land', 'w', day, <how many>)` of the lands in `landsOf(w)` where a town stands, one of its towns they can come to, by `pickOf(seed, 'away/which', <land>, day, <how many>)`. They find it if `pickOf(seed, 'away/road', <town>, day, 12)` is 0, or 0 or 1 if a light of 7 cells or more burns within 8 cells of its `at`. Light is safety and can be seen from far off.
    Then: the sighting `away/raiders`, always at step 0, and the camp: a cell 16 to 22 cells from `at`, by `pickOf` among those that are open, on the same bank, can be walked to, and have no thing within 3 cells. No such cell: they do not come.
    Every one in the world is one band: never two at once.
-6. **What is seen, and what it does.** On each `hour` that is 21, if the town now has all three marks: `unsight`, the camp `gone`, `quiet` 6 days on, news of weight 1, `away/looked`: they looked at the fence and went on. Otherwise `worse`, if `mayWorsen` allows it:
+6. **What is seen, and what it does.** On each `hour` that is 21, if the town now has all three marks: `unsight`, the camp `gone`, `quiet` 6 days on, news of weight 1, `away/looked`: they looked at the fence and went on. Otherwise `worse`, if `mayWorsen` allows it, and with the game closed only as far as rule 9 says:
 
    | Step | What is seen | What it does |
    | --- | --- | --- |
    | 0 | Boot prints by the store, a thread of smoke | Nothing |
    | 1 | Their fire at night, people standing at the edge of the light | Nothing |
-   | 2 | They come at night | Half the food of the store, rounded up, goes into the camp's `holds`. If the town lacks two marks or more, the healthiest grown person there loses 3 health |
+   | 2 | They come at night | Half the food and half the meat of the store, each rounded up, go into the camp's `holds`. If the town lacks two marks or more, the healthiest grown person there loses 3 health |
    | 3 | They come again | Only where two marks or more are lacking: half of everything else in the store, 2 health from each of the three healthiest with over 4, and the town is locked up: everybody there gets `live` home, and in the morning those nobody is steering walk there. Where one mark is lacking: they go, with what they have |
 
    Between two steps there is at least a night. After step 3, or when they go: what they hold is taken out by `goods` below zero, the camp is `gone`, `unsight`, `quiet` 6 days on.
    Houses and fences stay. The people can be sent back at any time.
 7. **When a band is in sight**, at 20: everybody of that town with a spear, unsteered, in no squad, not down, gets a plan: go within 3 cells of the store, wait 1,200. A squad told to stay by the town, `lead/send` with `hold`, counts as a guard as long as it stands there. Nobody makes spears or fences unasked. News of weight 2 at step 0 and 3 from step 1, `away/seen`, with what the town lacks as `why`.
-8. **Settling it.** All three marks. Or 6 food carried to them: they go, `quiet` 6 days, `deed` 1. Or drive them off: as many health as they are, taken 1 at a time from the healthiest; the camp is `gone`, so all they took lies there as a heap; `quiet` 16 days; `deed` 2 for whoever finished it, 1 for the others with spears; news of weight 3. A squad that is led there does it as `act`, all of them together. One person alone can feed them, or light and fence the place.
+8. **Settling it.** All three marks. Or 6 meals of food or meat carried to them: they go, `quiet` 6 days, `deed` 1. Or drive them off: as many health as they are, taken 1 at a time from the healthiest; the camp is `gone`, so all they took lies there as a heap; `quiet` 16 days; `deed` 2 for whoever finished it, 1 for the others with spears; news of weight 3. A squad that is led there does it as `act`, all of them together. One person alone can feed them, or light and fence the place.
    They do nothing to anybody who walks past.
 
 ## Closed
 
-9. Raiders first seen while the game is closed stay prints and smoke, however long it is. Where they were already seen on leaving they come as far as step 2, once, and wait in their camp with what they took. Step 3 needs somebody to be there. Nobody dies, leaves or goes down.
+9. What may happen while the game is closed is still being decided, and the core holds nothing back. **This part's own rule for now**, asked by `w.away !== null` before every `worse`: raiders first seen while closed (`since` not before `w.away`) stay prints and smoke, however long it is. Where they were already seen on leaving they come as far as step 2, once, and wait in their camp with what they took. Step 3 needs somebody to be there. Closed, this part never gives `die` or `leave`, and takes no health that would leave anybody down.
    **In the early trial**, with a stand-in for tracks and raiders in one: in 8 of 8 valleys with an unlit second town, a sighting first made while away stayed at step 0 for a week and for two months. One already at step 1 on leaving moved to step 2 only: half the food was gone, one person was hurt by 3, and nobody died or left (**measured** there). Raiders with a camp were never tried.
 10. **The account.** On each `hour` with the game closed, news of weight 2 or 3 since `seen` is put into `lines`, twelve at most, the lightest and then the oldest thrown out first. The news list itself forgets after 8 days, so this cannot be read off it later. On the first `tick` with the game open again the rest is added and `to` is set.
     The page then shows, once, in slot `whole`, five lines at most: how many days went by; up to three of `lines`, the heaviest first, each with its why; and what to look at first: the sighting with the highest step, else the town that lacks most, else somebody waiting. If nothing happened: what was built, `roofs` then and now, and what came into the stores, against `had`. The entry `away/read` sets `read` 1 and it is gone. Under 20 minutes there is no entry and no account.
@@ -106,7 +106,7 @@ All of it goes on `sheet.tsx`, each step by day and by night.
 | Towns that said `holds`, away for a night, a week, two months, a year | One load, one health or one person is lost to anything named in rule 4 |
 | Fifty towns in nine valleys, 200 days | More than one band at a time, or they come more than twice as often as to two towns |
 | Unlit second town, nothing seen on leaving, a week and two months, 8 valleys | A step over 0 |
-| The same with step 1 on leaving | Other than step 2, or more than half the food; anybody gone, down or dead |
+| The same with step 1 on leaving | Other than step 2, or more than half of what there is to eat; anybody gone, down or dead |
 | The ring at `meadow` and at 200 other places | It is not closed after all pieces, takes over 24 wood, or a place that could be reached no longer can |
 | A lit town against a dark one, 400 days | The lit one is not found more often |
 | Each of the ways of rule 8, by the fewest who can | It does not end it |

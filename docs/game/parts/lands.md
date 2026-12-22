@@ -59,12 +59,12 @@ The other parts lay out what belongs to a place that is there, so these lands ha
    - Out and back together make a full load for each way, or 5 loads with a cart. Then one unsteered grown person, health over 6, with no `slot`, no `trip`, in no squad, gets the plan. At most one in four of a town are out at once, and at least one.
    - Its slot is `haul/<from>/<to>/<good>/<n>/<good>/<n>/road`, so that `work` counts it. Steps: go to the store, take, go to the way, `lands/go`, go to the other store, put, take, go to the way, `lands/go`, go to the store, put.
    - With a cart: one of the town's stands empty within 14 cells of the store, and store to way and way to store can be done in mode `cart` in both lands. `hitch` comes before the first `take` and `unhitch` is last.
-   - It takes a day or more there and back. Whoever goes takes food for two days first, and the goods in the room that is left, and sleeps by the nearest burning fire or roof on the way; with none in reach by 17 they light a `hands/fire` where they are and sleep by it, by the table of [homes](homes.md). They are on their own, no trip is made for it.
+   - It takes a day or more there and back. Whoever goes takes two meals first, or three if they pull, food or meat by `feeds`, and the goods in the room that is left, and sleeps by the nearest burning fire or roof on the way; with none in reach by 17 they light a `hands/fire` where they are and sleep by it, by the table of [homes](homes.md). They are on their own, no trip is made for it.
    This needs nobody's leave and no king. Towns two valleys apart trade through the one between. At most one in four of a town are away for it.
 7. **It is over** when somebody is back in `l0_0` from another land with something in their arms or cart: `back` 1, `deed` 2 for them, news of weight 3, `lands/back`.
 8. **Those nobody is steering** never look into a land, never go into one where no town of theirs is, and never settle. They dig, build and live by the other parts once there is a town.
 9. **Somebody alone** can go anywhere. The marker goes with them.
-10. **Far and closed.** Every land lives by the hour, each by its own `hour` and `dawn`. Trade and rule 5 go on. No land is measured while the game is closed, because nobody looks into one.
+10. **Far and closed.** Every land lives by the hour, each by its own `hour` and `dawn`. Trade and rule 5 go on. No land is measured while the game is closed, because nobody looks into one. That people walk over the edge then is this part's own rule; the core neither asks for it nor stops it.
 
 **The page.** A tap on a way that is known shows its card: what it is good at, how rough, which towns, and "Look there" (`world/look`) if somebody lives in it. Changing to somebody in another land goes there in one step.
 
@@ -87,7 +87,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | Closed between looking and measuring | The land is not there after opening |
 | Two towns in neighbouring lands that each lack what the other has, 12 days, near, far and changing | Either is under three quarters of a number it could have; over 30 of 100 crossings are empty |
 | Unsteered people left in another land at 8, at 14 and at 20 | Not home by the second evening, anybody walks unlit in the dark, or somebody goes to a cell number of the wrong land |
-| A town of three with a neighbour that wants everything | It falls under 2 days of food, or more than one is out |
+| A town of three with a neighbour that wants everything | It falls under two meals for each person, or more than one is out |
 | All 45 lands with 40 people, a week away | Over 5 seconds here |
 | A copy with all 45 lands | Over 550 KB |
 | The lands side by side, 45 lands and 50 towns, phone size | A town, a banner or a light is missing or in the wrong land; a tap goes elsewhere; after the first drawing a frame takes over 33 ms |

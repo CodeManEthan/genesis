@@ -79,7 +79,8 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 ### Far and closed
 
 15. A far land has no steps and no bites: its `hour` empties `who` and puts the wolves back in the den.
-16. **A town that sleeps unprotected.** On the `hour` that is 21, near or far, each town in the range of rule 2 on the far bank. If `away.marks` gives `roof` and `nights` 1 or more: `unsight`. Else the sighting `wolves/at-<town>`: none yet, `sight`, tracks round the store; there is one and `mayWorsen` is true, `worse`. On reaching 2, half the food in the store, rounded up, is gone. On reaching 3, which needs somebody to be there, the healthiest loses 2, if they have more than 4. Nothing more until it was unsighted.
+16. **A town that sleeps unprotected.** On the `hour` that is 21, near or far, each town in the range of rule 2 on the far bank. If `away.marks` gives `roof` and `nights` 1 or more: `unsight`. Else the sighting `wolves/at-<town>`: none yet, `sight`, tracks round the store; there is one and `mayWorsen` is true, `worse`. On reaching 2, half the food and half the meat in the store, each rounded up, are gone. On reaching 3 the healthiest loses 2, if they have more than 4. Nothing more until it was unsighted.
+    **Closed**, by this part's own rule for now, since the core holds nothing back: tracks first seen while closed (`since` not before `w.away`) stay the first step, tracks that were there on leaving go as far as step 2, and step 3 needs somebody to be there. Nobody is hurt.
 
 ## Art
 
@@ -105,7 +106,7 @@ The first three: 200 valleys, two people, six days, a simulated player who wande
 | The hunt by three beginners, with a good hunter among them, and by two with a bow | The price is not 6, 5 and 6; one person bears two `hurt`s |
 | The same, something missing as the work ends | The work is lost, or goods are taken |
 | Spots and great trees, 200 valleys | One cannot be reached |
-| A far town, unlit, closed for a year; the same with tracks seen first | With marks the check puts in itself, and again when `away` lands. Food is lost in the first; more than half, or twice, in the second; anybody is hurt |
+| A far town, unlit, closed for a year; the same with tracks seen first | With marks the check puts in itself, and again when `away` lands. Food or meat is lost in the first; more than half, or twice, in the second; anybody is hurt |
 
 ## Must not touch
 

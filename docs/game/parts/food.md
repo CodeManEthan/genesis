@@ -41,20 +41,20 @@ With no food in the arms `food/sow` is still offered, with `whyNot` "One load of
 2. **What it gives.** 18 food within 14 cells of `meadow`; else 14 with a `~` cell within 5 cells; else 12. Looked up once, when it is broken, and kept in `gives`. No `meadow` in this land: the first line falls away.
 3. **Ripe** 3 days after sowing: `w.t >= sown + 43,200`. In every season alike. Ripe corn stands until somebody cuts it and loses nothing. One field feeds about two and a half people at 12, four at 18.
 4. **Gathering goes on.** `hands/forage` stays as it is: no field, no seed, 1,800 ticks for each load. That is the easy way. A field costs two people most of a day first. Then a crop is 4,800 ticks of work for 11 loads and the seed, and with the breaking and the carrying in it a field is meant to stay about twice as good as the woods. Worked out, it lies between two and three times. **It was not tried.** If the check below finds more, cutting is what should cost more. Nobody is told to change over.
-5. **Going bad.** At each dawn, after the meal and only while the game is open, one load in ten of what a store holds above its **dry room** is lost, rounded down (`goods`, below zero). Dry room is 24, and 60 more for each granary within 8 cells of the store, two at most. A town says so at most once in 8 days: news of weight 1, `food/wet`.
+5. **Going bad.** At each dawn, after the meal and only while the game is open, one load in ten of the food and meat a store holds above its **dry room** is lost, rounded down (`goods`, below zero), the food first. Dry room is 24, and 60 more for each granary within 8 cells of the store, two at most. A town says so at most once in 8 days: news of weight 1, `food/wet`.
 6. **Unsteered people** get these through `tasks`, each with the `trade` of its act, and `work` hands them out by day:
 
 | Task | When | Steps | Hands | Rank |
 | --- | --- | --- | --- | --- |
-| `food/cut-<id>` | A ripe field | go, cut, take, go to the store, put | 2 | 1 while the store is under 2 days of `eats`, else 4 |
+| `food/cut-<id>` | A ripe field | go, cut, take, go to the store, put | 2 | 1 while the store has fewer meals, food and meat by `feeds`, than twice `eats`, else 4 |
 | `food/bring-<id>` | A field holds food | go, take, go to the store, put | One for each 2 loads, 3 at most | The same |
-| `food/sow-<id>` | Bare and empty, and the store has more than one food for each person | go to the store, take 1, go, sow | 1 | 5 |
+| `food/sow-<id>` | Bare and empty, and the store has more than one meal for each person, and 1 food | go to the store, take 1, go, sow | 1 | 5 |
 | `food/break-<town>` | `lacks` names food, and people x 2 are more than fields x 5 | go, break | 2 | 6 |
 
    For `food/break` the cell is the first that fits, by rings outward from 5 to 14 cells round the town's `at`, always in the order of `stand`. None fits: no task. A granary is never begun unasked; one a player has begun is a task (`food/granary-<town>`, go, `food/granary`; 2 hands, rank 5) while its `doneKey` is in `World.done` and the wood is in the store.
    At rank 1 these come before foraging, because `food/` stands before `forage/`. Tasks are only for fields on the store's own bank. A field over the water is worked by a town over there, or by people who are steered or led.
 7. **The first corn** ever cut: `deed` 1 for whoever cut it, news of weight 2, `food/first`.
-8. **Near, far, closed.** Everything is a tick number or an act, so nothing but the hour somebody gets there differs. Closed, people cut, carry and sow as they do by day; nothing goes bad.
+8. **Near, far, closed.** Everything is a tick number or an act, so nothing but the hour somebody gets there differs. Closed, by this part's own rule, people cut, carry and sow as they do by day, and nothing goes bad.
 9. **Alone:** one person can do all of it. **No town of theirs** cannot happen: everybody has one.
 10. **Seasons** are a colour. `floor((dayOf(t) % 48) / 12)`: spring, summer, autumn, winter. No rule asks for it.
 
@@ -81,4 +81,4 @@ Every stage in all four seasons is on `sheet.tsx`.
 
 ## Must not touch
 
-`hands/forage`, meals and hunger (`life`), handing out tasks (`work`), what a town is good at (`meadow`). No animals, no weather that ruins a crop, no second kind of food, no bread. No season is ever asked for by a rule.
+`hands/forage`, meals and hunger (`life`), handing out tasks (`work`), what a town is good at (`meadow`). No animals are kept, no weather that ruins a crop, no second kind of crop, no bread. Meat comes from hunting and nowhere else. No season is ever asked for by a rule.

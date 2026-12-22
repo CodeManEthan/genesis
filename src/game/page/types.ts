@@ -1,0 +1,52 @@
+/* What crosses over between the rules, the parts' pictures and whatever draws. */
+import type { ComponentType } from 'react';
+import type { Ctx } from '../../art.ts';
+import type { PersonState } from '../../art-people.ts';
+import type { Cam } from '../../camera.ts';
+import type { Light } from '../../light.ts';
+import type { GenesisMap } from '../../types.ts';
+import type { Cell, Goal, Kind, LandId, Offer, Person, PersonId, Say, SquadId, Thing, ThingId, TownId, World, WorldEntry } from '../types.ts';
+
+/* ---- what the page tells whatever draws: nothing else crosses over ---- */
+/** A picture that is drawn once and stamped from then on. The key says everything the picture depends on, frame of the walk and all. */
+export interface Pic { key: string; w: number; h: number; ax: number; ay: number; draw(ctx: Ctx, x: number, y: number): void } // whole pixels; ax, ay: its foot
+export interface Stamp { pic: Pic; x: number; y: number; foot?: number; flip?: 1; fade?: number } // world pixels, the picture's foot. `foot`: sorted by this and not by y
+export interface Frame {
+  cam: Cam; land: LandId; hour: number; dark: number; clock: number; // dark 0 to 1, as in `View`; seconds, for flames and water
+  flat: Stamp[]; standing: Stamp[]; // on the ground, under everybody; sorted by their feet with the trees
+  lights: Light[]; shine: Stamp[]; // over the dark: flames, eyes, panes, the marker
+}
+export interface Stage { // `stage-canvas.ts` now. Another one, for the graphics chip, has only this to answer
+  size(vw: number, vh: number, dpr: number): void;
+  land(id: LandId, map: GenesisMap, felled: readonly number[]): void; // the valley's own picture, when it is new or a tree is gone
+  show(f: Frame): void; close(): void;
+}
+
+/* ---- what a painter is handed, and gives ---- */
+/** How much is drawn: people and all; people as simple figures; towns, their lights, roads and a banner for each squad on the move. */
+export type Reach = 'close' | 'middle' | 'wide';
+export interface View {
+  w: Readonly<World>; land: LandId; me: Person | null; // whoever is being controlled
+  reach: Reach; shown: readonly Person[]; // the people on the screen, nearest the middle first. Nobody else is worth a look
+  at(c: Cell): { gx: number; gy: number }; // the middle of a cell, in tile space
+  where(p: Person): { gx: number; gy: number }; // smooth between two ticks, and in the ranks of a squad
+  map: Readonly<GenesisMap>; // the drawn land, for pictures only
+  clock: number; dark: number; // 0 at 17:30, 1 from 19 to 5, 0 at 6:30, straight between. The rules know only dark or not
+}
+/** Where the page puts somebody, in pixels, and whether at all: `hide` when a boat draws its own crew. `small` draws a child, 1 the smaller. */
+export interface Shift { lift?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2 }
+export interface Painter { // `paint.ts` of each part exports `painters`
+  kinds: readonly Kind[]; // the kinds of thing it draws
+  things?(v: View, x: Thing): Stamp[]; // standing things
+  ground?(v: View): Stamp[]; // lies flat, under everybody and every tree
+  shine?(v: View): Stamp[];
+  person?(v: View, p: Person): Partial<PersonState> & Shift; // what it adds to how somebody is drawn: wading, a torch, asleep. For `close` only
+  lights?(v: View): Light[]; // beyond those the page makes from `Thing.light` and torches
+}
+export interface PanelProps {
+  v: View; offers: Offer[]; goal: Goal | null; picked: PersonId | ThingId | TownId | SquadId | null;
+  give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string;
+  Picture: ComponentType<{ pic: Pic; scale: number }>; // a picture inside a panel, painted by the page
+}
+export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string } // `panel.tsx` exports `panels`
+export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog

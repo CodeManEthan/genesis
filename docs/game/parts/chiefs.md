@@ -44,7 +44,7 @@ There is no act and no thing in this part. "Me" is whoever the entry's player st
    Neither gives strength, safety, a house or goods. They work like everybody else.
 3. **What a town leader does by being there.** While they are alive, not down and in the town's land, `helps` gives 105 to everybody of that town in that land: nobody does a thing twice.
 4. **In charge.** Off until the player puts it on. Then, at 7, for the towns of that land, near, far and closed, by `ask` of `work/keep`:
-   - food: 4 days of `eats`, where the town by itself keeps 3;
+   - food: 4 times `eats`, in meals of food and meat together, where the town by itself keeps 3 times;
    - wood: what the town keeps by itself, 2 for every three people, and 12 more while somebody is bedless, and 12 more while a sighting names the town.
 
    One line is changed a day, the one that is furthest off, and `news` of weight 1 says it with its reason: "Wren wants 24 wood kept: two have no bed." A line the player wrote is never touched, and `work/keep` would refuse it: only lines that the town keeps by itself, or that are still as in `set`. Other goods are the player's. When the player takes the numbers back, the lines in `set` go back to the town, `work/keep` with -1.
@@ -54,7 +54,7 @@ There is no act and no thing in this part. "Me" is whoever the entry's player st
 6. **What a king does**, while alive and not down.
    - `helps` gives 110 in place of 105, in every town that has a leader, and 105 in the others.
    - **One voice for the numbers:** where a town has nobody in charge and the king's own town has, rule 4 is done for it too.
-   - **Towns share.** If a town has under 1 day of food, what is coming included, and another of the same land has over 2 days: tasks `haul/<from>/<to>/food/<n>/food/0/king` for the giving town, 3 hands, rank 1, down to 2 days left, without the comparison of shares in rule 7 of `work` and past its one in three.
+   - **Towns share.** If a town has fewer meals of food and meat than `eats`, what is coming included, and another of the same land has over twice its own: tasks `haul/<from>/<to>/food/<n>/food/0/king`, or with `meat` for `food` where that is what it has, for the giving town, 3 hands, rank 1, down to twice its `eats`, without the comparison of shares in rule 7 of `work` and past its one in three.
    - **Doing a thing together.** `chiefs/first` with `all: 1`: every town of that land with a leader sends 4, 12 in all. This goes past the 4 people that other parts name for one work, and only this does. So a bridge or a fence is up in a third of the time.
 7. **When they die or leave.** The core takes `leader` out. On the next `hour` this part sees that whoever was in `had` or `king` is no longer in `people`:
    - *A town leader:* `first` and `charge` of that town go. The numbers stay as they were. `helps` gives 90 there until somebody new is agreed to.
@@ -62,7 +62,7 @@ There is no act and no thing in this part. "Me" is whoever the entry's player st
    - 90 is the least; the two are not multiplied. News of weight 3. At the same hour the question of rule 1 or 2 may already be asked of somebody else, so it can be over at once.
    Somebody down, or in another land, gives nothing meanwhile, and nothing is lost.
 8. **Steered or not** makes no difference. When the player leaves a leader, the order of rule 5 and the numbers of rule 4 stand. `chiefs/yes` and `chiefs/king` also send `lead/yes` by `ask`, so whoever speaks for a town may lead a squad, by `lead`'s rules, and `lead/send` to that town asks them first.
-9. **Closed:** rules 3 to 6 go on by the hour, without newcomers. Nobody is asked anything and nobody dies.
+9. **Closed:** rules 3 to 6 go on by the hour, without newcomers, and nobody is asked anything. That is this part's own rule. Whether a leader can die then is not for it to say; if one does, rule 7 follows.
 10. **Somebody alone** sees nothing of this part. If a town's last person goes, its leader is no longer one.
 
 **The panel.** Slot `line`: the question. Slot `town`: who speaks for it, "leave the numbers to them" on or off, and the order that stands with "enough". Slot `card`: who they speak for, and "no more", asked once. Every button 48 pixels or more.
@@ -85,7 +85,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | In charge, 12 people, 30 days, against the same town with only the lines `work` keeps by itself | Somebody is hungry, or more than one line changes in a day |
 | "This first" on each kind of act of 400 ticks or more that is not `own` | Fewer than 4 come where 6 are free, they go on more than 40 ticks after it is done, or somebody stands there for want of goods |
 | One work, by two towns with a king and by one without | Not at least 1.8 times as fast |
-| A town without food beside one with 6 days of it, with a king and without | With: somebody is hungry past 1. Either: the giver falls under 2 days |
+| A town with nothing to eat beside one with 6 times its `eats`, with a king and without | With: somebody is hungry past 1. Either: the giver falls under twice its `eats` |
 | The king dies; a town leader dies; both on one day | Work of the next 10 days is under 80 or over 95 of 100 of before; anybody leaves; a town stops; an order with `all` still stands an hour later |
 | A new one agreed to in the same hour | It is still slow an hour later |
 | Away for two months with everybody in charge | Anything a player wrote is changed, or somebody was welcomed |

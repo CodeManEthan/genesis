@@ -1,0 +1,79 @@
+/* What the parts tell each other. A part imports from here and never from another part's folder. Until a part lands, its answers are the plain ones below.
+ * The parts import this file, so it looks them up when it is asked and never while loading. */
+import type { Cell, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Thing, ThingId, Tick, TownId, TripId, World } from './types.ts';
+import { FEEDS, GOODS, MEAL } from './types.ts';
+import { apart2, feeds, peopleOf, thingsOf, traitLevel } from './core.ts';
+import { PARTS } from './parts/all.ts';
+
+export interface Offers {
+  /** Meals a day; have the first two met; where somebody carries to, of the town they stay in. */
+  life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
+  river: { crossings(w: World, land: LandId): Thing[] }; // ways over that stand
+  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by
+  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean };
+  work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
+  lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
+  boar: { minds(w: World, land: LandId, c: Cell): boolean }; // is this his ground
+  wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear
+  away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' };
+  food: { fields(w: World, town: TownId): Thing[] };
+  traits: { level(w: World, who: PersonId): 1 | 2 | 3 };
+  /** Who is on it; what they have with them and what they eat in a day, in meals. */
+  trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null };
+  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
+}
+
+const lit = (w: World, x: Thing) => !!x.light && (x.light.to < 0 || x.light.to > w.t);
+/** What there is to eat in some goods, in whole meals. */
+const meals = (g: Goods) => Math.floor(feeds(g) / MEAL);
+/** A town's wishes against its store: `sign` 1 for what is over, -1 for what is short. Anything to eat counts for `food`, in meals. */
+function against(w: World, town: TownId, sign: 1 | -1): Goods {
+  const t = w.towns[town]; const has = (t && w.things[t.store]?.holds) || {}; const out: Goods = {}; if (!t) return out;
+  for (const g of GOODS) {
+    if (FEEDS[g] && g !== 'food') continue;
+    const keep = t.keeps.find((k) => k.what === g)?.n ?? 0; const n = sign * ((g === 'food' ? meals(has) : has[g] ?? 0) - keep);
+    if (n > 0) out[g] = n;
+  }
+  return out;
+}
+
+const PLAIN: Offers = {
+  life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; } },
+  river: { crossings: () => [] },
+  night: {
+    fireBy: (w, land, c) => {
+      let best: Thing | null = null;
+      for (const x of thingsOf(w, land)) if (lit(w, x) && x.light!.r >= 7 && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c))) best = x;
+      return best;
+    },
+  },
+  homes: {
+    beds: (w, town) => { let n = 0; const t = w.towns[town]; if (t) for (const x of thingsOf(w, t.land)) if (x.town === town) n += x.beds ?? 0; return n; },
+    bedless: (w, town) => Math.max(0, peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length - PLAIN.homes.beds(w, town)),
+    asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep',
+  },
+  work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1) },
+  lead: { mayLead: () => false, keepsUp: () => false },
+  boar: { minds: () => false },
+  wolves: { roam: () => false },
+  away: { marks: () => ({ roof: true, nights: 9, closed: true }), says: () => 'holds' },
+  food: { fields: () => [] },
+  traits: { level: (w, who) => (w.people[who] ? traitLevel(w.people[who]) : 1) },
+  trips: {
+    crew: (w, trip) => peopleOf(w).filter((p) => p.trip === trip),
+    food: (w, trip) => {
+      const crew = PLAIN.trips.crew(w, trip); let has = 0; for (const p of crew) has += feeds(p.load) + p.fed;
+      for (const x of thingsOf(w)) if (x.trip === trip && x.holds) has += feeds(x.holds); return { has: Math.floor(has / MEAL), day: crew.length };
+    },
+    weather: () => 'fair', slept: () => null,
+  },
+  jobs: { level: () => 1, jobOf: () => null, makes: () => 'sound' },
+};
+
+/** Ask as `offers.life.met(w)`: the part's own answer once its version is above 0, else the plain one. */
+export const offers: Offers = new Proxy(PLAIN, {
+  get(plain, name: string) {
+    const p = Object.hasOwn(PARTS, name) ? PARTS[name as PartName] : null; const own = p && p.part.version > 0 ? p.offers : null;
+    return own ? { ...plain[name as PartName & keyof Offers], ...own } : plain[name as keyof Offers];
+  },
+}) as Offers;

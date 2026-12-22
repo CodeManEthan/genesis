@@ -61,7 +61,7 @@ Owns `src/game/parts/jobs/` (`rules.ts`, `table.ts`, `words.ts`, `art.ts`, `pain
     [work](work.md).
 11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Only a master builder can."* They can bring what it needs. What is done stays done when the master leaves,
     and waits for another.
-12. **Closed:** the same. Nobody forgets faster and nobody learns faster.
+12. **Closed**, by this part's own rule: the same. Nobody forgets faster and nobody learns faster.
 
 ## What each can make
 
@@ -80,14 +80,15 @@ boat, long house, and the rest after.
 
 ## Places to hunt and fish
 
-Laid once by this part's `land`, `stand`, each with `n: { left: 6 }`:
+Laid once by this part's `land`, `stand`, a `jobs/reach` with `n: { left: 6 }`, in loads, a `jobs/run` with `n: { left: 12, taken: 0 }`, `left` in portions of `FEEDS`, so that both hold as many meals:
 
 | Kind | Where | Holds | The act |
 | --- | --- | --- | --- |
 | `jobs/reach` | Open cells by water, nearest home first, 7 cells apart, up to 14 | 6 loads, **2 back every dawn** | `jobs/line`, 2,200 ticks a load, 2 food at most. One oil for every fourth load |
-| `jobs/run` | `w` cells at least 11.4 cells from home and from the meadow, 13 apart, up to 5 | 6 loads, **2 back every dawn** | `jobs/snare`, 2,000 ticks a load, 2 food at most, and 1 hide for a trip with two |
+| `jobs/run` | `w` cells at least 11.4 cells from home and from the meadow, 13 apart, up to 5 | 12 portions, which are 4 loads of meat, **4 back every dawn** | `jobs/snare`, 3,000 ticks a load, 2 meat at most, 3 portions each, and 1 hide with every second load `taken` there |
 
 **A place with game now fills up like a place with fish.** In the first trial it held 4 and got one back in three days, and nobody stayed a hunter: there was not enough to learn on.
+The trials counted game as food, 2,000 ticks a load. A load of meat is one and a half of those, so the work for a meal is the same as it was. Hides come a third slower for the time spent, which was not tried.
 
 ## How it shows
 
@@ -110,7 +111,7 @@ three levels, every rough and sound pair, every top thing, with coverage.
 | With one master builder living, the next one | Before day 20 or after day 40 | Day 29. Without teaching day 59 |
 | The only master dies on day 4 | None within 160 days, or one within 24 | 52 days |
 | The same town near and far, 10 days | Anybody's practice in any job differs by more than 6 | Not run |
-| Food in and out | One load missing from the sum | |
+| Food and meat in and out | One load missing from the sum | |
 | One dawn with 400 people | Over 5 ms | Not run |
 
 **Not good yet:** after 240 days with nobody steering 21 or 22 of thirty are masters of something (**measured**). If that makes a master ordinary in play, let masters fade by 6 a day before

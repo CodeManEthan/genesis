@@ -2,6 +2,8 @@
 
 The rules in [the foundation](foundation.md) were written as a small program with rough stand-ins for seven parts (life, hands, river, night, homes, work, wolves) and run on real valleys. Simulated players had hands: they walked with the same 16 headings and pressed the same acts. Everything here is **measured** on that program, not on the game and not on people.
 
+Game counted as food in all of it: 3 loads from a hunt, where there are now 2 of meat, which are as many meals.
+
 ## The land
 
 | 200 valleys | |
@@ -241,6 +243,8 @@ Valley, second pictures, first pictures and the phone app, in that order: types 
 
 ## Not proven
 
+- What the parts let happen while the game is closed is their choice for now, and still being decided. The numbers above are from a trial in which nobody could die or leave then.
+- Meat beside food was not in any trial.
 - The camera moved into a shared file: only its shape was compiled. The move itself, and that no pixel changes, was not tried.
 - The made-up worlds ran in Node on one machine. **No phone was tried**, and later parts will make every number larger.
 - Nothing was tried on a real phone, or by a person. Whether it is any fun is unknown.

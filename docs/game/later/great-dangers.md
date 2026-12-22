@@ -1,4 +1,4 @@
-> Set aside. Nothing that is being built now depends on this file, and its rules about towns, crowns and time are older than the ones in use.
+> Set aside. Nothing that is being built now depends on this file, and its rules about towns, crowns, food, time and what may happen while the game is closed are older than the ones in use.
 
 # Danger, the great dangers and the Host
 

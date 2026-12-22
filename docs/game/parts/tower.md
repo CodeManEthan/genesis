@@ -54,7 +54,7 @@ Costs lie in the arms or in heaps, stores or carts within 5 cells of `S`. `ready
 6. **It is over** when the doorway is open and somebody has slept there: asked in the part's `dawn`, somebody whose first step is `sleep` with `at` the ruin; or when the roof is on. `ours` 1, and news of weight 2, once: `tower/ours`.
 7. **Unsteered people.** Tasks, for `work`, the first two `trade: 'builder'`: `tower/shift-<land>`, 2 hands, rank 5, once `small` is over 0 or work on it has begun, and it can be reached: go, shift; with `small` 4, two of them roll. `tower/roof-<land>`, 3 hands, rank 6, once work on the roof has begun and what it costs lies there. `tower/fill-<land>`, 1 hand, rank 2, as `night` has it for posts, when the lamp has `n.oil` 1, under 14,400 ticks left, and the store has oil: store, take 1 oil, go, fill. Nobody unsteered begins any of it, and nobody hauls the 15 loads unless told: a player carries them, or `work` is asked to keep them there.
 8. **Alone:** all of it. The big stone asks for a pole, and the offer says so.
-9. **Closed:** begun tasks go on, and the big stone may roll. The traveller stays until somebody is back to say yes. The lamp burns down like any other.
+9. **Closed:** begun tasks go on, and the big stone may roll. The traveller stays until somebody is back to say yes: that is this part's own rule, and `tower/come` gives `[]` while `w.away !== null`. The lamp burns down like any other.
 10. **The story's step.** Until rule 6 has come in `l0_0`, `goal` answers `tower/somebody-inside` and `S`; after that, and always in a valley without a tower, null. Nothing waits for it.
 
 ## Art

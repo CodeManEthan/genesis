@@ -3,7 +3,7 @@
 What every part of the game stands on: the clock, the types, the log and the save. The code itself, whole, is in [the core](core.md)
 and [the survey](survey.md): it was compiled with `strict` and run on real valleys, and is meant to be copied. What was found is in [what was tried](tried.md). Numbers are guesses unless marked **measured**.
 
-It is made for **5,000 people in 50 towns** from the first day, and for **500 of them in one spot**, smooth by day and at night. 1,000 in one spot is measured and written down. The player directs them by telling leaders, squads and towns.
+It is made for **5,000 people in 50 towns** from the first day. In one spot, **500 people in squads, both sides together,** and **100 people each at their own work** are smooth by day and in deep night. 500 at their own work and 1,000 in squads are measured and written down, and hold nothing up. The player directs them by telling leaders, squads and towns.
 
 Words: **near** is a land where somebody is being controlled, or that is being watched. **Far** is every other land, and all of
 them while the game is closed. A **load** is what one person carries comfortably. A **hand-second** is a second of work for one rested person.
@@ -20,17 +20,17 @@ them while the game is closed. A **load** is what one person carries comfortably
    the next 7 in the morning.
 6. Nothing in the rules reads a real clock. The page turns the time away into hours, once, and writes them in the log.
 
-| Closed for | Passes | Who is there when the player comes back |
-| --- | --- | --- |
-| Under 20 minutes | Nothing | The same moment |
-| A night, 8 hours | A day, and on to the morning | Everybody |
-| A week | 21 days, under two seasons | Everybody |
-| Two months | 47 days, one year | Everybody |
-| A year | About 200 days, four years | Everybody |
+| Closed for | Passes |
+| --- | --- |
+| Under 20 minutes | Nothing |
+| A night, 8 hours | A day, and on to the morning |
+| A week | 21 days, under two seasons |
+| Two months | 47 days, one year |
+| A year | About 200 days, four years |
 
 **A year is 48 days and a season 12.** Seasons colour the land and nothing waits for one. Somebody playing five hours a week sees about 46 days pass in
 a real week, so one year. A child helps at 2 and is grown at 5. How long people live is not settled, so no rule asks how old a grown person is. `Person.born` is kept, and that is all the room a later rule needs.
-Nobody joins, is born, leaves or dies while the game is closed.
+What may happen to anybody while the game is closed is still open, so the core does not decide it: **each part says for itself, in its own file, what it does then.** It asks `w.away !== null`.
 
 **Dark** is from 19 to 6, five and a half minutes. When everybody is asleep the page runs the ticks faster, 840 ticks a second whatever the frames do, about 8 seconds for a night; the rules do not know it.
 
@@ -55,7 +55,7 @@ The check for it lives the same town twice, and a third time changing between th
 - **A plan stays in one land.** Its cells and things are those of the land its person stands in. Nobody is given a store, a bed or a fire of another land; a part that cannot help somebody there answers null. Only the steps after a `lands/go` belong to the next land, and nobody else reads past one.
 - **A part returns effects** and changes nothing itself. The foundation applies them, in the order of `PART_NAMES`, and notes every one it refused and why.
 - **Distances in the briefs are in cells and are compared as squares:** 2.4 cells is `apart2 <= 5`, 3.4 is `<= 11`, any whole number n is `<= n * n`.
-- **No part sets a limit on how many live in a place.** Houses and food do that. The 60 of a squad is how long a line can be, and nothing else.
+- **No part sets a limit on how many live in a place.** Houses and food do that. Where many are in one place, room is the reason in the game: a tree, a rock, a build has places for a few, and whoever finds none goes to the next one. Nobody is ever refused with a number. The 60 of a squad is how long a line can be, and nothing else.
 - **A lit town does better and is seen.** Work and walking go quicker in light, and whoever is out in the dark, and every wide view, sees a town by its lights.
 - **Whoever has the material can make the thing.** Nothing is unlocked and nobody is given anything.
 - **There is no main character**, and nobody in the game is called *you*. `Person.by` says which player is steering somebody. It gives no strength, no safety and no look. The page draws the marker.
@@ -89,9 +89,12 @@ export type Kind = `${PartName}/${string}`;
 export interface Say { key: Kind; with?: Record<string, string | number> }
 
 /* ---- goods ---- */
-export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water'] as const; // add at the end only. A load of water fills both arms
+export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat'] as const; // add at the end only. A load of water fills both arms
 export type Good = (typeof GOODS)[number];
 export type Goods = Partial<Record<Good, number>>; // whole loads
+/** What can be eaten, and how much of it a load is, in portions. A meal is two. One table: nothing else says what food is. */
+export const FEEDS: Partial<Record<Good, number>> = { food: 2, meat: 3 };
+export const MEAL = 2; // portions: what one person eats in a day
 
 /* ---- the land, measured once and kept ---- */
 /** What a cell is, one letter each: '.' open, 'w' wood, '~' deep water, ':' the shallows, '=' water at the narrows,
@@ -132,6 +135,7 @@ export interface Person {
   health: number; // 0 to 10. 6 or less is slow, 2 or less is down
   hunger: 0 | 1 | 2 | 3 | 4; // days of food they are behind. Every one makes them slower; from 3 on it costs health
   ate: number; toil: Tick; // the last day they had a meal; ticks of pulling not eaten for yet
+  fed: number; // portions left over from the last load they ate, theirs for the next meal
   rep: number; deeds: { day: number; say: Say }[]; // the last eight
   hand: 'axe' | 'spear' | 'torch' | 'basket' | 'line' | 'mallet' | 'bow' | 'sack' | null; wear: 'hide' | 'pelt' | 'coat' | null; back: 'pack' | 'yoke' | null; // gear. A sack takes both hands
   load: Goods; pulls: ThingId | null; // a cart or a sledge
@@ -202,6 +206,7 @@ export interface Trip {
   id: TripId; town: TownId; leader: PersonId | null; // where it began; who leads, null while nobody does
   land: LandId; at: Cell; // where it is going
   stage: 'meet' | 'walk' | 'stop' | 'there'; began: Tick;
+  waits: 0 | 1; // while the game is closed: 1, it lives on to its next morning and then stands still until somebody is back; 0, it goes on
   n: Record<string, number | string>; // its part's own numbers
 }
 /** Something bad that has been seen. Step 0 is a sign, 1 is near, 2 does harm, 3 is the worst. */
@@ -247,19 +252,19 @@ export type Effect =
   | { do: 'pay'; at: ThingId | PersonId; cost: Goods; then: Effect[] } // all of it, or nothing happens
   | { do: 'fell'; land: LandId; tree: number }
   | { do: 'hurt' | 'heal'; who: PersonId; n: number; how: Say }
-  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
+  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'fed' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
   | { do: 'move'; who: PersonId; land: LandId; at: Cell } // carried, floated, swept
   | { do: 'live'; who: PersonId; town: TownId } // belong there from now on
   | { do: 'stay'; who: PersonId; town: TownId | null } // live there for now and still belong to their own
   | { do: 'trip'; town: TownId; leader: PersonId; land: LandId; at: Cell; who: PersonId[] } // a new one. Whoever is in another one leaves it
-  | { do: 'trip-set'; id: TripId; set: Some<Trip, 'leader' | 'land' | 'at' | 'stage' | 'n'> }
+  | { do: 'trip-set'; id: TripId; set: Some<Trip, 'leader' | 'land' | 'at' | 'stage' | 'waits' | 'n'> }
   | { do: 'trip-join'; id: TripId | null; who: PersonId } // null: out of the one they are in
   | { do: 'trip-end'; id: TripId } // everybody is out of it, and what was the trip's is the town's it began in
   | { do: 'own'; id: ThingId; trip: TripId | null } // a cart or a heap goes to a trip or back to its town, whoever made it
   | { do: 'plan'; who: PersonId; plan: Plan | null } // on somebody being controlled only from an entry of their own player
   | { do: 'deed'; who: PersonId; n: number; say: Say }
   | { do: 'join'; name: string; born: number; look: number; trait: Trait; land: LandId; at: Cell; town: TownId }
-  | { do: 'leave' | 'die'; who: PersonId; how: Say } // refused while the game is closed, and so is `join`
+  | { do: 'leave' | 'die'; who: PersonId; how: Say } // what may happen while the game is closed is for each part to say, by `w.away`
   | { do: 'muster'; leader: PersonId; who: PersonId[]; order?: Order; wide?: number; over?: SquadId[] } // a new squad; whoever was in another leaves it. `over`: squads that go with it from now on
   | { do: 'squad'; id: SquadId; add?: PersonId[]; drop?: PersonId[]; leader?: PersonId; order?: Order; wide?: number; under?: SquadId | null }
   | { do: 'cross'; id: SquadId; land: LandId; at: Cell } // all of it over the edge into another land, and it waits there
@@ -273,7 +278,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['meadow'], keeps: ['work'], leader: ['chiefs'],
@@ -338,12 +343,13 @@ export declare function whereIs(w: World, x: Thing): Cell; // where a thing is: 
 export declare function litAt(w: World, land: LandId, c: Cell): boolean; // the one answer to "is it lit here"
 export declare const HEAD: readonly (readonly [number, number])[]; // the 16 headings, u and v, out of 1024
 export declare function gridOf(w: World, land: LandId): { ground: string }; // the ground's own letters, whatever stands on them
+export declare const EDIBLE: readonly Good[]; export declare function feeds(g: Goods): number; // what can be eaten, plainest first; how many portions are in there. MEAL is two of them
 export declare function loads(g: Goods): number; export declare function fills(g: Goods): number; // the room they take: water counts twice
 export declare function bears(w: World, p: Person, what?: Good): number; // on themselves: hands 2, a sack 3, a backpack 4, a child 1; pulling, only a backpack
 export declare function carries(w: World, p: Person, what?: Good): number; // that, and the room of what they pull
 export declare function tables(w: World, p: Person): Goods[]; // whose loads they may eat from where they are, first to last
 export declare function byHand(w: World, p: Person, x: Cell, at: Cell): boolean; // within 3.4 cells, and on the same bank
-export declare function still(w: World, p: Person): boolean; // on a trip that waits for the player to come back
+export declare function still(w: World, p: Person): boolean; // on a trip with `waits`, closed, past its next morning: nothing passes for them
 export declare function traitLevel(p: Person): 1 | 2 | 3; export declare function ranked(w: World, p: Person): boolean; // in the ranks of a squad
 export declare function lineOf(w: World, land: LandId): [q: Squad, front: Squad | null][]; // the squads of a land, each with the one it walks behind
 export declare function slotOf(w: World, q: Squad, who: PersonId): Cell; export declare function toll(w: World, q: Squad, n: number, what: string): PersonId[]; // on whom n blows fall
@@ -404,7 +410,7 @@ A job or a tool works through `helps`, between 50 and 250 altogether. Full pace 
 
 All of it is in [the core](core.md). What a builder has to know:
 
-- A **field** says how long it takes from everywhere to one cell. It is worked out outwards and only as far as somebody has asked, about a millisecond for a whole land at most (**measured**), and the last 150 are kept for each land.
+- A **field** says how long it takes from everywhere to one cell. It is worked out outwards and only as far as somebody has asked, about a millisecond for a whole land at most (**measured**), and the last 150 are kept for each land, 700 for a near one, so that 500 people can each be on a way of their own.
 - A **held heading** is one entry when it changes, not one a tick. The page reads `p.u` and `p.v` and draws between two ticks. Tapping again and again is no faster than tapping once.
 - **Order within a tick:** the hour if one begins, then the entries, then people by number, then the squads walk and those that have reached each other meet, then each part's `tick`. Last come the far lands' few people. **Within an hour of one land:** its people live the hour that is over, its squads march it, then each part's `dawn` if it is 6, then everybody wakes, then each part's `hour`.
 - **Within reach:** `take`, `put` and `hitch` do nothing over 3.4 cells away or on the other bank (`byHand`). Whoever offers them asks the same. A child hitches nothing.
@@ -447,8 +453,8 @@ A **squad** is a leader and the people who follow: one companion in the woods, o
 - **A store, a heap or a cart belongs to a town (`town`), to a trip (`trip`), or to nobody.** With both, the trip has it now and the town gets it back when the trip is over. `own` says which, for a thing of any part.
 - **A meal is eaten where somebody is.** `tables(w, p)` lists the loads they may eat from, first to last: a store within 14 cells on their bank (of the town they stay in, of their own, of any other), what stands or rolls and is their trip's, any heap or cart of theirs or of nobody's right beside them, their own arms, the arms of the others on the trip. Nothing is ever eaten from afar.
 - **`Person.ate`** is the last day they had a meal. Somebody who is out at dawn eats when they next stand by food, looked at once an hour. `life` has the rules.
-- **A trip** is a record of the foundation, because eating, sleeping, work and the save all ask about it. Until `trips` lands nobody begins one. Trips are begun, joined and ended only while the game is open.
-- **While the game is closed** a trip lives on to its next morning, and then nothing passes for its people until somebody is back (`still`): they do not eat, walk or wake, and the days are not counted against them. Parts skip them in `dawn` and `hour` by asking `still`.
+- **A trip** is a record of the foundation, because eating, sleeping, work and the save all ask about it. Until `trips` lands nobody begins one. Whether one can begin, be joined or end while the game is closed is for `trips` to say.
+- **While the game is closed** a trip with `waits: 1` lives on to its next morning, and then nothing passes for its people until somebody is back (`still`): they do not eat, walk or wake, and the days are not counted against them. Parts skip them in `dawn` and `hour` by asking `still`. It is one switch on the trip, 1 to begin with, which `trips` can set by `trip-set`; with 0 the trip goes on like everybody else.
 
 ### Carrying
 
@@ -459,7 +465,13 @@ A **squad** is a leader and the people who follow: one companion in the woods, o
 | Backpack, `back: 'pack'` | 4 | Hides. The hands stay free |
 | Cart, `pulls` | 8, and a backpack's 4 | Much wood. No thick woods, no cliffs, no shallows, no trunk. Both hands on the shaft, so arms hold nothing. A torch hangs on it. The puller is hungrier |
 
-These are totals, not sums. Water is carried by hand or with a yoke, whatever is on the back. Whoever puts a sack down or takes a shaft with more than then fits keeps food longest; the rest goes into the cart, else on the ground (`spill`). `toil` counts the ticks somebody has pulled while moving; `life` turns it into food.
+These are totals, not sums. Water is carried by hand or with a yoke, whatever is on the back. Whoever puts a sack down or takes a shaft with more than then fits keeps food longest, and of that what feeds most; the rest goes into the cart, else on the ground (`spill`). `toil` counts the ticks somebody has pulled while moving; `life` turns it into food.
+
+### What can be eaten
+
+`FEEDS` is the one table: how many portions a load of each good is. `food` is 2 and `meat` 3, and a **meal**, what one person eats in a day, is 2. So a load of food is one day and two loads of meat are three.
+Whatever looks for something to eat, shares it, counts it or shows it asks `feeds` and `EDIBLE`, never for `food` by name. What is left of a load after a meal stays with whoever ate it (`Person.fed`) and is the beginning of their next one. A town's keep of `food` is counted in meals of anything that can be eaten.
+Shown is what is there and what is eaten in a day. Nowhere is it said how long it lasts.
 
 ### The story's next step
 
@@ -472,11 +484,11 @@ One trait each, for life, set by whoever sends `join`. Its level comes from `tra
 ### Danger
 
 ```ts
-export declare function mayWorsen(w: World, id: string): boolean; // never step 4, never twice in 12 hours; closed, only what was there on leaving, and never past step 2
+export declare function mayWorsen(w: World, id: string): boolean; // never step 4, never twice in 12 hours
 ```
 
-A part adds a sighting with `sight`, always at step 0, and asks for `worse`. The picture shows every step. Closed, only a sighting that was there when the player left may move, once a night, as far as step 2.
-Step 3 waits for somebody to be there. `hurt` while closed never takes anybody under 3, so nobody goes down, and `join`, `leave` and `die` are refused. The first step also waits 12 hours after `sight`, so a sign and a harm never fall in one night.
+A part adds a sighting with `sight`, always at step 0, and asks for `worse`. The picture shows every step. Nothing starts at its worst and nothing moves twice in 12 hours, open or closed.
+What else holds while the game is closed, each part answers for itself. The first step also waits 12 hours after `sight`, so a sign and a harm never fall in one night.
 
 ## 5. The log and the save (`src/game/save.ts`)
 
@@ -674,7 +686,7 @@ The app sees to new versions of the game; the page does not look for any. The on
 
 ```ts
 export interface Offers { // src/game/offers.ts                                        // plain answer
-  life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId }; // loads a day; have the first two met; where somebody carries to, of the town they stay in // one for each person there; true; that town's store
+  life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId }; // meals a day; have the first two met; where somebody carries to, of the town they stay in // one for each person there; true; that town's store
   river: { crossings(w: World, land: LandId): Thing[] }; // ways over that stand       // none
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by // the nearest light of 7 cells or more within 40
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
@@ -685,7 +697,7 @@ export interface Offers { // src/game/offers.ts                                 
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'
   food: { fields(w: World, town: TownId): Thing[] }; // none
   traits: { level(w: World, who: PersonId): 1 | 2 | 3 }; // read off traitPoints
-  trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null }; // whoever has that `trip`; what they carry and what they eat in a day; 'fair'; null: homes' own table holds
+  trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null }; // whoever has that `trip`; what they carry and what they eat in a day, in meals; 'fair'; null: homes' own table holds
   jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // 1, null, 'sound'. makes: null is "cannot"
 }
 export declare const offers: Offers;
@@ -715,47 +727,51 @@ export declare const offers: Offers;
 | Looking in and out of a land every half hour | More work is done than by looking all the time, beyond 4 trees in 10 hours |
 | A cart | It cannot go from home to the landing or to the narrows, in any of 200 valleys |
 | Squads inside squads, 200 people, three deep: walking, at camp for a night, over an edge both ways, one in the middle dying, one dismissed | Anybody is lost, on shut ground, in two squads, or follows themselves; a copy in the middle goes on differently |
-| Somebody on a trip through an absence | They ate from afar, are more than a day hungrier, are down, or have moved after the first dawn |
-| Every load and every head is accounted for | A sum does not meet |
+| Somebody on a trip through an absence, with `waits` 1 and with 0 | They ate from afar; with 1, they are more than a day hungrier, are down, or have moved after the first dawn; with 0, they stood still |
+| Closed, a part that hurts, lets go, lets in and begins a trip | One of these is refused, or the sums do not meet afterwards |
+| Every load and every head is accounted for | A sum does not meet, or a meal was not two portions |
 | Near and far agree | More than section 1 allows |
 | Nonsense in an entry | It throws, or changes anything |
 | 200 random letters changed in a tail | It throws, or takes over 50 ms, or what it gives back does not open again |
 | Walking at random for 9,000 ticks | Anybody is on shut ground or off the land |
-| Walking by hand | From any place where a tap would get there, a heading held towards it stands still for over 2 seconds in more than 1 of 100 valleys (1 to 2 in the trial) |
+| Walking by hand | From any place where a tap would get there, a heading held towards the way 5 cells ahead stands still for over 2 seconds in more than 1 of 100 valleys. None here; 8 without the sliding, 42 without the step round corners (**measured**) |
+| Something seen | It begins past step 0, moves twice in 12 hours or past step 3, open or closed |
+| A save | It opens as another world, or a broken newest copy does not fall back on the one before |
 | The land | One of the 13 places is missing (the tower may be) or cannot be reached, in 200 valleys |
 | `tidy` | A part reads a clock, a picture, or another part's folder; a kind that is made and is on no sheet; a `Say` with no words |
-| `npm run check` and `npm run sweep` | One line differs |
+| `npm run check` and `npm run sweep`, by hand and not in `check:game` | One line differs |
 
 ### The made-up world (`src/game/big.ts`, run by `scripts/game/big.mjs`)
 
-Ten lands, one more than a game can have, each a real survey, with five towns of a hundred people: 5,000 people in 50 towns, their houses, stores and lights, one person being controlled, 500 people in the near land. Everybody lives by the parts that have landed. **No later wave starts until this passes**, and every wave passes it again. The limits are for this machine, one run after another, and are about twice what was **measured** with the trial's `life` and `hands`.
+Ten lands, one more than a game can have, each a real survey, with five towns of a hundred people: 5,000 people in 50 towns, their houses, stores and lights, one person being controlled, 500 people in the near land. Everybody lives by the parts that have landed. **No later wave starts until this passes**, and every wave passes it again. The limits are for this machine, one run after another. What was **measured** is from three runs with small stand-ins for `life` and `hands` while other work was running here; the game's own parts will cost more. A scene that is over a limit is measured once more before it fails.
 
 | | Measured | Fails over |
 | --- | --- | --- |
-| A second of play: half of them, 95 in 100 | 1.4 ms, 7 ms | 4 ms, 15 ms |
-| The longest tick in 240 seconds | 7 ms | 16 ms |
-| A second with everybody far, the worst | 28 ms | 50 ms |
-| A night away, 36 hours of the world | 1.2 s | 2.5 s |
-| Each day of a longer absence | 1.1 s | 2 s. The page shows it passing, a few hours a frame |
-| A copy: size, and time to write | 1.7 MB, 24 ms | 2.5 MB, 50 ms |
-| Opening: nothing to relive, a full minute to relive | 25 ms, 0.5 s | 60 ms, 1 s |
+| A second of play: half of them, 95 in 100 | 2.8 to 3.4 ms, 6 to 8 ms | 4 ms, 15 ms |
+| The longest tick in 240 seconds | 3 to 6 ms | 16 ms |
+| The tick at 6 in the morning, when 500 wake and think at once | 17 to 29 ms | Only written down |
+| A second with everybody far, the worst | 15 to 46 ms | 50 ms |
+| A night away, 36 hours of the world | 0.6 to 0.7 s | 2.5 s |
+| Each day of a longer absence | 0.3 to 0.5 s | 2 s. The page shows it passing, a few hours a frame |
+| A copy: size, and time to write | 1.9 MB, 17 to 32 ms | 2.5 MB, 50 ms |
+| Opening: nothing to relive, a full minute to relive | 26 to 50 ms, 0.2 to 0.3 s | 60 ms, 1 s |
 
-**One spot full of people.** The same world with 500 people within 14 cells, one in five with a torch, everybody busy with their own work and nobody in a squad. This is what a meeting place is like, and it has to hold.
-
-| | Measured | Fails over |
-| --- | --- | --- |
-| A tick by day, half of them, 99 in 100 | 0.1 to 0.4 ms, 1.5 ms | 1 ms, 4 ms |
-| The same in the dark | 0.3 to 0.4 ms, 1.6 ms | 1 ms, 4 ms |
-| The beginning of an hour, the worst | 5 to 8 ms | 16 ms |
-| 200 in thirteen squads, one line, walking | 0.7 to 2.0 ms a tick | 4 ms |
-
-With 1,000 there: 0.4 to 0.7 ms by day, 0.6 to 0.8 in the dark, 2.1 for 99 in 100, 12 at worst. That is only written down, and is no limit.
-
-**The second scene**, of which the times are only written down and hold nothing up: 1,000 people in one spot, 40 squads of 25 on two sides, ordered to meet. A stand-in for the fight, in the check and nowhere else, answers `meets`: each side loses health by the sum of the other's, and `toll` says who. It is a test and not a battle.
+**Two spots that have to hold.** The same world with 500 people within 14 cells in squads of 25, both sides together, one light a squad; and with 100 people within 14 cells, one in five with a torch, everybody busy with their own work and nobody in a squad. 500 at their own work are measured in the same way, written down, and fail nothing.
 
 | | Measured | Fails over |
 | --- | --- | --- |
-| A second of the rules, half of them; the worst | 1 ms, 260 ms, when all the squads meet at once | 5 ms, 500 ms. Spreading that second is worth a try |
-| Everybody's place, once | 0.3 ms | 2 ms |
+| In squads, a tick, half of them, 99 in 100: by day; in the dark | 0.02 ms, 1.5 ms; 0.02 ms, 0.6 to 1.2 ms | 1 ms, 4 ms |
+| 100 at their own work, the same: by day; in the dark | 0.3 to 0.5 ms, 2.3 ms; 0.4 to 0.7 ms, 1.5 ms | 1 ms, 4 ms |
+| The beginning of an hour, the worst: in squads; at their own work | 5 ms; 7 ms | 16 ms |
+| 200 in thirteen squads, one line, walking: the worst second | 0.8 to 2.0 ms a tick | 4 ms |
+
+500 at their own work: 0.3 ms a tick by day and 1.9 to 2.2 in the dark, 2 and 4 ms for 99 in 100, 4 at the beginning of an hour. That is only written down, and is no limit. Before 700 paths were kept for a near land, 99 in 100 was 35 ms by day, and 22 with 100 people.
+
+**A last scene**, of which the times are only written down and hold nothing up: 1,000 people in one spot, 40 squads of 25 on two sides, ordered to meet. A stand-in for the fight, in the check and nowhere else, answers `meets`: each side loses health by the sum of the other's, and `toll` says who. It is a test and not a battle.
+
+| | Measured | Fails over |
+| --- | --- | --- |
+| A second of the rules, half of them; the worst | 1 to 2 ms; 270 to 350 ms, when all the squads meet at once | Only written down. Spreading that second is worth a try |
+| Everybody's place, once | 0.5 to 0.9 ms | Only written down |
 | The same log twice; anybody on shut ground; anybody lost from the count | Same; nobody; nobody | Any |
 | Drawing it, by day and in deep night | See [the floor](parts/floor.md) | |

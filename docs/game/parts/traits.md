@@ -23,7 +23,7 @@ from the same points.
 | Level 2 | 15% | 800 ticks. One bad night does not leave them worn | 15%. Can ask 3 |
 | Level 3 | 20% | 1,100 ticks. A night outside with no fire costs no health | 20%. Can ask 4 |
 | At every level | Sets out for far places first | Hunger slows them less: 95, 85, 70, 55 | |
-| Price | Every hurt takes 1 health more | One extra food every fourth day | Works at 95 with nobody beside them |
+| Price | Every hurt takes 1 health more | One extra meal every fourth day | Works at 95 with nobody beside them |
 
 Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 to 59, level 3 is 60 to 100. Nobody ever falls below level 1.
 
@@ -45,11 +45,11 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 | Charismatic | 1, with 3 hours or more |
 
    At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. At the same dawn every hardy person eats once more when `(dayOf(w.t) + the
-   number in their id) % 4 === 0`: `goods` of -1 food from the first of `tables(w, p)` that has any.
+   number in their id) % 4 === 0`: a second meal, taken as `life` takes one: `fed` first, then 1 load, by `goods`, from the first of `tables(w, p)` that has any of `EDIBLE`, and what is over stays in `fed`.
 4. **Nobody works past dusk but the hardy.** The [work](work.md) part reads `level` for how long. The way home is included, so that they are in at the end of it.
 5. **What others ask for.** The `homes` part does not set `worn` for the hardy of level 2 after one bad night, only after the second in a row. The `night` part takes no health from the hardy
    of level 3 for a night outside. The `lead` part reads the level for how many may be asked along: that is an order to a squad, like any other. Until each of them asks, nothing breaks.
-6. **While the game is closed** all of this goes on as it is, but for whoever is `still`: no points, none lost, no second meal.
+6. **While the game is closed**, by this part's own rule, all of this goes on as it is, but for whoever is `still`: no points, none lost, no second meal.
 7. **Entries:** none. Nobody can change a trait or give points.
 
 **In the core already:** the quicker walk and the 1 more by every hurt of the adventurous, and that hunger slows the hardy less.
@@ -89,7 +89,7 @@ last are for lies there.
 | Somebody kept within 10 cells of home for 60 days, adventurous, starting at 60 points | They are above level 1 |
 | Somebody working by hand all day, hardy, from 0 | Not level 2 within 26 days, or level 3 before day 36 |
 | Two charismatic people beside one worker | The worker is faster than with the better one alone |
-| Four hardy people for 32 days | They eat other than 160 loads |
+| Four hardy people for 32 days | They eat other than 160 meals |
 | One second of a near land with 120 people | This part takes over 0.5 ms |
 | Somebody shown three people in a picture: who walks fastest, who stands the cold, whom would people follow | Fewer than 15 of 20 right |
 
