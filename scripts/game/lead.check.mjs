@@ -72,8 +72,8 @@ const near = (p) => p.left().watch(true);
 const lives = (w, to) => { G.live(w, [], to, G.parts, { parts: G.parts, refused: [], flow: {} }); return w; };
 /** Five days watched and five unwatched: the same end, and about the same moved. */
 const fiveDays = (seed) => {
-  const p = hauling(seed, 5, 60); if (p.bad) return p; const st = structuredClone(p.st()); p.nobody(); const far = copy(p.w); near(p); const w = p.w; lives(w, w.t + 5 * DAY); lives(far, w.t);
-  const of = (x) => [slice(x).stands[p.a]?.do ?? 'none', x.things[st.to]?.holds?.stone ?? 0]; const [d1, n1] = of(w); const [d2, n2] = of(far); return d1 !== d2 || Math.abs(n1 - n2) > 24 ? { bad: `watched ${d1} ${n1}, unwatched ${d2} ${n2} of ${p.k0}` } : { n1, n2 };
+  let p; const fells = seed % 3 === 0; if (fells) { p = crowd(seed, 5); if (!along(p, 5)) return { bad: 'they did not come' }; const why = ORDERS.fell.begin(p); if (why) return { bad: why }; } else p = hauling(seed, 5, 60); if (p.bad) return p; const st = structuredClone(p.st()); p.nobody(); const far = copy(p.w); near(p); const w = p.w; lives(w, w.t + 5 * DAY); lives(far, w.t);
+  const of = (x) => [slice(x).stands[p.a]?.do ?? 'none', fells ? x.lands[L].survey.trees.filter(([id, t]) => x.lands[L].felled.includes(id) && apart2(t, st.at) <= 100).length : x.things[st.to]?.holds?.stone ?? 0]; const [d1, n1] = of(w); const [d2, n2] = of(far); return d1 !== d2 || Math.abs(n1 - n2) > 24 ? { bad: `watched ${d1} ${n1}, unwatched ${d2} ${n2} of ${p.k0}` } : { n1, n2 };
 };
 /** A copy of the world, taken the tick after the leader is left, lives on as the world does. */
 const copied = (seed) => { const n = 1 + (seed % 7); let p; if (seed % 5 === 0) p = hauling(seed, n, 9); else { p = crowd(seed, n); if (!along(p, n)) return { bad: 'they did not come' }; const why = ORDERS[NAMES[seed % 5]].begin(p); if (why) return { bad: why }; } if (p.bad) return p; if (seed % 2) p.be(p.out).run(1); else p.nobody().run(1); const w = copy(p.w); for (const n of [1, 19, 200, 3000]) { lives(p.w, p.w.t + n); lives(w, w.t + n); if (text(w) !== text(p.w)) return { bad: `another world ${n} ticks on` }; } return {}; };
@@ -179,7 +179,7 @@ const wide = (seed) => {
 /** Whoever led only walked: they are on their own as soon as they are left. */
 const walked = (seed) => {
   const p = crowd(seed, 6); for (const x of thingsOf(p.w, L, 'life/store')) x.holds = { food: 40 }; if (!along(p, 5)) return { bad: 'they did not come' }; p.go(p.near(p.at(p.a), (i) => apart2(i, p.at(p.a)) > 60 && G.gridOf(p.w, L).ground[i] === '.')); p.be(p.out); const idle = new Map(); let most = 0;
-  for (let t = 0; t < 2 * HOUR; t += 10) { p.run(10); for (const i of [p.a, ...p.l]) { const n = !p.p(i).plan || p.p(i).plan.from === 'lead' ? (idle.get(i) ?? 0) + 10 : 0; idle.set(i, n); most = Math.max(most, n); } } return most > 200 ? { bad: `somebody stands for ${most} ticks` } : { most };
+  for (let t = 0; t < 2 * HOUR; t += 10) { p.run(10); for (const i of [p.a, ...p.l]) { const n = !p.p(i).plan || p.p(i).plan.from === 'lead' || p.p(i).plan.why.key === 'hands/idle' ? (idle.get(i) ?? 0) + 10 : 0; idle.set(i, n); most = Math.max(most, n); } } return most > 200 ? { bad: `somebody stands for ${most} ticks` } : { most };
 };
 /** Anything at all in an entry: nothing breaks, and nobody is on shut ground or in two squads. */
 const nonsense = (seed) => {
