@@ -1,11 +1,13 @@
 import type { PersonState } from '../../../art-people.ts';
 import { offers } from '../../offers.ts';
-import type { Person, PersonId } from '../../types.ts';
-import { isShallow, pxOfTile } from '../../page/ground.ts';
-import type { Painter, Shift, View } from '../../page/types.ts';
-import { MARKED, SIGNS, hardyLook, plainLook, sizeOf } from './art.ts';
+import { dayOf } from '../../core.ts';
+import { YEAR, type Person, type PersonId } from '../../types.ts';
+import { cellPx, isShallow, letterAt, pxOfTile } from '../../page/ground.ts';
+import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
+import { MARKED, SIGNS, drawFigureSign, hardyLook, plainLook, sizeOf } from './art.ts';
 
 type Drawn = Partial<PersonState> & Shift;
+const GROWN = 5 * YEAR; // days
 const num = (id: string): number => Number(id.slice(1));
 
 /* ---- a nod to whoever makes the work go quicker ---- */
@@ -31,4 +33,25 @@ function drawnAs(v: View, p: Person): Drawn {
   const { look } = v.how(p); const own = p.trait === 'hardy' ? hardyLook(look) : plainLook(look); const out: Drawn = { over: (p.trait === 'adventurous' && v.me?.id === p.id ? MARKED : SIGNS[p.trait])[sizeOf(offers.traits.level(v.w as Parameters<typeof offers.traits.level>[0], p.id))] };
   if (own !== look) out.look = own; const n = nod(v, p); return n ? Object.assign(out, n) : out;
 }
-export const painters: Painter[] = [{ kinds: [], person: (v, p) => (v.w.rules.traits ? drawnAs(v, p) : {}) }];
+/* ---- where the page asks no painter about people: the simple figures of the middle view, and whoever is between the shafts of a cart ---- */
+const smallPic = (t: Person['trait'], small: boolean): Pic => ({ key: `traits/small|${t}|${small ? 1 : 0}`, w: 24, h: 32, ax: 12, ay: 28, draw: (c, x, y) => drawFigureSign(c, x, y, t, small) });
+const SMALL = Object.fromEntries((['adventurous', 'hardy', 'charismatic'] as const).map((t) => [t, [smallPic(t, false), smallPic(t, true)]])) as Record<Person['trait'], [Pic, Pic]>;
+const pullPic = (p: Person, s: PersonState, level: 1 | 2 | 3): Pic => { const o = SIGNS[p.trait][sizeOf(level)]; return { key: `traits/pull|${o.key}|${p.look}|${s.faceRight ? 1 : 0}${s.moving ? 1 : 0}|${s.phase}`, w: 64, h: 64, ax: 32, ay: 52, draw: (c, x, y) => o.draw(c, x, y, s) }; };
+/** These lie over the dark, so by night they are as bright as the light they stand in. */
+function dim(v: View, lamps: readonly (readonly [number, number, number])[], x: number, y: number): number {
+  if (v.dark <= 0) return 1; for (const [lx, ly, r] of lamps) if (((x - lx) / r) ** 2 + ((y - ly) / (r / 2)) ** 2 < 1) return 1 - v.dark * 0.25; return 1 - v.dark * 0.8;
+}
+function shine(v: View): Stamp[] {
+  const out: Stamp[] = []; if (!v.w.rules.traits || v.reach === 'wide') return out; const close = v.reach === 'close';
+  let lamps: [number, number, number][] | null = null; const lit = (): [number, number, number][] => { if (lamps) return lamps; lamps = []; for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > v.w.t)) lamps.push([...cellPx(x.at), 16 * x.light.r]); return lamps; };
+  for (const p of v.shown) {
+    if (close ? !p.pulls : p.pulls || p.down !== null) continue; const s = p.plan?.steps[0]; if (s?.do === 'sleep') continue;
+    const { gx, gy } = v.where(p); const [x, y] = pxOfTile(gx, gy); const cell = Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40); const on = letterAt(v.w, v.land, cell);
+    if (close ? on === '~' || on === '=' : on === 'w' || letterAt(v.w, v.land, cell + 160) === 'w') continue; // on a bridge or a raft the cart rides higher; in a wood a tree may stand before them
+    const fade = p.hand === 'torch' ? 1 - v.dark * 0.25 : dim(v, lit(), x, y); const pic = close ? pullPic(p, { ...v.how(p), act: 'pull' }, offers.traits.level(v.w as Parameters<typeof offers.traits.level>[0], p.id)) : SMALL[p.trait][dayOf(v.w.t) - p.born >= GROWN ? 0 : 1];
+    out.push({ pic, x: Math.round(x), y: Math.round(y), ...(fade < 1 ? { fade: Math.round(fade * 10) / 10 } : {}) });
+  }
+  return out;
+}
+
+export const painters: Painter[] = [{ kinds: [], person: (v, p) => (v.w.rules.traits ? drawnAs(v, p) : {}), shine }];
