@@ -1,2 +1,17 @@
-/** The lines the `Say`s of this part point at. */
-export const text: Record<string, string> = {};
+/** The lines the `Say`s of this part point at. A button says what it takes: how long for one pair of hands, and what cannot go over. */
+export const text: Record<string, string> = {
+  /* the one line, by where whoever is being controlled stands */
+  'way-over': 'The river lies between. Find a way over that carries more than one load.',
+  'one-load': 'Through the pale water one load is safe. The river takes the rest.',
+  'too-high': 'The river runs high. Until morning nobody can wade.',
+  /* acts */
+  lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away', withies: 'Cut withies',
+  tie: 'Tie a raft, 7 hours alone', ride: 'Ride the raft over', bridge: 'Build a bridge, 20 hours alone',
+  /* why not */
+  'needs-wood': 'Wood by the narrows: {has} of {need}.', 'needs-raft': 'Lying here: {wood} of 16 wood, {withies} of 2 withies.', 'four-at-it': 'Four are at it already.',
+  'needs-stone': 'Stone by the narrows: {has} of {need}.', 'needs-master': 'It takes a master builder.', 'on-it': 'Somebody is on it.',
+  /* what somebody is doing by themselves */
+  tying: 'Tying the raft', building: 'Building the bridge', landed: 'Just over the river',
+  /* news */
+  crossed: '{name} is over the river, by a way that carries more than one load.', 'way-stands': 'A way over the river stands.', rising: 'The river is rising. In the morning nobody can wade.',
+};
