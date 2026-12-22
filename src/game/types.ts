@@ -188,6 +188,7 @@ export type Effect =
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
   | { do: 'pay'; at: ThingId | PersonId; cost: Goods; then: Effect[] } // all of it, or nothing happens
   | { do: 'fell'; land: LandId; tree: number }
+  | { do: 'undone'; key: string } // work of your own kinds that was begun and is given up: next time it starts from nothing. `doneKey` gives its name
   | { do: 'hurt' | 'heal'; who: PersonId; n: number; how: Say }
   | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'fed' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
   | { do: 'move'; who: PersonId; land: LandId; at: Cell } // carried, floated, swept

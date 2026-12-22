@@ -110,15 +110,13 @@ function onWay(way: Way, x: number, y: number): { k: number; dx: number; dy: num
 interface Ride { raft: Thing; who: Person[]; p: number; g: number; at: Px; dir: number; moving: number; seat: Map<Person, Seat>; pole: Person | null; from: Bank; dock: Dock }
 const slot = (v: View, raft: Thing): number => Math.max(0, thingsOf(v.w, v.land, 'river/raft').map((x) => Number(x.id.slice(1))).sort((a, b) => a - b).indexOf(Number(raft.id.slice(1)))) % 3;
 const BOARD = 0.09;
-/** The page draws a cart where whoever pulls it stands, also while they are moved along with a raft, so it would be seen twice. Until a painter can hide it, a raft with a cart waits at the bank and is over when the ride is. The one line it needs stands in docs/game/tried.md. */
-const CARTS_SEEN = false;
 const views = new WeakMap<View, Map<Person, Ride>>();
 /** Everybody who is on a raft in this picture. */
 function rides(v: View): Map<Person, Ride> {
   const had = views.get(v); if (had) return had; const out = new Map<Person, Ride>(); views.set(v, out); if (v.land !== HOME || v.reach === 'wide') return out; const taken = new Set<string>();
   for (const p of v.shown) {
     const s = p.plan?.steps[0]; if (s?.do !== 'act' || p.mask || s.act.kind !== 'river/ride' || out.has(p)) continue; const raft = v.w.things[s.act.on as Thing['id']]; if (raft?.kind !== 'river/raft' || taken.has(raft.id)) continue; const dock = geo(v).docks[slot(v, raft)]; if (!dock) continue; taken.add(raft.id);
-    const who = goers(v.w, p, raft); if (!CARTS_SEEN && who.some((q) => q.pulls)) continue; const at0 = share(v, 'ride', raft.id, s.act.need); const from = raft.n.side as Bank; const g = ease((at0 - BOARD) / (1 - 2 * BOARD)); const a = dock[from], b = dock[from === 'h' ? 'f' : 'h']; const drift = Math.sin(g * Math.PI) * 1.15; const x = a[0] + (b[0] - a[0]) * g + dock.along[0] * drift, y = a[1] + (b[1] - a[1]) * g + dock.along[1] * drift; const [px, py] = pxOfTile(x, y);
+    const who = goers(v.w, p, raft); const at0 = share(v, 'ride', raft.id, s.act.need); const from = raft.n.side as Bank; const g = ease((at0 - BOARD) / (1 - 2 * BOARD)); const a = dock[from], b = dock[from === 'h' ? 'f' : 'h']; const drift = Math.sin(g * Math.PI) * 1.15; const x = a[0] + (b[0] - a[0]) * g + dock.along[0] * drift, y = a[1] + (b[1] - a[1]) * g + dock.along[1] * drift; const [px, py] = pxOfTile(x, y);
     const dg = Math.cos(g * Math.PI) * Math.PI * 1.15; const moving = g > 0.42 && g < 0.85 ? dirOf(b[0] - a[0] + dock.along[0] * dg, b[1] - a[1] + dock.along[1] * dg, 16) : -1; const dir = from === 'h' ? dock.dir : dock.dir + Math.PI;
     const feet = new Map(who.map((q) => { const { gx, gy } = v.where(q); return [q, pxOfTile(gx, gy)] as const; })); const l = [...who].sort((q, r) => Math.round(feet.get(q)![1]) - Math.round(feet.get(r)![1]) || feet.get(q)![0] - feet.get(r)![0]); const places = seats(dir, who.length); const cart = who.find((q) => q.pulls); const pole = p.pulls ? who.find((q) => !q.pulls) ?? null : p; // the places go by who is nearest, so that whoever stands before another is drawn before them
     const ride: Ride = { raft, who, p: at0, g, at: [Math.round(px), Math.round(py)], dir, moving, seat: new Map(l.map((q, i) => [q, cart ? (q === cart ? cartSeats(dir).cart : cartSeats(dir).pole) : places[i]])), pole, from, dock }; for (const q of who) out.set(q, ride);

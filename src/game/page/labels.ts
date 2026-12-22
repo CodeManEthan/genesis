@@ -1,4 +1,4 @@
-/* The names over the wide view. Each keeps the spot it was given: towns and places once for as long as the view stands still, people until something else is in the way. They are words of the page, and what is tapped is the picture under them. */
+/* The names over the wide view. Each keeps the spot it was given: towns and places once for as long as the view stands still, people until something else is in the way. They are words of the page, and what is tapped is the picture under them; only a town's name is a thing of its own and opens its card. */
 import type { Cam, Lens } from '../../camera.ts';
 import type { Px } from './ground.ts';
 
@@ -12,7 +12,7 @@ function spots(kind: Label['kind'], x: number, y: number, w: number, h: number):
 }
 const meets = (a: Box, b: Box): boolean => a[0] < b[2] + 2 && a[2] + 2 > b[0] && a[1] < b[3] + 1 && a[3] + 1 > b[1];
 export function makeLabels(host: HTMLElement) {
-  const tags = new Map<string, { el: HTMLElement; w: number; h: number; spot: number; since: number }>(); let laidFor = '';
+  const tags = new Map<string, { el: HTMLElement; w: number; h: number; spot: number; since: number; box?: Box }>(); let laidFor = '';
   return {
     /** `solid`: what no name may lie on, in CSS pixels: houses, fires, where people stand. `edge`: how far down and up there is room. */
     show(l: readonly Label[], lens: Lens, cam: Readonly<Cam>, solid: readonly Box[], top: number, bottom: number): void {
@@ -26,9 +26,11 @@ export function makeLabels(host: HTMLElement) {
         const free = (i: number): boolean => { const b = box(i); return b[1] >= top && b[3] <= bottom && !taken.some((q) => meets(b, q)) && !solid.some((q) => meets(b, q)); };
         const now = performance.now(); const ok = x.kind !== 'who' || free(t.spot); if (ok) t.since = -1; else if (t.since < 0) t.since = now; // somebody who walks past something keeps their side of it
         if (anew || (!ok && now - t.since > 700)) { t.since = -1; let i = 0; while (i < at.length && !free(i)) i++; t.spot = i < at.length ? i : -1; }
-        const show = t.spot >= 0 || x.kind !== 'place'; const b = box(Math.max(0, t.spot)); t.el.style.visibility = show ? 'visible' : 'hidden'; if (show) { taken.push(b); t.el.style.transform = `translate(${Math.round(b[0])}px, ${Math.round(b[1])}px)`; } // a place whose name has no room anywhere near is left without, and can still be tapped
+        const show = t.spot >= 0 || x.kind !== 'place'; const b = box(Math.max(0, t.spot)); t.el.style.visibility = show ? 'visible' : 'hidden'; t.box = b; if (show) { taken.push(b); t.el.style.transform = `translate(${Math.round(b[0])}px, ${Math.round(b[1])}px)`; } // a place whose name has no room anywhere near is left without, and can still be tapped
       }
     },
     clear(): void { for (const t of tags.values()) t.el.remove(); tags.clear(); laidFor = ''; },
+    /** The name that is written at a spot of the screen, with a little room round it for a thumb. */
+    at(x: number, y: number): string | null { for (const [k, t] of tags) if (t.box && t.el.style.visibility !== 'hidden' && x >= t.box[0] - 8 && x <= t.box[2] + 8 && y >= t.box[1] - 10 && y <= t.box[3] + 10) return k; return null; },
   };
 }

@@ -127,6 +127,9 @@ function watched(w: World): Effect[] {
   return changed ? [{ do: 'slice', value: { ...s, on } satisfies Slice }] : [];
 }
 
+/** A ride that was stopped is over: whoever was on the water is back on the bank they came from, and the next one starts there. */
+const givenUp = (w: World): Effect[] => thingsOf(w, HOME, 'river/raft').flatMap((x): Effect[] => { const key = `${HOME}|river/ride|${x.id}`; return w.done[key] && !peopleIn(w, HOME).some((q) => { const s = q.plan?.steps[0]; return s?.do === 'act' && !q.mask && s.act.kind === 'river/ride' && s.act.on === x.id; }) ? [{ do: 'undone', key }] : []; });
+
 /* ---- wading ---- */
 /** What the river takes first. What can be eaten goes after what can be cut again, the plainest first. */
 const TAKES: readonly Good[] = ['wood', 'stone', 'withies', ...EDIBLE, ...GOODS.filter((g) => !['wood', 'stone', 'withies'].includes(g) && !EDIBLE.includes(g))];
@@ -179,7 +182,7 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
     for (const x of thingsOf(w, land, 'river/afloat')) out.push({ do: 'gone', id: x.id });
     if (!wayOf(w, land) && riverOf(w, land).ford.length) for (const p of peopleIn(w, land)) { const s = p.plan?.steps[0]; if (s?.do === 'go' && p.plan && sideOf(w, land, s.to) !== sideOf(w, land, p.plan.start)) out.push({ do: 'person', who: p.id, set: { wetTo: soaked(w) } }); }
   }
-  if (land !== HOME) return out; const way = wayOf(w, land);
+  if (land !== HOME) return out; if (!near) out.push(...givenUp(w)); const way = wayOf(w, land);
   if (!near && way && !sliceOf(w).over && holds(w).ends) out.push(...ended(w, [], way.at));
   if (hourOf(w.t) === 18 && waters(w) === 1) out.push({ do: 'news', weight: 1, who: [], at: w.lands[land].survey.places.shallows ?? null, land, say: say('rising') });
   return out;
@@ -275,7 +278,7 @@ export const part: Part = {
   offers: offersFor, ready, done, tasks, dawn, hour, goal,
   tick(w, land) {
     const first = left(w, land); if (first.length) return first; const out = wading(w, land); for (const x of thingsOf(w, land, 'river/afloat')) if (w.t - Number(x.n.t) >= DRIFT) out.push({ do: 'gone', id: x.id });
-    if (land === HOME && w.t % 5 === 0) out.push(...watched(w)); return out;
+    if (land === HOME && w.t % 5 === 0) out.push(...watched(w), ...givenUp(w)); return out;
   },
 };
 export const offers = { crossings };

@@ -90,11 +90,13 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** A tap on the picture, in CSS pixels. */
   function tap(px: number, py: number): void {
     if (!lens || !w || !seen || !s) return; touch(); const x = cam.cx + px / cam.zoom, y = cam.cy + py / cam.zoom; const near = TAP_PERSON / cam.zoom;
-    if (isWide()) { let best: (typeof marks)[number] | null = null; let bd = 40 / cam.zoom; for (const m of marks) { const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; best = m; } } const p = me(); if (best?.id && best.id === p?.id) { follows = true; goTo(closeCam(best.x, best.y), 600); } else showAt(best?.x ?? x, best?.y ?? y); return; }
+    if (isWide()) { const name = tags.at(px, py); const town = name && w.towns[name as TownId]; if (town) { toTown(town.id); return; } let best: (typeof marks)[number] | null = null; let bd = 40 / cam.zoom; for (const m of marks) { const d = Math.hypot(m.x - x, m.y - y); if (d < bd) { bd = d; best = m; } } const p = me(); if (best?.id && best.id === p?.id) { follows = true; goTo(closeCam(best.x, best.y), 600); } else showAt(best?.x ?? x, best?.y ?? y); return; }
     let who: Person | null = null; let bd = near; for (const p of seen.shown) { const [ax, ay] = feet(p); const d = Math.hypot(ax - x, Math.max(0, Math.abs(ay - 11 - y) - 8)); if (d < bd) { bd = d; who = p; } } if (who) { pick(who.id); return; }
-    let thing: ThingId | null = null; bd = near * 0.8; for (const q of seen.things) { if (q.kind === 'hands/path') continue; const [ax, ay] = cellPx(whereIs(w, q)); const tall = q.beds ? 40 : 14; const d = Math.hypot(Math.max(0, Math.abs(ax - x) - (q.beds ? 18 : 8)), y < ay ? Math.max(0, ay - tall - y) : y - ay); if (d < bd) { bd = d; thing = q.id; } } if (thing) { pick(thing); return; }
+    let thing: ThingId | null = null; bd = near * 0.8; for (const q of seen.things) { if (q.kind === 'hands/path') continue; const [ax, ay] = cellPx(whereIs(w, q)); const post = q.kind === 'night/post'; const tall = q.beds || post ? 40 : 14; const d = Math.hypot(Math.max(0, Math.abs(ax - x) - (q.beds ? 18 : 8)), y < ay ? Math.max(0, ay - tall - y) : y - ay) + (post ? 0 : 0.01); if (d < bd) { bd = d; thing = q.id; } } if (thing) { pick(thing); return; }
     if (picked) { pick(null); return; } const p = me(); if (!p || p.land !== land || p.down !== null) return; walkTo(cellAt(x, y));
   }
+  /** Down to a town, with its card. */
+  function toTown(id: TownId): void { const [x, y] = cellPx(w!.towns[id].at); showAt(x, y); pick(id); }
   /** A spot next to somebody, on their bank, so that nobody walks into them. */
   function beside(q: Person): Cell { const c = placeOf(w!, q); const p = me(); const side = p && feet(p)[0] < feet(q)[0] ? -2 : 2; for (const d of [side, -side, side / 2, -side / 2]) if (openAt(w!, q.land, c + d) && sideOf(w!, q.land, c + d) === sideOf(w!, q.land, c)) return c + d; return c; }
   function walkTo(c: Cell): void {
@@ -109,7 +111,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     const mine = me()?.id; const l = seen.shown.filter((p) => p.id !== mine).map((p) => p.id).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))); if (!l.length) { say('Nobody else is near', 2); return; } const i = l.indexOf(picked as PersonId); pick(l[i < 0 ? (dir > 0 ? 0 : l.length - 1) : (i + dir + l.length) % l.length]);
   }
   /** To the mark the keys are on. False when there is none. */
-  function enter(): boolean { if (!isWide() || !aim) return false; const a = aim; aim = null; hint = null; const p = me(); if (a.id && a.id === p?.id) { follows = true; goTo(closeCam(a.x, a.y), 600); } else showAt(a.x, a.y); return true; }
+  function enter(): boolean { if (!isWide() || !aim) return false; const a = aim; aim = null; hint = null; const p = me(); if (a.id && a.id === p?.id) { follows = true; goTo(closeCam(a.x, a.y), 600); } else if (typeof a.id === 'string' && a.id in w!.towns) toTown(a.id as TownId); else showAt(a.x, a.y); return true; }
   let spot: { x: number; y: number; till: number } | null = null;
 
   /* ---- fingers and keys ---- */

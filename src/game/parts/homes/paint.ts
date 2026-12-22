@@ -5,7 +5,7 @@ import { GOODS, type Person, type PersonId, type Thing, type ThingId, type TownI
 import { layable } from './rules.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
-import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, planPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
+import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, planPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 /** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
@@ -67,7 +67,6 @@ function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
     if (p.worn && (v.clock + num(p.id) * 1.7) % 4 < 1.4) return { act: 'tired', grass: undefined, ...over }; // every few seconds they have to stop and lean on their knees
     if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') return { act: Number(w.things[on as ThingId]?.n.built ?? 0) < 2 ? 'dig' : 'hammer', ...turn, ...over }; return over;
   }
-  if (what && what !== 'wood' && !bag && sign) sign = both(sign, inArms(what, n)); // the arms' own load is painted by `hands`, and only one of the two would be seen
   if (p.worn) { if (p.load.wood || p.back === 'pack') sign = both(sign, burden(p.back === 'pack' ? 'pack' : 'wood', n)); return { act: 'tired', load: undefined, ...(sign ? { over: sign } : {}) }; }
   return sign ? { over: sign } : {};
 }

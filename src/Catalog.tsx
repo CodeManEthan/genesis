@@ -1016,7 +1016,7 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'The game has its own sheets and shares the rest',
     body:
-      'The section “The game” lists what the parts of /world draw themselves: goods in heaps and in the arms, meat among them, the store, fires and carts, the ground of the obstacles, the three signs of a trait, the marks on the land, the edge where the land ends. Its people, houses, trees and light are the ones shown above. Only life, hands and homes have sheets so far; a part without one draws nothing yet. In a crowd past 200 people a plain figure stands in, and it has no tile here.',
+      'The section “The game” lists what the parts of /world draw themselves: goods in heaps and in the arms, meat among them, the store, fires and carts, the ground of the obstacles, the three signs of a trait, the marks on the land, the edge where the land ends. Its people, houses, trees and light are the ones shown above. Life, hands, river, night and homes have sheets so far; a part without one draws nothing yet. In a crowd past 200 people a plain figure stands in, and it has no tile here.',
   },
   /* ---- people and stores on /valley (additive) ---- */
   {

@@ -1,6 +1,6 @@
 /* Cells, world pixels and taps. A cell is 16 x 8 pixels, a grain is a 4096th of one; the rules know neither pixels nor tiles. */
 import type { GenesisMap } from '../../types.ts';
-import { HEAD, apart2, field, fills, modeOf, openAt, placeOf, ranked, reach, sideOf, stand, type Mode } from '../core.ts';
+import { HEAD, apart2, field, fills, modeOf, openAt, placeOf, ranked, reach, sideOf, stand, thingsOf, type Mode } from '../core.ts';
 import { CELL, HIGH, WIDE, type Cell, type LandId, type Person, type World } from '../types.ts';
 
 export type Px = [x: number, y: number];
@@ -48,7 +48,13 @@ export function spotOf(w: World, p: Person): Px {
 /** What a tap on the ground asks for: a cell to walk to, and why it is not the one that was tapped, if it is not. */
 export type Why = 'shallows' | 'far' | 'cart' | 'deep' | 'edge';
 export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
-  const letter = letterAt(w, p.land, c); const go = goTo(w, p, c); if (go.why || go.to === c) return go; return openAt(w, p.land, c) ? go : letter === '#' ? { ...go, why: 'edge' } : letter === '~' || letter === '=' ? { ...go, why: 'deep' } : go;
+  const letter = letterAt(w, p.land, c); const go = besideFire(w, p, goTo(w, p, c)); if (go.why || go.to === c) return go; return openAt(w, p.land, c) ? go : letter === '#' ? { ...go, why: 'edge' } : letter === '~' || letter === '=' ? { ...go, why: 'deep' } : go;
+}
+/** Sent to a fire they stop beside it, on the side they come from, and not in the flames. */
+function besideFire(w: World, p: Person, go: { to: Cell; why?: Why }): { to: Cell; why?: Why } {
+  if (!thingsOf(w, p.land, 'hands/fire').some((x) => x.at === go.to)) return go; const at = placeOf(w, p); let best = go.to; let bd = Infinity;
+  for (const d of [2, -2, 2 * WIDE, -2 * WIDE]) { const c = go.to + d; const far = apart2(c, at); if (far < bd && openAt(w, p.land, c, modeOf(p)) && sideOf(w, p.land, c) === sideOf(w, p.land, go.to) && reach(w, p.land, at, c, modeOf(p))) { best = c; bd = far; } }
+  return { ...go, to: best };
 }
 function goTo(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
   const mode: Mode = modeOf(p); const at = placeOf(w, p); const to = stand(w, p.land, c, mode);

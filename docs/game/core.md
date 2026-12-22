@@ -151,6 +151,14 @@ export function stand(w: World, land: LandId, c: Cell, mode: Mode = 'foot'): Cel
   }
   return c;
 }
+/** Dry ground to lie down on, on that bank and as near as can be: never the shallows, nor a trunk or a bridge over the river. */
+export function bedded(w: World, land: LandId, c: Cell): Cell {
+  const g = gridOf(w, land); const ok = (x: Cell): boolean => !'~:='.includes(g.ground[x]); if (ok(c)) return c; const side = sideOf(w, land, c); let best = c; let bd = Infinity; const cu = c % WIDE; const cv = (c - cu) / WIDE;
+  for (let dv = -8; dv <= 8; dv++) for (let du = -8; du <= 8; du++) { const u = cu + du; const v = cv + dv; const x = v * WIDE + u; const d = du * du + dv * dv; if (d < bd && u >= 0 && v >= 0 && u < WIDE && v < HIGH && ok(x) && g.pace.foot[x] && sideOf(w, land, x) === side) { best = x; bd = d; } }
+  return best;
+}
+/** Everything in a land that gives light, and every house: burning or not. */
+export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*');
 /** From a to b in hundredths of a tick. Both ends are stood on open ground first, which makes it the same both ways,
  * so whichever end is already worked out gives the same answer. Nothing may ever depend on what happens to be kept. */
 export const cost = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foot'): number => {
@@ -316,6 +324,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         for (const k of GOODS) if (e.cost[k]) count(bag, k, shift(g, k, -e.cost[k]!)); apply(w, part, e.then, bag); break;
       }
       case 'fell': { const l = w.lands[e.land]; if (l.felled.includes(e.tree)) { no('already down'); break; } l.felled.push(e.tree); break; }
+      case 'undone': if (e.key.split('|')[1]?.startsWith(part + '/')) delete w.done[e.key]; else no('not your work'); break;
       case 'hurt': case 'heal': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         const h = p.health + (e.do === 'hurt' ? -e.n - (e.n > 0 && p.trait === 'adventurous' ? 1 : 0) : e.n); // the price of going far

@@ -3,7 +3,7 @@ import {
   CELL, DAY, HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
 } from '../../types.ts';
-import { along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
+import { along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -39,17 +39,15 @@ const isFire = (w: World, x: Thing): boolean => burns(w, x) && x.light!.r >= WAR
 const morning = (t: Tick): Tick => (dayOf(t) + 1) * DAY - HOUR;
 const isAble = (w: World, p: Person): boolean => dayOf(w.t) - p.born >= 96; // at two they help, and can tie sticks together
 const wet = (w: World, p: Person): boolean => p.wetTo > w.t;
-/** Whatever gives light in a land. The core keeps this list under a star, for `litAt`. */
-const lamps = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*');
 /** In the light of a thing, not only of a torch. */
-const thingLit = (w: World, land: LandId, c: Cell): boolean => lamps(w, land).some((x) => burns(w, x) && apart2(x.at, c) <= x.light!.r * x.light!.r);
-const warmAt = (w: World, land: LandId, c: Cell, r: number): boolean => lamps(w, land).some((x) => isFire(w, x) && apart2(x.at, c) <= r * r);
+const thingLit = (w: World, land: LandId, c: Cell): boolean => lampsOf(w, land).some((x) => burns(w, x) && apart2(x.at, c) <= x.light!.r * x.light!.r);
+const warmAt = (w: World, land: LandId, c: Cell, r: number): boolean => lampsOf(w, land).some((x) => isFire(w, x) && apart2(x.at, c) <= r * r);
 /** How long a torch in the hand still burns. One that has just been tied is counted within a second, by `lights`. */
 export const torchLeft = (w: World, p: Person): number => (p.hand !== 'torch' ? 0 : Math.max(0, (sliceOf(w).torch[p.id] ?? w.t + STICKS) - w.t));
 /** Does a fire burn peat? For its smoke. */
 export const peatIn = (w: World, x: Thing): boolean => (sliceOf(w).peat[x.id] ?? 0) > w.t;
 /** Where the cold of the night gets at somebody: no fire within 7 cells and no house within 3. */
-const inCold = (w: World, land: LandId, c: Cell): boolean => isDark(w.t) && !warmAt(w, land, c, WARM) && !lamps(w, land).some((x) => x.beds && apart2(x.at, c) <= 9);
+const inCold = (w: World, land: LandId, c: Cell): boolean => isDark(w.t) && !warmAt(w, land, c, WARM) && !lampsOf(w, land).some((x) => x.beds && apart2(x.at, c) <= 9);
 /** Wet, in the dark, and with nothing that warms: they shiver. */
 export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p) && inCold(w, p.land, placeOf(w, p));
 
@@ -150,7 +148,7 @@ function ours(w: World, p: Person): (x: Cell) => boolean {
   return (x) => { const d = apart2(x, far) - apart2(x, near); return d > 0 && d * d > 11 * wide && !gap.includes(x); }; // over 1.6 cells from the middle, as `hands` has it
 }
 /** Houses of their own town, and any fire that burns: where somebody goes when it gets dark. */
-const shelters = (w: World, p: Person, fires: boolean): Thing[] => { const may = ours(w, p); return lamps(w, p.land).filter((x) => (isFire(w, x) || (!fires && !!x.beds && (x.town === mineOf(p) || x.town === p.town))) && may(x.at)); };
+const shelters = (w: World, p: Person, fires: boolean): Thing[] => { const may = ours(w, p); return lampsOf(w, p.land).filter((x) => (isFire(w, x) || (!fires && !!x.beds && (x.town === mineOf(p) || x.town === p.town))) && may(x.at)); };
 /** The nearest of them by the way there. Over the river in the dark only where something leads across: the shallows would only make them wet.
  * The nearest by air are looked at first, and it stops where none that is left can be nearer. */
 function toLight(w: World, p: Person, c: Cell, l: readonly Thing[]): { x: Thing; k: number } | null {
@@ -257,7 +255,7 @@ function takes(w: World, p: Person): number {
 }
 const THEIRS = ['night', 'life', 'homes', 'lead'];
 function homeward(w: World, land: LandId): Effect[] {
-  const h = hourOf(w.t); if (h < 15 || h > 18) return []; const out: Effect[] = []; const lights = lamps(w, land); const lasts = (x: Thing): boolean => !!x.beds || x.light!.to < 0 || x.light!.to > w.t + (20 - h) * HOUR;
+  const h = hourOf(w.t); if (h < 15 || h > 18) return []; const out: Effect[] = []; const lights = lampsOf(w, land); const lasts = (x: Thing): boolean => !!x.beds || x.light!.to < 0 || x.light!.to > w.t + (20 - h) * HOUR;
   for (const p of peopleIn(w, land)) {
     if (!alone(p) || p.squad || (p.plan && (THEIRS.includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const c = placeOf(w, p); const side = sideOf(w, land, c); const near = h === 18 ? HOME : 400;
     if (lights.some((x) => apart2(x.at, c) <= near && lasts(x) && (x.beds ? x.town === mineOf(p) || x.town === p.town : isFire(w, x)) && sideOf(w, land, x.at) === side && ours(w, p)(x.at))) continue; // most are there, and nothing more has to be looked at
@@ -385,6 +383,6 @@ export const part: Part = {
 /** To sleep by: of what burns now, reaches 7 cells or more, is within 40 and can be got to, the nearest. */
 export const offers = {
   fireBy(w: World, land: LandId, c: Cell): Thing | null {
-    let best: Thing | null = null; for (const x of lamps(w, land)) if (isFire(w, x) && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c)) && reach(w, land, c, x.at)) best = x; return best;
+    let best: Thing | null = null; for (const x of lampsOf(w, land)) if (isFire(w, x) && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c)) && reach(w, land, c, x.at)) best = x; return best;
   },
 };
