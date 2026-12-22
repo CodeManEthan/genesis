@@ -264,6 +264,7 @@ function hour(w: World, land: LandId): Effect[] {
     for (const t of towns) if (count.get(t.id)! > 0 && apart2(t.at, x.at) <= Math.min(196, own) && (!to || apart2(t.at, x.at) < apart2(to.at, x.at))) to = t; if (to) out.push({ do: 'set', id: x.id, set: { town: to.id } });
   }
   if (h === 18) next.beds = give(w, land, towns, s);
+  if (h === 19) for (const p of people) if (!p.by && !p.trip && !p.mask) { const x = p.plan?.steps[0]; if (x?.do === 'act' && x.act.kind === 'homes/build') out.push({ do: 'plan', who: p.id, plan: null }); } // at dusk they put their tools down, and what is begun of a piece stays begun
   for (const t of towns) {
     const n = count.get(t.id)!; if (!n) continue; const barrels = thingsOf(w, land, 'homes/barrel').filter((x) => x.town === t.id);
     /* a drink in the evening */

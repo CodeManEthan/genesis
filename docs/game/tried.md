@@ -519,3 +519,32 @@ Not tried: a real phone, the page after somebody has died, and two fingers.
 - Asleep nights that pass faster were never seen to matter in the trial.
 - Raiders were never run. Only wolves' tracks stood for danger while closed.
 - Several players in one world: the log has room for who did what. Nothing was tried over a network.
+
+## Homes
+
+The real part, by `scripts/game/homes.check.mjs`; the page by one thumb in Chromium.
+
+### What other files would have to change
+
+**`scripts/game/life.check.mjs`, the three rows of missed days.** They measure how far the pace drops with hunger, and hold somebody awake for days to do it. Whoever is held awake is worn now, and slower for that. In `missed`:
+
+```js
+G.paceOf(p.w, { ...q, down: null, health: 10, worn: false }, 'work', true)
+```
+
+**`scripts/game/hands.check.mjs`, two rows.** `hands/rest` stands back where `homes/lie` is offered, so the check has to press that one, and a night in the open costs 1 health. In `CAME` in place of the line `'hands/rest'`, and beside it:
+
+```js
+'homes/lie': (p, o) => p.p(p.a).plan?.steps[0].do === 'sleep' && p.p(p.a).plan.steps[0].at === o.give.d.at,
+'homes/draw': (p) => p.p(p.a).load.water > 0,
+```
+
+In `buttons`: `if (o.act.kind === 'homes/lie') p.run(1);`, and since water is not offered in every valley's scenes, `missing` has to leave out `homes/draw`: `k !== 'homes/draw' &&`. In `rest`: the third case is `[c, null, 0, 4]`, and the button is `p.press('homes/lie', undefined, 0)`.
+
+**`src/game/page/frame.ts`, `people`.** Of what several painters lay over somebody only the last is drawn, so the roll of whoever has no bed takes the place of the feather or the sash. They should add up:
+
+```ts
+const lay = (a: Shift['over'], b: Shift['over']): Shift['over'] => (a && b ? { key: `${a.key}+${b.key}`, draw: (c, x, y, s) => { a.draw(c, x, y, s); b.draw(c, x, y, s); } } : b ?? a);
+// and in the loop over PEOPLE, for `over: over ?? sh.over`:
+over: lay(sh.over, over)
+```
