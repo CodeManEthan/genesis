@@ -12,6 +12,15 @@ Hold a thumb or a key to walk, or tap a spot. Fell a tree, pick up the wood, put
 Go out to the whole valley with one button, go to any place in it, and tap whoever is there. It gets dark and people can sleep. Close it at any moment and it opens where it was.
 The river can be waded at the shallows and nowhere else.
 
+As it looks on a phone, 390 x 844:
+
+![The start: a house, a store and a fire, and the other one below the shallows](../pictures/floor/1-start.png)
+![The two have met](../pictures/floor/2-day.png)
+![The whole valley, with its places and both people](../pictures/floor/3-wide.png)
+![Dusk between the two fires](../pictures/floor/4-dusk.png)
+![Night, with a new fire](../pictures/floor/5-night.png)
+![The whole valley by night](../pictures/floor/6-night-wide.png)
+
 ## 1. Bring the branches together, in this order
 
 Tried in a scratch copy, in just this order: types and the build pass, and `npm run check` and `npm run sweep` print what `main` prints, line for line (**measured**).
@@ -276,6 +285,7 @@ The laws in section 9 of the foundation, both scenes there, and:
 | A new fire, 26 spots in 40 valleys | It is under their feet, on a thing, a tree or somebody, not where the offer said, or cannot be fed from there |
 | The edge, 40 valleys | A heading or a tap gets anybody onto the two outermost rings |
 | A save from before the house had walls | It does not open whole, or people do not get on in it. Its house stays without walls, as it was built |
+| Closed in the middle of something and opened again | A tick of it is missing |
 | Two new games in a row | They have the same seed |
 | `tidy` | A file with rules in it imports a picture, a light or the page; anything but `stage-canvas.ts` draws on a canvas outside `Pic.draw`; the camera's sums are in two files |
 | The one-page file in Chromium, with a made-up `genesisPhone` beside it. In the app itself, `phone/trial/run.mjs` does the same on an emulator, by hand | It does not report itself started, or its save does not come back |

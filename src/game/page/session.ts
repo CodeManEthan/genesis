@@ -34,6 +34,12 @@ export function preview(seed: number): { w: World; map: GenesisMap; begin: Omit<
 
 const list = (s: PhoneSave | null): Listed[] => { try { const l = JSON.parse(s?.text ?? '[]') as unknown; return Array.isArray(l) ? l.filter((x): x is Listed => !!x && typeof x.id === 'string' && /^[a-z0-9]{1,12}$/.test(x.id) && typeof x.name === 'string' && typeof x.when === 'number') : []; } catch { return []; } };
 
+const PARTING = 'genesis-parting';
+/** What a closing page left for this world, if it is further on than `than`. Taken once: played on from anything else, it would be another history. */
+function parted(id: string, than: string | undefined): string[] {
+  try { const text = localStorage.getItem(PARTING); if (!text) return []; localStorage.removeItem(PARTING); const a = JSON.parse(text) as Save; const b = than ? (JSON.parse(than) as Save) : null; return a.id === id && (!b || (a.dev === b.dev && a.t > b.t)) ? [text] : []; } catch { return []; }
+}
+
 export interface Session {
   w: World; bag: Bag; id: string; name: string;
   /** Something is done by a player, or by the page itself: it is lived at the next tick and written with the next save. */
@@ -42,6 +48,8 @@ export interface Session {
   run(ticks: number): void;
   /** Write what is new, and with `full` a whole copy. One at a time: whoever asks meanwhile gets the next one. Resolves true when it is safely down. */
   store(full?: boolean): Promise<boolean>;
+  /** The small text at once, in the browser's own small store, for a page that is gone before a database answers. The app waits for `store` instead. */
+  parting(): void;
   sincePack(): number; // ticks lived since the last copy
   trouble(): boolean; // the last save was refused
   texts(): { log: string; state: string }; // for a report: the small text, and the newest copy
@@ -68,6 +76,7 @@ export function makeSession(phone: PhoneBridge, clock: Clock, w: World, save: Sa
       if (!busy) { busy = write(full).finally(() => { busy = null; }); return busy; }
       if (again) { again.full ||= full; return again.p; } const mine = { full, p: Promise.resolve(false) }; mine.p = busy.then(() => { again = null; return s.store(mine.full); }); again = mine; return mine.p;
     },
+    parting() { if (phone.inApp || passing) return; try { localStorage.setItem(PARTING, put(stamp(), s.w, fresh).texts[0][1]); } catch { /* the last text in the database is a few seconds old */ } },
     sincePack: () => s.w.t - packed, trouble: () => bad,
     texts: () => ({ log: put(stamp(), s.w, fresh).texts[0][1], state: copyText || pack(put(stamp(), s.w, fresh).save, s.w).texts.find(([k]) => /-\d$/.test(k))![1] }),
     away: () => awayHours(s.w.t, good.closedAt, clock.now()),
@@ -94,7 +103,7 @@ export async function remember(phone: PhoneBridge, x: Listed): Promise<void> { c
 export async function openGame(phone: PhoneBridge, clock: Clock, x: Listed): Promise<Session | Lost> {
   const names = [x.id, ...[0, 1, 2].map((k) => `${x.id}-${k}`)]; const got: (PhoneSave | null)[] = []; for (const n of names) got.push(await phone.load(n).catch(() => null));
   const every = (p: PhoneSave | null): string[] => (p ? [p.text, ...p.others.map((o) => o.text)] : []); let why: Lost['why'] = 'damaged';
-  for (const text of every(got[0])) {
+  for (const text of [...(phone.inApp ? [] : parted(x.id, got[0]?.text)), ...every(got[0])]) {
     let sums: (number | undefined)[] = []; try { const c = (JSON.parse(text) as Save).copies; sums = [0, 1, 2].map((k) => c.find((q) => q.slot === k)?.sum); } catch { continue; }
     const slots = [1, 2, 3].map((k) => { const all = every(got[k]); return all.find((t) => hash(t) === sums[k - 1]) ?? all[0] ?? null; });
     const r = open(text, slots, parts); if (!r.ok) { if (r.why === 'newer') why = 'newer'; continue; }
