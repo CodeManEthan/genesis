@@ -36,7 +36,8 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';                 // is
 The root export is deliberately DOM-free: `types`, `daytype`, `gen`, `timeline`,
 `names`, `living`, `ghost`. The renderer and the components are not re-exported;
 reach for their subpaths. Other subpaths: `/scene`, `/art`, `/fixture`,
-`/PastDays`, `/Catalog`, `/TheValley`, and each engine module by name.
+`/phone-bridge`, `/PastDays`, `/Catalog`, `/TheValley`, and each engine module by
+name.
 
 ## The rules that matter
 
@@ -209,6 +210,7 @@ makes no requests, for trying it on another machine or a phone.
   crossings, fires, a wolf, and darkness with light in it: `docs/first-pictures.md`.
   Only `/catalog` uses them; `src/first-cells.ts` and `src/first-scene.ts` are its
   examples
+- `src/phone-bridge.ts` — what the game and the phone app say to each other; works in a plain browser too
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
 - `src/seasons.ts`, `src/homestead.ts` — the rules and the ground of the playable valley
 - `src/play.ts` — the founder: the ground, the walking rules, the log
@@ -216,4 +218,5 @@ makes no requests, for trying it on another machine or a phone.
 - `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx`,
   `src/TheValley.tsx` — the islands
 - `scripts/` — the check and sweep harness (pure Node, type stripping)
+- `phone/` — the Android app that carries the game: see [docs/phone-app.md](docs/phone-app.md)
 - `site/` — a standalone Astro site: `/`, `/days`, `/play`, `/valley`, and a dev-only `/catalog`

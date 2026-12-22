@@ -9,6 +9,7 @@ export default defineConfig({
     'src/seasons.ts', 'src/homestead.ts', 'src/TheValley.tsx',
     'src/art-people.ts', 'src/art-first.ts', 'src/light.ts', 'src/first-scene.ts',
     'src/first-cells.ts', 'src/marker.ts', 'src/townsfolk.ts', 'src/art-ground.ts', 'src/art-homes.ts', 'src/art-river.ts', 'src/art-beasts.ts', 'src/art-company.ts',
+    'src/phone-bridge.ts',
     'src/TheGenesis.tsx', 'src/PastDays.tsx', 'src/Catalog.tsx',
   ],
   format: ['esm'],

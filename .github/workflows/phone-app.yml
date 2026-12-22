@@ -1,0 +1,152 @@
+name: phone app
+
+on:
+  push:
+    branches: [claude/genesis-phone-app]
+    paths:
+      - 'phone/**'
+      - 'scripts/phone-build.mjs'
+      - '.github/workflows/phone-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: What this machine has
+        run: |
+          echo "JAVA_HOME_21_X64=$JAVA_HOME_21_X64"
+          node --version
+          ls "$ANDROID_HOME" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          ls -l /dev/kvm || true
+          echo "The pinned actions, by the tags that point at them:"
+          git ls-remote https://github.com/actions/checkout | grep 93cb6efe18208431cddfb8368fd83d5badbf9bfd
+          git ls-remote https://github.com/actions/download-artifact | grep 018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+          git ls-remote https://github.com/actions/upload-artifact | grep b7c566a772e6b6bfb58ed0dc250532a479d7789f
+
+      - name: Test the plain part and assemble
+        working-directory: phone
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          # The library servers sometimes turn a shared machine away for a while. What has come stays between tries.
+          for pause in 45 90 0; do
+            ./gradlew --no-daemon --console=plain -q :core:testClasses :app:compileReleaseKotlin > fetch.log 2>&1 && break
+            grep -m1 -oE 'status code [0-9]+.*' fetch.log || break
+            sleep $pause
+          done
+          ./gradlew --no-daemon --console=plain :core:test :app:assembleRelease :app:assembleTrial
+
+      - name: Name it and take its hash
+        run: |
+          mkdir out
+          cp phone/app/build/outputs/apk/release/app-release-unsigned.apk out/genesis-unsigned.apk
+          cd out
+          sha256sum genesis-unsigned.apk | tee genesis-unsigned.apk.sha256
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/aapt2" dump badging genesis-unsigned.apk | grep -E 'package:|sdk|permission|label=' | tee badging.txt
+          "$BT/zipalign" -c -P 16 4 genesis-unsigned.apk && echo aligned
+          HASH=$(cut -c1-64 genesis-unsigned.apk.sha256); SIZE=$(stat -c %s genesis-unsigned.apk)
+          echo "::notice title=genesis-unsigned::sha256 $HASH, $SIZE bytes"
+          { echo "### genesis-unsigned.apk"; echo "- SHA-256 \`$HASH\`"; echo "- $SIZE bytes"; echo '```'; cat badging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rm badging.txt
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: genesis-unsigned
+          path: out/
+          if-no-files-found: error
+
+      # For the next job only, so the libraries are fetched once: the app that asks the testing machine for updates.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: for-the-emulator-only
+          path: phone/app/build/outputs/apk/trial/app-trial.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  emulator:
+    needs: build
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Let this machine run an emulator, and fetch the phone's system
+        run: |
+          sudo chmod 666 /dev/kvm
+          nproc; free -m | head -2; df -h / | tail -1
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$SDK/sdkmanager" --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo no | "$SDK/avdmanager" create avd -n trial -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
+          ls "$ANDROID_AVD_HOME"
+
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          path: made
+
+      - name: Sign the release app with a throwaway key
+        run: |
+          mkdir "$RUNNER_TEMP/apps"
+          cp made/for-the-emulator-only/app-trial.apk "$RUNNER_TEMP/apps/trial.apk"
+          (cd made/genesis-unsigned && sha256sum -c genesis-unsigned.apk.sha256)
+          # A key made here, used once and gone with the machine.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname CN=throwaway 2>/dev/null
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$RUNNER_TEMP/apps/release.apk" made/genesis-unsigned/genesis-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 34 -v "$RUNNER_TEMP/apps/release.apk" | head -6
+
+      - name: Start the emulator
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          up=no
+          for i in $(seq 120); do
+            if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then up=yes; break; fi
+            sleep 4
+          done
+          tail -40 emulator.log
+          adb devices
+          [ "$up" = yes ]
+          sleep 15
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate | grep -i 'current webview' || true
+
+      - name: Try the app
+        timeout-minutes: 22
+        run: node --no-warnings phone/trial/run.mjs "$RUNNER_TEMP/apps/trial.apk" "$RUNNER_TEMP/apps/release.apk" pictures
+
+      - name: Say how it went
+        if: always()
+        run: |
+          { echo "### In the emulator"; echo '```'; cat pictures/results.txt || echo "It did not get to the end."; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          adb emu kill || true
+
+      # Small copies in the log, for whoever can read that and not the artifact.
+      - name: The pictures, small
+        if: always()
+        run: node phone/trial/small.mjs pictures
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: emulator-pictures
+          path: pictures/
