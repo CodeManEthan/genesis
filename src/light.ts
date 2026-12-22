@@ -8,14 +8,15 @@
  *      dark and every light is SCREENED into it: pools that touch become one,
  *      with no rim where they meet, and never climb past the art's own colour
  *   2. the map is multiplied over the frame once
- *   3. whatever shines by itself (a flame, a lit pane, eyes) is drawn on top
+ *   3. a little of each light is added back as a glow in the air round it
+ *   4. whatever shines by itself (a flame, a lit pane, eyes) is drawn on top
  *
  * Multiplying can only take light away, so a lit patch is the daylight art
  * again, warmed, and the unlit land keeps its edges. The dark never reaches
  * black: `NIGHT` is the least that is ever left.
  *
- * The cost is one small fill, one small blit a light and one full-size blit,
- * whatever the number of lights. Nothing here has a clock, a random number or
+ * The cost is two full-size blits however many lights there are, and two small
+ * ones for each light. `site/scripts/light-perf.mjs` measures it. Nothing here has a clock, a random number or
  * a DOM touch at module scope. The homepage's sky does not use any of it.
  */
 import { PAL, shade, type Ctx, type Sprite } from './art.ts';
@@ -110,6 +111,9 @@ export const windowLight = (x: number, y: number, w: number, lit = 1): Light => 
 export interface NightLayer {
   map: HTMLCanvasElement;
   ctx: Ctx;
+  /** The glow in the air, on the same cells. */
+  air: HTMLCanvasElement;
+  airCtx: Ctx;
   /** One soft disc a tint, baked on first use. */
   pools: Map<string, HTMLCanvasElement>;
 }
@@ -117,9 +121,13 @@ export interface NightLayer {
 export function makeNightLayer(): NightLayer {
   const map = document.createElement('canvas');
   map.width = map.height = 1;
-  return { map, ctx: map.getContext('2d')!, pools: new Map() };
+  const air = document.createElement('canvas');
+  air.width = air.height = 1;
+  return { map, ctx: map.getContext('2d')!, air, airCtx: air.getContext('2d')!, pools: new Map() };
 }
 
+/** How much of a light's reach is bright enough to show in the air. */
+const AIR = 0.42;
 const POOL_R = 48;
 function pool(layer: NightLayer, tint: string): HTMLCanvasElement {
   let c = layer.pools.get(tint);
@@ -194,13 +202,48 @@ export function paintNight(
     ctx.globalCompositeOperation = 'multiply';
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(map, 0, 0, w, h, (fx - x0) * scale, (fy - y0) * scale, w * scale, h * scale);
-    // A little of each light in the air close about it, over whatever is there.
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.imageSmoothingEnabled = true;
-    for (const l of near) {
-      const r = l.r * 0.42 * scale;
-      ctx.globalAlpha = 0.2 * Math.min(1, l.strength) * seen;
-      ctx.drawImage(pool(layer, tintOf(l)), (l.x - x0) * scale - r, (l.y - 4 - y0) * scale - r * 0.8, r * 2, r * 1.6);
+    if (near.length) {
+      // A little of each light in the air close about it. Gathered in a second
+      // small map and laid down once, over no more of the frame than it covers:
+      // a full-size blit a light is what a hundred lights cannot afford.
+      const { air, airCtx: a } = layer;
+      if (air.width < w || air.height < h) {
+        air.width = map.width;
+        air.height = map.height;
+      }
+      let bx0 = w;
+      let by0 = h;
+      let bx1 = 0;
+      let by1 = 0;
+      for (const l of near) {
+        const r = l.r * AIR;
+        bx0 = Math.min(bx0, l.x - fx - r);
+        bx1 = Math.max(bx1, l.x - fx + r);
+        by0 = Math.min(by0, l.y - 4 - fy - r * 0.8);
+        by1 = Math.max(by1, l.y - 4 - fy + r * 0.8);
+      }
+      bx0 = Math.max(0, Math.floor(bx0));
+      by0 = Math.max(0, Math.floor(by0));
+      const bw = Math.min(w, Math.ceil(bx1)) - bx0;
+      const bh = Math.min(h, Math.ceil(by1)) - by0;
+      if (bw > 0 && bh > 0) {
+        a.globalCompositeOperation = 'source-over';
+        a.globalAlpha = 1;
+        a.fillStyle = '#000';
+        a.fillRect(bx0, by0, bw, bh);
+        a.globalCompositeOperation = 'lighter';
+        a.imageSmoothingEnabled = true;
+        for (const l of near) {
+          const r = l.r * AIR;
+          a.globalAlpha = 0.2 * Math.min(1, l.strength) * seen;
+          a.drawImage(pool(layer, tintOf(l)), l.x - fx - r, l.y - 4 - fy - r * 0.8, r * 2, r * 1.6);
+        }
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(
+          air, bx0, by0, bw, bh,
+          (bx0 + fx - x0) * scale, (by0 + fy - y0) * scale, bw * scale, bh * scale
+        );
+      }
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
