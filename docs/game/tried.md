@@ -447,6 +447,10 @@ Seen and left: after the river the line at the top is empty until later parts ha
 | `river`, the wrong side of the tree | The button may be there with its reason, and whoever looks for a place to fell from passes it over | It can be pressed there, or bridges |
 | The laws, 200 letters | The quickest of up to 16 openings counts and not of 4, because others are at work on the machine; the limit is the same 50 ms | An opening takes longer than that on its own |
 
+### The first days, from the first screen
+
+`whole.mjs`, by presses alone, only the clock hurried: 30 of 30 valleys by touch at 390 x 844 and 6 of 6 by keys come to a finished house, through the first night and over the river. The middle one has a house after 1.2 days and is over the river soon after, with 111 presses by touch and 239 by keys. All of them went over by a tree felled across; the raft and the bridge are gone over in `river.check.mjs`, and by hand for the pictures. Earlier rounds had 28 and 29 of 30, and each of the misses was the ring by the tree or the script itself.
+
 ### Speed
 
 Measured in Node, each version in turn on one machine with nothing else running, three runs of each: the middle, and the lowest and highest in brackets. Milliseconds. The machine was itself up to half as fast again from one minute to the next, so only versions measured in the same turn can be compared.
