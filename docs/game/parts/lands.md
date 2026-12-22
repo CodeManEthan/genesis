@@ -19,7 +19,7 @@ Nine: `l<x>_<y>` with x and y from -1 to 1, home in the middle. Side 0 leads to 
 
 - **Its seed:** `landSeed(seed, land)` is `seed` for `l0_0`, else `roll(seed, 'land', land, 0)`.
 - **What it is good at.** The four next to home, in the order `l1_0`, `l0_1`, `l-1_0`, `l0_-1`, have `iron`, `stone`, `soil`, `timber`, begun at `pickOf(seed, 'lands', 'next', 0, 4)` and going round. The four at the corners, `l1_1`, `l-1_1`, `l-1_-1`, `l1_-1`, have `fish`, `peat`, `iron`, `soil`, begun at `pickOf(seed, 'lands', 'corner', 0, 4)`.
-- **The survey** is `surveyOf(generateMap(landSeed(seed, land)), land)`, both from `src/game/land/survey.ts`, and only these places left in: `home`, `landing`, `over`, `narrows`, `shallows`, `tower` if there is one, and:
+- **The survey** is `surveyOf(generateMap(landSeed(seed, land)), land)`, both from `src/game/land/survey.ts`, and only these places left in: `home`, `landing`, `over`, `narrows`, `shallows`, `camp`, `tower` if there is one, and:
 
 | Good at | Places | `helps` in that land, 150 for |
 | --- | --- | --- |

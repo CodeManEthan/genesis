@@ -3,6 +3,8 @@
 What every part of the game stands on: the clock, the types, the log and the save. The code itself, whole, is in [the core](core.md)
 and [the survey](survey.md): it was compiled with `strict` and run on real valleys, and is meant to be copied. What was found is in [what was tried](tried.md). Numbers are guesses unless marked **measured**.
 
+It is made for **5,000 people in 50 towns** from the first day, a few hundred of them on the screen, and for **1,000 in one spot**. The player directs them by telling leaders, squads and towns.
+
 Words: **near** is a land where somebody is being controlled, or that is being watched. **Far** is every other land, and all of
 them while the game is closed. A **load** is what one person carries comfortably. A **hand-second** is a second of work for one rested person.
 
@@ -11,23 +13,24 @@ them while the game is closed. A **load** is what one person carries comfortably
 1. While the game is open the world moves in **ticks**, 20 a second. 600 ticks are an hour of the world, 14,400 are a day: **12 minutes**.
 2. Everybody nobody is steering lives by a **plan**: walk there, do that, take this, put it down. A near land carries its plans out one tick
    at a time. A far land carries out the same plans with the same function, 600 ticks at a time.
-3. So there is **nothing to convert** when a land goes from near to far or back. The plan, how far into it they are, the stores and the
+3. **A far land pays its hour off a few people a tick**, so that no tick is long: `Land.due` is the hour it still owes, `Land.turn` how many have lived it. All are done within half an hour of the world. Then come its `dawn` and its `hour`. Being controlled in it, or watching it, finishes the rest at once.
+4. So there is **nothing to convert** when a land goes from near to far or back. The plan, how far into it they are, the stores and the
    half-done work are one record, read by both.
-4. Closed, every land is far. A world day passes for every **8 real hours** for the first week, then one for every two real days, and always on to
+5. Closed, every land is far. A world day passes for every **8 real hours** for the first week, then one for every two real days, and always on to
    the next 7 in the morning.
-5. Nothing in the rules reads a real clock. The page turns the time away into hours, once, and writes them in the log.
+6. Nothing in the rules reads a real clock. The page turns the time away into hours, once, and writes them in the log.
 
 | Closed for | Passes | Who is there when the player comes back |
 | --- | --- | --- |
 | Under 20 minutes | Nothing | The same moment |
 | A night, 8 hours | A day, and on to the morning | Everybody |
 | A week | 21 days, under two seasons | Everybody |
-| Two months | 47 days, one year | Everybody, a year older |
-| A year | About 200 days, four years | Everybody. Children have grown |
+| Two months | 47 days, one year | Everybody |
+| A year | About 200 days, four years | Everybody |
 
 **A year is 48 days and a season 12.** Seasons colour the land and nothing waits for one. Somebody playing five hours a week sees about 46 days pass in
-a real week, so one year. **A life** follows from that: small jobs from 2 years old, grown at 5, slower from 24, and dead of age somewhere between
-26 and 36, which is half a year of real weeks or more. Nobody dies of age, joins, is born or leaves while the game is closed.
+a real week, so one year. A child helps at 2 and is grown at 5. How long people live is not settled, so no rule asks how old a grown person is. `Person.born` is kept, and that is all the room a later rule needs.
+Nobody joins, is born, leaves or dies while the game is closed.
 
 **Dark** is from 19 to 6, five and a half minutes. When everybody is asleep the page runs the ticks faster, 14 ticks a frame, about 8 seconds for a night; the rules do not know it.
 
@@ -36,22 +39,25 @@ a real week, so one year. **A life** follows from that: small jobs from 2 years 
 | | |
 | --- | --- |
 | **Never** | Who is alive, that no load is lost or made from nothing, what is ordered, what is built or half built, who is hurt. A plan carries on from the same hundredth of a tick |
-| **May** | People in a far land are up to an hour behind and are brought up to now at each hour, or at once when somebody comes to look (`Person.lived`). Which of two people gets to a store first within one hour. The light somebody walks by is looked up once an hour. Beasts do not take steps: a far land knows them only by their sightings |
+| **May** | People in a far land are between half an hour and an hour and a half behind, and are brought up to now at once when somebody comes to look (`Person.lived`). An order that reaches them counts from where they are. Which of two people gets to a store first within one hour. The light somebody walks by is looked up once an hour. Beasts do not take steps: a far land knows them only by their sightings |
 | **So, allowed** | After any number of days lived both ways: the same people and health away from beasts, food and wood each within 4 loads a person, a house a day early or late |
 
 The check for it lives the same town twice, and a third time changing between the two every 2 minutes 15. See [tried](tried.md).
 
 ## 2. The rules of the code
 
-- **Whole numbers only.** `Math.floor`, `trunc`, `ceil`, `min`, `max`, `abs`, `imul`, and nothing else from `Math`. No clock, no `Math.random`, no `localeCompare`. Compare squares, never roots.
+- **Whole numbers only.** `Math.floor`, `trunc`, `ceil`, `min`, `max`, `abs`, `imul`, `sign`, and nothing else from `Math`. No clock, no `Math.random`, no `localeCompare`. Compare squares, never roots.
 - **Chance is asked by what, where and when**: `roll(seed, 'wolves', 't3', dayOf(t))`. A new part never moves an old part's luck.
-- **What the rules know of the land is measured once.** The page makes the map, turns it into a `Survey` of whole numbers, and writes that as the first entry of the log. `gen.ts` uses sines, whose last digit is each browser's own; no rule and no second device measures again. It is 27 KB (**measured**).
+- **What the rules know of the land is measured once.** The page makes the map, turns it into a `Survey` of whole numbers, and writes that as the first entry of the log. `gen.ts` uses sines, whose last digit is each browser's own; no rule and no second device measures again. It is 28 KB (**measured**).
 - **Nothing may depend on what happens to be kept.** Worked-out paths are kept for speed. Throwing them away at any moment must change nothing. This was broken once in the trial and is now a check.
+- **Nobody who is not looked at may cost more than a little.** No part walks through everybody each tick. `peopleOf(w, town)`, `peopleIn(w, land)` and `thingsOf(w, land, kind)` are kept lists, in order of number: ask for the smallest one, and never filter `peopleOf(w)`. `tick` looks at things, squads and whoever is steered, and no oftener than once a second at the people of that one near land. What is about everybody goes in `dawn` or `hour`. A list that was handed out never changes and is not to be changed.
+- **The rules know nothing of drawing**, not even that there is a canvas. What crosses over is in section 6.
 - **A plan stays in one land.** Its cells and things are those of the land its person stands in. Nobody is given a store, a bed or a fire of another land; a part that cannot help somebody there answers null. Only the steps after a `lands/go` belong to the next land, and nobody else reads past one.
-- **Lists are walked by `peopleOf` and `thingsOf`**, which go by number.
 - **A part returns effects** and changes nothing itself. The foundation applies them, in the order of `PART_NAMES`, and notes every one it refused and why.
 - **Distances in the briefs are in cells and are compared as squares:** 2.4 cells is `apart2 <= 5`, 3.4 is `<= 11`, any whole number n is `<= n * n`.
-- **There is no main character.** `Person.by` says which player is steering somebody. It gives no strength, no safety and no look. The page draws the marker.
+- **No part sets a limit on how many live in a place.** Houses and food do that. The 60 of a squad is how long a line can be, and nothing else.
+- **A lit town does better and is seen.** Work and walking go quicker in light, and whoever is out in the dark, and every wide view, sees a town by its lights.
+- **There is no main character**, and nobody in the game is called *you*. `Person.by` says which player is steering somebody. It gives no strength, no safety and no look. The page draws the marker.
 
 ## 3. The types (`src/game/types.ts`)
 
@@ -68,12 +74,13 @@ export type Tick = number; // ticks lived since the world began; tick 0 is 7 in 
 export type Cell = number; // v * WIDE + u, both from 0
 export type TownId = `t${number}`; export type PersonId = `p${number}`; export type ThingId = `x${number}`;
 export type LandId = `l${number}_${number}`; // l0_0 is home
+export type SquadId = `s${number}`;
 export type PlayerId = `u${number}`; // u0 is the page itself, u1 the first player
 
 /* ---- the parts ---- */
 export const PART_NAMES = [
   'life', 'hands', 'river', 'night', 'homes', 'work', 'lead', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower',
-  'carts', 'meadow', 'away', 'food', 'trades', 'family', 'chiefs', 'lands',
+  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands',
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 export type Kind = `${PartName}/${string}`;
@@ -81,15 +88,15 @@ export type Kind = `${PartName}/${string}`;
 export interface Say { key: Kind; with?: Record<string, string | number> }
 
 /* ---- goods ---- */
-export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron'] as const; // add at the end only
+export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water'] as const; // add at the end only. A load of water fills both arms
 export type Good = (typeof GOODS)[number];
 export type Goods = Partial<Record<Good, number>>; // whole loads
 
 /* ---- the land, measured once and kept ---- */
 /** What a cell is, one letter each: '.' open, 'w' wood, '~' deep water, ':' the shallows, '=' water at the narrows,
- * '^' rock, ',' bog, '#' outside the land. */
-export type Ground = '.' | 'w' | '~' | ':' | '=' | '^' | ',' | '#';
-export const PLACES = ['home', 'landing', 'narrows', 'shallows', 'over', 'thicket', 'den', 'crag', 'bog', 'water', 'tower', 'meadow'] as const;
+ * ';' the little obstacle between the first two where it is not the river, '^' rock, ',' bog, '#' outside the land. */
+export type Ground = '.' | 'w' | '~' | ':' | '=' | ';' | '^' | ',' | '#';
+export const PLACES = ['home', 'landing', 'narrows', 'shallows', 'over', 'thicket', 'den', 'crag', 'bog', 'water', 'tower', 'meadow', 'camp'] as const; // camp: where the second of the first two begins
 export type PlaceName = (typeof PLACES)[number];
 /** What the page measures off the drawn map when a land is first needed. It is an entry in the log, so no rule and no
  * second machine ever measures again. */
@@ -98,36 +105,47 @@ export interface Survey {
   places: Partial<Record<PlaceName, Cell>>; // 'over' is the landing's other bank
   trees: [id: number, at: Cell, tall: 0 | 1][]; // id is the number in the map's own tree id
   side: string; // one letter a cell, run lengths: 'h' home bank, 'f' far bank, '-' water and what is cut off
+  gap: { kind: 'shallows' | 'wood' | 'stones' | 'wet'; cells: Cell[] }; // what lies between home and camp
   flow: Cell[]; // down the middle of the river, from where it comes in to where it goes out
 }
 export interface Land {
   id: LandId; survey: Survey;
   felled: number[]; // tree ids, in order
+  due: Tick; turn: number; // a far land lives its last hour a few people a tick: up to which hour, -1 for none, and how many are done
   stamp: number; // goes up whenever a way opens or shuts, so worked-out paths can be thrown away
 }
 
 /* ---- people ---- */
+export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export type Trait = (typeof TRAITS)[number]; // one each, for life
+export const JOBS = ['forager', 'hunter', 'fisher', 'builder'] as const; export type Job = (typeof JOBS)[number]; // add at the end only
+export type Level = 0 | 1 | 2; // at a job: beginner, good, master
+export type Grade = 'rough' | 'sound' | 'fine'; // how well a thing is made, in its `n.grade`. Fine: only a master makes these
 export interface Person {
   id: PersonId; name: string; born: number; // the day, below zero for the first ones
-  look: number; // which plain look; it never says anything about rank or who is being controlled
-  town: TownId; land: LandId; u: number; v: number; // grains
+  look: number; // a seed for `townLooks`; it never says anything about rank or who is being controlled
+  trait: Trait; traitPoints: number; // 0 to 100; level 2 from 24, 3 from 60
+  practice: Partial<Record<Job, number>>; // 0 to 384; good from 48, master from 288. The highest is their job
+  today: Partial<Record<Job, number>>; // ticks at each job since dawn. The core counts them and clears them after dawn
+  aim: Job | null; // the job they were asked to take up
+  town: TownId; land: LandId; u: number; v: number; // grains. Somebody in the ranks of a squad is where `placeOf` says
   health: number; // 0 to 10. 6 or less is slow, 2 or less is down
   hunger: 0 | 1 | 2 | 3; // fed, hungry, slow, leaving
   rep: number; deeds: { day: number; say: Say }[]; // the last eight
-  hand: 'axe' | 'spear' | 'torch' | null; wear: 'hide' | 'pelt' | null; back: 'frame' | null; // gear
+  hand: 'axe' | 'spear' | 'torch' | 'basket' | 'line' | 'mallet' | 'bow' | null; wear: 'hide' | 'pelt' | 'coat' | null; back: 'frame' | 'yoke' | null; // gear
   load: Goods; pulls: ThingId | null; // a cart or a sledge
   wetTo: Tick; woke: Tick; worn: boolean; // wet until; last woke rested; slept badly
   down: Tick | null; // since when they cannot walk
-  follows: PersonId | null;
+  squad: SquadId | null;
   by: PlayerId | null; mask: number; // who is controlling them, and the heading held
-  plan: Plan | null; lived: Tick; // up to when they have lived: people in far lands are behind by up to an hour
+  plan: Plan | null; lived: Tick; // up to when they have lived: people in far lands are behind, by an hour and a half at most
 }
 /** What somebody is doing when nobody is steering them. It is also what a tap makes of whoever is being controlled. */
 export interface Plan {
   from: PartName; why: Say; steps: Step[];
   gone: number; // how far into the first step: hundredths of a tick
   start: Cell; // where the first step began, when it is a 'go'
-  job?: string; // the job this came from, so that two people do not take one place
+  slot?: string; // the task this came from, so that two people do not take one place
+  trade?: Job; // the whole of it, walks too, is practice at this job
 }
 export type Step =
   | { do: 'go'; to: Cell }
@@ -141,15 +159,31 @@ export interface Act {
   need: number; // ticks of work for one rested pair of hands
   data?: number; // whatever the part needs: a direction, a count
   own?: 1; // everybody does their own: resting, tying a torch. Left out, people on the same `on` share the work
+  trade?: Job; // which job it is practice at
+}
+
+/* ---- squads: a leader and the people who follow ---- */
+/** One order for all of them. `follow` is behind the leader, wherever they go. */
+export type Order = { do: 'follow' } | { do: 'go'; to: Cell } | { do: 'hold' } | { do: 'work'; act: Act } | { do: 'meet'; squad: SquadId };
+/** It walks as one: one path, one pace, and everybody in the ranks has a place worked out from it. One companion in the
+ * woods is a squad of two. In the ranks is whoever has no plan of their own, is not down and is not being steered. */
+export interface Squad {
+  id: SquadId; land: LandId; town: TownId | null;
+  who: PersonId[]; // the leader first; 60 at most
+  order: Order; wide: number; // how many abreast
+  trail: Cell[]; // the cells the head has been over, newest first, as many as the tail needs
+  face: number; // the way they look, 1 to 16
+  pace: number; gone: number; // the slowest one's, looked at once a second; hundredths of a tick into the next cell
 }
 
 /* ---- things: everything in a land that is not a person ---- */
 export interface Thing {
   id: ThingId; kind: Kind; land: LandId; at: Cell; town: TownId | null;
+  pull?: 1; // it can be pulled: a cart, a sledge
+  puller?: PersonId | null; // who pulls it. The core keeps this and `Person.pulls` together
   holds?: Goods; room?: number; // a store, a heap, a cart
   light?: { r: number; to: Tick }; // cells, and when it goes out; -1 is for good
   beds?: number;
-  pull?: 1; // it can be pulled: a cart, a sledge
   way?: { cells: Cell[]; pace: number; cart: 0 | 1; beast: 0 | 1 }; // makes these cells walkable; pace in hundredths
   shut?: Cell[]; // nobody walks through these
   n: Record<string, number | string>; // its owner's own numbers
@@ -163,6 +197,8 @@ export interface Sighting {
   id: Kind; land: LandId; at: Cell; town: TownId | null; step: 0 | 1 | 2 | 3; since: Tick; moved: Tick; say: Say;
 }
 export interface News { t: Tick; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
+/** The next step of the story, for one line and one mark on the page. Nothing in the rules waits for it. */
+export interface Goal { say: Say; land: LandId; at: Cell }
 
 /* ---- the log ---- */
 /** One thing a player did, at one tick. `world/*` is the foundation's; the rest belong to the part before the slash. */
@@ -177,11 +213,11 @@ export type Entry = { t: Tick; by: PlayerId } & (WorldEntry | PartEntry);
 export interface World {
   seed: number; t: Tick; away: Tick | null; // the tick somebody left, while the game is closed
   begun: Tick; // when the newest hour began, so that none is lived twice or left out
-  next: number; // the next number for a new person, thing or town
+  next: number; // the next number for a new person, thing, town or squad
   rules: Partial<Record<PartName, number>>;
   lands: Record<LandId, Land>; towns: Record<TownId, Town>; people: Record<PersonId, Person>;
   dead: { id: PersonId; name: string; day: number; how: Say }[];
-  things: Record<ThingId, Thing>;
+  things: Record<ThingId, Thing>; squads: Record<SquadId, Squad>;
   done: Record<string, number>; // work put into an unfinished act, hundredths of a tick
   looks: Partial<Record<PlayerId, LandId>>;
   sightings: Sighting[]; news: News[];
@@ -199,13 +235,16 @@ export type Effect =
   | { do: 'pay'; at: ThingId | PersonId; cost: Goods; then: Effect[] } // all of it, or nothing happens
   | { do: 'fell'; land: LandId; tree: number }
   | { do: 'hurt' | 'heal'; who: PersonId; n: number; how: Say }
-  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'follows' | 'down'> }
+  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
   | { do: 'move'; who: PersonId; land: LandId; at: Cell } // carried, floated, swept
   | { do: 'live'; who: PersonId; town: TownId }
   | { do: 'plan'; who: PersonId; plan: Plan | null } // on somebody being controlled only from an entry of their own player
   | { do: 'deed'; who: PersonId; n: number; say: Say }
-  | { do: 'join'; name: string; born: number; look: number; land: LandId; at: Cell; town: TownId }
+  | { do: 'join'; name: string; born: number; look: number; trait: Trait; land: LandId; at: Cell; town: TownId }
   | { do: 'leave' | 'die'; who: PersonId; how: Say } // refused while the game is closed, and so is `join`
+  | { do: 'muster'; leader: PersonId; who: PersonId[]; order?: Order; wide?: number } // a new squad; whoever was in another leaves it
+  | { do: 'squad'; id: SquadId; add?: PersonId[]; drop?: PersonId[]; leader?: PersonId; order?: Order; wide?: number }
+  | { do: 'dismiss'; id: SquadId }
   | { do: 'found'; name: string; land: LandId; at: Cell; store: ThingId }
   | { do: 'town'; id: TownId; set: Some<Town, 'name' | 'keeps' | 'leader'> }
   | { do: 'sight'; id: Kind; land: LandId; at: Cell; town: TownId | null; say: Say } // a new one, always at step 0
@@ -215,8 +254,9 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], down: ['life'], hand: ['hands', 'night'], wear: ['boar', 'wolves'], back: ['work'],
-  wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], follows: ['lead'],
+  hunger: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['work'],
+  wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead'],
+  traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['meadow'], keeps: ['work'], leader: ['chiefs'],
 };
 
@@ -228,13 +268,13 @@ export interface Offer {
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */
-export interface Job { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number } // rank: lower is first
+export interface Task { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number; trade?: Job } // rank: lower is first
 export interface Part {
   name: PartName;
   version: number; // 0 is a stub. Raise it whenever the same log could give another world
   upgrade?(slice: unknown, from: number, w: World): unknown;
   offers?(w: World, who: Person): Offer[];
-  jobs?(w: World, town: Town): Job[];
+  tasks?(w: World, town: Town): Task[];
   land?(w: World, land: LandId): Effect[]; // once: when a land is first measured, or this part is new to a world that has it
   ready?(w: World, who: Person, act: Act): boolean; // asked as the work ends. False keeps the work done and lets the person go
   done?(w: World, who: Person, act: Act): Effect[]; // the work an act needed is all there
@@ -242,13 +282,17 @@ export interface Part {
   next?(w: World, who: Person): Plan | null; // somebody unsteered has nothing to do. Asked in NEXT order
   tick?(w: World, land: LandId): Effect[]; // every tick, near lands only
   hour?(w: World, land: LandId, near: boolean): Effect[]; // every hour, every land
-  dawn?(w: World): Effect[]; // at 6 every morning, before that hour's `hour`
+  dawn?(w: World, land: LandId): Effect[]; // at 6 every morning, before that hour's `hour`
+  meets?(w: World, a: Squad, b: Squad, ticks: number): Effect[]; // two squads within reach of each other, one of them ordered to `meet`: once a second near, once an hour far
+  goal?(w: World): Goal | null; // the story's next step, if it is this part's. Asked in STORY order
   entry?(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[]; // nonsense gives []
   things?: Record<string, { label: string }>; // each kind it makes, for the catalog check
   text?: Record<string, string>; // 'crossed': '{name} is over the river.'
 }
 /** Who is asked first what an idle person should do. */
 export const NEXT: readonly PartName[] = ['night', 'life', 'homes', 'lead', 'work', 'hands'];
+/** Whose step of the story comes first. */
+export const STORY: readonly PartName[] = ['life', 'river', 'homes', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower', 'meadow'];
 ```
 
 ## 4. What the foundation offers (`src/game/core.ts`)
@@ -258,21 +302,28 @@ export declare function roll(seed: number, what: string, where: string, when: nu
 export declare function pickOf(seed: number, what: string, where: string, when: number, n: number): number; // 0 to n - 1
 export declare function hourOf(t: Tick): number; export declare function dayOf(t: Tick): number; export declare function isDark(t: Tick): boolean;
 export declare function near(w: World): LandId[]; // empty while the game is closed
-export declare function peopleOf(w: World, town?: string): Person[];
-export declare function thingsOf(w: World, land?: LandId, kind?: string): Thing[];
+export declare function peopleOf(w: World, town?: string): readonly Person[]; export declare function peopleIn(w: World, land: LandId): readonly Person[];
+export declare function steered(w: World): readonly Person[]; // whoever is being controlled, by any player
+export declare function thingsOf(w: World, land?: LandId, kind?: string): readonly Thing[]; export declare function landsOf(w: World): LandId[];
 export declare function cellOf(u: number, v: number): Cell; export declare function uOf(c: Cell): number; export declare function vOf(c: Cell): number;
 export declare function apart2(a: Cell, b: Cell): number; // squared, in cells: 1 tile is 1.41 cells, 5 tiles squared is 50
 export declare function unrun(s: string): string; export declare function run(s: string): string; // the survey's run lengths
 export declare function openAt(w: World, land: LandId, c: Cell, mode?: Mode): number; // 0 shut, else pace in hundredths; Mode: 'foot' | 'cart' | 'beast'
 export declare function cost(w: World, land: LandId, a: Cell, b: Cell, mode?: Mode): number; // hundredths of a tick; divide by 2000 for seconds
 export declare function reach(w: World, land: LandId, a: Cell, b: Cell, mode?: Mode): boolean;
-export declare function along(w: World, land: LandId, a: Cell, b: Cell, gone: number, mode?: Mode): Cell; // the last cell reached, that far into a walk
 export declare function stand(w: World, land: LandId, c: Cell, mode?: Mode): Cell; // the nearest open cell on the same bank
 export declare function sideOf(w: World, land: LandId, c: Cell): 'h' | 'f'; // which bank. Water counts with the bank it is nearest to
-export declare function placeOf(w: World, p: Person): Cell; // where somebody is, in the middle of a walk too. Always ask this
+export declare function along(w: World, land: LandId, a: Cell, b: Cell, gone: number, mode?: Mode): Cell; // the last cell reached, that far into a walk
+export declare function placeOf(w: World, p: Person): Cell; // where somebody is, in the middle of a walk or in the ranks of a squad too. Always ask this
 export declare function whereIs(w: World, x: Thing): Cell; // where a thing is: a cart that is pulled is with its puller
 export declare function litAt(w: World, land: LandId, c: Cell): boolean; // the one answer to "is it lit here"
-export declare function loads(g: Goods): number; export declare function carries(w: World, p: Person): number; // 2, a child 1, a frame 1 more, and the room of what they pull
+export declare const HEAD: readonly (readonly [number, number])[]; // the 16 headings, u and v, out of 1024
+export declare function gridOf(w: World, land: LandId): { ground: string }; // the ground's own letters, whatever stands on them
+export declare function loads(g: Goods): number; export declare function fills(g: Goods): number; // the room they take: water counts twice
+export declare function carries(w: World, p: Person, what?: Good): number; // 2, a child 1, a frame 1 more, a yoke 4 of water alone, and the room of what they pull
+export declare function traitLevel(p: Person): 1 | 2 | 3; export declare function ranked(p: Person): boolean; // in the ranks of a squad
+export declare function slotOf(w: World, q: Squad, who: PersonId): Cell; export declare function toll(w: World, q: Squad, n: number, what: string): PersonId[]; // on whom n blows fall
+export declare function goalOf(w: World, parts: readonly Part[]): Goal | null; // the story's next step
 export declare function doneKey(p: Person, a: Act): string; // where half-done work is kept in World.done
 export declare function awayBegin(w: World, bag: Bag): void; export declare function awayOn(w: World, hours: number, bag: Bag): void; export declare function awayEnd(w: World): void; export declare function isGrown(w: World, p: Person): boolean;
 export declare function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number;
@@ -287,7 +338,7 @@ export interface Bag { by?: PlayerId; parts: readonly Part[]; refused: { part: P
 `flow` counts every load and every head that came into the world or left it. A check adds it up against what is there.
 `take` and `put` move what is there from one place to another, so they are not in it.
 
-**New names:** a new thing, person or town gets the next number, `w.next`, in the order the effects are applied, and an effect that is refused uses none. So a part that makes a store and founds a town on it in one list can work the names out: the first is `` `x${w.next}` ``, the second `` `t${w.next + 1}` ``.
+**New names:** a new thing, person, town or squad gets the next number, `w.next`, in the order the effects are applied, and an effect that is refused uses none. So a part that makes a store and founds a town on it in one list can work the names out: the first is `` `x${w.next}` ``, the second `` `t${w.next + 1}` ``.
 
 **Work.** An `Act` says how many ticks one rested pair of hands needs. What is done is kept in `World.done` under the land, the kind and what it is
 done to. Four people on one house make it four times as fast, and a house left half built stays half built. When the work is all there:
@@ -306,7 +357,7 @@ to the person of the player who sent it. So lifting is a plan with one `take`, p
 
 **A part's places** are laid by its `land`, which is called once: when a land's survey is entered, or when a world that already has the land meets the part for the first time. Not in `hour`, and not by looking whether a slice is empty.
 
-**Ground.** A cell is open, shut, or opened by a `Thing.way`. Deep water, the narrows and the edge are shut from the start. The shallows are open on foot from the first day at 70 of 100. Woods are open on foot and shut to carts. The survey does not mark bog or rock: the parts that need them shut some cells with a thing's `shut`, and open a way with another's `way`.
+**Ground.** A cell is open, shut, or opened by a `Thing.way`. The little obstacle between the first two is `;`, open on foot at 50 of 100 and shut to carts, unless it is the river, and then it is the shallows. Deep water, the narrows and the edge are shut from the start. The shallows are open on foot from the first day at 70 of 100. Woods are open on foot and shut to carts. The survey does not mark bog or rock: the parts that need them shut some cells with a thing's `shut`, and open a way with another's `way`.
 Whatever changes a `way` or a `shut` first stands everybody who is walking there where they have got to, then raises the land's `stamp`, and paths are worked out again. A `shut` always beats a `way`. The two outermost rings of cells are `#`: that is the edge of the land, and nobody passes it.
 
 ### Pace
@@ -316,34 +367,56 @@ Whatever changes a `way` or a `shut` first stands everybody who is walking there
 | | Walking | Working |
 | --- | --- | --- |
 | Something in the arms | 75 | |
+| Adventurous, by level | 110, 115, 120 | |
 | Dark, and no light on them | 60 | 40 |
 | Dark, in light | 90 | 80 |
 | Worn, or health 6 or less | | 70 |
-| Hunger 2 or more | 70 | 70 |
-| The cell's own | shallows 70, a trunk 80 | |
+| Hunger 2 or more, not for the hardy | 70 | 70 |
+| The cell's own | shallows 70, a trunk 80, the little obstacle 50 | |
 
-A trade or a tool works through `helps`, between 50 and 250 altogether. Full pace is 637 grains a tick by hand and 643 hundredths of a tick for one cell by plan: 2.2 tiles a second.
+A job or a tool works through `helps`, between 50 and 250 altogether. Full pace is 637 grains a tick by hand and 643 hundredths of a tick for one cell by plan: 2.2 tiles a second.
 
 ### Walking, plans, ticks and hours
 
 All of it is in [the core](core.md). What a builder has to know:
 
-- A **field** says how long it takes from everywhere to one cell. It costs about a millisecond (**measured**) and the last 400 are kept for each land.
+- A **field** says how long it takes from everywhere to one cell. It is worked out outwards and only as far as somebody has asked, about a millisecond for a whole land at most (**measured**), and the last 150 are kept for each land.
 - A **held heading** is one entry when it changes, not one a tick. The page reads `p.u` and `p.v` and draws between two ticks. Tapping again and again is no faster than tapping once.
-- **Order within a tick:** the hour if one begins, then the entries, then people by number, then each part's `tick`. **Within an hour:** far people live the hour that is over, then `dawn` if it is 6, then everybody wakes, then each part's `hour`.
+- **Order within a tick:** the hour if one begins, then the entries, then people by number, then the squads walk and those that have reached each other meet, then each part's `tick`. Last come the far lands' few people. **Within an hour of one land:** its people live the hour that is over, its squads march it, then each part's `dawn` if it is 6, then everybody wakes, then each part's `hour`.
 - **An absence** is one entry of whole hours by `u0`. The first runs only to the next full hour. It ends its tick. At most 480 days, whatever a broken clock asks for.
-- **A long absence can be shown passing:** `awayBegin`, then `awayOn` for a day between two frames, then `awayEnd`. The world is the same as from the one entry, and the entry is what is written.
 - **The first copy:** `newSave` before the opening entries, live them, `put`, then `pack` at once, before anything is stored. A tail with a survey in it is not lived when opening.
-- **A slice may be read before it was ever given**, and the first `hour` runs before anybody is born: treat a missing one as its first value.
-- **After an absence nobody is steered.** The page packs at once, remembers who it was, and writes `world/be` for them, or for the lowest number if they are gone.
+- **A slice may be read before it was ever given**: treat a missing one as its first value.
+- **Needs first, then the job.** `NEXT` asks for safety, food, a bed and whoever leads before it asks `work`, and `work` gives them their own job's task before another.
+- **A long absence can be shown passing:** `awayBegin`, then `awayOn` for a day between two frames, then `awayEnd`. The world is the same as from the one entry, and the entry is what is written.
+- **After an absence nobody is steered.** The page packs at once, remembers who it was, and writes `world/be` for them, or for the lowest-numbered grown person who can walk, if they are gone or down.
 
 ### Who is steered
 
 - `world/be` moves a player's control to any grown person who is not down and whom nobody else steers. **The one left behind finishes what they were told to do**, then thinks for themselves: see `NEXT`. The new one goes on with a piece of work they were at, and stops if they were walking.
-- If the person being steered dies, control goes to the nearest grown person in the same land, else the lowest number in any land. If nobody is left, the houses and paths stay as ruins and `life` lets new people come.
+- If the person being steered dies, control goes to the nearest grown person in the same land who can walk, else the lowest number in any land. If nobody is left, the houses and paths stay as ruins and `life` lets new people come.
 - `world/look` watches a land without being anybody in it. It is an entry, because it decides what is near.
-- **Orders to groups** need nothing here: the `lead` part keeps an order in its slice and answers `next` for each follower. When control leaves a leader, the order is still there.
 - **Several players later:** every entry has `by`, `by` on a person says who steers them, and `near` is the lands of all of them together. Nothing more is built.
+
+### Squads
+
+A **squad** is a leader and the people who follow: one companion in the woods, or sixty in a line. It is kept in `World.squads`, and it walks as one.
+
+- **One order**, one path, one pace, which is the slowest one's. `follow` is behind the leader, wherever they go. `go` and `hold` are for the whole squad. `work` sends everybody in the ranks to one act, each by their own plan, and back. `meet` walks to another squad and stops within 4 cells of it.
+- **In the ranks** is whoever has no plan of their own, is not down and is not being steered. Nothing is worked out for them each tick: `placeOf` gives their place from the squad's `trail`, rows of `wide` behind the head along the way it came. Where the ground is shut they close in, and more than eight on slow ground go at half pace. A squad whose leader pulls a cart goes only where a cart can.
+- **Everybody in it stays a person**, with a name, a load and a health, and can be controlled. They step out of the ranks, walk by hand, and walk back to their place when control leaves. If the leader is being controlled, the squad follows them until control leaves; then the order it had holds.
+- When the head is carried off, by a raft or by the water, nobody is carried along with it. Whoever was in the ranks goes after it on their own feet, by whatever way is open, and waits where there is none.
+- Who falls, leaves or goes to another land is out of it. The next in line leads. One person alone is no squad.
+- **Two squads that have met** are given to every part's `meets(w, a, b, ticks)`, once a second near and once an hour far. The part says in whole numbers what each side does to the other, and `toll` says on whom it falls, the front two rows first. The core knows no more of fighting than that.
+- Only the `lead` part may send `muster`, `squad` and `dismiss`. Another part sends it an `ask`.
+- Telling many: an order goes to a leader, a squad or a town (`Town.keeps`, `Town.leader`), never to people one by one.
+
+### The story's next step
+
+Each part may answer `goal` with one step: a line, a land and a cell. `goalOf` takes the first in `STORY` order, and the page shows the line and a mark at the place, near and from far off. **Nothing waits for it.** No rule reads it, nothing is locked behind it, and anybody can build beside it for as long as they like. A part that has no step left answers null.
+
+### Traits, jobs and levels
+
+One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger does not slow the hardy. A job is a different thing: it is whatever somebody has most `practice` in. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as good at everything and what they make is sound.
 
 ### Danger
 
@@ -359,29 +432,34 @@ Step 3 waits for somebody to be there. `hurt` while closed never takes anybody u
 **What the log holds:** every change of a held heading, every tap to walk, every act, order and switch, and every absence as one line. **What it does not:** the camera, menus, and anything a person does by themselves.
 
 ```ts
-export interface Copy { t: Tick; world: World; sum: number }
-export interface Save {
-  format: 1; id: string; dev: string; // names the page makes up once: for the world, and for this device
+export interface Save { // small: written every few seconds
+  format: 1; id: string; dev: string; // names the page makes up once: for the world (1 to 12 small letters and digits), and for this device
   seed: number; rules: Partial<Record<PartName, number>>;
-  copies: Copy[]; // the last three, newest last. The first is taken as soon as a world begins
+  copies: { slot: 0 | 1 | 2; t: Tick; sum: number }[]; // the last three, newest last
   t: Tick; // how far the world has been lived; the log alone does not say
   tail: string; last: Tick; // the log since the newest copy, and the tick of its last entry
-  old: { from: Tick; to: Tick; log: string }[]; // before it, one piece for each copy. Never needed to open
-  closedAt: number | null; // real milliseconds. The page sets it to `Device.now()` at every `store`
+  old: { n: number; from: Tick; log: string }; // the piece of the older log that is being filled. Never needed to open
+  closedAt: number | null; // real milliseconds, for the page only
 }
-export type Opened = { ok: true; world: World; save: Save; lost: number } | { ok: false; why: 'newer' | 'damaged' }; // lost: ticks an older copy had to give up
-export declare function newSave(id: string, dev: string, w: World): Save;
-export declare function put(s: Save, w: World, fresh: readonly Entry[]): Save; // every 5 seconds, after every act, when hidden. Only entries that have been lived
-export declare function pack(s: Save, w: World): Save; // a full copy: every 1,200 ticks, when hidden, before and after an absence, after a new land
-export declare function open(s: Save, parts: readonly Part[]): Opened; // never throws. The save it gives back is the one to go on with
-export declare function awayHours(t: Tick, closedAt: number | null, now: number): number;
+export type Texts = [name: string, text: string][]; // hand these to `PhoneBridge.save`, one after the other, in this order
+export interface Written { save: Save; texts: Texts }
+export type Opened = { ok: true; world: World; save: Save; texts: Texts; lost: number } | { ok: false; why: 'newer' | 'damaged' }; // lost: ticks an older copy had to give up
+export declare function newSave(id: string, dev: string, w: World): Written;
+export declare function put(s: Save, w: World, fresh: readonly Entry[]): Written; // every 5 seconds, after every act, when hidden. Only entries that have been lived
+export declare function pack(s: Save, w: World): Written; // a full copy, below
+export declare function open(text: string, slots: readonly (string | null)[], parts: readonly Part[]): Opened; // never throws. The save it gives back is the one to go on with
+export declare function worldText(w: World): string; export declare function worldFrom(text: string): World;
+export declare function awayHours(t: Tick, closedAt: number, now: number): number;
 ```
 
-**How the two share the work.** The newest copy is the truth and the tail is the last minute. Opening is one copy and at most a minute of ticks. `old` is every earlier piece: it is how a world can be lived again from its first day, by the same rules, and it is never needed to open.
+**A world is a few texts**, named for `PhoneBridge.save`: `<id>` is the small one, `<id>-0` to `<id>-2` are the copies and take turns, `<id>-log-<n>` are pieces of the older log. The small one is always written last, so a machine that stops halfway leaves two whole copies. Of a person only what is not plain is written.
+**When a copy is taken:** when hidden, before and after an absence, after a new land, and in play from 1,200 ticks on at the first moment nobody holds a heading, by 3,600 at the latest: with 5,000 people it takes long enough to be felt.
+
+**How the two share the work.** The newest copy is the truth and the tail is what came after. A game that was hidden first has no tail and opens as it is; after a crash up to three minutes are lived again. The log pieces are how a world can be lived again from its first day, by the same rules, and it is never needed to open.
 
 **What is exactly repeatable:** the same log from the same start, by the same rule versions, gives the same checksum on every machine. After a rule changes, the copy is right and the old log is only a record. So a save from every released version is kept and must open.
 
-| Ten hours of steering by hand (**measured**) | Usual thumb | Restless thumb | Tapping |
+| Ten hours of steering by hand, two people (**measured** in the first trial) | Usual thumb | Restless thumb | Tapping |
 | --- | --- | --- | --- |
 | Changes written | 50,000 | 229,000 | 4,500 |
 | The whole log, packed | 128 KB | 472 KB | 76 KB |
@@ -389,50 +467,139 @@ export declare function awayHours(t: Tick, closedAt: number | null, now: number)
 | One full copy | 35 KB | 34 KB | 33 KB |
 | Opening, here | 21 ms | 13 ms | 19 ms |
 
-**On an ordinary phone, one to two tenths of a second** for the rules: a copy and one minute took 50 ms cold in Chromium on this machine, 87 with its processor slowed four times and 229 slowed six times (**measured**, one run each, and it varies). A phone was not tried.
+| The world of 5,000 people (**measured**, here) | |
+| --- | --- |
+| One copy | 1.7 MB, 0.2 zipped, written in 15 to 24 ms |
+| Opening with nothing to relive | 25 ms |
+| Opening with a full minute to relive | 0.5 s |
+
+**A phone was not tried.** The same work with this machine's processor slowed four to six times is the guess for one.
 Making and painting the valley takes longer than that and is what a player will wait for.
 
-**The faults this ends.** Walks are not cut off at a number of entries: a tail is packed every minute. A short text cannot ask for a long life: `decode` refuses an entry at `s.t` or past it, a tail longer than ten minutes is not lived at all, and neither is one with an absence in it, because the page packs right after. Every survey is looked over before it is used. `closedAt` is set to `Device.now()` at every `store`, not only when hidden, so an absence that has been lived is never lived twice; while one is being lived nothing is stored. The game is never opened from an address.
+**The faults this ends.** Walks are not cut off at a number of entries: a tail is packed every one to three minutes. A short text cannot ask for a long life: `decode` refuses an entry at `s.t` or past it, a tail longer than ten minutes is not lived at all, and neither is one with an absence in it, because the page packs right after. Every survey is looked over before it is used. `closedAt` is set with every small text and not only when hidden, so an absence that has been lived is never lived twice; while one is being lived nothing is stored. The game is never opened from an address.
 
 ## 6. The page and the machine
 
+### Where the rules end and drawing begins
+
+`src/game/core.ts`, `save.ts`, `offers.ts` and every `rules.ts` run without a page. They import nothing from `page/`, `src/art*.ts`, `src/scene.ts` or `src/light.ts`, and hold no pixels, colours or frames.
+The page reads the world and makes one `Frame` out of it: lists of stamps and lights. A `Stage` draws it. The first one is a canvas. If drawing moves to the graphics chip, one more file answers `Stage`, and no rule, painter or panel changes.
+An art function that takes a `ctx` is used inside `Pic.draw`, once for each key, and never each frame.
+
+`src/game/page/types.ts`:
+
 ```ts
-/** Everything that is the machine's and not the game's (`page/device.ts`). A browser is one, the phone app another, a check a third. */
-export interface Device {
-  now(): number; // the only clock there is
-  list(): Promise<{ id: string; when: number }[]>; load(id: string): Promise<Save | null>;
-  store(s: Save): Promise<boolean>; // false is "it did not fit", and the page says so
-  share(name: string, text: string): Promise<void>; open(): Promise<string | null>; // a save as a file
-  newer(): Promise<boolean>; // a later version of the game is here, to be used the next time it is opened
+import type { ComponentType } from 'react';
+import type { Ctx } from '../../art.ts';
+import type { PersonState } from '../../art-people.ts';
+import type { Cam } from '../../camera.ts';
+import type { Light } from '../../light.ts';
+import type { GenesisMap } from '../../types.ts';
+import type { Cell, Goal, Kind, LandId, Offer, Person, PersonId, Say, SquadId, Thing, ThingId, TownId, World, WorldEntry } from '../types.ts';
+
+/* ---- what the page tells whatever draws: nothing else crosses over ---- */
+/** A picture that is drawn once and stamped from then on. The key says everything the picture depends on, frame of the walk and all. */
+export interface Pic { key: string; w: number; h: number; ax: number; ay: number; draw(ctx: Ctx, x: number, y: number): void } // whole pixels; ax, ay: its foot
+export interface Stamp { pic: Pic; x: number; y: number; foot?: number; flip?: 1; fade?: number } // world pixels, the picture's foot. `foot`: sorted by this and not by y
+export interface Frame {
+  cam: Cam; land: LandId; hour: number; dark: number; clock: number; // dark 0 to 1, as in `View`; seconds, for flames and water
+  flat: Stamp[]; standing: Stamp[]; // on the ground, under everybody; sorted by their feet with the trees
+  lights: Light[]; shine: Stamp[]; // over the dark: flames, eyes, panes, the marker
 }
-/** What every painter and panel is handed. They read the world and never change it. */
+export interface Stage { // `stage-canvas.ts` now. Another one, for the graphics chip, has only this to answer
+  size(vw: number, vh: number, dpr: number): void;
+  land(id: LandId, map: GenesisMap, felled: readonly number[]): void; // the valley's own picture, when it is new or a tree is gone
+  show(f: Frame): void; close(): void;
+}
+
+/* ---- what a painter is handed, and gives ---- */
+/** How much is drawn: people and all; people as simple figures; towns, their lights, roads and a banner for each squad on the move. */
+export type Reach = 'close' | 'middle' | 'wide';
 export interface View {
   w: Readonly<World>; land: LandId; me: Person | null; // whoever is being controlled
+  reach: Reach; shown: readonly Person[]; // the people on the screen, nearest the middle first. Nobody else is worth a look
   at(c: Cell): { gx: number; gy: number }; // the middle of a cell, in tile space
-  where(p: Person): { gx: number; gy: number }; // smooth between two ticks
+  where(p: Person): { gx: number; gy: number }; // smooth between two ticks, and in the ranks of a squad
   map: Readonly<GenesisMap>; // the drawn land, for pictures only
-  clock: number; // seconds, for flames and strides only
-  dark: number; // 0 to 1, for `paintNight`: 0 at 17:30, 1 from 19 to 5, 0 at 6:30, straight between. The rules know only dark or not
+  clock: number; dark: number; // 0 at 17:30, 1 from 19 to 5, 0 at 6:30, straight between. The rules know only dark or not
 }
 /** Where the page puts somebody, in pixels, and whether at all: `hide` when a boat draws its own crew. `small` draws a child, 1 the smaller. */
 export interface Shift { lift?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2 }
 export interface Painter { // `paint.ts` of each part exports `painters`
   kinds: readonly Kind[]; // the kinds of thing it draws
-  things?(v: View, x: Thing): SceneExtra[]; // standing things, sorted by their feet with everything else
-  ground?(ctx: Ctx, v: View): void; // lies flat, under everybody and every tree: drawn through `under` of `renderGenesis`, which wave 0 adds
-  shine?(ctx: Ctx, v: View): void; // over the dark: flames, eyes, panes
-  person?(v: View, p: Person): Partial<PersonState> & Shift; // what it adds to how somebody is drawn: wading, a torch, asleep
-  lights?(v: View): Light[]; // beyond those the foundation makes from `Thing.light` and torches
+  things?(v: View, x: Thing): Stamp[]; // standing things
+  ground?(v: View): Stamp[]; // lies flat, under everybody and every tree
+  shine?(v: View): Stamp[];
+  person?(v: View, p: Person): Partial<PersonState> & Shift; // what it adds to how somebody is drawn: wading, a torch, asleep. For `close` only
+  lights?(v: View): Light[]; // beyond those the page makes from `Thing.light` and torches
 }
 export interface PanelProps {
-  v: View; offers: Offer[]; picked: PersonId | ThingId | TownId | null;
+  v: View; offers: Offer[]; goal: Goal | null; picked: PersonId | ThingId | TownId | SquadId | null;
   give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string;
 }
 export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string } // `panel.tsx` exports `panels`
 export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog
 ```
 
-`Ctx` is from `art.ts`, `SceneExtra` from `scene.ts`, `Light` from `light.ts`, `PersonState` from `art-people.ts`. A panel's `give('world/survey', d)` is written by `u0`, and the page packs after it. It draws a land from `wildMap(generateMap(landSeed(seed, land)), survey)`. The page owns the camera, the marker over whoever is being controlled, the thumb, the tap, the act button, storing and coming back. 
+### Two views
+
+**Close:** from above, following whoever is being controlled. **Wide:** the whole land, as the homepage opens. It is one camera and one ladder of zooms between them, and both are there from the first playable. There is no map screen.
+
+| | Rungs of the ladder | What is drawn |
+| --- | --- | --- |
+| `close` | From one below `walkZoom` up | Everybody on the screen, in full up to `FULL_PEOPLE`, the ones nearest the middle first. Past that number the rest are simple figures. **Nobody is left out** |
+| `middle` | Whatever is between | Everybody as a simple figure: one of 24 coats, two frames, no gear |
+| `wide` | The lowest, `ladder(l)[0]`, whatever its zoom is on this screen | Towns, larger for more people, and their name. Their lights at night, one for a town. Roads: every `Thing.way`, and a worn line between two towns of the land by the way `along` gives. A small banner for each squad on the move. No people, but for the marker, and a mark for each of the first two until they have met |
+
+A screen with only two rungs between them has no `middle`.
+
+- From the wide view a tap on a town, a place or a banner takes the camera there and comes down to `close`. It changes nothing in the world, but for `world/look` when it is another land. A tap on a person there, then **Be them**, is `world/be`. Out again is one button, or the zoom.
+- `FULL_PEOPLE` is one number in `src/game/page/settings.ts`. It is 200 until `claude/genesis-battle-test` has been run on a phone, and then it is what that says. Beside it stands `SHARP_MOST`, 2: at most that many canvas pixels to a CSS pixel. The numbers behind both are in [the floor](parts/floor.md).
+- In a crowd people share pictures: a simple figure is one of 48 stamps, and somebody drawn in full is a `Pic` keyed by look, frame and what they hold. The 25 nearest the middle, and whoever is steered, in one of the first two or picked, have their own look; the rest of `FULL_PEOPLE` share 24. A squad is lit by one light, never by a torch a head.
+- When there is more than one land, one more step out shows them side by side. That is the `lands` part's.
+
+A panel's `give('world/survey', d)` is written by `u0`, and the page packs after it. A land is drawn from `wildMap(generateMap(landSeed(seed, land)), survey)`.
+
+### One camera
+
+The camera, the zoom steps, the following and the thumb pad are in `src/TheGenesis.tsx` and nowhere else. The floor moves them, unchanged, to `src/camera.ts` and `src/WalkPad.tsx`, and both `TheGenesis.tsx` and the game use them. The homepage, `/play` and every archived day stay the same to the pixel.
+
+```ts
+export interface Cam { zoom: number; cx: number; cy: number } // CSS pixels to a world pixel; the world pixel at the top left
+export interface Box { x0: number; y0: number; x1: number; y1: number } // world pixels
+/** The screen in CSS pixels, what the widest view fits, and how far the camera may go. */
+export interface Lens { vw: number; vh: number; dpr: number; fit: Box; edge: Box }
+/** Where somebody is kept on the screen: how far from the middle now, and the look ahead it eases to. */
+export interface Hold { ox: number; oy: number; lx: number; ly: number; held: boolean }
+export declare const LEAD_X: number; export declare const LEAD_Y: number;
+export declare function snapZoom(l: Lens, z: number): number;
+export declare function ladder(l: Lens): number[]; // the widest view, then the steps
+export declare function fitCam(l: Lens): Cam;
+export declare function clampCam(l: Lens, c: Cam): Cam; // changes c, as it does today
+export declare function walkZoom(l: Lens): number;
+export declare function stepZoom(l: Lens, c: Cam, dir: 1 | -1, px: number, py: number): Cam; // about a point of the screen
+export declare function pan(l: Lens, c: Cam, dx: number, dy: number): void;
+export declare function centre(l: Lens, c: Cam, x: number, y: number): void; // cut to a world point
+/** One frame of following. `x`, `y`: their feet, rounded to world pixels. `ahead`: the way they walk, or null when they stand. True when the camera moved. */
+export declare function follow(l: Lens, c: Cam, h: Hold, x: number, y: number, ahead: readonly [number, number] | null, dt: number, still: boolean): boolean;
+// src/WalkPad.tsx: the pad as it is, but the caller says what a direction is worth: `maskToward` for /play, `headToward` for the game
+export declare function WalkPad(p: { headingRef: { current: number }; onStart(): void; toward(x: number, y: number): number }): unknown;
+```
+
+### The machine
+
+**`src/phone-bridge.ts` is the whole of it**, from `claude/genesis-phone-app`: `connectPhone()` gives `PhoneBridge`, in the app and in a browser alike. The page has no other way to save, load or report.
+
+| The page | Calls |
+| --- | --- |
+| After the first frame is drawn | `started()` |
+| Saving | `save(name, text)` for each of the `Texts`, waiting for each. If one is refused, the page says that it did not fit and keeps the last good save |
+| Opening | `load(id)`, then `load` for the three copies, then `open`. If that says `newer`, the same again with the newest of `others` that opens |
+| Which worlds there are | The save named `worlds`: `{ id, name, when }[]` as JSON |
+| `onHandover` | `log`: the small text. `state`: the newest copy |
+| `onLeaving` | `pack` and save |
+
+The app sees to new versions of the game; the page does not look for any. The one clock is `Date.now` in `src/game/page/clock.ts`, and a check hands in its own. A new world's seed is made there too, from `crypto.getRandomValues`: **every new game is a new valley**.
 
 **The light the page draws and the light the rules use come from one number.** A `Thing.light.r` of r cells is an ellipse `16 * r` pixels to each side and `8 * r` up and down. The page draws its pool with radius `35 * r` and a squash of a half, so that half the brightness is left at that edge. `src/light.ts` squashes by 0.64 today; wave 0 lets a `Light` say otherwise.
 
@@ -444,28 +611,29 @@ export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Sh
 | --- | --- |
 | `rules.ts` | `export const part: Part` and `export const offers`. Pure |
 | `words.ts` | `text`, the lines its `Say`s point at |
-| `art.ts` | New sprites, made with `PAL`, `rect`, `poly`, `makeSprite` from `src/art.ts` |
+| `art.ts` | New pictures, made with `PAL`, `rect`, `poly`, `makeSprite` from `src/art.ts` |
 | `paint.ts` | `painters` |
 | `panel.tsx` | `panels`, if it has any |
 | `sheet.tsx` | `sheets`, with the coverage note |
 
-**Files two parts would have fought over** are all written in wave 0 and then belong to nobody: `package.json`, `tsup.config.ts`, the lists `src/game/parts/all.ts`, `painters.ts`, `panels.ts` and `sheets.ts` (every part is in them from the first day, as a stub at version 0; a version above 0 is what turns a part on), `src/game/offers.ts`, `src/Catalog.tsx`, `src/scene.ts`, `src/art*.ts`, `src/light.ts`, `src/game/page/`, `README.md` and `CLAUDE.md`. A part that needs one of them changed asks for it; one session makes that change alone.
+**Files two parts would have fought over** are all written in wave 0 and then belong to nobody: `package.json`, `tsup.config.ts`, the lists `src/game/parts/all.ts`, `painters.ts`, `panels.ts` and `sheets.ts` (every part is in them from the first day, as a stub at version 0; a version above 0 is what turns a part on), `src/game/offers.ts`, `src/Catalog.tsx`, `src/scene.ts`, `src/camera.ts`, `src/WalkPad.tsx`, `src/phone-bridge.ts`, `src/art*.ts`, `src/light.ts`, `src/game/page/`, `README.md` and `CLAUDE.md`. A part that needs one of them changed asks for it, and it is made as one change with nothing else in it.
 
-**What a part may read:** the `World`, everything in section 4, and the offers below. `work` alone also reads every part's `jobs`, through `parts/all.ts`. It imports them from `src/game/offers.ts` and never from another part's folder. Until a part lands, its offers give the plain answer on the right.
+**What a part may read:** the `World`, everything in section 4, and the offers below. `work` alone also reads every part's `tasks`, through `parts/all.ts`. It imports them from `src/game/offers.ts` and never from another part's folder. Until a part lands, its offers give the plain answer on the right.
 
 ```ts
 export interface Offers { // src/game/offers.ts                                        // plain answer
-  life: { eats(w: World, town: TownId): number }; // loads a day                       // one for each person
+  life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId }; // loads a day; have the first two met; where somebody eats from and carries to // one for each person; true; their town's store
   river: { crossings(w: World, land: LandId): Thing[] }; // ways over that stand       // none
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by // the nearest light of 7 cells or more within 40
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods }; // read off Town.keeps and the store
-  lead: { group(w: World, leader: PersonId): Person[]; mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // whoever `follows` them; false; false. keepsUp: do not send them to bed
+  lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // false; false. keepsUp: do not send them to bed. Who follows whom is in World.squads
   boar: { minds(w: World, land: LandId, c: Cell): boolean }; // is this his ground     // false
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'
   food: { fields(w: World, town: TownId): Thing[] }; // none
-  trades: { skill(w: World, who: PersonId, kind: string): 0 | 1 | 2 | 3 }; // 0
+  traits: { level(w: World, who: PersonId): 1 | 2 | 3 }; // read off traitPoints
+  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // 1, null, 'sound'. makes: null is "cannot"
 }
 export declare const offers: Offers;
 ```
@@ -476,7 +644,7 @@ export declare const offers: Offers;
 
 ## 8. Changing the foundation later
 
-1. A part asks and does not do it. One session changes the foundation, alone, in a change with nothing else in it.
+1. A part asks and does not do it. The foundation is changed in a change with nothing else in it.
 2. Add, never alter: a new effect, a new field with a plain value for old worlds, a new offer with a safe answer. New names go at the end of a list.
 3. Whatever could make the same log give another world raises a version and brings an `upgrade`.
 4. The laws are run before and after, and a kept save from every released version must open.
@@ -499,8 +667,29 @@ export declare const offers: Offers;
 | 200 random letters changed in a tail | It throws, or takes over 50 ms, or what it gives back does not open again |
 | Walking at random for 9,000 ticks | Anybody is on shut ground or off the land |
 | Walking by hand | From any place where a tap would get there, a heading held towards it stands still for over 2 seconds in more than 1 of 100 valleys (1 to 2 in the trial) |
-| The land | One of eight places is missing (the tower may be) or cannot be reached, in 200 valleys |
-| One second of a near land with 120 people | Over 4 ms here |
-| A week away with 120 people | Over 4 seconds here with the trial's `work`, which looks at everybody; 2.5 once `work` lands |
+| The land | One of the 13 places is missing (the tower may be) or cannot be reached, in 200 valleys |
 | `tidy` | A part reads a clock, a picture, or another part's folder; a kind that is made and is on no sheet; a `Say` with no words |
 | `npm run check` and `npm run sweep` | One line differs |
+
+### The made-up world (`src/game/big.ts`, run by `scripts/game/big.mjs`)
+
+Ten lands, each a real survey, with five towns of a hundred people: 5,000 people in 50 towns, their houses, stores and lights, one person being controlled, 500 people in the near land. Everybody lives by the parts that have landed. **No later wave starts until this passes**, and every wave passes it again. The limits are for this machine, one run after another, and are about twice what was **measured** with the trial's `life` and `hands`.
+
+| | Measured | Fails over |
+| --- | --- | --- |
+| A second of play: half of them, 95 in 100 | 1.4 ms, 7 ms | 4 ms, 15 ms |
+| The longest tick in 240 seconds | 7 ms | 16 ms |
+| A second with everybody far, the worst | 28 ms | 50 ms |
+| A night away, 36 hours of the world | 1.2 s | 2.5 s |
+| Each day of a longer absence | 1.1 s | 2 s. The page shows it passing, a few hours a frame |
+| A copy: size, and time to write | 1.7 MB, 24 ms | 2.5 MB, 50 ms |
+| Opening: nothing to relive, a full minute to relive | 25 ms, 0.5 s | 60 ms, 1 s |
+
+**The second scene:** 1,000 people in one spot, 40 squads of 25 on two sides, ordered to meet. A stand-in for the fight, in the check and nowhere else, answers `meets`: each side loses health by the sum of the other's, and `toll` says who. It is a test and not a battle.
+
+| | Measured | Fails over |
+| --- | --- | --- |
+| A second of the rules, half of them; the worst | 1 ms, 260 ms, when all the squads meet at once | 5 ms, 500 ms. Spreading that second is worth a try |
+| Everybody's place, once | 0.3 ms | 2 ms |
+| The same log twice; anybody on shut ground; anybody lost from the count | Same; nobody; nobody | Any |
+| Drawing it, by day and in deep night | See [the floor](parts/floor.md) | |

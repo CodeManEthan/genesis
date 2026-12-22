@@ -100,12 +100,35 @@ A copy is 33 to 35 KB. Opening the ten-hour game took 13 to 21 ms in Node, 50 ms
 
 **Saves:** 200 of 200 opened equal to the world that was closed, after a fix: at first none did, because a new world did not write down its rule versions. 1,600 damaged ones all opened without an error, the slowest in 30 ms, some with the last minute missing.
 
+## Thousands of people, squads and the new start
+
+The core as it is now, with working `life` and `hands` and nothing else, here in Node. A second program, written after the first; the tables above are from the first.
+
+| Asked | Found |
+| --- | --- |
+| The same log twice; a cut log; a copy and the rest; paths forgotten; loads and heads counted | Same, 12 logs of 20,000 ticks each, with squads formed and sent about |
+| Saves opened equal | 156 of 156 |
+| 200 damaged saves, a quarter of them with a broken newest copy | All open, some with the last minutes missing |
+| An absence whole and in pieces; one dawn a day; tapping again and again | 16 of 16 each |
+| Near against far, 6 people, 10 days, 12 valleys | Same people and health, food within 1 load a head, wood within 2 |
+| Tapping on the other of the first two, 100 valleys | Together after 5 seconds in half of them, 8 at worst |
+| The two left alone for 10 days, 30 valleys | Well, and not met. **Failed at first**: one went to pick berries on the other's side, and near lands went hungry |
+| One person clears the belt | The cart gets home in 44 of 44. In 22 it could go round already |
+| A squad of two behind somebody steered for 5 minutes, 30 valleys | Never over 3 cells behind, never on shut ground |
+
+**5,000 people in 50 towns.** At first a second of play had moments of 145 ms and a night away took 2.5 seconds, because paths were worked out over the whole land each time. Now they are worked out only as far as asked: a second is 1.4 ms and a night 1.2 s.
+Far lands used to live their hour all in one tick; now a few people a tick. An absence of a week is still slow, about 1.1 s for each day of it here.
+
+**1,000 people in one spot**, 40 squads: 1 ms a second for the rules, because only the squads are moved. The one second in which every squad met cost 260 ms.
+
 ## Bringing the branches together
 
-Valley and then first pictures: three files conflict, types and build pass, `npm run check` prints the same 1,511 lines as `main` and `npm run sweep` the same as well.
+Valley, second pictures, first pictures and the phone app, in that order: types and build pass, `npm run check` and `npm run sweep` print the same as `main`, line for line. How each conflict is settled is in [the floor](parts/floor.md).
 
 ## Not proven
 
+- The camera moved into a shared file: only its shape was compiled. The move itself, and that no pixel changes, was not tried.
+- The made-up worlds ran in Node on one machine. **No phone was tried**, and later parts will make every number larger.
 - Nothing was tried on a real phone, or by a person. Whether it is any fun is unknown.
 - Seven parts were rough stand-ins. Boar, crag, bog, water, tower, carts, food, trades, children, leaders and other lands have only numbers on paper. Pictures and pages of the joined game do not exist.
 - Asleep nights that pass faster were never seen to matter in the trial.
