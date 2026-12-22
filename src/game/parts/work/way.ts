@@ -29,7 +29,11 @@ const fit = (w: World, t: Town, have: ReadonlySet<Cell>) => { const { ground } =
 export const overRiver = (w: World, t: Town, place: PlaceName): boolean => { const c = w.lands[t.land].survey.places[place]; return c !== undefined && sideOf(w, t.land, c) !== sideOf(w, t.land, at(w, t)); };
 const kept = new WeakMap<object, Map<string, Cell[][]>>(); // by the grid of a land, which is a new one whenever a way opens or shuts
 /** What is still to be laid of the way in hand, in stretches of two cells, the nearest first. */
+const last = new WeakMap<Way, { t: Town; g: object; out: Cell[][] }>();
 export function stretches(w: World, t: Town): Cell[][] {
+  const y = wayOf(w, t.id); if (!y.to) return []; const g = gridOf(w, t.land); const k = last.get(y); if (k && k.t === t && k.g === g) return k.out; const out = laidOut(w, t); last.set(y, { t, g, out }); return out;
+}
+function laidOut(w: World, t: Town): Cell[][] {
   const y = wayOf(w, t.id); const to = y.to && w.lands[t.land]?.survey.places[y.to]; if (to === null || to === undefined) return []; const g = gridOf(w, t.land); let m = kept.get(g); if (!m) kept.set(g, m = new Map());
   const key = `${t.id}|${y.to}|${y.wide}|${y.laid.join()}`; const old = m.get(key); if (old) return old; const have = new Set<Cell>(y.laid); for (const x of thingsOf(w, t.land, 'work/road')) for (const c of x.way!.cells) have.add(c);
   const good = fit(w, t, have); const l: Cell[] = [];
@@ -57,8 +61,9 @@ export function lay(w: World, p: Person, on: Cell): Effect[] {
   const y = wayOf(w, t.id); const all = sliceOf(w); return [...out, { do: 'slice', value: { ...all, way: { ...all.way, [t.id]: { ...y, laid: [...y.laid, ...s] } } } satisfies Slice }];
 }
 /** Once an hour: what was laid becomes a road, and when a way is whole the next one is chosen. */
-export function onward(w: World, t: Town, y0: Way): [Way, Effect[]] {
+export function onward(w: World, t: Town, y0: Way, open: boolean): [Way, Effect[]] {
   const out: Effect[] = []; let y = y0; const place = y.to; if (y.laid.length && place) {
+    if (!open && stretches(w, t).length) return [y, out]; // far off it is opened once, in the night: every walk in the land is reckoned anew for it
     const x = thingsOf(w, t.land, 'work/road').find((q) => q.town === t.id && q.n.place === place); const cells = [...(x?.way?.cells ?? []), ...y.laid]; const way = { cells, pace: 115, cart: 1, beast: 1 } as const;
     out.push(x ? { do: 'set', id: x.id, set: { way } } : { do: 'thing', kind: 'work/road', land: t.land, at: w.things[t.store]?.at ?? cells[0], more: { town: t.id, way, n: { place } } }); return [{ ...y, laid: [] }, out]; // what comes next is looked up in an hour, on the new ground
   }

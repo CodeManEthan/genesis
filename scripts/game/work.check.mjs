@@ -117,7 +117,11 @@ const price = (seed) => { const p = new Play(seed).met(); const w = p.w; const t
 /** Water in a store, put there while the barrels were full, comes to them. */
 const spilt = (seed) => { const p = new Play(seed).met(); grow(p, 8); p.run(HOUR); storeOf(p).holds.water = 3; recount(p); p.run(DAY); return storeOf(p).holds.water ? { bad: `${storeOf(p).holds.water} loads still in the store` } : {}; };
 
+/** What they drink is drunk at dusk: nobody sets out for more before it is light, and nobody goes thirsty for it. */
+const byDay = (seed) => { const p = new Play(seed).met(); grow(p, 10); p.run(HOUR); let bad = null; const stop = listen((w, q, r) => { if (w === p.w && r?.why.key === 'work/water' && G.isDark(w.t) && !G.loads(q.load)) bad ??= `${q.id} on day ${G.dayOf(w.t)} at ${G.hourOf(w.t)}`; }); try { p.watch(); for (let d = 0; d < 6; d++) { p.to(18); p.run(HOUR); const n = G.PARTS.work.heldOf(p.w, T, 'water'); if (n < 10) bad ??= `${n} loads of water for ten at dusk of day ${d}`; p.run(6 * HOUR); } } finally { stop(); } return bad ? { bad } : {}; };
+
 const LIST = [
+  ['water is fetched by daylight', 12, byDay],
   ['the first hour: one number leaves the others', 12, firstHour], ['a few stones by a stretch do not stop the great way', 8, oneStone], ['a town nobody lives in is fetched empty', 6, ghost], ['the price of a place is what is laid', 40, price], ['water in the store', 12, spilt],
   ['time: a week away with 120 people, under 2.5 s', 3, speed(120), (l) => `half of them ${Math.round(least(l, 'ms'))} ms.`],
   ['time: a week away with 400 people, under 10 s', 1, speed(400), (l) => `${Math.round(least(l, 'ms'))} ms.`],

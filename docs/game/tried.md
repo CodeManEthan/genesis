@@ -517,3 +517,25 @@ Walks between two towns are in `work.check.mjs`: 762 long ones, 95 in 100 with f
 - Seven rows of the check could not fail. Three were tried on builds broken on purpose: with nobody bringing anything home the two towns fail 12 of 24, with no promises of loads twelve people fail 16 of 16.
 
 **Not put right:** a store emptied by hand while somebody is on the way to it, to haul from it: they set out with nothing in their arms and turn round at the next full hour. The list of tasks of all parts is made again for each person who gets that far down the list, and not once for a town: kept for a tick it could be an old one after a tap, and a copy would go on differently. It costs little, see the speeds.
+
+**Found by somebody who played it, 2 to 30 people in five valleys, one to six days, and put right.**
+
+- At dusk the barrels are drunk down, and seven people went out for water in the dark. It waits for daylight now.
+- The rows of the panel moved under the thumb when a number was set by hand. The knot has a place of its own beside the good.
+- "Nothing is short" stood above red lines: it was about yesterday and did not say so. It does now.
+- "One person most of a day" for a stretch: it is 16 hours of work, and the panel says 16.
+- The panel says when the two have not met yet, that they bring in more than the number when nothing is short, and what becomes of a way that was begun.
+
+**Seen, and left as it is.**
+
+- From about three in the afternoon more and more people sit by the fire, with the great way unfinished: only a quarter of a town goes to it, and nobody begins what would end in the dark.
+- A stretch goes in at the end of its hours, not little by little in the way's length. A piece of the yard goes up without a word.
+- A yoke is offered to whoever has withies in their arms; with wood alone nothing says that there is one to make.
+
+**For others, from the same playing. None of it was changed or tried.**
+
+- `homes`: a house may be built on the great way. In `barred`, `homes/rules.ts`, a plot whose walls or door touch a cell of a `work/road` would have to answer `'way'`.
+- `life/panel.tsx`: the line "Lying about" comes and goes and moves everything below it by a row. "Go there" stands under the places of the great way and reads as if it were about them.
+- The page: Tab in the wide view begins its round again whenever somebody walks; Tab with a panel open closes it unless K was pressed first, and the list of keys does not name K; Escape in the wide view opens the menu on "A new valley"; a long name of a town breaks the card at the top; the camp has no name on the map; "takes 1 withies".
+
+**The art.** `hands/paint.ts` still draws the water in the arms of somebody with a yoke, and `yokeOn` paints over it; a charismatic carrier may lose part of the sash. In `drawnAs` it would have to leave the armful out when `p.back === 'yoke'` and the load is water. The last two stages of a stretch use the hammer even where it is stone. The painter takes 0.02 to 0.04 ms a frame.
