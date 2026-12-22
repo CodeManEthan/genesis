@@ -8,7 +8,7 @@
 | **Trait points** | 0 to 100. Level 1 from 0, 2 from 24, 3 from 60 | What they do each day, below | The same mark, larger at each level |
 | **Practice**, one for each job | 0 to 384. Good from 48, master from 288 | Doing the job. See [jobs](jobs.md) | The tool they carry. A good hand wears the apron or belt of the trade, a master the hat too |
 | **Health** | 0 to 10 | Hurts, hunger, cold, beds | At 6 or less they limp. At 2 or less they are down |
-| **Hunger** | Fed, hungry, starving | One load of food a day | A hand on the belly. Starving: they stoop |
+| **Hunger** | Fed, hungry, slow, leaving | One load of food a day | A hand on the belly. Slow: they stoop. After three days with nothing they go away |
 | **Reputation** | Counts up | What people saw them do | People step aside for somebody who could lead. A leader carries a staff |
 | **Gear** | One in the hand, one worn, one on the back | Picking up, putting down | It is drawn |
 | **Worn** | Yes or no | A bad night | Head down, slower steps |
@@ -28,10 +28,10 @@ point away. It never goes below level 1: everybody always has theirs.
 
 | | |
 | --- | --- |
-| Deeds | Finding something nobody here had seen. A trip that ends more than 15 tiles from home |
+| Deeds | Finding something nobody here had seen. Reaching a place more than 15 tiles from home where they have not been for eight days |
 | At levels 1, 2, 3 | Walks 10, 15, 20% faster, loaded or not. Sees new things from 3, 6, 9 tiles farther off |
 | At level 3 also | Whoever walks with them keeps their pace |
-| Costs | Every hurt takes 1 health more. By themselves they turn for home 30 seconds later than others |
+| Costs | Every hurt takes 1 health more. By themselves they turn for home 30 seconds later than others, and only on the home bank |
 | Worth being for | Any far place, scouting, bringing home somebody who is down |
 
 ### Hardy
@@ -39,8 +39,8 @@ point away. It never goes below level 1: everybody always has theirs.
 | | |
 | --- | --- |
 | Deeds | A day with 160 seconds or more of work by hand. Each half minute worked after dusk. Sitting up with the fire |
-| At levels 1, 2, 3 | Works 25, 40, 55 seconds past dusk. Hunger does not slow them |
-| From level 2 | One bad night does not leave them worn |
+| At levels 1, 2, 3 | Works 30, 45, 60 seconds past dusk. Hunger does not slow them |
+| From level 2 | One bad night in four does not leave them worn |
 | At level 3 also | A night outside with no fire costs them no health. They stay wet half as long |
 | Costs | One extra load of food every fourth day |
 | Worth being for | Long builds, the fire watch, winter, the wolves' wood |
@@ -50,30 +50,31 @@ point away. It never goes below level 1: everybody always has theirs.
 | | |
 | --- | --- |
 | Deeds | Three spells of work with somebody beside them. Teaching. Bringing home somebody new |
-| At levels 1, 2, 3 | Can ask 2, 3, 4 people along where others can ask one. That many people within 6 tiles work 10, 15, 20% faster |
-| At level 3 also | As a leader they take eight instead of five. A stranger they meet comes home as a friend the first evening |
-| Costs | Works at 95% with nobody near |
+| At levels 1, 2, 3 | Can ask 2, 3, 4 people along where others can ask one. That many people within 6 tiles work 10, 15, 20% faster, and they themselves by half of that. A stranger they meet comes home as a friend the first evening |
+| At level 3 also | As a leader they take eight instead of five |
+| Costs | From level 2, works at 95% with nobody near |
 | Worth being for | Anything that needs hands: the raft, the hunt, the far meadow, teaching |
 
 Two charismatic people beside the same worker do not add up. A charismatic person still has to earn reputation, and the player
-still has to agree, before they lead. Asking three people along is not leading them: they go home at dusk, and no
-order stands after the player switches away.
+still has to agree, before they lead. Asking three people along is not leading them: they go home at dusk, **they never fight**, and no
+order stands after the player switches away. A hunt still needs a leader.
 
 ### Is one of them the best?
 
-In work done, no trait is far ahead (**measured**, 40 to 160 valleys, 64 days, work in 100ths of a beginner's full day):
+In work done, no (**measured**, 160 valleys, 64 days, work in 100ths of a beginner's full day, the hardy one's extra meals taken off):
 
-| | Adventurous | Hardy | Charismatic |
-| --- | --- | --- | --- |
-| One of them among thirty mixed people, ordinary days | 47 | 49 | 47 |
-| The same, with endless work | 118 | 116 | 105 |
-| One of four people | 80 | 86 | 81 |
-| A town of thirty who are all this one, ordinary days | 45 | 51 | 46 |
+| | Adventurous | Hardy | Charismatic | Mixed |
+| --- | --- | --- | --- | --- |
+| One of them among thirty mixed people, ordinary days | 47 | 43 | 47 | 46 |
+| The same, with endless work | 127 | 121 | 114 | 121 |
+| A town of thirty who are all this one, ordinary days | 45 | 45 | 46 | 46 |
+| The same, with endless work | 119 | 120 | 116 | 121 |
+| A town of four who are all this one | 77 | 77 | 79 | 80 |
 
-The mixed town got 48. So hardy is ahead by about a tenth in quiet towns and behind the adventurous when there is a lot to do. The
-charismatic row leaves out what their neighbours gain. The level 3 extras, asking people along and scouting were not
-in the model, and those are most of what the adventurous and the charismatic are for. **After 64 days on its own**, half of a town
-of thirty was still at level 1 and a quarter had reached level 3 (**measured**). An adventurous person kept at home goes back to level 1. A full trait comes from
+No town of one trait beats a mixed one. The hardy are 6% behind on quiet days, because they eat more than the extra work brings in, and even when there is a lot to do. The charismatic are 6% behind with endless
+work, because what their neighbours gain is not in their row. The level 3 extras and asking people along were not in the model, and those are a good part of what the adventurous and the charismatic are for.
+
+**After 64 days on its own**, 13 of 30 people were still at level 1 and 9 had reached level 3 (**measured**). An adventurous person kept at home goes back to level 1. A full trait comes from
 being used on purpose, and that is a reason to step in.
 
 ## Needs, and water
@@ -83,7 +84,7 @@ being used on purpose, and that is a reason to step in.
 **Shelter.** A bed, or a fire. [Night](../early/night.md) has the rules and none of them change.
 
 **Water.** One load a day each, and a load of water takes **both hands**, so it is one load a trip. It stands in a barrel by
-the door. The town empties it by one load a person each evening. Whoever finds none left goes to bed dry and wakes **worn**.
+the door. It starts with a mark of two days, so one bad day does not empty it. The town drinks one load a person each evening. Whoever finds none left goes to bed dry and wakes **worn**.
 Nobody dies of it, because anybody can walk to the river. It costs them the next day.
 
 No stat is needed. The barrel is drawn full, half or dry. There is nothing to know about water that the barrel does not say.
@@ -108,13 +109,13 @@ it still feels like nothing in play, make the load last half a day before adding
 
 - **The trait** is rolled when they are born and shows from the day they can carry. Out of eight: three for one parent's, three for the
   other's, two for any of the three. It starts at level 1 whatever the parents had reached.
-- **From three years old** they carry one load, inside the home ring, by day. They follow one of the people they live with, and learn that person's job at
+- **From two years old** they carry one load, inside the home ring, by day. They follow one of the people they live with, and learn that person's job at
   half the usual speed.
-- **At six** they are grown. They can be good at a job by then and never a master: practice stops at 48 until they are grown.
+- **At five** they are grown. They can be good at a job by then and never a master: practice stops at 48 until they are grown.
 - **Handing on a skill** is nothing more than that: living with somebody who has it. Orphans follow whoever they live with.
 
-Ages are in the wider design's years. At 12 minutes a day and 32 days a year, growing up would take 38 hours of open play, or about 21 if every night is
-slept through. That is too long to see. Whoever settles the clock has to settle this with it.
+Ages and years are the joined design's: a year is 48 days. Growing up takes 240 days. For somebody who plays five hours a week that is about five real weeks, most of it
+while the game is closed. A child learns and grows then too.
 
 If nobody new ever came, one valley in four would reach thirty people with a trait almost missing: held by one person or none. If one in four
 comes from outside, that drops to 7% (**measured**, 4,000 family trees).
@@ -125,7 +126,7 @@ comes from outside, that drops to 7% (**measured**, 4,000 family trees).
 | --- | --- | --- |
 | The stranger | [The black water](../early/6-black-water.md), with a light, most evenings | A random trait. A **good** fisher |
 | The traveller | [The old tower](../early/7-old-tower.md), in two valleys out of three | A random trait. A **master** builder. The first look at what a master can do |
-| Later ones | The road, by the wider design's rules: a bed and enough food | A random trait. Good at one job. One in six is a master |
+| Later ones | The road, when there is a bed and enough food | A random trait. Good at one job. One in six is a master |
 
 **A stranger** has their own fire and looks after themselves first. They help only if asked, and only until dusk. **A friend** is
-anybody who lives at a fire of ours. A stranger who has slept there three nights is one.
+anybody who has come to live with us, at whichever fire. A stranger who has slept at one three nights is one. The first two are friends from the start.

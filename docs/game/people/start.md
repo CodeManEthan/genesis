@@ -4,7 +4,7 @@ Two starts were compared. Distances are from real valleys: 600 of them, seeds 1 
 
 ## Together, with a stranger across the water
 
-What the early design has. Both people at home with the house and the cart. Somebody else's fire on the far bank.
+What the early design and the joined one have. Both people at home with the house and the cart. Somebody else's fire on the far bank.
 
 - **Good:** two pairs of hands from the first minute. A third person as soon as the river is crossed.
 - **Weak:** the second person has nothing of their own to do, so switching to them shows nothing new. Everything needed is
@@ -15,21 +15,31 @@ What the early design has. Both people at home with the house and the cart. Some
 | | At the house | At the cart |
 | --- | --- | --- |
 | Where | The home bank, 6 tiles from the water in the middle valley | The far bank, by the landing, in sight |
-| Has | A roof with three beds, 4 loads of food, an axe, a full barrel | The handcart: 6 loads of food, 2 of bedding and tools. A fire, an axe |
-| Lacks | Food for more than four days, a cart, a second pair of hands | A roof. Somebody to sit up with the fire |
+| Has | A roof with three beds, 4 loads of food, an axe, a full barrel | The handcart: 6 loads of food, 2 of bedding and tools. **Its cover, propped up as a bed for one.** A fire, an axe |
+| Lacks | Food for more than four days, a cart, a second pair of hands | A house, and room for anybody else |
 | Trait | The player picks one of the two. The other is rolled | |
 
-Each has what the other needs, so the river is in the way of something from the first look.
+Each has what the other needs, so the river is in the way of something from the first look. That is ten loads of food between them, five days. The early design
+gives ten days, and the floor seven. Half is enough, since either can feed themselves from the river, and it gives them a reason to begin.
 
 ### Is the one alone safe?
 
-**Yes, and it is a slow life.** By the rules of night, a fire with somebody awake keeps wolves off. Somebody alone sits up with
-it and sleeps through the first part of the morning. In what is left of the light they can fetch the night's wood, their water and a fish, with
-**about 40 seconds to spare in the middle valley and 34 in the worst** of 600 (**worked out from measured distances**). So they get by for as long as anybody likes and
-never get ahead. They have six days of food on the cart on top of that. They never cross by themselves.
+**Not at first, and yes with a bed.** One person was left alone by the landing, going by the list, in 300 valleys for 32 days, a winter included
+(**measured**, and the first thing in these files that had to be changed because of it):
 
-They cannot start by wandering into the wolves' wood: the list has them back at the fire by dusk. **What can kill them is the player**
-taking them out at night without a light. That is true of anybody.
+| What they have | Alive after 32 days | Hungry on some day | Without a fire on some night |
+| --- | --- | --- | --- |
+| Only a fire. They sit up with it and sleep through 216 seconds of the next morning | **208 of 300** | 205 valleys | 38 |
+| The cart's cover as a roof for one. They sleep by night, and a small fire is 1 load | **300 of 300** | None | None |
+
+With only a fire the morning is gone, a night takes 3 loads of wood, and in winter a fish takes half as long again. The day does not add up. In the first eight days nobody died,
+so it would have looked fine to anybody who tried it for an evening. With the cover they are well, always fed, and rest a fifth of the light.
+With the joined design's longer winter, 12 days, and 48 days in all: again 300 of 300, none hungry or cold (**measured**).
+
+- **The cover counts as a roof**: a bed for one, rested, and wolves do not come in. It has to stand by the cart. Once the cart is home it is a spare bed.
+- **Two more lines in the list came out of this**: tonight's fire before anything for the store, and a felled tree burns if there is no dead wood.
+- **What can kill them is the player** taking them out at night without a light. That is true of anybody. Wolves were not in this run.
+- **If one of the two goes down**, the other may wade over for them by themselves. That is the one crossing people make unasked.
 
 ### Are there still three good ways over?
 
@@ -37,7 +47,7 @@ taking them out at night without a light. That is true of anybody.
 | --- | --- | --- |
 | **Wade**, either of them | 18 seconds | 2.6 minutes, one load each a trip |
 | **A tree**, felled from either bank | 51 seconds | **1.7 minutes**, two loads each |
-| **A raft** | After wading: 4.1 minutes | 4.1 minutes, **and the cart** |
+| **A raft** | After one has waded over: 18 seconds, then the raft | 4.1 minutes, **and the cart** |
 
 (**Measured** walks, middle valley, people who know the way. The worst tenth is under a fifth slower.)
 
@@ -54,12 +64,14 @@ taking them out at night without a light. That is true of anybody.
 2. **The third person.** The stranger across the river is now one of the first two, so a third pair of hands comes later. The stranger moves to the
    black water, which every valley has, mostly on the home side. They fish there at night by a light. It gives that place somebody to
    show how it is done.
-3. **The goods are split.** With the cart at the house, the one across the water had nothing worth crossing for, and simply wading home settled everything in 18 seconds.
+3. **The one alone has a bed**, under the cart's cover. Without it, nearly one in three died in the first winter.
+4. **The goods are split.** With the cart at the house, the one across the water had nothing worth crossing for, and simply wading home settled everything in 18 seconds.
 
 ## Which one holds up
 
-**Apart.** It is as safe, both people have a reason to be played, and all three ways over have a use. Its weak spots:
+**Apart.** With the cover it is safe, both people have a reason to be played, and all three ways over have a use. Its weak spots:
 
+- **The one alone must have that bed.** It is the one thing here that cannot be left out.
 - **Meeting is too easy for somebody who knows the shallows.** The river stops the goods, not the people. The first time, nobody knows where the shallows are.
 - **The early places were tuned for a third person after the river.** A pair nobody joins took 35 minutes for all eight, against 25. That model has to be run again with
   the stranger at the black water.

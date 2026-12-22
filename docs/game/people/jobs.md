@@ -7,23 +7,24 @@ Forager, hunter, fisher, builder. Farming, smithing, guarding and care come late
 | | Practice | Of full days at it, alone | Beside somebody better |
 | --- | --- | --- | --- |
 | **Beginner** | 0 to 47 | | |
-| **Good** | 48 | 4 | 2 |
-| **Master** | 288 | About 55 more | About 18 more |
+| **Good** | 48 | 5 | 2 or 3 |
+| **Master** | 288 | About 72 more | About 24 more |
 
-- **One point for each 30 seconds** of the job, walking to it included. From good upwards, 90 seconds.
-- **Beside somebody better**, within 6 tiles and at the same job, a beginner learns twice as fast, and a good hand three times. So a good hand beside a
-  master learns as fast as a beginner alone.
-- **Fading.** Each day, every job except the one done most loses 3 points. It stops at 48. Whoever has been good stays good. A master who
-  leaves the trade altogether is one for about a month more, and practice stops at 384.
+- **One point for each 30 seconds** at the work itself. From good upwards, 90 seconds. Walking, carrying and waiting teach nothing. [How it is counted](changes.md#how-learning-is-counted) is the same for whoever is
+  being controlled and for everybody else.
+- **Picking up sticks and felling teach only up to good.** After that it takes the real work of the trade.
+- **Beside somebody a level higher**, within 6 tiles and at the same job, a beginner learns twice as fast, and a good hand three times. So a good hand beside a
+  master learns as fast as a beginner alone. Two good hands teach each other nothing.
+- **Fading.** A day with nothing at all done in a job takes 3 points off it. Any of its work counts, sticks and felling too. It stops at 48. Whoever has been good stays good.
+- **Reaching 288 sets practice to 384**, the most there is. So a new master who leaves the trade altogether is still one for about a month.
 - **Changing jobs** needs nobody's leave. Do something else, or ask somebody to (their *aim*). A person keeps the best of
   one trade and is good at others. Mastering two is possible and slow.
 
-A full day is 390 seconds. Sleeping makes the night go by in seconds, so about 59 days alone is six and a half hours of play as that one person, and 20
-beside somebody better is a bit over two. In a town that works half its daylight, the first master who had nobody to learn from came after
-**96 days** (**measured**, average of 28 towns). With one master in each job at the start, 17 of 30 were
-masters after 240 days, against 13 without.
+A full day has 390 seconds of light, and about 300 of them are work when the rest is walking. Sleeping makes the night go by in seconds. So 77 days alone is about eight hours of play as that one person, and 26
+beside somebody better is about three. They go on learning while the player is somebody else, only more slowly. In a town that works half its daylight, the first master who had nobody to learn from came after
+**100 to 112 days** (**measured**, 28 towns, by two ways of counting). After 200 days 10 to 14 of 30 people were masters of something, with or without one in each job at the start.
 
-**Worry:** left for years, nearly half a town are masters of something. That is fine for a village and may make masters ordinary
+**Worry:** left for four years, a third to a half of a town are masters of something. That is fine for a village and may make masters ordinary
 in a town that is old. If it does, let a master fade faster before making the way there longer.
 
 ## Three levels of thing
@@ -91,6 +92,23 @@ What a master made can be used by anybody and stays until something happens to i
 **Nothing at the eight places needs a master.** Every way the early design gives stays open to anybody, except the stone
 bridge, which was always for later. What a master adds is a new and better way.
 
+## What the top things cost
+
+| | Goods | A master's hand-seconds |
+| --- | --- | --- |
+| Waking draught | 3 loads of plants | 60 |
+| Kept seed, for one field | 4 loads of wild grain | 100 |
+| Bow | 2 timber | 200 |
+| Winter coat | 2 wolf pelts | 150 |
+| Boat | 8 timber | 400 |
+| Great net | 6 withies | 300 |
+| Stone bridge, as in the early design | 27 stone and timber | 600 |
+| Well | 6 stone | 400 |
+| Long house, sleeps 8 | 30 timber | 1,200 |
+
+All guesses. A house by beginners is 12 timber and takes 720 hand-seconds, not 480, and sleeps two. Two such houses are 24 timber and
+1,440 seconds for four people.
+
 ## Food by hand
 
 | A load of | Seconds for a beginner | What limits it |
@@ -101,5 +119,5 @@ bridge, which was always for later. What a master adds is a new and better way.
 | Dead wood | 15 | |
 | Timber | 20, after felling | Does not come back |
 
-These are **twice** what the early design asks for food. At its numbers thirty people rested through 61% of the daylight (**measured**). At
-these they rest through 49%.
+These are **twice** what the early design asks for food, and about seven times what the floor asks. Thirty people rest through 47% of the daylight at these, 60% at the early
+design's and 72% at the floor's (**measured**). At the floor's nobody needs a fisher or a hunter.

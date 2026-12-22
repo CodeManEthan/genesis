@@ -5,17 +5,27 @@ One list, the same for everybody. Somebody who has finished something goes down 
 | | If | Then |
 | --- | --- | --- |
 | **0** | Something is about to hurt them: eyes in the dark, a growl, a scrape of the hoof, a falling shadow | Out of it, to the nearest light or roof. This breaks into anything |
-| **1** | **Their own needs.** Cold: wet or in the dark away from light. Hungry. Tired: dusk, or worn with a bed free | Nearest fire, making a torch from the nearest wood if it is dark. Nearest food of ours. Bed. Cold breaks into anything. Hunger waits until the trip in hand is over |
-| **2** | **Somebody of ours is down** and nobody is on the way | The nearest one goes, with a light. One more if water lies between |
+| **1** | **Their own needs.** Cold, hungry or tired. See below | Fire, food, bed |
+| **2** | **Somebody of ours is down** and nobody is on the way | The nearest one goes, with a light, and may wade the shallows to get there |
 | **3** | **Asked.** Their leader has an order, or whoever is being controlled asked them along | Do it, until it is done, somebody is hurt, or dusk |
-| **4** | **The town is short.** Food, water or wood is under its mark | Fetch what is shortest. Under half the mark, anybody. Above that, those whose job it is. Water is everybody's job |
+| **4** | **The town is short.** First whatever tonight's fire and water still lack. Then food, water or wood under its mark | Fetch what is shortest. With less than one day of it left, anybody. Above that, those whose job it is. Water is everybody's job. With no dead wood in reach, a felled tree is burnt |
 | **5** | **Their own job** | Builder: the work in hand. Hunter: hides while there are too few. Fisher: oil the same. Then what their job brings, up to twice the mark |
-| **6** | **Anything left** | The work in hand, then timber up to 24 loads, then anything else under twice its mark |
+| **6** | **Anything left** | The adventurous first go and look at a place nobody has been to for eight days, once a day, before noon. Then the work in hand, then timber up to 24 loads, then anything else under twice its mark |
 | **7** | Nothing | Sit by the fire, near other people |
 
-Danger comes before hunger only because it lasts seconds. In every other way needs come first.
+Danger comes before hunger only because it lasts seconds. In every other way needs come first. The one exception: somebody fetches a person who is down before going to bed.
 
-They never do these by themselves: start a fight, start one of the eight places, cross water by a way nobody has used, go out after dusk except for 1 and 2,
+### Line 1, exactly
+
+- **Cold** is wet or out in the dark, away from light. It breaks into anything: to the nearest fire that can be reached **without going through water**, or they light one where they
+  stand. By day wet clothes dry by themselves, and nobody turns back for them. In the dark they first make a torch from the nearest wood.
+- **Hungry:** the nearest food of ours that can be reached, after the trip in hand is over. Somebody carrying food eats some of it. **If there is none, they gather one load and eat it**, whatever their job.
+- **Tired:** at dusk, or when worn and a bed is free, to bed. The hardy may go on for their extra 30 to 60 seconds, close to a light.
+- **No bed free and no peat:** one person by that fire sits up and feeds it. Whoever did it least lately. They sleep in the next morning.
+- **Nobody can reach somebody who is down:** they crawl to the nearest fire, once, and it lasts them that night. The early design allows this only when nobody else is standing. With a person on each bank it has to
+  hold whenever no help can come.
+
+**They never do these by themselves:** start a fight, start one of the eight places, cross water by a way nobody has used, go out after dusk except for 1 and 2,
 or change a mark.
 
 ## The marks
@@ -26,11 +36,12 @@ the barrel or the store and sliding a peg.
 | | Starts at | At most |
 | --- | --- | --- |
 | Food | 3 days for everybody who lives there | 16 |
-| Water | 1 day | 2 |
-| Wood | 2 nights: one load for three people each night | 16 |
+| Water | 2 days | 4 |
+| Wood | 2 nights. A night is 1 load for each house or shelter with people in it, and 3 for each fire somebody sits up by | 16 |
 
 The mark is a peg on the pile itself, so a store under its mark can be seen. Raising the wood mark to three times as much in
-a town of thirty was carried out within a day and nobody went short of anything else (**measured**).
+a town of thirty was carried out within a day and nobody went short of anything else (**measured**). A very high mark does not empty the other jobs, because past one
+day's need only those whose job it is go on.
 
 ## How somebody chooses what to fetch
 
@@ -47,7 +58,7 @@ The least wins. If two are equal, the source with the lower number. A trip that 
 
 ## Three habits that make it work
 
-**1. Say it before going.** Choosing a trip writes a **promise**: this source, this many loads, this store. Everybody after
+**1. Say it before going.** Choosing a trip is a **promise**: this source, this many loads, this store. It is the plan they carry, so nothing else has to be written down. Everybody after
 them counts promised berries as gone and promised loads as already in the store. A promise ends when the load is put down, or when its owner
 dies, is hurt, is taken over by the player, or turns to something higher on the list.
 
@@ -56,7 +67,7 @@ dies, is hurt, is taken over by the player, or turns to something higher on the 
 **3. Never set out empty if something is wanted there.** Going past another of the town's fires that is under its mark, take a load from this store, if this one is over
 its own.
 
-The first is worth more than all the others together. The third did almost nothing in a town with two fires. See [the
+The first is worth more than all the others together. The third almost never came up in a town with two fires, because both kept themselves full. See [the
 model](model.md). It is kept because it costs one line, and because empty hands walking past a loaded store looks foolish.
 
 ## Taking up a job
@@ -68,7 +79,7 @@ and stays with it until they are good. After that their job is whatever they hav
 
 - **Stepping in.** Their promises are let go at once, so somebody else can take the trip.
 - **While being controlled** they follow no list. Hunger, cold and tiredness still count and show on the body. Friends count the controlled person as nobody's hands.
-- **Friends help.** If whoever is being controlled starts something that takes two (a trunk, a raft, somebody who is down), the nearest friend who is at 5, 6 or 7 on their list and within 12 tiles
+- **Friends help.** If whoever is being controlled starts something that takes two (a trunk, a raft, somebody who is down), the nearest friend who is at 5, 6 or 7 on their list, within 12 tiles and able to get there
   comes over without being asked. One friend. For more, ask.
 - **Strangers don't.** They run the same list with only their own fire in it.
 - **Stepping out.** They finish the piece of work in hand, or carry what they hold to the nearest store. Then the list.
@@ -76,6 +87,5 @@ and stays with it until they are good. After that their job is whatever they hav
 
 ## The same list when nobody is watching
 
-A day away has no seconds in it. There each person gets **eight turns a day**. One goes on their needs. On each of the others they
-go down the same list once, with walks counted in whole turns. The promises work the same. The two ways of living a day have to bring in the same
-within a tenth, and there is a test for it. **Not tried.**
+It is the same list. The joined design lives a land nobody is looking at with the same plans, an hour of the world at a time, which is 30 seconds. People choose as often as they do when watched. What may
+differ is who reaches a store first within that hour. The people's list was **not tried** that way, and there is [a test](model.md#on-every-change) for it.

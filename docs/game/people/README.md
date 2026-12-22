@@ -3,7 +3,7 @@
 *This page can be read aloud. Everything after it is detail.*
 
 Two people live in this valley at the start, one on each side of a river. One has the house. The other has the cart, with
-the food and the bedding on it, and a fire. They can see each other, and one of them waves. The player can be either of
+food on it, a cover to sleep under, and a fire. They can see each other, and one of them waves. The player can be either of
 them from the first minute and can change over at any time, so neither is the special one. Nobody has to bring them together.
 
 Everybody is born with one gift, and only one. Some are adventurous. They walk faster and notice more, and when
@@ -31,14 +31,14 @@ Everybody needs food, water and somewhere to sleep. There is no bar for water. T
 has to fill it. The farther the house is from the river, the more of the day that takes.
 
 We let thirty of these people live by themselves in 160 valleys for 64 days. Nobody went hungry, and no trip was for
-nothing. Two things were less good. In a town of thirty, half of the daylight was left over. And half of the people's gifts
+nothing. Two things were less good. In a town of thirty, half of the daylight was left over. And the gifts of 13 of the 30
 never grew, because nobody was using them on purpose.
 
 **Two questions**
 
 1. **Should the first two begin on opposite banks, one with the house and one with the cart?** The pick is yes. It gives
    the river a reason to be crossed from both sides. The other way is both at home and a stranger across the water.
-2. **Is it right that becoming a master alone takes about six and a half hours of play as that one person, and a bit over two
+2. **Is it right that becoming a master alone takes about eight hours of play as that one person, and about three
    beside a master?** The pick is yes. Quicker makes everybody a master of something, and then losing one means nothing.
 
 ---
@@ -59,19 +59,18 @@ None of it was measured on people playing. In the other files a gift is called a
 
 ## What this stands on
 
-It goes on top of [the early game](../early/README.md): the river, seven more places, night, carrying. Where it differs from
-that or from the wider design of towns, [what it changes](changes.md) says so line by line. The day is the early
-game's, **12 minutes while open, 390 seconds of it light**. The wider design counts whole days of 3 minutes. That is not settled
-here. [What it changes](changes.md) says what the people need from whichever clock is used.
+It goes on top of the joined design: its foundation, its floor and its river. The clock, the plans, the marks and most of a person are already
+there and stay as they are. A day is **12 minutes while open, 390 seconds of it light**. [What it changes](changes.md) says line by line what has to be different, and which
+three things have to be settled before the floor is built. The eight places are still told in [the early game](../early/README.md).
 
 ## What was tried and what became of it
 
 | Idea | Verdict | Why |
 | --- | --- | --- |
-| A job grows from doing it and fades when left | **Kept, with two changes** | Left to itself it made 19 foragers and no fishers in a town of thirty (**measured**). So a beginner takes up what the town has fewest of. And whoever has once been good stays good: only mastery fades |
+| A job grows from doing it and fades when left | **Kept, with two changes** | Left to itself it made 19 foragers, 11 builders and no fishers in a town of thirty (**measured**). So a beginner takes up what the town has fewest of. And whoever has once been good stays good: only mastery fades |
 | Three levels of thing | **Kept** | It gives each job two or three things that need a certain living person |
-| Learning beside a master | **Kept, and made stronger** | At twice the speed it hardly mattered: the gap after losing a master was 18 days instead of 21. At three times it is 38 against 51 (**measured**) |
-| A friend helps, a stranger looks after themselves | **Kept** | A friend is anybody who lives at the same fire. No list of who likes whom |
-| The first two on opposite banks | **Kept, with three changes** | See [the start](start.md) |
-| The hardy go on when others sit down | **Dropped** | They did three times as much as anybody else and left the rest nothing to learn on (**measured**) |
+| Learning beside a master | **Kept, and made stronger** | At twice the speed for good hands, a town that had been learning had a new master 22 days after losing its only one. At three times it was 45, and that is a loss worth fearing (**measured**) |
+| A friend helps, a stranger looks after themselves | **Kept** | A friend is anybody who has come to live with us. No list of who likes whom |
+| The first two on opposite banks | **Kept, with four changes** | See [the start](start.md) |
+| The hardy go on when others sit down | **Dropped** | They did nearly three times as much as anybody else and left the rest nothing to learn on (**measured**) |
 | A stat for water | **Dropped** | The barrel by the door already says it |
