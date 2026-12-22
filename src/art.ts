@@ -4661,3 +4661,152 @@ export function buildLumberHigh(seed: number): Sprite {
 }
 
 /* ================= end living details II (additive block) ================= */
+
+/* ================= people and stores on /valley (additive) ================ *
+ * Nothing on a seed-only world calls any of these. They are drawn to the rules
+ * the villagers are: one-pixel features, the same skin and ink, whole pixels.
+ * -------------------------------------------------------------------------- */
+
+/**
+ * A child. `size` 0 is small enough to sit by the fire, 1 is a runner about,
+ * 2 is nearly grown and carries things. The big head is what says "child" at
+ * one times magnification, so it shrinks last.
+ */
+export function drawChild(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  color: string,
+  faceRight: boolean,
+  moving: boolean,
+  phase: number,
+  size: 0 | 1 | 2
+): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const legs = size;
+  const body = 2 + size;
+  const step = moving ? Math.sin(phase * 11) : 0;
+  const top = py + (Math.abs(step) > 0.6 ? -1 : 0);
+  ctx.fillStyle = PAL.shadow;
+  ctx.fillRect(px - 3, py - 1, 6, 2);
+  ctx.fillStyle = PAL.ink;
+  if (legs) {
+    ctx.fillRect(px - 2, top - legs, 1, legs + (step > 0 ? -1 : 0));
+    ctx.fillRect(px + 1, top - legs, 1, legs + (step < 0 ? -1 : 0));
+  }
+  ctx.fillStyle = color;
+  ctx.fillRect(px - 2, top - legs - body, 4, body);
+  ctx.fillStyle = shade(color, -0.28);
+  ctx.fillRect(px + (faceRight ? 1 : -2), top - legs - body, 1, body);
+  const h = top - legs - body;
+  ctx.fillStyle = '#f7e2c8';
+  ctx.fillRect(px - 2, h - 4, 4, 4);
+  ctx.fillStyle = shade(color, -0.28);
+  ctx.fillRect(px - 2, h - 5, 4, 1);
+  ctx.fillRect(px + (faceRight ? -2 : 1), h - 4, 1, 2);
+  ctx.fillStyle = PAL.ink;
+  ctx.fillRect(px + (faceRight ? 1 : -2), h - 2, 1, 1);
+}
+
+/** An empty bowl over somebody's head: they went short, and they are weak. */
+export function drawHungryMark(ctx: Ctx, x: number, y: number): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.fillStyle = '#fdf8ef';
+  ctx.fillRect(px - 5, py - 7, 10, 8);
+  ctx.fillRect(px - 1, py + 1, 2, 1);
+  ctx.fillStyle = '#c4473f';
+  ctx.fillRect(px - 4, py - 5, 8, 1);
+  ctx.fillRect(px - 3, py - 4, 6, 2);
+  ctx.fillRect(px - 2, py - 2, 4, 1);
+  ctx.fillStyle = '#fdf8ef';
+  ctx.fillRect(px - 2, py - 4, 4, 1);
+}
+
+/** One sack of food. `wet` is one with no dry place to go, and it will spoil. */
+export function drawSack(ctx: Ctx, x: number, y: number, wet = false): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const c = wet ? '#9c9a78' : '#dcb679';
+  ctx.fillStyle = PAL.shadow;
+  ctx.fillRect(px - 3, py, 7, 1);
+  ctx.fillStyle = c;
+  ctx.fillRect(px - 3, py - 5, 6, 5);
+  ctx.fillRect(px - 2, py - 6, 4, 1);
+  ctx.fillStyle = shade(c, -0.26);
+  ctx.fillRect(px + 2, py - 5, 1, 5);
+  ctx.fillRect(px - 1, py - 6, 2, 1);
+  ctx.fillStyle = shade(c, 0.3);
+  ctx.fillRect(px - 1, py - 8, 2, 2);
+  ctx.fillRect(px - 2, py - 4, 1, 2);
+}
+
+/** Where two people sleep before there is a house: poles, boughs, a dark gap. */
+export function drawLeanTo(ctx: Ctx, x: number, y: number): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.fillStyle = PAL.shadow;
+  ctx.fillRect(px - 13, py - 1, 27, 3);
+  poly(ctx, [[px - 12, py], [px, py - 17], [px + 12, py]], shade(PAL.woodDark, -0.35));
+  poly(ctx, [[px - 14, py], [px - 1, py - 18], [px + 1, py - 18], [px - 4, py]], PAL.leafDark);
+  poly(ctx, [[px + 14, py], [px + 1, py - 18], [px - 1, py - 18], [px + 6, py]], shade(PAL.leafDark, -0.16));
+  for (let i = 0; i < 4; i++) {
+    rect(ctx, px - 11 + i * 2, py - 3 - i * 4, 5, 1, shade(PAL.leafDark, 0.2));
+    rect(ctx, px + 6 - i, py - 4 - i * 4, 4, 1, shade(PAL.leafDark, 0.06));
+  }
+  ctx.fillStyle = PAL.woodLight;
+  ctx.fillRect(px - 2, py - 21, 1, 4);
+  ctx.fillRect(px + 1, py - 21, 1, 4);
+}
+
+/** Stones over somebody who lived here, and a post with their ribbon on it. */
+export function drawCairn(ctx: Ctx, x: number, y: number, color: string): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  ctx.fillStyle = PAL.shadow;
+  ctx.fillRect(px - 6, py, 13, 1);
+  ctx.fillStyle = PAL.stoneDark;
+  ctx.fillRect(px - 5, py - 3, 11, 3);
+  ctx.fillRect(px - 3, py - 6, 7, 3);
+  ctx.fillStyle = PAL.stone;
+  ctx.fillRect(px - 5, py - 3, 4, 2);
+  ctx.fillRect(px, py - 3, 4, 2);
+  ctx.fillRect(px - 3, py - 6, 5, 2);
+  ctx.fillStyle = PAL.woodDark;
+  ctx.fillRect(px, py - 14, 1, 8);
+  ctx.fillStyle = color;
+  ctx.fillRect(px + 1, py - 14, 4, 2);
+  ctx.fillRect(px + 1, py - 12, 2, 1);
+}
+
+/** A bush worth walking to. `berries` 0 is picked over, 3 is loaded. */
+export function drawBerryBush(ctx: Ctx, x: number, y: number, berries: number, winter = false): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const c = winter ? '#a8b3a4' : PAL.leafDark;
+  ctx.fillStyle = PAL.shadow;
+  ctx.fillRect(px - 7, py - 1, 15, 2);
+  ctx.fillStyle = shade(c, -0.16);
+  ctx.fillRect(px - 7, py - 7, 14, 7);
+  ctx.fillStyle = c;
+  ctx.fillRect(px - 6, py - 10, 11, 8);
+  ctx.fillStyle = shade(c, 0.18);
+  ctx.fillRect(px - 5, py - 10, 6, 2);
+  ctx.fillRect(px - 6, py - 7, 3, 1);
+  const at: Pt[] = [[-4, -8], [2, -7], [-1, -5], [4, -4], [-6, -4], [0, -9], [1, -2], [-3, -3], [3, -9]];
+  for (let i = 0; i < Math.min(at.length, berries * 3); i++) {
+    ctx.fillStyle = i % 3 === 2 ? '#f08aa0' : '#c4304a';
+    ctx.fillRect(px + at[i][0], py + at[i][1], 2, 2);
+  }
+}
+
+/** Broken ground: one tile of turned earth, under a crop or waiting for one. */
+export function drawTilled(ctx: Ctx, x: number, y: number, frost = false): void {
+  const c = frost ? '#b7a694' : '#8f6b4a';
+  isoTile(ctx, x, y, c);
+  for (let i = -2; i <= 2; i++) {
+    rect(ctx, x - 8 + i * 3, y + i * 2 - 1, 12, 1, shade(c, -0.18));
+  }
+}
+/* =============== end people and stores on /valley (additive) ============== */
