@@ -473,7 +473,7 @@ export interface Save {
   t: Tick; // how far the world has been lived; the log alone does not say
   tail: string; last: Tick; // the log since the newest copy, and the tick of its last entry
   old: { from: Tick; to: Tick; log: string }[]; // before it, one piece for each copy. Never needed to open
-  closedAt: number | null; // real milliseconds, for the page only
+  closedAt: number | null; // real milliseconds. The page sets it to `Device.now()` at every `store`
 }
 export type Opened = { ok: true; world: World; save: Save; lost: number } | { ok: false; why: 'newer' | 'damaged' }; // lost: ticks an older copy had to give up
 
@@ -536,7 +536,8 @@ export function open(s: Save, parts: readonly Part[]): Opened {
 }
 /** How many hours of the world pass while the game is closed. Under 20 minutes, none. Then three days for each real day
  * for a week, then half a day for each, and always on to the next 7 in the morning. */
-export function awayHours(t: Tick, closedAt: number, now: number): number {
+export function awayHours(t: Tick, closedAt: number | null, now: number): number {
+  if (closedAt === null) return 0;
   const min = Math.floor((now - closedAt) / 60_000); if (!(min >= 20)) return 0;
   const WEEK = 7 * 24 * 60; const h = Math.floor(Math.min(min, WEEK) / 20) + Math.floor(Math.max(0, min - WEEK) / 120);
   const to = (31 - ((hourOf(t) + h) % 24)) % 24; return Math.min(MOST_AWAY, h + to);

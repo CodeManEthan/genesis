@@ -15,7 +15,7 @@ what the build must give the shell, and what must not be done on the way there. 
 | Everything of the machine behind `Device` | Section 6 of [the foundation](foundation.md). `page/device.ts` picks the browser's or the shell's. Nothing else in the page touches storage, clocks, sharing or the network |
 | To hide, show and go back as any web page does | Section 2. Nothing is added to `Device` for it |
 
-**`version.json`** holds these four things and nothing else. It is written by the last step of the site's build and never by hand:
+**`version.json`** holds these four things and nothing else. It is written by the last step of the site's build and never by hand. The same step makes every address in the files relative, because the site's build writes `/_astro/…`, and puts `version.json` at the root, where `/world/` reads it as `../version.json`:
 
 ```json
 {
@@ -28,7 +28,7 @@ what the build must give the shell, and what must not be done on the way there. 
 
 | Field | What |
 | --- | --- |
-| `build` | A whole number, one higher for every build that is put out, never used twice. The page has the same number compiled in |
+| `build` | A whole number, one higher for every build that is put out, never used twice: `git rev-list --count HEAD` on the branch that is put out. The page has the same number compiled in |
 | `shell` | A whole number: the lowest version of the shell this build works in. A browser takes no notice of it |
 | `rules` | Every name of `PART_NAMES` with its `version`, 0 for a stub: the same as `World.rules` of a new world |
 | `files` | Every file of the build but `version.json` itself. The name is its path from the folder `version.json` is in, with `/`, and no `..`; `size` in bytes; `sha256` of its bytes in small hex letters |
@@ -60,7 +60,7 @@ Clearing the app's data or removing it takes the worlds with it, so the phone's 
 **The back button** takes away the topmost thing: a card, then a whole-screen panel, then the look at another land. With nothing open it leaves the app. It never undoes something done in the valley and never asks "are you sure".
 The page does it with the browser's own history. Opening the first of these calls `history.pushState` once, with the address unchanged. On `popstate` the page closes the topmost thing, and if something is still open it pushes again. Closing the last one by hand calls `history.back()`, and that one `popstate` is let pass. The shell sends its back button to the web view's own "go back" while there is something to go back to, and otherwise leaves. So a browser's back button does the same.
 
-**Being hidden** (a call, the lock, another app): the page listens to `visibilitychange` on the document, and to `pagehide` as a second chance; the shell pauses and resumes its web view, which is what sends them (to check). On hidden: stop drawing, stop every timer and sound, `put` and `pack`, set `closedAt` from `Device.now()`, `store`. It must be done within 100 ms, because the phone may end the app at any moment afterwards without a word. Saving every 5 seconds and after every act is what really protects the world. Nothing runs while hidden.
+**Being hidden** (a call, the lock, another app): the page listens to `visibilitychange` on the document, and to `pagehide` as a second chance; the shell pauses and resumes its web view, which is what sends them (to check). On hidden: stop drawing, stop every timer and sound, `put` and `pack`, set `closedAt`, as at every `store`, from `Device.now()`, `store`. It must be done within 100 ms, because the phone may end the app at any moment afterwards without a word. Saving every 5 seconds and after every act is what really protects the world. Nothing runs while hidden.
 On visible, `awayHours(t, closedAt, now)` says what to do, and opening the app afresh goes the same way. 0 hours, under 20 minutes: the same moment goes on, with the same person. More: one `world/away` by `u0` in the log, lived a day at a time between frames with `awayBegin`, `awayOn` and `awayEnd` behind the last picture. Then `pack` and `store`, `world/be` for whoever it was, and the one account of what happened. While an absence is being lived nothing is stored and `closedAt` stays as it was, so if it is hidden again halfway, it is lived from the beginning the next time.
 
 **No network:** everything works, for ever. Nobody signs in. The only thing missing is a newer version, and nothing says so.

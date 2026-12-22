@@ -71,7 +71,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | Nobody dies, leaves, is born or grows too old while the game is closed | Coming back is to people the player knows |
 | A year is 48 days; children help at 2, are grown at 5; people slow at 24 and die between 26 and 36 | A life is about 20 to 30 hours of play |
 | A tree across the river lets wolves over, near its home end only, never to the house | The easy way has a price |
-| Somebody down can be fetched until the next dawn | Time for one brave trip, and somebody at home goes by themselves if nobody else does |
+| Somebody down can be fetched until the next dawn, or the one after if it is under 6 hours off | Time for one brave trip, and somebody at home goes by themselves if nobody else does |
 | Travellers early; raiders only once there is more than one town | |
 | A town without its king is slower and joins nothing, and goes on | |
 | If everybody dies, houses and ways stay and new people can come | |

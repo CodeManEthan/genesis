@@ -367,14 +367,14 @@ export interface Save {
   t: Tick; // how far the world has been lived; the log alone does not say
   tail: string; last: Tick; // the log since the newest copy, and the tick of its last entry
   old: { from: Tick; to: Tick; log: string }[]; // before it, one piece for each copy. Never needed to open
-  closedAt: number | null; // real milliseconds, for the page only
+  closedAt: number | null; // real milliseconds. The page sets it to `Device.now()` at every `store`
 }
 export type Opened = { ok: true; world: World; save: Save; lost: number } | { ok: false; why: 'newer' | 'damaged' }; // lost: ticks an older copy had to give up
 export declare function newSave(id: string, dev: string, w: World): Save;
 export declare function put(s: Save, w: World, fresh: readonly Entry[]): Save; // every 5 seconds, after every act, when hidden. Only entries that have been lived
 export declare function pack(s: Save, w: World): Save; // a full copy: every 1,200 ticks, when hidden, before and after an absence, after a new land
 export declare function open(s: Save, parts: readonly Part[]): Opened; // never throws. The save it gives back is the one to go on with
-export declare function awayHours(t: Tick, closedAt: number, now: number): number;
+export declare function awayHours(t: Tick, closedAt: number | null, now: number): number;
 ```
 
 **How the two share the work.** The newest copy is the truth and the tail is the last minute. Opening is one copy and at most a minute of ticks. `old` is every earlier piece: it is how a world can be lived again from its first day, by the same rules, and it is never needed to open.
@@ -392,7 +392,7 @@ export declare function awayHours(t: Tick, closedAt: number, now: number): numbe
 **On an ordinary phone, one to two tenths of a second** for the rules: a copy and one minute took 50 ms cold in Chromium on this machine, 87 with its processor slowed four times and 229 slowed six times (**measured**, one run each, and it varies). A phone was not tried.
 Making and painting the valley takes longer than that and is what a player will wait for.
 
-**The faults this ends.** Walks are not cut off at a number of entries: a tail is packed every minute. A short text cannot ask for a long life: `decode` refuses an entry at `s.t` or past it, a tail longer than ten minutes is not lived at all, and neither is one with an absence in it, because the page packs right after. Every survey is looked over before it is used. The game is never opened from an address.
+**The faults this ends.** Walks are not cut off at a number of entries: a tail is packed every minute. A short text cannot ask for a long life: `decode` refuses an entry at `s.t` or past it, a tail longer than ten minutes is not lived at all, and neither is one with an absence in it, because the page packs right after. Every survey is looked over before it is used. `closedAt` is set to `Device.now()` at every `store`, not only when hidden, so an absence that has been lived is never lived twice; while one is being lived nothing is stored. The game is never opened from an address.
 
 ## 6. The page and the machine
 
@@ -412,14 +412,14 @@ export interface View {
   where(p: Person): { gx: number; gy: number }; // smooth between two ticks
   map: Readonly<GenesisMap>; // the drawn land, for pictures only
   clock: number; // seconds, for flames and strides only
-  dark: number; // 0 to 1, for `paintNight`
+  dark: number; // 0 to 1, for `paintNight`: 0 at 17:30, 1 from 19 to 5, 0 at 6:30, straight between. The rules know only dark or not
 }
 /** Where the page puts somebody, in pixels, and whether at all: `hide` when a boat draws its own crew. `small` draws a child, 1 the smaller. */
 export interface Shift { lift?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2 }
 export interface Painter { // `paint.ts` of each part exports `painters`
   kinds: readonly Kind[]; // the kinds of thing it draws
   things?(v: View, x: Thing): SceneExtra[]; // standing things, sorted by their feet with everything else
-  ground?(ctx: Ctx, v: View): void; // lies flat, under everybody
+  ground?(ctx: Ctx, v: View): void; // lies flat, under everybody and every tree: drawn through `under` of `renderGenesis`, which wave 0 adds
   shine?(ctx: Ctx, v: View): void; // over the dark: flames, eyes, panes
   person?(v: View, p: Person): Partial<PersonState> & Shift; // what it adds to how somebody is drawn: wading, a torch, asleep
   lights?(v: View): Light[]; // beyond those the foundation makes from `Thing.light` and torches
@@ -470,7 +470,7 @@ export interface Offers { // src/game/offers.ts                                 
 export declare const offers: Offers;
 ```
 
-`offers.ts` is written so that a part's own `offers` replace the plain ones when its version is above 0.
+`offers.ts` is written so that a part's own `offers` replace the plain ones when its version is above 0. It looks the parts up when it is asked, never while loading, because they import it.
 
 **The parts, their order and their briefs** are in [the build plan](build.md).
 

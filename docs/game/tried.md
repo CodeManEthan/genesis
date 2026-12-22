@@ -49,8 +49,8 @@ So the two ways do not give the same world to the last stick. They are not meant
 | --- | --- | --- |
 | Careful with light | 0 | 0 |
 | Only taps places | 0 | 0 |
-| Forgets a light one time in four | 34 of 100 | 18 |
-| Never carries one | 80 | 62 |
+| Forgets a light one time in four | 34 of 100 | 15 |
+| Never carries one | 80 | 63 |
 | Never touches anything | 0 | 0 |
 
 **Too harsh.** Forgetting a light one time in four should cost a scare, not somebody in every fifth valley. The [wolves](parts/wolves.md) brief starts from gentler numbers and has a check with limits. Tried on the same program, 100 valleys each, the gentler bite (1 health at 28 seconds, 1 more every 20) killed somebody in 35 with never a light, in 2 when forgetting one time in four, and in none when careful. A torch there lasted all night; the [night](parts/night.md) brief gives one from sticks 90 seconds, so this must be tried again.
