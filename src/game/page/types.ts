@@ -16,6 +16,7 @@ export interface Frame {
   cam: Cam; land: LandId; hour: number; dark: number; clock: number; // dark 0 to 1, as in `View`; seconds, for flames and water
   flat: Stamp[]; standing: Stamp[]; // on the ground, under everybody; sorted by their feet with the trees
   lights: Light[]; shine: Stamp[]; // over the dark: flames, eyes, panes, the marker
+  see?: { x: number; y: number } | null; // the feet of whoever has to be seen: what grows before them turns part clear. Not in the wide view
 }
 export interface Stage { // `stage-canvas.ts` now. Another one, for the graphics chip, has only this to answer
   size(vw: number, vh: number, dpr: number): void;

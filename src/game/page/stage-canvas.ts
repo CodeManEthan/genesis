@@ -1,12 +1,13 @@
 /* The canvas that draws a `Frame`: the valley by `renderGenesis`, the people and things among its trees, and `paintNight` over all of it.
  * The only file of the game that knows there is a canvas. A picture is drawn once and kept on a big sheet; from then on it is stamped. */
-import type { Ctx } from '../../art.ts';
+import { PAL, type Ctx } from '../../art.ts';
 import { PLAIN_DAY, type Season } from '../../daytype.ts';
 import { darkness, makeNightLayer, paintNight, type Light } from '../../light.ts';
-import { addRect, buildGenesisSceneSteps, invalidateVeg, keptFrame, makeAmbient, renderGenesis, type GenesisScene, type KeptBox, type KeptRect, type SceneExtra } from '../../scene.ts';
+import { addRect, buildGenesisSceneSteps, invalidateVeg, keptFrame, makeAmbient, makePools, renderGenesis, type GenesisScene, type KeptBox, type KeptRect, type SceneExtra } from '../../scene.ts';
 import { emptySnapshot } from '../../timeline.ts';
 import type { GenesisMap, WorldSnapshot } from '../../types.ts';
 import type { LandId } from '../types.ts';
+import { finishEdge } from './edge.ts';
 import { HALF_FROM, STEPS, type Steps } from './settings.ts';
 import type { Frame, Pic, Stage, Stamp } from './types.ts';
 
@@ -42,10 +43,43 @@ export function makePictures() {
 }
 export type Pictures = ReturnType<typeof makePictures>;
 
+/* ---- seeing through what grows before somebody ---- */
+const BODY = { w: 7, h: 30, foot: 3 } as const; const HIDES = 36; const FADE_STEPS = 5, FADE_MS = 200, LEFT = 0.2; // the part of somebody that has to be seen, how many of its pixels may be covered, and how it fades: in few steps, or every frame would be another picture
+const solid = new WeakMap<HTMLCanvasElement, Uint8Array>();
+/** Which pixels of a sprite cover what is behind it: read once. */
+function solidOf(c: HTMLCanvasElement): Uint8Array {
+  let m = solid.get(c); if (!m) { const g = canvas(c.width, c.height).getContext('2d', { willReadFrequently: true })!; g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; m = new Uint8Array(c.width * c.height); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 140 ? 1 : 0; solid.set(c, m); } return m;
+}
+function seeing() {
+  const how = new Map<number, number>(); const out = new Map<number, number>(); let last = -1;
+  /** Slots of the layer that are part clear in this frame, and how much of each is left. */
+  return (s: GenesisScene, f: Frame): ReadonlyMap<number, number> => {
+    const dt = last < 0 ? 0 : Math.max(0, Math.min(0.1, f.clock - last)); last = f.clock; const before = new Set<number>(); const l = s.veg.items;
+    if (f.see) {
+      const { x, y } = f.see; let a = 0, z = l.length; while (a < z) { const m = (a + z) >> 1; if (l[m].depth <= y) a = m + 1; else z = m; } const x0 = x - BODY.w, x1 = x + BODY.w, y0 = y - BODY.h, y1 = y - BODY.foot;
+      for (let i = a; i < l.length && l[i].depth < y + 110; i++) {
+        const it = l[i]; const bx = Math.round(it.bx), by = Math.round(it.by); if (bx >= x1 || by >= y1 || bx + it.bw <= x0 || by + it.bh <= y0 || (!s.veg.on[i] && !s.faded?.has(i))) continue; const m = solidOf(it.sprite.c); let n = 0;
+        for (let q = Math.max(y0, by); q < Math.min(y1, by + it.bh); q++) for (let p = Math.max(x0, bx); p < Math.min(x1, bx + it.bw); p++) n += m[(q - by) * it.bw + p - bx]; if (n >= HIDES) before.add(i);
+      }
+    }
+    const go = (dt * 1000) / FADE_MS; for (const i of before) how.set(i, Math.min(1, (how.get(i) ?? 0) + go)); for (const [i, k] of how) if (!before.has(i)) { if (k <= go) how.delete(i); else how.set(i, k - go); }
+    out.clear(); for (const [i, k] of how) { const n = Math.round(k * FADE_STEPS); if (n) out.set(i, 1 - ((1 - LEFT) * n) / FADE_STEPS); } return out;
+  };
+}
+
 /* ---- the valley's own picture ---- */
-interface Ground { id: LandId; season: Season; map: GenesisMap; scene: GenesisScene; snap: WorldSnapshot; ids: Map<number, string>; felled: number }
+interface Ground { clear: ReturnType<typeof seeing>; id: LandId; season: Season; map: GenesisMap; scene: GenesisScene; snap: WorldSnapshot; ids: Map<number, string>; felled: number }
 /** Nobody lives in it but the people of the game: no passers-by, no smoke, no wild animals of the homepage. */
 const quiet = (s: GenesisScene): GenesisScene => { s.pan = null; s.strike = null; s.fire = null; s.untamed = true; return s; };
+
+/** The valley and then its edges, in slices short enough to be made between two frames. */
+function* valley(map: GenesisMap, season: Season): Generator<void, GenesisScene, void> { const s = yield* buildGenesisSceneSteps(map, { ...PLAIN_DAY, season }); yield; yield* finishEdge(s, season, (w, h) => canvas(w, h).getContext('2d')!, s.layer.getContext('2d')!); return s; }
+
+/** For the sheet: a stretch of the edge, from the last of the land on the left out into the mist. */
+export const edgePic = (season: Season): Pic => ({ key: `edge|${season}`, w: 900, h: 200, ax: 450, ay: 100, draw: (c, x, y) => {
+  const g = canvas(200, 200).getContext('2d')!; g.fillStyle = PAL.biome.forest; g.fillRect(0, 0, 200, 200); const s = { x0: -4000, x1: -470, y0: -4000, y1: 4000, lx: -8000, ly: -8000, layer: g.canvas, pools: makePools(season), map: { river: [], riverWidth: 1 }, rim: undefined, beyond: '' } as unknown as GenesisScene;
+  for (const _ of finishEdge(s, season, (w, h) => canvas(w, h).getContext('2d')!, g, { x: 450, y: 100, k: 1 })) void _; c.drawImage(s.rim!.c, x - 450, y - 100);
+} });
 
 export interface CanvasStage extends Stage {
   ready(): boolean; // there is a valley to draw
@@ -53,6 +87,7 @@ export interface CanvasStage extends Stage {
   honest: boolean; // for measuring: reads one pixel back after each piece, so that a piece is really done when the clock is read
   oldNight: boolean; // for measuring: the homepage's own night and lamplight, instead of `paintNight`
   pictures: Pictures;
+  clear(): number; // for checks: how many trees are part clear now
 }
 export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): CanvasStage {
   const ctx = el.getContext('2d', { alpha: false })!; const pictures = makePictures(); const night = makeNightLayer(); const kept = keptFrame(); let lit = new Map<string, KeptBox>(); let seenAs = ''; const amb = makeAmbient(1);
@@ -66,7 +101,7 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
   /** A new valley or a new season is made a slice at a time, while the old one is still on the screen. */
   const build = (ms: number): void => {
     if (!next) return; const till = performance.now() + ms; let r = next.steps.next(); while (!r.done && performance.now() < till) r = next.steps.next(); if (!r.done) return;
-    const { id, season, map } = next; const snap = emptySnapshot(map); snap.t = 12; ground = { id, season, map, scene: quiet(r.value), snap, ids: new Map(map.trees.map((t) => [Number(t.id.slice(2)), t.id])), felled: 0 }; next = null; kept.good = false; cut(ground);
+    const { id, season, map } = next; const snap = emptySnapshot(map); snap.t = 12; ground = { clear: seeing(), id, season, map, scene: quiet(r.value), snap, ids: new Map(map.trees.map((t) => [Number(t.id.slice(2)), t.id])), felled: 0 }; next = null; kept.good = false; cut(ground);
   };
   const extra = (s: Stamp): SceneExtra => {
     const k = pictures.get(s.pic, s.flip); const x = Math.round(s.x), y = Math.round(s.y); const foot = Math.round(s.foot ?? s.y); const down = y - foot;
@@ -86,7 +121,7 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
   }
   const done = (c: Ctx): void => { if (stage.honest) c.getImageData(0, 0, 1, 1); };
   const stage: CanvasStage = {
-    spent, pictures, honest: false, oldNight: false, ready: () => !!ground,
+    spent, pictures, clear: () => ground?.scene.faded?.size ?? 0, honest: false, oldNight: false, ready: () => !!ground,
     size(w, h, d) {
       vw = w; vh = h; dpr = d; const dw = Math.max(1, Math.round(vw * dpr)), dh = Math.max(1, Math.round(vh * dpr));
       if (el.width !== dw || el.height !== dh) { seenAs = ''; el.width = dw; el.height = dh; }
@@ -94,7 +129,7 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
     land(id, map, gone, season = 'summer') {
       felled = gone; if (ground?.map === map && ground.season === season) { cut(ground); return; }
       if (next?.map === map && next.season === season) return; if (ground && ground.map !== map) ground = null; // another land: nothing of the old one stays
-      next = { id, season, map, steps: buildGenesisSceneSteps(map, { ...PLAIN_DAY, season }) };
+      next = { id, season, map, steps: valley(map, season) };
     },
     show(f) {
       build(ground ? 4 : 24); if (!ground || ground.id !== f.land) return;
@@ -105,9 +140,9 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
       const cx = Math.round(f.cam.cx), cy = Math.round(f.cam.cy);
       const flat = (c: Ctx): void => { for (const s of f.flat) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); };
       if (stage.oldNight) { seenAs = ''; ground.snap.t = f.hour; const b = f.cam; ctx.setTransform(1, 0, 0, 1, 0, 0); renderGenesis(ctx, ground.scene, amb, ground.snap, { cx, cy, zoom: b.zoom, vw, vh, dpr }, f.clock, null, [...f.standing.map(extra), ...f.lights.map((l): SceneExtra => ({ gx: l.x / 32 + l.y / 16, gy: l.y / 16 - l.x / 32, box: [0, 0, 1, 1], draw: () => {}, glow: l.r / 2 }))], flat); done(ctx); ground.snap.t = 12; spent.land = performance.now() - t0; spent.light = spent.stretch = 0; return; }
-      const view = { cx, cy, zoom: z, vw: bw, vh: bh, dpr: tiny ? 1 : dpr }; const standing = f.standing.sort(order).map(extra); const k = tiny ? 1 : scale;
+      const faint = ground.clear(ground.scene, f); const view = { cx, cy, zoom: z, vw: bw, vh: bh, dpr: tiny ? 1 : dpr }; const standing = f.standing.sort(order).map(extra); const k = tiny ? 1 : scale;
       const over = { x0: cx, y0: cy, scale: k, dw: tiny ? bw : dw, dh: tiny ? bh : dh, cell: steps.half && (bw * bh) / (tiny ? 1 : (scale / dpr) ** 2) > HALF_FROM ? 2 : 1 }; const shine = (c: Ctx): void => { for (const s of f.shine) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); };
-      if (!steps.keep) { renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat); done(g); } else { kept.flat.clear(); for (const s of f.flat) { const [n, b] = named(s); kept.flat.set(n, b); } renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat, kept); done(ground.scene.frame.getContext('2d')!); }
+      if (!steps.keep) { renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat, null, faint); done(g); } else { kept.flat.clear(); for (const s of f.flat) { const [n, b] = named(s); kept.flat.set(n, b); } renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat, kept, faint); done(ground.scene.frame.getContext('2d')!); }
       const t1 = performance.now();
       if (!steps.keep) paintNight(g, night, over, f.lights, f.dark, shine); else { const from = ground.scene.frame; paintNight(g, night, { ...over, parts: changed(f, `${cx} ${cy} ${over.dw} ${over.dh} ${k} ${darkness(f.dark)} ${Math.min(1, f.dark * 1.6)}`, over, k), under: (c, [x0, y0, x1, y1]) => { c.imageSmoothingEnabled = false; c.drawImage(from, x0 / k, y0 / k, (x1 - x0) / k, (y1 - y0) / k, x0, y0, x1 - x0, y1 - y0); } }, f.lights, f.dark, shine); } done(g);
       const t2 = performance.now();

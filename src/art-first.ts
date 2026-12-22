@@ -543,26 +543,27 @@ export type FireState = 'large' | 'low' | 'embers' | 'dead';
  * `large` is `drawBonfire`'s flames on `buildCampfire`'s ring; `low` is the
  * campfire every camp already had, with its flame moving; `embers` glows and
  * smokes and has no flame; `dead` is wet ash and black ends. `part` 'shine' is
- * only what gives light, to draw again over the dark.
+ * only what gives light, to draw again over the dark; `under` is the wood and the
+ * stones without their flames, for a caller with flames of its own.
  */
 export function drawFire(
-  ctx: Ctx, x: number, y: number, state: FireState, phase = 0, part: 'all' | 'shine' = 'all'
+  ctx: Ctx, x: number, y: number, state: FireState, phase = 0, part: 'all' | 'shine' | 'under' = 'all'
 ): void {
   const px = Math.round(x);
   const py = Math.round(y);
-  const all = part === 'all';
+  const all = part !== 'shine';
   if (state === 'large') {
     if (all) {
       stamp(ctx, once('campfire', buildCampfire), px, py);
       drawBeam(ctx, px - 9, py + 1, px + 7, py - 5, 4, PAL.wood);
       drawBeam(ctx, px + 9, py + 1, px - 7, py - 5, 4, PAL.woodDark);
     }
-    drawBonfire(ctx, px, py + 1, phase);
+    if (part !== 'under') drawBonfire(ctx, px, py + 1, phase);
     return;
   }
   if (state === 'low') {
     if (all) stamp(ctx, once('campfire', buildCampfire), px, py);
-    drawFlame(ctx, px, py - 1, 9, phase * 1.7);
+    if (part !== 'under') drawFlame(ctx, px, py - 1, 9, phase * 1.7);
     return;
   }
   if (all && state === 'dead') {
