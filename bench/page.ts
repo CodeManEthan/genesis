@@ -29,7 +29,7 @@ type WayName = 'A' | 'B';
 interface CaseResult {
   way: WayName; n: number; night: boolean; zoom: Zoom; small: boolean;
   scale: number; shown: number; lights: number;
-  frames: number; mid: number; worst: number; missed: number; js: number; jsWorst: number;
+  frames: number; mid: number; worst: number; missed: number; longest: number; js: number; jsWorst: number;
   full: number; fullWorst: number; chip: number | null; heapMB: number | null; picturesMB: number;
   stopped: string;
 }
@@ -40,7 +40,7 @@ interface Think {
 interface Heat { way: WayName; at: number; mid: number; worst: number; missed: number; js: number; think: number }
 interface Result {
   done: boolean; stopped: boolean; device: Record<string, string | number | null>; setup: Record<string, number>;
-  cases: CaseResult[]; think: Think[]; heat: Heat[]; heatFull: { way: WayName; before: number; after: number } | null; notes: string[];
+  cases: CaseResult[]; think: Think[]; heat: Heat[]; heatFull: { way: WayName; cool: number | null; before: number; after: number }[]; notes: string[];
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -66,7 +66,11 @@ const recs = new Map<number, Recording>();
 const pagesFor = new Map<number, number>();
 const scene = new Scene();
 let halt = false;
-const result: Result = { done: false, stopped: false, device: {}, setup: {}, cases: [], think: [], heat: [], heatFull: null, notes: [] };
+/** The page was out of sight: whatever was being timed is worth nothing. */
+let hidden = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hidden = true; });
+const seen = async () => { while (document.hidden && !halt) await new Promise((r) => setTimeout(r, 200)); };
+const result: Result = { done: false, stopped: false, device: {}, setup: {}, cases: [], think: [], heat: [], heatFull: [], notes: [] };
 const note = (s: string) => { if (!result.notes.includes(s)) result.notes.push(s); };
 
 const say = (s: string, part?: number) => {
@@ -147,6 +151,18 @@ const prepare = () => (ready ??= (async () => {
     result.setup[`waitCost${name}`] = round(median(ms));
   }
 })());
+
+/** After the browser has taken the picture away: a new canvas and a new start. */
+function rebuild(way: WayName): boolean {
+  const old = ways[way];
+  try {
+    old?.canvas.remove();
+    if (way === 'A') ways.A = makeCanvasWay(world);
+    else ways.B = gl = makeWebglWay(world);
+    $('stage').append(ways[way]!.canvas);
+    return !ways[way]!.lost();
+  } catch { delete ways[way]; return false; }
+}
 
 async function device(): Promise<void> {
   const d = result.device;
@@ -240,10 +256,21 @@ async function startWorker(w: Worker, n: number): Promise<boolean> {
 }
 
 async function think(n: number): Promise<Think> {
-  const rec = await recording(n);
+  // Timed afresh every time, over the same ticks as the other two.
+  sim.setGround(world.blocked);
+  sim.init(n, SIM_SEED, world.cx, world.cy);
+  for (let k = 0; k < WARM; k++) { sim.run(1); if (k % 20 === 19) await breathe(); }
+  const own: number[] = [];
+  for (let k = 0; k < TICKS; k++) {
+    const t0 = performance.now();
+    sim.run(1);
+    own.push(performance.now() - t0);
+    if (k % 20 === 19) await breathe();
+  }
+  const check = sim.check();
   const t: Think = {
-    n, ts: mean(rec.tickMs), tsWorst: worstTenth(rec.tickMs), wasm: null, wasmWorst: null, same: null,
-    copy: null, worker: null, trip: null, take: null, check: rec.check,
+    n, ts: mean(own), tsWorst: worstTenth(own), wasm: null, wasmWorst: null, same: null,
+    copy: null, worker: null, trip: null, take: null, check,
   };
   await loadWasm();
   if (wasm) {
@@ -259,7 +286,7 @@ async function think(n: number): Promise<Think> {
     }
     t.wasm = mean(ms);
     t.wasmWorst = worstTenth(ms);
-    t.same = wasm.check() >>> 0 === rec.check;
+    t.same = wasm.check() >>> 0 === check;
     if (!t.same) note(`The two languages do not agree at ${n}`);
     const X = new Int16Array(wasm.memory.buffer, wasm.out_x(), n), Y = new Int16Array(wasm.memory.buffer, wasm.out_y(), n);
     const A = new Uint8Array(wasm.memory.buffer, wasm.out_a(), n);
@@ -275,14 +302,15 @@ async function think(n: number): Promise<Think> {
     if (warm) {
       buf = warm.data.buf;
       const work: number[] = [], trip: number[] = [], got: number[] = [];
-      for (let k = 0; k < 60; k++) {
+      for (let k = 0; k < TICKS; k++) {
         const t0 = performance.now();
-        const r = await ask<{ buf: ArrayBuffer; ms: number }>(w, { buf, ticks: 1 }, [buf]);
+        const r = await ask<{ buf: ArrayBuffer; ms: number; check: number }>(w, { buf, ticks: 1, check: k === TICKS - 1 }, [buf]);
         if (!r) break;
         buf = r.data.buf;
         work.push(r.data.ms);
         trip.push(r.at - t0 - r.data.ms);
         got.push(r.work);
+        if (k === TICKS - 1 && r.data.check !== check) note(`The worker does not agree at ${n}`);
       }
       t.worker = mean(work);
       t.trip = median(trip);
@@ -327,22 +355,24 @@ function drawFrame(way: WayName, rec: Recording, k: number, scale: number, night
 }
 
 const PACE = 1000 / 60;
+/** Of the frames a game at 60 would have shown, how many never came. Each gap
+ * counts by itself, so quick frames on a quick screen cannot pay for slow ones. */
 const missedOf = (gaps: number[]): number => {
   const total = gaps.reduce((a, b) => a + b, 0);
-  const wanted = total / PACE;
-  // A screen quicker than 60 has none to miss against 60.
-  const got = Math.min(gaps.length, wanted);
-  return wanted > 0 ? round(Math.max(0, 1 - got / wanted) * 100, 1) : 0;
+  const lost = gaps.reduce((a, g) => a + Math.max(0, Math.round(g / PACE) - 1), 0);
+  return total > 0 ? round((lost / Math.max(1, total / PACE)) * 100, 1) : 0;
 };
+const longest = (a: number[]) => a.reduce((p, q) => Math.max(p, q), 0);
 
 interface CaseSpec { way: WayName; n: number; night: boolean; zoom: Zoom; small?: boolean; pacedMs?: number; fullMs?: number }
+const LOST = 'the browser took the picture away';
 async function runCase(c: CaseSpec): Promise<CaseResult> {
   const rec = await recording(c.n);
   const small = !!c.small;
   const scale = show(c.way, c.zoom, small, c.n);
   const w = ways[c.way]!;
   const out: CaseResult = {
-    way: c.way, n: c.n, night: c.night, zoom: c.zoom, small, scale, shown: 0, lights: 0, frames: 0, mid: 0, worst: 0, missed: 0,
+    way: c.way, n: c.n, night: c.night, zoom: c.zoom, small, scale, shown: 0, lights: 0, frames: 0, mid: 0, worst: 0, missed: 0, longest: 0,
     js: 0, jsWorst: 0, full: 0, fullWorst: 0, chip: null, heapMB: null, picturesMB: 0, stopped: '',
   };
   // A few frames that do not count: sheets go to the chip, code gets warm.
@@ -353,6 +383,7 @@ async function runCase(c: CaseSpec): Promise<CaseResult> {
     w.finish();
     if (k > 1 && performance.now() - t0 > 1500) { out.stopped = 'a single frame took over 1.5 s'; out.full = out.fullWorst = round(performance.now() - t0); return out; }
   }
+  if (w.lost()) { out.stopped = LOST; return out; }
   out.shown = scene.people;
   out.lights = scene.lights.length;
 
@@ -389,18 +420,38 @@ async function runCase(c: CaseSpec): Promise<CaseResult> {
   out.mid = round(median(gaps));
   out.worst = round(worstTenth(gaps));
   out.missed = missedOf(gaps);
+  out.longest = round(longest(gaps));
   out.js = round(median(js));
   out.jsWorst = round(worstTenth(js));
-  out.chip = c.way === 'B' && gl?.gpuMs() != null ? round(gl.gpuMs()!) : null;
+  const chip = c.way === 'B' ? gl?.gpuMs() : null;
+  out.chip = chip == null ? null : round(chip);
   out.heapMB = heap();
   out.picturesMB = round(w.bytes(pagesFor.get(c.n)!) / 1048576, 0);
-  if (c.way === 'B' && gl?.lost()) { out.stopped = 'the chip gave the picture up'; note('WebGL lost its context'); }
+  if (w.lost()) out.stopped = LOST;
   return out;
 }
 
-/** The whole of it as a game would be: drawing and thinking together. */
+/** A few set frames of 1,000 people at night, painted to the end: the same
+ * yardstick when the phone is cool and when it is warm. */
+async function yardstick(way: WayName, n: number): Promise<number | null> {
+  if (!ways[way]) return null;
+  const rec = await recording(n), scale = show(way, 'middle', false, n), a: number[] = [];
+  for (let k = 0; k < 24; k++) {
+    if (k % 6 === 0) await nextFrame();
+    const t0 = performance.now();
+    drawFrame(way, rec, k * 10, scale, true);
+    ways[way]!.finish();
+    if (k >= 6) a.push(performance.now() - t0);
+  }
+  return ways[way]!.lost() ? null : round(median(a));
+}
+
+/** The whole of it as a game would be: drawing at 60 and thinking at 20. Every
+ * five seconds draws the same 300 frames again, so that what changes from one
+ * stretch to the next is the phone and not the fight. */
 async function runHeat(way: WayName, n: number, seconds: number): Promise<void> {
   const rec = await recording(n);
+  const cool = coolFull[way] ?? null, before = (await yardstick(way, n)) ?? 0;
   const scale = show(way, 'middle', false, n);
   const w = getWorker();
   const live = w ? await startWorker(w, n) : false;
@@ -417,27 +468,24 @@ async function runHeat(way: WayName, n: number, seconds: number): Promise<void> 
       void ask<{ buf: ArrayBuffer; ms: number }>(w, { buf, ticks: 1 }, [buf]).then((r) => { busy = false; if (r) { buf = r.data.buf; thinkMs.push(r.data.ms); } else buf = new ArrayBuffer(n * 5); });
     } else { const t0 = performance.now(); sim.run(1); thinkMs.push(performance.now() - t0); }
   };
-  const fullNow = () => {
-    const a: number[] = [];
-    for (let k = 0; k < 10; k++) { const t0 = performance.now(); drawFrame(way, rec, k, scale, true); ways[way]!.finish(); a.push(performance.now() - t0); }
-    return round(median(a));
-  };
-  for (let k = 0; k < 6; k++) { await nextFrame(); drawFrame(way, rec, k, scale, true); }
-  const before = fullNow();
-  let gaps: number[] = [], js: number[] = [], part = 0, owed = 0;
+  let gaps: number[] = [], js: number[] = [], part = 0, k = 0, ticks = 0;
   await nextFrame();
-  let last = await nextFrame();
-  const t00 = last;
-  for (let k = 0; !halt; k++) {
+  const start = await nextFrame();
+  let last = start;
+  hidden = false;
+  while (!halt) {
+    const t = await nextFrame();
+    // A screen quicker than 60 is asked for every other frame, as a game would.
+    if (t - last < PACE - 3) continue;
+    gaps.push(t - last);
+    last = t;
     const t0 = performance.now();
+    k = Math.floor(((t - start) % 5000) / PACE);
     drawFrame(way, rec, k, scale, true);
     js.push(performance.now() - t0);
-    const t = await nextFrame();
-    gaps.push(t - last);
-    owed += Math.min(200, t - last);
-    last = t;
-    if (owed >= 50) { owed %= 50; tickOnce(); }
-    if (t - t00 >= (part + 1) * 5000) {
+    if (Math.floor((t - start) / 50) > ticks) { ticks = Math.floor((t - start) / 50); tickOnce(); }
+    if (hidden || ways[way]!.lost()) { note(`The long run was stopped: ${hidden ? 'the page was out of sight' : LOST}`); break; }
+    if (t - start >= (part + 1) * 5000) {
       part++;
       result.heat.push({ way, at: part * 5, mid: round(median(gaps)), worst: round(worstTenth(gaps)), missed: missedOf(gaps), js: round(median(js)), think: round(mean(thinkMs), 3) });
       say(`${n} people at night, ${part * 5} of ${seconds} seconds`, 0.8 + 0.2 * (part * 5 / seconds));
@@ -446,8 +494,10 @@ async function runHeat(way: WayName, n: number, seconds: number): Promise<void> 
       if (part * 5 >= seconds) break;
     }
   }
-  result.heatFull = { way, before, after: fullNow() };
+  while (busy) await nextFrame();
+  result.heatFull.push({ way, cool, before, after: (await yardstick(way, n)) ?? 0 });
 }
+const coolFull: Partial<Record<WayName, number | null>> = {};
 
 /* ---------------------------------- the run -------------------------------- */
 
@@ -459,7 +509,8 @@ const list = <T extends string>(name: string, all: readonly T[]): T[] => {
 async function runAll(): Promise<void> {
   const t0 = performance.now();
   halt = false;
-  Object.assign(result, { done: false, stopped: false, cases: [], think: [], heat: [], heatFull: null });
+  Object.assign(result, { done: false, stopped: false, cases: [], think: [], heat: [], heatFull: [], notes: [] });
+  hidden = false;
   document.body.className = 'running';
   let lock: { release(): Promise<void> } | null = null;
   try { lock = await (navigator as unknown as { wakeLock?: { request(k: string): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen') ?? null; } catch { /* the screen may dim */ }
@@ -468,6 +519,11 @@ async function runAll(): Promise<void> {
     const ns = list('n', NS.map(String)).map(Number).filter((n) => pagesFor.has(n));
     const zooms = list('zooms', ZOOMS), lights = list('light', ['day', 'night'] as const);
     const names = list('ways', ['A', 'B'] as const).filter((w) => ways[w]);
+    const heatFor = Number(Q.get('heat') ?? 30);
+    if (heatFor > 0 && pagesFor.has(1000)) {
+      say('A first look while everything is cool', 0.05);
+      for (const way of names) coolFull[way] = await yardstick(way, 1000);
+    }
     if (Q.get('think') !== '0') {
       // Once round first, so that the smallest is not the one that pays for warming up.
       sim.setGround(world.blocked);
@@ -491,28 +547,40 @@ async function runAll(): Promise<void> {
       }
     }
     if (Q.get('small') !== '0' && ns.includes(1000)) for (const way of names) todo.push({ way, n: 1000, night: true, zoom: 'middle', small: true });
-    const slow = new Set<string>();
+    const slow = new Map<string, string>();
     for (let i = 0; i < todo.length && !halt; i++) {
       const c = todo[i];
       say(`${c.way === 'A' ? 'Canvas' : 'WebGL2'}: ${c.n} people, ${c.night ? 'night' : 'day'}, ${c.zoom}`, 0.15 + 0.65 * (i / todo.length));
-      const key = `${c.way}${c.night}${c.zoom}`;
-      if (slow.has(key) && !c.small) {
-        note(`${key.startsWith('A') ? 'A' : 'B'} ${c.night ? 'night' : 'day'} ${c.zoom}: ${c.n} not tried, fewer people were already under 5 frames a second`);
-        continue;
-      }
+      const key = `${c.way}${c.night}${c.zoom}`, name = `${c.way} ${c.night ? 'night' : 'day'} ${c.zoom}`;
+      if (!ways[c.way]) { note(`${name} ${c.n}: not tried, this way of drawing is gone`); continue; }
+      if (slow.has(key) && !c.small) { note(`${name}: ${c.n} not tried, after "${slow.get(key)}" with fewer`); continue; }
+      let r: CaseResult | null = null;
       try {
-        const r = await runCase(c);
-        result.cases.push(r);
-        if (r.stopped) slow.add(key);
-      } catch (e) { note(`${c.way} ${c.n} ${c.zoom}: ${(e as Error).message}`); slow.add(key); }
+        for (let go = 0; go < 3; go++) {
+          await seen();
+          hidden = false;
+          r = await runCase(c);
+          if (hidden) { note(`${name} ${c.n}: tried again, the page was out of sight`); r = null; continue; }
+          if (r.stopped !== LOST) break;
+          note(`${name} ${c.n}: ${LOST}${go ? ' twice' : ', tried again'}`);
+          if (!rebuild(c.way) || go) break;
+        }
+      } catch (e) { note(`${name} ${c.n}: ${(e as Error).message}`); slow.set(key, 'an error'); }
+      if (r) { result.cases.push(r); if (r.stopped) slow.set(key, r.stopped); }
       await breathe();
     }
-    const heatFor = Number(Q.get('heat') ?? 30);
     if (heatFor > 0 && !halt && pagesFor.has(1000)) {
-      const cost = (w: WayName) => result.cases.find((r) => r.way === w && r.n === 1000 && r.night && r.zoom === 'middle' && !r.small)?.full ?? 1e9;
-      const pick = (Q.get('heatway') as WayName | null) ?? (names.includes('B') && cost('B') <= cost('A') ? 'B' : names[0]);
-      say(`1000 people at night for ${heatFor} seconds, watching for heat`, 0.8);
-      await runHeat(pick, 1000, heatFor);
+      const cost = (w: WayName) => result.cases.find((r) => r.way === w && r.n === 1000 && r.night && r.zoom === 'middle' && !r.small && !r.stopped)?.full ?? 1e9;
+      const asked = (Q.get('heatway') ?? '').split('').filter((w) => ways[w as WayName]) as WayName[];
+      const able = (['A', 'B'] as const).filter((w) => ways[w] && names.includes(w));
+      const picks = asked.length ? asked : able.sort((p, q) => cost(p) - cost(q)).slice(0, 1);
+      for (const pick of picks) {
+        say(`1000 people at night for ${heatFor} seconds, watching for heat`, 0.8);
+        await seen();
+        await runHeat(pick, 1000, heatFor);
+      }
+      // The one that did not run is held to its yardstick too, now it is warm.
+      for (const w of able) if (!picks.includes(w)) { const v = await yardstick(w, 1000); if (v != null) result.heatFull.push({ way: w, cool: coolFull[w] ?? null, before: v, after: v }); }
     }
   } catch (e) { note(`Stopped by an error: ${(e as Error).message}`); console.error(e); }
   result.stopped = halt;
@@ -534,13 +602,12 @@ function finish(): void {
   const d = result.device;
   const cell = (c: CaseResult | undefined) => {
     if (!c) return '<td class="no">–</td>';
-    if (c.stopped) return `<td class="bad">stop<i>${num(c.full, 0)}</i></td>`;
-    const slow = Math.max(c.worst, c.fullWorst);
-    const cls = slow <= 17.5 ? 'ok' : slow <= 34 ? 'so' : 'bad';
-    return `<td class="${cls}">${num(c.full)}<i>${num(c.worst, 0)}</i></td>`;
+    if (c.stopped) return `<td class="bad">stop<i>${num(c.full)}</i></td>`;
+    const cls = c.worst <= 18 && c.missed <= 5 ? 'ok' : c.worst <= 35 ? 'so' : 'bad';
+    return `<td class="${cls}">${num(c.worst, 0)}<i>${num(c.full)}</i></td>`;
   };
   let h = `<h1>Battle test</h1><p>${d.model || 'This device'} · ${d.screen} at ${d.dpr}x · ${d.screenHz} Hz · Chrome ${d.version}${d.inWebView === 'yes' ? ' WebView' : ''}<br>${d.chip}<br>WebGPU ${d.webgpu} · ${d.cores} cores · ${d.memoryGB ?? '?'} GB · ${result.setup.wholeTestSeconds} s${result.stopped ? ' · stopped by hand' : ''}</p>`;
-  h += '<p>Milliseconds a frame, painted to the end; small: worst tenth of the time between frames. Green holds 60, yellow 30.</p>';
+  h += `<p>Worst tenth of the time between frames, ms. Green held 60 a second, yellow 30. Small: one frame painted to the end, with ${num(result.setup.waitCostA)} (A) and ${num(result.setup.waitCostB)} (B) for the waiting itself; use it to rank, not to promise.</p>`;
   h += '<table><tr><th></th><th>people</th><th>A day</th><th>B day</th><th>A night</th><th>B night</th></tr>';
   for (const z of ZOOMS) {
     for (const n of NS) {
@@ -549,18 +616,23 @@ function finish(): void {
   }
   h += '</table><table><tr><th>thinking, ms a tick</th><th>TS</th><th>worker</th><th>across</th><th>Rust</th><th>copy</th><th>same</th></tr>';
   for (const t of result.think) {
-    h += `<tr><th>${t.n}</th><td>${num(t.ts, 2)}</td><td>${num(t.worker, 2)}</td><td>${num(t.trip, 2)}</td><td>${num(t.wasm, 2)}</td><td>${num(t.copy, 3)}</td><td>${t.same == null ? '-' : t.same ? 'yes' : 'NO'}</td></tr>`;
+    h += `<tr><th>${t.n}</th><td>${num(t.ts, 2)}</td><td>${num(t.worker, 2)}</td><td>${num(t.trip, 2)}</td><td>${num(t.wasm, 2)}</td><td>${t.copy == null ? '-' : t.copy < 0.01 ? '&lt;0.01' : num(t.copy, 2)}</td><td>${t.same == null ? '-' : t.same ? 'yes' : 'NO'}</td></tr>`;
   }
   h += '</table>';
-  if (result.heat.length) {
-    h += `<table><tr><th>${result.heat[0].way}, 1000 at night</th>${result.heat.map((x) => `<th>${x.at} s</th>`).join('')}</tr>`;
-    h += `<tr><th>middle frame</th>${result.heat.map((x) => `<td>${num(x.mid)}</td>`).join('')}</tr><tr><th>worst tenth</th>${result.heat.map((x) => `<td>${num(x.worst)}</td>`).join('')}</tr>`;
-    h += `<tr><th>missed %</th>${result.heat.map((x) => `<td>${num(x.missed, 0)}</td>`).join('')}</tr></table>`;
-    if (result.heatFull) h += `<p>One frame to the end, before ${num(result.heatFull.before)} and after ${num(result.heatFull.after)} ms.</p>`;
+  for (const way of ['A', 'B'] as const) {
+    const all = result.heat.filter((x) => x.way === way);
+    if (!all.length) continue;
+    const every = Math.ceil(all.length / 6), hs = all.filter((_, i) => i % every === every - 1);
+    const row = (name: string, f: (x: Heat) => string) => `<tr><th>${name}</th>${hs.map((x) => `<td>${f(x)}</td>`).join('')}</tr>`;
+    h += `<table><tr><th>${way}, 1000 at night</th>${hs.map((x) => `<th>${x.at} s</th>`).join('')}</tr>`;
+    h += `${row('middle / worst tenth', (x) => `${num(x.mid, 0)}/${num(x.worst, 0)}`)}${row('missed %', (x) => num(x.missed, 0))}${row('script ms', (x) => num(x.js))}</table>`;
+  }
+  if (result.heatFull.length) {
+    h += `<p>The same frames painted to the end, ms: ${result.heatFull.map((x) => `${x.way} cool ${num(x.cool)}, warm ${num(x.before)}${x.after !== x.before ? `, after the long run ${num(x.after)}` : ''}`).join(' · ')}</p>`;
   }
   const big = result.cases.filter((c) => c.n === 1000 && c.night && c.zoom === 'middle');
   const pic = (w: WayName) => big.find((c) => c.way === w && !c.small);
-  h += `<p>Pictures held for 1000: A ${num(pic('A')?.picturesMB, 0)} MB, B ${num(pic('B')?.picturesMB, 0)} MB · script memory ${num(pic('B')?.heapMB ?? pic('A')?.heapMB, 0)} MB`;
+  h += `<p>Script's own time, 1000 at night: A ${num(pic('A')?.js)}, B ${num(pic('B')?.js)} ms<br>Pictures held for 1000: A ${num(pic('A')?.picturesMB, 0)} MB, B ${num(pic('B')?.picturesMB, 0)} MB · script memory ${num(pic('B')?.heapMB ?? pic('A')?.heapMB, 0)} MB`;
   const sm = (w: WayName) => big.find((c) => c.way === w && c.small);
   if (sm('A') || sm('B')) h += `<br>Small canvas, 1000 at night: A ${num(sm('A')?.full)}, B ${num(sm('B')?.full)} ms`;
   h += `</p>${result.notes.length ? `<p class="notes">${result.notes.slice(0, 6).map((s) => s.replace(/</g, '&lt;')).join('<br>')}</p>` : ''}`;
@@ -571,32 +643,35 @@ function asText(): string {
   const r = result, L: string[] = ['Genesis battle test'];
   for (const [k, v] of Object.entries(r.device)) L.push(`${k}: ${v}`);
   L.push(`setup: ${Object.entries(r.setup).map(([k, v]) => `${k} ${v}`).join(', ')}`, '');
-  L.push('way people light zoom scale shown lights | frame mid worst10 missed% | script mid worst10 | to-the-end mid worst10 | chip | heapMB picturesMB');
+  L.push('way people light zoom scale shown lights | frame mid worst10 missed% longest | script mid worst10 | to-the-end mid worst10 | chip | heapMB picturesMB');
   for (const c of r.cases) {
-    L.push(`${c.way}${c.small ? ' small' : ''} ${c.n} ${c.night ? 'night' : 'day'} ${c.zoom} ${c.scale} ${c.shown} ${c.lights} | ${c.mid} ${c.worst} ${c.missed} | ${c.js} ${c.jsWorst} | ${c.full} ${c.fullWorst} | ${c.chip ?? '-'} | ${c.heapMB ?? '-'} ${c.picturesMB}${c.stopped ? ` | STOPPED: ${c.stopped}` : ''}`);
+    L.push(`${c.way}${c.small ? ' small' : ''} ${c.n} ${c.night ? 'night' : 'day'} ${c.zoom} ${c.scale} ${c.shown} ${c.lights} | ${c.mid} ${c.worst} ${c.missed} ${c.longest} | ${c.js} ${c.jsWorst} | ${c.full} ${c.fullWorst} | ${c.chip ?? '-'} | ${c.heapMB ?? '-'} ${c.picturesMB}${c.stopped ? ` | STOPPED: ${c.stopped}` : ''}`);
   }
   L.push('', 'thinking, ms a tick: people | ts mean worst10 | rust mean worst10 | copy | worker mean, across, taking | same | check');
   for (const t of r.think) L.push(`${t.n} | ${t.ts} ${t.tsWorst} | ${t.wasm} ${t.wasmWorst} | ${t.copy} | ${t.worker} ${t.trip} ${t.take} | ${t.same} | ${t.check}`);
   L.push('', 'long run: way second | frame mid worst10 missed% | script | thinking');
   for (const x of r.heat) L.push(`${x.way} ${x.at} | ${x.mid} ${x.worst} ${x.missed} | ${x.js} | ${x.think}`);
-  if (r.heatFull) L.push(`one frame to the end: before ${r.heatFull.before}, after ${r.heatFull.after}`);
+  for (const x of r.heatFull) L.push(`the same frames to the end, ${x.way}: cool ${x.cool}, before the long run ${x.before}, after ${x.after}`);
   for (const s of r.notes) L.push(`note: ${s}`);
   return L.join('\n');
 }
 
+/** The old way first: it works at once, from a file and inside a WebView. The
+ * new one may wait for a permission nobody sees, so it only gets a second. */
 async function copyOut(): Promise<void> {
-  const text = asText();
-  let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; } catch { /* a file or a WebView may refuse; the old way next */ }
-  const box = $('text') as HTMLTextAreaElement;
+  const text = asText(), box = $('text') as HTMLTextAreaElement;
   box.value = text;
+  box.style.display = 'block';
+  box.focus();
+  box.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { /* the other way, then */ }
   if (!ok) {
-    box.style.display = 'block';
-    box.focus();
-    box.select();
-    ok = document.execCommand('copy');
+    const late = new Promise<boolean>((r) => setTimeout(() => r(false), 1000));
+    ok = await Promise.race([navigator.clipboard?.writeText(text).then(() => true, () => false) ?? false, late]);
   }
-  $('copy').textContent = ok ? 'Copied' : 'Select the text below and copy it';
+  if (ok) { box.style.display = 'none'; box.blur(); }
+  $('copy').textContent = ok ? 'Copied' : 'Hold the text below to copy';
 }
 
 /* -------------------------------- free look ------------------------------- */
@@ -668,6 +743,8 @@ mark();
 /* a way in for a script: one frame, exactly, and one case at a time */
 (window as unknown as { battle: unknown }).battle = {
   prepare, result, asText,
+  /** For trying what happens when the picture is taken away. */
+  lose: () => ways.B?.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
   case: async (c: CaseSpec) => { await prepare(); return runCase(c); },
   frame: async (c: CaseSpec, k: number) => {
     await prepare();

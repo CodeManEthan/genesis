@@ -239,7 +239,7 @@ function blockWater(scene: GenesisScene, blocked: Uint8Array, cellOf: (x: number
     for (let dy = -28; dy <= 28; dy += 4) {
       for (let dx = -40; dx <= 40; dx += 8) {
         const c = cellOf(x + dx, y + dy);
-        if (c >= 0 && Math.abs(dx) + Math.abs(dy) * 2 < 56) blocked[c] = 0;
+        if (c >= 0 && Math.abs(dx) + Math.abs(dy) * 1.4 < 44) blocked[c] = 0;
       }
     }
   }

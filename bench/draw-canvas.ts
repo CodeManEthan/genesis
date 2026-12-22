@@ -167,6 +167,7 @@ export function makeCanvasWay(w: World): Way {
       g.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
       g.getImageData(0, 0, 1, 1);
     },
+    lost: () => (ctx as unknown as { isContextLost?(): boolean }).isContextLost?.() ?? false,
     bytes(pages) {
       const px = (c: HTMLCanvasElement) => c.width * c.height * 4;
       return px(baked.day) + px(baked.night) + px(canvas) + px(frame) + px(layer.map) + px(layer.air) + pages * 2048 * 2048 * 4;

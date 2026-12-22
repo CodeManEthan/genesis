@@ -12,21 +12,18 @@ export const TICKS = 400;
 export const WARM = 130;
 export const SIM_SEED = 7;
 
-export interface Recording { n: number; x: Int16Array; y: Int16Array; a: Uint8Array; tickMs: number[]; check: number }
+export interface Recording { n: number; x: Int16Array; y: Int16Array; a: Uint8Array; check: number }
 
-/** Run the thinking once and keep what it said. Its times are the first
- * language's own result: only `run` is inside the clock. */
+/** Run the thinking once and keep what it said. */
 export function* record(w: World, n: number): Generator<number, Recording, void> {
   sim.setGround(w.blocked);
   sim.init(n, SIM_SEED, w.cx, w.cy);
   const r: Recording = {
-    n, x: new Int16Array(n * TICKS), y: new Int16Array(n * TICKS), a: new Uint8Array(n * TICKS), tickMs: [], check: 0,
+    n, x: new Int16Array(n * TICKS), y: new Int16Array(n * TICKS), a: new Uint8Array(n * TICKS), check: 0,
   };
   for (let k = 0; k < WARM; k++) { sim.run(1); if (k % 10 === 9) yield 0; }
   for (let k = 0; k < TICKS; k++) {
-    const t0 = performance.now();
     sim.run(1);
-    r.tickMs.push(performance.now() - t0);
     r.x.set(sim.outX.subarray(0, n), k * n);
     r.y.set(sim.outY.subarray(0, n), k * n);
     r.a.set(sim.outA.subarray(0, n), k * n);
@@ -68,6 +65,7 @@ export class Scene {
     const x1 = cam.x + cam.bw, y1 = cam.y + cam.bh;
     let m = 0, sn = 0;
     this.torches.length = 0;
+    this.lights.length = 0;
     const halfW = (sim.GW * 8) / 2, halfH = (sim.GH * 4) / 2;
     for (let i = 0; i < n; i++) {
       const ax = rec.x[p0 + i], ay = rec.y[p0 + i];
@@ -127,6 +125,8 @@ export interface Way {
   draw(s: Scene, cam: Cam, night: boolean): void;
   /** Wait until the last frame is truly painted, chip and all. */
   finish(): void;
+  /** Has the browser taken the picture away? */
+  lost(): boolean;
   /** Bytes of pictures this way must hold for `pages` sheets. */
   bytes(pages: number): number;
 }

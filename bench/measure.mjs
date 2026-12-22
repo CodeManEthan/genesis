@@ -29,6 +29,7 @@ await page.waitForFunction(() => window.result?.done, null, { timeout: 580000, p
 const text = await page.evaluate(() => window.battle.asText());
 const result = await page.evaluate(() => window.result);
 console.log(`== ${shape} x${slow}`);
+if (Number(slow) > 1) console.log('Only the page\'s own thread is slowed: the worker, and WebGL drawn without a chip, run on others at full speed.');
 console.log(text);
 console.log('asked the network for:', asked.length ? asked : 'nothing');
 if (out) writeFileSync(out, JSON.stringify(result));

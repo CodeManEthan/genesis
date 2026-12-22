@@ -2,7 +2,8 @@
  * B. WebGL2, no library: every sprite of the frame, trees and houses and people
  * together, goes out sorted in one draw call from one stack of sheets. The
  * light is a pass of its own: pools screened into a small picture of the dark,
- * glows added in another, both laid over the world as it is enlarged.
+ * glows added in another, both laid over the world at the art's own size, and
+ * only then is the whole enlarged.
  *
  * The sums are `paintNight`'s, on the same half-size cells, and the pools are
  * the very discs it paints, so the two ways can be laid side by side.
@@ -16,9 +17,9 @@ import type { World } from './world.ts';
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;\n';
 const SPRITE_VS = `${HEAD}
 layout(location=0) in ivec4 box; layout(location=1) in uvec4 src;
-uniform ivec2 cam; uniform vec2 size; uniform float up; out vec2 uv; flat out ivec3 at;
+uniform ivec2 cam; uniform vec2 size; out vec2 uv; flat out ivec3 at;
 void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vec2 p=(vec2(box.xy-cam)+c*vec2(box.zw))/size*2.-1.;
- gl_Position=vec4(p.x,p.y*up,0,1); uv=vec2(src.w==1u?1.-c.x:c.x,c.y)*vec2(box.zw); at=ivec3(src.xyz); }`;
+ gl_Position=vec4(p,0,1); uv=vec2(src.w==1u?1.-c.x:c.x,c.y)*vec2(box.zw); at=ivec3(src.xyz); }`;
 const SPRITE_FS = `${HEAD}
 in vec2 uv; flat in ivec3 at; uniform sampler2DArray sheets; out vec4 o;
 void main(){ o=texelFetch(sheets,ivec3(at.xy+ivec2(floor(uv)),at.z),0); }`;
@@ -30,13 +31,15 @@ layout(location=0) in vec4 box; layout(location=1) in vec2 how; uniform vec2 siz
 void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4((box.xy+(c*2.-1.)*box.zw)/size*2.-1.,0,1); uv=vec3(c,how.y); a=how.x; }`;
 const LIGHT_FS = `${HEAD} in vec3 uv; flat in float a; uniform sampler2DArray pools; out vec4 o;
 void main(){ vec4 t=texture(pools,uv); o=t*a; }`;
-const LAST_FS = `${HEAD} uniform sampler2D world, dark, air; uniform int scale, high, night; uniform ivec2 cam; out vec4 o;
-void main(){ ivec2 p=ivec2(int(gl_FragCoord.x),high-1-int(gl_FragCoord.y))/scale; vec3 c=texelFetch(world,p,0).rgb;
- if(night==1){ ivec2 q=((p+cam)>>1)-(cam>>1); c=c*texelFetch(dark,q,0).rgb+texelFetch(air,q,0).rgb; } o=vec4(c,1); }`;
+/** A half-size picture laid over the world, two art pixels to a cell. */
+const OVER_FS = `${HEAD} uniform sampler2D cells; uniform ivec2 cam; out vec4 o;
+void main(){ o=vec4(texelFetch(cells,((ivec2(gl_FragCoord.xy)+cam)>>1)-(cam>>1),0).rgb,1); }`;
+const LAST_FS = `${HEAD} uniform sampler2D world; uniform int scale, high; out vec4 o;
+void main(){ o=vec4(texelFetch(world,ivec2(int(gl_FragCoord.x),high-1-int(gl_FragCoord.y))/scale,0).rgb,1); }`;
 
 const AIR = 0.58;
 
-export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | null; lost(): boolean } {
+export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | null } {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })!;
   if (!gl) throw new Error('no WebGL2 here');
@@ -64,7 +67,7 @@ export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | n
   };
   const P = {
     sprite: program(SPRITE_VS, SPRITE_FS), ground: program(FULL_VS, GROUND_FS),
-    light: program(LIGHT_VS, LIGHT_FS), last: program(FULL_VS, LAST_FS),
+    light: program(LIGHT_VS, LIGHT_FS), over: program(FULL_VS, OVER_FS), last: program(FULL_VS, LAST_FS),
   };
   const texture = (kind: number, filter: number) => {
     const t = gl.createTexture()!;
@@ -150,14 +153,14 @@ export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | n
   };
 
   const queries: WebGLQuery[] = [];
-  let chip: number | null = null;
+  let chip: number[] = [];
 
   function draw(s: Scene, cam: Cam, dim: boolean): void {
     let q: WebGLQuery | null = null;
     if (timer) {
       while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILABLE)) {
         const d = queries.shift()!;
-        if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) chip = Number(gl.getQueryParameter(d, gl.QUERY_RESULT)) / 1e6;
+        if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) chip.push(Number(gl.getQueryParameter(d, gl.QUERY_RESULT)) / 1e6);
         gl.deleteQuery(d);
       }
       if (queries.length < 4 && (q = gl.createQuery())) gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
@@ -196,7 +199,6 @@ export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | n
     bind(0, gl.TEXTURE_2D_ARRAY, stack);
     gl.uniform2i(P.sprite.at.cam, cam.x, cam.y);
     gl.uniform2f(P.sprite.at.size, bw, bh);
-    gl.uniform1f(P.sprite.at.up, 1);
     sprites(0, standing);
 
     if (dim) {
@@ -235,6 +237,25 @@ export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | n
       pass(dark.f, 0, gl.ONE, gl.ONE_MINUS_SRC_COLOR);
       gl.clearColor(0, 0, 0, 1);
       pass(air.f, lit, gl.ONE, gl.ONE);
+
+      /* the dark over the world, the glow in the air, then what shines */
+      gl.bindFramebuffer(gl.FRAMEBUFFER, world.f);
+      gl.viewport(0, 0, bw, bh);
+      gl.useProgram(P.over.p);
+      gl.bindVertexArray(bare);
+      gl.uniform2i(P.over.at.cam, cam.x, cam.y);
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      bind(0, gl.TEXTURE_2D, dark.t);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      bind(0, gl.TEXTURE_2D, air.t);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (n > standing) {
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(P.sprite.p);
+        bind(0, gl.TEXTURE_2D_ARRAY, stack);
+        sprites(standing, n - standing);
+      }
     }
 
     /* on to the screen, whole dots to an art pixel */
@@ -244,24 +265,9 @@ export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | n
     gl.useProgram(P.last.p);
     gl.bindVertexArray(bare);
     bind(0, gl.TEXTURE_2D, world.t);
-    bind(1, gl.TEXTURE_2D, dark.t);
-    bind(2, gl.TEXTURE_2D, air.t);
-    gl.uniform1i(P.last.at.dark, 1);
-    gl.uniform1i(P.last.at.air, 2);
     gl.uniform1i(P.last.at.scale, scale);
     gl.uniform1i(P.last.at.high, dh);
-    gl.uniform1i(P.last.at.night, dim ? 1 : 0);
-    gl.uniform2i(P.last.at.cam, cam.x, cam.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (dim && n > standing) {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(P.sprite.p);
-      bind(0, gl.TEXTURE_2D_ARRAY, stack);
-      gl.uniform2f(P.sprite.at.size, dw / scale, dh / scale);
-      gl.uniform1f(P.sprite.at.up, -1);
-      sprites(standing, n - standing);
-    }
     if (q && timer) { gl.endQuery(timer.TIME_ELAPSED_EXT); queries.push(q); }
   }
 
@@ -271,7 +277,7 @@ export function makeWebglWay(w: World): Way & { gpu: string; gpuMs(): number | n
     canvas,
     gpu,
     draw,
-    gpuMs: () => chip,
+    gpuMs: () => { const a = chip.sort((p, q) => p - q); chip = []; return a.length ? a[a.length >> 1] : null; },
     lost: () => gl.isContextLost(),
     size(ww, hh, sc, small) {
       scale = small ? 1 : sc;
