@@ -5,16 +5,22 @@
  * in site/scripts writes docs/first-pictures/ from it, and it is a worked
  * example of a call for whoever needs one. Nothing in the world imports it.
  */
-import { PAL, shade, isoTile, type Ctx } from './art.ts';
+import { PAL, buildStructure, buildTree, isoTile, shade, type Ctx, type Sprite } from './art.ts';
 import {
-  FALLEN_TREE_TOP, FOOTBRIDGE_TOP,
-  drawFallenTree, drawFootbridge, drawRaft, drawRaftCrossing, drawShallows,
+  FALLEN_TREE_TOP, FOOTBRIDGE_TOP, WOLF_EYES,
+  cliffWay, drawCliff, drawDen, drawEyes, drawTracks, drawWolf,
+  drawBedroll, drawFallenTree, drawFire, drawFootbridge, drawPostLight, drawRaft, drawRaftCrossing,
+  drawShallows, drawShelter,
 } from './art-first.ts';
+import {
+  fireLight, flicker, lampLight, litPanes, makeNightLayer, paintNight, torchLight, windowLight,
+  type Light, type NightLayer,
+} from './light.ts';
 import { bakeRiver } from './scene.ts';
 import { PLAIN_DAY, riverMood } from './daytype.ts';
 import type { Vec2 } from './types.ts';
 import {
-  LOOKS, drawHandcart, drawLongLog, drawPerson,
+  LOOKS, drawHandcart, drawLongLog, drawPerson, drawPersonShine, drawTorch,
   type Look, type LookName, type PersonState,
 } from './art-people.ts';
 
@@ -30,6 +36,12 @@ export interface FirstCell {
   /** What it stands on. `none` is a cell that brings its own ground. */
   ground?: 'grass' | 'water' | 'none';
   draw: (ctx: Ctx, t: number) => void;
+  /** Laid over the cell by `paintNight`. Absent is daylight. */
+  night?: {
+    dark: number;
+    lights: (t: number) => Light[];
+    shine?: (ctx: Ctx, t: number) => void;
+  };
 }
 
 export interface FirstGroup {
@@ -190,6 +202,187 @@ function crossings(): FirstCell[] {
   return out;
 }
 
+/** A house by its spec, lit or not: the valley's own art. */
+const homes = new Map<boolean, { house: Sprite; panes: Sprite }>();
+function homeOf(lit: boolean): { house: Sprite; panes: Sprite } {
+  let c = homes.get(lit);
+  if (!c) {
+    const house = buildStructure({
+      role: 'house', accent: '#ef7f93', w: 40, floors: 2, roof: 'gable', progress: 1, condition: 1, chimney: true, lit, seed: 5,
+    });
+    homes.set(lit, (c = { house, panes: litPanes(house) }));
+  }
+  return c;
+}
+let wood: Sprite[] | null = null;
+const trees = () => (wood ??= [buildTree(6, 3), buildTree(0, 4), buildTree(1, 9), buildTree(4, 2)]);
+const put = (ctx: Ctx, sp: Sprite, x: number, y: number) => ctx.drawImage(sp.c, x - sp.ox, y - sp.oy);
+
+function meadow(ctx: Ctx): void {
+  const jitter = [0, -0.035, 0.04, -0.015];
+  for (let gy = -9; gy <= 9; gy++) {
+    for (let gx = -9; gx <= 9; gx++) {
+      isoTile(ctx, (gx - gy) * 16, (gx + gy) * 8, shade(PAL.biome.meadow, jitter[(gx * 3 + gy * 5 + 80) % 4]));
+    }
+  }
+}
+
+function nightThings(): FirstCell[] {
+  const out: FirstCell[] = [];
+  const box = { w: 44, h: 44, ox: 22, oy: 36 };
+  for (const [state, sub] of [['large', 'just fed'], ['low', 'burning down'], ['embers', 'no flame, still warm'], ['dead', 'ash']] as const) {
+    out.push({ key: `fire-${state}`, label: `campfire, ${state}`, sub, ...box, draw: (c, t) => drawFire(c, 0, 0, state, t) });
+  }
+  out.push({ key: 'torch-out', label: 'torch, out', sub: 'stood in the ground', w: 24, h: 34, ox: 12, oy: 28, draw: (c) => drawTorch(c, 0, 0, 0, 0, 14) });
+  out.push({ key: 'torch-lit', label: 'torch, burning', sub: 'stood in the ground', w: 24, h: 34, ox: 12, oy: 28, draw: (c, t) => drawTorch(c, 0, 0, 1, t * 2, 14) });
+  out.push(person('torch-walk', 'torch, carried', 'side', 'walk', { look: L.hood, torch: 1 }, { h: 44, oy: 38 }));
+  out.push(person('torch-front', 'torch, carried', 'front', 'walk', { look: L.founder, torch: 1, view: 'front' }, { h: 44, oy: 38 }));
+  out.push(person('torch-back', 'torch, carried', 'back', 'walk', { look: L.cap, torch: 1, view: 'back' }, { h: 44, oy: 38 }));
+  out.push(person('torch-carried-out', 'torch, carried, out', 'side', 'walk', { look: L.topknot, torch: 0 }, { h: 44, oy: 38 }));
+  for (const lit of [0, 1]) {
+    out.push({ key: `post-${lit}`, label: `post light, ${lit ? 'lit' : 'unlit'}`, sub: 'on iron', w: 24, h: 46, ox: 12, oy: 40, draw: (c) => drawPostLight(c, 0, 0, lit) });
+    out.push({ key: `post-stone-${lit}`, label: `post light, ${lit ? 'lit' : 'unlit'}`, sub: 'on stone', w: 24, h: 46, ox: 12, oy: 40, draw: (c) => drawPostLight(c, 0, 0, lit, true) });
+  }
+  for (const lit of [false, true]) {
+    out.push({ key: `house-${lit ? 'lit' : 'unlit'}`, label: `windows, ${lit ? 'lit from inside' : 'dark'}`, sub: 'buildStructure', w: 70, h: 80, ox: 34, oy: 62, draw: (c) => put(c, homeOf(lit).house, 0, 0) });
+  }
+  for (const [b, word] of [[0.25, 'bare poles'], [0.65, 'boughs going on'], [1, 'covered, bedding inside']] as const) {
+    out.push({ key: `shelter-${b}`, label: 'rough shelter', sub: `built ${b}: ${word}`, w: 64, h: 56, ox: 32, oy: 40, draw: (c) => drawShelter(c, 0, 0, b) });
+  }
+  const mat = { w: 46, h: 24, ox: 22, oy: 16 };
+  out.push({ key: 'bedroll-rolled', label: 'bedroll', sub: 'tied up', ...mat, draw: (c) => drawBedroll(c, 0, 0, 'rolled') });
+  out.push({ key: 'bedroll-laid', label: 'bedroll', sub: 'laid out', ...mat, draw: (c) => drawBedroll(c, 0, 0, 'laid') });
+  out.push({ key: 'bedroll-slept', label: 'bedroll', sub: 'somebody asleep in it', ...mat, draw: (c, t) => drawBedroll(c, 0, 0, 'slept', { look: L.topknot, phase: t }) });
+  return out;
+}
+
+/** The three darknesses everything at night is shown at. */
+export const DUSK = 0.4;
+export const NIGHTFALL = 0.75;
+export const DEEP_NIGHT = 1;
+const HOURS = [[DUSK, 'dusk'], [NIGHTFALL, 'nightfall'], [DEEP_NIGHT, 'deep night']] as const;
+
+function nights(): FirstCell[] {
+  const out: FirstCell[] = [];
+  const cell = (key: string, label: string, dark: number, word: string, w: number, h: number, o: {
+    draw: FirstCell['draw']; lights: (t: number) => Light[]; shine?: FirstCell['draw'];
+  }) => out.push({
+    key: `${key}-${dark}`, label, sub: `dark ${dark}: ${word}`, w, h, ox: w / 2, oy: h * 0.6, ground: 'none',
+    draw: (c, t) => { meadow(c); o.draw(c, t); }, night: { dark, lights: o.lights, shine: o.shine },
+  });
+
+  // A camp: fire, shelter, a sleeper, and somebody coming in with a torch.
+  const walker = (t: number): PersonState => ({ look: L.cap, torch: 1, moving: true, phase: phaseOf(t, 'walk') });
+  for (const [dark, word] of HOURS) {
+    cell('camp', 'a camp', dark, word, 190, 110, {
+      draw: (c, t) => {
+        put(c, trees()[0], -70, -18);
+        put(c, trees()[1], 74, -26);
+        put(c, trees()[2], -46, -34);
+        drawShelter(c, -32, 4);
+        drawPerson(c, -22, 24, { look: L.kerchief, act: 'sit', phase: t });
+        drawFire(c, 4, 20, 'large', t);
+        drawBedroll(c, 34, 32, 'slept', { look: L.founder, phase: t });
+        drawPerson(c, 62, 8, walker(t));
+      },
+      lights: (t) => [fireLight(4, 20, 'large', flicker(t)), torchLight(62, 8, 1, flicker(t, 3))],
+      shine: (c, t) => { drawFire(c, 4, 20, 'large', t, 'shine'); drawPersonShine(c, 62, 8, walker(t)); },
+    });
+  }
+  // The same fire as it goes down, in the dark.
+  for (const state of ['large', 'low', 'embers', 'dead'] as const) {
+    cell(`night-fire-${state}`, `campfire, ${state}`, DEEP_NIGHT, 'deep night', 110, 80, {
+      draw: (c, t) => { drawPerson(c, -20, 6, { look: L.hood, act: 'sit', phase: t }); drawFire(c, 4, 4, state, t); },
+      lights: (t) => [fireLight(4, 4, state, flicker(t))],
+      shine: (c, t) => drawFire(c, 4, 4, state, t, 'shine'),
+    });
+  }
+  // Two pools: apart, touching, one.
+  for (const [gap, word] of [[62, 'apart'], [40, 'joining'], [16, 'one pool']] as const) {
+    cell(`pools-${gap}`, `two torches, ${word}`, DEEP_NIGHT, 'deep night', 200, 80, {
+      draw: (c, t) => {
+        drawPerson(c, -gap, 4, { look: L.cap, torch: 1, view: 'front', phase: t });
+        drawPerson(c, gap, 4, { look: L.topknot, torch: 1, view: 'front', phase: t });
+      },
+      lights: () => [torchLight(-gap, 4), torchLight(gap, 4)],
+      shine: (c, t) => {
+        drawPersonShine(c, -gap, 4, { look: L.cap, torch: 1, view: 'front', phase: t });
+        drawPersonShine(c, gap, 4, { look: L.topknot, torch: 1, view: 'front', phase: t });
+      },
+    });
+  }
+  // A lane: a lamp, a house lit from inside, a lamp nobody has lit.
+  for (const [dark, word] of HOURS) {
+    cell('lane', 'a lamp and lit windows', dark, word, 190, 100, {
+      draw: (c) => { put(c, homeOf(true).house, -20, 4); drawPostLight(c, 34, 16, 1); drawPostLight(c, 82, 8, 0); },
+      lights: () => [windowLight(-20, 8, 36), lampLight(34, 16)],
+      shine: (c) => { put(c, homeOf(true).panes, -20, 4); drawPostLight(c, 34, 16, 1, false, 'shine'); },
+    });
+  }
+  return out;
+}
+
+function outThere(): FirstCell[] {
+  const out: FirstCell[] = [];
+  const box = { w: 54, h: 34, ox: 26, oy: 28 };
+  out.push({ key: 'wolf-stand', label: 'wolf, standing', sub: 'looking at you', ...box, draw: (c) => drawWolf(c, 0, 0, { pose: 'stand' }) });
+  out.push({ key: 'wolf-walk', label: 'wolf, walking', sub: 'head low', ...box, draw: (c, t) => drawWolf(c, 0, 0, { pose: 'walk', phase: t * 1.4 }) });
+  out.push({ key: 'wolf-run', label: 'wolf, running off', sub: 'ears flat', ...box, draw: (c, t) => drawWolf(c, 0, 0, { pose: 'run', faceRight: false, phase: t * 2.4 }) });
+  const line: [number, number][] = [[-46, 12], [-10, 2], [14, -10], [46, -16]];
+  for (const [kind, fresh, word] of [['wolf', 1, 'fresh'], ['wolf', 0.25, 'old'], ['boot', 1, 'fresh']] as const) {
+    out.push({
+      key: `tracks-${kind}-${fresh}`, label: `${kind === 'wolf' ? 'wolf' : 'boot'} tracks, ${word}`, sub: `fresh ${fresh}`,
+      w: 96, h: 40, ox: 48, oy: 22, draw: (c) => drawTracks(c, line, { kind, fresh }),
+    });
+  }
+  const den = { w: 130, h: 92, ox: 65, oy: 66, ground: 'none' as const };
+  const woods = (c: Ctx, used: number) => {
+    meadow(c);
+    for (const [k, x, y] of [[0, -48, -22], [2, -24, -30], [0, 14, -32], [1, 46, -24]] as const) put(c, trees()[k], x, y);
+    drawDen(c, 0, 0, used);
+    put(c, trees()[2], -54, 6);
+    put(c, trees()[0], 54, 12);
+  };
+  out.push({ key: 'den-used', label: 'a den in a wood', sub: 'used 1: bones, bare ground', ...den, draw: (c) => woods(c, 1) });
+  out.push({ key: 'den-empty', label: 'a den in a wood', sub: 'used 0: grown over', ...den, draw: (c) => woods(c, 0) });
+  const cliff = { w: 180, h: 126, ox: 90, oy: 106, ground: 'none' as const };
+  out.push({ key: 'cliff-bare', label: 'a cliff', sub: 'no way up', ...cliff, draw: (c) => { meadow(c); drawCliff(c, 0, 0, { way: 0 }); } });
+  out.push({
+    key: 'cliff-way', label: 'a cliff, with a rough way up', sub: 'and stone on top', ...cliff,
+    draw: (c, t) => {
+      meadow(c);
+      drawCliff(c, 0, 0);
+      const [x, y] = cliffWay()[2];
+      drawPerson(c, x, y, { look: L.cap, faceRight: false, moving: true, load: 'pack', phase: phaseOf(t, 'walk') });
+    },
+  });
+  // The edge of the light, at three darknesses.
+  const blink = (t: number) => (t % 3.1 > 2.9 ? 0 : 1);
+  for (const [dark, word] of HOURS) {
+    out.push({
+      key: `eyes-${dark}`, label: 'something at the edge of the light', sub: `dark ${dark}: ${word}`,
+      w: 190, h: 100, ox: 70, oy: 64, ground: 'none',
+      draw: (c, t) => {
+        meadow(c);
+        for (const [k, x, y] of [[0, 58, -14], [2, 84, -20], [0, 106, -4]] as const) put(c, trees()[k], x, y);
+        drawWolf(c, 80, 4, { pose: 'stand', faceRight: false });
+        drawPerson(c, -24, 8, { look: L.founder, act: 'sit', phase: t });
+        drawFire(c, 0, 6, 'low', t);
+      },
+      night: {
+        dark,
+        lights: (t) => [fireLight(0, 6, 'low', flicker(t))],
+        shine: (c, t) => {
+          drawFire(c, 0, 6, 'low', t, 'shine');
+          drawEyes(c, 80 - WOLF_EYES.ahead, 4, { up: WOLF_EYES.up, open: blink(t) });
+          drawEyes(c, 104, -2, { up: 14, open: blink(t + 1.4) });
+        },
+      },
+    });
+  }
+  return out;
+}
+
 export const FIRST_GROUPS: () => FirstGroup[] = () => [
   {
     id: 'first-people', title: 'People you can tell apart',
@@ -211,6 +404,21 @@ export const FIRST_GROUPS: () => FirstGroup[] = () => [
     blurb: 'Six ways over, each at every state it can be in. How far a raft or a bridge is built is one number from 0 to 1.',
     cells: crossings(),
   },
+  {
+    id: 'first-night', title: 'Fires, lamps and beds',
+    blurb: 'What a night outdoors needs, by day. The lamps, the campfire, the bonfire’s flames and the house are the valley’s own, with the states they lacked.',
+    cells: nightThings(),
+  },
+  {
+    id: 'first-light', title: 'The dark, and light in it',
+    blurb: 'paintNight over a finished frame: three darknesses, a fire going out, and two pools that become one. Beyond the light the land can still just be made out.',
+    cells: nights(),
+  },
+  {
+    id: 'first-wild', title: 'What is out there',
+    blurb: 'A wolf and the signs of one, and a height worth climbing. Eyes are drawn after the dark, so they are all that shows past the light.',
+    cells: outThere(),
+  },
 ];
 
 /** Every cell of every group, for a script. */
@@ -228,4 +436,12 @@ export function paintCell(ctx: Ctx, cell: FirstCell, t: number, scale: number, g
   ctx.setTransform(scale, 0, 0, scale, Math.round(cell.ox) * scale, Math.round(cell.oy) * scale);
   cell.draw(ctx, t);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const n = cell.night;
+  if (n) {
+    const view = {
+      x0: -Math.round(cell.ox), y0: -Math.round(cell.oy), scale, dw: cell.w * scale, dh: cell.h * scale,
+    };
+    paintNight(ctx, (layer ??= makeNightLayer()), view, n.lights(t), n.dark, n.shine && ((c) => n.shine!(c, t)));
+  }
 }
+let layer: NightLayer | null = null;

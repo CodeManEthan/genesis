@@ -203,11 +203,13 @@ export function drawFlame(ctx: Ctx, x: number, y: number, h: number, phase: numb
 }
 
 /** A torch by itself, its foot at (x, y): in somebody's hand or in the ground. */
-export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0, len = 9): void {
+export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0, len = 9, flameOnly = false): void {
   const px = Math.round(x);
   const py = Math.round(y);
-  ctx.fillStyle = PAL.woodDark;
-  ctx.fillRect(px, py - len, 2, len);
+  if (!flameOnly) {
+    ctx.fillStyle = PAL.woodDark;
+    ctx.fillRect(px, py - len, 2, len);
+  }
   ctx.fillStyle = lit > 0 ? FLAME.deep : '#4b4452';
   ctx.fillRect(px - 1, py - len - 3, 4, 4);
   if (lit > 0) drawFlame(ctx, px + 1, py - len - 1, 5 + 4 * Math.min(1, lit), phase);
@@ -217,15 +219,39 @@ export function drawTorch(ctx: Ctx, x: number, y: number, lit: number, phase = 0
   }
 }
 
-/** Where the flame of a carried torch is, from the person's anchor. The light
- * for a torch belongs here. */
-export function torchAt(s: PersonState): [dx: number, dy: number] {
-  const side = (s.view ?? 'side') === 'side' || s.act !== undefined;
-  const dx = s.act === 'sit' ? 9 : side ? 9 : 8;
-  const up = (s.look.tall ?? 0) - (s.wade ? WADE[s.wade] : 0);
-  const dy = (s.act === 'sit' ? -20 : s.act === 'tired' ? -24 : -26) - up;
-  return [(s.faceRight ?? true) ? dx : -dx, dy];
+/** The foot of a carried torch, from the anchor and facing right. */
+function torchFoot(s: PersonState): [dx: number, dy: number] {
+  if (s.act === 'sit') return [8, -5];
+  if (s.act === 'tired') return [8, -9];
+  const phase = s.phase ?? 0;
+  const rise = strideOf(!!s.moving, phase).bob + breathOf(s) - (s.look.tall ?? 0);
+  const side = s.act !== undefined || (s.view ?? 'side') === 'side';
+  return [side ? 8 : 7, -11 + rise + (s.wade ? WADE[s.wade] : 0)];
 }
+const TORCH_LEN = 11;
+
+const breathOf = (s: PersonState): number =>
+  !s.moving && Math.sin((s.phase ?? 0) * 1.9) > 0.6 ? 1 : 0;
+
+/** The middle of a carried torch's flame, from the person's anchor. The pool of
+ * light belongs on the ground under them; this is for a glow or a spark. */
+export function torchAt(s: PersonState): [dx: number, dy: number] {
+  const [dx, dy] = torchFoot(s);
+  return [(s.faceRight ?? true) ? dx + 1 : -dx, dy - TORCH_LEN - 5];
+}
+
+/** Only the flame of whatever torch this person carries, exactly where
+ * `drawPerson` put it: draw it again over the dark. */
+export function drawPersonShine(ctx: Ctx, x: number, y: number, s: PersonState): void {
+  if (!s.torch || !holdsTorch(s)) return;
+  const [dx, dy] = torchFoot(s);
+  const px = Math.round(x) + ((s.faceRight ?? true) ? dx : -dx - 1);
+  drawTorch(ctx, px, Math.round(y) + dy, s.torch, (s.phase ?? 0) * 2, TORCH_LEN, true);
+}
+
+/** Both hands are taken in the other poses, so no torch is drawn in them. */
+const holdsTorch = (s: PersonState): boolean =>
+  s.torch !== undefined && (s.act === undefined || s.act === 'sit' || s.act === 'tired');
 
 /* ---------------------------------- heads --------------------------------- */
 
@@ -629,7 +655,7 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   const moving = !!s.moving;
   const r = plotter(ctx, px, py, right);
   const st = strideOf(moving, phase);
-  const breath = !moving && Math.sin(phase * 1.9) > 0.6 ? 1 : 0;
+  const breath = breathOf(s);
   const up = l.tall ?? 0;
   const t = st.bob + breath - up;
   const lean = s.act === 'pull' ? 2 : 0;
@@ -649,7 +675,7 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
   } else legs(r, l, view, st);
 
   /* the far arm */
-  if (side && s.torch !== undefined) r(2, -14 + t, 4, 2, far);
+  if (side && holdsTorch(s)) r(2, -14 + t, 4, 2, far);
   else if (side && deep) {
     r(2, -16 + t, 4, 2, far);
     r(6, -17 + t, 2, 2, skin);
@@ -736,10 +762,10 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
       r(Math.round(6 + ((foot - 6) * i) / n) + 1, -27 + t + i, 1, 1, PAL.woodDark);
     }
   }
-  if (s.torch !== undefined && !hurt) {
-    const dx = side ? 8 : 7;
+  if (s.torch !== undefined && holdsTorch(s)) {
+    const [dx, dy] = torchFoot({ ...s, wade: undefined });
     r(side ? 5 : 4, -15 + t, dx - (side ? 5 : 4), 2, far);
-    drawTorch(ctx, right ? px + dx : px - dx - 1, py - 11 + t, s.torch, phase * 2, 11);
+    drawTorch(ctx, right ? px + dx : px - dx - 1, py + dy, s.torch, phase * 2, TORCH_LEN);
     r(dx - 1, -16 + t, 3, 2, skin);
   }
 }
@@ -936,7 +962,8 @@ function sit(ctx: Ctx, px: number, py: number, s: PersonState): void {
     r(8, -10 + breath, 2, 2, l.skin);
   } else {
     r(1, -8 + breath, 6, 2, arm);
-    drawTorch(ctx, right ? px + 8 : px - 9, py - 5, s.torch, (s.phase ?? 0) * 2, 11);
+    const [dx, dy] = torchFoot(s);
+    drawTorch(ctx, right ? px + dx : px - dx - 1, py + dy, s.torch, (s.phase ?? 0) * 2, TORCH_LEN);
     r(7, -9 + breath, 3, 2, l.skin);
   }
 }
@@ -983,7 +1010,8 @@ function tired(ctx: Ctx, px: number, py: number, s: PersonState): void {
   }
   r(1, -19 + Math.floor(k * 7), 1, 2, PAL.waterLight);
   if (s.torch !== undefined) {
-    drawTorch(ctx, right ? px + 8 : px - 9, py - 9, s.torch, phase * 2, 11);
+    const [dx, dy] = torchFoot(s);
+    drawTorch(ctx, right ? px + dx : px - dx - 1, py + dy, s.torch, phase * 2, TORCH_LEN);
   }
 }
 

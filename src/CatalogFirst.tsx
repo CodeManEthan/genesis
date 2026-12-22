@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FIRST_GROUPS, paintCell, type FirstCell } from './first-cells.ts';
+import { SCENE_DARK, paintFirstScene } from './first-scene.ts';
 
 /** Device pixels to an art pixel. ×3 is the sheet's own size; ×2 CSS pixels on
  * a phone's screen is where the game's camera sits. */
@@ -48,7 +49,38 @@ function Tile({ cell, t, scale }: { cell: FirstCell; t: number; scale: number })
   return <canvas ref={ref} className="pix" style={{ borderRadius: 4 }} />;
 }
 
-export const FIRST_NAV = () => FIRST_GROUPS().map((g) => ({ id: g.id, label: g.title, count: g.cells.length }));
+/** The assembled still, at a desktop's shape and a phone's. */
+const STILLS = [
+  { hour: 'dusk', w: 440, h: 270, scale: 2 },
+  { hour: 'night', w: 440, h: 270, scale: 2 },
+  { hour: 'dusk', w: 195, h: 340, scale: 2 },
+  { hour: 'night', w: 195, h: 340, scale: 2 },
+] as const;
+
+function Still({ s }: { s: (typeof STILLS)[number] }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.width = s.w * s.scale;
+    el.height = s.h * s.scale;
+    paintFirstScene(el.getContext('2d')!, { hour: s.hour, scale: s.scale, dw: el.width, dh: el.height });
+  }, [s]);
+  return (
+    <figure className="cell">
+      <canvas ref={ref} className="pix" style={{ borderRadius: 4 }} />
+      <figcaption>
+        <span className="name">{s.hour === 'dusk' ? 'the river at dusk' : 'the same place, deep night'}</span>
+        <span className="sub">dark {SCENE_DARK[s.hour]}{s.w < s.h ? ' · phone' : ''}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export const FIRST_NAV = () => [
+  ...FIRST_GROUPS().map((g) => ({ id: g.id, label: g.title, count: g.cells.length })),
+  { id: 'first-scene', label: 'One place, two hours', count: STILLS.length },
+];
 
 export default function CatalogFirst() {
   const t = useSlowClock();
@@ -81,6 +113,19 @@ export default function CatalogFirst() {
           </div>
         </section>
       ))}
+      <section id="first-scene">
+        <h2>
+          One place, two hours
+          <span className="count">{STILLS.length}</span>
+        </h2>
+        <p className="blurb">
+          Every piece above in one frame: two people, a fire and a river, and something watching from the
+          trees. Then deep night, with a torch half way across.
+        </p>
+        <div className="row">
+          <div className="grid">{STILLS.map((s) => <Still s={s} key={`${s.hour}${s.w}`} />)}</div>
+        </div>
+      </section>
     </>
   );
 }

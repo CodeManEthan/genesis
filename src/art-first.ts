@@ -14,8 +14,12 @@
 import {
   PAL,
   buildBarrels,
+  buildCampfire,
   buildCrates,
+  buildLamp,
+  buildStoneLamp,
   diamond,
+  drawBonfire,
   mix,
   mulberry32,
   poly,
@@ -25,7 +29,7 @@ import {
   type Pt,
   type Sprite,
 } from './art.ts';
-import { drawBeam, drawPerson, type Look } from './art-people.ts';
+import { FLAME, drawBeam, drawFlame, drawPerson, type Look } from './art-people.ts';
 import { TH, TW, isoX, isoY, type Vec2 } from './types.ts';
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -502,4 +506,606 @@ export function drawFootbridge(
     drawLine(ctx, m[0], m[1], n[0], n[1], '#f0dcae');
   }
   if (layer === 'all' && built >= 0.95) rail();
+}
+
+/* ========================================================================== *
+ * the night
+ * ========================================================================== */
+
+export type FireState = 'large' | 'low' | 'embers' | 'dead';
+
+/**
+ * A campfire at one of four heights. The anchor is the middle of its stones.
+ *
+ * `large` is `drawBonfire`'s flames on `buildCampfire`'s ring; `low` is the
+ * campfire every camp already had, with its flame moving; `embers` glows and
+ * smokes and has no flame; `dead` is wet ash and black ends. `part` 'shine' is
+ * only what gives light, to draw again over the dark.
+ */
+export function drawFire(
+  ctx: Ctx, x: number, y: number, state: FireState, phase = 0, part: 'all' | 'shine' = 'all'
+): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const all = part === 'all';
+  if (state === 'large') {
+    if (all) {
+      stamp(ctx, once('campfire', buildCampfire), px, py);
+      drawBeam(ctx, px - 9, py + 1, px + 7, py - 5, 4, PAL.wood);
+      drawBeam(ctx, px + 9, py + 1, px - 7, py - 5, 4, PAL.woodDark);
+    }
+    drawBonfire(ctx, px, py + 1, phase);
+    return;
+  }
+  if (state === 'low') {
+    if (all) stamp(ctx, once('campfire', buildCampfire), px, py);
+    drawFlame(ctx, px, py - 1, 9, phase * 1.7);
+    return;
+  }
+  if (all) {
+    poly(ctx, diamond(px + 1, py + 1, 16), PAL.shadowSoft);
+    poly(ctx, diamond(px, py - 1, 13), state === 'dead' ? '#8d8790' : '#5a4650');
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      rect(ctx, px + Math.cos(a) * 7, py + (Math.sin(a) * 7) / 2 - 1, 2, 2, PAL.stone);
+    }
+    drawBeam(ctx, px - 4, py, px + 4, py - 3, 2, '#3a3040', '#6d6472');
+    drawBeam(ctx, px + 3, py + 1, px - 3, py - 3, 2, '#2f2838', '#6d6472');
+  }
+  if (state === 'dead') {
+    if (all) {
+      rect(ctx, px - 2, py - 1, 3, 1, '#c9c5cc');
+      rect(ctx, px + 2, py, 2, 1, '#b4aeb8');
+    }
+    return;
+  }
+  const f = Math.floor(frac(phase * 0.6) * 4);
+  const coals: Pt[] = [[-4, -1], [-2, 0], [0, -2], [2, 0], [3, -2], [-1, -3], [1, -1], [-3, -2]];
+  for (const [i, [cx, cy]] of coals.entries()) {
+    rect(ctx, px + cx, py + cy, i % 3 ? 1 : 2, 1, (i + f) % 4 === 0 ? FLAME.pale : (i + f) % 2 ? FLAME.mid : '#d8432b');
+  }
+  if (all) {
+    for (let i = 0; i < 3; i++) {
+      const k = frac(phase * 0.35 + i / 3);
+      rect(ctx, px + Math.sin(k * 5 + i) * 2, py - 5 - k * 16, 2, 2, `rgba(232,228,238,${(0.5 * (1 - k)).toFixed(2)})`);
+    }
+  }
+}
+
+/**
+ * A lamp on a post. Lit, it is `buildLamp` (or `buildStoneLamp`) as the valley
+ * has always drawn it; below that its glass goes dark. The anchor is the foot.
+ */
+export function drawPostLight(
+  ctx: Ctx, x: number, y: number, lit: number, stone = false, part: 'all' | 'shine' = 'all'
+): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  if (part === 'all') {
+    stamp(ctx, stone ? once('lamp-stone', buildStoneLamp) : once('lamp', buildLamp), px, py);
+  } else if (lit <= 0) return;
+  const k = clamp01(lit);
+  // The glass is the 6x6 pane both lamps carry at the same height.
+  rect(ctx, px - 3, py - 32, 6, 6, mix('#5b6478', PAL.glassLit, k));
+  if (k > 0) rect(ctx, px - 1, py - 31, 3, 4, mix(PAL.glassLit, FLAME.heart, k));
+  else {
+    rect(ctx, px - 2, py - 31, 1, 3, '#8b95a8');
+    rect(ctx, px, py - 28, 1, 2, PAL.ink); // the cold wick
+  }
+}
+
+/**
+ * A rough shelter of poles and cut boughs, open at the front, 42px wide.
+ *
+ * `built`: to 0.3 bare poles, then boughs go on from the ground up, and at 1 it
+ * is covered. The anchor is the middle of its floor. Somebody's bedroll fits
+ * in front of it.
+ */
+export function drawShelter(ctx: Ctx, x: number, y: number, built = 1): void {
+  const b = clamp01(built);
+  if (b <= 0) return;
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const p = (dx: number, dy: number): Pt => [px + dx, py + dy];
+  // The front: two feet and the crossing above them. The back is `d` away.
+  const L = p(-22, -1);
+  const R = p(2, 10);
+  const T = p(-10, -23);
+  const back = (q: Pt): Pt => [q[0] + 22, q[1] - 11];
+  poly(ctx, [[L[0] - 2, L[1] + 2], [R[0], R[1] + 3], [back(R)[0] + 5, back(R)[1] + 3], back(L)], PAL.shadow);
+  if (b >= 1) {
+    poly(ctx, [L, R, T], '#33283a');
+    poly(ctx, [p(-17, 0), p(-2, 7), p(-3, 3), p(-15, -4)], '#b7553f'); // bedding inside
+    poly(ctx, [p(-17, 0), p(-13, 2), p(-13, -2), p(-16, -4)], '#e9d6b0');
+  }
+  const pole = (m: Pt, n: Pt, c: string = PAL.wood) => drawLine(ctx, m[0], m[1], n[0], n[1], c, 2);
+  if (b < 1) {
+    pole(back(L), back(T), PAL.woodDark);
+    pole(back(R), back(T), PAL.woodDark);
+  }
+  // Boughs, in courses from the ground to the ridge, each lapping the last.
+  const cover = b >= 1 ? 1 : clamp01((b - 0.3) / 0.6);
+  const rows = 6;
+  const done = Math.round(cover * rows);
+  const edge = (m: Pt, k: number): Pt => [m[0] + (T[0] - m[0]) * k, m[1] + (T[1] - m[1]) * k];
+  for (let i = 0; i < done; i++) {
+    const m = edge(R, i / rows);
+    const n = edge(R, (i + 1) / rows);
+    const c = i % 2 ? PAL.leafDark : shade(PAL.leafDark, 0.14);
+    poly(ctx, [[m[0] + 1, m[1] + 2], [back(m)[0] + 2, back(m)[1] + 2], back(n), n], c);
+    for (let q = 0; q < 6; q++) {
+      const f = (q + 0.3 + (i % 2) * 0.4) / 6.4;
+      rect(ctx, m[0] + 22 * f, m[1] - 11 * f - 1, 1, 4, shade(c, -0.24));
+      rect(ctx, m[0] + 22 * f + 2, m[1] - 11 * f - 3, 2, 1, shade(c, 0.24));
+    }
+  }
+  pole(T, back(T));
+  pole(L, [T[0] + 2, T[1] - 4]);
+  pole(R, [T[0] - 3, T[1] - 4]);
+  if (b >= 1) {
+    // A fringe of boughs down the far leg, so the front reads as covered too.
+    for (let i = 0; i < 7; i++) {
+      const m = edge(L, i / 7);
+      rect(ctx, m[0] - 3, m[1] - 3, 5, 3, i % 2 ? PAL.leafDark : shade(PAL.leafDark, 0.14));
+    }
+  }
+}
+
+/**
+ * A bedroll on open ground: tied up, laid out, or with somebody in it. The
+ * anchor is the middle of it, as it is for anybody asleep.
+ */
+export function drawBedroll(
+  ctx: Ctx, x: number, y: number, state: 'rolled' | 'laid' | 'slept',
+  o: { look?: Look; faceRight?: boolean; phase?: number } = {}
+): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const right = o.faceRight ?? true;
+  const r = (dx: number, dy: number, w: number, h: number, c: string) =>
+    rect(ctx, right ? px + dx : px - dx - w + 1, py + dy, w, h, c);
+  if (state === 'rolled') {
+    rect(ctx, px - 7, py, 15, 1, PAL.shadow);
+    r(-7, -7, 14, 7, '#b7553f');
+    r(-7, -7, 14, 2, '#d4775c');
+    r(-7, -1, 14, 1, shade('#b7553f', -0.3));
+    r(-4, -7, 1, 7, '#e9d6b0');
+    r(3, -7, 1, 7, '#e9d6b0');
+    r(6, -6, 2, 5, '#e9d6b0');
+    r(6, -4, 1, 1, '#b7553f');
+    return;
+  }
+  // The mat, wider than whoever is on it.
+  rect(ctx, px - 17, py, 35, 2, PAL.shadow);
+  r(-17, -4, 34, 5, '#cdb079');
+  r(-17, 0, 34, 1, '#a08650');
+  for (let i = 0; i < 5; i++) r(-13 + i * 7, -4, 1, 4, '#b89a63');
+  if (state === 'slept' && o.look) {
+    drawPerson(ctx, px, py - 1, { look: o.look, act: 'sleep', faceRight: right, phase: o.phase });
+    return;
+  }
+  r(7, -6, 8, 4, '#e9d6b0');
+  r(7, -3, 8, 1, '#bcab8d');
+  r(-15, -6, 17, 5, '#b7553f');
+  r(-15, -6, 17, 1, '#d4775c');
+  r(2, -7, 4, 6, '#e3a08a'); // turned back
+  r(-15, -2, 17, 1, shade('#b7553f', -0.3));
+}
+
+/* ========================================================================== *
+ * what is out there
+ * ========================================================================== */
+
+/**
+ * Two eyes in the dark, and nothing else: draw them in `shine`, after the night.
+ *
+ * (x, y) is the ground under them; they hang `up` px above it, 15 for a wolf
+ * standing. `open` from 1, wide, to 0, shut, is how a caller blinks them.
+ */
+export function drawEyes(
+  ctx: Ctx, x: number, y: number, o: { open?: number; up?: number; tint?: string } = {}
+): void {
+  const open = clamp01(o.open ?? 1);
+  if (open <= 0.05) return;
+  const px = Math.round(x);
+  const py = Math.round(y) - (o.up ?? 15);
+  const c = o.tint ?? '#ffe45c';
+  const h = open > 0.5 ? 2 : 1;
+  // A breath of glow round each, so they read as lit and not as two flowers.
+  ctx.fillStyle = 'rgba(255, 214, 70, 0.2)';
+  ctx.fillRect(px - 4, py - 1, 4, h + 2);
+  ctx.fillRect(px + 1, py - 1, 4, h + 2);
+  ctx.fillStyle = c;
+  ctx.fillRect(px - 3, py, 2, h);
+  ctx.fillRect(px + 2, py, 2, h);
+}
+
+const WOLF = { coat: '#7d8296', back: '#4d5167', pale: '#c9ccd6', leg: '#676b80', far: '#454960', nose: '#23202e' } as const;
+
+/**
+ * A wolf, 18px at the ear and 30 long: half as big again as the fox, on long
+ * legs, grey with a dark back and a pale throat. The anchor is the ground under
+ * its belly.
+ *
+ *   stand   head up and square on to you, tail hanging; it is looking
+ *   walk    head level with the back, one stride to a phase of 1
+ *   run     stretched out low, ears flat, tail streaming; one bound to 1
+ */
+export function drawWolf(
+  ctx: Ctx, x: number, y: number,
+  o: { pose: 'stand' | 'walk' | 'run'; faceRight?: boolean; phase?: number }
+): void {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const right = o.faceRight ?? true;
+  const r = (dx: number, dy: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(right ? px + dx : px - dx - w + 1, py + dy, w, h);
+  };
+  const W = WOLF;
+  const phase = o.phase ?? 0;
+  const f = Math.floor(frac(phase) * 4);
+  ctx.fillStyle = PAL.shadow;
+
+  /** A leg in two joints, hip to paw, two pixels thick. */
+  const limb = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, c: string) => {
+    for (const [ax, ay, bx, by] of [[x0, y0, x1, y1], [x1, y1, x2, y2]]) {
+      const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay));
+      for (let i = 0; i <= n; i++) r(Math.round(ax + ((bx - ax) * i) / n), Math.round(ay + ((by - ay) * i) / n), 2, 2, c);
+    }
+  };
+  if (o.pose === 'run') {
+    // Four frames: gathered under, pushing off, flat out, coming down.
+    const y0 = [0, -2, -3, -1][f];
+    const open = [-0.7, 0.5, 1, 0.3][f];
+    ctx.fillRect(px - 11, py - 1, 24, 2);
+    const hind = (c: string, lag: number) =>
+      limb(-8, -9 + y0, -8 - Math.round(5 * open) + lag, -5 + y0, -7 - Math.round(11 * open) + lag, -2 + Math.round(y0 * open), c);
+    const fore = (c: string, lag: number) =>
+      limb(6, -9 + y0, 7 + Math.round(5 * open) + lag, -6 + y0, 6 + Math.round(12 * open) + lag, -2 + Math.round(y0 * open), c);
+    hind(W.far, 2);
+    fore(W.far, -3);
+    // The tail: a brush, carried out behind and a little down.
+    r(-14, -14 + y0, 5, 3, W.back);
+    r(-18, -14 + y0, 5, 4, W.back);
+    r(-20, -13 + y0, 3, 3, W.coat);
+    // Deep in the chest, tucked at the belly.
+    r(-10, -15 + y0, 19, 5, W.coat);
+    r(-10, -15 + y0, 17, 2, W.back);
+    r(-10, -11 + y0, 6, 3, W.coat);
+    r(1, -11 + y0, 8, 3, W.coat);
+    r(3, -9 + y0, 5, 1, W.pale);
+    // Head low and forward, ears laid back along the neck.
+    r(7, -17 + y0, 5, 6, W.coat);
+    r(10, -18 + y0, 6, 5, W.coat);
+    r(10, -18 + y0, 5, 1, W.back);
+    r(7, -19 + y0, 4, 2, W.back);
+    r(15, -16 + y0, 5, 3, W.coat);
+    r(13, -14 + y0, 6, 1, W.pale);
+    r(19, -16 + y0, 1, 1, W.nose);
+    r(14, -17 + y0, 1, 1, '#ffe45c');
+    hind(W.leg, 0);
+    fore(W.leg, 0);
+    return;
+  }
+
+  ctx.fillRect(px - 10, py - 1, 22, 2);
+  const walk = o.pose === 'walk';
+  const step = walk ? [[-2, 2], [0, 0], [2, -2], [0, 0]][f] : [0, 0];
+  const lift = walk && f % 2 ? 1 : 0;
+  // Far legs, then the tail, then the body.
+  r(-7 + step[1], -7, 2, 7 - lift, W.far);
+  r(6 + step[0], -7, 2, 7 - lift, W.far);
+  r(-12, -12, 3, 4, W.back);
+  r(-14, -9, 3, 6, W.back);
+  r(-14, -4, 2, 2, W.coat);
+  r(-10, -13, 18, 7, W.coat);
+  r(-10, -13, 17, 2, W.back);
+  r(-6, -7, 11, 1, W.leg);
+  // Haunch and shoulder.
+  r(-10, -11, 5, 6, W.coat);
+  r(4, -13, 5, 8, W.coat);
+  const leg = (dx: number, off: number) => {
+    r(dx + off, -6, 2, 6, W.leg);
+    r(dx + off, -1, 3, 1, W.back);
+  };
+  leg(-9, step[0]);
+  leg(4, step[1]);
+  if (walk) {
+    // Head carried low and forward.
+    r(8, -15, 3, 7, W.coat);
+    r(8, -9, 3, 3, W.pale);
+    r(10, -16, 6, 5, W.coat);
+    r(10, -16, 5, 1, W.back);
+    r(10, -18, 2, 2, W.back);
+    r(13, -18, 2, 2, W.back);
+    r(15, -14, 5, 3, W.coat);
+    r(15, -12, 4, 1, W.pale);
+    r(19, -14, 1, 1, W.nose);
+    r(14, -15, 1, 1, '#ffe45c');
+    return;
+  }
+  // Standing: neck up in its ruff, the face turned full on to whoever looks.
+  r(3, -17, 11, 8, W.coat);
+  r(2, -15, 2, 5, W.coat);
+  r(6, -12, 6, 7, W.pale);
+  r(7, -5, 4, 1, W.pale);
+  // Ears: two small points, wide apart.
+  r(4, -22, 3, 3, W.back);
+  r(5, -23, 1, 1, W.back);
+  r(12, -22, 3, 3, W.back);
+  r(13, -23, 1, 1, W.back);
+  // A broad brow, cheeks out past it, and a long narrow muzzle.
+  r(4, -20, 11, 4, W.coat);
+  r(6, -20, 7, 1, W.back);
+  r(9, -20, 1, 4, W.back);
+  r(3, -16, 13, 2, W.pale);
+  r(5, -14, 9, 1, W.pale);
+  r(7, -16, 5, 5, W.coat);
+  r(8, -13, 3, 2, W.nose);
+  r(8, -11, 3, 1, W.pale);
+  r(6, -18, 2, 1, '#ffe45c');
+  r(11, -18, 2, 1, '#ffe45c');
+}
+
+/** How far above a standing wolf's feet its eyes are, and how far ahead. */
+export const WOLF_EYES = { up: 18, ahead: 9 } as const;
+
+/**
+ * A den: a hole under a bank of earth and roots, 54px across. The anchor is the
+ * ground in front of the hole. `used` 1 is trodden bare with bones about; 0 is
+ * grown over, and nobody is home.
+ */
+export function drawDen(ctx: Ctx, x: number, y: number, used = 1, seed = 1): void {
+  const rng = mulberry32((seed * 7919) >>> 0);
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const u = clamp01(used);
+  const earth = shade(PAL.dirtEdge, -0.22);
+  const turf = shade(PAL.biome.forest, -0.06);
+  poly(ctx, diamond(px + 2, py - 1, 62), PAL.shadow);
+  // Trodden ground in front.
+  if (u > 0) poly(ctx, diamond(px - 1, py + 3, 22 + 20 * u), mix(PAL.biome.forest, PAL.dirtAlt, 0.3 + 0.6 * u));
+  // The bank: a hump, turf over earth.
+  for (let i = -26; i <= 26; i++) {
+    const h = Math.round(24 * Math.sqrt(Math.max(0, 1 - (i * i) / 720)) + Math.sin(i * 0.7) * 1.2);
+    const foot = py - 1 + Math.round(3 * Math.cos((i / 26) * 1.5));
+    rect(ctx, px + i, foot - h, 1, h, i > 8 ? shade(earth, -0.2) : earth);
+    const cap = 7 + Math.round(2 * Math.sin(i * 1.3));
+    rect(ctx, px + i, foot - h - 1, 1, Math.min(h, cap), i > 10 ? shade(turf, -0.2) : i < -8 ? shade(turf, 0.14) : turf);
+  }
+  // The hole, wider than high, with nothing to be seen in it.
+  for (let q = 0; q < 14; q++) {
+    const w = Math.round(11 * Math.sqrt(1 - ((13 - q) / 14) ** 2)) + 2;
+    rect(ctx, px - w, py - 13 + q, w * 2, 1, q < 2 ? '#2b2230' : '#1d1826');
+  }
+  // Roots hanging over it.
+  const root = (x0: number, y0: number, x1: number, y1: number) => drawLine(ctx, px + x0, py + y0, px + x1, py + y1, PAL.woodDark, 2);
+  root(-20, -15, -8, -14);
+  root(-8, -14, 4, -16);
+  root(4, -16, 19, -11);
+  root(-9, -14, -12, -4);
+  root(10, -14, 14, -3);
+  root(0, -15, 1, -10);
+  for (const [i, s] of [[-24, 5], [-17, 4], [18, 5], [24, 4]] as const) {
+    rect(ctx, px + i, py - 1 - s, s + 2, s, PAL.stoneDark);
+    rect(ctx, px + i, py - 1 - s, s + 1, s - 2, PAL.stone);
+  }
+  if (u > 0.4) {
+    // Bones, gnawed and left.
+    const bone = (bx: number, by: number) => {
+      rect(ctx, px + bx, py + by, 6, 1, PAL.chalk);
+      rect(ctx, px + bx - 1, py + by - 1, 2, 1, PAL.chalk);
+      rect(ctx, px + bx - 1, py + by + 1, 2, 1, PAL.chalk);
+      rect(ctx, px + bx + 5, py + by - 1, 2, 1, PAL.chalk);
+      rect(ctx, px + bx + 5, py + by + 1, 2, 1, PAL.chalk);
+    };
+    bone(-15, 4);
+    bone(6, 7);
+    // A rib cage.
+    for (let i = 0; i < 4; i++) rect(ctx, px + 14 + i * 2, py + 1 + (i >> 1), 1, 4, PAL.chalk);
+    rect(ctx, px + 13, py, 9, 1, PAL.chalk);
+  } else {
+    for (let i = 0; i < 9; i++) {
+      const gx = Math.round((rng() - 0.5) * 26);
+      rect(ctx, px + gx, py - 6 - rng() * 4, 1, 9, i % 2 ? PAL.leafDark : PAL.leaf[1]);
+    }
+  }
+}
+
+/**
+ * Tracks along a line of points, in screen pixels, oldest first.
+ *
+ * `wolf` is a pad and four toes, nearly in one line as a wolf goes; `boot` is a
+ * sole and a heel, left and right. `fresh` 1 is pressed sharp and dark, near 0
+ * is all but gone. Lay them straight on the ground, before anything stands.
+ */
+export function drawTracks(
+  ctx: Ctx, pts: readonly Pt[], o: { kind: 'wolf' | 'boot'; fresh?: number }
+): void {
+  const fresh = clamp01(o.fresh ?? 1);
+  if (fresh <= 0 || pts.length < 2) return;
+  const wolf = o.kind === 'wolf';
+  const gap = wolf ? 14 : 9;
+  const wide = wolf ? 2.5 : 3.5;
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * (0.2 + 0.62 * fresh);
+  ctx.fillStyle = '#2c3a3c';
+  let left = gap * 0.5;
+  let side = 1;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const dx = pts[i + 1][0] - x0;
+    const dy = pts[i + 1][1] - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    let s = left;
+    for (; s < len; s += gap) {
+      const x = Math.round(x0 + ux * s - uy * wide * side);
+      const y = Math.round(y0 + uy * s + ux * wide * side * 0.6);
+      side = -side;
+      /** A mark `f` px along the way they went and `c` px across it. */
+      const dab = (f: number, c: number, w: number, h: number) =>
+        ctx.fillRect(Math.round(x + ux * f - uy * c - w / 2), Math.round(y + uy * f + ux * c - h / 2), w, h);
+      if (wolf) {
+        dab(-1, 0, 3, 3);
+        dab(3, -1.2, 1, 1);
+        dab(3, 1.2, 1, 1);
+        dab(1.4, -3, 1, 1);
+        dab(1.4, 3, 1, 1);
+      } else {
+        dab(1.4, 0, 3, 3);
+        dab(-2.4, 0, 2, 2);
+      }
+    }
+    left = s - len;
+  }
+  ctx.globalAlpha = prev;
+}
+
+/* ---------------------------------- cliff --------------------------------- */
+
+export interface CliffSpec {
+  /** Width of the face and its height, in pixels. */
+  w?: number;
+  h?: number;
+  /** The rough way up: 0 is bare rock, 1 a stair of worn ledges to the top. */
+  way?: number;
+  /** Good stone lying on top, 0 to 1. */
+  stone?: number;
+  seed?: number;
+}
+
+/** Where the way up runs, foot first, from the cliff's anchor. Walk a person
+ * along it. */
+export function cliffWay(spec: CliffSpec = {}): Pt[] {
+  const w = spec.w ?? 150;
+  const h = spec.h ?? 62;
+  return [
+    [w * 0.02, 8], [w * 0.1, -h * 0.1], [w * 0.26, -h * 0.3],
+    [w * 0.05, -h * 0.55], [-w * 0.1, -h * 0.72], [w * 0.04, -h * 1.02],
+  ];
+}
+
+/**
+ * A cliff with grass along its top, stone lying up there, and a way up.
+ *
+ * The anchor is the foot of the face, at its middle. The top is `h` up and 26px
+ * deep. Bake it into a sprite if it stands still: it is a few hundred fills.
+ */
+export function drawCliff(ctx: Ctx, x: number, y: number, spec: CliffSpec = {}): void {
+  const w = spec.w ?? 150;
+  const h = spec.h ?? 62;
+  const way = clamp01(spec.way ?? 1);
+  const stone = clamp01(spec.stone ?? 1);
+  const rng = mulberry32(((spec.seed ?? 4) * 2654435761) >>> 0);
+  const px = Math.round(x);
+  const py = Math.round(y);
+  const half = w / 2;
+  const rock = '#a39c94';
+  const jag: number[] = [];
+  for (let i = 0; i <= Math.ceil(w / 6) + 1; i++) jag.push(Math.round((rng() - 0.5) * 5));
+  /** Ends come forward and down, so it reads as a shoulder of the hill. */
+  const topAt = (dx: number) => -h * (1 - 0.62 * Math.pow(Math.abs(dx) / half, 5)) + jag[Math.floor((dx + half) / 6)] * 0.6;
+  const footAt = (dx: number) => 5 * (1 - (dx / half) ** 2) + jag[Math.floor((dx + half) / 6) + 1] * 0.4;
+  poly(ctx, [[px - half - 4, py], [px, py + 12], [px + half + 6, py + 2], [px + half - 6, py - 8], [px - half + 6, py - 8]], PAL.shadow);
+
+  // Turf along the top, and the ground behind it.
+  const turf = PAL.biome.moor;
+  for (let i = -Math.floor(half); i < half; i++) {
+    const t = topAt(i);
+    const depth = 26 * Math.sqrt(Math.max(0, 1 - (i / half) ** 2));
+    rect(ctx, px + i, py + t - depth, 1, depth + 3, turf);
+    if (depth > 8) rect(ctx, px + i, py + t - depth, 1, 3, shade(turf, 0.14));
+  }
+  // The face: buttresses, each broken at its own heights into slabs that stand
+  // one out from another, so that no line runs from top to bottom.
+  let i = -Math.floor(half);
+  while (i < half) {
+    const bw = 11 + Math.floor(rng() * 13);
+    let y0 = -h - 6;
+    let out = 0;
+    while (y0 < 8) {
+      const tall = h * (0.2 + rng() * 0.3);
+      const tone = (rng() - 0.5) * 0.2;
+      const turn = 0.45 + rng() * 0.35;
+      const y1 = y0 + tall;
+      for (let q = 0; q < bw && i + q < half; q++) {
+        const dx = i + q;
+        const k = q / bw;
+        const slope = Math.round((k - 0.5) * 3);
+        const c = k < turn ? 0.06 : k < 0.9 ? -0.18 : -0.34;
+        const t = Math.max(Math.round(topAt(dx)) + 2, Math.round(y0) + slope);
+        const b = Math.min(Math.round(footAt(dx)), Math.round(y1) + slope);
+        if (b <= t) continue;
+        rect(ctx, px + dx, py + t, 1, b - t, shade(rock, c + tone));
+        // The top of a slab catches the light; what overhangs it is dark.
+        if (out && b - t > 3) {
+          rect(ctx, px + dx, py + t, 1, 2, shade(rock, k < turn ? 0.42 : 0.2));
+          rect(ctx, px + dx, py + t - 1, 1, 1, shade(rock, -0.45));
+        }
+      }
+      if (out && rng() < 0.3 && i + 6 < half && y0 > topAt(i) + 4 && y0 > topAt(i + 6) + 4 && y0 < footAt(i) - 3) rect(ctx, px + i + 2, py + y0, 4, 2, PAL.moss);
+      y0 = y1;
+      out++;
+    }
+    i += bw;
+  }
+  // Grass hanging over the lip.
+  for (let q = -Math.floor(half); q < half; q++) {
+    const t = topAt(q);
+    rect(ctx, px + q, py + t, 1, 3 + (Math.sin(q * 1.9) > 0.2 ? 2 : 0), shade(PAL.biome.moor, -0.12));
+    if (q % 5 === 0) rect(ctx, px + q, py + t - 1, 1, 2, PAL.moss);
+  }
+
+  // The way up: worn ledges, pale with use, each with a dark riser under it.
+  if (way > 0) {
+    const tread = mix(PAL.dirtPale, rock, 0.3);
+    const line = cliffWay(spec);
+    let total = 0;
+    for (let q = 0; q + 1 < line.length; q++) total += Math.hypot(line[q + 1][0] - line[q][0], line[q + 1][1] - line[q][1]);
+    let gone = 0;
+    for (let q = 0; q + 1 < line.length; q++) {
+      const [x0, y0] = line[q];
+      const [x1, y1] = line[q + 1];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      for (let s = 0; s < len; s += 5 + Math.floor(rng() * 3)) {
+        // Taken before the way runs out, so a shorter one is a prefix.
+        const wide = 8 + Math.floor(rng() * 5);
+        const slip = Math.floor(rng() * 3) - 1;
+        if ((gone + s) / total > way) break;
+        const sx = px + x0 + ((x1 - x0) * s) / len - (wide >> 1) + slip;
+        const sy = py + y0 + ((y1 - y0) * s) / len;
+        rect(ctx, sx, sy + 1, wide, 3, shade(rock, -0.46));
+        rect(ctx, sx, sy - 1, wide, 2, tread);
+        rect(ctx, sx, sy - 2, wide - 1, 1, shade(tread, 0.4));
+      }
+      gone += len;
+    }
+  }
+
+  // Good stone on top: pale squared blocks, standing up against the sky.
+  const blocks = Math.round(stone * 7);
+  const spots: Pt[] = [[-0.3, -9], [-0.2, -13], [0.24, -11], [0.34, -7], [-0.38, -5], [0.14, -16], [-0.27, -20]];
+  for (const [dx, up] of spots.slice(0, blocks).sort((m, n) => n[1] * -1 - m[1] * -1)) {
+    const bx = px + Math.round(dx * w);
+    const by = py + Math.round(topAt(Math.max(-half + 1, Math.min(half - 1, dx * w))) + up + 6);
+    const s = 7 + Math.floor(rng() * 4);
+    const u = 8 + Math.floor(rng() * 5);
+    const m = Math.floor(rng() * 5) - 2;
+    poly(ctx, diamond(bx + 1, by - 2, s * 2 + 6), PAL.shadow);
+    // Rough, not cut: the two faces meet off the middle and the crown is chipped.
+    poly(ctx, [[bx - s, by - 4], [bx + m, by], [bx + m, by - u + 1], [bx - s + 2, by - u - 3]], PAL.stone);
+    poly(ctx, [[bx + m, by], [bx + s, by - 4], [bx + s - 2, by - u], [bx + m, by - u + 1]], PAL.stoneDark);
+    poly(ctx, [[bx - s + 2, by - u - 3], [bx + m, by - u + 1], [bx + s - 2, by - u], [bx + s - 5, by - u - 5], [bx - 2, by - u - 6]], '#f2eee6');
+    rect(ctx, bx - s + 3, by - 6, 3, 1, PAL.stoneDark);
+  }
+  // Fallen pieces at the foot.
+  for (const [dx, s] of [[-0.4, 6], [-0.33, 4], [0.38, 5], [0.45, 7], [-0.16, 3]] as const) {
+    const bx = px + dx * w;
+    const by = py + footAt(dx * w) + 2;
+    rect(ctx, bx, by - s + 1, s + 2, s, shade(rock, -0.3));
+    rect(ctx, bx, by - s, s + 1, s - 1, shade(rock, 0.14));
+  }
 }

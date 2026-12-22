@@ -1021,6 +1021,16 @@ const COVERAGE: { head: string; body: string }[] = [
       'drawShallows, drawFallenTree, drawRaft and drawFootbridge (art-first.ts) are for a valley nobody has got across yet. The day’s own roads still go over by drawBridge, through by drawFord, or on the punt. A shallow place and a ford are the same spot at two ages: one has gravel and broken water, the other trodden banks and stepping stones, and nothing draws the wearing in between. A raft and a footbridge read how far they are built from one number, so there is no unbuilding: a raft that breaks up has no picture.',
   },
   {
+    head: 'Two kinds of night, and they do not mix',
+    body:
+      'The homepage’s night is one multiply over the whole frame with a halo added at each lamp (skyAt, renderGenesis). paintNight (light.ts) is the other kind: a light map, where the dark is lifted near a light and a lit patch shows its daylight colours. Nothing on the homepage or the archive uses it. A frame should get one or the other, so a page that wants paintNight renders its scene at a daylight hour first. Light falls on the ground as a flat pool and knows nothing of walls: it goes through a house and a cliff alike, and nothing throws a shadow away from a fire.',
+  },
+  {
+    head: 'The wolf is a picture of a wolf',
+    body:
+      'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks and runs, and does not sit, lie, bite or howl. The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
+  },
+  {
     head: 'shed is the last role with no art of its own',
     body:
       'Every role now draws something only it draws, except house — the deliberate baseline — and shed, which is still a small house with timber walls. A lean-to roof, an open front or a stack of tools would separate it from a cottage without costing much; at w24–28 there is not a lot of wall to spend on.',
