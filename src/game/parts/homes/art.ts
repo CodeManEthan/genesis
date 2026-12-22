@@ -65,19 +65,23 @@ export const barrelPic = (fill: Fill): Pic => ({ key: `homes/barrel|${fill}`, w:
   else { line(c, x + 3, y - 19, x + 8, y - 25, 1, PAL.woodDark); rect(c, x + 7, y - 26, 3, 2, PAL.woodLight); }
 } });
 
+/** Where the walls would stand, before anything is done: a mark for each corner and a broken line between. */
+export const planPic = (): Pic => ({ key: 'homes/plan|0', w: 110, h: 60, ax: 55, ay: 34, draw: (c, x, y) => { const l = diamond(x, y, 44); for (let i = 0; i < 4; i++) { const [ax, ay] = l[i], [bx, by] = l[(i + 1) % 4]; for (let k = 0; k < 12; k += 2) rect(c, Math.round(ax + ((bx - ax) * k) / 12), Math.round(ay + ((by - ay) * k) / 12), 3, 1, '#fdf8ee'); rect(c, Math.round(ax) - 1, Math.round(ay) - 1, 3, 3, '#f0c75e'); } } });
+
 /* ---- where somebody lies ---- */
 export const matPic = (right: boolean): Pic => ({ key: `homes/mat|${right ? 1 : 0}`, w: 48, h: 24, ax: 24, ay: 14, draw: (c, x, y) => { rect(c, x - 19, y + 2, 39, 2, PAL.shadow); for (const [dy, col] of [[-5, '#e3cb98'], [-4, '#cdb079'], [2, '#a08650']] as const) rect(c, x - 19, y + dy, 38, dy === -4 ? 6 : 1, col); for (let i = 0; i < 6; i++) rect(c, x + (right ? -15 + i * 6 : 14 - i * 6), y - 4, 1, 6, '#b89a63'); } });
 
 /* ---- on somebody ---- */
-const RED = '#b7553f'; const MAT = '#cdb079';
+const MAT = '#cdb079'; const RIM = '#a08650'; const WIND = '#7a6134'; const CORD = '#5c3a28';
 const turned = (x: number, s: PersonState) => (c: Ctx, dx: number, y: number, w: number, h: number, col: string): void => rect(c, (s.faceRight ?? true) ? x + dx : x - dx - w + 1, y, w, h, col);
 const bent = (s: PersonState): number => (s.act === 'tired' ? 1 : 0);
 /** Their bed, rolled up on their back: they have nowhere to put it. */
 export const ROLL: Over = { key: 'roll', draw: (c, x, y, s) => {
   if (s.act === 'sleep' || s.act === 'down') return; const v = s.act ? 'side' : s.view ?? 'side'; const r = turned(x, s);
-  if (s.act === 'sit') y += 7; if (v === 'side') { const dx = bent(s) ? -9 : -11, top = y - (bent(s) ? 18 : 19); r(c, dx, top, 7, 8, '#a08650'); r(c, dx + 1, top - 1, 5, 10, '#a08650'); r(c, dx + 1, top, 5, 8, MAT); r(c, dx + 2, top + 2, 3, 4, RED); r(c, dx + 3, top + 3, 1, 2, '#e3a08a'); r(c, dx + 6, top - 1, 2, 1, PAL.woodDark); return; }
-  if (v === 'back') { rect(c, x - 10, y - 17, 20, 6, MAT); rect(c, x - 10, y - 18, 20, 1, '#e3cb98'); rect(c, x - 10, y - 11, 20, 1, '#a08650'); for (const d of [-6, 4]) rect(c, x + d, y - 18, 2, 8, PAL.woodDark); }
-  for (const d of [-9, 6]) { rect(c, x + d, y - 17, 4, 6, '#a08650'); rect(c, x + d + 1, y - 16, 2, 4, RED); }
+  const end = (put: (dx: number, dy: number, w: number, h: number, col: string) => void): void => { put(2, 0, 4, 8, RIM); put(1, 1, 6, 6, RIM); put(0, 2, 8, 4, RIM); put(2, 1, 4, 6, MAT); put(1, 2, 6, 4, MAT); put(2, 2, 4, 1, WIND); put(5, 2, 1, 4, WIND); put(2, 5, 4, 1, WIND); put(2, 4, 1, 1, WIND); put(3, 3, 1, 1, WIND); }; // wound up, seen from its end
+  if (s.act === 'sit') y += 7; if (v === 'side') { const dx = bent(s) ? -10 : -11, top = y - (bent(s) ? 19 : 18); end((a, b, w, h, col) => r(c, dx + a, top + b, w, h, col)); r(c, dx + 7, top, 3, 1, CORD); r(c, dx + 9, top + 1, 2, 1, CORD); r(c, dx + 11, top + 2, 1, 3, CORD); return; }
+  if (v === 'back') { rect(c, x - 10, y - 17, 20, 7, MAT); rect(c, x - 10, y - 18, 20, 1, '#e3cb98'); rect(c, x - 10, y - 11, 20, 1, RIM); rect(c, x - 9, y - 14, 18, 1, WIND); for (const d of [-6, 4]) rect(c, x + d, y - 19, 2, 9, CORD); return; }
+  for (const d of [-10, 6]) { rect(c, x + d, y - 16, 4, 6, RIM); rect(c, x + d, y - 15, 4, 4, MAT); rect(c, x + d + 1, y - 14, 2, 2, WIND); } for (const d of [-4, 3]) rect(c, x + d, y - 17, 1, 5, CORD);
 } };
 /** An empty pail, upside down at the end of their arm. */
 export const PAIL: Over = { key: 'pail', draw: (c, x, y, s) => {

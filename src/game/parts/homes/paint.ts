@@ -2,14 +2,15 @@ import type { PersonState } from '../../../art-people.ts';
 import { fills, loads, peopleIn, placeOf } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { GOODS, type Person, type PersonId, type Thing, type ThingId, type TownId, type World } from '../../types.ts';
+import { layable } from './rules.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
-import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
+import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, planPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 /** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
 export function lying(p: Person): ThingId | null | undefined {
-  if (p.mask) return undefined; const s = p.plan?.steps; if (s?.[0]?.do === 'sleep') return s[0].at; const n = s?.[1]; return s?.[0]?.do === 'wait' && n?.do === 'act' && n.act.kind === 'homes/rested' ? `x${n.act.data ?? 0}` : undefined;
+  if (p.mask) return undefined; const s = p.plan?.steps; if (s?.[0]?.do === 'sleep') return s[0].at; return s?.[0]?.do === 'act' && s[0].act.kind === 'homes/rested' ? (s[0].act.on as ThingId) : undefined;
 }
 
 /* ---- looked at once a tick, or once in a while ---- */
@@ -77,8 +78,14 @@ function waterRight(v: View, p: Person): boolean { const c = placeOf(v.w, p); fo
 function mats(v: View): Stamp[] {
   if (v.reach === 'wide') return []; const out: Stamp[] = []; for (const p of v.shown) { const at = lying(p); const x = at ? v.w.things[at] : null; if (!x || x.beds) continue; const { gx, gy } = v.where(p); const [px, py] = pxOfTile(gx, gy); out.push({ pic: matPic(v.how(p).faceRight !== false), x: px, y: py }); } return out;
 }
+/** Where the stakes would go, while whoever is controlled stands on ground that will do and has the button. */
+const laying = new WeakMap<object, { t: number; at: number; c: number | null }>();
+function plan(v: View): Stamp[] {
+  const p = v.me; if (!p || v.reach !== 'close' || p.land !== v.land || p.down !== null || p.plan) return []; const at = placeOf(v.w, p); let m = laying.get(v.w);
+  if (!m || m.at !== at || v.w.t - m.t > 10 || v.w.t < m.t) { m = { t: v.w.t, at, c: layable(v.w as World, p) }; laying.set(v.w, m); } if (m.c === null) return []; const { gx, gy } = v.at(m.c); const [px, py] = pxOfTile(gx, gy); return [{ pic: planPic(), x: px, y: py }];
+}
 export const painters: Painter[] = [{
   kinds: ['homes/house', 'homes/site', 'homes/barrel'],
   things: (v, x): Stamp[] => { if (x.kind === 'homes/house') return house(v, x); if (x.kind === 'homes/site') return site(v, x); const [px, py] = spot(v, x); return [{ pic: barrelPic(fillOf(x)), x: px, y: py }]; },
-  ground: mats, person: drawnAs,
+  ground: (v) => [...plan(v), ...mats(v)], person: drawnAs,
 }];
