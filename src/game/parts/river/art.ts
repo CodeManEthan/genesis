@@ -54,13 +54,20 @@ export function drawImpact(c: Ctx, x: number, y: number, ux: number, uy: number,
   const rng = mulberry32(77); const left = 1 - k; const l = Math.hypot(ux, uy) || 1; const sx = -uy / l, sy = ux / l;
   for (let i = 0; i < 26; i++) { const a = rng() * 1.7 - 0.85, side = rng() < 0.5 ? -1 : 1; const go = 0.5 + rng() * 0.8; const px = x + ux * a * 0.6 + sx * side * k * 26 * go, py = y + uy * a * 0.6 + sy * side * k * 13 * go - Math.sin(Math.min(1, k * 1.25) * Math.PI) * 30 * go; const r = k < 0.75 ? 1 + Math.round(rng() * 2) : 1; if (k < 0.92) rect(c, px, py, r, r + (k < 0.4 ? 1 : 0), i % 3 ? '#ffffff' : PAL.waterFoam); }
   for (const r of [10 + k * 18, 4 + k * 18]) { ring(c, x, y + 2, r, 0.2, k < 0.6 ? '#ffffff' : PAL.waterFoam, 0.25 + k * 0.5); }
-  for (const e of [-1, 1.05]) for (let i = 0; i < 7; i++) { const a = rng() * TAU; const d = 4 + k * (12 + rng() * 9); const r = Math.max(1, Math.round((3 + rng() * 2) * left + 0.5)); if (k < 0.85) rect(c, x + ux * e + Math.cos(a) * d - r, y + uy * e + Math.sin(a) * d * 0.5 - k * 7 - r, r * 2, r * 2 - 1, i % 2 ? '#e9d9b8' : '#cdb38a'); }
+  for (const e of [-1, 1.05]) for (let i = 0; i < 7; i++) { const a = rng() * TAU; const d = 4 + k * (12 + rng() * 9); const r = Math.max(1, Math.round((2 + rng() * 1.6) * left + 0.5)); if (k < 0.85) rect(c, x + ux * e + Math.cos(a) * d - r, y + uy * e + Math.sin(a) * d * 0.5 - k * 7 - r, r * 2, r * 2 - 1, i % 2 ? '#e9d9b8' : '#cdb38a'); }
 }
 /** Chips round the foot of a tree that is being cut, more the further it is. */
 export function drawChips(c: Ctx, x: number, y: number, n: number): void { const rng = mulberry32(5); for (let i = 0; i < 4 + n * 6; i++) { const a = rng() * TAU, d = 6 + rng() * 9; rect(c, x + Math.cos(a) * d, y + 1 + Math.sin(a) * d * 0.5, i % 3 ? 2 : 3, 1, i % 2 ? '#ffe9bd' : '#e2b878'); } }
 
 /* ---- brown water ---- */
 export const BROWN = { silt: '#a5895f', deep: '#735637', mid: '#8d6c45', pale: '#a5835a', foam: '#ead9b4', white: '#fff6de' } as const;
+const MURK: readonly string[] = [BROWN.mid, BROWN.deep, BROWN.pale];
+/** Whatever is drawn through this has brown water where it had blue. `high` 1 is halfway. */
+export function murky(c: Ctx, high: 0 | 1 | 2): Ctx {
+  if (!high) return c; const seen = new Map<string, string>([[PAL.waterFoam, high === 2 ? BROWN.foam : mix(PAL.waterFoam, BROWN.foam, 0.5)], [mix(PAL.waterLight, PAL.sand, 0.45), mix(BROWN.silt, PAL.sand, high === 2 ? 0.2 : 0.6)]]);
+  const turn = (col: string): string => { if (col[0] !== '#') return col; let out = seen.get(col); if (!out) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)); out = b > r + 18 && b >= g ? mix(col, MURK[r < 85 ? 1 : r < 125 ? 0 : 2], high === 2 ? 1 : 0.5) : col; seen.set(col, out); } return out; };
+  return { set fillStyle(col: string) { c.fillStyle = turn(col); }, get globalAlpha() { return c.globalAlpha; }, set globalAlpha(k: number) { c.globalAlpha = k; }, fillRect: (x: number, y: number, w: number, h: number) => c.fillRect(x, y, w, h) } as unknown as Ctx;
+}
 /** One frame of the river running high, wherever the canvas has its (0, 0) in the world. `rough` 0.5 is the evening before. */
 export function drawBrown(c: Ctx, river: Vec2[], hw: number, phase: number, high: boolean, box: readonly [number, number, number, number]): void {
   const far = (a: Vec2, b: Vec2): boolean => { const x = [isoX(...a), isoX(...b)], y = [isoY(...a), isoY(...b)]; return Math.max(...x) < box[0] - 60 || Math.min(...x) > box[2] + 60 || Math.max(...y) < box[1] - 40 || Math.min(...y) > box[3] + 40; };
@@ -71,9 +78,9 @@ export function drawBrown(c: Ctx, river: Vec2[], hw: number, phase: number, high
   for (let i = 0; i + 1 < river.length; i++) {
     const [a, b] = [river[i], river[i + 1]]; const dx = b[0] - a[0], dy = b[1] - a[1]; const len = Math.hypot(dx, dy) || 1; const tx = dx / len, ty = dy / len; const n = Math.round(len * (high ? 5 : 3));
     for (let k = 0; k < n; k++) {
-      const side = (rng() * 2 - 1) * hw * (high ? 1.02 : 0.8), at0 = rng() * len, long = 0.18 + rng() * (high ? 0.5 : 0.25), pick = rng(); if (far(a, b)) continue; const cell = Math.floor(at0 / LOOP) * LOOP, room = Math.min(LOOP, len - cell); const s = cell + ((((at0 - cell) / LOOP + phase) % 1) * LOOP); if (s - cell > room) continue;
+      const side = (rng() * 2 - 1) * hw * (high ? 1.02 : 0.8), at0 = rng() * len, wide = rng(), pick = rng(); const long = high && pick < 0.07 ? 0.55 : 0.18 + wide * (high ? 0.5 : 0.25); if (far(a, b)) continue; const cell = Math.floor(at0 / LOOP) * LOOP, room = Math.min(LOOP, len - cell); const s = cell + ((((at0 - cell) / LOOP + phase) % 1) * LOOP); if (s - cell > room) continue;
       const p = (q: number): Pt => [isoX(a[0] + tx * q - ty * side, a[1] + ty * q + tx * side), isoY(a[0] + tx * q - ty * side, a[1] + ty * q + tx * side)]; const [x0, y0] = p(s), [x1, y1] = p(s + long);
-      if (high && pick < 0.07) { drawBeam(c, x0, y0, x1 + (x1 - x0) * 0.4, y1 + (y1 - y0) * 0.4 + 1, 3, '#4f3a2a', '#c8a878'); continue; } const col = pick < 0.4 ? tone(BROWN.white, '#ffffff') : pick < 0.8 ? tone(BROWN.foam, PAL.waterFoam) : tone(shade(BROWN.deep, -0.2), PAL.waterDeep); const m = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let q = 0; q <= m; q++) rect(c, x0 + ((x1 - x0) * q) / m, y0 + ((y1 - y0) * q) / m, 1, 1, col);
+      if (high && pick < 0.07) { drawBeam(c, x0, y0, x1, y1 + 1, 3, '#4f3a2a', '#d8b888'); rect(c, (x0 + x1) / 2, (y0 + y1) / 2 - 3, 1, 3, '#4f3a2a'); continue; } const col = pick < 0.4 ? tone(BROWN.white, '#ffffff') : pick < 0.8 ? tone(BROWN.foam, PAL.waterFoam) : tone(shade(BROWN.deep, -0.2), PAL.waterDeep); const m = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let q = 0; q <= m; q++) rect(c, x0 + ((x1 - x0) * q) / m, y0 + ((y1 - y0) * q) / m, 1, 1, col);
     }
   }
 }
@@ -106,11 +113,16 @@ export function drawLap(c: Ctx, x: number, y: number, dir: number, frame: number
 }
 /** What a raft on its way leaves behind it. */
 export function drawTrail(c: Ctx, x: number, y: number, frame: number, dir: number): void {
-  const a = (dir / 16) * TAU; const k = frame / 4; for (let i = 0; i < 6; i++) { const back = 17 + (i + k) * 6, wide = 9 + (i + k) * 2.6; for (const s of [-1, 1]) rect(c, x - Math.cos(a) * back - Math.sin(a) * wide * s - 3, y - Math.sin(a) * back * 0.5 + Math.cos(a) * wide * s * 0.5, 7 - i, 1, i < 2 ? '#ffffff' : PAL.waterFoam); rect(c, x - Math.cos(a) * (back + 4) - 2, y - Math.sin(a) * (back + 4) * 0.5 + (i % 2 ? 2 : -2), 5 - (i >> 1), 1, PAL.waterFoam); }
+  const a = (dir / 16) * TAU; const k = frame / 4; for (let i = 0; i < 4; i++) { const back = 18 + (i + k) * 4, wide = 9 + (i + k) * 2.6; for (const s of [-1, 1]) rect(c, x - Math.cos(a) * back - Math.sin(a) * wide * s - 3, y - Math.sin(a) * back * 0.5 + Math.cos(a) * wide * s * 0.5, 7 - i, 1, i < 2 ? '#ffffff' : PAL.waterFoam); rect(c, x - Math.cos(a) * (back + 4) - 2, y - Math.sin(a) * (back + 4) * 0.5 + (i % 2 ? 2 : -2), 5 - (i >> 1), 1, PAL.waterFoam); }
 }
 
 /* ---- aboard ---- */
-export interface Seat { dx: number; dy: number; stern: boolean }
-/** Three places on the deck, stern and bow and the side, from the furthest up the screen to the nearest. */
-export const seats = (dir: number, n: number): Seat[] => ([[-0.84, 0.05], [0.88, -0.25], [0.3, 0.92]] as const).slice(0, n).map(([a, b], i): Seat => { const [dx, dy] = raftSpot(dir, a, b); return { dx, dy, stern: i === 0 }; }).sort((p, q) => p.dy - q.dy || p.dx - q.dx);
+export interface Seat { dx: number; dy: number }
+/** Places on the deck, as far to the left and to the right as there is room and then one in front, from the furthest up the screen to the nearest. */
+export function seats(dir: number, n: number): Seat[] {
+  const at = (a: number, b: number): Seat => { const [dx, dy] = raftSpot(dir, a, b); return { dx, dy }; }; if (n < 2) return [at(-0.7, 0)];
+  const l = [at(-0.86, -0.75), at(-0.86, 0.75), at(0.86, -0.75), at(0.86, 0.75)].sort((p, q) => p.dx - q.dx); const out = [l[0], l[3]]; if (n > 2) out.push(l[1].dy > l[2].dy ? l[1] : l[2]); return out.sort((p, q) => p.dy - q.dy || p.dx - q.dx);
+}
+/** With a cart aboard: whoever is in its shafts, so that its wheel stands in the middle of the deck, and whoever poles, in front of it by the stern. */
+export const cartSeats = (dir: number): { cart: Seat; pole: Seat } => { const s = Math.cos(dir) >= -0.01 ? 1 : -1; return { cart: { dx: s * 15, dy: -4 }, pole: { dx: -s * 15, dy: 1 } }; };
 export type { FloatingLoad, PersonState };

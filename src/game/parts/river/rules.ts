@@ -248,10 +248,19 @@ function tasks(w: World, town: Town): Task[] {
   return out;
 }
 
+/** Where to stand to fell the tree nearest to the narrows across: beside it, and not between it and the water. */
+const stands = new WeakMap<Survey, Map<number, Cell>>();
+function treeStand(w: World): Cell | null {
+  const na = w.lands[HOME].survey.places.narrows; const t = na === undefined ? undefined : tallLeft(w, HOME).reduce<Survey['trees'][number] | undefined>((a, b) => (!a || apart2(b[1], na) < apart2(a[1], na) ? b : a), undefined); if (!t) return null;
+  const s = w.lands[HOME].survey; let m = stands.get(s); if (!m) stands.set(s, m = new Map()); const had = m.get(t[0]); if (had !== undefined) return had; const k = riverOf(w, HOME); const least = toWater(k, t[1]); let best = t[1]; let bd = 1e9;
+  for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const c = t[1] + dv * WIDE + du; const d = apart2(c, t[1]); if (d > 0 && d <= 5 && d < bd && '.w'.includes(letter(w, HOME, c) ?? '#') && toWater(k, c) >= least && sideOf(w, HOME, c) === sideOf(w, HOME, t[1])) { best = c; bd = d; } }
+  m.set(t[0], best); return best;
+}
+
 /** One line, by where whoever is being controlled stands: what is in the way, and what wading takes, before it takes it. */
 function goal(w: World): Goal | null {
-  const l = w.lands[HOME]; if (!l || sliceOf(w).over || !others.life.met(w)) return null; const { landing, narrows, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford } = riverOf(w, HOME);
-  const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const at = way ? way.at : raft ? raft.at : narrows !== undefined && tallLeft(w, HOME).length ? narrows : landing; if (at === undefined) return null;
+  const l = w.lands[HOME]; if (!l || sliceOf(w).over || !others.life.met(w)) return null; const { landing, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford } = riverOf(w, HOME);
+  const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const at = way ? way.at : raft ? raft.at : treeStand(w) ?? landing; if (at === undefined) return null;
   if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (waters(w) === 2) return { say: say('too-high'), land: HOME, at }; if (loads(me.load) > 1 && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
   return { say: say('way-over'), land: HOME, at };
 }

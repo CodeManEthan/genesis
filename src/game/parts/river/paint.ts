@@ -1,6 +1,6 @@
 /* The river's pictures: three ways over it, what it takes, and how people are in it, on it and over it. */
-import { FALLEN_TREE_TOP, FOOTBRIDGE_TOP, drawFootbridge, drawRaft } from '../../../art-first.ts';
-import { drawHandcart, type PersonState } from '../../../art-people.ts';
+import { FALLEN_TREE_TOP, FOOTBRIDGE_TOP, drawFootbridge, drawRaft, raftSpot } from '../../../art-first.ts';
+import { drawHandcart, drawTorch, type PersonState } from '../../../art-people.ts';
 import { drawBrokenTrunk, drawFallMark, drawFallingTree, drawLanding, drawNarrows, drawWithyCoil, type FloatingLoad, type TreeKind } from '../../../art-river.ts';
 import { flicker, type Light } from '../../../light.ts';
 import type { Vec2 } from '../../../types.ts';
@@ -9,7 +9,7 @@ import { GOODS, WIDE, type Cell, type Good, type Goods, type Person, type Survey
 import { drawGood } from '../../page/goods.ts';
 import { cellPx, isShallow, letterAt, midRiver, pxOfTile, tileOf, type Px } from '../../page/ground.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
-import { drawAdrift, drawBrown, drawChips, drawImpact, drawLap, drawLog, drawSplash, drawStack, drawTrail, drawWade, seats, type Seat } from './art.ts';
+import { drawAdrift, drawBrown, drawChips, drawImpact, drawLap, drawLog, drawSplash, drawStack, drawTrail, drawWade, cartSeats, murky, seats, type Seat } from './art.ts';
 import { TIE, goers, riverOf, sweeps, treeFor, waters, type Bank } from './rules.ts';
 
 const HOME = 'l0_0'; const KINDS: readonly string[] = ['oak', 'pine', 'blossom', 'hedgerow', 'birch', 'willow', 'fir']; const POOL = [[11, 37, 6], [23, 41, 6], [31, 43, 4], [47, 29, 4], [107, 33, 5], [113, 27, 4], [127, 39, 5]] as const; // which of the land's own pictures of a kind a tree has, as in `makePools`
@@ -18,8 +18,8 @@ const box = (w: number, h: number, up = 0.5): { w: number; h: number; ax: number
 
 /* ---- where everything is, worked out once for each land ---- */
 interface Way { a: Px; b: Px; mid: Px } // from the home side's rock to the other's, on the ground
-interface Dock { mid: Vec2; h: Vec2; f: Vec2; dir: number; along: Vec2 } // tile space. `dir` from the home bank to the other
-interface Geo { narrows: { gx: number; gy: number; along: Vec2 } | null; way: Way | null; old: number; docks: Dock[]; ends: { h: Cell; f: Cell } | null; landing: Stamp | null; brown: { x: number; y: number }[]; flow: number; long: Vec2[] }
+interface Dock { mid: Vec2; h: Vec2; f: Vec2; dir: number; along: Vec2; yard: number } // tile space. `dir` from the home bank to the other
+interface Geo { narrows: { gx: number; gy: number; along: Vec2 } | null; way: Way | null; old: number; docks: Dock[]; ends: { h: Cell; f: Cell } | null; landing: ((high: 0 | 1 | 2) => Stamp) | null; brown: { x: number; y: number }[]; flow: number; long: Vec2[] }
 const geos = new WeakMap<Survey, Geo>();
 const alongAt = (r: readonly Vec2[], k: number): Vec2 => { const i = Math.min(r.length - 2, Math.floor(k)); const dx = r[i + 1][0] - r[i][0], dy = r[i + 1][1] - r[i][1]; const l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
 /** The point of the river's middle nearest a place in tile space, and how far off it is. */
@@ -39,8 +39,9 @@ function geo(v: View): Geo {
   }
   if (landing !== undefined && over !== undefined) {
     const m = midRiver(map, landing); const t0 = alongAt(r, m.k); out.ends = { h: stand(w, land, landing, 'cart'), f: stand(w, land, over, 'cart') };
-    for (const off of [0, 2.1, -2.1]) { const c = near(r, m.gx + t0[0] * off, m.gy + t0[1] * off); const t = alongAt(r, c.k); const n: Vec2 = [-t[1] * m.side, t[0] * m.side]; const e = hw * 0.98; const h: Vec2 = [c.gx + n[0] * e, c.gy + n[1] * e], f: Vec2 = [c.gx - n[0] * e, c.gy - n[1] * e]; const [hx, hy] = pxOfTile(...h), [fx, fy] = pxOfTile(...f); out.docks.push({ mid: [c.gx, c.gy], h, f, dir: Math.atan2(2 * (fy - hy), fx - hx), along: t }); }
-    const o = midRiver(map, over); const [x, y] = pxOfTile(m.gx, m.gy).map(Math.round); out.landing = { x, y, pic: { key: `river/landing|${w.seed}|${land}`, ...box(360, 240), draw: (c, px, py) => { c.save(); c.translate(px - x, py - y); drawLanding(c, r, m.gx, m.gy, hw, m.side, 5, 1.7); drawLanding(c, r, o.gx, o.gy, hw, m.side === 1 ? -1 : 1, 4.4, 1.7); c.restore(); } } };
+    for (const off of [0, 2.1, -2.1]) { const c = near(r, m.gx + t0[0] * off, m.gy + t0[1] * off); const t = alongAt(r, c.k); const n: Vec2 = [-t[1] * m.side, t[0] * m.side]; const e = hw * 0.98; const h: Vec2 = [c.gx + n[0] * e, c.gy + n[1] * e], f: Vec2 = [c.gx - n[0] * e, c.gy - n[1] * e]; const [hx, hy] = pxOfTile(...h), [fx, fy] = pxOfTile(...f); out.docks.push({ mid: [c.gx, c.gy], h, f, dir: Math.atan2(2 * (fy - hy), fx - hx), along: t, yard: 0 }); }
+    for (const d of out.docks) { let most = -1; for (const y of [1.6, -1.6]) { d.yard = y; const [x, z] = pxOfTile(...sandAt(d)); const free = Math.min(60, ...map.trees.map((q) => { const [a, b] = pxOfTile(q.gx, q.gy); return Math.hypot(x - a, b < z ? 99 : (b - z) * 0.6); })) + y; if (free > most) most = free; else d.yard = -y; } } // on the side where no tree stands before it
+    const o = midRiver(map, over); const [x, y] = pxOfTile(m.gx, m.gy).map(Math.round); out.landing = (high) => ({ x, y, pic: { key: `river/landing|${w.seed}|${land}|${high}`, ...box(360, 240), draw: (g, px, py) => { const c = murky(g, high); g.save(); g.translate(px - x, py - y); drawLanding(c, r, m.gx, m.gy, hw, m.side, 5, 1.7); drawLanding(c, r, o.gx, o.gy, hw, m.side === 1 ? -1 : 1, 4.4, 1.7); g.restore(); } } });
   }
   geos.set(s, out); return out;
 }
@@ -53,9 +54,7 @@ const beat = (v: View, a: number, n: number): number => (v.reach === 'wide' ? 0 
 /* ---- the pictures ---- */
 export const stackPic = (g: Goods): Pic => { const beams = Math.min(4, Math.ceil((g.wood ?? 0) / 2)) * 2; const rods = !!g.withies; return { key: `river/stack|${beams}|${rods ? 1 : 0}`, ...box(80, 64, 0.8), draw: (c, x, y) => drawStack(c, x, y, beams, rods) }; };
 const narrowsPic = (v: View, g: NonNullable<Geo['narrows']>, frame: number, high: 0 | 1 | 2): Pic => { const hw = v.map.riverWidth; const r = v.map.river as Vec2[]; const [px, py] = pxOfTile(g.gx, g.gy).map(Math.round); return { key: `river/narrows|${v.w.seed}|${frame}|${high}`, ...box(260, 180), draw: (c, x, y) => {
-  c.save(); c.translate(x - px, y - py); drawNarrows(c, r, g.gx, g.gy, hw, 3, frame / 6); const [tx, ty] = g.along;
-  if (high) { const p = (k: number): Vec2 => [g.gx + tx * k, g.gy + ty * k]; c.beginPath(); const q = [[-1.5, -0.6], [-0.7, -0.52], [0.7, -0.52], [1.5, -0.6], [1.5, 0.6], [0.7, 0.52], [-0.7, 0.52], [-1.5, 0.6]].map(([b, a]) => pxOfTile(p(b)[0] - ty * a * hw, p(b)[1] + tx * a * hw)); q.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); c.clip(); drawBrown(c, r, hw * (high === 2 ? 0.8 : 1), frame / 6, high === 2, [px - 130, py - 90, px + 130, py + 90]); }
-  c.restore();
+  c.save(); c.translate(x - px, y - py); drawNarrows(murky(c, high), r, g.gx, g.gy, hw, 3, frame / 6); c.restore();
 } }; };
 const brownPic = (v: View, g: Geo, at: { x: number; y: number }, frame: number, high: boolean): Pic => ({ key: `river/brown|${v.w.seed}|${at.x},${at.y}|${frame}|${high ? 1 : 0}`, w: TILE, h: TALL, ax: 0, ay: 0, draw: (c, x, y) => { c.save(); c.beginPath(); c.rect(x, y, TILE, TALL); c.clip(); c.translate(x - at.x, y - at.y); drawBrown(c, g.long, v.map.riverWidth, frame / 6, high, [at.x, at.y, at.x + TILE, at.y + TALL]); c.restore(); } });
 export const logPic = (dx: number, dy: number, kind: number, leaves: number): Pic => ({ key: `river/log|${dx},${dy}|${kind}|${leaves}`, ...box(300, 220), draw: (c, x, y) => drawLog(c, x, y, x + dx, y + dy, kind, leaves / 4) });
@@ -69,10 +68,13 @@ const bridgePic = (dx: number, dy: number, built: number, part: 'deck' | number)
   if (flat) c.rect(x + Math.min(dx * k0, dx * k1), y - 90, Math.abs(dx * (k1 - k0)), 180); else c.rect(x - 130, y + Math.min(dy * k0, dy * k1) - FOOTBRIDGE_TOP - 6, 260, Math.abs(dy * (k1 - k0))); c.clip(); drawFootbridge(c, x, y, x + dx, y + dy, { built: 1, layer: 'rail' }); c.restore();
 } });
 /** A raft, on the sand or on the water. `stage` 1 to 8; `held`: what the one at the pole had in their arms. */
-export const raftPic = (dir: number, stage: number, afloat: boolean, frame: number, held: Goods = {}): Pic => { const l = GOODS.flatMap((g): Good[] => Array.from({ length: Math.min(3, held[g] ?? 0) }, () => g)).slice(0, 3); const d = Math.round(dir * 100) / 100; return { key: `river/raft|${d}|${stage}|${afloat ? 1 : 0}|${afloat ? frame : 0}|${l.join()}`, ...box(110, 90, 0.55), draw: (c, x, y) => {
-  if (stage < 6 && !afloat) drawWithyCoil(c, x + (Math.cos(d) * Math.sin(d) > 0 ? 24 : -24), y + 9); drawRaft(c, x, y, { built: [0, 0.09, 0.2, 0.3, 0.42, 0.55, 0.65, 0.85, 1][stage], dir: d, afloat, phase: frame / 4 }); if (stage === 6) drawWithyCoil(c, x + 2, y - 5); l.forEach((g, i) => drawGood(c, x + (i - (l.length - 1) / 2) * 9, y - 4 - (i % 2) * 2, g));
+export const raftPic = (dir: number, stage: number, afloat: boolean, frame: number, held: Goods = {}, high: 0 | 1 | 2 = 0, torch = false): Pic => { const l = GOODS.flatMap((g): Good[] => Array.from({ length: Math.min(3, held[g] ?? 0) }, () => g)).slice(0, 3); const d = Math.round(dir * 100) / 100; return { key: `river/raft|${d}|${stage}|${afloat ? 1 : 0}|${afloat ? frame : 0}|${l.join()}|${high}|${torch ? 1 : 0}`, ...box(110, 90, 0.55), draw: (g, x, y) => { const c = murky(g, high);
+  if (stage < 6 && !afloat) drawWithyCoil(c, x + (Math.cos(d) * Math.sin(d) > 0 ? 24 : -24), y + 9); drawRaft(c, x, y, { built: [0, 0.09, 0.2, 0.3, 0.42, 0.55, 0.65, 0.85, 1][stage], dir: d, afloat, phase: frame / 4 }); if (stage === 6) drawWithyCoil(c, x + 2, y - 5); l.forEach((g, i) => drawGood(c, x + (i - (l.length - 1) / 2) * 9, y - 4 - (i % 2) * 2, g)); if (torch) { const [tx, ty] = torchOn(d); drawTorch(c, x + tx, y + ty, 1, 0, 11); }
 } }; };
-export const cartAboard = (full: number, goods: 'logs' | 'sacks', right: boolean, who: { key: string; s: PersonState } | null): Pic => ({ key: `river/cart|${full}|${goods}|${right ? 'r' : 'l'}|${who?.key ?? ''}`, ...box(110, 90, 0.7), draw: (c, x, y) => drawHandcart(c, x + (right ? 18 : -18), y, { load: full / 4, goods, faceRight: right, phase: 0.1, ...(who ? { look: who.s.look, leader: who.s.leader } : {}) }) });
+/** Where a torch stands on the deck when both hands are on the pole: by the rail. */
+const torchOn = (dir: number): Px => { const [x, y] = raftSpot(dir, -1.1, Math.cos(dir) > 0 ? -1 : 1); return [x, y - 9]; };
+const flamePic = (frame: number): Pic => ({ key: `river/flame|${frame}`, ...box(32, 48, 0.7), draw: (c, x, y) => drawTorch(c, x, y, 1, frame / 4, 11, true) });
+export const cartAboard = (full: number, goods: 'logs' | 'sacks', right: boolean, who: { key: string; s: PersonState } | null, roll = 0): Pic => ({ key: `river/cart|${full}|${goods}|${right ? 'r' : 'l'}|${who?.key ?? ''}|${roll}`, ...box(120, 90, 0.7), draw: (c, x, y) => drawHandcart(c, x + (right ? 18 : -18), y, { load: full / 4, goods, faceRight: right, phase: roll / 8 + 0.01, moving: roll > 0, ...(who ? { look: who.s.look, leader: who.s.leader } : {}) }) });
 export const adriftPic = (load: FloatingLoad, turn: number, dir: number): Pic => ({ key: `river/adrift|${load}|${turn}|${dir}`, ...box(100, 72, 0.6), draw: (c, x, y) => drawAdrift(c, x, y, load, turn, dir) });
 export const splashPic = (i: number): Pic => ({ key: `river/splash|${i}`, ...box(80, 72, 0.7), draw: (c, x, y) => drawSplash(c, x, y, (i + 0.5) / 7) });
 export const wadePic = (deep: boolean, frame: number, dir: number): Pic => ({ key: `river/wade|${deep ? 1 : 0}|${frame}|${dir}`, ...box(80, 48), draw: (c, x, y) => drawWade(c, x, y, deep, frame, dir) });
@@ -80,7 +82,7 @@ export const trailPic = (frame: number, dir: number): Pic => ({ key: `river/trai
 const lapPic = (dir: number, frame: number): Pic => { const d = Math.round(dir * 100) / 100; return { key: `river/lap|${d}|${frame}`, ...box(96, 64), draw: (c, x, y) => drawLap(c, x, y, d, frame) }; };
 const chipPic = (n: number): Pic => ({ key: `river/chips|${n}`, ...box(40, 24), draw: (c, x, y) => drawChips(c, x, y, n) });
 const markPic = (o: Omit<Fall, 'seed'>, frame: number): Pic => ({ key: `river/mark|${o.dx},${o.dy}|${o.kind}|${frame}`, ...box(320, 220), draw: (c, x, y) => drawFallMark(c, x, y, { kind: o.kind, dir: Math.atan2(2 * o.dy, o.dx), reach: Math.hypot(o.dx, 2 * o.dy) + headOf(o.kind), phase: frame / 7 }) });
-const oldPic = (dx: number, dy: number, frame: number): Pic => ({ key: `river/old|${dx},${dy}|${frame}`, ...box(180, 130), draw: (c, x, y) => drawBrokenTrunk(c, x, y, x + dx, y + dy, { phase: frame / 3 + 0.1 }) });
+const oldPic = (dx: number, dy: number, frame: number, high: 0 | 1 | 2): Pic => ({ key: `river/old|${dx},${dy}|${frame}|${high}`, ...box(180, 130), draw: (c, x, y) => drawBrokenTrunk(murky(c, high), x, y, x + dx, y + dy, { phase: frame / 3 + 0.1 }) });
 
 /* ---- the tree that goes over ---- */
 interface Stood { x: number; y: number; kind: TreeKind; seed: number }
@@ -105,40 +107,46 @@ function onWay(way: Way, x: number, y: number): { k: number; dx: number; dy: num
 }
 
 /* ---- the raft ---- */
-interface Ride { raft: Thing; who: Person[]; p: number; at: Px; dir: number; moving: number; seat: Map<Person, Seat>; pole: Person | null; from: Bank; dock: Dock }
+interface Ride { raft: Thing; who: Person[]; p: number; g: number; at: Px; dir: number; moving: number; seat: Map<Person, Seat>; pole: Person | null; from: Bank; dock: Dock }
 const slot = (v: View, raft: Thing): number => Math.max(0, thingsOf(v.w, v.land, 'river/raft').map((x) => Number(x.id.slice(1))).sort((a, b) => a - b).indexOf(Number(raft.id.slice(1)))) % 3;
 const BOARD = 0.09;
+/** The page draws a cart where whoever pulls it stands, also while they are moved along with a raft, so it would be seen twice. Until a painter can hide it, a raft with a cart waits at the bank and is over when the ride is. The one line it needs stands in docs/game/tried.md. */
+const CARTS_SEEN = false;
 const views = new WeakMap<View, Map<Person, Ride>>();
 /** Everybody who is on a raft in this picture. */
 function rides(v: View): Map<Person, Ride> {
   const had = views.get(v); if (had) return had; const out = new Map<Person, Ride>(); views.set(v, out); if (v.land !== HOME || v.reach === 'wide') return out; const taken = new Set<string>();
   for (const p of v.shown) {
     const s = p.plan?.steps[0]; if (s?.do !== 'act' || p.mask || s.act.kind !== 'river/ride' || out.has(p)) continue; const raft = v.w.things[s.act.on as Thing['id']]; if (raft?.kind !== 'river/raft' || taken.has(raft.id)) continue; const dock = geo(v).docks[slot(v, raft)]; if (!dock) continue; taken.add(raft.id);
-    const who = goers(v.w, p, raft); const at0 = share(v, 'ride', raft.id, s.act.need); const from = raft.n.side as Bank; const g = ease((at0 - BOARD) / (1 - 2 * BOARD)); const a = dock[from], b = dock[from === 'h' ? 'f' : 'h']; const drift = Math.sin(g * Math.PI) * 1.15; const x = a[0] + (b[0] - a[0]) * g + dock.along[0] * drift, y = a[1] + (b[1] - a[1]) * g + dock.along[1] * drift; const [px, py] = pxOfTile(x, y);
-    const dg = Math.cos(g * Math.PI) * Math.PI * 1.15; const moving = at0 > 0.24 && at0 < 0.86 ? dirOf(b[0] - a[0] + dock.along[0] * dg, b[1] - a[1] + dock.along[1] * dg, 16) : -1; const dir = from === 'h' ? dock.dir : dock.dir + Math.PI;
-    const feet = new Map(who.map((q) => { const { gx, gy } = v.where(q); return [q, pxOfTile(gx, gy)] as const; })); const l = [...who].sort((q, r) => Math.round(feet.get(q)![1]) - Math.round(feet.get(r)![1]) || feet.get(q)![0] - feet.get(r)![0]); const places = seats(dir, who.length); const pole = p.pulls ? who.find((q) => !q.pulls) ?? null : p; // the places go by who is nearest, so that whoever stands before another is drawn before them
-    const ride: Ride = { raft, who, p: at0, at: [Math.round(px), Math.round(py)], dir, moving, seat: new Map(l.map((q, i) => [q, places[i]])), pole, from, dock }; for (const q of who) out.set(q, ride);
+    const who = goers(v.w, p, raft); if (!CARTS_SEEN && who.some((q) => q.pulls)) continue; const at0 = share(v, 'ride', raft.id, s.act.need); const from = raft.n.side as Bank; const g = ease((at0 - BOARD) / (1 - 2 * BOARD)); const a = dock[from], b = dock[from === 'h' ? 'f' : 'h']; const drift = Math.sin(g * Math.PI) * 1.15; const x = a[0] + (b[0] - a[0]) * g + dock.along[0] * drift, y = a[1] + (b[1] - a[1]) * g + dock.along[1] * drift; const [px, py] = pxOfTile(x, y);
+    const dg = Math.cos(g * Math.PI) * Math.PI * 1.15; const moving = g > 0.42 && g < 0.85 ? dirOf(b[0] - a[0] + dock.along[0] * dg, b[1] - a[1] + dock.along[1] * dg, 16) : -1; const dir = from === 'h' ? dock.dir : dock.dir + Math.PI;
+    const feet = new Map(who.map((q) => { const { gx, gy } = v.where(q); return [q, pxOfTile(gx, gy)] as const; })); const l = [...who].sort((q, r) => Math.round(feet.get(q)![1]) - Math.round(feet.get(r)![1]) || feet.get(q)![0] - feet.get(r)![0]); const places = seats(dir, who.length); const cart = who.find((q) => q.pulls); const pole = p.pulls ? who.find((q) => !q.pulls) ?? null : p; // the places go by who is nearest, so that whoever stands before another is drawn before them
+    const ride: Ride = { raft, who, p: at0, g, at: [Math.round(px), Math.round(py)], dir, moving, seat: new Map(l.map((q, i) => [q, cart ? (q === cart ? cartSeats(dir).cart : cartSeats(dir).pole) : places[i]])), pole, from, dock }; for (const q of who) out.set(q, ride);
   }
   return out;
 }
+/** Somebody's torch is on the raft with them, once they have stopped walking. */
+const torchlit = (r: Ride): boolean => r.p >= BOARD && r.p <= 1 - BOARD && r.who.some((p) => p.hand === 'torch');
+/** With three aboard the one furthest forward who does not pole sits down, and nobody's face is covered. */
+const sitter = (r: Ride): Person | null => { let out: Person | null = null; for (const [p, s] of r.seat) if (p !== r.pole && (!out || s.dy > r.seat.get(out)!.dy)) out = p; return out; };
 function aboard(v: View, p: Person, r: Ride): Partial<PersonState> & Shift {
   const { gx, gy } = v.where(p); const [x, y] = pxOfTile(gx, gy); const s = r.seat.get(p)!; const to: Px = [r.at[0] + s.dx, r.at[1] + s.dy]; const off = cellPx(geo(v).ends![r.from === 'h' ? 'f' : 'h']); const on = ease(r.p / BOARD), down = ease((r.p - 1 + BOARD) / BOARD); const px = to[0] + (x - to[0]) * (1 - on) + (off[0] - to[0]) * down, py = to[1] + (y - to[1]) * (1 - on) + (off[1] - to[1]) * down;
   const shift = { dx: Math.round(px) - Math.round(x), dy: Math.round(py) - Math.round(y) }; const ahead = Math.cos(r.dir) >= -0.01; const plain = { view: 'side' as const, wade: undefined, spear: undefined };
-  if (p.pulls) return { ...shift, ...plain, hide: true, act: 'pull', faceRight: ahead }; if (r.p < BOARD || r.p > 1 - BOARD) return { ...shift, ...plain, act: undefined, moving: true, faceRight: Math.abs(off[0] - x) < 6 ? ahead : off[0] > x };
-  return { ...shift, ...plain, moving: false, act: p === r.pole ? 'pole' : r.who.length > 2 && p === r.who[r.who.length - 1] ? 'sit' : undefined, faceRight: ahead };
+  const walks = r.p < BOARD || r.p > 1 - BOARD; if (p.pulls) return { ...shift, ...plain, hide: true, act: 'pull', torch: undefined, moving: walks, faceRight: ahead }; if (walks) return { ...shift, ...plain, act: undefined, moving: true, faceRight: Math.abs(off[0] - x) < 6 ? ahead : off[0] > x };
+  return { ...shift, ...plain, torch: undefined, moving: false, act: p === r.pole ? 'pole' : r.who.length > 2 && p === sitter(r) ? 'sit' : undefined, faceRight: ahead };
 }
 function raftGround(v: View, x: Thing): Stamp[] {
-  const g = geo(v); const i = slot(v, x); const dock = g.docks[i]; if (!dock) return []; const side = x.n.side as Bank; const ride = [...rides(v).values()].find((r) => r.raft === x); const bob = v.reach === 'wide' ? 0 : Math.round(Math.sin(v.clock * 1.7 + i * 2) * 0.8); const f = beat(v, 4, 4);
-  if (ride) { const [px, py] = ride.at; const wet = ride.p > 0.2 && ride.p < 0.84; const pic = raftPic(ride.dir, 8, wet, f, ride.pole && ride.p > BOARD / 2 && ride.p < 1 - BOARD / 2 ? ride.pole.load : {}); return [...(ride.moving >= 0 ? [{ pic: trailPic(f, ride.moving), x: px, y: py }] : []), ...(wet ? [] : [{ pic: lapPic(ride.p < 0.5 ? ride.dir : ride.dir + Math.PI, f), x: px, y: py }]), { pic, x: px, y: py + (wet ? bob : 0) }]; }
+  const g = geo(v); const i = slot(v, x); const high = waters(v.w); const dock = g.docks[i]; if (!dock) return []; const side = x.n.side as Bank; const ride = [...rides(v).values()].find((r) => r.raft === x); const bob = v.reach === 'wide' ? 0 : Math.round(Math.sin(v.clock * 1.7 + i * 2) * 0.8); const f = beat(v, 4, 4);
+  if (ride) { const [px, py] = ride.at; const wet = ride.g > 0.36 && ride.g < 0.72; const pic = raftPic(ride.dir, 8, wet, f, ride.pole && ride.p > BOARD / 2 && ride.p < 1 - BOARD / 2 ? ride.pole.load : {}, high, torchlit(ride)); return [...(ride.moving >= 0 ? [{ pic: trailPic(f, ride.moving), x: px, y: py }] : []), ...(wet ? [] : [{ pic: lapPic(ride.p < 0.5 ? ride.dir : ride.dir + Math.PI, f), x: px, y: py }]), { pic, x: px, y: py + (wet ? bob : 0) }]; }
   const [px, py] = pxOfTile(...dock[side]); const home = side === 'h' ? dock.dir : dock.dir + Math.PI; const since = v.w.t - Number(x.n.rode ?? -1e9); const turned = Math.round(ease((since - 14) / 46) * 8) / 8; const made = clamp((v.w.t - Number(x.n.made)) / 30); // it comes in bow first and is turned round; a new one is pushed off the sand
-  const back = 1 - ease(made); const [sx, sy] = pxOfTile(...sandAt(dock)); const x1 = Math.round(px + (sx - px) * back), y1 = Math.round(py + (sy - py) * back); const out: Stamp[] = [...(made < 1 ? [] : [{ pic: lapPic(home, f), x: x1, y: y1 }]), { pic: raftPic(home + (turned - 1) * Math.PI, 8, turned > 0 && turned < 1, f), x: x1, y: y1 + (turned > 0 && turned < 1 ? bob : 0) }]; if (made > 0.4 && made < 1) out.push({ pic: splashPic(Math.min(6, Math.floor(((made - 0.4) / 0.6) * 7))), x: Math.round(px), y: Math.round(py) }); return out;
+  const back = 1 - ease(made); const [sx, sy] = pxOfTile(...sandAt(dock)); const x1 = Math.round(px + (sx - px) * back), y1 = Math.round(py + (sy - py) * back); const out: Stamp[] = [...(made < 1 ? [] : [{ pic: lapPic(home, f), x: x1, y: y1 }]), { pic: raftPic(home + (turned - 1) * Math.PI, 8, turned > 0 && turned < 1, f, {}, high), x: x1, y: y1 + (turned > 0 && turned < 1 ? bob : 0) }]; if (made > 0.4 && made < 1) out.push({ pic: splashPic(Math.min(6, Math.floor(((made - 0.4) / 0.6) * 7))), x: Math.round((px + pxOfTile(...dock.mid)[0]) / 2), y: Math.round((py + pxOfTile(...dock.mid)[1]) / 2) }); return out;
 }
 /** Where one is tied together: up the sand and to one side, clear of what lies ready. */
-const sandAt = (d: Dock): Vec2 => { const p: Vec2 = [d.h[0] + d.along[0] * 1.7, d.h[1] + d.along[1] * 1.7]; const nx = p[0] - d.mid[0], ny = p[1] - d.mid[1]; const l = Math.hypot(nx, ny) || 1; return [p[0] + (nx / l) * 0.5, p[1] + (ny / l) * 0.5]; };
+const sandAt = (d: Dock): Vec2 => { const p: Vec2 = [d.h[0] + d.along[0] * d.yard, d.h[1] + d.along[1] * d.yard]; const nx = p[0] - d.mid[0], ny = p[1] - d.mid[1]; const l = Math.hypot(nx, ny) || 1; return [p[0] + (nx / l) * 0.5, p[1] + (ny / l) * 0.5]; };
 /** A cart on the deck, with whoever holds it when nobody else can. */
 function cartOn(v: View, x: Thing): Stamp[] {
-  const r = [...rides(v).values()].find((q) => q.raft === x); const p = r?.who.find((q) => q.pulls); if (!r || !p || r.p < BOARD / 2) return []; const cart = v.w.things[p.pulls!]; if (!cart) return []; const s = { ...v.how(p), ...aboard(v, p, r) }; const at = r.seat.get(p)!; const right = Math.cos(r.dir) >= -0.01; const full = Math.ceil((loads(cart.holds ?? {}) / (cart.room ?? 8)) * 4);
-  const y = r.at[1] + at.dy; const other = r.who.find((q) => q !== p); const foot = other ? pxOfTile(v.where(other).gx, v.where(other).gy)[1] + (at.dy >= r.seat.get(other)!.dy ? 1 : -1) : y; return [{ pic: cartAboard(full, (cart.holds?.wood ?? 0) * 2 >= loads(cart.holds ?? {}) ? 'logs' : 'sacks', right, { key: `${p.look}${s.look.age ?? ''}`, s }), x: r.at[0] + at.dx - (right ? 18 : -18), y, foot }];
+  const r = [...rides(v).values()].find((q) => q.raft === x); const p = r?.who.find((q) => q.pulls); if (!r || !p ) return []; const cart = v.w.things[p.pulls!]; if (!cart) return []; const s = { ...v.how(p), ...aboard(v, p, r) }; const right = Math.cos(r.dir) >= -0.01; const full = Math.ceil((loads(cart.holds ?? {}) / (cart.room ?? 8)) * 4);
+  const { gx, gy } = v.where(p); const [x0, y0] = pxOfTile(gx, gy); const cx = Math.round(x0) + (s.dx ?? 0), y = Math.round(y0) + (s.dy ?? 0); const other = r.who.find((q) => q !== p); const foot = other ? pxOfTile(v.where(other).gx, v.where(other).gy)[1] - 1 : y; return [{ pic: cartAboard(full, (cart.holds?.wood ?? 0) * 2 >= loads(cart.holds ?? {}) ? 'logs' : 'sacks', right, { key: `${p.look}${s.look.age ?? ''}`, s }, s.moving ? 1 + beat(v, 9, 7) : 0), x: cx - (right ? 18 : -18), y, foot }];
 }
 
 /* ---- what the river takes ---- */
@@ -175,7 +183,7 @@ function ground(v: View): Stamp[] {
   const out: Stamp[] = []; const g = geo(v);
   if (v.land === HOME) {
     const w = v.w; const high = waters(w); const { places } = w.lands[HOME].survey; const f = beat(v, high === 2 ? 9 : 5, 6); if (high) for (const at of g.brown) out.push({ pic: brownPic(v, g, at, f, high === 2), x: at.x, y: at.y, ...(high === 1 ? { fade: 0.55 } : {}) });
-    if (g.landing) out.push(g.landing); if (g.narrows) { const [x, y] = pxOfTile(g.narrows.gx, g.narrows.gy); out.push({ pic: narrowsPic(v, g.narrows, f, high), x: Math.round(x), y: Math.round(y) }); }
+    if (g.landing) out.push(g.landing(high)); if (g.narrows) { const [x, y] = pxOfTile(g.narrows.gx, g.narrows.gy); out.push({ pic: narrowsPic(v, g.narrows, f, high), x: Math.round(x), y: Math.round(y) }); }
     const bridge = thingsOf(w, HOME, 'river/bridge')[0], trunk = thingsOf(w, HOME, 'river/trunk')[0];
     if (g.way) { const [ax, ay] = g.way.a; const dx = g.way.b[0] - ax, dy = g.way.b[1] - ay; if (trunk) out.push(...trunkGround(v, trunk, g.way)); const built = bridge ? 1 : places.narrows === undefined ? 0 : share(v, 'bridge', places.narrows, 12_000); if (built > 0) out.push({ pic: bridgePic(dx, dy, bridge ? 8 : Math.min(7, 1 + Math.floor(built * 7)), 'deck'), x: ax, y: ay });
       const t = nextTree(v); if (t) { const o = fallOf(t, g.way); out.push({ pic: markPic(o, beat(v, 6, 7)), x: t.x, y: t.y, fade: 0.85 }); }
@@ -191,8 +199,8 @@ function ground(v: View): Stamp[] {
 function things(v: View, x: Thing): Stamp[] {
   const g = geo(v); const [px, py] = cellPx(x.at);
   switch (x.kind) {
-    case 'river/stack': { const d = g.docks[0]; const [mx, my] = d ? pxOfTile(...d.mid) : [px, py]; const l = Math.hypot(px - mx, 2 * (py - my)) || 1; return [{ pic: stackPic(x.holds ?? {}), x: Math.round(px + ((px - mx) / l) * 14), y: Math.round(py + ((py - my) / l) * 14) }]; }
-    case 'river/old-trunk': { if (!g.way || !g.narrows) return []; const [tx, ty] = pxOfTile(...g.narrows.along); if (thingsOf(v.w, HOME, 'river/bridge').length || thingsOf(v.w, HOME, 'river/trunk').some((q) => v.w.t - Number(q.n.made) >= DOWN)) return []; const k = g.old; const ax = g.way.a[0] + tx * k, ay = g.way.a[1] + ty * k; return [{ pic: oldPic(g.way.b[0] - g.way.a[0], g.way.b[1] - g.way.a[1], beat(v, 2, 3)), x: Math.round(ax), y: Math.round(ay) }]; }
+    case 'river/stack': { const d = g.docks[0]; const [mx, my] = d ? pxOfTile(...d.mid) : [px, py]; const l = Math.hypot(px - mx, 2 * (py - my)) || 1; const [tx, ty] = d ? pxOfTile(d.along[0], d.along[1]) : [0, 0]; return [{ pic: stackPic(x.holds ?? {}), x: Math.round(px + ((px - mx) / l) * 17 + tx * 0.6), y: Math.round(py + ((py - my) / l) * 17 + ty * 0.6) }]; }
+    case 'river/old-trunk': { if (!g.way || !g.narrows) return []; const [tx, ty] = pxOfTile(...g.narrows.along); if (thingsOf(v.w, HOME, 'river/bridge').length || thingsOf(v.w, HOME, 'river/trunk').some((q) => v.w.t - Number(q.n.made) >= DOWN)) return []; const k = g.old; const ax = g.way.a[0] + tx * k, ay = g.way.a[1] + ty * k; return [{ pic: oldPic(Math.sign(g.way.b[0] - g.way.a[0] || 1) * Math.max(Math.abs(g.way.b[0] - g.way.a[0]), Math.abs(g.way.b[1] - g.way.a[1])), g.way.b[1] - g.way.a[1], beat(v, 2, 3), waters(v.w)), x: Math.round(ax), y: Math.round(ay) }]; }
     case 'river/trunk': return g.way ? trunkFalling(v, x, g.way) : [];
     case 'river/bridge': { if (!g.way) return []; const [ax, ay] = g.way.a; const dx = g.way.b[0] - ax, dy = g.way.b[1] - ay; return [0, 1, 2, 3].map((i): Stamp => ({ pic: bridgePic(dx, dy, 8, i), x: ax, y: ay, foot: Math.round(ay + dy * (i + 0.5) / 4 + Math.abs(dy) / 8 + 17) })); }
     case 'river/raft': return cartOn(v, x);
@@ -219,7 +227,9 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
   if (!low) { const d = depth(v, p); if (d) out.wade = d; } return out;
 }
 
-/** A torch on a raft goes with it: the page has the light of whoever carries one at the bank they came from. */
-function lights(v: View): Light[] { const out: Light[] = []; if (v.dark <= 0) return out; const seen = new Set<Ride>(); for (const [p, r] of rides(v)) if (p.hand === 'torch' && !seen.has(r)) { seen.add(r); out.push({ x: r.at[0], y: r.at[1], r: 35 * 3.46, squash: 0.5, strength: 0.95 * flicker(v.clock, p.look), tint: 'torch' }); } return out; }
+/** A torch on a raft goes with it. */
+function lights(v: View): Light[] { const out: Light[] = []; if (v.dark <= 0) return out; const seen = new Set<Ride>(); for (const [p, r] of rides(v)) if (!seen.has(r) && torchlit(r)) { seen.add(r); out.push({ x: r.at[0], y: r.at[1], r: 35 * 3.46, squash: 0.5, strength: 0.95 * flicker(v.clock, p.look), tint: 'torch' }); } return out; }
+/** Its flame, over the dark. */
+function shine(v: View): Stamp[] { if (v.dark <= 0) return []; const out: Stamp[] = []; for (const r of new Set(rides(v).values())) if (torchlit(r)) { const [x, y] = torchOn(Math.round(r.dir * 100) / 100); out.push({ pic: flamePic(beat(v, 6, 4)), x: r.at[0] + x, y: r.at[1] + y }); } return out; }
 
-export const painters: Painter[] = [{ kinds: ['river/stack', 'river/old-trunk', 'river/trunk', 'river/raft', 'river/bridge', 'river/high', 'river/afloat'], ground, things, person, lights }];
+export const painters: Painter[] = [{ kinds: ['river/stack', 'river/old-trunk', 'river/trunk', 'river/raft', 'river/bridge', 'river/high', 'river/afloat'], ground, things, person, lights, shine }];
