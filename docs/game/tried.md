@@ -559,7 +559,13 @@ const lay = (a: Shift['over'], b: Shift['over']): Shift['over'] => (a && b ? { k
 over: lay(sh.over, over)
 ```
 
-**`src/game/parts/hands/art.ts` and `paint.ts`, the cart.** Whoever pulls one is drawn inside `cartPic`, and `person` of another part can lay nothing over them: worn, dry or without a bed cannot be told there. `cartPic` would take `over` with the puller's look and call it after drawing them, with its key in the picture's; and `things` would give it what the painters laid over that person, which `frame.ts` would have to keep with `how`.
+**`src/game/page/frame.ts`, `people`, the cart.** Whoever pulls one is drawn inside the cart's picture and hidden as a person, so worn, dry or without a bed cannot be told there. What is laid over them could still be drawn. Not tried yet. After `if (!sh.hide) standing.push(…)`:
+
+```ts
+else if (p.pulls && sh.over) { const o = sh.over; const st = s; standing.push({ pic: { key: `over|${o.key}|${st.faceRight}`, w: 64, h: 48, ax: 32, ay: 38, draw: (c, px, py) => o.draw(c, px, py, st) }, x, y, foot: at[1] + 1 }); }
+```
+
+`drawnAs` in `homes/paint.ts` would then give the roll and the pail there too, in place of `if (p.pulls) return {};`. A bent back at the shaft is a matter for `drawPerson`.
 
 **`src/game/parts/hands/rules.ts`, `next`.** Once `work` is there, the hardy and whoever a squad keeps up stay up a little after dark: `homes` has nothing for them then, and `hands`, asked last, puts them to bed by its own rule, which knows nothing of given beds. With `rules.work` set by hand they stay up with this in place of `if (dark) return lie();`:
 
