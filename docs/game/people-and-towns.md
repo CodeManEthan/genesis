@@ -104,7 +104,7 @@ never happened, in any style of play (**measured**, no world of 120).
 | --- | --- | --- |
 | Camp | under 12 | Everybody does everything |
 | Village | 12 to 39 | Jobs, a fence, a healer |
-| Town | 40 to 119 | A smith, a wall, a road, a new town of its own |
+| Town | 40 to 119 | A smith, stakes and a gate, a road, a new town of its own |
 | City | 120 and up | A crown, great works, an army |
 
 **How many live there** comes from beds, food, water and the door. Births and strangers both need a spare bed and enough
@@ -116,8 +116,9 @@ food. Crowding brings sickness. You hold a town down by shutting its door, or by
 | --- | --- | --- | --- | --- |
 | 1 | 1½ | 2 | 3 | 4 |
 
-Guards eat and grow nothing. An open town of 60 on ordinary bad ground (grade 3) needs 18 plain guards. Behind a wall and
-tower with arms, it needs three. That is what iron and stone are for.
+Guards eat and grow nothing. An open town of 60 on ordinary bad ground (grade 3) needs 18 plain guards. Behind
+stakes, with arms, it needs five. Behind a wall and tower, three. A town can put up a fence and stakes by itself. The stone wall
+and the tower take a crown, its own or that of the city it is joined to. That is what iron and stone are for.
 
 **What living there gives you.** Food and a bed without asking, children first. In an established town you also learn faster
 beside its masters, get well sooner with its healer, use its good tools and sleep behind its wall. Moving somebody
@@ -142,6 +143,10 @@ A town only knows its neighbour is in trouble if word can reach it: a **road** f
 night. With neither, the first anybody hears is people arriving on foot. Helpers bring their arms and are missing from
 their own wall and harvest until they are back. By its charter a town sends a few without asking. Sending many is your choice.
 
+![A walled town with a gate, a tower, guards, houses and a field inside, and a few houses outside the wall](pictures/2-town-with-a-wall.png)
+
+*A crowned city's wall. Houses outside it are on open ground.*
+
 ## 6. A king or a queen
 
 A town cannot grow past 119 without one. Each city has its own. Towns joined to it by road and with no crown of their own
@@ -151,7 +156,7 @@ belong to it.
 
 - **Room to grow** past 119.
 - **One granary.** Its towns share their food, so a bad harvest in one is not a hungry winter there.
-- **The muster.** People from several towns fight as one army. Without it, each town only fights for itself.
+- **The muster.** About one person in thirteen from each of its towns fights as one army. Without it, each town only fights for itself.
 - **Great works:** the stone wall and tower, the great bridge, the channel that keeps low fields from flooding.
 - **A healers' house and a school.** The sick mend sooner, and a child can become a master of something nobody at home does.
 

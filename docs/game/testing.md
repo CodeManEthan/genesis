@@ -51,13 +51,13 @@ player sees.
 | Worry | Number | Limit | In the model (**measured**) |
 | --- | --- | --- | --- |
 | **Broken** | Worlds that die out, Steady | under 1% | 0 of 24 |
-| | Deaths from hunger, share of all deaths, Steady | under 5% | 0.7% |
+| | Deaths from hunger, share of all deaths, Steady | under 5% | 0.4% |
 | | Year Steady reaches 100 people | 9 to 14 | 11.3 |
 | | One day of rules at 1,000 people | under 2 ms here | 0.3 |
 | **Too easy** | Nobody reaches a second town | never | never |
 | | Builder of one city reaches the Host | under 5% | never got past 300 |
 | | Steady beats the Host the first time | 40 to 70% | not modelled whole |
-| | Raids that get in, Steady | 3 to 15% | 8% |
+| | Raids that get in, Steady | 3 to 15% | 5% |
 | **Unfair** | Worlds broken into during a week away, Careful | under 10% | 5% |
 | | Deaths with no sign beforehand | 0 | not counted |
 | | Weekend's people at year 20 against Steady's | at least 80% | not run |
@@ -75,8 +75,9 @@ player sees.
 
 A build that fails a limit does not land. A limit can only be changed in a change of its own that says why.
 
-**How long.** The model lives sixty years, up to about 1,200 people, in about a second. Two hundred worlds for each of
-thirteen players is about ten minutes across four cores, estimated from that. So every change runs 20 worlds each, and
+**How long.** The model lives sixty years, up to about 1,200 people, in about a fifth of a second (**measured**).
+Two hundred worlds for each of thirteen players would be two or three minutes across four cores. The real rules will be
+slower, perhaps five times. So every change runs 20 worlds each, and
 the full thousands run each night.
 
 ## 3. Agents who play the real thing

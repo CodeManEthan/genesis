@@ -19,6 +19,8 @@ You start a world and it is yours for as long as you want it. You can have more 
 - **A few settings can be chosen when a world is made.** The start of the save has a place for them, such as how thick the
   woods are. There is one setting for each today, and no screen for them.
 
+![The first morning: two people by a fire in an empty spring valley, a river, and a green hill with a sleeping face far off](pictures/1-first-morning.png)
+
 ## 2. The land
 
 The world is a grid of **lands**. Each is as big as today's valley, and home is one of them, made by the generator that
@@ -34,6 +36,10 @@ Each land has facts anybody standing there can see:
 | Stone, iron: yes or no | Walls and tools, without waiting for carts |
 | Water | Fields, health, and floods |
 | Danger: 0 to 5 | How hard it can be raided, at most |
+
+![The country from above: five towns joined by roads, one beacon lit, and the hill walking](pictures/3-the-country.png)
+
+*The country, years on. The pictures in these files are mock-ups made with the project's art.*
 
 There is **one town to a land**. That keeps every choice of place a real one, and it keeps the drawing manageable.
 
@@ -106,8 +112,9 @@ you meet them when you come back.
 3. **There is a most it can be.** A raid can never be stronger than the land's limit, or than a third of the people who
    live there. Limits: 0, 3, 8, 18, 40 and 80 for the grades 0 to 5.
 4. **So a town can promise.** If its guards and its wall are worth at least that most, it always holds. When you close the
-   game each town says one of three things: *will hold*, *may be hurt*, or *could fall*. The first is a promise. It stays
-   true while the guards on the wall stay there, and the town keeps them there.
+   game each town says one of three things: *will hold*, *may be hurt*, or *could fall*. The first is a promise. To keep
+   it, an empty guard post is filled before any other job.
+   A new town also has two quiet years before its first raid.
 5. **Losing is slow.** The first time a town is broken into, it loses up to half its stores and one step of its wall. It
    only falls if it happens again inside a year.
 6. **There is a worst case.** In one absence, however long, at most one town is lost, never home, and at least two thirds
@@ -133,6 +140,8 @@ sent more than any small town could stop. The second limit, a third of the peopl
 
 All **measured**, 40 worlds a row, 15 years old, three towns or more. Always guarding costs about a tenth of the people
 those worlds would otherwise have had. No town that said "will hold" at the moment of a raid was ever broken into.
+In this model any town could raise a stone wall. In the design that takes a crown. A second test without that, but with two
+quiet years and guard posts always filled, is in [danger](danger.md), and points the same way.
 
 **Being away was too good.** At first a two-person camp left alone for a year came back nearly six times the size.
 Now it gains about 60% in the first week and then stays level (**measured**).
