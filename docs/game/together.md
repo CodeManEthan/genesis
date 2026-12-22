@@ -45,7 +45,8 @@ The world is a function of its seed and its log, so players do not have to send 
 agree on the log.
 
 1. **One small service keeps the log.** It takes each order, gives it a place in the line and a day, and sends it to
-   everybody. It never needs to know the rules of the game.
+   everybody. It never needs to know the rules of the game. When the world has
+   to wait for its players, as on the eve of a great danger, the players' devices tell it so.
 2. **An order counts from the next day.** With a day lasting at least a minute, a slow connection changes nothing.
 3. **The service also writes the days.** In a shared world no phone's clock is trusted. The day is moved on
    in one place, by the service.

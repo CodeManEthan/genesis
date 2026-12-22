@@ -152,7 +152,8 @@ One huge town is not a way through. The best home land feeds about 240 people wi
 
 A town only knows its neighbour is in trouble if word can reach it: a **road** for a runner, or a **beacon** for the same
 night. With neither, the first anybody hears is people arriving on foot. Helpers bring their arms and are missing from
-their own wall and harvest until they are back. By its charter a town sends a few without asking. Sending many is your choice.
+their own wall and harvest until they are back. By its charter a town sends a few without asking, and never so many that it could not hold itself. Sending
+more is your choice, and you are told which towns will no longer hold.
 
 ![A walled town with a gate, a tower, guards, houses and a field inside, and a few houses outside the wall](pictures/2-town-with-a-wall.png)
 

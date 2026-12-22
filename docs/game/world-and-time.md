@@ -127,8 +127,8 @@ you meet them when you come back.
    visit shorter than one open day counts as still being away, so looking in does no harm.
 7. **The world waits on the eve of anything great.** No great danger wakes, and the Host does not set out, until you are
    there. If one is already stirring, or abroad, or on its way, the world lives on only to the day before its next move.
-   Then everything stops there, the fields and the builders too, and waits for you. So nothing is lost by being away, and
-   nothing is gained.
+   Then everything stops there, the fields and the builders too, and waits for you. While something is still on its way,
+   one absence uses up at most half of the time that was left, so you never come back to find there is none to get ready in.
 
 *Did you have a way to prevent it?* Yes, always: a wall and guards, a road or beacon to a neighbour, fuller stores, or not
 settling there yet.

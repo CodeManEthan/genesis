@@ -25,8 +25,8 @@ are what a work is waiting for: "The wall wants stone."
 | --- | --- |
 | Farm | Sows, tends and cuts. In winter goes to the woods |
 | Woods | Food and timber. A land's woods only give so much |
-| Build | Whatever work the town has in hand |
-| Craft | Tools and arms, from iron |
+| Build | Whatever work the town has in hand, and cuts stone for it |
+| Craft | Digs iron where the land has it, and makes tools and arms |
 | Guard | Holds the wall. Grows nothing |
 | Care | Heals, and teaches children |
 

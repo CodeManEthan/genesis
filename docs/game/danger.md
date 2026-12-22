@@ -38,7 +38,8 @@ If defence is at least the raid's strength, the town holds and nobody is hurt. I
    A visit of less than one open day does not start those seasons again. So two months away are no more dangerous than one week.
 3. At most one town is lost in one absence, or in any one year, and never home. A second town that would have fallen is stripped of its store and stands.
 4. The world waits on the eve of anything great. If a danger or the Host has a move due, the world lives to the day before
-   it and stops there, fields and builders too, until you are back.
+   it and stops there, fields and builders too, until you are back. While it is still on its way, one absence uses at most
+   half of the time that was left.
 
 **Losing a town.** A town falls only when it is breached twice within one year. At least two thirds of its people walk out, with what they can carry, to the next town. That town now has more mouths than it planned for. What stays behind is worth going back for: cleared fields that need one season instead of three, the well, the road, foundations that save half the stone, cairns with names. Resettle and the first person through the gate finds something somebody left.
 
@@ -162,7 +163,7 @@ What you do is different each time:
 
 ### The False King
 
-- **Where it lives.** Inside your towns, once you have six, in the one with no kin elsewhere and no visit for years.
+- **Where it lives.** Inside your towns, once you have six, in the one with no kin elsewhere and no word from you for years.
 - **How you learn of it.** A town answers slowly. Its carts come half full. Somebody wears a ring nobody gave them.
 - **What it does.** The town stops sharing, then stops answering. A second one starts to listen. Nobody is hurt.
 - **What beats it.** Nothing quick. **Families who live across towns**, an heir who has been taught, and your store opened to that town in a bad year. When it is hungry and your carts come, it has to choose. Then you go there and ask it.
@@ -236,7 +237,7 @@ the pass early draws a small Host. Below about 180 people even that is too many,
 
 ### The four seasons
 
-Each season waits for your orders. While you are away the world stands still, theirs and yours.
+Each season waits for your orders. While you are away the season in hand is lived out by the orders you gave, and then the world stands still, theirs and yours.
 
 **Spring, they arrive.** *You decide: what they will find.* Leave the stores standing, burn them, or carry them off to the crown's shared granary. Carrying takes roads, carts and hands, and must be started before they come. The first town on each road is shut in.
 
