@@ -39,7 +39,7 @@ Nothing is taken from `claude/genesis-game-design` or any `sketch/` branch now. 
 
 ## 3. How a world begins
 
-The page makes a seed, the map and the survey, and `newWorld(seed, parts)`. Then come three entries at tick 0:
+The page makes a seed, the map and the survey, and `newWorld(seed, parts)`. Then come two entries at tick 0 and one at tick 1:
 
 1. `world/survey` by `u0`. The land is there, and every part's `land` lays its places.
 2. `life/begin` by `u0`, `d: { town: string, names: [string, string] }`, the town's name from the map's first site and two names from `life/words.ts` by `pickOf`. It does nothing when there is a town. `life` answers with these effects, in this order, so the names of new things are known:
@@ -55,7 +55,7 @@ The page makes a seed, the map and the survey, and `newWorld(seed, parts)`. Then
 
 All but the town belong to the town. Where a cell is shut, `stand`.
 
-3. `world/be` by `u1` on one of the two, by `pickOf(seed, 'start', 'who', 0, 2)`. Neither is first in any other way.
+3. The page lives those to tick 1. Then `world/be` by `u1` on one of `peopleOf(w)`, by `pickOf(seed, 'start', 'who', 0, 2)`. Neither is first in any other way. The save is made with `newSave` before the first entry, and all three are `put` and the world packed at once, before anything is stored: a tail that holds a survey is never lived when opening.
 
 `Person.look` 0 to 3 are `hood`, `cap`, `kerchief` and `topknot` of `LOOKS`. `founder` is never used.
 
@@ -68,7 +68,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 1. **A meal.** At each `dawn` everybody takes 1 food from their town's store, by number, and `hunger` goes to 0. None left: `hunger` goes up one. At 2 they are slow (the pace has it). At 3 they leave at the next dawn, if more than two people are left. While the game is closed `hunger` never passes 2.
 2. **Health** does not come back by eating. It comes back by rest, and nobody who is hungry mends by rest.
 3. **Down** is health 2 or less. It is not dead, not even at 0. They lie where they are.
-4. **Carrying them:** the act `life/carry`, offered with rank 1 to anybody within 2.4 cells: `on` the cell they lie in, `data` the number in their name, `own: 1`, `need` twice the ticks of the walk to their town's store, `Math.ceil(cost / 50)`, and 40. `done` looks whether they are still down and within 2.4 cells, moves both to the store and gives a `deed` of 1.
+4. **Carrying them:** the act `life/carry`, offered with rank 1 to anybody within 2.4 cells: `on` the cell they lie in, `data` the number in their name, `own: 1`, `need` twice the ticks of the walk to their town's store, `Math.ceil(cost / 50)`, and 40. If the store cannot be reached the offer has `whyNot`, and nobody unsteered sets out. `done` looks whether they are still down and within 2.4 cells, moves both to the store and gives a `deed` of 1.
 5. **By themselves:** somebody unsteered who is well goes to fetch them (`next`), one for each, and at each `hour` the nearest is taken off what they are doing for it. Nobody goes for somebody who lies within 3.4 cells of a bed or a burning fire. In wave 0 they go without a light; the `night` part gives them one.
 6. **At the first dawn more than an hour after they went down** they mend by 2 if a bed or a burning fire is within 3.4 cells, and die if not. Not while the game is closed: then they lie there until somebody is back.
 7. **One person left:** at the next dawn but one or two, by `roll`, somebody joins at the store: 5 to 10 years old, name and look by `roll`. The day is kept in the slice, `{ comes: number }`, -1 for none.
@@ -92,11 +92,12 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 | `hands/rest` | In the dark, within 3 cells of a house or a burning fire, while `w.rules.homes` is 0. Rank 4 | `{ at }`, that thing | A plan with one `sleep` |
 | `hands/take-spear` | A `hands/spear-lying` within 2 cells, no spear. Rank 6 | `{ at }` | It goes, `hand: 'spear'`; a torch in the hand is put out |
 
+- `hands/fell` is offered for one tree: the nearest, then the lowest number. Hitching steps the person to the cart.
 - Every entry looks for itself whether it is allowed: `on` near enough, there, not nonsense. The acts' `on`, `data` and `need` come from the offer, never from the entry.
 - For `hands/rest` the part's `dawn`, while `w.rules.homes` is 0, heals whoever is at a `sleep` step: 2 in a house, 1 by a fire that still burns.
 - Whoever has a spear and takes a torch leaves the spear as `hands/spear-lying`, where they stand. The `night` part sends `hands/lay-spear` by `ask` for that, `d` the person.
 - Empty heaps go at the next `hour`.
-- **When nobody steers them** (`next`), and always on the bank they stand on: something in the arms, take it to the store; food under 3 a person, forage; wood under 12, fetch a heap of their town or fell the nearest tree nobody is at, and carry it home; dark, `sleep` at the house or the fire; else stand by the fire, 100 ticks at a time. Somebody whose store is on the other bank goes home first, with at most 1 load, by whatever way `cost` finds. The `work` part is asked before `hands` once it lands.
+- **When nobody steers them** (`next`), and always on the bank they stand on: pulling something, take it to the store if a cart can get there (`reach` with `'cart'`), else `unhitch`; something in the arms, take it to the store; food under 3 a person, forage; wood under 12, fetch a heap of their town or fell the nearest tree nobody is at, and carry it home; dark, `sleep` at the house or the fire; else stand by the fire, 100 ticks at a time. Somebody whose store is on the other bank goes home first, with at most 1 load, by whatever way `cost` finds. The `work` part is asked before `hands` once it lands.
 
 ## 5. The page
 
@@ -104,6 +105,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 - One marker, drawn by the page over `View.me`, the same for whoever it is. It slides to the new person in a third of a second. `drawPerson` with a `Look` from `LOOKS` by `Person.look`, never `founder` or its ring.
 - Walking: a thumb anywhere on the lower left third, or arrow keys and WASD, through its own `headToward(x, y)`: the same sum as `maskToward` in `src/play.ts:1064`, but over `HEAD`, giving 1 to 16. `maskToward` itself gives key masks and must not be used. A tap on the ground is `world/go`. A tap within 24 pixels of a person shows their card with **Be them**.
 - One act button and one line of words, from the first of `offersOf`; a second button when there are two; the rest behind "more". An offer with `whyNot` is shown grey with that line. At least 48 pixels each. The four stats on the card: health, hunger, reputation, gear.
+- A button or a tap ends a held heading. If the thumb is still down when the work ends, the page writes the heading again.
 - The night: `paintNight` from `src/light.ts` after the frame, with the lights of every `Thing.light`; radius `35 * r` and squash a half, see section 6 of the foundation. A torch counts as r 3.4 cells.
 - Everybody asleep: 14 ticks a frame, about 8 seconds a night, until somebody wakes or something is seen.
 - Saves as the foundation says: `put` every 5 seconds and after every act, `pack` every 1,200 ticks and when hidden. Coming back after 20 minutes or more writes `world/away` by `u0`, packs, and gives `world/be` for whoever it was.

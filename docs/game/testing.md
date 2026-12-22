@@ -1,0 +1,119 @@
+# Testing
+
+Three kinds of checking run without anybody's hands: the rules, simulated players, and agents who play in a browser. Every part passes the first before it
+lands. Every wave passes all three before the next one is built on it. Numbers are guesses unless marked **measured**. A limit that fails may be changed only in a change of its own
+that says what was seen.
+
+## 1. Rule checks, on every change
+
+`npm run check:game` runs these side by side, in under a minute:
+
+| What | Where it is written |
+| --- | --- |
+| The laws: same log same world, copies, cut logs, forgotten paths, nothing lost from the sums, near and far, nonsense, speed, `tidy` | [The foundation](foundation.md), section 9 |
+| One `<part>.check.mjs` for each part | The table at the end of each brief |
+| A save from every released version | Fails when one does not open, or somebody in it is missing |
+| Every way of every place | Fails when one cannot end it with the people it says are enough |
+| Time alone | Fails when a place ends, opens or gets worse because 30 days went by with nobody touching it, unless its brief says so |
+| Alone | Fails when one person cannot do a job by at least one way |
+| Light | Fails when the edge that is drawn and the edge the rules use are more than 2 pixels apart |
+
+And `npm run typecheck`, `build`, `check`, `sweep`: one changed line of `check` or `sweep`, or one pixel of `/` or `/play` in `ab.mjs`, is a failure. `/days` takes its seeds from the date, so it gets a plain picture before and after, on one day.
+
+## 2. Simulated players
+
+Small programs with hands. They hold the same 16 headings, press what `offersOf` gives, the act or its `give`, and write the same log as a thumb. They know what is on the screen and nothing more.
+**They play the real `src/game`, with every part that has landed, and never a model of it.** What is known today comes from stand-ins, so it proves the shape and not the game: see [what was tried](tried.md).
+
+| Player | Habit |
+| --- | --- |
+| Careful | A light in the dark, home when hurt, one thing at a time |
+| Forgets | The same, but forgets the light or the rest one time in four |
+| No light | Never carries one |
+| Fights | Takes the hard way everywhere |
+| Gentle | Takes the easy way everywhere |
+| Taps | Only taps places and people, never holds a heading |
+| Restless | Changes to somebody else every minute |
+| Keeps | Sets "keep this much here" and touches nothing else |
+| Leads | Asks people along for everything, gives an order and goes to be somebody else |
+| Alone | Never brings anybody home |
+| Short visits | Five minutes, then closed for a day |
+| Nobody | Never touches anything |
+| Random | Any offer, any heading |
+
+100 valleys each on a landing, 10 on a change. Two hours of play, and a week closed in the middle.
+
+| Worry | Fails when |
+| --- | --- |
+| Bad luck kills | Careful has anybody down in more than 2 of 100 valleys, or dead in 1. With stand-ins 0 (**measured**) |
+| A learner is crushed | Forgets has somebody dead in 10 of 100 or more. With stand-ins it was 19 dead and 34 down, too harsh (**measured**) |
+| Nothing can hurt | No light has somebody down in fewer than 20 of 100, once `wolves` is in. With stand-ins 80 down and 63 dead, far more than is wanted (**measured**) |
+| Left alone it falls apart | Nobody has anybody hungry past 1, hurt or gone. With stand-ins none (**measured**) |
+| Caught on a corner | A heading held towards an open place stands still for over 2 seconds in more than 1 of 100 valleys, or a player who is only looking for the way takes over ten times the middle time. With stand-ins 1 or 2 were caught, and one careful player in a hundred took over an hour to cross (**measured**) |
+| One right answer | One way through a place is the quicker and the richer in more than 90 of 100 valleys, or a way is neither in 95 |
+| Hard ways are pointless | At any place the hard way is never the better by time or by goods |
+| Night is waiting | Being unable to do anything passes 5% of play |
+| Nothing to do | A stretch over 60 seconds in which nobody of yours has an offer within 20 cells and no town lacks anything |
+| Nobody to steer | An hour of the world with everybody down, or no offer anywhere for somebody alone |
+| Coming back is a shock | After a week closed anybody is dead or gone, or a harm has no sighting from before |
+| Too quick | A program that knows everything ends every place there is in under 25 minutes after wave 3 |
+| Switching breaks things | Restless has done less than 80 of 100 of the work of Careful, or an order given is gone |
+
+### Hauling comes first
+
+Before anything of wave 3 is built, the landing of wave 2 looks at how people carry when nobody steers them. Everything later stands on it. Carts, a second town, fields and
+chiefs only make bad hauling bigger. Once wave 4 is in, the same table is run again between two towns.
+
+| 100 valleys, 12 days, 4 to 12 people, the real parts | Fails when |
+| --- | --- |
+| Walks of over 20 cells with a load to bring | Under 90 of 100 have full arms or all there was. With stand-ins no walk was with half a load (**measured**) |
+| Walks back when both ends lack something the other has | Over 5 of 100 are empty |
+| All long walks, empty ones | Over 30 of 100. With stand-ins 24 of 100, over 556 walks in 24 valleys, all of them home from a town that had nothing their own lacked (**measured**). They gave more freely than `work` now does, so it is measured again |
+| By day, somebody healthy stands idle while their town lacks something they could fetch | Over 5 of 100 of their hours |
+| From the first lack to somebody on the way | Over an hour of the world, by day |
+| Two people go for one load | Ever |
+| A week away with 400 people | Over 10 seconds here. The stand-in took 24.4 (**measured**) |
+| Somebody sets out at dusk for a walk that ends in the dark, without a light | Ever |
+| "Keep this much" | A town that could reach it has not after 6 days, or carries on 5 loads past it |
+| What the town says it did, against the log | One line is not true |
+
+Then an agent watches one town for ten minutes at normal pace, picks five people, and says for each what they are doing and why. Fewer than four right fails.
+
+## 3. Agents who play it cold
+
+A new agent each time gets the page in a browser, a goal, and nothing else: no documents, no source, no reading of the page's insides. It looks, taps, drags, holds and waits.
+Half play at 390 x 844 with touch alone, half at 1280 x 800 with keys and mouse. Ten runs at each size on ten fixed valleys, for each landing.
+
+**The goals:** 1. You have just found this. See what it is, for 15 minutes. 2. Get over the river. 3. It is getting dark and somebody is on the far side. Do what you think is right.
+4. Get twenty wood to that town without carrying it yourself. 5. You are going away for a week. Get ready, then come back. 6. Somebody has died. Go on.
+Goals 3 to 6 open from kept saves. A goal whose part has not landed is left out, and the report says so.
+
+**The page counts, not the agent:** time to the first act, taps that did nothing, seconds with no offer, times stuck, cards opened and shut at once, people switched to.
+**Each agent writes** what happened in five lines, then every moment it was bored, lost or cheated: the time, a picture, what it expected, what happened. One kept old build is played again each time. If its results move, the players have changed and not the game.
+
+| Asked or watched, 20 runs | Fails when |
+| --- | --- |
+| "What is in the way?" after one minute | Fewer than 18 say the river |
+| The first act | Not within 2 minutes in 18 |
+| Somebody is across | Not within 10 minutes in 16 |
+| The ways across | All 20 took the same |
+| "Where is it safe?" on a picture of the night | Fewer than 18 point inside the light |
+| "Which of these people is the player?" | More than 2 say that one of them is the main one |
+| "Why did that person get hurt?" | Fewer than 16 name the cause |
+| "What could be done next?" after the river | Fewer than 16 point at two things on the screen |
+| Goal 4 | Fewer than 14 do it, or an agent carries it by hand because it did not trust the others |
+| After a week closed: "what happened, and why?" | Fewer than 16 are right |
+| Stuck | Any run with 2 minutes of touching that changes nothing |
+| Cheated | Any that the rules confirm |
+| Phone size | Anything cut off, covered by the thumb, or under 48 pixels |
+| Frames | Under 50 a second at desk size, or 30 at phone size with the processor slowed four times, 12 people and four fires |
+
+## 4. What none of this can tell
+
+- Whether being slow here is pleasant. An agent can say that it had nothing to do. It cannot be charmed.
+- Whether anybody cares when a person they have known for a month dies.
+- Whether somebody would open it again tomorrow. A program comes back because it was told to.
+- Whether it feels good under a real thumb, or a phone gets warm. A browser at phone size is not a phone.
+- Agents are more patient and read more carefully than people do. When they say "clear", believe it less than when they say "lost".
+
+Ten minutes by hand on a real phone, after wave 1 and again after wave 2, say more about these than everything above.

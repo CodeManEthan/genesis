@@ -49,8 +49,8 @@ So the two ways do not give the same world to the last stick. They are not meant
 | --- | --- | --- |
 | Careful with light | 0 | 0 |
 | Only taps places | 0 | 0 |
-| Forgets a light one time in four | 34 of 100 | 19 |
-| Never carries one | 80 | 63 |
+| Forgets a light one time in four | 34 of 100 | 18 |
+| Never carries one | 80 | 62 |
 | Never touches anything | 0 | 0 |
 
 **Too harsh.** Forgetting a light one time in four should cost a scare, not somebody in every fifth valley. The [wolves](parts/wolves.md) brief starts from gentler numbers and has a check with limits.
@@ -98,7 +98,7 @@ Eight valleys each for a night, a week and two months: the same people were ther
 
 A copy is 33 to 35 KB. Opening the ten-hour game took 13 to 21 ms in Node, 50 ms in Chromium from cold, 87 ms with the processor slowed four times and 229 ms slowed six times, one run each. **An ordinary phone is guessed to lie between the last two.** No real phone was tried. The map, its survey and its picture come on top and are the larger part.
 
-**Saves:** 200 of 200 opened equal to the world that was closed, after a fix: at first none did, because a new world did not write down its rule versions. 1,600 damaged ones all opened without an error, the slowest in 14 ms, some with the last minute missing.
+**Saves:** 200 of 200 opened equal to the world that was closed, after a fix: at first none did, because a new world did not write down its rule versions. 1,600 damaged ones all opened without an error, the slowest in 30 ms, some with the last minute missing.
 
 ## Bringing the branches together
 

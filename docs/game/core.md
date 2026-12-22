@@ -283,8 +283,9 @@ export function person(id: PersonId, name: string, born: number, look: number, t
 export function settle(w: World, p: Person): number {
   const s = p.plan?.steps[0]; if (!p.plan || s?.do !== 'go') return 0;
   const mode = modeOf(p); const c = placeOf(w, p); const d = p.plan.gone - (cost(w, p.land, p.plan.start, s.to, mode) - cost(w, p.land, c, s.to, mode));
-  p.u = uOf(c); p.v = vOf(c); p.plan.start = c; p.plan.gone = Math.max(0, Math.min(SLANT * 2, d)); return p.plan.gone;
+  if (c !== cellOf(p.u, p.v)) { p.u = uOf(c); p.v = vOf(c); } p.plan.start = c; p.plan.gone = Math.max(-STRAIGHT, Math.min(SLANT * 2, d)); return p.plan.gone;
 }
+const offCentre = (p: Person): number => { const c = cellOf(p.u, p.v); return Math.floor((Math.max(Math.abs(p.u - uOf(c)), Math.abs(p.v - vOf(c))) * STRAIGHT) / CELL); };
 export function drop(w: World, p: Person): void {
   if (p.pulls) { const x = w.things[p.pulls]; if (x) { x.at = placeOf(w, p); x.land = p.land; } p.pulls = null; }
   if (!loads(p.load)) return;
@@ -359,11 +360,12 @@ export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
       if (x && x.land === p.land) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
-        if (s.do === 'take') { const room = carries(w, p) - loads(p.load) - (c ? loads(c) : 0); const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = c ? Math.min(n, (w.things[p.pulls!].room ?? 0) - loads(c)) : 0; if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
+        if (s.do === 'take') { const room = carries(w, p) - loads(p.load) - (c === g ? w.things[p.pulls!].room ?? 0 : c ? loads(c) : 0); const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = c && c !== g ? Math.min(n, (w.things[p.pulls!].room ?? 0) - loads(c)) : 0; if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
         else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, (x.room ?? 1e9) - loads(g)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
       step();
-    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.room || x.land !== p.land || peopleOf(w).some((q) => q.pulls === s.at)) { pause(); continue; } unhitch(w, p); p.pulls = s.at; step(); }
+    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.room || x.land !== p.land || peopleOf(w).some((q) => q.pulls === s.at)) { pause(); continue; } unhitch(w, p); p.pulls = s.at; p.u = uOf(x.at); p.v = vOf(x.at); step(); }
     else if (s.do === 'unhitch') { unhitch(w, p); step(); }
+    else if (s.do === 'sleep' && !isDark(w.t)) step();
     else { const all = s.do === 'wait' ? s.ticks * 100 : FAR; const need = Math.ceil((all - plan.gone) / 100); if (need <= left) { left -= need; step(); } else { plan.gone += left * 100; left = 0; } }
   }
 }
@@ -373,10 +375,10 @@ export function enter(w: World, e: Entry, bag: Bag): void {
   const me = peopleOf(w).find((p) => p.by === e.by) ?? null;
   const x = e as { k: string; d: any };
   switch (x.k) {
-    case 'world/be': { const p = has(w.people, x.d) ? w.people[x.d as PersonId] : null; if (p) lag(w, p, bag); if (p && !p.by && p.down === null && isGrown(w, p)) take(w, p, e.by); return; }
+    case 'world/be': { const p = has(w.people, x.d) ? w.people[x.d as PersonId] : null; if (p) lag(w, p, bag); if (p && w.people[p.id] === p && !p.by && p.down === null && isGrown(w, p)) take(w, p, e.by); return; }
     case 'world/walk': if (me && me.down === null && Number.isInteger(x.d) && x.d >= 0 && x.d <= 16) { if (x.d) { settle(w, me); me.plan = null; } me.mask = x.d; } return;
-    case 'world/go': if (me && me.down === null && Number.isInteger(x.d) && openAt(w, me.land, x.d, modeOf(me))) { const more = settle(w, me); me.mask = 0; me.plan = { from: 'hands', why: { key: 'hands/tap' }, steps: [{ do: 'go', to: x.d }], gone: more, start: cellOf(me.u, me.v) }; } return;
-    case 'world/act': { if (!me || me.down !== null || !x.d || typeof x.d !== 'object') return; const o = offersOf(w, me, bag.parts).find((q) => !q.whyNot && q.act.kind === x.d.kind && q.act.on === x.d.on && q.act.data === x.d.data); if (o) { settle(w, me); me.mask = 0; me.plan = { from: 'hands', why: o.say, steps: [{ do: 'act', act: o.act }], gone: 0, start: cellOf(me.u, me.v) }; } return; }
+    case 'world/go': if (me && me.down === null && Number.isInteger(x.d) && openAt(w, me.land, x.d, modeOf(me))) { const more = settle(w, me); me.mask = 0; me.plan = { from: 'hands', why: { key: 'hands/tap' }, steps: [{ do: 'go', to: x.d }], gone: more || -offCentre(me), start: cellOf(me.u, me.v) }; } return;
+    case 'world/act': { if (!me || me.down !== null || !x.d || typeof x.d !== 'object') return; const o = offersOf(w, me, bag.parts).find((q) => !q.whyNot && !q.give && q.act.kind === x.d.kind && q.act.on === x.d.on && q.act.data === x.d.data); if (o) { settle(w, me); me.mask = 0; me.plan = { from: 'hands', why: o.say, steps: [{ do: 'act', act: o.act }], gone: 0, start: cellOf(me.u, me.v) }; } return; }
     case 'world/stop': if (me) { settle(w, me); me.plan = null; me.mask = 0; } return;
     case 'world/look': if (x.d === null) delete w.looks[e.by]; else if (has(w.lands, x.d)) w.looks[e.by] = x.d; return;
     case 'world/survey': { // the land, and then every part lays out what belongs there
@@ -526,8 +528,8 @@ export function open(s: Save, parts: readonly Part[]): Opened {
       }
       const newest = i === s.copies.length - 1; const log = newest && s.t > c.t && s.t - c.t <= MOST_TAIL ? decode(s.tail, c.t, s.t) : null;
       if (log && !log.some((e) => e.k === 'world/away' || e.k === 'world/survey')) live(w, log, s.t, parts); // after either the page packs at once
-      const lost = Math.max(0, s.t - w.t);
-      return { ok: true, world: w, lost, save: raised || lost || !newest ? pack({ ...s, copies: s.copies.slice(0, i + 1), t: w.t, tail: '' }, w) : s };
+      const lost = Math.max(0, s.t - w.t); const lived = !!log && !lost;
+      return { ok: true, world: w, lost, save: raised || lost || !newest ? pack({ ...s, copies: s.copies.slice(0, i + 1), t: w.t, tail: lived ? s.tail : '' }, w) : { ...s, last: log?.at(-1)?.t ?? c.t } };
     }
   } catch { /* whatever is wrong with it, it does not open */ }
   return { ok: false, why: 'damaged' };

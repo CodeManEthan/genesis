@@ -126,7 +126,7 @@ export function surveyOf(m: GenesisMap): Survey {
   const kept = trees.filter(([, c, k]) => (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over].some((p) => cellsApart(c, p) <= 4)));
   const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
   for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
-  return { land: 'l0_0', ground: run(g.join('')), places: pl, trees: kept, side: run(cells.map((c) => (H.has(c) ? 'h' : F.has(c) ? 'f' : '-')).join('')), flow: [...new Set(riv.map(([x, y]) => toCell(x, y)))] };
+  return { land: 'l0_0', ground: run(g.join('')), places: pl, trees: kept, side: run(cells.map((c) => (H.has(c) ? 'h' : F.has(c) ? 'f' : '-')).join('')), flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
 }
 export const homeSurvey = (seed: number): Survey => surveyOf(generateMap(seed));
 ```

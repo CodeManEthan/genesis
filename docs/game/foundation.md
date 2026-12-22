@@ -35,7 +35,7 @@ a real week, so one year. **A life** follows from that: small jobs from 2 years 
 
 | | |
 | --- | --- |
-| **Never** | Who is alive, how many loads there are and where they came from, what is ordered, what is built or half built, who is hurt. A plan carries on from the same hundredth of a tick |
+| **Never** | Who is alive, that no load is lost or made from nothing, what is ordered, what is built or half built, who is hurt. A plan carries on from the same hundredth of a tick |
 | **May** | People in a far land are up to an hour behind and are brought up to now at each hour, or at once when somebody comes to look (`Person.lived`). Which of two people gets to a store first within one hour. The light somebody walks by is looked up once an hour. Beasts do not take steps: a far land knows them only by their sightings |
 | **So, allowed** | After any number of days lived both ways: the same people and health away from beasts, food and wood each within 4 loads a person, a house a day early or late |
 
@@ -203,7 +203,7 @@ export type Effect =
   | { do: 'plan'; who: PersonId; plan: Plan | null } // on somebody being controlled only from an entry of their own player
   | { do: 'deed'; who: PersonId; n: number; say: Say }
   | { do: 'join'; name: string; born: number; look: number; land: LandId; at: Cell; town: TownId }
-  | { do: 'leave' | 'die'; who: PersonId; how: Say } // while the game is closed neither is done
+  | { do: 'leave' | 'die'; who: PersonId; how: Say } // refused while the game is closed, and so is `join`
   | { do: 'found'; name: string; land: LandId; at: Cell; store: ThingId }
   | { do: 'town'; id: TownId; set: Some<Town, 'name' | 'keeps' | 'leader'> }
   | { do: 'sight'; id: Kind; land: LandId; at: Cell; town: TownId | null; say: Say } // a new one, always at step 0
@@ -264,6 +264,7 @@ export declare function unrun(s: string): string; export declare function run(s:
 export declare function openAt(w: World, land: LandId, c: Cell, mode?: Mode): number; // 0 shut, else pace in hundredths; Mode: 'foot' | 'cart' | 'beast'
 export declare function cost(w: World, land: LandId, a: Cell, b: Cell, mode?: Mode): number; // hundredths of a tick; divide by 2000 for seconds
 export declare function reach(w: World, land: LandId, a: Cell, b: Cell, mode?: Mode): boolean;
+export declare function along(w: World, land: LandId, a: Cell, b: Cell, gone: number, mode?: Mode): Cell; // the last cell reached, that far into a walk
 export declare function stand(w: World, land: LandId, c: Cell, mode?: Mode): Cell; // the nearest open cell on the same bank
 export declare function sideOf(w: World, land: LandId, c: Cell): 'h' | 'f'; // which bank. Water counts with the bank it is nearest to
 export declare function placeOf(w: World, p: Person): Cell; // where somebody is, in the middle of a walk too. Always ask this
@@ -296,7 +297,7 @@ done to. Four people on one house make it four times as fast, and a house left h
 `own: 1` on an act means everybody does their own of it: tying a torch, foraging, carrying somebody. Without it two people on one cell would share.
 `pay` takes from one holder. When goods come from several, `ready` adds them all up first and `done` returns one `goods` for each.
 
-**What a button sends.** Usually `world/act` with the offer's act. An offer with `give` sends that entry to its part instead; the part answers with effects, and there it may give a `plan`
+**What a button sends.** Usually `world/act` with the offer's act. An offer with `give` sends that entry to its part instead, and its `act`, with `need: 0`, only says what and where it is, and is never done; the part answers with effects, and there it may give a `plan`
 to the person of the player who sent it. So lifting is a plan with one `take`, putting down a `put`, hitching a `hitch`, sleeping a `sleep`. The page shows the first two offers by `rank` and the rest behind "more".
 
 **Sleep** is a step that ends at 6, for everybody. Each part's `dawn` runs just before that and can still see who slept, and where.
@@ -330,6 +331,8 @@ All of it is in [the core](core.md). What a builder has to know:
 - **Order within a tick:** the hour if one begins, then the entries, then people by number, then each part's `tick`. **Within an hour:** far people live the hour that is over, then `dawn` if it is 6, then everybody wakes, then each part's `hour`.
 - **An absence** is one entry of whole hours by `u0`. The first runs only to the next full hour. It ends its tick. At most 480 days, whatever a broken clock asks for.
 - **A long absence can be shown passing:** `awayBegin`, then `awayOn` for a day between two frames, then `awayEnd`. The world is the same as from the one entry, and the entry is what is written.
+- **The first copy:** `newSave` before the opening entries, live them, `put`, then `pack` at once, before anything is stored. A tail with a survey in it is not lived when opening.
+- **A slice may be read before it was ever given**, and the first `hour` runs before anybody is born: treat a missing one as its first value.
 - **After an absence nobody is steered.** The page packs at once, remembers who it was, and writes `world/be` for them, or for the lowest number if they are gone.
 
 ### Who is steered
@@ -347,7 +350,7 @@ export declare function mayWorsen(w: World, id: string): boolean; // never step 
 ```
 
 A part adds a sighting with `sight`, always at step 0, and asks for `worse`. The picture shows every step. Closed, only a sighting that was there when the player left may move, once a night, as far as step 2.
-Step 3 waits for somebody to be there. `hurt` while closed never takes anybody under 3, so nobody goes down, and `leave` and `die` are refused.
+Step 3 waits for somebody to be there. `hurt` while closed never takes anybody under 3, so nobody goes down, and `join`, `leave` and `die` are refused. The first step also waits 12 hours after `sight`, so a sign and a harm never fall in one night.
 
 ## 5. The log and the save (`src/game/save.ts`)
 
