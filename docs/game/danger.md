@@ -25,7 +25,7 @@ The most a raid can bring is the smaller of the land's cap and a third of the to
 
 A town normally puts up to a sixth of its grown people on guard. A town leaning on guard puts up to a third, and builds its wall before homes. Stakes are the best a town can do alone. The stone wall and the tower need a crown, its own or that of the city it is joined to.
 
-If defence is at least the raid's strength, the town holds and nobody is hurt. If not, it is breached: up to half the store is taken, some people are hurt, and the wall drops one step.
+A town that has shrunk since the sign is never sent more than it could face now. If defence is at least the raid's strength, the town holds and nobody is hurt. If not, it is breached: up to half the store is taken, some people are hurt, and the wall drops one step.
 
 **What each town can say** before you close the game:
 - *Will hold*: defence is at or above the most a raid can bring.
@@ -36,12 +36,12 @@ If defence is at least the raid's strength, the town holds and nobody is hurt. I
 1. A town that said "will hold" does hold. For that to be true, an empty guard post is filled before any other job. Without this rule the promise broke (section 7).
 2. Raids may come in the first seven seasons away, each with its sign. After that the world goes slowly and no new sign appears.
    A visit of less than one open day does not start those seasons again. So two months away are no more dangerous than one week.
-3. At most one town is lost in one absence, or in any one year, and never home. A second town that would have fallen is stripped of its store and stands.
+3. At most one town is lost in one absence, to anything, and never home. Raids take at most one in any one year, whether you are there or not. A second town that would have fallen is stripped of its store and stands.
 4. The world waits on the eve of anything great. If a danger or the Host has a move due, the world lives to the day before
    it and stops there, fields and builders too, until you are back. While it is still on its way, one absence uses at most
    half of the time that was left.
 
-**Losing a town.** A town falls only when it is breached twice within one year. At least two thirds of its people walk out, with what they can carry, to the next town. That town now has more mouths than it planned for. What stays behind is worth going back for: cleared fields that need one season instead of three, the well, the road, foundations that save half the stone, cairns with names. Resettle and the first person through the gate finds something somebody left.
+**Losing a town.** A town falls only when it is breached twice within one year. At least two thirds of its people walk out, with what they can carry, to the nearest town that can take them and still hold, or else home. That town now has more mouths than it planned for. What stays behind is worth going back for: cleared fields that need one season instead of three, the well, the road, foundations that save half the stone, cairns with names. Resettle and the first person through the gate finds something somebody left.
 
 ## 2. What every great danger has in common
 
@@ -237,7 +237,7 @@ the pass early draws a small Host. Below about 180 people even that is too many,
 
 ### The four seasons
 
-Each season waits for your orders. While you are away the season in hand is lived out by the orders you gave, and then the world stands still, theirs and yours.
+Each season waits for your orders. While you are away the season in hand is lived out by the orders you gave, and then the world stands still, theirs and yours. Towns are stormed only at the turn of a season, so none falls to the Host while you are away.
 
 **Spring, they arrive.** *You decide: what they will find.* Leave the stores standing, burn them, or carry them off to the crown's shared granary. Carrying takes roads, carts and hands, and must be started before they come. The first town on each road is shut in.
 

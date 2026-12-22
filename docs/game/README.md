@@ -51,13 +51,15 @@ hold until it breaks. You can feed the ones who lay down their spears, until the
 You can come through with scars, or be left with only the first valley. Whichever it is, the world goes on, and so can
 you.
 
-**How it gets built.** First comes a foundation, as small as it can honestly be: a world of days, many towns, orders written
-in a log, saves, catching up after time away, and one valley you can look at. From its first day it is the real game,
-with two people living in it. Then the parts go in side by side, each in its own folder: land, people, work, building,
-drawing, touch, saving, and the players that test it. Then the towns' own minds, danger, roads and the morning page. Then
-crowns, the great dangers one by one, and the Host. The phone app and playing together come last, and nothing before them
-will stand in their way. Programs play thousands of worlds after every change, and agents play the real thing in a browser
-and say where they were bored, lost or cheated. They cannot say whether it is fun. So each stage also makes a short film of one of its worlds, for people to watch.
+**How it gets built.** First comes a foundation, as small as it can honestly be. It is a world of days that keeps going, that
+remembers everything you decided, and that has one valley you can look at. From the first day it is the real game, with two
+people living in it. Then the rest is added around it, many pieces at the same time. Land, people, work and houses come first, and everything
+your thumb needs. Then towns with minds of their own, raids, roads, and the page that tells you what
+happened overnight. Then crowns, the great dangers one by one, and the Host. The phone app and playing with friends come last,
+and nothing before them stands in their way. After every step the game works, and is larger than it was. Programs live
+through thousands of worlds to see that it stays fair, and others play it on a screen and say where they were bored, lost
+or cheated. They cannot say whether it is fun. So each stage also makes a short film of one of its worlds, for people to
+watch.
 
 ---
 
@@ -75,7 +77,6 @@ and say where they were bored, lost or cheated. They cannot say whether it is fu
 | [Playing together](together.md) | Several people in one world |
 | [Questions](questions.md) | What is still open, with a pick for each |
 
-Some of the numbers were tried on small throwaway programs, and those are marked **measured**. The rest are guesses. Four of the
+The people and years above were **measured** in small throwaway programs, and so is any other number marked that way. The rest are guesses. Four of the
 nine great dangers have not been tried at all.
-The pictures are mock-ups made with the project's own art. An earlier, smaller design is in `docs/valley-game.md` on another branch;
-where the two differ, these files win.
+The pictures are mock-ups made with the project's own art.

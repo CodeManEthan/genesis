@@ -17,7 +17,7 @@ You start a world and it is yours for as long as you want it. You can have more 
   dies of hunger, cold or sickness either. After that, home can still have a bad harvest, a hard winter, sickness and old
   age.
 - **A few settings can be chosen when a world is made.** The start of the save has a place for them, such as how thick the
-  woods are. There is one setting for each today, and no screen for them.
+  woods are. One plain value is used today. The only thing the new-world screen asks is one person or two.
 
 ![The first morning: two people by a fire in an empty spring valley, a river, and a green hill with a sleeping face far off](pictures/1-first-morning.png)
 
@@ -123,7 +123,7 @@ you meet them when you come back.
 5. **Losing is slow.** The first time a town is broken into, it loses up to half its stores and one step of its wall. It
    only falls if it happens again inside a year.
 6. **There is a worst case.** In one absence, however long, at most one town is lost, never home, and at least two thirds
-   of its people reach the next town. Raids never take more than one town in any world year either, open or closed. A
+   of its people reach another town that can take them, or home. Raids never take more than one town in any world year either, open or closed. A
    visit shorter than one open day counts as still being away, so looking in does no harm.
 7. **The world waits on the eve of anything great.** No great danger wakes, and the Host does not set out, until you are
    there. If one is already stirring, or abroad, or on its way, the world lives on only to the day before its next move.

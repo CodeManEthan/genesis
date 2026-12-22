@@ -21,9 +21,10 @@ Run on every change, in under a minute. Each part has its own script, and one co
 | Nothing from nothing | Count every sack, tool and person in and out each day | The sums do not meet |
 | The promise | A town that says "will hold" is raided | It is ever broken into |
 | Fair absence | Leave 500 worlds for a week, two months and a year | More than one town lost, home lost, or under two thirds of a lost town's people get out |
-| Signs | Every raid and every move of a great danger | One came without its sign, at least 8 days before |
+| Signs | Every raid, and every stage of a great danger | One came without its sign, at least 8 days before. The Cough's daily spread is the one exception, and it stands still while you are away |
 | Orders that make no sense | Random bytes in the log | It throws, or changes the world |
-| The homepage | `npm run check` and the pixel captures | One line or one pixel differs |
+| The homepage, `/play` and past days | `npm run check` and pixel captures from before and after | One line or one pixel differs |
+| The catalog | Every kind of picture a part can draw | One is missing from its catalog sheet |
 
 ## 2. Simulated players
 
