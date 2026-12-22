@@ -3,7 +3,7 @@ import {
   HIGH, HOUR, MEAL, WIDE,
   type Act, type Cell, type Effect, type Goal, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { apart2, bears, cost, dayOf, feeds, gridOf, hourOf, isDark, isGrown, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, thingsOf } from '../../core.ts';
+import { apart2, bears, cost, dayOf, feeds, gridOf, guestsIn, hourOf, isDark, isGrown, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, thingsOf } from '../../core.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -55,8 +55,8 @@ function mine(w: World, p: Person, at: Cell): boolean {
 function bedFor(w: World, p: Person): Thing | null {
   const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const x0 = own ? w.things[own] : undefined;
   if (x0?.beds && x0.land === p.land) { let n = 0; for (const q of peopleIn(w, p.land)) if (q !== p && lies(q) === own) n++; if (n < x0.beds && mine(w, p, x0.at) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
-  const full = taken(w, p); const side = sideOf(w, p.land, c); const town = homeOf(p); const first = (x: Thing) => (x.id === own ? 0 : x.town === town ? 1 : 2);
-  const l = thingsOf(w, p.land).filter((x) => x.beds && x.beds > (full.get(x.id) ?? 0) && (x.id === own || sideOf(w, p.land, x.at) === side) && mine(w, p, x.at)).sort((a, b) => first(a) - first(b) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id));
+  const houses = thingsOf(w, p.land, '*').filter((x) => x.beds); if (!houses.length) return null; const full = taken(w, p); const side = sideOf(w, p.land, c); const town = homeOf(p); const first = (x: Thing) => (x.id === own ? 0 : x.town === town ? 1 : 2);
+  const l = houses.filter((x) => x.beds! > (full.get(x.id) ?? 0) && (x.id === own || sideOf(w, p.land, x.at) === side) && mine(w, p, x.at)).sort((a, b) => first(a) - first(b) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id));
   for (const x of l.slice(0, 6)) if (cost(w, p.land, c, x.at) <= NEAR_BED) return x; return null;
 }
 const RING = [[2, 0], [-2, 0], [2, 2], [-2, 2], [0, 3], [2, -2], [-2, -2], [0, -3]] as const;
@@ -231,7 +231,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 /** Are so many at a task already, or on the way to it? By the slot, which names the town or the house; whoever only stays there for a while counts too. */
 function enough(w: World, t: Town, slot: string, hands: number): boolean {
   let n = 0; for (const q of peopleOf(w, t.id)) if (q.plan?.slot === slot && q.land === t.land && ++n >= hands) return true;
-  for (const q of peopleIn(w, t.land)) if (q.stays !== null && q.town !== t.id && q.plan?.slot === slot && ++n >= hands) return true; return n >= hands;
+  for (const q of guestsIn(w, t.land)) if (q.town !== t.id && q.plan?.slot === slot && ++n >= hands) return true; return n >= hands;
 }
 function tasks(w: World, t: Town, eats = lives(w, t.id)): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const out: Task[] = []; const store = w.things[t.store]; const sites = sitesOf(w, t.land, t.id); const h = hourOf(w.t);
@@ -255,12 +255,13 @@ function busy(w: World, p: Person): Plan | null {
   const t = w.towns[homeOf(p)]; const S = w.things[t.store]; const land = p.land; const c = placeOf(w, p); if (t.land !== land || !S || S.land !== land || p.pulls || p.squad || sideOf(w, land, S.at) !== sideOf(w, land, c)) return null;
   const plan = (why: Kind, steps: Step[], slot?: string): Plan => ({ from: 'homes', why: say(why), steps, gone: 0, start: c, ...(slot ? { slot } : {}) }); const barrels = thingsOf(w, land, 'homes/barrel').filter((x) => x.town === t.id); const open = barrels.find((x) => loads(x.holds ?? {}) < (x.room ?? BARREL));
   if (p.load.water && open) return plan('homes/pouring', [{ do: 'go', to: open.at }, { do: 'put', at: open.id, what: 'water', n: BARREL }]);
-  if (loads(p.load)) return null; const eats = lives(w, t.id);
+  if (loads(p.load)) return null; let n = 0; for (const x of barrels) n += x.holds?.water ?? 0; const fed = hourOf(w.t) >= 15; if (!fed && !(open && n < peopleOf(w, t.id).length + guestsIn(w, land).length) && feeds(S.holds ?? {}) < 2 * MEAL) return null;
+  const eats = lives(w, t.id);
   if (open && water(w, p) > 0) {
-    let n = 0; for (const x of barrels) n += x.holds?.water ?? 0; const slot = `homes/water-${t.id}`;
+    const slot = `homes/water-${t.id}`;
     if (n < eats && !enough(w, t, slot, Math.min(2 + Math.floor(eats / 25), eats - n))) { const to = bankFor(w, t, S.at); if (to !== null) return plan('homes/water', [{ do: 'go', to }, { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, { do: 'go', to: open.at }, { do: 'put', at: open.id, what: 'water', n: BARREL }], slot); }
   }
-  if (hourOf(w.t) < 15 && feeds(S.holds ?? {}) < 2 * MEAL * eats) return null;
+  if (!fed && feeds(S.holds ?? {}) < 2 * MEAL * eats) return null;
   for (const k of tasks(w, t, eats)) if (!enough(w, t, k.id, k.hands)) return { from: 'homes', why: k.why, steps: k.steps, gone: 0, start: c, slot: k.id, ...(k.trade ? { trade: k.trade } : {}) };
   return null;
 }
@@ -268,7 +269,7 @@ function busy(w: World, p: Person): Plan | null {
 function tends(w: World, p: Person): boolean {
   const s = w.things[others.life.storeOf(w, p.id)]; if (!s || s.land !== p.land || !wood(s) || !isGrown(w, p) || p.pulls || sideOf(w, p.land, s.at) !== sideOf(w, p.land, placeOf(w, p))) return false; let f: Thing | null = null;
   for (const x of thingsOf(w, p.land, 'hands/fire')) if (apart2(x.at, s.at) <= 36 && sideOf(w, p.land, x.at) === sideOf(w, p.land, s.at) && (!f || apart2(x.at, s.at) < apart2(f.at, s.at))) f = x;
-  return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !peopleIn(w, p.land).some((q) => q.plan?.slot === `hands/tend-${f!.id}` || (q.plan?.slot?.startsWith('night/') && homeOf(q) === homeOf(p)));
+  return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !peopleIn(w, p.land).some((q) => q.plan?.slot === `hands/tend-${f!.id}` || (q.plan?.slot?.startsWith('night/') && q.plan.steps.some((s) => s.do === 'act' && s.act.on === f!.id)));
 }
 function next(w: World, p: Person): Plan | null {
   if (p.trip) return null; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;

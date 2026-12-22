@@ -1,6 +1,6 @@
 /* What anybody can do with their arms, and what people do with them when nobody says. */
 import {
-  GOODS, HIGH, HOUR, MEAL, WIDE, YEAR,
+  FEEDS, GOODS, HIGH, HOUR, MEAL, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, loads, near, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
@@ -206,14 +206,16 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 const RING = [[2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]] as const;
 function beside(w: World, p: Person, at: Cell): Cell { const [du, dv] = RING[no(p.id) % 8]; const u = (at % WIDE) + du; const v = Math.floor(at / WIDE) + dv; const c = v * WIDE + u; return u >= 0 && u < WIDE && v >= 0 && v < HIGH && openAt(w, p.land, c) && sideOf(w, p.land, c) === sideOf(w, p.land, at) ? c : stand(w, p.land, at); }
 const usable = (w: World, land: LandId, from: Cell, to: Cell): boolean => sideOf(w, land, from) === sideOf(w, land, to) && reach(w, land, from, to);
-/** What each of a town already has in the arms or is out for, in loads of wood and portions of food: two people never go for the same. */
-function underway(w: World, p: Person, alone: boolean): { wood: number; food: number } {
-  const o = { wood: 0, food: 0 }; if (alone) return o; // before the first two have met each counts on nobody but themselves
+/** Has their town, with what the others already have in the arms or are out for, as much as it wants of wood in loads or of food in portions? Two people never go for the same. It stops counting where that is reached. */
+function covered(w: World, p: Person, what: 'wood' | 'food', want: number): boolean {
+  if (want <= 0) return true; let n = 0;
   for (const q of peopleOf(w, mineOf(p))) {
-    if (q === p || q.by || q.down !== null || q.land !== p.land) continue; if (q.load.wood) o.wood += q.load.wood; for (const k of EDIBLE) if (q.load[k]) o.food += feeds({ [k]: q.load[k] });
-    if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === 'hands/fell') o.wood += 2; else if (s.act.kind === 'hands/forage') o.food += MEAL; } else if (s.do === 'take' && w.things[s.at]?.kind !== 'life/store') { if (s.what === 'wood') o.wood += s.n; else if (EDIBLE.includes(s.what)) o.food += feeds({ [s.what]: s.n }); }
+    if (q === p || q.by || q.down !== null || q.land !== p.land) continue;
+    if (what === 'wood') { n += q.load.wood ?? 0; if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === 'hands/fell') n += 2; } else if (s.do === 'take' && s.what === 'wood' && w.things[s.at]?.kind !== 'life/store') n += s.n; }
+    else { for (const k in q.load) n += q.load[k as Good]! * (FEEDS[k as Good] ?? 0); if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === 'hands/forage') n += MEAL; } else if (s.do === 'take' && FEEDS[s.what] && w.things[s.at]?.kind !== 'life/store') n += s.n * FEEDS[s.what]!; }
+    if (n >= want) return true;
   }
-  return o;
+  return false;
 }
 /** The fire beside a store. */
 function fireOf(w: World, p: Person, at: Cell): Thing | null { let best: Thing | null = null; for (const x of thingsOf(w, p.land, 'hands/fire')) if (apart2(x.at, at) <= 36 && sideOf(w, p.land, x.at) === sideOf(w, p.land, at) && (!best || apart2(x.at, at) < apart2(best.at, at))) best = x; return best; }
@@ -252,7 +254,7 @@ function next(w: World, p: Person): Plan | null {
   const full = loads(p.load); if (way && full) return plan('hands/home', [{ do: 'go', to: S.at }, ...puts(p.load)]);
 
   /* food, then wood */
-  const has = way ? S.holds ?? {} : p.load; let out: { wood: number; food: number } | null = null; const town = () => (out ??= underway(w, p, !way || !!own));
+  const has = way ? S.holds ?? {} : p.load; const open = (what: 'wood' | 'food', want: number): boolean => want > 0 && (!way || !!own || !covered(w, p, what, want)); // before the first two have met each counts on nobody but themselves
   const barred = [places.landing, places.narrows]; const lying = (what: (g: Goods) => Good | undefined): Plan | null => {
     let best: Thing | null = null; let k: Good | undefined; let n = 0;
     for (const x of thingsOf(w, land, 'hands/heap')) { const g = x.town === mine && !x.trip && x.holds ? what(x.holds) : undefined; if (!g || !ours(x.at) || (best && apart2(x.at, c) >= apart2(best.at, c)) || barred.some((b) => b !== undefined && apart2(x.at, b) <= 25)) continue;
@@ -261,7 +263,7 @@ function next(w: World, p: Person): Plan | null {
   };
   if (!dark && hour >= 6 && hour < 15 && (way || roomy(w, p, 'food') > 0)) {
     const want = way ? FOOD * (own ? 1 : L.eats(w, mine)) : 1e9; const got = feeds(has);
-    if (got < want && got + town().food < want) {
+    if (open('food', want - got)) {
       const h = way ? lying((g) => EDIBLE.find((k) => g[k])) : null; if (h) return h;
       const busy = atWork(w, land, 'hands/forage', p); let to: Cell | null = null;
       if (way) { for (const x of woodsBy(w, land, S.at).cells) if (ours(x) && busy[x] < ROOM.berries && reach(w, land, S.at, x)) { to = x; break; } }
@@ -269,7 +271,7 @@ function next(w: World, p: Person): Plan | null {
       if (to !== null) { const n = way && hour < 12 ? roomy(w, p, 'food') : 1; const act: Act = { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' }; return plan('hands/gather', [{ do: 'go', to }, ...Array.from({ length: n }, () => ({ do: 'act', act }) as const), ...(way ? [{ do: 'go', to: S.at } as const, { do: 'put', at: S.id, what: 'food', n } as const] : [])]); }
     }
   }
-  if (way && grown && !dark && hour < 18 && (has.wood ?? 0) < WOOD && (has.wood ?? 0) + town().wood < WOOD) {
+  if (way && grown && !dark && hour < 18 && open('wood', WOOD - (has.wood ?? 0))) {
     const h = lying((g) => (g.wood ? 'wood' : undefined)); if (h) return h; const busy = atWork(w, land, 'hands/fell', p); const gone = felled(w, land);
     for (const [id, x] of woodsBy(w, land, S.at).trees) if (!gone.has(id) && ours(x) && busy[x] < ROOM.tree && reach(w, land, S.at, x)) return plan('hands/wood', [{ do: 'go', to: x }, { do: 'act', act: { kind: 'hands/fell', on: x, need: 120, data: id, trade: 'builder' } }]);
   }

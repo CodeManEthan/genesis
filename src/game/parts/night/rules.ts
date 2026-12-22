@@ -280,7 +280,7 @@ function watch(w: World, p: Person, t: Town): Plan | null {
     if (p.load.wood ? !reach(w, land, c, t.at) : !s.holds?.wood || fills(p.load) >= carries(w, p) || !reach(w, land, c, s.at)) return null; const u = stand(w, land, t.at + 2);
     return plan(w, p, 'night/watch', [...(p.load.wood ? [] : [{ do: 'go', to: s.at } as const, { do: 'take', at: s.id, what: 'wood', n: 1 } as const]), { do: 'go', to: u }, fireAct(w, land, u)], slotOfWatch(t));
   }
-  if (f.light!.to < 0 || !reach(w, land, c, f.at)) return null; const at = beside(w, p, f); const steps: Step[] = apart2(at, c) > 2 ? [{ do: 'go', to: at }] : []; let now = w.t + Math.ceil(cost(w, land, c, at) / 80);
+  if (f.light!.to < 0 || !reach(w, land, c, f.at)) return null; const at = beside(w, p, f); const steps: Step[] = apart2(at, c) > 2 || apart2(f.at, c) > 11 /* out of reach of it */ ? [{ do: 'go', to: at }] : []; let now = w.t + Math.ceil(cost(w, land, c, at) / 80);
   for (let to = f.light!.to; to < end && steps.length < 12;) { const wait = to - 300 - now; if (wait > 0) { steps.push({ do: 'wait', ticks: wait }); now += wait; } steps.push({ do: 'act', act: { kind: 'night/feed', on: f.id, need: 20, data: 0 } }); now += 25; to = Math.max(to, now) + FED.wood; }
   if (end - now > 0) steps.push({ do: 'wait', ticks: end - now }); if (!steps.length) return null; /* it is all but morning */ return plan(w, p, 'night/watch', steps, slotOfWatch(t));
 }
