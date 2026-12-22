@@ -22,7 +22,7 @@ Danger comes before hunger only because it lasts seconds. In every other way nee
 - **Hungry:** the nearest food of ours that can be reached, after the trip in hand is over. Somebody carrying food eats some of it. **If there is none, they gather one load and eat it**, whatever their job.
 - **Tired:** at dusk, or when worn and a bed is free, to bed. The hardy may go on for their extra 30 to 60 seconds, close to a light.
 - **No bed free and no peat:** one person by that fire sits up and feeds it. Whoever did it least lately. They sleep in the next morning.
-- **Nobody can reach somebody who is down:** they crawl to the nearest fire, once, and it lasts them that night. The early design allows this only when nobody else is standing. With a person on each bank it has to
+- **Nobody can reach somebody who is down:** they crawl to the nearest fire, once, and it lasts them that night. The joined design leaves them lying there. With a person on each bank it has to
   hold whenever no help can come.
 
 **They never do these by themselves:** start a fight, start one of the eight places, cross water by a way nobody has used, go out after dusk except for 1 and 2,
@@ -31,13 +31,13 @@ or change a mark.
 ## The marks
 
 A **mark** is a standing order, and every town has three from the first day. The player changes one by touching the woodpile,
-the barrel or the store and sliding a peg.
+the barrel or the store and moving a peg. Until then a mark is counted in days and grows with the town. After that it is a number of loads and stays.
 
 | | Starts at | At most |
 | --- | --- | --- |
 | Food | 3 days for everybody who lives there | 16 |
 | Water | 2 days | 4 |
-| Wood | 2 nights. A night is 1 load for each house or shelter with people in it, and 3 for each fire somebody sits up by | 16 |
+| Wood | 2 nights. A night in the cold half of the year is 1 load for each house or shelter with people in it, and 3 for each fire somebody sits up by | 16 |
 
 The mark is a peg on the pile itself, so a store under its mark can be seen. Raising the wood mark to three times as much in
 a town of thirty was carried out within a day and nobody went short of anything else (**measured**). A very high mark does not empty the other jobs, because past one

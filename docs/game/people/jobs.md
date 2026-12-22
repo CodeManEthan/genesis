@@ -10,8 +10,7 @@ Forager, hunter, fisher, builder. Farming, smithing, guarding and care come late
 | **Good** | 48 | 5 | 2 or 3 |
 | **Master** | 288 | About 72 more | About 24 more |
 
-- **One point for each 30 seconds** at the work itself. From good upwards, 90 seconds. Walking, carrying and waiting teach nothing. [How it is counted](changes.md#how-learning-is-counted) is the same for whoever is
-  being controlled and for everybody else.
+- **One point for each 30 seconds** at the work itself. From good upwards, 90 seconds. For people nobody controls, the walk to it counts too. For whoever is being controlled it does not. [How it is counted](changes.md#3-the-brief-for-trades).
 - **Picking up sticks and felling teach only up to good.** After that it takes the real work of the trade.
 - **Beside somebody a level higher**, within 6 tiles and at the same job, a beginner learns twice as fast, and a good hand three times. So a good hand beside a
   master learns as fast as a beginner alone. Two good hands teach each other nothing.
@@ -50,10 +49,10 @@ What a master made can be used by anybody and stays until something happens to i
 | | |
 | --- | --- |
 | By hand | Berries, nuts, roots, dead wood, withies |
-| Tools | Basket: 3 loads of anything light. Sickle: reeds and thatch |
+| Tools | The pack frame: 3 loads. Sickle: reeds and thatch |
 | By themselves | Food and firewood. In winter mostly firewood |
 | Middle | **Dried food**, which keeps through winter: rough loses half of it. **Dressing a wound**: 1 health, or 2 |
-| **Top** | **The waking draught.** Somebody who is down gets up where they lie, with 3 health, and walks home. One a day, and it has to be carried there. **Kept seed.** The seed that a first field needs |
+| **Top** | **The waking draught.** Somebody who is down gets up where they lie, with 3 health, and walks home. One a day, and it has to be carried there. **Kept seed.** A first field takes one load of it. Without a master's seed it takes four loads of food |
 | At the eight places | Berries behind the boar's fence. Peat: knows the bright tussocks, so takes two loads out by hopping. Withies for raft and trap |
 
 ### Hunter
@@ -74,7 +73,7 @@ What a master made can be used by anybody and stays until something happens to i
 | By hand | A line from any bank |
 | Tools | Line, fish spear |
 | By themselves | Fish, all year, and oil for the lamps |
-| Middle | **The trap**: rough gives 4 food at first, sound gives 6. **Fish spearing by torch**: rough 6 food and 2 oil, sound 10 and 4. **Smoked fish**, which keeps |
+| Middle | **The trap**: rough gives 4 food at first, sound gives 6. **A night on the raft with a fire basket**: rough 8 food and 3 oil, sound 12 and 6. **Smoked fish**, which keeps |
 | **Top** | **The boat.** One person takes two people or four loads over the river anywhere, on a flood day too. **The great net**: 8 food a day across the narrows, for two people's morning |
 | At the eight places | The river and the black water. Poles the raft and the float alone |
 
@@ -82,14 +81,14 @@ What a master made can be used by anybody and stays until something happens to i
 
 | | |
 | --- | --- |
-| By hand | Felling, a fire ring, a fence, a cleared path, a brushwood road, a lean-to, a yoke |
+| By hand | Felling, a fire ring, a fence, a cleared path, a brushwood road, digging stone, a lean-to, a yoke |
 | Tools | Axe, mallet, and later a crane |
 | By themselves | Whatever the town has in hand, timber for it, and mending |
-| Middle | **House**: rough sleeps 2, sound 3. **Raft**: rough carries the loaded cart and one person, sound two. **Hoist**: 16 stone or 24. **Tower roof**: 3 beds or 4. **Big cart**: 10 loads or 14. **Lamp post**: one oil lasts 2 nights or 3 |
+| Middle | **House**: rough sleeps 2, sound 3. **Raft**: rough carries the loaded cart and one person, sound two. **Hoist**: 16 stone or 24. **Tower roof**: 3 beds or 4. **Cart**: 6 loads or 8. **Lamp post**: one oil lasts 2 nights or 3 |
 | **Top** | **The stone bridge. The well. The long house**, which sleeps 8 for the ground of one house |
 | At the eight places | Every place has a way for a beginner. A builder makes the raft, the hoist and the second home worth more |
 
-**Nothing at the eight places needs a master.** Every way the early design gives stays open to anybody, except the stone
+**Nothing at the eight places needs a master.** Every way the joined design gives stays open to anybody, except the stone
 bridge, which was always for later. What a master adds is a new and better way.
 
 ## What the top things cost

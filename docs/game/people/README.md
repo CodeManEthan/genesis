@@ -51,7 +51,7 @@ never grew, because nobody was using them on purpose.
 | [Jobs](jobs.md) | The four jobs, three levels of thing, teaching, the eight places |
 | [When nobody is controlling them](alone.md) | The ordered list, and how somebody chooses |
 | [The start](start.md) | Both starts tried, and which one holds up |
-| [What it changes](changes.md) | Types and owners in the foundation, and each line in the early files |
+| [What it changes](changes.md) | Types and owners in the foundation, and each line in the briefs of the parts |
 | [What the model showed, and the tests](model.md) | The numbers, the bad ones too, and what fails a build |
 
 Numbers are guesses unless they say **measured**. Measured means the throwaway program described in [the model](model.md).
@@ -61,7 +61,8 @@ None of it was measured on people playing. In the other files a gift is called a
 
 It goes on top of the joined design: its foundation, its floor and its river. The clock, the plans, the marks and most of a person are already
 there and stay as they are. A day is **12 minutes while open, 390 seconds of it light**. [What it changes](changes.md) says line by line what has to be different, and which
-three things have to be settled before the floor is built. The eight places are still told in [the early game](../early/README.md).
+three things have to be settled before the floor is built. The links to `../` files work once this folder is beside them.
+The eight places are in [the places](../places.md) and the briefs there.
 
 ## What was tried and what became of it
 

@@ -81,7 +81,7 @@ being used on purpose, and that is a reason to step in.
 
 **Food.** One load a day, eaten on waking, from the store or from whatever is in the hand.
 
-**Shelter.** A bed, or a fire. [Night](../early/night.md) has the rules and none of them change.
+**Shelter.** A bed, or a fire. [Night](../parts/night.md) and [homes](../parts/homes.md) have the rules. In the cold half of the year a house burns a load of wood a night.
 
 **Water.** One load a day each, and a load of water takes **both hands**, so it is one load a trip. It stands in a barrel by
 the door. It starts with a mark of two days, so one bad day does not empty it. The town drinks one load a person each evening. Whoever finds none left goes to bed dry and wakes **worn**.
@@ -124,9 +124,9 @@ comes from outside, that drops to 7% (**measured**, 4,000 family trees).
 
 | Who | Where | What they bring |
 | --- | --- | --- |
-| The stranger | [The black water](../early/6-black-water.md), with a light, most evenings | A random trait. A **good** fisher |
-| The traveller | [The old tower](../early/7-old-tower.md), in two valleys out of three | A random trait. A **master** builder. The first look at what a master can do |
-| Later ones | The road, when there is a bed and enough food | A random trait. Good at one job. One in six is a master |
+| The stranger | [The black water](../parts/water.md), with a light, most evenings | A random trait. A **good** fisher |
+| The traveller | [The old tower](../parts/tower.md), in two valleys out of three | A random trait. A **master** builder. The first look at what a master can do |
+| Later ones | They [wait at the edge](../parts/family.md) of a town until the player says yes | A random trait. One in two is good at a job, one in six a master |
 
 **A stranger** has their own fire and looks after themselves first. They help only if asked, and only until dusk. **A friend** is
 anybody who has come to live with us, at whichever fire. A stranger who has slept at one three nights is one. The first two are friends from the start. In the world a stranger is a thing
