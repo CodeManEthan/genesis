@@ -16,8 +16,8 @@ const both = (p) => { for (const id of [p.a, p.b]) { const o = out(p, id); if (o
 const move = (id, at) => ['life', { do: 'move', who: id, land: L, at }];
 /** More people for a town, on open ground about a cell. */
 const more = (p, n, at, traits = ['charismatic']) => { const l = []; for (let i = 0; i < n; i++) { l.push(`p${p.w.next}`); p.put(['life', { do: 'join', name: `N${i}`, born: -400, look: i, trait: traits[i % traits.length], land: L, at, town: p.p(p.a).town }]); } return l; };
-const open = (p, c) => openAt(p.w, L, c) === 100 && G.unrun(surveyFor(p.w.seed).ground)[c] === '.';
-const seeded = (seed, n) => G.pickOf(seed, 'check/night', '', 0, n);
+const grounds = new Map(); const groundOf = (seed) => { let g = grounds.get(seed); if (!g) grounds.set(seed, g = G.unrun(surveyFor(seed).ground)); return g; };
+const open = (p, c) => openAt(p.w, L, c) === 100 && groundOf(p.w.seed)[c] === '.';
 
 /** Something on the far bank that hurts whoever stands there in the dark without a light: 560 ticks unseen, then 3 health, and again after each 560 more. */
 class Biter { constructor() { this.n = new Map(); this.bites = 0; } look(p, every) { if (!isDark(p.w.t)) { this.n.clear(); return; } for (const id of [p.a, p.b]) { const q = p.p(id); if (!q || q.down !== null) continue; const c = p.at(id); const k = sideOf(p.w, L, c) === 'f' && !litAt(p.w, L, c) ? (this.n.get(id) ?? 0) + every : 0; this.n.set(id, k); if (k >= 560) { this.n.set(id, 0); this.bites++; p.put(['wolves', { do: 'hurt', who: id, n: 3, how: { key: 'night/cold' } }]); } } } }
@@ -104,7 +104,7 @@ const replay = (seed) => { const p = new Play(seed).met(); more(p, 6, p.at(p.a),
 
 const top = (l, k) => Math.max(...l.map((x) => x[k] ?? 0)); const total = (l, k) => l.reduce((n, x) => n + (x[k] ?? 0), 0);
 await rows(import.meta.url, [
-  ['careful with light, a biter on the far bank, six days', +(process.env.N || 100), careful, (l) => `Bitten ${total(l, 'bites')} times in all, ${total(l, 'torches')} lights tied, ${Math.round(total(l, 'far') / HOUR)} hours in the dark on the far bank by torch, the lowest health at the end ${Math.min(...l.map((x) => x.health ?? 0))}.`],
+  ['careful with light, a biter on the far bank, six days', 100, careful, (l) => `Bitten ${total(l, 'bites')} times in all, ${total(l, 'torches')} lights tied, ${Math.round(total(l, 'far') / HOUR)} hours in the dark on the far bank by torch, the lowest health at the end ${Math.min(...l.map((x) => x.health ?? 0))}.`],
   ['two people nobody touches, the same', 100, nobody, (l) => `Bitten ${total(l, 'bites')} times in all.`],
   ['a squad of forty in the dark, nobody steers', 10, (s) => forty(s, false), (l) => `One light all night, ${middle(l.map((x) => x.steps ?? 0))} cells walked.`],
   ['a squad of forty in the dark, the leader steered', 10, (s) => forty(s, true), (l) => `One light all night, ${middle(l.map((x) => x.steps ?? 0))} cells walked.`],

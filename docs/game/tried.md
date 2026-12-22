@@ -506,6 +506,21 @@ All **measured**, in Chromium without a graphics chip.
 
 Not tried: a real phone, the page after somebody has died, and two fingers.
 
+## Night
+
+What this part would need elsewhere. None of it is done; the part works round it.
+
+| Where | What | The lines |
+| --- | --- | --- |
+| `scripts/game/hands.check.mjs`, row "every offer, sent as the button sends it" | It fails as soon as any other part offers a button: it knows only what comes of those of `hands` and `life`. With this change 40 of 40 hold (**measured** on a copy) | In `buttons`, first in the loop over `list.entries()`: `if (!CAME[o.act.kind] && !/^(hands\|life)\//.test(o.act.kind)) continue;` |
+| `src/game/core.ts` | The list of all that gives light in a land is there, under a key nothing names: `thingsOf(w, land, '*')`. This part reads it so | `export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*');` |
+| `src/game/page/frame.ts`, `lights`, the wide view | Torches throw no light there. This part draws a small flame with a glow in its `shine` instead | Before `return out;`: `for (const p of peopleIn(w, v.land)) if (p.hand === 'torch' && (!p.squad \|\| w.squads[p.squad].who[0] === p.id)) { const [x, y] = spotOf(w, p); out.push({ x, y, r: TORCH, squash: 0.5, strength: 0.9, tint: 'torch' }); }` |
+| `src/game/page/tips.ts` | The tip at dusk names a fire and a house, not a light from sticks | Its own text |
+
+- The adventurous lose one more on every hurt, by the core. A night wet through costs them twice what it costs others.
+- A squad's light tied by a `plan` left the bearer behind, and the squad walked on in the dark. Tied while walking there is one light all night, in 10 of 10.
+- A far land lives an hour at a time, so a fire that goes out at 19 is lit again by 21 there.
+
 ## Not proven
 
 - What the parts let happen while the game is closed is their choice for now, and still being decided. The numbers above are from a trial in which nobody could die or leave then.
