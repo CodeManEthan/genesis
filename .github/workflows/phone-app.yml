@@ -33,6 +33,7 @@ jobs:
           ls -l /dev/kvm || true
           echo "The pinned actions, by the tags that point at them:"
           git ls-remote https://github.com/actions/checkout | grep 93cb6efe18208431cddfb8368fd83d5badbf9bfd
+          git ls-remote https://github.com/actions/download-artifact | grep 018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
           git ls-remote https://github.com/actions/upload-artifact | grep b7c566a772e6b6bfb58ed0dc250532a479d7789f
 
       - name: Test the plain part and assemble
@@ -45,7 +46,7 @@ jobs:
             grep -m1 -oE 'status code [0-9]+.*' fetch.log || break
             sleep $pause
           done
-          ./gradlew --no-daemon --console=plain :core:test :app:assembleRelease
+          ./gradlew --no-daemon --console=plain :core:test :app:assembleRelease :app:assembleTrial
 
       - name: Name it and take its hash
         run: |
@@ -67,7 +68,18 @@ jobs:
           path: out/
           if-no-files-found: error
 
+      # For the next job only, so the libraries are fetched once: the app that asks the testing machine for updates.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: for-the-emulator-only
+          path: phone/app/build/outputs/apk/trial/app-trial.apk
+          retention-days: 1
+          if-no-files-found: error
+
   emulator:
+    needs: build
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -80,30 +92,27 @@ jobs:
           sudo chmod 666 /dev/kvm
           nproc; free -m | head -2; df -h / | tail -1
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | "$SDK/sdkmanager" --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo no | "$SDK/avdmanager" create avd -n trial -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
           "$ANDROID_HOME/emulator/emulator" -accel-check || true
-          ls ~/.android/avd ~/.config/.android/avd 2>/dev/null || true
+          ls "$ANDROID_AVD_HOME"
 
-      - name: Assemble the trial app and the release app
-        working-directory: phone
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          path: made
+
+      - name: Sign the release app with a throwaway key
         run: |
-          export JAVA_HOME="$JAVA_HOME_21_X64"
-          # The library servers sometimes turn a shared machine away for a while. What has come stays between tries.
-          for pause in 45 90 0; do
-            ./gradlew --no-daemon --console=plain -q :app:compileTrialKotlin > fetch.log 2>&1 && break
-            grep -m1 -oE 'status code [0-9]+.*' fetch.log || break
-            sleep $pause
-          done
-          ./gradlew --no-daemon --console=plain -q :app:assembleTrial :app:assembleRelease
           mkdir "$RUNNER_TEMP/apps"
-          cp app/build/outputs/apk/trial/app-trial.apk "$RUNNER_TEMP/apps/trial.apk"
+          cp made/for-the-emulator-only/app-trial.apk "$RUNNER_TEMP/apps/trial.apk"
+          (cd made/genesis-unsigned && sha256sum -c genesis-unsigned.apk.sha256)
           # A key made here, used once and gone with the machine.
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname CN=throwaway 2>/dev/null
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:throwaway \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
-            --out "$RUNNER_TEMP/apps/release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+            --out "$RUNNER_TEMP/apps/release.apk" made/genesis-unsigned/genesis-unsigned.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 34 -v "$RUNNER_TEMP/apps/release.apk" | head -6
 
       - name: Start the emulator
