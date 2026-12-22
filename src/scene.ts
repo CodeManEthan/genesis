@@ -951,6 +951,9 @@ export interface GenesisScene {
    * ------------------------------------------------------------------------- */
   chopDone: Map<string, number>;
   /* ---- end living details II (additive) ---------------------------------- */
+  /** Set by a page whose valley nobody lives in yet: no flock, no horses, no
+   * cattle. Absent everywhere else, which is every seeded world. */
+  untamed?: boolean;
 }
 
 /**
@@ -6219,11 +6222,11 @@ function wildCache(scene: GenesisScene): WCache {
   return {
     wet,
     spots,
-    flock,
+    flock: scene.untamed ? null : flock,
     rgeo: map.river.length >= 2 ? cumulative(map.river) : null,
     roofs,
-    paddock,
-    pasture,
+    paddock: scene.untamed ? null : paddock,
+    pasture: scene.untamed ? null : pasture,
     edge,
     lake,
     foxNight,

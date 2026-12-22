@@ -41,6 +41,15 @@ import {
   drawFounder,
   drawOfferMark,
   /* ---- end the founder (additive) ---- */
+  /* ---- people and stores on /valley (additive) ---- */
+  drawBerryBush,
+  drawCairn,
+  drawChild,
+  drawHungryMark,
+  drawLeanTo,
+  drawSack,
+  drawTilled,
+  /* ---- end people and stores on /valley (additive) ---- */
   drawRipple,
   drawWheel,
   isoTile,
@@ -1000,6 +1009,13 @@ function Inhabitants({ anims }: { anims: Anim[] }) {
 /* --------------------------------- notes ---------------------------------- */
 
 const COVERAGE: { head: string; body: string }[] = [
+  /* ---- people and stores on /valley (additive) ---- */
+  {
+    head: 'The /valley cast is drawn per frame and never by a seed',
+    body:
+      'drawChild, drawHungryMark, drawSack, drawLeanTo, drawCairn, drawBerryBush and drawTilled are only ever called by TheValley, through the `extras` argument of renderGenesis. No GenesisMap names them, so the homepage and the archive cannot draw one. Everything else on that page is stock: thatched cottage and gabled house, the three ages of crop, the campfire, the villager and the founder. Thin: a leaking roof has no art of its own and is only said in words, a house going up shows no timber being hauled to it, and the snow and the geese are screen-space marks in TheValley rather than sprites here (the geese are buildBird).',
+  },
+  /* ---- end people and stores on /valley (additive) ---- */
   /* ---- the founder (additive: PLAY only) ---- */
   {
     head: 'The founder is the only sprite no generator emits',
@@ -1610,6 +1626,138 @@ export default function Catalog() {
       draw: (ctx) => drawOfferMark(ctx, 0, 0, 28, 14, 'reach'),
     });
     /* ---- end the founder (additive) ---------------------------------------- */
+    /* ---- people and stores on /valley (additive) --------------------------- */
+    list.push({
+      key: 'child-0',
+      label: 'child · sits by the fire',
+      sub: 'drawChild size 0 — /valley only, under two seasons old',
+      w: 14,
+      h: 18,
+      ox: 7,
+      oy: 16,
+      draw: (ctx, t) => drawChild(ctx, 0, 0, '#8a6db0', true, false, t, 0),
+    });
+    list.push({
+      key: 'child-1',
+      label: 'child · runs about',
+      sub: 'drawChild size 1 — /valley only, two to four seasons',
+      w: 14,
+      h: 18,
+      ox: 7,
+      oy: 16,
+      draw: (ctx, t) => drawChild(ctx, 0, 0, '#8a6db0', true, true, t, 1),
+    });
+    list.push({
+      key: 'child-2',
+      label: 'child · carries sacks',
+      sub: 'drawChild size 2 — /valley only, five seasons to grown',
+      w: 14,
+      h: 18,
+      ox: 7,
+      oy: 16,
+      draw: (ctx, t) => drawChild(ctx, 0, 0, '#8a6db0', true, true, t, 2),
+    });
+    list.push({
+      key: 'hungry',
+      label: 'went short',
+      sub: 'drawHungryMark — over anybody who is weak',
+      w: 18,
+      h: 32,
+      ox: 9,
+      oy: 30,
+      draw: (ctx, t) => { drawBot(ctx, 0, 0, '#5f8f6a', true, 'idle', t); drawHungryMark(ctx, 0, -19); },
+    });
+    list.push({
+      key: 'sack-dry',
+      label: 'sack · kept dry',
+      sub: 'drawSack — one a sack, counted out by the fire',
+      w: 12,
+      h: 14,
+      ox: 6,
+      oy: 11,
+      draw: (ctx) => drawSack(ctx, 0, 0),
+    });
+    list.push({
+      key: 'sack-wet',
+      label: 'sack · out in the wet',
+      sub: 'drawSack wet — past the dry room, and it will spoil',
+      w: 12,
+      h: 14,
+      ox: 6,
+      oy: 11,
+      draw: (ctx) => drawSack(ctx, 0, 0, true),
+    });
+    list.push({
+      key: 'lean-to',
+      label: 'lean-to',
+      sub: 'drawLeanTo — until the first house is up',
+      w: 34,
+      h: 28,
+      ox: 17,
+      oy: 24,
+      draw: (ctx) => drawLeanTo(ctx, 0, 0),
+    });
+    list.push({
+      key: 'cairn',
+      label: 'cairn',
+      sub: 'drawCairn — one for each of the dead',
+      w: 18,
+      h: 20,
+      ox: 8,
+      oy: 17,
+      draw: (ctx) => drawCairn(ctx, 0, 0, '#c9674f'),
+    });
+    list.push({
+      key: 'berries-3',
+      label: 'berry bush · loaded',
+      sub: 'drawBerryBush berries 3',
+      w: 20,
+      h: 17,
+      ox: 10,
+      oy: 14,
+      draw: (ctx) => drawBerryBush(ctx, 0, 0, 3),
+    });
+    list.push({
+      key: 'berries-1',
+      label: 'berry bush · picked over',
+      sub: 'drawBerryBush berries 1',
+      w: 20,
+      h: 17,
+      ox: 10,
+      oy: 14,
+      draw: (ctx) => drawBerryBush(ctx, 0, 0, 1),
+    });
+    list.push({
+      key: 'berries-winter',
+      label: 'berry bush · winter',
+      sub: 'drawBerryBush winter — bare and frosted',
+      w: 20,
+      h: 17,
+      ox: 10,
+      oy: 14,
+      draw: (ctx) => drawBerryBush(ctx, 0, 0, 0, true),
+    });
+    list.push({
+      key: 'tilled',
+      label: 'broken ground',
+      sub: 'drawTilled — one tile; nine to a field',
+      w: 36,
+      h: 20,
+      ox: 18,
+      oy: 10,
+      draw: (ctx) => drawTilled(ctx, 0, 0),
+    });
+    list.push({
+      key: 'tilled-frost',
+      label: 'broken ground · frozen',
+      sub: 'drawTilled frost — the same tile in winter',
+      w: 36,
+      h: 20,
+      ox: 18,
+      oy: 10,
+      draw: (ctx) => drawTilled(ctx, 0, 0, true),
+    });
+    /* ---- end people and stores on /valley (additive) ----------------------- */
     list.push({
       key: 'cart',
       label: 'hand cart',

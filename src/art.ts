@@ -4788,11 +4788,16 @@ export function drawBerryBush(ctx: Ctx, x: number, y: number, berries: number, w
   ctx.fillStyle = PAL.shadow;
   ctx.fillRect(px - 7, py - 1, 15, 2);
   ctx.fillStyle = shade(c, -0.16);
-  ctx.fillRect(px - 7, py - 7, 14, 7);
+  ctx.fillRect(px - 5, py - 1, 11, 1);
+  ctx.fillRect(px - 7, py - 6, 14, 5);
+  ctx.fillRect(px - 6, py - 7, 13, 1);
   ctx.fillStyle = c;
-  ctx.fillRect(px - 6, py - 10, 11, 8);
+  ctx.fillRect(px - 6, py - 8, 11, 6);
+  ctx.fillRect(px - 4, py - 10, 7, 2);
+  ctx.fillRect(px + 4, py - 6, 2, 3);
   ctx.fillStyle = shade(c, 0.18);
-  ctx.fillRect(px - 5, py - 10, 6, 2);
+  ctx.fillRect(px - 3, py - 10, 5, 1);
+  ctx.fillRect(px - 5, py - 8, 4, 1);
   ctx.fillRect(px - 6, py - 7, 3, 1);
   const at: Pt[] = [[-4, -8], [2, -7], [-1, -5], [4, -4], [-6, -4], [0, -9], [1, -2], [-3, -3], [3, -9]];
   for (let i = 0; i < Math.min(at.length, berries * 3); i++) {

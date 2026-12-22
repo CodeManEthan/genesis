@@ -200,6 +200,12 @@ export function appetite(v: Valley, land: Land, n = v.n): number {
   return eat;
 }
 
+/** Sacks standing in the fields, if somebody is free to cut them. */
+export function standingCrop(v: Valley, land: Land): number {
+  const per = FIELD_YIELD[land.soil] + (knows(v, 'fields') ? 1 : 0);
+  return v.fields.reduce((a, f) => a + (f.broken >= 1 ? Math.floor(per * f.sown) : 0), 0);
+}
+
 /** Sacks the coming winter will take, if nobody comes and nothing is built. */
 export function winterNeed(v: Valley, land: Land): number {
   return appetite(v, land, yearOfTurn(v.n) * 4 + 3);
@@ -261,6 +267,19 @@ export function strangerAt(v: Valley, land: Land): { name: string; knack: Knack 
     name: free[0] ?? names[NAME_POOL - 1],
     knack: KNACKS[Math.floor(roll(land.seed, 'stranger', v.n) * 4)],
   };
+}
+
+/** A name nobody here has had. No newborn is called Old. */
+function childName(v: Valley, land: Land): string {
+  const used = new Set([...v.people.map((q) => q.name), ...v.dead.map((d) => d.name)]);
+  const names = founderNames(land.seed, NAME_POOL)
+    .slice(2, NAME_POOL / 2)
+    .map((nm) => nm.replace(/^(Old|Big) /, 'Little '));
+  for (let k = 0; k < names.length; k++) {
+    const nm = names[(v.born + k) % names.length];
+    if (!used.has(nm)) return nm;
+  }
+  return `Little ${v.people[0].name.replace(/^\w+ (?=\w)/, '')} the ${v.born + 1}th`;
 }
 
 /* ----------------------------- what is allowed --------------------------- */
@@ -492,8 +511,7 @@ export function liveSeason(
   if (carryingNow) {
     v.carrying = false;
     if (adultsOf(v).length > 0) {
-      const names = founderNames(land.seed, NAME_POOL);
-      const nm = names[2 + (v.born % (NAME_POOL / 2 - 2))];
+      const nm = childName(v, land);
       v.people.push({
         id: `c${n}`, name: nm, age: 0, weak: false, founder: false,
         knack: KNACKS[Math.floor(roll(land.seed, 'child', n) * 4)],
@@ -683,7 +701,7 @@ export function wentWrong(p: Played): Verdict | null {
     const wouldTake = way[0].act === 'welcome';
     const road = instead === did && took !== wouldTake ? (took ? 'took' : 'left') : null;
     const start = p.before[i];
-    const had = `${plural(start.people.length, 'person', 'people')}, ${plural(start.food, 'sack')} of food`;
+    const had = `${plural(start.people.length, 'person', 'people')} and ${plural(start.food, 'sack')} of food`;
     const cause = road === 'took' ? 'you took in another mouth'
       : road === 'left' ? 'you let the stranger walk on' : DID[did];
     const fix = road === 'took' ? 'Sending the stranger on would have left a way through.'
@@ -691,7 +709,7 @@ export function wentWrong(p: Played): Verdict | null {
         : `${INSTEAD[instead]} would have left a way through.`;
     return {
       n: i, did, instead, road,
-      line: `It went wrong in ${turnName(i)}: ${cause} with ${had}. ${fix}`,
+      line: `It went wrong in ${turnName(i)}. With ${had}, ${cause}. ${fix}`,
     };
   }
   return { n: -1, did: 'hold', instead: null, road: null, line: 'This valley was too hard from the first day.' };

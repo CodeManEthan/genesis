@@ -1,0 +1,45 @@
+---
+/**
+ * Two people and an empty valley: twelve seasons, one choice in each.
+ *
+ * `?seed=` picks the valley (a number, or any word) and `?log=` is the game
+ * so far, one entry a season. The link is the save.
+ */
+import TheValley from '@codemanethan/genesis/TheValley';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Two people, an empty valley, and twelve seasons to make it a town." />
+    <title>Genesis — the valley</title>
+  </head>
+  <body>
+    <main>
+      <TheValley client:only="react" />
+      <noscript><p>The valley is made in the browser, so it needs JavaScript.</p></noscript>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    background: #3f7f66;
+  }
+  main {
+    position: fixed;
+    inset: 0;
+  }
+  noscript p {
+    margin: 0;
+    padding: 1.2rem;
+    color: #fdf8ef;
+    font-family: system-ui, sans-serif;
+  }
+</style>
