@@ -19,6 +19,7 @@ function promise(w: World, c: Claims, m: Mark): void {
     else if (!p.by && s.do === 'take') add(c, m, `take|${s.at}|${s.what}`, s.n); else if (!p.by && s.do === 'put') add(c, m, `come|${s.at}|${s.what}`, Math.min(s.n, MOST));
   }
   if (!plan.slot) return; add(c, m, `slot|${plan.slot}`, 1); const [what, from, to, , , back, n] = plan.slot.split('/');
+  if (what === 'way') add(c, m, `way|${m.home}`, 1); // wherever along it: a stretch may be done before they are there
   if (what === 'haul') { // the good for the way home is named in the slot alone
     if (!plan.slot.endsWith('/king')) add(c, m, `out|${from}`, 1);
     const a = w.towns[from as TownId]?.store; const b = w.towns[to as TownId]?.store; const k = Number(n); if (a && b && k > 0) { add(c, m, `take|${b}|${back}`, k); add(c, m, `come|${a}|${back}`, k); }
