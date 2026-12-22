@@ -88,7 +88,8 @@ export const ROLL = roll(false); export const ROLL_HIGH = roll(true);
 /** An empty pail, upside down at the end of their arm. */
 export const PAIL: Over = { key: 'pail', draw: (c, x, y, s) => {
   const r = turned(x, s); const low = s.act === 'sleep' || s.act === 'sit'; if (low) { r(c, 20, y - 6, 7, 6, PAL.wood); r(c, 20, y - 6, 7, 1, PAL.woodLight); r(c, 26, y - 5, 2, 4, '#3b2c33'); return; } // on its side by their head
-  r(c, 6, y - 9, 1, 3, PAL.woodDark); r(c, 4, y - 7, 6, 6, PAL.wood); r(c, 3, y - 2, 8, 1, PAL.woodLight); r(c, 4, y - 7, 6, 1, shade(PAL.woodLight, 0.2)); r(c, 4, y - 4, 6, 1, PAL.woodDark);
+  /* held out on its side, so that everybody sees into it: dark, and a last drop at the rim */
+  r(c, 5, y - 13, 8, 1, PAL.woodDark); r(c, 4, y - 12, 10, 8, PAL.wood); r(c, 4, y - 12, 2, 8, PAL.woodDark); r(c, 6, y - 12, 8, 1, PAL.woodLight); r(c, 9, y - 11, 5, 6, '#2b2028'); r(c, 13, y - 12, 1, 8, PAL.woodLight); r(c, 14, y - 3, 1, 2, PAL.waterFoam);
 } };
 /** The pail hung from the belt while the arms hold something. */
 export const PAIL_HUNG: Over = { key: 'pail-hung', draw: (c, x, y, s) => PAIL.draw(c, x, y - 2, { ...s, faceRight: !(s.faceRight ?? true) }) };

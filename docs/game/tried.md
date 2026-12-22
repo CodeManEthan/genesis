@@ -545,11 +545,11 @@ G.paceOf(p.w, { ...q, down: null, health: 10, worn: false }, 'work', true)
 **`scripts/game/hands.check.mjs`, two rows.** `hands/rest` stands back where `homes/lie` is offered, so the check has to press that one, and a night in the open costs 1 health. In `CAME` in place of the line `'hands/rest'`, and beside it:
 
 ```js
-'homes/lie': (p, o) => p.p(p.a).plan?.steps[0].do === 'sleep' && p.p(p.a).plan.steps[0].at === o.give.d.at,
+'homes/lie': (p, o) => !!p.p(p.a).plan?.steps.some((s) => s.do === 'sleep' && s.at === o.give.d.at),
 'homes/draw': (p) => p.p(p.a).load.water > 0,
 ```
 
-In `buttons`: `if (o.act.kind === 'homes/lie') p.run(1);`, and since water is not offered in every valley's scenes, `missing` has to leave out `homes/draw`: `k !== 'homes/draw' &&`. In `rest`: the third case is `[c, null, 0, 4]`, and the button is `p.press('homes/lie', undefined, 0)`.
+In `buttons`: `if (o.act.kind === 'homes/lie') p.run(1);`, and since water is not offered in every valley's scenes, `missing` has to leave out `homes/draw`: `k !== 'homes/draw' &&`. In `rest`: the third case is `[c, null, 0, 4]`, and the button is `p.press('homes/lie', (o) => !!on || o.give.d.at === null, 0)`.
 
 **`src/game/page/frame.ts`, `people`.** Of what several painters lay over somebody only the last is drawn, so the roll of whoever has no bed takes the place of the feather or the sash. They should add up:
 
@@ -575,4 +575,10 @@ if (dark) return w.rules.homes ? idle() : lie();
 
 **`src/game/core.ts`, `stay`.** It changes who belongs to a town without building the lists by town again; `homes` counts whoever is at a task over the whole land for that reason.
 
-**`src/game/page/`, what a new pair of eyes stumbled over and this part cannot reach.** A tap on a town's name in the wide view comes down there and opens no card (`engine.ts`), so beds against people are read from the store's card. The blue drops of `tired` (`art-people.ts`) are taken for thirst. "It is getting dark" is still there at first light when the night went by quickly (`TheGame.tsx`).
+**`src/game/page/frame.ts`, `people`, somebody asleep in a house by day.** They are hidden, but their outline and the bar are still drawn over the door. Not tried yet. In place of `if (p === me) mark(v, p, s, [x, y], shine, dd, sh.over);`:
+
+```ts
+if (p === me) { const inside = !!sh.hide && !p.pulls; mark(v, p, s, inside ? [x, y - HOUSE.up] : [x, y], shine, dd, sh.over, inside); }
+```
+
+**`src/game/page/`, what a new pair of eyes stumbled over and this part cannot reach.** A tap on a town's name in the wide view comes down there and opens no card (`engine.ts`), so beds against people are read from the store's card. The blue drops of `tired` (`art-people.ts`) are taken for thirst. "It is getting dark" is still there at first light when the night went by quickly (`TheGame.tsx`). While somebody builds, the percentage is that of the piece and begins again with each. A worn person stands upright in the picture on their card. A tap on two who stand behind each other opens the card of the one behind. A sleep by day goes by at the usual speed, nearly three minutes. After water is poured in, `hands` offers to pick it up again as the first thing (`hands/rules.ts`).

@@ -22,8 +22,8 @@ function Barrel({ w, x }: { w: Readonly<World>; x: Thing }) {
 }
 /** Of somebody: how they have slept, and whether there is a bed for them. */
 function Rest({ v, p }: { v: PanelProps['v']; p: Person }) {
-  const w = v.w; const at = lying(p); const bare = roofless(w, peopleIn(w, p.land)).has(p.id); const s = at !== undefined ? (!at ? 'asleep in the open' : w.things[at]?.beds ? 'asleep in a house' : 'asleep by a fire') : p.worn ? `${thirsty(w, p) ? 'worn, as there was no water' : 'worn'}. Slower at work until they have slept in a bed or by a fire` : thirsty(w, p) ? 'no water this evening' : '';
-  return s || bare ? <dl className="gl">{s && <Row is="Sleep">{s}</Row>}{bare && <Row is="Bed">none in {isGrown(w, p) ? 'any house' : 'a house yet'}</Row>}</dl> : null;
+  const w = v.w; const at = lying(p); const bare = roofless(w, peopleIn(w, p.land)).has(p.id); const s = at !== undefined ? (!at ? 'asleep in the open' : w.things[at]?.beds ? 'asleep in a house' : 'asleep by a fire') : p.worn ? 'worn. Slower at work until they have slept in a bed or by a fire' : '';
+  const parched = thirsty(w, p); return s || bare || parched ? <dl className="gl">{s && <Row is="Sleep">{s}</Row>}{parched && <Row is="Water">none last evening</Row>}{bare && <Row is="Bed">none in {isGrown(w, p) ? 'any house' : 'a house yet'}</Row>}</dl> : null;
 }
 function Card(o: PanelProps) {
   const w = o.v.w; const p = w.people[o.picked as PersonId]; if (p) return <Rest v={o.v} p={p} />; const x = w.things[o.picked as ThingId];
