@@ -116,7 +116,9 @@ const prepare = () => (ready ??= (async () => {
   try {
     await mark('webglSetupMs', () => { gl = makeWebglWay(world); ways.B = gl; });
   } catch (e) { note(`B cannot run: ${(e as Error).message}`); }
-  const max = Number(Q.get('max') ?? sim.MAXN);
+  let max = Number(Q.get('max') ?? sim.MAXN);
+  const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory;
+  if (mem && mem <= 3 && max > 1000) { max = 1000; note('Little memory here: 2,000 people were left out'); }
   await mark('peopleMs', async () => {
     crowd = await slowly(paintCrowd(world.sheets, max, 4001), (i) => { if (i % 50 === 0) say(`Painting person ${i} of ${max}`, (i / max) * 0.05); });
   });
@@ -135,6 +137,15 @@ const prepare = () => (ready ??= (async () => {
   result.setup.differentLooks = new Set(crowd.looks.map((l) => JSON.stringify(l))).size;
   await device();
   for (const w of Object.values(ways)) $('stage').append(w!.canvas);
+  // What the waiting itself costs when nothing new was drawn.
+  for (const name of ['A', 'B'] as const) {
+    if (!ways[name]) continue;
+    show(name, 'middle', false, NS.find((n) => pagesFor.has(n))!);
+    ways[name]!.finish();
+    const ms: number[] = [];
+    for (let k = 0; k < 9; k++) { await nextFrame(); const t0 = performance.now(); ways[name]!.finish(); ms.push(performance.now() - t0); }
+    result.setup[`waitCost${name}`] = round(median(ms));
+  }
 })());
 
 async function device(): Promise<void> {
@@ -393,7 +404,10 @@ async function runHeat(way: WayName, n: number, seconds: number): Promise<void> 
   const scale = show(way, 'middle', false, n);
   const w = getWorker();
   const live = w ? await startWorker(w, n) : false;
-  if (!live) { sim.setGround(world.blocked); sim.init(n, SIM_SEED, world.cx, world.cy); }
+  if (live && w) {
+    const b = new ArrayBuffer(n * 5);
+    await ask(w, { buf: b, ticks: WARM }, [b], 8000);
+  } else { sim.setGround(world.blocked); sim.init(n, SIM_SEED, world.cx, world.cy); for (let k = 0; k < WARM; k++) { sim.run(1); if (k % 10 === 9) await breathe(); } }
   let busy = false, thinkMs: number[] = [];
   let buf = new ArrayBuffer(n * 5);
   const tickOnce = () => {
