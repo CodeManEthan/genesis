@@ -128,6 +128,7 @@ import { isoX, isoY, type Biome, type RoofStyle, type StructureRole, type TreeKi
 
 /* ---- the first pictures (additive): a shelf in a file of its own ---- */
 import CatalogFirst, { FIRST_NAV } from './CatalogFirst.tsx';
+import { SHEETS } from './game/parts/sheets.ts';
 
 /* ------------------------------ enumerations ----------------------------- */
 
@@ -1012,6 +1013,11 @@ function Inhabitants({ anims }: { anims: Anim[] }) {
 /* --------------------------------- notes ---------------------------------- */
 
 const COVERAGE: { head: string; body: string }[] = [
+  {
+    head: 'The game has its own sheets and shares the rest',
+    body:
+      'The section “The game” lists what the parts of /world draw themselves: goods in heaps and in the arms, meat among them, the store, fires and carts, the ground of the obstacles, the three signs of a trait, the marks on the land. Its people, houses, trees and light are the ones shown above. Only life, hands and homes have sheets so far; a part without one draws nothing yet. In a crowd past 200 people a plain figure stands in, and it has no tile here.',
+  },
   /* ---- people and stores on /valley (additive) ---- */
   {
     head: 'The /valley cast is drawn per frame and never by a seed',
@@ -2429,6 +2435,7 @@ export default function Catalog() {
         {FIRST_NAV().map((n) => (
           <a href={`#${n.id}`} key={n.id}>{n.label} <b>{n.count}</b></a>
         ))}
+        <a href="#game">The game <b>{SHEETS.length}</b></a>
         <a href="#coverage">Coverage <b>{COVERAGE.length}</b></a>
       </nav>
 
@@ -2615,6 +2622,7 @@ export default function Catalog() {
         </Section>
 
         <CatalogFirst />
+        <section id="game"><h2>The game<span className="count">{SHEETS.length}</span></h2><p className="blurb">Every part of the game brings its own sheets: src/game/parts/*/sheet.tsx.</p>{SHEETS.map((s) => <div className="row" key={s.title}><h3>{s.title}</h3><p className="note">{s.note}{s.kinds.length ? ` Draws ${s.kinds.join(', ')}.` : ''}</p><s.Show /></div>)}</section>
 
         <section id="palette">
           <h2>

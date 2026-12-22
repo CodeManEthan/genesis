@@ -78,16 +78,18 @@ export const asText = (l: readonly Result[]): string => [
   ...l.map((r) => `${r.name}\n  ${n1(r.fps)} frames a second${r.must ? (r.fps >= r.must ? `, holds ${r.must}` : `, TOO SLOW, has to hold ${r.must}`) : ''}; a frame ${n1(r.middle)} ms in the middle, ${n1(r.bad)} for the slowest twentieth, ${n1(r.worst)} at worst\n  work a frame: rules ${n1(r.rules)}, people ${n1(r.people)}, land and those in it ${n1(r.land)}, light ${n1(r.light)} ms; ${r.seen} people and ${r.lights} lights on the screen`),
 ].join('\n');
 
+/** What was measured since the page was opened, for a report. */
+export let measured = '';
 export function Speed({ onClose, phone }: { onClose?: () => void; phone?: PhoneBridge }) {
-  const el = useRef<HTMLCanvasElement>(null); const halt = useRef(false); const [on, setOn] = useState<string | null>(null); const [note, setNote] = useState(''); const [done, setDone] = useState<Record<string, Result>>({}); const [copied, setCopied] = useState(''); const latest = useRef(done); latest.current = done;
+  const el = useRef<HTMLCanvasElement>(null); const halt = useRef(false); const [on, setOn] = useState<string | null>(null); const [note, setNote] = useState(''); const [done, setDone] = useState<Record<string, Result>>({}); const [copied, setCopied] = useState(''); const latest = useRef(done); latest.current = done; if (Object.keys(done).length) measured = asText(TRIALS.filter((t) => done[t.id]).map((t) => done[t.id]));
   const list = TRIALS.filter((t) => done[t.id]).map((t) => done[t.id]);
-  useEffect(() => { if (phone) phone.onHandover(() => ({ log: '', state: asText(TRIALS.filter((t) => latest.current[t.id]).map((t) => latest.current[t.id])) })); return () => { halt.current = true; }; }, [phone]);
+  useEffect(() => { phone?.onHandover(() => ({ log: '', state: asText(TRIALS.filter((t) => latest.current[t.id]).map((t) => latest.current[t.id])) })); return () => { halt.current = true; }; }, [phone]);
   const run = async (l: readonly Trial[]): Promise<void> => { halt.current = false; for (const t of l) { if (halt.current) break; setOn(t.id); await new Promise((r) => setTimeout(r, 60)); const r = await trial(el.current!, t, 20, { stop: () => halt.current, tell: setNote }); if (!halt.current) setDone((d) => ({ ...d, [t.id]: r })); } setOn(null); setNote(''); };
   const copy = async (): Promise<void> => { const s = asText(list); try { await navigator.clipboard.writeText(s); setCopied('Copied'); } catch { const a = document.createElement('textarea'); a.value = s; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); setCopied(ok ? 'Copied' : 'Could not copy'); } setTimeout(() => setCopied(''), 2500); };
   const now = TRIALS.find((t) => t.id === on);
   useEffect(() => { // for a script that measures: only with ?check=1 in the address
     if (new URLSearchParams(window.location.search).get('check') !== '1') return;
-    Object.assign(window, { __trial: async (id: string, seconds: number, honest = false) => { setOn(id); await new Promise((r) => setTimeout(r, 60)); const r = await trial(el.current!, TRIALS.find((t) => t.id === id)!, seconds, { honest }); setOn(null); return r; } });
+    Object.assign(((window as { __genesis?: object }).__genesis ??= {}), { trial: async (id: string, seconds: number, honest = false) => { setOn(id); await new Promise((r) => setTimeout(r, 60)); const r = await trial(el.current!, TRIALS.find((t) => t.id === id)!, seconds, { honest }); setOn(null); return r; } });
   }, []);
   return (
     <div className="gs">

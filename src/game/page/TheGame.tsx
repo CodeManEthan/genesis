@@ -1,3 +1,257 @@
-import { Speed } from './Speed.tsx';
+/* The game's page: the canvas, a little of everything over it, and what is saved when. What runs is `engine.ts`, what is kept is `session.ts`; here are the words and the buttons. */
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from 'react';
+import { WalkPad } from '../../WalkPad.tsx';
+import { connectPhone, type PhoneBridge } from '../../phone-bridge.ts';
+import { apart2, isGrown, peopleOf, placeOf, steered } from '../core.ts';
+import { firstNames } from '../parts/life/words.ts';
+import { standingPic } from '../parts/hands/art.ts';
+import { PANELS } from '../parts/panels.ts';
+import { TRAITS, type News, type Offer, type Person, type PersonId, type ThingId, type Trait } from '../types.ts';
+import { clock as real } from './clock.ts';
+import { lookOf } from './crowd.ts';
+import { makeEngine, type Engine, type Picked, type Ui } from './engine.ts';
+import { headToward } from './ground.ts';
+import { Picture } from './Picture.tsx';
+import { mapOf, newGame, openGame, preview, remember, worlds, type Listed, type Lost, type Passed, type Session } from './session.ts';
+import { Speed, measured } from './Speed.tsx';
+import type { PanelProps } from './types.ts';
+import { TRAIT, jobOf, thingName, words } from './words.ts';
+
 export { Speed } from './Speed.tsx';
-export default function TheGame() { return <Speed />; }
+
+type Stage = 'opening' | 'first' | 'play' | 'passing' | 'lost';
+type Over = 'menu' | 'more' | 'news' | null;
+const params = (): URLSearchParams => new URLSearchParams(window.location.search);
+const touchOnly = (): boolean => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seedOf = (s: string): number => (/^\d{1,10}$/.test(s) ? Number(s) >>> 0 : [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261));
+
+/** `whole`: the page is all there is, as in the phone app and the one-page file, so `/speed` has to be behind a button. */
+export default function TheGame({ whole = false }: { whole?: boolean }) {
+  const root = useRef<HTMLDivElement>(null); const canvas = useRef<HTMLCanvasElement>(null); const labels = useRef<HTMLDivElement>(null);
+  const engine = useRef<Engine | null>(null); const session = useRef<Session | null>(null); const phone = useRef<PhoneBridge | null>(null); const drawn = useRef<(() => void)[]>([]); const listed = useRef<Listed | null>(null);
+  const [stage, setStage] = useState<Stage>('opening'); const [ui, setUi] = useState<Ui | null>(null); const [over, setOver] = useState<Over>(null); const [speed, setSpeed] = useState(() => whole && params().has('speed'));
+  const [list, setList] = useState<Listed[]>([]); const [lost, setLost] = useState<Lost | null>(null); const [passing, setPassing] = useState<[number, number] | null>(null); const [passed, setPassed] = useState<Passed | null>(null); const [first, setFirst] = useState<ReturnType<typeof preview> | null>(null);
+  const [who, setWho] = useState<0 | 1 | null>(null); const [failed, setFailed] = useState(false); const [flip, setFlip] = useState(false); const [touch] = useState(touchOnly); const stageNow = useRef(stage); stageNow.current = stage;
+
+  /* ---- one game, and the next ---- */
+  const go = useCallback((s: Session, slow: boolean): void => { session.current = s; setLost(null); setPassed(null); setOver(null); setStage('play'); engine.current?.play(s, mapOf, slow); }, []);
+  const begin = useCallback((): void => { // a new valley, and nobody in it chosen yet
+    session.current = null; setPassed(null); setWho(null); setOver(null); setUi(null); const q = params().get('seed'); const p = preview(q ? seedOf(q) : real.seed()); setFirst(p); setStage('first'); engine.current?.show(p.w, p.map, 0);
+  }, []);
+  /** After a while away: the hours are lived behind the picture, a day at a time. */
+  const away = useCallback(async (): Promise<void> => {
+    const s = session.current, e = engine.current; const hours = s?.away() ?? 0; if (!s || !e || !hours) return; e.hold(true); setStage('passing'); setPassing([0, Math.ceil(hours / 24)]); await new Promise((r) => setTimeout(r, 30));
+    const r = await s.pass(hours, (day, of) => new Promise((done) => { setPassing([day, of]); setTimeout(() => done(!document.hidden && session.current === s), calm() ? 0 : Math.min(120, 1500 / of)); }));
+    if (session.current !== s) return; if (!r) { session.current = null; return; } setPassing(null); setStage('play'); e.hold(false); e.play(s, mapOf, false); if (hours >= 24 || r.news.length) setPassed(r); setFailed(s.trouble());
+  }, []);
+  const openIt = useCallback(async (x: Listed): Promise<void> => {
+    const r = await openGame(phone.current!, real, x); listed.current = x; if ('why' in r) { setLost(r); begin(); setStage('lost'); return; }
+    go(r, false); if (r.away()) { engine.current?.hold(true); drawn.current.push(() => void away()); if (engine.current?.stage.ready()) drawn.current.splice(0).forEach((f) => f()); } else void remember(phone.current!, { ...x, when: real.now() }).catch(() => setFailed(true));
+  }, [away, begin, go]);
+  const start = (trait: Trait): void => {
+    if (!first || who === null) return; const s = newGame(phone.current!, real, first.w.seed, { ...first.begin, who, trait }); const x = { id: s.id, name: s.name, when: real.now() }; listed.current = x; setList((l) => [x, ...l]);
+    go(s, true); void s.store(true).then((ok) => { setFailed(!ok); return ok ? remember(phone.current!, x) : undefined; }).catch(() => setFailed(true)); // the small text last, and only then the list
+  };
+
+  useEffect(() => {
+    const e = makeEngine({ canvas: canvas.current!, labels: labels.current!, calm: calm(), ui: (u) => { setUi(u); setFailed(u.trouble); }, open: () => setOver(null), chose: (id) => setWho(id === firstNow.current?.two[1].id ? 1 : 0), drawn: () => { phone.current?.started(); drawn.current.splice(0).forEach((f) => f()); } });
+    engine.current = e; const p = connectPhone(); phone.current = p; let gone = false;
+    p.onLeaving(async () => { if (stageNow.current !== 'play') return; e.rest(); await session.current?.store(true); });
+    void (async () => { const l = await worlds(p); const look = await p.load('page').catch(() => null); if (gone) return; try { setFlip(!!(JSON.parse(look?.text ?? '{}') as { flip?: boolean }).flip); } catch { /* as it was */ } setList(l); if (l.length) await openIt(l[0]); else begin(); })();
+    const hide = (): void => { e.stop(); if (stageNow.current === 'play' && session.current) { e.rest(); void session.current.store(true); } };
+    const seen = (): void => { if (document.hidden) { hide(); return; } if (!session.current && listed.current && stageNow.current === 'passing') { setPassing(null); void openIt(listed.current); return; } e.start(); void away(); };
+    const size = new ResizeObserver(() => e.size()); size.observe(root.current!); document.addEventListener('visibilitychange', seen); window.addEventListener('pagehide', hide); const blur = (): void => e.clearKeys(); window.addEventListener('blur', blur);
+    if (params().get('check') === '1') { const g = ((window as { __genesis?: object }).__genesis ??= {}); Object.assign(g, { engine: e, session: () => session.current, world: () => e.world(), steered: () => (e.world() ? steered(e.world()!)[0] ?? null : null) }); }
+    return () => { gone = true; size.disconnect(); document.removeEventListener('visibilitychange', seen); window.removeEventListener('pagehide', hide); window.removeEventListener('blur', blur); e.close(); engine.current = null; };
+  }, [away, begin, openIt]);
+  const firstNow = useRef(first); firstNow.current = first;
+  useEffect(() => { if (!speed) phone.current?.onHandover(() => { const t = session.current && stageNow.current === 'play' ? session.current.texts() : { log: '', state: '' }; return { log: t.log, state: measured ? `${t.state}\n${measured}` : t.state }; }); if (speed) engine.current?.stop(); else if (stageNow.current !== 'opening') engine.current?.start(); }, [speed]);
+
+  /* ---- what lies on top, and the way back ---- */
+  const picked = ui?.picked ?? null; const depth = speed ? 1 : over ? 1 : passed ? 1 : picked ? 1 : 0; const top = useRef<() => void>(() => {});
+  top.current = () => { if (speed) setSpeed(false); else if (over) setOver(null); else if (passed) setPassed(null); else if (picked) engine.current?.pick(null); };
+  const pushed = useRef(false); const letPass = useRef(false); const depthNow = useRef(depth); depthNow.current = depth;
+  useEffect(() => {
+    if (depth && !pushed.current) { window.history.pushState({ over: 1 }, ''); pushed.current = true; } else if (!depth && pushed.current) { pushed.current = false; letPass.current = true; window.history.back(); }
+  }, [depth]);
+  useEffect(() => {
+    const pop = (): void => { if (letPass.current) { letPass.current = false; if (depthNow.current && !pushed.current) { window.history.pushState({ over: 1 }, ''); pushed.current = true; } return; } if (!pushed.current) return; pushed.current = false; top.current(); setTimeout(() => { if (depthNow.current && !pushed.current) { window.history.pushState({ over: 1 }, ''); pushed.current = true; } }, 60); };
+    window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop);
+  }, []);
+
+  /* ---- the keys ---- */
+  const [shown, rest] = split(ui?.offers ?? []); const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
+  const press = (k: string, shift: boolean): boolean => {
+    const e = engine.current; if (!e || !ui) return false; const o = shown;
+    if (k === 'escape') { if (depth) top.current(); else setOver('menu'); return true; } if (over || passed || speed) return false;
+    if (e.key(k, true)) return true; const busy = !!ui.doing;
+    switch (k) {
+      case 'e': case 'enter': if (k === 'enter' && e.enter()) return true; if (o[0] && !busy) e.act(o[0]); return true; case 'q': if (busy) e.give('world/stop', 0); else if (o[1]) e.act(o[1]); return true;
+      case 'f': if (rest.length) setOver('more'); return true; case 'tab': e.next(shift ? -1 : 1); return true; case 'n': setOver('news'); return true;
+      case 'b': { const p = picked && e.world()?.people[picked as PersonId]; if (p && canBe(e, p)) e.be(p.id); else if (helper) e.be(helper.id); return true; }
+      case 'v': e.wide(); return true; case '+': case '=': e.zoom(1); return true; case '-': e.zoom(-1); return true;
+    }
+    return false;
+  };
+  const pressed = useRef(press); pressed.current = press;
+  useEffect(() => {
+    const onButton = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && !!e.target.closest('button, input, a');
+    const down = (e: KeyboardEvent): void => { if (e.ctrlKey || e.metaKey || e.altKey || stageNow.current !== 'play') return; const k = e.key.toLowerCase(); if ((k === 'enter' || k === ' ') && onButton(e)) return; if (e.repeat && !k.startsWith('arrow')) return; if (pressed.current(k, e.shiftKey)) e.preventDefault(); };
+    const up = (e: KeyboardEvent): void => { engine.current?.key(e.key.toLowerCase(), false); };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, []);
+
+  /* ---- the menu ---- */
+  const leave = async (): Promise<void> => { const s = session.current; if (s) { engine.current?.rest(); if (!(await s.store(true))) setFailed(true); } };
+  const file = (texts: [string, string][], name: string): void => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(texts)], { type: 'application/json' })); a.download = `${name.toLowerCase().replace(/\W+/g, '-') || 'valley'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const turn = (): void => { setFlip(!flip); void phone.current?.save('page', JSON.stringify({ flip: !flip })).catch(() => setFailed(true)); };
+  const byKeys = !touch;
+
+  return (
+    <div className={`gw${flip ? ' flip' : ''}${touch ? ' touch' : ''}`} ref={root} data-stage={stage}>
+      <style>{CSS}</style>
+      <canvas ref={canvas} aria-label="The valley" /><div className="gw-tags" ref={labels} aria-hidden="true" />
+      {stage === 'opening' && <p className="gw-wait">Opening the valley</p>}
+      {stage === 'first' && first && <First first={first} who={who} choose={setWho} give={start} engine={engine.current} speed={whole ? () => setSpeed(true) : undefined} back={list.length ? () => void openIt(listed.current ?? list[0]) : undefined} />}
+      {stage === 'play' && ui && <>
+        <div className="gw-head">
+          <button className="gw-time" onClick={() => setOver('news')} aria-label={`Day ${ui.day}, ${ui.hour}. What has happened`}><b>Day {ui.day}</b> {ui.hour}{ui.food && <span className={ui.food.has < ui.food.day ? 'low' : ''}>{ui.food.has} {ui.food.has === 1 ? 'meal' : 'meals'} here · {ui.food.day} eaten a day</span>}</button>
+          <span className="gw-tools">
+            <button onClick={() => engine.current?.wide()} aria-label={ui.reach === 'wide' ? 'Back down' : 'The whole valley'} title={ui.reach === 'wide' ? 'Back down (V)' : 'The whole valley (V)'}>{ui.reach === 'wide' ? <Icon of="near" /> : <Icon of="wide" />}</button>
+            <button onClick={() => setOver('menu')} aria-label="Menu" title="Menu (Esc)"><Icon of="menu" /></button>
+          </span>
+          {ui.goal && !passed && <p className="gw-goal"><i aria-hidden="true" />{words(ui.goal.say)}</p>}
+          {failed && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
+          {ui.news && !passed && <p className="gw-goal news" role="status">{told(ui.news)}</p>}
+        </div>
+        {touch && ui.me && ui.me.down === null && engine.current && <WalkPad headingRef={engine.current.heading} onStart={() => {}} toward={(x, y) => headToward(x, y)} />}
+        <div className="gw-acts">
+          {ui.hint && <p className="gw-line" role="status">{ui.hint}</p>}
+          {ui.asleep && !nobody && <p className="gw-line">Everybody is asleep. The night goes by.</p>}
+          {nobody === 'stands' && <p className="gw-line">Nobody here can walk just now.</p>}
+          {ui.me && ui.me.down !== null && nobody !== 'stands' && <><p className="gw-line">{ui.me.name} cannot walk.</p>{helper && <button className="main" onClick={() => engine.current?.be(helper.id)}><span>Be {helper.name}</span>{byKeys && <kbd>B</kbd>}</button>}</>}
+          {ui.reach !== 'wide' && ui.me?.down === null && (ui.doing ? <div className="gw-doing"><span>{ui.doing.text}{ui.doing.k !== null && <i><u style={{ width: `${Math.round(ui.doing.k * 100)}%` }} /></i>}</span><button onClick={() => engine.current?.give('world/stop', 0)}>Stop{byKeys && <kbd>Q</kbd>}</button></div>
+            : <>{shown.map((o, i) => <Act key={i} o={o} main={i === 0} hint={byKeys ? 'EQ'[i] : ''} act={() => engine.current?.act(o)} />)}{rest.length > 0 && <button className="quiet" onClick={() => setOver('more')}><span>More</span>{byKeys && <kbd>F</kbd>}</button>}</>)}
+        </div>
+        {picked && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} />}
+        {nobody === 'left' && <Again e={engine.current!} s={session.current!} />}
+        {over === 'more' && <Sheet title="What can be done here" close={() => setOver(null)}><div className="gw-list">{rest.map((o, i) => <Act key={i} o={o} act={() => { setOver(null); engine.current?.act(o); }} />)}</div></Sheet>}
+        {over === 'news' && <Sheet title="What has happened" close={() => setOver(null)}><NewsList news={[...(session.current?.w.news ?? [])].filter((n) => n.weight >= 2).slice(-8).reverse()} /></Sheet>}
+        {passed && <Sheet title={passed.days > 1 ? `${passed.days} days went by` : passed.days === 1 ? 'A day went by' : 'Some hours went by'} close={() => setPassed(null)}><NewsList news={passed.news.slice(-8)} /><div className="gw-row"><button className="main" onClick={() => setPassed(null)}>Go on</button></div></Sheet>}
+      </>}
+      {stage === 'passing' && passing && <div className="gw-mid" role="status"><h2>While nobody was here</h2><p>{passing[1] > 1 ? `Day ${Math.max(1, passing[0])} of ${passing[1]}` : 'The hours go by'}</p><span className="gw-bar"><u style={{ width: `${Math.round((passing[0] / passing[1]) * 100)}%` }} /></span></div>}
+      {stage === 'lost' && lost && <div className="gw-mid" role="alert"><h2>{lost.name} cannot be opened</h2>
+        <p>{lost.why === 'newer' ? 'A newer version of the game wrote it. It will open again once the game is up to date. Nothing of it has been changed.' : 'None of its copies is whole. What there is has been left where it is.'}</p>
+        <div className="gw-row">{lost.texts.length > 0 && <button className="quiet" onClick={() => file(lost.texts, lost.name)}>Keep it as a file</button>}{list.filter((x) => x.id !== lost.id).slice(0, 1).map((x) => <button key={x.id} className="quiet" onClick={() => void openIt(x)}>Open {x.name}</button>)}<button className="main" onClick={() => { setLost(null); setStage('first'); }}>A new valley</button></div></div>}
+      {over === 'menu' && stage === 'play' && <Sheet title={session.current?.name ?? 'Genesis'} close={() => setOver(null)}><div className="gw-list">
+        <button onClick={() => void leave().then(begin)}><span>A new valley</span><small>{session.current?.name} is kept</small></button>
+        {list.filter((x) => x.id !== session.current?.id).slice(0, 6).map((x) => <button key={x.id} onClick={() => void leave().then(() => openIt(x))}><span>Open {x.name}</span></button>)}
+        {touch && <button onClick={turn}><span>Walk with the {flip ? 'left' : 'right'} thumb</span></button>}
+        {session.current && <button onClick={() => { const s = session.current!; const t = s.texts(); file([[s.id, t.log], [`${s.id}-copy`, t.state]], s.name); }}><span>Keep a copy as a file</span></button>}
+        {whole && <button onClick={() => { setOver(null); void leave().then(() => setSpeed(true)); }}><span>Speed</span><small>How fast it draws on this machine</small></button>}
+      </div>{byKeys && <p className="gw-keys">Arrows or WASD walk · E and Q do what the buttons say, F shows the rest · Tab picks the next person, B goes on as them · V the whole valley · + and − nearer and farther · N what has happened · Esc closes</p>}</Sheet>}
+      {speed && <Speed onClose={() => setSpeed(false)} phone={phone.current ?? undefined} />}
+    </div>
+  );
+}
+
+/** What gets a button of its own: the first two that can be done, or the first of all when none can. The rest are behind "more". */
+const split = (l: readonly Offer[]): [Offer[], Offer[]] => { const can = l.filter((o) => !o.whyNot).slice(0, 2); const own = can.length ? can : l.slice(0, 1); return [own, l.filter((o) => !own.includes(o))]; };
+const told = (n: News): string => words(n.say) + (n.why ? ` ${words(n.why)}` : '');
+const canBe = (e: Engine, p: Person): boolean => { const w = e.world(); return !!w && !p.by && p.down === null && isGrown(w, p); };
+/** Whoever is nearest and can walk. */
+function nearest(ui: Ui, me: Person): Person | null {
+  const w = ui.v?.w; if (!w) return null; const at = placeOf(w, me); let best: Person | null = null, bd = Infinity; for (const p of peopleOf(w)) { if (p === me || p.by || p.down !== null || !isGrown(w, p)) continue; const d = p.land === me.land ? apart2(placeOf(w, p), at) : 1e9; if (d < bd) { bd = d; best = p; } } return best;
+}
+function Act({ o, main, hint, act }: { o: Offer; main?: boolean; hint?: string; act(): void }) {
+  const cost = o.cost && Object.entries(o.cost).filter(([, n]) => n).map(([g, n]) => `${n} ${g}`).join(', '); const no = o.whyNot && words(o.whyNot);
+  return <button className={no ? 'no' : main ? 'main' : 'quiet'} aria-disabled={!!no} onClick={act}><span>{words(o.say)}{(no || cost) && <small>{no || `takes ${cost}`}</small>}</span>{hint && <kbd>{hint}</kbd>}</button>;
+}
+const NewsList = ({ news }: { news: News[] }): ReactNode => (news.length ? <ul className="gw-news">{news.map((n, i) => <li key={i}><small>Day {Math.floor((n.t + 1200) / 14400) + 1}</small>{told(n)}</li>)}</ul> : <p className="gw-none">Nothing out of the ordinary.</p>);
+
+/** A panel over everything but the edge of the valley. The keys stay in it until it is closed. */
+function Sheet({ title, close, children }: { title: string; close(): void; children: ReactNode }) {
+  const el = useRef<HTMLElement>(null); useEffect(() => { const l = el.current?.querySelectorAll<HTMLElement>('button'); (l?.[1] ?? l?.[0])?.focus({ preventScroll: true }); }, []);
+  const keep = (e: ReactKey): void => { if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const l = [...(el.current?.querySelectorAll<HTMLElement>('button') ?? [])]; if (!l.length) return; e.preventDefault(); const i = l.indexOf(document.activeElement as HTMLElement); const d = e.key === 'ArrowUp' || e.shiftKey ? -1 : 1; l[(i + d + l.length) % l.length].focus(); };
+  return <div className="gw-over" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}><section ref={el} role="dialog" aria-label={title} onKeyDown={keep}><header><h2>{title}</h2><button className="x" onClick={close} aria-label="Close"><Icon of="close" /></button></header>{children}</section></div>;
+}
+/** Somebody or something, as it is just now. */
+function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean }) {
+  const v = ui.v; const w = e.world(); if (!v || !w) return null; const p = w.people[picked as PersonId]; const x = w.things[picked as ThingId]; const town = w.towns[picked as `t${number}`]; if (!p && !x && !town) return null;
+  const isStore = !!town || Object.values(w.towns).some((t) => t.store === x?.id); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture };
+  const line = p && (p.down !== null ? 'Down, and cannot walk' : p === ui.me ? 'Walking with this one now' : p.plan ? words(p.plan.why) : 'Nothing to do just now'); const job = p && jobOf(p);
+  const title = p ? p.name : town ? town.name : isStore ? `The store of ${Object.values(w.towns).find((t) => t.store === x!.id)!.name}` : thingName(x!);
+  return (
+    <aside className="gw-card" role="dialog" aria-label={title}>
+      <header>{p && <span className="gw-face"><Picture pic={standingPic(lookOf(w, p).key, lookOf(w, p).look, p.trait)} scale={2} crop={[-10, -28, 20, 30]} /></span>}
+        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}{job ? ` ${job}` : ''} · {w.towns[p.stays ?? p.town]?.name}</p>}{line && <p className="now">{line}</p>}</div>
+        <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
+      {PANELS.filter((q) => q.slot === (isStore ? 'town' : 'card')).map((q, i) => <div key={i}>{q.css && <style>{q.css}</style>}<q.Show {...props} /></div>)}{isStore && PANELS.filter((q) => q.css && q.slot === 'card').map((q, i) => <style key={i}>{q.css}</style>)}
+      {p && p !== ui.me && canBe(e, p) && <button className="main" onClick={() => e.be(p.id)}><span>Be {p.name}</span>{keys && <kbd>B</kbd>}</button>}
+    </aside>
+  );
+}
+
+/* ---- the first screen ---- */
+const GIFT: Record<Trait, string> = { adventurous: 'Walks faster', hardy: 'Slowed less by hunger', charismatic: 'People like to come along' };
+function First({ first, who, choose, give, engine, speed, back }: { first: ReturnType<typeof preview>; who: 0 | 1 | null; choose(i: 0 | 1): void; give(t: Trait): void; engine: Engine | null; speed?: () => void; back?: () => void }) {
+  const el = useRef<HTMLElement>(null); useLayoutEffect(() => { const s = el.current; if (!s) return; const f = (): void => engine?.lift(window.innerWidth >= 900 ? 0 : s.offsetHeight); f(); const o = new ResizeObserver(f); o.observe(s); return () => o.disconnect(); }, [engine, first]);
+  const [trait, setTrait] = useState<Trait | null>(null); useEffect(() => { if (who !== null && trait) give(trait); }, [who, trait]);
+  const look = (i: 0 | 1) => lookOf(first.w, first.two[i]);
+  return (
+    <section className="gw-first" ref={el}>
+      <h1>{first.begin.town}</h1><p>Two people in a valley, and what lies between them.</p>
+      <h2 id="gw-who">Who to walk with</h2>
+      <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={standingPic(look(i).key, look(i).look, who === i ? trait ?? undefined : undefined)} scale={3} crop={[-11, -28, 22, 31]} /><span>{first.two[i].name}</span></button>)}</div>
+      <h2 id="gw-gift">A gift for {who === null ? 'them' : first.two[who].name}</h2>
+      <div className="gw-gifts" role="radiogroup" aria-labelledby="gw-gift">{TRAITS.map((t) => <button key={t} role="radio" aria-checked={trait === t} onClick={() => setTrait(t)}><b>{TRAIT[t].name}</b><small>{GIFT[t]}</small></button>)}</div>
+      {(speed || back) && <div className="gw-small">{back && <button onClick={back}>Back to the last valley</button>}{speed && <button onClick={speed}>Speed</button>}</div>}
+    </section>
+  );
+}
+/** Nobody lives here any more: two more come into the same valley. */
+function Again({ e, s }: { e: Engine; s: Session }) {
+  const names = useMemo(() => firstNames(s.w.seed, Math.floor(s.w.t / 14400) + 1), [s]); const sites = mapOf(s.w, 'l0_0').sites; const n = Object.keys(s.w.towns).length; const [who, setWho] = useState<0 | 1>(0);
+  const come = (trait: Trait): void => { s.give('life/begin-again', { town: sites[n % sites.length].name, names, who, trait }, 'u0'); s.run(1); const p = peopleOf(s.w)[who]; if (p) { s.give('world/be', p.id); s.run(1); e.play(s, mapOf, true); void s.store(true); } };
+  return <div className="gw-mid" role="dialog" aria-label="Nobody lives here"><h2>Nobody lives in this valley any more</h2><p>What was built still stands. Two more people are on their way.</p>
+    <div className="gw-row">{([0, 1] as const).map((i) => <button key={i} className={who === i ? 'main' : 'quiet'} aria-pressed={who === i} onClick={() => setWho(i)}>{names[i]}</button>)}</div>
+    <div className="gw-gifts">{TRAITS.map((t) => <button key={t} onClick={() => come(t)}><b>{TRAIT[t].name}</b><small>{GIFT[t]}</small></button>)}</div></div>;
+}
+const LINES = { wide: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', near: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18' };
+const Icon = ({ of }: { of: keyof typeof LINES }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[of]} /></svg>;
+
+const CSS = `
+.gw { --l: max(12px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: max(12px, env(safe-area-inset-top)); --b: max(18px, env(safe-area-inset-bottom)); --paper: rgba(253,248,239,.94);
+  position: relative; width: 100%; height: 100%; overflow: hidden; background: #3f7f66; color: #413a55; font: 16px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.gw *, .gw *::before { box-sizing: border-box; } .gw > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.gw h1, .gw h2, .gw p { margin: 0; } .gw h2 { font-size: 18px; line-height: 1.25; }
+.gw button { font: inherit; font-weight: 600; color: inherit; min-height: 48px; min-width: 48px; border: 0; border-radius: 12px; background: #efe6d6; cursor: pointer; touch-action: manipulation; padding: 6px 14px; text-align: left; }
+.gw button.main { background: #1f7a5e; color: #fff; } .gw button.quiet { background: var(--paper); } .gw button.no { background: #e6dfd0; color: #5f5872; cursor: default; } .gw button:focus-visible { outline: 3px solid #f0c75e; outline-offset: 2px; }
+.gw small { display: block; font-size: 13px; font-weight: 400; } .gw kbd { font: 600 12px/1 ui-monospace, monospace; opacity: .8; border: 1px solid currentColor; border-radius: 4px; padding: 3px 5px; margin-left: 10px; }
+.gw-wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: #fdf8ef; }
+.gw-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .gw-tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 650; font-size: 15px; color: #fdf8ef; text-shadow: 0 0 3px #28233a, 0 1px 3px #28233a, 0 0 8px rgba(40,35,58,.6); }
+.gw-tag.place { font-size: 13px; font-weight: 500; } .gw-tag.who { color: #413a55; background: var(--paper); text-shadow: none; padding: 2px 9px; border-radius: 9px; font-size: 14px; }
+.gw-head { position: absolute; z-index: 4; left: var(--l); right: var(--r); top: var(--t); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; } .gw-head > * { pointer-events: auto; }
+.gw button.gw-time { background: var(--paper); font-weight: 400; padding: 5px 14px 6px; } .gw-time span { display: block; font-size: 14px; color: #5f5872; } .gw-time span.low { color: #b3372f; font-weight: 600; }
+.gw-tools { display: flex; gap: 8px; } .gw .gw-tools button { background: var(--paper); padding: 0; display: grid; place-items: center; }
+.gw-head p { flex: 0 1 auto; max-width: 420px; width: fit-content; margin-right: auto; padding: 7px 14px; border-radius: 10px; background: var(--paper); pointer-events: none; } .gw-head p.news { background: #f0c75e; } .gw-head p.bad { background: #b3372f; color: #fff; }
+.gw-head p { order: 2; } .gw-head p + p { flex-basis: auto; } .gw-head::after { content: ''; order: 1; flex-basis: 100%; height: 0; margin-top: -8px; } .gw-goal i { display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: #f0c75e; border: 2px solid #a87a1e; transform: rotate(45deg); }
+.gw-acts { position: absolute; z-index: 5; right: max(24px, env(safe-area-inset-right)); bottom: var(--b); width: 300px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; pointer-events: none; } .gw-acts > * { pointer-events: auto; } .gw.touch .gw-acts { width: min(300px, calc(100% - 184px)); }
+.gw .gw-acts button { display: flex; align-items: center; justify-content: space-between; min-height: 52px; box-shadow: 0 2px 8px rgba(31,28,45,.18); } .gw-line { padding: 7px 14px; border-radius: 10px; background: var(--paper); pointer-events: none; }
+.gw-doing { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--paper); } .gw-doing > span { flex: 1; } .gw .gw-doing button { min-height: 48px; box-shadow: none; background: #efe6d6; } .gw-doing i, .gw-bar { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: #ddd5c5; overflow: hidden; } .gw u { display: block; height: 100%; background: #2f7f68; border-radius: 3px; }
+.gw-card { position: absolute; z-index: 6; background: #fdf8ef; border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: 0 4px 18px rgba(31,28,45,.25); left: 12px; right: 12px; bottom: calc(var(--b) + 150px); max-height: 52%; overflow: auto; }
+.gw-card header { display: flex; gap: 12px; align-items: flex-start; } .gw-card header > div { flex: 1; min-width: 0; } .gw-card header p { color: #5f5872; font-size: 15px; } .gw-card header p.now { color: #2f7f68; } .gw-face { background: #8ed09f; border-radius: 10px; padding: 3px; flex: none; }
+.gw button.x { background: none; padding: 0; display: grid; place-items: center; margin: -6px -8px 0 0; color: #6a6380; flex: none; } .gw-card button.main { display: flex; justify-content: center; align-items: center; min-height: 50px; }
+.gw-over { position: absolute; inset: 0; z-index: 8; background: rgba(40,35,58,.35); display: flex; align-items: flex-end; justify-content: center; } .gw-over section { width: 100%; max-width: 520px; max-height: calc(100% - 60px); overflow: auto; background: #fdf8ef; border-radius: 18px 18px 0 0; padding: 14px 16px calc(var(--b) + 4px); } .gw-over header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.gw-list { display: grid; gap: 8px; } .gw .gw-list button { width: 100%; background: #efe6d6; } .gw .gw-list button.no { background: #ece7de; } .gw-list small { color: #5f5872; } .gw-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .gw .gw-row button { flex: 1; text-align: center; } .gw .gw-row button.quiet { background: #efe6d6; } .gw-keys { margin-top: 12px !important; font-size: 14px; color: #5f5872; }
+.gw-news { list-style: none; margin: 0; padding: 0; } .gw-news li { padding: 8px 0; border-top: 1px solid #e6dfd0; } .gw-news li:first-child { border: 0; } .gw-news small, .gw-none { color: #5f5872; }
+.gw-mid { position: absolute; z-index: 7; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 20px; border-radius: 16px; background: #fdf8ef; } .gw-mid p { margin-top: 8px; }
+.gw-first { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; background: #fdf8ef; border-radius: 18px 18px 0 0; padding: 14px 24px calc(var(--b) - 4px); box-shadow: 0 -4px 18px rgba(31,28,45,.2); max-height: 72%; overflow: auto; }
+.gw-first h1 { font-size: 23px; line-height: 1.2; } .gw-first > p { color: #5f5872; } .gw-first h2 { font-size: 16px; margin: 12px 0 6px; } .gw-two, .gw-gifts { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; } .gw-gifts { grid-template-columns: 1fr; }
+.gw .gw-two button { display: flex; align-items: center; gap: 12px; background: #8ed09f; padding: 6px 12px; font-size: 18px; } .gw .gw-gifts button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; align-items: center; } .gw-gifts small { font-size: 14px; color: #5f5872; text-align: right; } .gw button[aria-checked=true] { box-shadow: 0 0 0 3px #1f7a5e; }
+.gw-small { display: flex; gap: 8px; margin-top: 10px; } .gw .gw-small button { background: none; color: #2f7f68; padding: 0 8px; margin-left: -8px; }
+.gw.flip .gen-pad { left: auto; right: max(14px, env(safe-area-inset-right)); } .gw.flip .gw-acts { right: auto; left: max(24px, env(safe-area-inset-left)); }
+@media (min-width: 900px) { .gw-card { left: auto; right: var(--r); bottom: auto; top: calc(var(--t) + 60px); width: 330px; max-height: calc(100% - 330px); } .gw-first { left: 24px; right: auto; bottom: auto; top: 50%; transform: translateY(-50%); width: 360px; border-radius: 18px; padding-bottom: 18px; max-height: calc(100% - 32px); } .gw-over { align-items: center; } .gw-over section { border-radius: 18px; max-width: 460px; padding-bottom: 18px; } }
+@media (max-height: 560px) { .gw-card { left: auto; right: var(--r); width: 320px; bottom: auto; top: calc(var(--t) + 56px); max-height: calc(100% - 80px); } }
+`;

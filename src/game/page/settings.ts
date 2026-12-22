@@ -9,7 +9,7 @@ export const COME_DOWN = 3; // seconds from the whole valley down to whoever beg
 export const NEWS_FOR = 6; // seconds a line of news stays
 export const FAST = 840; // ticks a second while everybody near sleeps
 export const FRAMES = { walk: 60, rest: 30, idle: 15 } as const; // most frames a second: something moves with the thumb, plain watching, nothing asked for a while
-export const IDLE_AFTER = 20; // seconds without a touch before `idle`
+export const IDLE_AFTER = 60; // seconds without a touch before `idle`
 
 /** What may be switched while the page runs. `/speed` measures with them, and a slower phone may want one.
  * `small`: the picture is made at the size of the art and stretched once, at the end. To the eye it is the same.

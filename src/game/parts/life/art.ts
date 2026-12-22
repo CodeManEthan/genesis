@@ -38,3 +38,5 @@ export const dotPic = (mine: boolean, up: boolean): Pic => ({ key: `dot|${mine ?
 export const bannerPic = (beat: number): Pic => ({ key: `banner|${beat & 1}`, w: 40, h: 48, ax: 20, ay: 40, draw: (c, x, y) => { poly(c, diamond(x, y, 12), PAL.shadow); drawPennant(c, x, y, undefined, true, beat & 1 ? 0.3 : 0, 24); } });
 /** A line worn into the grass between two towns: one cell of it. */
 export const wornPic = (n: number): Pic => ({ key: `worn|${n & 3}`, w: 24, h: 14, ax: 12, ay: 7, draw: (c, x, y) => { poly(c, diamond(x, y, 17), 'rgba(224,185,140,0.55)'); poly(c, diamond(x + (n & 1), y, 11), 'rgba(214,172,125,0.8)'); } });
+/** Where a tap has sent them. */
+export const spotPic = (): Pic => ({ key: 'spot', w: 24, h: 16, ax: 12, ay: 8, draw: (c, x, y) => { for (const [dx, dy, w] of [[-3, -3, 7], [-3, 3, 7], [-7, -1, 2], [6, -1, 2], [-6, 1, 2], [5, 1, 2], [-5, -2, 2], [4, -2, 2], [-5, 2, 2], [4, 2, 2]]) rect(c, x + dx, y + dy, w, 1, '#fdf8ef'); } });

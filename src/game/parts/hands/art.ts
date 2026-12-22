@@ -1,9 +1,9 @@
 /* What arms hold, what lies about, the little obstacles, and the three signs of a trait. Everything here stands on its anchor and is drawn once. */
 import { PAL, buildBush, buildReeds, buildRock, diamond, mulberry32, poly, rect, shade, type Ctx, type Pt } from '../../../art.ts';
-import { drawBeam, drawTorch, type PersonState } from '../../../art-people.ts';
+import { drawBeam, drawPerson, drawTorch, type Look, type PersonState } from '../../../art-people.ts';
 import { drawBogPool } from '../../../art-ground.ts';
 import { markerTip } from '../../../marker.ts';
-import { GOODS, type Good, type Goods } from '../../types.ts';
+import { GOODS, type Good, type Goods, type Trait } from '../../types.ts';
 import type { Pic, Shift } from '../../page/types.ts';
 
 const BERRY = '#c4304a'; const CLOTH = '#e9d6b0'; const MEAT = { red: '#b8434a', dark: '#8c2f3b', fat: '#f3d9cf', bone: '#fdf8ef' } as const; const HIDE = '#8a5f3f';
@@ -72,7 +72,7 @@ export const FEATHER: NonNullable<Shift['over']> = { key: 'feather', draw: drawF
 export function drawLying(c: Ctx, x: number, y: number, what: string): void {
   if (what === 'spear') { rect(c, x - 12, y, 25, 2, PAL.shadow); drawBeam(c, x - 12, y + 1, x + 10, y - 3, 1, PAL.woodLight, PAL.wood); rect(c, x + 10, y - 5, 4, 3, PAL.stoneDark); rect(c, x + 13, y - 5, 2, 1, '#eef2f4'); rect(c, x + 8, y - 3, 1, 3, CLOTH); }
   else if (what === 'sack') { poly(c, diamond(x, y, 20), PAL.shadow); rect(c, x - 7, y - 3, 14, 4, CLOTH); rect(c, x - 5, y - 4, 9, 1, shade(CLOTH, 0.2)); rect(c, x + 5, y - 3, 3, 3, shade(CLOTH, -0.2)); rect(c, x - 3, y - 2, 6, 1, shade(CLOTH, -0.16)); rect(c, x + 4, y - 4, 1, 4, PAL.woodDark); }
-  else { rect(c, x - 7, y, 14, 2, PAL.shadow); drawBeam(c, x - 7, y, x + 5, y - 2, 2, PAL.wood, PAL.woodDark); rect(c, x + 4, y - 4, 4, 4, '#3a3040'); }
+  else { rect(c, x - 7, y, 14, 2, PAL.shadow); drawBeam(c, x - 7, y, x + 5, y - 2, 2, PAL.wood, PAL.woodDark); if (what === 'torch') rect(c, x + 4, y - 4, 4, 4, '#3a3040'); else { rect(c, x + 3, y - 6, 4, 7, PAL.stoneDark); rect(c, x + 7, y - 6, 1, 7, '#eef2f4'); } }
 }
 export const lyingPic = (what: string): Pic => ({ key: `hands/lying|${what}`, w: 40, h: 20, ax: 20, ay: 13, draw: (c, x, y) => drawLying(c, x, y, what) });
 
@@ -98,3 +98,7 @@ export const gravelPic = (n: number): Pic => ({ key: `hands/gravel|${n & 7}`, w:
 export const soggyPic = (n: number): Pic => ({ key: `hands/soggy|${n & 7}`, w: 48, h: 28, ax: 24, ay: 14, draw: (c, x, y) => { poly(c, diamond(x, y, 28), 'rgba(63,122,92,0.42)'); if (n % 3) { c.globalAlpha = 0.85; drawBogPool(c, x, y, { w: 18 + (n & 3) * 3, seed: n & 7 }); c.globalAlpha = 1; } } });
 export const rushPic = (n: number): Pic => ({ key: `hands/rush|${n & 7}`, w: 24, h: 24, ax: 12, ay: 18, draw: (c, x, y) => { const s = buildReeds((n & 7) * 17 + 2); c.drawImage(s.c, x - s.ox, y - s.oy); } });
 export const deadTorch = (c: Ctx, x: number, y: number): void => drawTorch(c, x, y, 0);
+/** Somebody standing as they are drawn in the valley, with the sign of their trait: for a card and for the sheet. */
+export const standingPic = (key: string, look: Look, trait?: Trait): Pic => ({ key: `stand|${key}|${trait ?? ''}`, w: 32, h: 40, ax: 16, ay: 35, draw: (c, x, y) => {
+  const s: PersonState = { look: trait === 'hardy' ? { ...look, cut: 'tunic' } : look, view: 'front', phase: 0 }; drawPerson(c, x, y, s); (trait === 'adventurous' ? FEATHER : trait === 'charismatic' ? SASH : null)?.draw(c, x, y, s);
+} });
