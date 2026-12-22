@@ -22,7 +22,7 @@ export function placesOf(w: World, t: Town): PlaceName[] {
 /** The path from the store, cell by cell, always to the neighbour from which the least is left. */
 function path(w: World, t: Town, to: Cell): Cell[] {
   const goal = stand(w, t.land, to); let c = at(w, t); const f = field(w, t.land, goal, c); const l: Cell[] = [];
-  for (let i = 0; i < 400 && c !== goal; i++) { let best = c; for (const d of NB) { const n = c + d; if (n >= 0 && n < WIDE * HIGH && Math.abs((n % WIDE) - (c % WIDE)) < 2 && f[n] < f[best]) best = n; } if (best === c) break; c = best; l.push(c); } return l;
+  for (let i = 0; i < 400 && c !== goal; i++) { let best = c; for (const d of NB) { const n = c + d; if (n >= 0 && n < WIDE * HIGH && Math.abs((n % WIDE) - (c % WIDE)) < 2 && f[n] < f[best]) best = n; } if (best === c) break; c = best; l.push(c); } const S = w.things[t.store]?.at; return S === undefined ? l : l.filter((q) => apart2(q, S) > 4); // beside the store nobody would see them at it
 }
 const kept = new WeakMap<object, Map<string, Cell[][]>>(); // by the grid of a land, which is a new one whenever a way opens or shuts
 /** What is still to be laid of the way in hand, in stretches of two cells, the nearest first. */

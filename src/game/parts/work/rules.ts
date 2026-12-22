@@ -143,7 +143,7 @@ function source(a: Ask, g: Good, heaps: readonly Thing[]): Source | null {
 }
 const fell = (a: Ask, t: Survey['trees'][number]): Source | null => { if (!allowed(a, t[1])) return null; const ticks = at75(walk(a, a.c, t[1])) + 140 + at75(home(a, t[1])); return { key: `${10_000 + t[0]}`, score: Math.floor((ticks * 12) / (MEAL * 2)), steps: [go(t[1]), { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' } }], ticks, why: 'work/fell', slot: `tree/${t[0]}`, trade: 'builder' }; };
 /** The trees nobody is out for: the first few from the store, and those about where they stand. */
-function nearest(a: Ask, k: Ground): Survey['trees'] { const out: Survey['trees'] = []; let n = 0; const far = apart2(a.c, a.S.at) > BESIDE; for (const t of k.trees) { const by = far && apart2(t[1], a.c) <= BESIDE; if (n >= BESTS && !by) { if (!far) break; continue; } if (count(a.ix, `tree|${t[0]}`)) continue; out.push(t); if (!by) n++; } return out; }
+function nearest(a: Ask, k: Ground): Survey['trees'] { const out: Survey['trees'] = []; let n = 0; const far = apart2(a.c, a.S.at) > BESIDE; const hold = inHand(a.w, a.t); for (const t of k.trees) { if (hold.some((s) => apart2(t[1], s[0]) <= 16)) continue; /* what falls there is the great way's */ const by = far && apart2(t[1], a.c) <= BESIDE; if (n >= BESTS && !by) { if (!far) break; continue; } if (count(a.ix, `tree|${t[0]}`)) continue; out.push(t); if (!by) n++; } return out; }
 /** The first of some places at which nobody is, or else the one with the fewest. */
 function spare(ix: Claims, kind: Kind, l: readonly Cell[]): Cell | null { let best: Cell | null = null; let least0 = 0; for (const c of l) { const n = count(ix, `${kind}|${c}`); if (!n) return c; if (best === null || n < least0) { best = c; least0 = n; } } return best; }
 const give = (a: Ask, s: Source | null): Plan | null => (s ? plan(a, s.why, s.steps, s.slot, s.trade) : null);
@@ -300,7 +300,7 @@ function listed(a: Ask): Plan | null {
   }
   /* what lies at their feet: nobody leaves behind what they have just cut */
   const hold = inHand(w, t); const feet = heaps.filter((x) => apart2(x.at, c) <= FEET && apart2(x.at, S.at) > 4);
-  for (const x of feet) for (const g of GOODS) if (free(a, x, g) > 0 && (grown || FEEDS[g])) { if (g === 'wood' && hold.some((s) => apart2(s[0], x.at) <= BESIDE)) { const q = onWay(a, [x]); if (q) return q; } if (!over(FEEDS[g] ? MEALS : g)) { const s = fetch(a, x, FEEDS[g] ? MEALS : g, heaps); if (s && fits(a, s.ticks)) return give(a, s); } }
+  for (const x of feet) for (const g of GOODS) if (free(a, x, g) > 0 && (grown || FEEDS[g])) { if (g === 'wood' && have(a, 'wood') >= Math.max(FIRE, keepOf(w, t, 'wood')) && hold.some((s) => apart2(s[0], x.at) <= BESIDE)) { const q = onWay(a, [x]); if (q) return q; } if (!over(FEEDS[g] ? MEALS : g)) { const s = fetch(a, x, FEEDS[g] ? MEALS : g, heaps); if (s && fits(a, s.ticks)) return give(a, s); } }
 
   /* what the town is short of */
   const lines = linesOf(w, t).filter((k) => k.n > 0).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const bring = (g: Good): Plan | null => (g === 'water' ? (grown ? water(a) : null) : give(a, source(a, g, heaps)));

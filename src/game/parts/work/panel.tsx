@@ -22,8 +22,8 @@ function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
       <li key={g}>
         <Picture pic={goodPic(g)} scale={2} />
         <div><b>{name}</b> <span className={has < n ? 'low' : ''}>{has}, keep {n}</span><span className="wk-bar" aria-hidden="true"><i style={{ width: `${share}%` }} className={share < 50 ? 'low' : ''} /></span>
-          {g === MEALS && <small>{people} {people === 1 ? 'person eats' : 'people eat'} one each in a day</small>}{none && <small>Nobody can bring it by themselves</small>}
-          {mine && <button className="knot" onClick={() => { delete sent.current[g]; give('work/keep', { town: t.id, what: g, n: -1 }); }}><Picture pic={knotPic} scale={2} /><span>Set by hand. Leave it to the town</span></button>}</div>
+          {g === MEALS && <small>{people} {people === 1 ? 'person eats' : 'people eat'} one each in a day</small>}{none && <small>Nobody can bring it yet</small>}
+          {mine && <button className="knot" aria-label={`${name}: set by hand. Leave it to the town`} onClick={() => { delete sent.current[g]; give('work/keep', { town: t.id, what: g, n: -1 }); }}><Picture pic={knotPic} scale={2} /><span>Set by hand. Leave it to the town</span></button>}</div>
         <button className="by" aria-disabled={n <= 0} onClick={() => { if (n > 0) set(g, Math.max(0, n - STEP)); }} aria-label={`${name}: keep ${Math.min(n, STEP)} less`}>−{STEP}</button>
         <button className="by" aria-disabled={full} onClick={() => { if (!full) set(g, Math.min(top, n + STEP)); }} aria-label={`${name}: keep ${STEP} more`}>+{STEP}</button>
       </li>
@@ -66,6 +66,7 @@ function Show(o: PanelProps) {
   );
 }
 const css = `
+.gw-card:has(.wk) > header { position: sticky; top: -12px; z-index: 2; background: #fdf8ef; margin-top: -12px; padding: 12px 0 4px; }
 .wk { display: grid; gap: 6px; border-top: 1px solid #e6dfd0; padding-top: 8px; margin-top: 4px; } .gw .wk h3 { margin: 0; font-size: 16px; line-height: 1.25; } .gw .wk p { font-size: 15px; color: #5f5872; }
 .wk ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .wk li { display: grid; grid-template-columns: 24px 1fr 50px 50px; gap: 8px; align-items: center; } .wk li > div { min-width: 0; } .wk .low { color: #b3372f; }
 .wk-bar { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: #d8cfc0; overflow: hidden; } .wk-bar i { display: block; height: 100%; background: #2f7f68; } .wk-bar i.low { background: #b3372f; } .wk small { color: #5f5872; }
