@@ -205,3 +205,12 @@ if (isMainThread && (!word || word === 'touch' || word === 'by the keys')) {
     } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
   }
 }
+
+/* ---- each thing has its own picture ---- */
+if (isMainThread && (!word || 'each thing has its own picture'.includes(word))) {
+  const { build } = await import('esbuild'); const dir = mkdtempSync(join(tmpdir(), 'genesis-jobs-')); const file = join(dir, 'paint.mjs');
+  await build({ entryPoints: [fileURLToPath(new URL('../../src/game/parts/jobs/paint.ts', import.meta.url))], bundle: true, format: 'esm', platform: 'node', outfile: file, logLevel: 'silent' }); const { painters } = await import(pathToFileURL(file).href); rmSync(dir, { recursive: true, force: true });
+  const p = new Play(3).met(); p.run(HOUR); const r = of(p, 'jobs/reach')[0]; for (const k of ['boat', 'net', 'well', 'longhouse']) p.put(['jobs', { do: 'thing', kind: `jobs/${k}`, land: L, at: r.at, more: { town: T, holds: k === 'boat' ? {} : undefined, n: { grade: 'fine' } } }]);
+  const v = { w: p.w, land: L, things: G.thingsOf(p.w, L), reach: 'close', clock: 0, dark: 0 }; const wrong = painters[0].kinds.filter((k) => { const x = of(p, k)[0]; const s = x ? painters[0].things(v, x) : []; return s.length !== 1 || !s[0].pic.key.startsWith(`${k}|`); });
+  if (wrong.length) process.exitCode = 1; console.log(`${wrong.length ? 'FAIL' : 'ok  '} each thing has its own picture: ${painters[0].kinds.length - wrong.length} of ${painters[0].kinds.length}${wrong.length ? `, not ${wrong.join(', ')}` : ''}`);
+}
