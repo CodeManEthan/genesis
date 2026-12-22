@@ -1,6 +1,6 @@
 import type { PersonState } from '../../../art-people.ts';
 import { offers } from '../../offers.ts';
-import { dayOf } from '../../core.ts';
+import { dayOf, thingsOf } from '../../core.ts';
 import { YEAR, type Person, type PersonId } from '../../types.ts';
 import { cellPx, isShallow, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
@@ -37,7 +37,7 @@ function drawnAs(v: View, p: Person): Drawn {
 /* ---- where the page asks no painter about people: the simple figures of the middle view, and whoever is between the shafts of a cart ---- */
 const smallPic = (t: Person['trait'], small: boolean): Pic => ({ key: `traits/small|${t}|${small ? 1 : 0}`, w: 24, h: 32, ax: 12, ay: 28, draw: (c, x, y) => drawFigureSign(c, x, y, t, small) });
 const SMALL = Object.fromEntries((['adventurous', 'hardy', 'charismatic'] as const).map((t) => [t, [smallPic(t, false), smallPic(t, true)]])) as Record<Person['trait'], [Pic, Pic]>;
-const pullPic = (p: Person, s: PersonState, level: 1 | 2 | 3): Pic => { const o = SIGNS[p.trait][sizeOf(level)]; return { key: `traits/pull|${o.key}|${s.look.head}|${s.look.cut}|${s.look.age ?? ''}|${s.look.coat}|${s.look.trim}|${s.look.skin}|${s.look.hair}|${s.faceRight ? 1 : 0}${s.moving ? 1 : 0}|${s.phase}`, w: 64, h: 64, ax: 32, ay: 52, draw: (c, x, y) => o.draw(c, x, y, s) }; };
+const pullPic = (p: Person, s: PersonState, level: 1 | 2 | 3): Pic => { const o = SIGNS[p.trait][sizeOf(level)]; return { key: `traits/pull|${o.key}|${s.look.head}|${s.look.cut}|${s.look.age ?? ''}|${s.look.coat}|${s.look.trim}|${s.look.skin}|${s.look.hair}|${s.look.tall ?? ''}|${s.faceRight ? 1 : 0}${s.moving ? 1 : 0}|${s.phase}`, w: 64, h: 64, ax: 32, ay: 52, draw: (c, x, y) => o.draw(c, x, y, s) }; };
 /** What a small sign may be behind: it is painted last, and a sash with nobody in it would hang on a tree. By squares of 16 x 8 pixels, each with the feet of its trees and bushes. */
 type Front = Map<number, { x: number; y: number; high: number; id: number }[]>;
 const fronts = new WeakMap<object, Front>(); const square = (x: number, y: number): number => (Math.floor(y / 8) + 512) * 1024 + Math.floor(x / 16) + 512;
@@ -45,9 +45,15 @@ function frontOf(v: View): Front {
   let m = fronts.get(v.map); if (m) return m; fronts.set(v.map, m = new Map()); const add = (gx: number, gy: number, high: number, id: number): void => { const [x, y] = pxOfTile(gx, gy); const k = square(x, y); const l = m!.get(k); const a = { x, y, high, id }; if (l) l.push(a); else m!.set(k, [a]); };
   for (const t of v.map.trees) add(t.gx, t.gy, 38, Number(t.id.slice(2))); for (const q of v.map.scatter) if (q.kind === 'bush') add(q.gx, q.gy, 10, -1); return m;
 }
-function behind(v: View, felled: ReadonlySet<number>, x: number, y: number, clear: boolean): boolean {
+/** The trees that are down, and the two of three that the page leaves out where a way has been cleared. */
+const gone = new WeakMap<object, { of: string; ids: ReadonlySet<number> }>();
+function goneFrom(v: View): ReadonlySet<number> {
+  const l = v.w.lands[v.land]; const ways = thingsOf(v.w, v.land, 'hands/path'); const of = `${l.felled.length} ${ways.length}`; const had = gone.get(l.survey); if (had?.of === of) return had.ids;
+  const cells = new Set(ways.flatMap((x) => x.way?.cells ?? [])); const ids = new Set(l.felled); if (cells.size) for (const [id, c] of l.survey.trees) if (id % 3 > 0 && cells.has(c)) ids.add(id); gone.set(l.survey, { of, ids }); return ids;
+}
+function behind(v: View, felled: ReadonlySet<number>, x: number, y: number, clear: boolean, own: string | null): boolean {
   const m = frontOf(v); if (!clear) for (let dy = 0; dy <= 40; dy += 8) for (const dx of [-16, 0, 16]) for (const t of m.get(square(x + dx, y + dy)) ?? []) if (Math.abs(t.x - x) < 14 && t.y > y && t.y - y < t.high && !felled.has(t.id)) return true;
-  return v.things.some((t) => { if (t.way) return false; const [tx, ty] = cellPx(t.at); return Math.abs(tx - x) < 22 && ty >= y && ty - y < 24; });
+  return v.things.some((t) => { if (t.way || t.id === own) return false; const by = t.puller && v.w.people[t.puller]; const at = by ? v.where(by) : null; const [tx, ty] = at ? pxOfTile(at.gx, at.gy) : cellPx(t.at); return Math.abs(tx - x) < 22 && ty >= y && ty - y < 24; }); // a cart is where whoever pulls it is
 }
 /** These lie over the dark, so by night they are as bright as the light they stand in. */
 function dim(v: View, lamps: readonly (readonly [number, number, number])[], x: number, y: number): number {
@@ -57,11 +63,13 @@ function shine(v: View): Stamp[] {
   const out: Stamp[] = []; if (!v.w.rules.traits || v.reach === 'wide') return out; const close = v.reach === 'close';
   let lamps: [number, number, number][] | null = null; const lit = (): [number, number, number][] => { if (lamps) return lamps; lamps = []; for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > v.w.t)) lamps.push([...cellPx(x.at), 16 * x.light.r]); return lamps; };
   const full = close ? (v as View & { full?: number }).full ?? v.shown.length : 0; // past so many people the close view has simple figures too
-  const felled = new Set(v.w.lands[v.land].felled);
+  const felled = goneFrom(v);
   for (const [i, p] of v.shown.entries()) {
     const cart = close && !!p.pulls && i < full; if (close ? !cart && (i < full || p.down !== null) : p.pulls || p.down !== null) continue; const s = p.plan?.steps[0]; if (s?.do === 'sleep') continue;
     const { gx, gy } = v.where(p); const [x, y] = pxOfTile(gx, gy);
-    if (cart ? '~='.includes(letterAt(v.w, v.land, Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40))) : behind(v, felled, x, y, p === v.me)) continue; // on a bridge or a raft the cart rides higher; the page makes trees clear before whoever is steered
+    if (cart && '~='.includes(letterAt(v.w, v.land, Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40))) ) continue; // on a bridge or a raft the cart rides higher
+    // the page makes trees clear before whoever is steered
+    if (behind(v, felled, x, y, p === v.me, p.pulls)) continue;
     const fade = p.hand === 'torch' ? 1 - v.dark * 0.25 : dim(v, lit(), x, y); const how = cart ? v.how(p) : null; const pic = how ? pullPic(p, { ...how, look: p.trait === 'hardy' ? hardyLook(how.look) : how.look, act: 'pull' }, offers.traits.level(v.w as Parameters<typeof offers.traits.level>[0], p.id)) : SMALL[p.trait][dayOf(v.w.t) - p.born >= GROWN ? 0 : 1];
     out.push({ pic, x: Math.round(x), y: Math.round(y), ...(fade < 1 ? { fade: Math.round(fade * 10) / 10 } : {}) });
   }

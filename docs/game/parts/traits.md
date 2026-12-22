@@ -5,7 +5,7 @@ What somebody is like, apart from what they do. Everybody has one of three, for 
 ## What a player can do afterwards
 
 Tell three people apart from across the valley: a feather in the hat, bare arms, a bright sash. Send the one with the feather when it is far. Let the one with bare arms go on after dusk.
-Stand the one with the sash beside three others and see the work go quicker. Tap somebody and read *"Wren. Hardy. A good builder."* See the mark grow after days of using it.
+Stand the one with the sash beside three others and see the work go quicker. Tap somebody and read what they are like, what it costs and what makes it stronger. What they are good at comes with [jobs](jobs.md). See the mark grow after days of using it.
 
 ## Files
 
@@ -31,7 +31,7 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 ## Rules
 
 1. **Once an hour, near and far alike,** the part looks at everybody who is not down and notes three things. *Beside* is within 8.5 cells (`apart2 <= 72`), and both are at an `act` step.
-   - **Hours that count today** (`hours`). Adventurous: at an act in another land than their town, or more than 21 cells from its `at`, or away on a trip. Hardy: doing something, so any first step but `wait` and `sleep`.
+   - **Hours that count today** (`hours`). Adventurous: at an act in another land than their town, or more than 21 cells from its `at`; on a trip that has set out, at any step but `wait` and `sleep`. Hardy: doing something, so any first step but `wait` and `sleep`, walking by hand, or in the ranks of a squad that is under way.
      Charismatic: at an act with somebody beside them.
    - **Hours after dark** (`dusk`), for the hardy: at an act at 20 or later. The hour that is 19 is dusk itself and does not count.
      In a far land only 20 counts, and only from level 2: it thinks an hour at a time, so work there runs over into the next hour, and the hardy grew by half as much again where nobody looked.
@@ -46,12 +46,14 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 | Hardy | 1, with 8 hours or more, and 1 more for each hour after dark |
 | Charismatic | 1, with 3 hours or more |
 
-   At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. At the same dawn every hardy person eats once more when `(dayOf(w.t) + the
+   Whoever crosses to another land around that hour is judged once: `lived` past this dawn means they had it where they came from; a row still written in the land they left is fetched; and if the land they came into has had its morning already, the one they left sees to theirs.
+
+   At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. In the hour that follows, once `life` has given everybody the meal of the morning, every hardy person eats once more when `(dayOf(w.t) + the
    number in their id) % 4 === 0`: a second meal, taken as `life` takes one: `fed` first, then 1 load, by `goods`, from the first of `tables(w, p)` that has any of `EDIBLE`. `fed` belongs to `life` and only `life` may set it, so what is over from a second meal is kept in this part's slice, for the next second meal.
 4. **Nobody works past dusk but the hardy.** The [work](work.md) part reads `level` for how long. The way home is included, so that they are in at the end of it.
 5. **What others ask for.** The `homes` part does not set `worn` for the hardy of level 2 after one bad night, only after the second in a row. The `night` part takes no health from the hardy
    of level 3 for a night outside. The `lead` part reads the level for how many may be asked along: that is an order to a squad, like any other. Until each of them asks, nothing breaks.
-6. **While the game is closed**, by this part's own rule, all of this goes on as it is, but for whoever is `still`: no points, none lost, no second meal.
+6. **While the game is closed**, by this part's own rule, all of this goes on as it is and nothing is said, but for whoever is `still`: no points, none lost, no second meal.
 7. **Entries:** none. Nobody can change a trait or give points.
 
 **In the core already:** the quicker walk and the 1 more by every hurt of the adventurous, and that hunger slows the hardy less.
@@ -62,9 +64,9 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 - **On the body, always:** a feather, bare arms with broad shoulders, or a sash. Drawn by this part's painter over `drawPerson`, behind anything carried. Each has two sizes.
 - **Two sizes:** small for level 1, large for 2 and 3. Three were too alike on somebody 14 pixels tall.
 - **At work:** whoever is lifted by a sash nods to them now and then. No ring on the ground and no number.
-- **On the card:** three short rows: what they are like and what comes of it, the price, and what makes it grow. At level 2 *"Very hardy"*, at level 3 *"As hardy as they come"*. Points are never shown.
-- **When a level is reached:** *"Wren is known for going far."* Once for each level and person, and nothing when it falls. The page shows only `news` of weight 2 and more, so in the town of whoever is steered it has weight 2: one a morning, and only on a morning with nothing else to say. The others wait. Elsewhere it has weight 1. While closed nothing is said, and it waits.
-- **From farther off:** the same sign, a few pixels large, on the simple figures of the middle view, and on whoever pulls a cart.
+- **On the card:** three short rows, *Nature*, *But* and *Stronger*: what they are like and what comes of it, the price, and what makes it grow. At level 2 *"Very hardy"*, at level 3 *"As hardy as they come"*. Points are never shown.
+- **When a level is reached:** *"Wren is known for going far."* Once for each level and person, and nothing when it falls. The page shows only `news` of weight 2 and more, so in the town of whoever is steered it has weight 2: one a morning, and only on a morning with nothing else to say. The others wait. Where nobody is steered it is only noted and never sent: nobody would see it, and thousands of such lines would push others out of the 200 that are kept. While closed nothing is said, and it waits.
+- **From farther off:** the same sign, a few pixels large, on the simple figures of the middle view, and on whoever pulls a cart. It is painted last, so it is left out where a tree, a bush or a thing stands before them; whoever is steered keeps it, because the page makes the trees before them clear.
 - Everything is on `sheet.tsx`: three traits, three levels, eight ways of facing, carrying and not, with a line of coverage.
 
 ## How strong they are (**measured** in the trial, thirty people, 64 days)

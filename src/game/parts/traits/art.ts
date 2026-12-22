@@ -153,6 +153,7 @@ function drawArms(c: Ctx, x: number, y: number, s: PersonState, big: Size): void
   if (!arm.length) return; let top = 0; for (const [, dy] of arm) top = Math.min(top, dy); const more = new Map<number, number>(); const from = new Map<number, number>(); 
   const grow = (dx: number, dy: number, far: boolean): void => { const i = (dy + UP) * W + dx + L; if (!more.has(i)) more.set(i, far ? 1 : 0); from.set(dy, Math.min(from.get(dy) ?? 99, dx)); };
   for (const [dx, dy] of arm) { const far = was(dx, dy) === FAR; const high = dy < top + 3; grow(dx, dy - 1, far); if (big && dy === top && viewOf(s) !== 'side') grow(dx, dy - 2, far); grow(dx - 1, dy, far); if (high || big) grow(dx + 1, dy, far); if (big && high) { grow(dx - 2, dy, far); grow(dx + 2, dy, far); } }
+  if (s.act === 'pull') for (const [dx, dy] of arm) put(dx, dy, was(dx, dy) === FAR ? shade(skin, -0.22) : near, bit(ARM, FAR)); // a cart is drawn with whoever pulls it, and in sleeves
   for (const [i, far] of more) { const dx = (i % W) - L, dy = Math.floor(i / W) - UP; put(dx, dy, dx === from.get(dy) && dy >= top ? low : far ? shade(skin, -0.22) : dy <= top ? lit : near, on); }
   if (!s.act && !s.load && !s.wade && !s.spear) { let foot = -UP; for (const [, dy] of arm) if (dy < -8 * k + 2) foot = Math.max(foot, dy); for (const [dx, dy] of arm) if (dy === foot && (put.at(dx, dy + 1) === SKIN)) put(dx, dy, '#5c3a28', bit(ARM, FAR)); } // a band of leather at the wrist
 }

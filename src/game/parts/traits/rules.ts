@@ -1,6 +1,6 @@
 /* What somebody is like: how it grows by being used, how it shrinks when it is not, and what it does for others. `Person.trait` itself is set when they join and never changes.
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
-import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type ThingId, type Trait, type World } from '../../types.ts';
+import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type Squad, type ThingId, type Trait, type World } from '../../types.ts';
 import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, ranked, steered, still, tables, thingsOf, traitLevel } from '../../core.ts';
 import { text } from './words.ts';
 
@@ -83,8 +83,13 @@ function beside(m: Map<number, At[]>, a: At): boolean {
 const lateBy = (h: number, near: boolean) => (p: Person): boolean => (near ? h >= 20 || h < 6 : h === 20 && traitLevel(p) > 1);
 /** On the way somewhere with a trip, and no longer only gathering for it at home. */
 const away = (w: World, p: Person): boolean => { const t = p.trip === null ? undefined : w.trips[p.trip]; return !!t && t.stage !== 'meet'; };
-/** In the ranks of a squad that is going somewhere: no plan of their own, but their legs know it. */
-const marches = (w: World, p: Person): boolean => { if (!p.squad || !ranked(w, p)) return false; const o = w.squads[p.squad].order.do; return o !== 'hold' && o !== 'camp'; };
+/** Is a squad under way? Ordered to go or to meet it holds once it is there. Behind a leader it goes when they do, and behind another squad when that one does. */
+function moves(w: World, q: Squad, deep = 8): boolean {
+  const h = w.people[q.who[0]]; const o = q.order.do; if (!h || o === 'hold' || o === 'camp' || o === 'work') return false; if (o !== 'follow' && !h.by) return true;
+  const up = o === 'follow' && !h.by && q.under ? w.squads[q.under] : undefined; return up && up.land === q.land && deep > 0 ? moves(w, up, deep - 1) : h.mask !== 0 || h.plan?.steps[0]?.do === 'go';
+}
+/** In the ranks of a squad that is under way: no plan of their own, but their legs know it. */
+const marches = (w: World, p: Person): boolean => !!p.squad && ranked(w, p) && moves(w, w.squads[p.squad]);
 function hour(w: World, land: LandId, near: boolean): Effect[] {
   const s = sliceOf(w); const late = lateBy(hourOf(w.t), near); const grows = holds(w).grows; const here = peopleIn(w, land); const { rows, gone } = rowsOf(w, s, land);
   for (const r of rows.values()) r.lift = 100; const row = (p: Person): Row => { let r = rows.get(p.id); if (!r) rows.set(p.id, r = { ...NEW }); return r; };
@@ -109,12 +114,14 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
 /** What a day is worth. */
 const worth = (r: Row, p: Person): number => Math.min(MOST, (r.hours >= NEEDS[p.trait] ? 1 : 0) + (p.trait === 'hardy' ? r.dusk : 0));
 function dawn(w: World, land: LandId): Effect[] {
-  const kept = sliceOf(w); const here = peopleIn(w, land); const now = holds(w); const out: Effect[] = []; const { rows, gone } = rowsOf(w, kept, land); const s = fetched(w, kept, land, rows);
+  const kept = sliceOf(w); const here = peopleIn(w, land); const now = holds(w); const out: Effect[] = []; const old = read(kept.lands[land]); const { rows, gone } = rowsOf(w, kept, land); const s = fetched(w, kept, land, rows);
+  const judge = (p: Person, r: Row): number => { const n = worth(r, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0))); r.hours = r.dusk = 0; if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } }); return points; };
+  /* Whoever crossed into a land that had this morning already has theirs here. Had it still been to come there, their row would have been fetched, or will be. */
+  for (const i of old.keys()) { const p = w.people[i]; const r = p && p.land !== land && w.lands[p.land]?.due !== w.t && !still(w, p) ? read(`0 ${gone[i]}`).get('p0') : undefined; if (r) { judge(p, r); gone[i] = write(r); } }
   /* The page shows the newest line of weight 2 or more. So in a town that is being played one is said a morning, and only when that morning has nothing else to say; the others wait for theirs. Of everybody else it is only noted: thousands of lines that nobody sees would push out the ones somebody does. */
   const played = steered(w).map((p) => p.stays ?? p.town); let said = w.news.some((n) => n.t === w.t && n.weight > 1);
   for (const p of here) {
-    if (still(w, p) || p.lived > w.t) continue; /* they had this morning in the land they came from */ const r = rows.get(p.id) ?? { ...NEW }; const n = worth(r, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0))); r.hours = r.dusk = 0;
-    if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } });
+    if (still(w, p) || p.lived > w.t) continue; /* they had this morning in the land they came from */ const r = rows.get(p.id) ?? { ...NEW }; const points = judge(p, r);
     const level = traitLevel({ ...p, traitPoints: points }); if (level > r.told) { // once for each level: it may go down and up again
       const own = played.includes(p.stays ?? p.town); if (now.says && !(own && said)) { r.told = level; rows.set(p.id, r); if (own) { said = true; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); } }
     }
