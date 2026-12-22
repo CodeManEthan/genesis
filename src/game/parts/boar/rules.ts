@@ -87,7 +87,7 @@ const near = (w: World, land: LandId, c: Cell, r2: number, ok: (p: Person) => bo
 
 /* ---- how he moves ---- */
 const be = (w: World, x: Thing, is: string, ticks: number, more: Record<string, number | string> = {}, at: Cell = x.at): Effect => ({ do: 'set', id: x.id, set: { at, n: { is, from: at, to: at, t0: w.t, t1: w.t + ticks, way: '', ...more } } });
-const go = (w: World, x: Thing, is: 'back' | 'walk' | 'run' | 'charge', way: Cell[], more: Record<string, number | string> = {}): Effect => { const pace = is === 'back' || is === 'walk' ? TROT : RUN; return be(w, x, is, (way.length - 1) * pace, { to: way[way.length - 1], way: way.join(), ...more }); };
+const go = (w: World, x: Thing, is: 'back' | 'walk' | 'round' | 'run' | 'charge', way: Cell[], more: Record<string, number | string> = {}): Effect => { const pace = is === 'run' || is === 'charge' ? RUN : TROT; return be(w, x, is, (way.length - 1) * pace, { to: way[way.length - 1], way: way.join(), ...more }); };
 /** The cells of a walk of his, both ends in it; null when there is no way or it is too long. */
 function wayTo(w: World, land: LandId, from: Cell, to: Cell, most = 40): Cell[] | null {
   if (!openAt(w, land, to, 'beast') || !openAt(w, land, from, 'beast')) return null; const f = field(w, land, to, from, 'beast'); if (f[from] >= 0x3fffffff) return null; const out = [from];
@@ -104,6 +104,13 @@ export function chargeOf(w: World, land: LandId, k: Lie, from: Cell, through: Ce
     if (treeAt(w, land, k, c) || !openAt(w, land, c, 'beast')) return { way, stops: true }; const his = minds(w, land, c); if ((on && !his) || apart2(c, k.home) <= FIRE) break; on ||= his; way.push(c);
   }
   return { way, stops: false };
+}
+/** Would his line from `from` reach whoever stands on `c`? */
+const meets = (w: World, land: LandId, k: Lie, from: Cell, c: Cell): boolean => chargeOf(w, land, k, from, c).way.some((q, i) => i > 0 && apart2(q, c) <= 1);
+/** The way he goes round, over his own ground, until nothing stands between him and `c`: only his own cell when nothing does already, null when there is no such place. */
+function round(w: World, land: LandId, k: Lie, x: Thing, c: Cell): Cell[] | null {
+  if (meets(w, land, k, x.at, c)) return [x.at]; if (x.n.is === 'round' && meets(w, land, k, Number(x.n.to), c)) return listed(x.n.way).map(Number).slice(listed(x.n.way).map(Number).indexOf(x.at));
+  for (const g of k.ground.filter((q) => apart2(q, c) > 2 && apart2(q, c) <= SEES && openAt(w, land, q, 'beast') && minds(w, land, q) && meets(w, land, k, q, c)).sort((a, b) => apart2(a, x.at) - apart2(b, x.at) || a - b)) { const way = wayTo(w, land, x.at, g, 14); if (way) return way; } return null;
 }
 /** He has run against a tree, a hurdle or water. It is said to whoever he ran at. */
 const stunned = (w: World, land: LandId, x: Thing, at: Cell): Effect[] => { const p = w.people[x.n.who as PersonId]; return [...(p?.by ? [{ do: 'news', weight: 2, who: [p.id], at, land, say: say('stunned', { name: p.name }) } satisfies Effect] : []), be(w, x, 'dazed', DAZED, { struck: '' }, at)]; };
@@ -145,13 +152,16 @@ function before(w: World, land: LandId, k: Lie, c: Cell): Cell | null {
 }
 /** One look round: whoever has a torch or a bow, whoever stands too close. Null: nothing that changes what he is at. Most people in a land are passed over without asking where they are. */
 function looks(w: World, land: LandId, k: Lie, x: Thing, busy: boolean): Effect[] | null {
-  const hurt = Number(x.n.hits) >= 2; let archer = false; let best: Person | null = null; let bd = 1e9;
+  const hurt = Number(x.n.hits) >= 2; let archer = false; const l: [number, Person][] = [];
   for (const p of peopleIn(w, land)) {
     if (p.down !== null) continue; if (hurt && p.hand === 'torch' && apart2(placeOf(w, p), x.at) <= 9) return off(w, land, k, x, p); if (p.hand === 'bow' && !archer && apart2(placeOf(w, p), x.at) <= 36) archer = true;
-    if (!(p.by || p.squad || p.plan) || !minded(w, land, x, p, busy ? EATING : SEES, busy)) continue; const d = apart2(placeOf(w, p), x.at); if (d < bd) { bd = d; best = p; }
+    if (!(p.by || p.squad || p.plan) || !minded(w, land, x, p, busy ? EATING : SEES, busy)) continue; l.push([x.n.is === 'round' && x.n.who === p.id ? -1 : apart2(placeOf(w, p), x.at), p]); // he stays with whom he set out for
   }
   if (archer) return x.at !== k.lair && x.n.is !== 'back' ? [home(w, land, k, x)] : NONE;
-  return best ? [be(w, x, 'scrape', SCRAPE, { who: best.id })] : null;
+  for (const [, p] of l.sort((a, b) => a[0] - b[0]).slice(0, 4)) { // the nearest he can get at
+    const way = round(w, land, k, x, placeOf(w, p)); if (way) return way.length < 2 ? [be(w, x, 'scrape', SCRAPE, { who: p.id })] : x.n.is === 'round' && way[way.length - 1] === Number(x.n.to) ? null : [go(w, x, 'round', way, { who: p.id })];
+  }
+  return null;
 }
 /** Whoever comes along with somebody who is being controlled, and has a spear, goes in while he is dazed. */
 function helpers(w: World, land: LandId, x: Thing): Effect[] {
@@ -166,15 +176,15 @@ function helpers(w: World, land: LandId, x: Thing): Effect[] {
 function lives(w: World, land: LandId, x: Thing): Effect[] {
   const k = lieOf(w, land); if (!k) return NONE; const { t } = w; const is = x.n.is; const t0 = Number(x.n.t0); const t1 = Number(x.n.t1); const second = t % 20 === 0;
   if (is === 'down') return t >= t1 ? [{ do: 'gone', id: x.id }] : NONE;
-  if (is === 'charge' || is === 'run' || is === 'back' || is === 'walk') {
-    const pace = is === 'back' || is === 'walk' ? TROT : RUN; const way = listed(x.n.way).map(Number); const i = Math.floor((t - t0) / pace); const at = way[Math.min(i, way.length - 1)];
+  if (is === 'charge' || is === 'run' || is === 'back' || is === 'walk' || is === 'round') {
+    const pace = is === 'run' || is === 'charge' ? RUN : TROT; const way = listed(x.n.way).map(Number); const i = Math.floor((t - t0) / pace); const at = way[Math.min(i, way.length - 1)];
     if (is === 'run') return t >= t1 ? [{ do: 'gone', id: x.id }] : at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
     if (is === 'charge') {
       if ((t - t0) % pace === 0 && i > 0 && i < way.length) for (const id of listed(x.n.near)) { const p = w.people[id as PersonId]; if (!p || p.down !== null || p.land !== land) continue; const c = placeOf(w, p); if (apart2(c, at) <= 1 && minds(w, land, c)) return ran(w, land, x, at === c ? way[i - 1] : at, p); } // on the grass nobody is touched
       if (t >= t1) return Number(x.n.ends) ? stunned(w, land, x, at) : [be(w, x, 'stand', PAUSE, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
     }
     const on: Thing = at === x.at ? x : { ...x, at }; if (way.slice(i + 1).some((c) => !openAt(w, land, c, 'beast'))) return [be(w, x, 'stand', 0, {}, at)]; // a hurdle has come between
-    if (second) { const l = looks(w, land, k, on, is === 'walk'); if (l?.length) return l; } if (t >= t1) return [is === 'walk' ? be(w, x, 'eat', EATS, {}, at) : be(w, x, 'stand', 0, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
+    if (second || (is === 'round' && t >= t1)) { const l = looks(w, land, k, on, is === 'walk'); if (l?.length) return l; } if (t >= t1) return [is === 'walk' ? be(w, x, 'eat', EATS, {}, at) : be(w, x, 'stand', 0, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
   }
   if (is === 'scrape') {
     if (t < t1) return NONE; const p = w.people[x.n.who as PersonId]; if (!p || !minded(w, land, x, p) || near(w, land, x.at, 36, (q) => q.hand === 'bow').length) return [be(w, x, 'stand', 0)]; return charge(w, land, k, x, p);
@@ -221,7 +231,7 @@ const roomy = (w: World, p: Person, what: Good): number => bears(w, p, what) - f
 /** What work of this part, so long, costs on this cell just now: nothing off his ground or while somebody holds a bow on him; nothing while he eats, if there is enough before him for all of it; else what a charge costs. */
 function price(w: World, p: Person, c: Cell, need: number): { is: 'none' | 'eats' | 'short' | 'charge'; n: number } {
   const x = boarOf(w, p.land); if (!x || !minds(w, p.land, c) || near(w, p.land, x.at, 36, (q) => q.hand === 'bow').length) return { is: 'none', n: 0 };
-  const n = !x.n.spared && turned(w, p.land, c) ? (p.worn ? costs(p) - 1 : 0) : costs(p); if (n < 1) return { is: 'none', n }; if ((x.n.is !== 'eat' && x.n.is !== 'walk') || apart2(x.at, c) <= EATING) return { is: 'charge', n };
+  const n = !x.n.spared && turned(w, p.land, c) ? (p.worn ? costs(p) - 1 : 0) : costs(p); if (n < 1) return { is: 'none', n }; const k = lieOf(w, p.land)!; if (!round(w, p.land, k, x, c)) return { is: 'none', n: 0 }; if ((x.n.is !== 'eat' && x.n.is !== 'walk') || apart2(x.at, c) <= EATING) return { is: 'charge', n };
   const at = x.n.is === 'eat' ? x.at : Number(x.n.to); let left = 0; for (const h of thingsOf(w, p.land, 'hands/heap')) if (h.at === at) for (const g of EDIBLE) left += h.holds?.[g] ?? 0; left = left * EATS - (x.n.is === 'eat' ? EATS - (Number(x.n.t1) - w.t) : 0);
   return { is: left * paceOf(w, p, 'work', litAt(w, p.land, c)) >= need * 100 ? 'eats' : 'short', n };
 }

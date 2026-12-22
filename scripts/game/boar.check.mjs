@@ -27,7 +27,7 @@ const by = (ids, i) => `u${ids.indexOf(i) + 1}`; const say = (p, ids, i, k, d) =
 function goIn(p, ids, i) { const x = boar(p); if (!x || x.n.is !== 'dazed' || p.p(i).down !== null || String(x.n.struck).split(',').includes(i) || p.p(i).plan) return; const o = offer(p, i, 'boar/strike'); if (o) return say(p, ids, i, 'world/act', o.act); const to = p.near(x.at, (c) => openAt(p.w, L, c) && apart2(c, x.at) <= 4 && G.reach(p.w, L, p.at(i), c)); if (to !== null) say(p, ids, i, 'world/go', to); }
 
 /** Does his line from `a` come within a cell of `b` before a tree or shut ground stops it? */
-function clear(p, a, b) { const trees = new Set(surveyFor(p.w.seed).trees.map(([, c]) => c)); const du = b % WIDE - a % WIDE; const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const m = Math.max(Math.abs(du), Math.abs(dv)); for (let i = 1; i < 12; i++) { const c = a + Math.trunc((i * du) / m) + Math.trunc((i * dv) / m) * WIDE; if (trees.has(c) || !openAt(p.w, L, c, 'beast')) return false; if (apart2(c, b) <= 1) return true; } return false; }
+const treesOf = new Map(); function clear(p, a, b) { let trees = treesOf.get(p.w.seed); if (!trees) treesOf.set(p.w.seed, trees = new Set(surveyFor(p.w.seed).trees.map(([, c]) => c))); const du = b % WIDE - a % WIDE; const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const m = Math.max(Math.abs(du), Math.abs(dv)); for (let i = 1; i < 12; i++) { const c = a + Math.trunc((i * du) / m) + Math.trunc((i * dv) / m) * WIDE; if (trees.has(c) || !openAt(p.w, L, c, 'beast')) return false; if (apart2(c, b) <= 1) return true; } return false; }
 
 /** On the line or on the side of it where home is. */
 const nearSide = (seed, c) => { const { T, d } = plan(seed); return Math.abs(d) === 1 ? (c % WIDE - T % WIDE) * d >= 0 : (Math.floor(c / WIDE) - Math.floor(T / WIDE)) * Math.sign(d) >= 0; };
@@ -58,16 +58,26 @@ const fight = (n, most, { trait = 'hardy', hand = 'spear', jobs = 0 } = {}) => (
   const cost = lost(p, ids); if (state(p) !== 2) return { bad: `alive after five minutes, ${boar(p)?.n.hits} hits, ${cost} lost`, cost }; if (cost > most) return { bad: `${cost} health`, cost }; if (n > 1 && dazes > Math.ceil(4 / n)) return { bad: 'a second thrust does not count', cost };
   const meat = thingsOf(p.w, L, 'hands/heap').reduce((m, x) => m + (x.holds?.meat ?? 0), 0); if (meat !== 4 || thingsOf(p.w, L, 'boar/hide').length !== 1) return { bad: `${meat} meat` }; return { cost, ticks: p.w.t - t0 };
 };
-/** Alone, a tree between: from where he lies, his line through them meets a tree before it comes within a cell of them. */
+/** Alone and careful: onto his ground, and as he scrapes a step to where a tree stands between, or back to the grass when there is none; in while he is dazed. */
 const byTree = (seed) => {
-  const p = new Play(seed); const [me] = band(p, 1); const off = p.at(me); let tries = 0;
-  const lair = boar(p).at; const good = around(plan(seed).T, 20).filter((c) => c !== lair && openAt(p.w, L, c) && minds(p, c) && !clear(p, lair, c) && G.reach(p.w, L, off, c)).sort((a, b) => apart2(a, lair) - apart2(b, lair)); if (!good.length) return { none: 1, cost: 4 };
-  for (; tries < 12 && state(p) === 0; tries++) {
-    p.set(me, { load: {} }); for (let k = 0; k < 900 && !(boar(p).at === lair && boar(p).n.is === 'stand'); k++) p.run(1); say(p, [me], me, 'world/go', good[0]); p.run(1); for (let k = 0; k < 900 && p.p(me).plan; k++) p.run(1);
-    for (let k = 0; k < 400 && boar(p)?.n.is !== 'dazed'; k++) { if (!p.p(me).plan) { const o = offer(p, me, 'boar/withies'); if (o) say(p, [me], me, 'world/act', o.act); p.set(me, { load: {} }); } p.run(1); }
-    for (let k = 0; k < 260 && boar(p)?.n.is === 'dazed' && state(p) === 0; k++) { goIn(p, [me], me); p.run(1); } if (state(p)) break; say(p, [me], me, 'world/go', off); p.run(1); for (let k = 0; k < 900 && p.p(me).plan; k++) p.run(1); if (p.p(me).down !== null) break;
+  const p = new Play(seed); const [me] = band(p, 1); const off = p.at(me); let was = ''; let dazes = 0; const t0 = p.w.t; const { T } = plan(seed);
+  const spots = around(T, 20).filter((c) => openAt(p.w, L, c) && minds(p, c) && G.reach(p.w, L, off, c)); const trees = (c) => spots.filter((q) => q !== c && apart2(q, c) <= 5 && !clear(p, boar(p).at, q)).length; const go = (to) => { p.set(me, { load: {} }); say(p, [me], me, 'world/go', to); }; let k = 0;
+  for (; k < 12000 && state(p) === 0 && p.p(me).down === null; k++) {
+    const x = boar(p); const at = p.at(me);
+    if (x.n.is === 'scrape' && was !== 'scrape') { const l = spots.filter((c) => apart2(c, at) <= 8 && c !== x.at && !clear(p, x.at, c)).sort((a, b) => apart2(a, at) - apart2(b, at)); if (l.length && l[0] !== at) go(l[0]); else if (!l.length) go(p.near(at, (c) => openAt(p.w, L, c) && !minds(p, c))); }
+    if (x.n.is === 'dazed') { if (was !== 'dazed') dazes++; goIn(p, [me], me); }
+    if ((x.n.is === 'stand' || x.n.is === 'back') && k % 20 === 0 && !p.p(me).plan) { const l = spots.filter((c) => apart2(c, x.at) <= 9 && apart2(c, x.at) > 1).map((c) => [trees(c), c]).sort((a, b) => b[0] - a[0] || a[1] - b[1]); go(l.length ? l[(k / 20) % l.length][1] : off); }
+    was = x.n.is; p.run(1);
   }
-  return { cost: lost(p, [me]), dead: state(p) === 2 ? 1 : 0, ...(lost(p, [me]) > 2 ? { bad: `${lost(p, [me])} health` } : {}) };
+  const cost = lost(p, [me]); return { cost, dazes, dead: state(p) === 2 ? 1 : 0, ticks: p.w.t - t0, ...(cost > 4 ? { bad: `${cost} health` } : state(p) !== 2 ? { bad: `he lives after ${k} ticks, ${boar(p).n.hits} hits` } : {}) };
+};
+/** Whoever picks on his ground, at any of the bushes, is run into, trees or no trees, when the button says so, and picks in peace when it does not. */
+const gotAt = (seed) => {
+  const base = new Play(seed); band(base, 1, { hand: null }); const lair = boar(base).at; let hit = 0; let free = 0; const cells = new Set(thingsOf(base.w, L, 'boar/bush').flatMap((b) => around(b.at, 1)).filter((c) => openAt(base.w, L, c) && minds(base, c) && c !== lair));
+  for (const c of [...cells].filter((_, i) => i % 3 === seed % 3)) {
+    const p = new Play(seed); const [me] = band(p, 1, { hand: null }); move(p, me, c); const o = offer(p, me, 'boar/pick'); if (!o || o.whyNot) continue; const said = o.say.key === 'boar/pick-his'; say(p, [me], me, 'world/act', o.act); p.run(1); for (let k = 0; k < 900 && p.p(me).plan; k++) p.run(1);
+    const n = lost(p, [me]); if (said !== n > 0) return { bad: `at ${c % WIDE},${Math.floor(c / WIDE)} the button says ${o.say.key}, and it cost ${n}` }; if (said) hit++; else free++;
+  } return { hit, free };
 };
 /** What the button says is what it costs. */
 const priced = (seed) => {
@@ -80,7 +90,7 @@ const priced = (seed) => {
 const bow = (seed) => { const p = new Play(seed); const [me] = band(p, 1, { hand: 'bow' }); const lair = boar(p).at; move(p, me, p.near(lair, (c) => openAt(p.w, L, c) && apart2(c, lair) > 9 && apart2(c, lair) <= 30)); let shots = 0; for (let k = 0; k < 3000 && state(p) === 0; k++) { if (!p.p(me).plan) { const o = offer(p, me, 'boar/shoot'); if (o) { say(p, [me], me, 'world/act', o.act); shots++; } } p.run(1); if (boar(p) && ['scrape', 'charge'].includes(boar(p).n.is)) return { bad: 'he goes for somebody with a bow' }; } return state(p) !== 2 || lost(p, [me]) ? { bad: `state ${state(p)}, ${lost(p, [me])} lost` } : { shots }; };
 const torch = (seed) => { const p = new Play(seed); const [me] = band(p, 1, { hand: 'torch' }); const x = boar(p); move(p, me, p.near(x.at, (c) => openAt(p.w, L, c) && apart2(c, x.at) <= 9 && c !== x.at)); p.put(['boar', { do: 'set', id: x.id, set: { n: { hits: 1 } } }]); p.run(30); if (state(p) === 2) return { bad: 'with one wound' }; p.put(['boar', { do: 'set', id: x.id, set: { n: { hits: 2 } } }]); for (let k = 0; k < 900 && boar(p); k++) p.run(1); const left = thingsOf(p.w, L, 'hands/heap').some((h) => h.holds?.meat) || thingsOf(p.w, L, 'boar/hide').length; return boar(p) || state(p) !== 2 ? { bad: 'he stays' } : left ? { bad: 'something is left of him' } : {}; };
 const squad = (seed) => {
-  const p = new Play(seed); const ids = band(p, 3); const [me, ...rest] = ids; for (const i of rest) p.set(i, { by: null }); p.put(['lead', { do: 'muster', leader: me, who: rest }]); p.give('world/be', me).run(1); const lair = boar(p).at; const at = p.near(lair, (c) => openAt(p.w, L, c) && apart2(c, lair) >= 5 && apart2(c, lair) <= 9 && minds(p, c)); for (const i of ids) move(p, i, at); let was = 0;
+  const p = new Play(seed); const ids = band(p, 3); const [me, ...rest] = ids; for (const i of rest) p.set(i, { by: null }); p.put(['lead', { do: 'muster', leader: me, who: rest }]); p.give('world/be', me).run(1); const lair = boar(p).at; const at = p.near(lair, (c) => openAt(p.w, L, c) && apart2(c, lair) >= 5 && apart2(c, lair) <= 9 && minds(p, c) && offer(move(p, me, c), me, 'boar/withies')?.say.key === 'boar/withies-his'); /* where he can get at them */ for (const i of ids) move(p, i, at); let was = 0;
   for (let k = 0; k < 6000 && state(p) === 0; k++) { p.run(1); const x = boar(p); if (x && x.n.hits > was) was = x.n.hits; if (k % 200 === 199 && !p.p(me).plan && apart2(p.at(me), lair) > 9) say(p, ids, me, 'world/go', at); } const c = lost(p, ids); return state(p) !== 2 ? { bad: `he lives, ${was} thrusts`, cost: c } : c > 4 ? { bad: `${c} health`, cost: c } : { cost: c };
 };
 
@@ -102,6 +112,13 @@ const fed = (seed) => {
   for (const c of around(T, seed % 2 ? 32 : 20)) { if (!openAt(p.w, L, c, 'beast') || minds(p, c) === (seed % 2 > 0) || apart2(c, plan(seed).home) <= 72 || !G.reach(p.w, L, lair, c, 'beast')) continue; for (const b of bushes) { const s = apart2(b.at, c); if (best === null || s > best[0]) best = [s, c, b]; } } const [, at, bush] = best; p.put(heap({ food: 2 }, at)); for (let k = 0; k < 600 && boar(p).n.is !== 'eat'; k++) p.run(1); if (boar(p).n.is !== 'eat') return { bad: 'he does not come to it' };
   const to = around(bush.at, 2).filter((c) => openAt(p.w, L, c)).sort((a, b) => apart2(b, at) - apart2(a, at))[0]; p.go(to); const o = offer(p, me, 'boar/pick'); if (!o) return { bad: 'nothing to pick' }; if (!['boar/pick-eats', 'boar/pick'].includes(o.say.key)) return { bad: `the button says ${o.say.key}` }; say(p, [me], me, 'world/act', o.act); p.run(700); if (lost(p, [me])) return { bad: 'hurt' }; if (p.p(me).load.food !== 2) return { bad: `${p.p(me).load.food ?? 0} picked` };
   p.run(1200); const left = thingsOf(p.w, L, 'hands/heap').filter((h) => h.at === at).reduce((n, h) => n + (h.holds?.food ?? 0), 0); return left ? { bad: `${left} of 2 uneaten` } : p.sums().length > 1 ? { bad: `the sums: ${p.sums()}` } : { apart: apart2(to, at), side: d + q };
+};
+/** Thrown from the grass by the button: one load leaves the arms, he comes and eats it, nobody is hurt, and the sums hold. And the button is not there without food. */
+const thrown = (seed) => {
+  const p = new Play(seed); const [me] = band(p, 1, { hand: null }); if (offer(p, me, 'boar/feed')) return { bad: 'offered with empty arms' }; p.put(['hands', { do: 'goods', at: me, what: 'food', n: 2 }]); const was = p.sums().length; const { T } = plan(seed);
+  const c = around(T, 60).filter((x) => openAt(p.w, L, x) && !minds(p, x) && G.reach(p.w, L, x, plan(seed).home)).sort((a, b) => apart2(a, T) - apart2(b, T)); let o = null; for (const x of c) { move(p, me, x); o = offer(p, me, 'boar/feed'); if (o) break; } if (!o) return { bad: 'no place to throw it from' };
+  say(p, [me], me, 'world/act', o.act); p.run(60); if (p.p(me).load.food !== 1) return { bad: `${p.p(me).load.food ?? 0} left in the arms` }; let ate = false; for (let k = 0; k < 2400; k++) { p.run(1); ate ||= boar(p).n.is === 'eat'; }
+  const left = thingsOf(p.w, L, 'hands/heap').reduce((n, h) => n + (h.holds?.food ?? 0), 0); return lost(p, [me]) ? { bad: 'hurt' } : !ate ? { bad: 'he does not come to it' } : left ? { bad: `${left} uneaten` } : p.sums().length > was ? { bad: `the sums: ${p.sums()}` } : {};
 };
 const left = (days) => (seed) => { const p = new Play(seed); p.met(); p.watch(); for (let k = 0; k < days * 24; k++) p.run(HOUR); return !boar(p) ? { bad: 'he is gone' } : touched(p) ? { bad: touched(p) } : {}; };
 /** Whoever nobody steers, with the tasks as `work` would hand them out: they set the rest of the fence, then pick what is free. */
@@ -182,11 +199,11 @@ else await rows(import.meta.url, [
   ['the fence, by two', 200, fence(2), (l) => `Work, most ${Math.max(...l.map((x) => x.work ?? 0))} ticks.`],
   ['spears, one', 200, fight(1, 4), cost], ['spears, two', 200, fight(2, 3), cost], ['spears, three', 200, fight(3, 2), cost], ['spears, four', 200, fight(4, 2), cost],
   ['spears, one good hunter', 200, fight(1, 3, { jobs: 1 }), cost], ['spears, two and a good hunter', 200, fight(2, 2, { jobs: 1 }), cost],
-  ['alone, with a tree between', 200, byTree, (l) => `${cost(l)} No such place in ${l.filter((x) => x.none).length}; he is dead in ${l.filter((x) => x.dead).length}.`],
+  ['alone, a step behind a tree as he scrapes', 200, byTree, (l) => `${cost(l)} He is dead in ${l.filter((x) => x.dead).length}, half after ${middle(l.map((x) => x.ticks))} ticks.`], ['the price at every bush', 200, gotAt, (l) => `${l.reduce((n, x) => n + (x.hit ?? 0), 0)} times run into, ${l.reduce((n, x) => n + (x.free ?? 0), 0)} times out of his reach.`],
   ['a price is what it costs', 200, priced, (l) => `As usual, worn, adventurous: ${[...new Set(l.map((x) => x.n).filter(Boolean))].join(' ')}. No open line in ${l.filter((x) => x.skip).length}.`],
   ['a bow', 200, bow], ['a torch', 200, torch], ['a squad that comes along', 100, squad, cost],
   ['on the grass, five minutes', 200, grass, (l) => `From ${Math.sqrt(Math.min(...l.map((x) => x.close ?? 99))).toFixed(1)} cells, ${l.reduce((n, x) => n + (x.cut ?? 0), 0)} withies cut.`], ['across his ground to the grass beyond', 100, across, (l) => `${l.reduce((n, x) => n + (x.on ?? 0), 0)} ticks on it.`],
-  ['one press, then nothing', 200, once, (l) => `${cost(l)} No such place in ${l.filter((x) => x.skip).length}.`], ['what is pressed while he eats', 100, eaten, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed.`], ['in the way of a hurdle', 200, inWay, (l) => `Not to be stood on in ${l.filter((x) => x.skip).length}.`], ['food at one edge, picking at the other', 200, fed],
+  ['one press, then nothing', 200, once, (l) => `${cost(l)} No such place in ${l.filter((x) => x.skip).length}.`], ['what is pressed while he eats', 100, eaten, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed.`], ['in the way of a hurdle', 200, inWay, (l) => `Not to be stood on in ${l.filter((x) => x.skip).length}.`], ['food at one edge, picking at the other', 200, fed], ['food thrown to him from the grass', 200, thrown],
   ['two people nobody touches, 30 days near', 24, left(30)], ['the tasks, handed out', 100, handed],
   ['a year closed, he has not dug', 40, year(0)], ['a year closed, he has dug', 40, year(1), (l) => `A hole in ${l.filter((x) => x.holes).length}, ${l[0].days} days.`], ['a hole, open', 40, hole], ['the hide', 40, hide],
   ['a copy in the middle of a charge', 40, copied], ['the sums', 200, sums],

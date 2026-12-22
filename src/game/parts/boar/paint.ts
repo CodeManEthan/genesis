@@ -38,7 +38,7 @@ export function him(v: View, x: Thing): { px: number; py: number; pose: BoarPose
   if (way.length > 1) { const pace = (Number(x.n.t1) - Number(x.n.t0)) / (way.length - 1); const f = Math.max(0, Math.min(way.length - 1, (t - Number(x.n.t0)) / pace)); const i = Math.min(way.length - 2, Math.floor(f)); const [a, b] = [cellPx(way[i]), cellPx(way[i + 1])]; const e = cellPx(way[way.length - 1]); const s = cellPx(way[0]); if (e[0] !== s[0]) right = e[0] > s[0]; px = Math.round(a[0] + (b[0] - a[0]) * (f - i)); py = Math.round(a[1] + (b[1] - a[1]) * (f - i)); }
   if (is === 'scrape') { const p = v.w.people[x.n.who as Person['id']]; if (p) to(cellOf(v, p)); return { px, py, pose: 'warn', right, frame: beat(v, 10, 6), of: 6 }; }
   if (is === 'charge') return { px, py, pose: 'charge', right, frame: beat(v, 14, 4), of: 4 }; if (is === 'run') return { px, py, pose: 'run', right, frame: beat(v, 12, 4), of: 4 };
-  if (is === 'back' || is === 'walk') return { px, py, pose: 'stand', right, frame: beat(v, 6, 4), of: 4 }; if (is === 'eat') return { px, py, pose: 'root', right, frame: beat(v, 6, 6), of: 6 };
+  if (is === 'back' || is === 'walk' || is === 'round') return { px, py, pose: 'stand', right, frame: beat(v, 6, 4), of: 4 }; if (is === 'eat') return { px, py, pose: 'root', right, frame: beat(v, 6, 6), of: 6 };
   if (is === 'dazed') return { px: px + (t - Number(x.n.t0) < 14 ? (Math.floor(t / 2) % 2 ? 3 : -3) : 0), py, pose: 'dazed', right, frame: beat(v, 6, 8), of: 8 }; if (is === 'down') return { px, py, pose: 'down', right, frame: 0, of: 1 };
   let best = 1e9; for (const p of v.shown) { if (p.down !== null) continue; const c = cellPx(cellOf(v, p)); const d = (c[0] - px) ** 2 + 4 * (c[1] - py) ** 2; if (d < best && d < 90 * 90) { best = d; right = Math.abs(c[0] - px) > 3 ? c[0] > px : right; } } // he turns to whoever is close
   return { px, py, pose: 'stand', right, frame: beat(v, 2, 4), of: 4 };
@@ -75,13 +75,15 @@ export const painters: Painter[] = [{
     if (x.n.is === 'scrape') { const p = v.w.people[x.n.who as Person['id']]; if (p) { const { way } = chargeOf(v.w as View['w'], v.land, k, x.at, cellOf(v, p)); const [a, b] = [cellPx(x.at), cellPx(way[way.length - 1])]; if (way.length > 1) out.push({ pic: linePic(b[0] - a[0], b[1] - a[1], beat(v, 8, 3)), x: a[0], y: a[1] }); } }
     const begun = v.me?.land === v.land ? openLine(v.w as World, v.land) : []; if (v.me && begun.length) {
       const at = k.line[begun[0] + 4]; const s = share(v, 'hurdle', at, NEED.hurdle); const [px, py] = cellPx(at); const mine = cellOf(v, v.me); const flat = k.p === 1; if (s > 0) out.push({ pic: hurdlePic(flat, Math.max(1, Math.ceil(s * 5))), x: px, y: py });
-      if (v.me.load.wood && apart2(mine, k.at) <= 144) { for (const t of [...begun].sort((a, b) => a - b)) if (t !== begun[0] || s <= 0) { const [x1, y1] = cellPx(k.line[t + 4]); out.push({ pic: nextPic(flat, t === begun[0]), x: x1, y: y1 }); } const from = standFor(v.w as World, v.land, begun[0]); if (from !== null && from !== mine) { const [x2, y2] = cellPx(from); out.push({ pic: spotPic(beat(v, 4, 6)), x: x2, y: y2 }); } } // the whole line, and where to stand
+      if (v.me.load.wood && apart2(mine, k.at) <= 144) { for (const t of [...begun].sort((a, b) => a - b)) if (t !== begun[0] || s <= 0) { const [x1, y1] = cellPx(k.line[t + 4]); out.push({ pic: nextPic(flat, t === begun[0]), x: x1, y: y1 }); } } // the whole line
     }
     return out;
   },
-  /** He shows through the trees before him, more so when he is about to run; in the dark his eyes and the edge of his ground. */
+  /** Where to stand for the next hurdle, over the trees, for the ring is what has to be found.
+   *  He shows through the trees before him, more so when he is about to run; in the dark his eyes and the edge of his ground. */
   shine: (v): Stamp[] => {
     if (v.reach === 'wide') return []; const out: Stamp[] = []; if (v.dark > 0.3) { const { rim } = ground(v); if (rim) out.push({ ...rim, fade: 0.4 }); }
+    if (v.me?.load.wood && v.me.land === v.land) { const w = v.w as World; const k = lieOf(w, v.land); const mine = cellOf(v, v.me); const next = k && apart2(mine, k.at) <= 144 ? openLine(w, v.land)[0] : undefined; const from = next === undefined ? null : standFor(w, v.land, next); if (from !== null && from !== mine) { const [px, py] = cellPx(from); out.push({ pic: spotPic(beat(v, 4, 6)), x: px, y: py }); } }
     const x = v.things.find((q) => q.kind === 'boar/boar'); if (!x || x.n.is === 'down' || x.n.is === 'run') return out; const h = him(v, x); out.push({ pic: boarPic(h.pose, h.right, h.frame, h.of), x: h.px, y: h.py, fade: x.n.is === 'stand' || x.n.is === 'back' ? 0.35 : 0.55 });
     if (v.dark >= 0.5 && EYES[h.pose]) out.push({ pic: eyesPic(h.pose, h.right), x: h.px, y: h.py }); return out;
   },
