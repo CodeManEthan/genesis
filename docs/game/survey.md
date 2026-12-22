@@ -1,20 +1,21 @@
 # The survey
 
-How the eight places are found in a valley, and how the drawn map becomes the whole numbers the rules live by. It runs once for a land, on
+How the places and the start are found in a valley, and how the drawn map becomes the whole numbers the rules live by. It runs once for a land, on
 the page, and its result is the first entry of the log. This is `src/game/land/survey.ts` as it was tried; lay it out more kindly, but keep what it answers.
 
 The survey measures the map as `generateMap` gives it. It clears a little room and a lane for the cart, leaves those trees out of its list, and `wildMap` then draws the same land without them. Nothing is measured twice.
 
 **Measured** on 200 valleys: every place was found and could be reached in all of them, except the tower, which has a ruin to stand on in 133. The far bank could never be reached
 with the shallows and narrows shut. Both reaches joined the banks in all 200, after one valley in the first try did not and the code learned to cut wider.
-It takes about a tenth of a second here, and comes to 27 KB. About 27 trees go for the room and the lane. A cart can reach both the landing and the narrows in all of them; without the lane it could not in 64 of 100. A tall tree always stands by the narrows.
+It takes about a seventh of a second here, and comes to 28 KB. About 39 trees go for the room and the lanes. A cart can reach both the landing and the narrows in all of them; without the lane it could not in 64 of 100. A tall tree always stands by the narrows, and the narrows are always 5 tiles or more along the river from the shallows. 800 more valleys kept all of this too.
 
 | Place | How it is chosen |
 | --- | --- |
 | home | The map's first site, moved off the water |
+| camp | 5 to 11 tiles from home, on open ground with room for a cart and a fire, and the little obstacle between |
 | landing, over | The home bank's cell nearest the door, and the far bank's nearest to that |
 | narrows | 5 to 12 tiles along the river one way, with a tall tree within 2.4 tiles |
-| shallows | 11 to 16 tiles the other way, 6 to 11 where the river ends sooner |
+| shallows | 11 to 16 tiles the other way, 6 to 11 where the river ends sooner. 3 to 7 where the shallows are the obstacle |
 | thicket | The most trees close together, 9 to 18 tiles from home, home bank |
 | den | The most trees close together, 11 to 30 tiles from over, far bank |
 | crag | Bare rock: the nearest over the river, else the nearest at home |
@@ -27,15 +28,45 @@ It takes about a tenth of a second here, and comes to 27 KB. About 27 trees go f
 | --- | --- | --- |
 | landing | 2.5 | 4.1 |
 | narrows | 3.7 | 5.1 |
-| shallows | 6.2 | 7.4 |
-| thicket | 6.9 | 8.3 |
-| water | 8.6 | 15.4 |
-| crag | 11.0 | 18.0 |
-| bog | 12.3 | 18.3 |
-| over | 12.7 | 14.4 |
-| tower | 13.0 | 22.1 |
-| den | 16.4 | 21.1 |
-| meadow | 18.5 | 24.4 |
+| camp | 4.9 | 5.9 |
+| shallows | 6.2 | 7.9 |
+| thicket | 7.2 | 8.5 |
+| water | 8.4 | 13.9 |
+| bog | 10.6 | 18.5 |
+| crag | 10.8 | 17.4 |
+| over | 12.8 | 14.7 |
+| tower | 13.0 | 20.9 |
+| den | 14.7 | 21.0 |
+| meadow | 17.1 | 24.4 |
+
+## The start
+
+Two people begin close together, one at home and one at the camp, with one little obstacle between them. Anybody can walk it with nothing built. No cart can cross it as it is.
+
+| `gap.kind` | What lies between | Where it can be |
+| --- | --- | --- |
+| shallows | The river. The shallows come near, and the camp stands a little back from their far end | The far bank is near enough |
+| wood | A belt of thick trees | Nearly everywhere |
+| stones | A tumble of rocks | By an outcrop, or on moor |
+| wet | A soggy hollow | By a lake or the river, in reeds or in wetland |
+
+The survey tries all four and chooses evenly among those the valley really has. If it had none, it would lay a belt through what trees there are.
+
+`gap.cells` are the obstacle. For the shallows they are every `:` cell. For the other three they are a belt of `;` cells, on the home bank like the camp. Walking there is at half pace, a cart cannot pass, and animals do not mind. The belt is about three cells deep. It starts on the way between the two and follows the ground of its kind out to both sides, until walking round takes at least 1.55 times as long as walking through. What counts as its kind is the middle, where people walk; the ends run through whatever grows there. No other place stands in it, and it never closes the cart's way from home to the landing or the narrows.
+
+Trees in the belt stay, because they are the obstacle. From the camp to home a lane is cleared up to the obstacle on both sides, so once a way is opened through it a cart gets all the way. Where the camp is over the river, another runs from it to `over`, so the cart gets to the raft: in all 50 such valleys of 200 (**measured**).
+
+| **Measured** on 200 valleys: middle / nine in ten / worst | Valleys | Tiles from home | Seconds on foot | Way round, times as long: least, middle | A cart can already go round |
+| --- | --- | --- | --- | --- | --- |
+| shallows | 50 | 10.1 / 10.8 / 11.0 | 5.5 / 6.0 / 6.5 | No way round | 0 |
+| wood | 124 | 7.2 / 7.8 / 9.1 | 4.8 / 5.0 / 5.6 | 1.55, 1.64 | 70 |
+| stones | 8 | 10.3 / 10.8 / 10.8 | 6.3 / 6.5 / 6.5 | 1.58, 1.65 | 3 |
+| wet | 18 | 8.6 / 10.5 / 10.6 | 5.4 / 6.2 / 6.3 | 1.56, 1.66 | 8 |
+| all | 200 | 7.5 / 10.5 / 11.0 | 4.9 / 5.9 / 6.5 | | 81 |
+
+Wood is the most common because it is often the only one that fits. In 81 of the 150 valleys with a belt a cart at the camp can already get home the long way round.
+
+Other lands are measured in the same way, each from its own seed, so they have a camp and a gap too, whether or not anybody uses them. 100 of them were tried, and all were good.
 
 ## The code
 
@@ -46,7 +77,7 @@ It takes about a tenth of a second here, and comes to 27 KB. About 27 trees go f
 import { generateMap } from '../../gen.ts';
 import type { GenesisMap, Vec2 } from '../../types.ts';
 import { HIGH, WIDE, type Cell, type Ground, type LandId, type PlaceName, type Survey } from '../types.ts';
-import { roll, run } from '../core.ts';
+import { cost, newWorld, pickOf, roll, run } from '../core.ts';
 
 const seg = (x: number, y: number, a: Vec2, b: Vec2) => {
   const vx = b[0] - a[0], vy = b[1] - a[1];
@@ -57,6 +88,10 @@ const inRing = (x: number, y: number, p: readonly Vec2[]) => { let c = false; fo
 /** Tile space to a cell, and the middle of a cell in tile space. The land's u0 is -40 and v0 is -46. */
 export const toCell = (gx: number, gy: number): Cell => { const u = Math.floor(gx - gy + 40), v = Math.floor(gx + gy + 46); return Math.max(0, Math.min(HIGH - 1, v)) * WIDE + Math.max(0, Math.min(WIDE - 1, u)); };
 export const toTile = (c: Cell): Vec2 => { const u = (c % WIDE) + 0.5 - 40, v = Math.floor(c / WIDE) + 0.5 - 46; return [(v + u) / 2, (v - u) / 2]; };
+const PLUS = [0, 1, -1, WIDE, -WIDE];
+const cellsApart = (a: Cell, b: Cell) => Math.hypot((a % WIDE) - (b % WIDE), Math.floor(a / WIDE) - Math.floor(b / WIDE));
+/** A start that could be: where the camp is, what lies between, and the ground with that laid on it. */
+interface Start { kind: Survey['gap']['kind']; camp: Cell; cells: Cell[]; ground: Ground[]; shallows: Cell; good: number }
 const TALL = new Set(['oak', 'pine', 'fir', 'birch', 'willow']);
 
 export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
@@ -77,56 +112,133 @@ export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
   const h0 = toCell(m.sites[0].gx, m.sites[0].gy);
   const flood = (from: Cell) => { const s = new Set([from]); const q = [from]; while (q.length) { const c = q.pop()!; for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) if (n >= 0 && n < N && !s.has(n) && g[n] !== '~' && g[n] !== '#') { s.add(n); q.push(n); } } return s; };
   let home = h0; for (let r = 0; g[home] === '~' || g[home] === '#'; r++) home = h0 + (r % 2 ? r : -r);
-  const H = flood(home); const T = mid[home];
+  const H = flood(home);
   const D = (a: Cell, b: Cell) => Math.hypot(mid[a][0] - mid[b][0], mid[a][1] - mid[b][1]);
   /* the landing: the home bank cell by the river nearest the door, and the bank straight over */
   const cells = Array.from({ length: N }, (_, c) => c);
   const bank = (s: Set<Cell>) => [...s].filter((c) => R[c].d < m.riverWidth + 1.4 && R[c].d > m.riverWidth + 0.35);
   const F0 = cells.filter((c) => !H.has(c) && g[c] !== '~' && g[c] !== '#'); let F = new Set<Cell>(); for (const c of F0) if (!F.has(c)) { const s = flood(c); if (s.size > F.size) F = s; }
-  const hb = bank(H), fb = bank(F); const best = (l: Cell[], f: (c: Cell) => number) => l.reduce((a, b) => (f(b) < f(a) - 1e-9 ? b : a), l[0]);
+  const hb = bank(H), fb = bank(F); const best = (l: Cell[], f: (c: Cell) => number) => { let a = l[0], n = Infinity; for (const c of l) { const k = f(c); if (k < n - 1e-9) { a = c; n = k; } } return a; };
   const landing = best(hb, (c) => D(c, home)); const over = best(fb, (c) => D(c, landing)); const s0 = R[landing].s; const total = len[len.length - 1];
   const at = (s: number) => best(hb, (c) => Math.abs(R[c].s - s) + R[c].d * 0.05);
   const tallNear = (c: Cell) => trees.some(([, t, k]) => k && H.has(t) && D(t, c) < 2.4);
-  /* narrows 5 to 12 tiles one way with a tall tree to hand, shallows 8 to 16 the other: whichever way round fits */
+  /* narrows 5 to 12 tiles one way with a tall tree to hand, shallows 11 to 16 the other, nearer if there is no room: whichever way round fits */
   const room = (sg: number, a: number) => { const s = s0 + sg * a; return s > 3 && s < total - 3; };
   const nar = (sg: number) => { for (let a = 5; a <= 12; a += 0.5) if (room(sg, a) && Math.abs(R[at(s0 + sg * a)].s - s0 - sg * a) < 1 && tallNear(at(s0 + sg * a))) return a; return 0; };
   const sha = (sg: number) => { for (let a = 11; a <= 16; a += 0.5) if (room(sg, a) && Math.abs(R[at(s0 + sg * a)].s - s0 - sg * a) < 1) return a; for (let a = 11; a >= 6; a -= 0.5) if (room(sg, a)) return a; return 0; };
   let sg = m.seed & 1 ? 1 : -1; if (!nar(sg) || !sha(-sg)) sg = -sg; const na = nar(sg) || 7, sa = sha(-sg) || 8;
-  const narrows = at(s0 + sg * na), shallows = at(s0 - sg * sa);
-  const raw = g.slice(); // cut both reaches, look whether they join the banks, and cut wider if they do not
-  const joins = (x: Ground) => { const ok = (c: Cell) => g[c] !== '~' && g[c] !== '#' && (g[c] === x || (g[c] !== ':' && g[c] !== '=')); const s = new Set([home]); const q = [home]; while (q.length) { const c = q.pop()!; for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) if (!s.has(n) && ok(n)) { s.add(n); q.push(n); } } return s.has(over); };
-  for (let wide = 1.5; wide < 4; wide += 0.5) {
-    for (let c = 0; c < N; c++) { g[c] = raw[c]; if (g[c] === '~' && R[c].d < m.riverWidth + 0.4) { if (Math.abs(R[c].s - R[shallows].s) < wide) g[c] = ':'; else if (Math.abs(R[c].s - R[narrows].s) < wide) g[c] = R[c].d < m.riverWidth * 0.68 ? '=' : '.'; } }
-    if (joins(':') && joins('=')) break;
-  }
+  const narrows = at(s0 + sg * na), farShallows = at(s0 - sg * sa);
+  const raw = g.slice();
+  /* cut both reaches, look whether they join the banks, and cut wider if they do not */
+  const cut = (shallows: Cell): Ground[] => {
+    let o = raw.slice();
+    const joins = (x: Ground) => { const ok = (c: Cell) => o[c] !== '~' && o[c] !== '#' && (o[c] === x || (o[c] !== ':' && o[c] !== '=')); const s = new Set([home]); const q = [home]; while (q.length) { const c = q.pop()!; for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) if (!s.has(n) && ok(n)) { s.add(n); q.push(n); } } return s.has(over); };
+    for (let wide = 1.5; wide < 4; wide += 0.5) {
+      o = raw.slice();
+      for (let c = 0; c < N; c++) if (o[c] === '~' && R[c].d < m.riverWidth + 0.4) { if (Math.abs(R[c].s - R[shallows].s) < wide) o[c] = ':'; else if (Math.abs(R[c].s - R[narrows].s) < wide) o[c] = R[c].d < m.riverWidth * 0.68 ? '=' : '.'; }
+      if (joins(':') && joins('=')) break;
+    }
+    return o;
+  };
+  /* the start. The game's own rule says how long a walk is, on any ground tried here */
+  const side = run(cells.map((c) => (H.has(c) ? 'h' : F.has(c) ? 'f' : '-')).join(''));
+  const worldOf = (o: Ground[]) => { const w = newWorld(m.seed); w.lands.l0_0 = { id: 'l0_0', felled: [], stamp: 0, due: -1, turn: 0, survey: { land: 'l0_0', ground: run(o.join('')), places: { home }, trees: [], side, gap: { kind: 'wood', cells: [] }, flow: [] } }; return w; };
+  const shutAt = (o: Ground[], l: Cell[]) => { const x = o.slice(); for (const c of l) x[c] = '#'; return x; };
+  const roomy = (c: Cell) => { const u = c % WIDE, v = Math.floor(c / WIDE); if (u < 6 || v < 6 || u >= WIDE - 6 || v >= HIGH - 6) return false; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (raw[c + a * WIDE + b] === '~') return false; return true; };
+  const ground0 = cut(farShallows);
+  /* over the river: the shallows come near, and the camp stands a little back from their far end */
+  const overRiver = (): Start | null => {
+    let b: Start | null = null; const l = [...F].filter((c) => D(c, home) >= 5.2 && D(c, home) <= 11 && D(c, over) >= 2 && roomy(c));
+    for (let a = 3; a <= 7; a += 0.5) {
+      if (!room(-sg, a)) continue; const sh = at(s0 - sg * a); if (Math.abs(R[sh].s - s0 + sg * a) >= 1) continue;
+      const o = cut(sh); const ford = cells.filter((c) => o[c] === ':'); const near = l.filter((c) => ford.some((f) => D(f, c) <= 3)); if (!near.length) continue;
+      const w = worldOf(o); const far = (c: Cell) => cost(w, 'l0_0', c, home); const c = best(near, far); const good = -far(c);
+      if (!b || good > b.good) b = { kind: 'shallows', camp: c, cells: ford, ground: o, shallows: sh, good };
+    }
+    return b;
+  };
+  /* on this bank: how much of each kind of ground a cell already is, from 0 to 1 */
+  const rocks = m.scatter.filter((p) => p.kind === 'rock').map((p) => toCell(p.gx, p.gy)), reeds = m.scatter.filter((p) => p.kind === 'reeds').map((p) => toCell(p.gx, p.gy));
+  const biome = (c: Cell) => { const u = (c % WIDE) + 0.5 - 40, v = Math.floor(c / WIDE) + 0.5 - 46; return m.chunks.find((k) => u >= k.u0 && u < k.u1 && v >= k.v0 && v < k.v1)?.biome; };
+  const lakeside = (c: Cell) => m.lakes.some((l) => l.pts.some((p) => Math.hypot(p[0] - mid[c][0], p[1] - mid[c][1]) < 2.5));
+  const NATURE: Record<'wood' | 'stones' | 'wet', (c: Cell) => number> = {
+    wood: (c) => Math.min(1, wood[c] / 3),
+    stones: (c) => (m.outcrops.some((o) => cellsApart(toCell(o.gx, o.gy), c) <= o.radius + 1) ? 1 : (biome(c) === 'moor' ? 0.5 : 0) + (rocks.some((r) => cellsApart(r, c) <= 1.5) ? 0.5 : 0)),
+    wet: (c) => (lakeside(c) || biome(c) === 'wetland' ? 1 : (R[c].d < m.riverWidth + 3 ? 0.7 : 0) + (reeds.some((r) => cellsApart(r, c) <= 1.5) ? 0.4 : 0)),
+  };
+  const ways = worldOf(ground0); const plain = (c: Cell) => cost(ways, 'l0_0', c, home); const quick = [landing, narrows].map(plain);
+  const camps = [...H].filter((c) => D(c, home) >= 6 && D(c, home) <= 10.8 && (c % WIDE) % 2 === 0 && Math.floor(c / WIDE) % 2 === 0 && roomy(c) && ground0[c] !== '=' && [landing, narrows, farShallows].every((p) => cellsApart(c, p) > 5) && plain(c) < 14000);
+  const keepOff = (c: Cell, r: number, camp: Cell) => cellsApart(c, home) < r || cellsApart(c, camp) < r || [landing, narrows, farShallows].some((p) => cellsApart(c, p) < 3);
+  /* a belt: from a spot on the way, a third, a half or two thirds along, out to both sides, by whatever ground of its kind is there, bent a little round the camp, three cells deep */
+  const belt = (camp: Cell, share: number, long: number, nat: Float64Array): Cell[] => {
+    const hu = home % WIDE, hv = Math.floor(home / WIDE), du = (camp % WIDE) - hu, dv = Math.floor(camp / WIDE) - hv, l = Math.hypot(du, dv), x = du / l, y = dv / l;
+    const spot = (along: number, out: number) => { const u = Math.round(hu + x * along - y * out), v = Math.round(hv + y * along + x * out); return u < 3 || v < 3 || u >= WIDE - 3 || v >= HIGH - 3 ? -1 : v * WIDE + u; };
+    const fits = (c: Cell) => c >= 0 && H.has(c) && !keepOff(c, 4.4, camp); const line = new Set<Cell>(); let from = spot(l * share, 0); if (!fits(from)) return [];
+    const middle = from;
+    for (const hand of [1, -1]) { from = middle; for (let out = 3; out < long + 3; out += 3) {
+      const k = Math.min(out, long); const goal = spot(l * share + (k * k) / (long * 2.2), hand * k); if (!fits(goal)) break;
+      const d = new Map<Cell, number>([[from, 0]]), via = new Map<Cell, Cell>(), q = [from];
+      while (q.length) { let i = 0; for (let j = 1; j < q.length; j++) if (d.get(q[j])! < d.get(q[i])!) i = j; const c = q.splice(i, 1)[0]; if (c === goal) break;
+        for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (!fits(n) || cellsApart(n, goal) > 7) continue; const nd = d.get(c)! + 1.5 - nat[n]; if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
+      if (!d.has(goal)) break; for (let c: Cell | undefined = goal; c !== undefined; c = via.get(c)) line.add(c); from = goal;
+    } }
+    const out = new Set<Cell>(); for (const c of line) for (const e of PLUS) if (H.has(c + e) && raw[c + e] !== '#' && !keepOff(c + e, 3.4, camp)) out.add(c + e);
+    return [...out].sort((a, b) => a - b);
+  };
+  /* what counts is the stretch people walk through: the wings may be whatever grows there */
+  const spotOn = (camp: Cell, share: number) => { const u = Math.round((home % WIDE) * (1 - share) + (camp % WIDE) * share), v = Math.round(Math.floor(home / WIDE) * (1 - share) + Math.floor(camp / WIDE) * share); return v * WIDE + u; };
+  const onBank = (kind: 'wood' | 'stones' | 'wet', least: number, times: number): Start | null => {
+    const nat = new Float64Array(N); for (const c of H) if (D(c, home) < 16) nat[c] = NATURE[kind](c);
+    const about = [...H].filter((c) => D(c, home) < 12); const mean = (l: Cell[], at: Cell) => { let k = 0, n = 0; for (const c of l) if (cellsApart(c, at) <= 5) { k++; n += nat[c]; } return n / (k || 1); };
+    const near = (q: { c: Cell; n: number }) => q.n - D(q.c, home) * 0.06; // the nearer of two that are as good
+    const first = camps.flatMap((c) => [0.35, 0.5, 0.65].map((share) => ({ c, share, at: spotOn(c, share) }))).filter((q) => H.has(q.at) && !keepOff(q.at, 4.4, q.c)).map((q) => ({ ...q, n: mean(about, q.at) })).filter((q) => q.n >= least * 0.7).sort((a, b) => near(b) - near(a) || a.c - b.c || a.share - b.share).slice(0, 24);
+    let b: Start | null = null; let found = 0;
+    for (const { c, share, at } of first) { if (found === 4) break; let last = 0; for (const long of [7, 9, 11, 13, 15]) {
+      const l = belt(c, share, long, nat); const n = mean(l, at); if (l.length < 12 || n < least) continue;
+      const o = ground0.slice(); for (const x of l) o[x] = ';';
+      const w = worldOf(o), walk = cost(w, 'l0_0', c, home); if (walk > 16000) break;
+      const s = worldOf(shutAt(o, l)); const round = cost(s, 'l0_0', c, home); if (round < walk * times) { if (round < last * 1.02) break; last = round; continue; }
+      if ([landing, narrows].some((p, i) => cost(s, 'l0_0', p, home) > quick[i] * 1.35 + 300)) break;
+      found++; const good = near({ c, n }); if (!b || good > b.good) b = { kind, camp: c, cells: l, ground: o, shallows: farShallows, good };
+      break;
+    } }
+    return b;
+  };
+  const could: Start[] = []; const river = overRiver();  if (river && river.good >= -16000) could.push(river);
+  for (const [k, least] of [['wood', 0.6], ['stones', 0.5], ['wet', 0.55]] as const) { const s = onBank(k, least, 1.55); if (s) could.push(s); }
+  if (!could.length) { const s = onBank('wood', 0, 1.55) ?? onBank('wood', 0, 1.2) ?? river; if (s) could.push(s); }
+  const start: Start = could[pickOf(m.seed, 'start', 'gap', 0, could.length)];
+  const { camp, shallows } = start; const gapped = new Set(start.cells); for (let c = 0; c < N; c++) g[c] = start.ground[c];
   /* the rest */
-  const pl: Partial<Record<PlaceName, Cell>> = { home, landing, over, narrows, shallows };
+  const pl: Partial<Record<PlaceName, Cell>> = { home, landing, over, narrows, shallows, camp };
   const far = (c: Cell) => D(c, over), hd = (c: Cell) => D(c, home); const inb = (c: Cell) => { const u = c % WIDE, v = Math.floor(c / WIDE); return u > 6 && v > 6 && u < WIDE - 7 && v < HIGH - 7; };
   const step = (l: Cell[]) => l.filter((c) => inb(c) && (c % WIDE) % 2 === 0 && Math.floor(c / WIDE) % 2 === 0);
-  const taken: Cell[] = []; const free = (c: Cell) => taken.every((t) => D(c, t) > 5);
+  const taken: Cell[] = [camp]; const off = (l: Iterable<Cell>) => [...l].filter((c) => !gapped.has(c)); // no place stands in the obstacle
+  const free = (c: Cell) => taken.every((t) => D(c, t) > 5);
   const put = (n: PlaceName, l: Cell[], f: (c: Cell) => number) => { const ok = l.filter(free); if (!ok.length) return; const c = best(ok, f); pl[n] = c; taken.push(c); };
-  const Hs = step([...H]), Fs = step([...F]);
+  const Hs = step(off(H)), Fs = step([...F]);
   for (const [lo, hi] of [[9, 18], [7, 24]]) if (pl.thicket === undefined) put('thicket', Hs.filter((c) => hd(c) >= lo && hd(c) <= hi), (c) => -near2(mid[c], 2.5));
   put('den', Fs.filter((c) => far(c) >= 11 && far(c) <= 30), (c) => -near2(mid[c], 4));
-  const oc = m.outcrops.map((o) => toCell(o.gx, o.gy)); const side = (s: Set<Cell>) => oc.filter((c) => s.has(c) || cells.some((d) => s.has(d) && D(c, d) < 2)).map((c) => best([...s], (d) => D(c, d)));
-  const cr = side(F).length ? side(F) : side(H); if (cr.length) { pl.crag = best(cr, (c) => (F.has(c) ? far(c) : hd(c))); taken.push(pl.crag); }
+  const oc = m.outcrops.map((o) => toCell(o.gx, o.gy)); const rock = (s: Set<Cell>) => oc.filter((c) => s.has(c) || cells.some((d) => s.has(d) && D(c, d) < 2)).map((c) => best(off(s), (d) => D(c, d)));
+  const cr = rock(F).length ? rock(F) : rock(H); if (cr.length) { pl.crag = best(cr, (c) => (F.has(c) ? far(c) : hd(c))); taken.push(pl.crag); }
   const wet = (c: Cell) => m.chunks.some((k) => { const u = (c % WIDE) + 0.5 - 40, v = Math.floor(c / WIDE) + 0.5 - 46; return k.biome === 'wetland' && u >= k.u0 && u < k.u1 && v >= k.v0 && v < k.v1; });
   put('bog', Fs.filter((c) => far(c) >= 10 && wet(c)), far); if (pl.bog === undefined) put('bog', Fs.filter((c) => far(c) >= 10 && R[c].d < 6), far); 
-  if (m.lakes.length) { const shore = [...H, ...F].filter((c) => m.lakes.some((l) => l.pts.some((p) => Math.hypot(p[0] - mid[c][0], p[1] - mid[c][1]) < 1.2))); if (shore.length) { pl.water = best(shore, hd); taken.push(pl.water); } }
+  if (m.lakes.length) { const shore = off([...H, ...F]).filter((c) => m.lakes.some((l) => l.pts.some((p) => Math.hypot(p[0] - mid[c][0], p[1] - mid[c][1]) < 1.2))); if (shore.length) { pl.water = best(shore, hd); taken.push(pl.water); } }
   if (pl.water === undefined) { const b = hb.filter((c) => { const a = Math.abs(R[c].s - s0); return a >= 18 && a <= 30; }); const l = b.length ? b : hb.filter((c) => Math.abs(R[c].s - s0) > 12); if (l.length) { pl.water = l[0]; taken.push(l[0]); } }
-  if (m.ruins?.length) { const c = toCell(m.ruins[0].gx, m.ruins[0].gy); pl.tower = H.has(c) || F.has(c) ? c : best([...H, ...F], (d) => D(c, d)); taken.push(pl.tower); }
+  if (m.ruins?.length) { const c = toCell(m.ruins[0].gx, m.ruins[0].gy); pl.tower = !gapped.has(c) && (H.has(c) || F.has(c)) ? c : best(off([...H, ...F]), (d) => D(c, d)); taken.push(pl.tower); }
   const sites = m.sites.slice(1).map((s) => toCell(s.gx, s.gy)).filter((c) => F.has(c) && far(c) >= 14 && inb(c) && free(c)); if (sites.length) { pl.meadow = best(sites, (c) => -far(c)); taken.push(pl.meadow); } else for (const lo of [18, 12]) if (pl.meadow === undefined) put('meadow', Fs.filter((c) => far(c) >= lo), (c) => near2(mid[c], 3));
-  for (const c of [home, landing, over, pl.meadow, pl.den, pl.thicket, pl.bog, pl.crag, pl.tower, pl.water]) if (c !== undefined) for (const d of [c, c + 1, c - 1, c + WIDE, c - WIDE]) if (g[d] === 'w') g[d] = '.';
-  /* room to stand at the door and at both landings, and a lane the cart can take to the water. Trees standing there are not in the survey, and `wildMap` leaves them out of the picture */
-  const lane = new Set<Cell>(); const cellsApart = (a: Cell, b: Cell) => Math.hypot((a % WIDE) - (b % WIDE), Math.floor(a / WIDE) - Math.floor(b / WIDE));
-  for (const goal of [landing, narrows]) { const d = new Map<Cell, number>([[home, 0]]); const via = new Map<Cell, Cell>(); const q: Cell[] = [home];
+  for (const c of [home, landing, over, camp, pl.meadow, pl.den, pl.thicket, pl.bog, pl.crag, pl.tower, pl.water]) if (c !== undefined) for (const d of [c, c + 1, c - 1, c + WIDE, c - WIDE]) if (g[d] === 'w') g[d] = '.';
+  /* room to stand at the door, at the camp and at both landings, a lane the cart can take to the water, and one from the camp: to the door, whole once the obstacle is dealt with, and over the river to the raft's far end.
+   * Trees standing there are not in the survey, and `wildMap` leaves them out of the picture. Trees in the obstacle stay: they are the obstacle */
+  const lane = new Set<Cell>();
+  for (const [from, goal] of [[home, landing], [home, narrows], [home, camp], ...(start.kind === 'shallows' ? [[camp, over]] : [])]) { const d = new Map<Cell, number>([[from, 0]]); const via = new Map<Cell, Cell>(); const q: Cell[] = [from];
     while (q.length) { let k = 0; for (let i = 1; i < q.length; i++) if (d.get(q[i])! < d.get(q[k])!) k = i; const c = q.splice(k, 1)[0]; if (c === goal) break;
-      for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (!H.has(n)) continue; const nd = d.get(c)! + (g[n] === 'w' && !lane.has(n) ? 6 : 1); if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
+      for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (gapped.has(n) ? goal !== camp : from === camp ? !F.has(n) : !H.has(n) && !(goal === camp && F.has(n))) continue; const nd = d.get(c)! + (g[n] === 'w' && !lane.has(n) ? 6 : gapped.has(n) ? 2 : 1); if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
     for (let c: Cell | undefined = goal; c !== undefined; c = via.get(c)) lane.add(c); }
-  const kept = trees.filter(([, c, k]) => (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over].some((p) => cellsApart(c, p) <= 4)));
+  const kept = trees.filter(([, c, k]) => (gapped.has(c) && g[c] === ';') || (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over, camp].some((p) => cellsApart(c, p) <= 4)));
   const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
   for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
-  return { land, ground: run(g.join('')), places: pl, trees: kept, side: run(cells.map((c) => (H.has(c) ? 'h' : F.has(c) ? 'f' : '-')).join('')), flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
+  return { land, ground: run(g.join('')), places: pl, trees: kept, side, gap: { kind: start.kind, cells: start.cells }, flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
 }
 /** The map of each land comes from its own seed. Home has the world's. */
 export const landSeed = (seed: number, land: LandId): number => (land === 'l0_0' ? seed : roll(seed, 'land', land, 0));
@@ -145,7 +257,7 @@ import { toCell } from './survey.ts';
 const TAME = new Set(['rowboat', 'jetty', 'crop', 'sheep', 'fenceL', 'fenceR', 'drystoneL', 'drystoneR', 'stump']);
 /** The land as it is drawn: the map the survey measured, with nobody on it. Houses, stores and fires are things, drawn by their parts. */
 export function wildMap(m: GenesisMap, s: Survey): GenesisMap {
-  const kept = new Set(s.trees.map(([id]) => id)); const rooms = [s.places.home, s.places.landing, s.places.over].filter((c) => c !== undefined);
+  const kept = new Set(s.trees.map(([id]) => id)); const rooms = [s.places.home, s.places.landing, s.places.over, s.places.camp].filter((c) => c !== undefined);
   return {
     ...m, sites: [{ ...m.sites[0], buildings: [], props: [] }], roads: [], bridges: [], fords: [], ferry: null, chests: [],
     trees: m.trees.filter((t) => kept.has(Number(t.id.slice(2)))),

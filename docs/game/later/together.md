@@ -8,9 +8,9 @@ the door on it. All numbers here are guesses.
 
 ## 1. What it is like
 
-You and a friend share a valley. You speak for the home town and the one by the ford. They speak for the iron town on the
-high ground. You see their roofs and their smoke, and their figure walking about in it. One evening their beacon is lit.
-Your phone says so. You decide how many to send, knowing your own harvest is in three days.
+Two friends share a valley. The first speaks for the home town and the one by the ford, the second for the iron town on the
+high ground. The first sees the other's roofs and their smoke, and whoever they are controlling walking about in it. One evening the beacon there is lit.
+The first one's phone says so. They decide how many to send, knowing their own harvest is in three days.
 
 Everything that makes one player's towns lean on each other makes two players' towns do the same: iron on one side and
 corn on the other, a road between, a channel that only works if every town on the river digs it, a line of beacons
@@ -28,7 +28,7 @@ that all have to burn. The Host comes on three roads, which suits up to three gr
 
 ## 3. Whose clock
 
-Alone, time runs quickly while you are there. With several people that would mean one of them living through years the
+Alone, time runs quickly while the player is there. With several people that would mean one of them living through years the
 others never saw. So a shared world:
 
 - runs at the **closed pace**, a season a real day, whenever only some of its players are there. They can walk, look,
@@ -36,7 +36,7 @@ others never saw. So a shared world:
 - runs at the **open pace** when everybody is there and agrees, or when those missing have said "go on without me".
 - goes to the slow pace after seven real days with nobody there at all.
 
-"While you are away" in the fairness rules becomes "while everybody is away". The full season's notice of a raid goes to whoever
+"While the player is away" in the fairness rules becomes "while everybody is away". The full season's notice of a raid goes to whoever
 speaks for that town, and to its neighbours if there is a road or a beacon.
 
 This is the part most likely to feel wrong. A shared evening might need its own answer. See [the questions](README.md).
@@ -58,8 +58,8 @@ agree on the log.
 5. **Where people are walking** is sent for show only. It is never in the log.
 6. **Everybody runs the same rules.** A change of rules is an entry in the log, at the start of a day. A device that does
    not know the new rules says "please update" and waits.
-7. **Offline.** Your orders are kept and sent when you are back. If their day has passed, they count from the day they
-   arrive. You are told which ones came late.
+7. **Offline.** A player's orders are kept and sent when they are back. If their day has passed, they count from the day they
+   arrive. The player is told which ones came late.
 
 A log grows by perhaps a hundred short lines in an evening of play, a few kilobytes. The service is small and cheap.
 
@@ -78,7 +78,7 @@ A log grows by perhaps a hundred short lines in an evening of play, a few kiloby
 
 ## 6. Being safe with other people
 
-You join a world by a link from somebody you know. There is no public list. Players talk in a dozen set phrases tied to
+A player joins a world by a link from somebody they know. There is no public list. Players talk in a dozen set phrases tied to
 places ("Help here", "I can send ten", "Leave the road shut") and there is no open chat. That also keeps an app store's rules simple. The person
 who began a world can take somebody out of it. That person's towns stay and run themselves.
 

@@ -10,7 +10,7 @@ hurdles and leave him his half. Or take spears, let him charge past a tree, and 
 ## Files
 
 Owns `src/game/parts/boar/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sheet.tsx`) and `scripts/game/boar.check.mjs`.
-**Reads:** the world, core, the survey's `thicket`, `home` and `trees`; `offers.lead.group`, `offers.work.lacks`, `offers.food.fields`. **Offers:** `minds(w, land, c)`: he is alive and `c` is his ground by rule 1.
+**Reads:** the world, core, the survey's `thicket`, `home` and `trees`; `World.squads`, `offers.work.lacks`, `offers.food.fields`, `offers.jobs.level`. **Offers:** `minds(w, land, c)`: he is alive and `c` is his ground by rule 1.
 **Slice:** `{ [land]: { state: 0 | 1 | 2; dug: 0 | 1 } }`: 0 he is there, 1 fenced, 2 dead or gone; whether he ever dug in a field. A missing slice reads as `{}`. The part's `land` writes `{ state: 0, dug: 0 }` and makes the boar and the bushes. A land without a `thicket` has no boar and no offers.
 
 ## Where things are
@@ -22,7 +22,7 @@ Let `T` be `thicket`. `d` is the one of the four straight directions that leads 
 
 | Kind | Where | What it is |
 | --- | --- | --- |
-| `boar/boar` | The lair | `n: { is, from, to, t0, t1, hits }`; `is` is `stand`, `scrape`, `charge`, `dazed`, `eat` or `back` |
+| `boar/boar` | The lair | `n: { is, from, to, t0, t1, hits, near, spared }`; `is` is `stand`, `scrape`, `charge`, `dazed`, `eat` or `back`; `near` and `spared` are in rule 4 |
 | `boar/bush` | Near half: `T + 2d - 2p`, `T + 2d`, `T + 2d + 2p`. Far half: `T - 2d - 2p`, `T - 3d`, `T - 2d + 2p`. Each through `stand` | `n: { left: 4 }`, pickings on it |
 | `boar/hurdle` | A cell of the line | `shut`: that cell |
 | `boar/hide` | Where he fell | To be put on |
@@ -30,14 +30,15 @@ Let `T` be `thicket`. `d` is the one of the four straight directions that leads 
 
 ## Acts
 
-Those marked own are `own: 1`. The number after it is the offer's `rank`.
+Those marked own are `own: 1`. The number after it is the offer's `rank`. Picking is `trade: 'forager'`, the hurdle `'builder'`, striking and shooting `'hunter'`; the rest is nobody's.
 
 | Act | Offered when | `on` | Ticks | Cost | Result |
 | --- | --- | --- | --- | --- | --- |
-| `boar/pick`, own, 3 | Within 1.4 cells (2 squared) of a bush with `left` over 0, room for 1 load | The bush | 240 | | `left` one less, 2 food in the arms; what does not fit lies at their feet as a `hands/heap` |
+| `boar/pick`, own, 3 | Within 1.4 cells (2 squared) of a bush with `left` over 0, room for 1 load | The bush | 600 | | `left` one less, 2 food in the arms; what does not fit lies at their feet as a `hands/heap` |
 | `boar/withies`, own, 7 | On his ground or within 2 cells of it, room for 1 | Own cell | 60 | | 1 withies in the arms |
 | `boar/hurdle`, 2 | Within 2.4 cells of the next open cell of the line (rule 2), 1 wood in the arms | That cell | 266 | 1 wood | The hurdle |
 | `boar/strike`, own, 1 | He is `dazed`, within 2.4 cells, `hand` is `spear` | The boar | 40 | | `hits` and 1, if he is still dazed |
+| `boar/shoot`, own, 1 | `state` under 2, within 6 cells of him, `hand` is `bow` | The boar | 120 | | `hits` and 1 |
 | `boar/wear`, own, 3 | Within 2.4 cells of the hide | The hide | 40 | | `wear: 'hide'`, the hide `gone`. What was worn before is left there as a thing |
 | `boar/fill`, 3 | Within 2.4 cells of a hole | The hole | 60 | | `gone` |
 
@@ -47,28 +48,31 @@ Those marked own are `own: 1`. The number after it is the offer's `rank`.
 
 1. **His ground** is every cell with `apart2` to `T` of 20 or less. It is torn up and looks it. A cell in the near half stops being his when a hurdle stands on the line at the same `t`. When the fence is closed only the far half is his.
 2. **The fence** goes from the ends to the middle: the next cell is the one with the largest `t` without its sign that has no hurdle, the positive one first. The two outermost are set from grass, and every later one can be set from behind the last. A cell of the line that is not open counts as done. All nine: `state` 1, `deed` 1 for whoever set the last, news of weight 2, `boar/fenced`. Nine wood and just under 2,400 ticks. No health.
-3. **He notices**, near only. While he stands, every 10 ticks: whoever is within 5.6 cells (32 squared) he turns to face. He scrapes at the nearest (then the lowest number) who is on his ground and either within 3 cells of him or doing an act of this part there. Not at anybody who is on a `go` that ends off his ground and is not one of rule 7: they are passing. `work`, `hands` and `lead` send nobody to a cell that `minds` answers for. Grass is always safe.
-4. **The charge.** 40 ticks of scraping. If that person is then no longer as rule 3 says, he stops. Else he runs in a straight line from his cell through the cell they stand on now, 4 ticks a cell, and the line does not bend. The line: with `m` the larger of the two differences, the cells `from + trunc(k * difference / m)`, `k` from 1, until 8.5 cells (72 squared) from the start.
+3. **He notices**, near only. While he stands, once a second: whoever is within 5.6 cells (32 squared) he turns to face. He scrapes at the nearest (then the lowest number) who is on his ground and either within 3 cells of him or doing an act of this part there. Not at anybody who is on a `go` that ends off his ground and is not one of rule 7: they are passing. `work`, `hands` and `lead` send nobody to a cell that `minds` answers for. Grass is always safe.
+4. **The charge.** 40 ticks of scraping. If that person is then no longer as rule 3 says, he stops. Else he runs in a straight line from his cell through the cell they stand on now, 4 ticks a cell, and the line does not bend. As he sets off, the numbers of everybody within 12 cells are written in `near`, and only they are looked at while he runs. The line: with `m` the larger of the two differences, the cells `from + trunc(k * difference / m)`, `k` from 1, until 8.5 cells (72 squared) from the start.
    - Somebody within 1 cell of him as he passes: `hurt` 1, or 2 if they are `worn`. He stops there. If they hold a spear he is `dazed` for 60 ticks, else he stands for 20.
    - A standing tree's cell, a hurdle or a shut cell: he stops before it and is `dazed` for 60 ticks.
    - Nothing: he stands for 20 ticks.
    Then he goes back to the lair, 8 ticks a cell, and can be made to scrape again on the way.
-5. **Four hits end it:** `gone`; a `hands/heap` of 6 food with the town of whoever struck last; the hide; `state` 2; `deed` 2 for whoever struck last and 1 for everybody else with a spear within 8 cells; news of weight 3, `boar/dead`.
+   **A good hunter** takes 1 off the price: the first time he would hurt anybody while somebody with a spear and `offers.jobs.level(w, who, 'hunter')` of 1 or more is within 8 cells (nobody while `w.rules.jobs` is 0), it is 1 less, and `spared` is 1. Once in all.
+   **A bow** takes all of it off. Only a master hunter makes one, and anybody can hold it. While somebody with a bow is within 6 cells he neither scrapes nor charges. He backs off to the lair and stands, and `boar/shoot` hits him there.
+5. **Four hits end it:** `gone`; a `hands/heap` of 6 food with the town of whoever struck last; the hide; `state` 2; `deed` 2 for whoever struck last and 1 for everybody else with a spear or a bow within 8 cells; news of weight 3, `boar/dead`.
 6. **Driven off.** With 2 hits or more, a torch in somebody's hand within 3 cells of him ends it too: he runs, `state` 2, `deed` 1, news `boar/gone`. No meat and no hide.
-7. **Others who come along.** Everybody unsteered in `lead.group` of whoever is being controlled, grown, with a spear, within 12 cells of him and with health over 4: near, every 20 ticks while he is dazed, a plan to the nearest open cell beside him and `boar/strike`. If he picks one of them, they stand and take it on the spear.
-8. **Feeding him.** A `hands/heap` with food on his ground or within 6 cells of the lair: he walks to it and eats 1 food every 400 ticks. While he eats he scrapes only at somebody within 2 cells of him. It works every time and ends nothing.
-9. **Berries.** At each dawn each bush has `left` one more, up to 4, if `pickOf(seed, 'boar/bush', <bush>, day, 4)` is 0. Once he is dead or gone, all six are free. Fenced, the three in the near half are.
+7. **Others who come along.** Everybody unsteered in the squad that whoever is being controlled leads (`World.squads`), grown, with a spear, within 12 cells of him and with health over 4: near, every 20 ticks while he is dazed, a plan to the nearest open cell beside him and `boar/strike`. If he picks one of them, they stand and take it on the spear.
+8. **Feeding him.** A `hands/heap` with food on his ground or within 6 cells of the lair: he walks to it and eats 1 food every 800 ticks. While he eats he scrapes only at somebody within 2 cells of him. It works every time and ends nothing.
+9. **Berries.** At each dawn each bush has `left` one more, up to 4, if `pickOf(seed, 'boar/bush', <bush>, day, 4)` is 0. Once he is dead or gone, all six are free. Fenced, the three in the near half are. A picking brings two loads in the time the woods take for a third of one, while there are any: six full bushes are 48 loads, and after that about 3 a day grow back.
 10. **Fields.** At a dawn while `state` is 0 and no hole stands in this land: for the first field, by number, within 11.3 cells (128 squared) of `T` with no `away/fence` within 3 cells of its middle, if `pickOf(seed, 'boar', land, day, 4)` is 0: a hole at its middle, `dug` 1, news of weight 1. One hole at a time, so at most one while the game is closed. Closed, he digs only if `dug` was already 1.
-11. **Unsteered people** never go to him by themselves. Jobs: once one hurdle stands, `boar/fence-<land>`, 2 hands, rank 5 (store, take 1 wood, go behind the last hurdle on the near side, set the next). `boar/pick-<bush>`, 1 hand, rank 5, when `lacks` names food and the bush is not on his ground (go, pick, store, put). `boar/fill-<hole>`, 1 hand, rank 5.
+11. **Unsteered people** never go to him by themselves. Tasks: once one hurdle stands, `boar/fence-<land>`, 2 hands, rank 5, `trade: 'builder'` (store, take 1 wood, go behind the last hurdle on the near side, set the next). `boar/pick-<bush>`, 1 hand, rank 5, `trade: 'forager'`, when `lacks` names food and the bush is not on his ground (go, pick, store, put). `boar/fill-<hole>`, 1 hand, rank 5.
 12. **Far:** he stands in his lair and hurts nobody. Work on the fence and picking go on. **Closed:** the same, and rule 10.
 13. **Alone**, somebody can do any of it. The steered way is a tree at one's back: a careful player alone can come out unhurt.
 14. **He never** leaves his ground but for a heap or a field, never comes within 8.5 cells of the home fire, and does not come back.
+15. **The story's step.** While `state` is 0 in `l0_0`, `goal` answers `boar/berries` and the place `thicket`; after that null. `STORY` says whose turn it is, and nothing waits for it.
 
 ## Art
 
 **Used, `src/art.ts`:** `buildBush`, `drawBerryBush` with `berries` `min(3, left)`, `buildStump`, `drawOfferMark`, `buildDeer` for two deer in the thicket at dusk once `state` is 2. `src/art-people.ts`: `drawPerson` with `act: 'gather'` for picking, `'hammer'` for a hurdle, `'chop'` for a thrust, `'hurt'` for 20 ticks after a hit.
 **New, `boar/art.ts`:** the boar, about 26 pixels long, dark and high in the shoulder: standing, scraping, running in four frames, dazed, eating; torn ground in strips; a hurdle along u and along v; a hole; the hide lying, and worn over the shoulders in the three views. `buildFox` in `src/art.ts` is the pattern for size and poses. The spear in the hand is the floor's.
-The painter draws him between `from` and `to` by `t0` and `t1`. Everything is on `sheet.tsx`.
+The painter draws him between `from` and `to` by `t0` and `t1`. Everything is given as a `Stamp` of a `Pic`, for `close` and `middle`; `wide` shows none of it. Everything is on `sheet.tsx`.
 
 ## Checks (`boar.check.mjs`)
 
@@ -76,15 +80,16 @@ The painter draws him between `from` and `to` by `t0` and `t1`. Everything is on
 | --- | --- |
 | The land with all hurdles up | A place other than `thicket` that could be reached no longer can, or fewer than 8 cells of the line take a hurdle |
 | The fence, by one and by two steered walkers who follow rule 2 | It takes more than 9 wood or 2,400 ticks of work, or anybody loses health |
-| 1, 2, 3 and 4 people with spears, rested, who stand within 3 cells of the lair, take each charge and strike | He is alive after five minutes, or they lose over 4, 3, 2 and 2 health in all, or a second person's thrust does not count as a second hit |
+| 1, 2, 3 and 4 beginners with spears, rested, none of them adventurous, who stand within 3 cells of the lair, take each charge and strike | He is alive after five minutes, or they lose over 4, 3, 2 and 2 health in all, or a second person's thrust does not count as a second hit |
+| The same with one good hunter among them; with a bow | The price is not 1 less; any health is lost |
 | One steered walker with a spear who always steps behind a tree | More than 2 health is lost in the middle valley |
 | A walker on grass round his ground for five minutes | He charges |
 | Food at one edge, picking at the far bush | Anybody is hurt |
 | Two people nobody touches, 30 days, near | Any health is lost to him |
 | Closed for a year, fields beside him, `dug` 0 and 1 | Any hole with 0; more than one with 1 |
 | The sum of food, wood and withies | One load does not meet |
-| In a browser, phone size | An agent shown the thicket cannot say that he is dangerous, or where his ground ends |
+| In a browser, phone size | Somebody shown the thicket cannot say that he is dangerous, or where his ground ends |
 
 ## Must not touch
 
-The foundation, `src/art*.ts`, fields themselves (`food` owns them). No making of spears and no torches. He does not grow stronger, breed or come for the store.
+The foundation, `src/art*.ts`, fields themselves (`food` owns them). No making of spears or bows and no torches. Nobody is put into a squad or given orders here. He does not grow stronger, breed or come for the store.

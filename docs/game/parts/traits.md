@@ -1,0 +1,99 @@
+# Traits
+
+What somebody is like, apart from what they do. Everybody has one of three, for life. It shows on the body, it grows by being used, and it shrinks when it is not.
+
+## What a player can do afterwards
+
+Tell three people apart from across the valley: a feather in the hat, bare arms, a bright sash. Send the one with the feather when it is far. Let the one with bare arms go on after dusk.
+Stand the one with the sash beside three others and see the work go quicker. Tap somebody and read *"Wren. Hardy. A good builder."* See the mark grow after days of using it.
+
+## Files
+
+Owns `src/game/parts/traits/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/traits.check.mjs`.
+**Reads:** the world, core. **Offers:** `traits: { level(w, who): 1 | 2 | 3 }`. Plain answer 1.
+**Sets:** `Person.traitPoints`, and nobody else does. `Person.trait` is set when somebody joins, by the foundation, and never changes. The quicker walk of the adventurous is in the core,
+from the same points.
+**Slice:** `{ hours: Record<PersonId, number>; dusk: Record<PersonId, number>; lift: Record<PersonId, number> }`. A missing slice reads as three empty ones.
+
+## The three
+
+| | Adventurous | Hardy | Charismatic |
+| --- | --- | --- | --- |
+| Level 1 | Walks 10% faster | Works 500 ticks past 19 | People beside them work 10% faster. Can ask 2 along |
+| Level 2 | 15% | 800 ticks. One bad night does not leave them worn | 15%. Can ask 3 |
+| Level 3 | 20% | 1,100 ticks. A night outside with no fire costs no health | 20%. Can ask 4 |
+| At every level | Sets out for far places first | Hunger does not slow them | |
+| Price | Every hurt takes 1 health more | One extra food every fourth day | Works at 95 with nobody beside them |
+
+Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 to 59, level 3 is 60 to 100. Nobody ever falls below level 1.
+
+## Rules
+
+1. **Once an hour, near and far alike,** the part looks at everybody who is not down and notes three things. *Beside* is within 8.5 cells (`apart2 <= 72`), and both are at an `act` step.
+   - **Hours that count today** (`hours`). Adventurous: at an act more than 21 cells from their town's `at`. Hardy: doing something, so any first step but `wait` and `sleep`.
+     Charismatic: at an act with somebody beside them.
+   - **Hours after dark** (`dusk`), for the hardy: at an act at 20 or later. The hour that is 19 is dusk itself and does not count.
+   - **`lift`**, which holds until the next hour: 110, 115 or 120 for whoever has a charismatic person beside them, by that person's level. Several do not add up, the best one counts.
+     95 for a charismatic person with nobody beside them. Everybody else is left out and reads as 100.
+2. **`helps`** answers `lift`.
+3. **At `dawn`** the day is added up, once, and `hours` and `dusk` are emptied:
+
+| | Points for the day |
+| --- | --- |
+| Adventurous | 1, with 1 hour or more that counts |
+| Hardy | 1, with 8 hours or more, and 1 more for each hour after dark |
+| Charismatic | 1, with 3 hours or more |
+
+   At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. At the same dawn every hardy person eats once more when `(dayOf(w.t) + the
+   number in their id) % 4 === 0`: `goods` of -1 food from their town's store, if there is any.
+4. **Nobody works past dusk but the hardy.** The [work](work.md) part reads `level` for how long. The way home is included, so that they are in at the end of it.
+5. **What others ask for.** The `homes` part does not set `worn` for the hardy of level 2 after one bad night, only after the second in a row. The `night` part takes no health from the hardy
+   of level 3 for a night outside. The `lead` part reads the level for how many may be asked along: that is an order to a squad, like any other. Until each of them asks, nothing breaks.
+6. **While the game is closed** all of this goes on as it is. There is no special rule.
+7. **Entries:** none. Nobody can change a trait or give points.
+
+**In the core already:** the quicker walk and the 1 more by every hurt of the adventurous, and that hunger slows no hardy person.
+**Left out here:** seeing new things from farther off. Nothing in the foundation hides anything yet, so there is nothing to see sooner.
+
+## How it shows
+
+- **On the body, always:** a feather, bare arms with broad shoulders, or a sash. Drawn by this part's painter over `drawPerson`, behind anything carried. The feather and the sash have three
+  sizes, the shoulders three widths.
+- **The three sizes may be too alike** on somebody 14 pixels tall. If they are, two are enough: small for level 1, large for 2 and 3.
+- **At work:** whoever is lifted by a sash nods to them now and then. No ring on the ground and no number.
+- **On the card:** one word, first in the line, from `words.ts`. At level 2 *"very hardy"*, at level 3 *"as hardy as they come"*. Points are never shown.
+- **When a level is reached:** `news` of weight 1, *"Wren is known for going far."* Nothing when it falls.
+- Everything is on `sheet.tsx`: three traits, three levels, eight ways of facing, carrying and not, with a line of coverage.
+
+## How strong they are (**measured** in the trial, thirty people, 64 days)
+
+| | Adventurous | Hardy | Charismatic |
+| --- | --- | --- | --- |
+| Work done by one in a mixed town, the mean of all being 100 | 96 | 107 | 97 |
+| A whole town of this one, a mixed town being 100 | 92 | 106 | 94 |
+| Past level 1 after 64 days with nobody steering | 33% | 41% | 90% |
+
+So the hardy are ahead by a little, and the charismatic grow too easily in a full town. Hurts, asking along and the level 3 extras were not in the trial, and most of what the first and the
+last are for lies there.
+**If the charismatic still get there by themselves in play, ask for 5 hours and not 3.**
+
+## Checks (`traits.check.mjs`)
+
+| Check, 40 valleys unless it says | Fails when |
+| --- | --- |
+| Points, 200 days, nobody steering | Below 0, above 100, not whole, or changed at any moment but a dawn |
+| `trait` over the same days | It changes once |
+| The same town lived near and far, 10 days | Anybody's points differ by more than 4 |
+| Thirty people who are all one trait, 64 days | They do over 10% more than a mixed town, or under 90% (92 to 106 in the trial) |
+| One trait inside a mixed town | It does under 90% or over 110% of the mean (96 to 107) |
+| Somebody kept within 10 cells of home for 60 days, adventurous, starting at 60 points | They are above level 1 |
+| Somebody working by hand all day, hardy, from 0 | Not level 2 within 26 days, or level 3 before day 36 |
+| Two charismatic people beside one worker | The worker is faster than with the better one alone |
+| Four hardy people for 32 days | They eat other than 160 loads |
+| One second of a near land with 120 people | This part takes over 0.5 ms |
+| Somebody shown three people in a picture: who walks fastest, who stands the cold, whom would people follow | Fewer than 15 of 20 right |
+
+## Must not touch
+
+The core's walking and `Person.trait`. No jobs, tools or grades: they are in [jobs](jobs.md). No bars and no number on the screen. No second trait for anybody, no way to buy, teach or change
+one. How long people live is not here.

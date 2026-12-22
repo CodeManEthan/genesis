@@ -1,95 +1,141 @@
 # Work
 
-Wave 2. A town is told what to keep, and its people see to it. Nobody is given a job by name.
+Wave 2. A town is told what to keep, and its people see to it. Nobody is told off for a piece of work by name: everybody goes down the same list on their own.
 
 ## What a player can do afterwards
 
 Tap a town and say "keep 24 wood here", and then go and do something else. Come back to 24 wood. See two people meet on the way between two towns, one with
-wood and one with food, both with full arms. See them take a sack for a walk by day, or a backpack where there are hides for one. Read in one line what the town did yesterday and why.
+wood and one with food, both with full arms. Point at the crag and see a way grow towards it, stretch by stretch. Weave a pack frame out of withies, and carry three where it was two. Read in one line what the town did yesterday and why.
 
 ## Files
 
 Owns `src/game/parts/work/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/work.check.mjs`.
-**Reads:** the world, core, the survey, `offers.life.eats`, `offers.river.crossings`, `offers.night.fireBy`, `offers.boar.minds`, and the `jobs` of every part, through `src/game/parts/all.ts`, looked at only inside functions.
-**Offers:** `lacks(w, town)`: for each good, what is kept less what the store holds, where that is over 0. `spare(w, town)`: what the store holds above what is kept. Food never counts as spare under two days of `eats`.
-**Slice:** `{ did: Record<TownId, Record<string, number>>; line: Record<TownId, Say> }`: hours of hands by reason since the last dawn, and the last line. `land` gives `{ did: {}, line: {} }` if there is none yet.
+**Reads:** the world, core, the survey, `offers.life.eats`, `offers.river.crossings`, `offers.night.fireBy`, `offers.boar.minds`, `offers.traits.level`, `offers.jobs.jobOf` and `level`, and the `tasks` of every part, through `src/game/parts/all.ts`, looked at only inside functions.
+**Offers:** `lacks(w, town)`: for each good, what is kept less what the store holds, where that is over 0. `spare(w, town)`: what the store holds above what is kept. Food never counts as spare under two days of `eats`. For water the store is the town's `homes/barrel`s.
+**Slice**, `{ did: {}, line: {}, by: {}, way: {} }` when it is missing:
+
+```ts
+interface Work {
+  did: Record<TownId, Record<string, number>>; line: Record<TownId, Say>; // hours of hands by reason since the last dawn; the last line
+  by: Record<TownId, Partial<Record<Good, 1 | 2>>>; // who set a line of the keeps: 1 the player, 2 the town's leader. Left out: the part itself
+  way: Record<TownId, { to: PlaceName | null; told: 0 | 1; done: PlaceName[]; wide: 0 | 1 | 2 | 3; laid: Cell[] }>; // the great way
+}
+```
 
 ## Entries, acts and things
 
 | Entry or act | From | Needs | Result |
 | --- | --- | --- | --- |
-| `work/keep` `{ town, what, n }` | The town's panel | A town, a good, a whole number 0 to 500 | `town` with the new `keeps`. 0 takes the line out. A seventh line gives `[]` |
+| `work/keep` `{ town, what, n }` | The town's panel; `chiefs`, by `ask` | A town, a good, a whole number from -1 to 2,000 | `town` with the new `keeps`. 0 takes the line out, -1 leaves it to the town again. A seventh line gives `[]`, and so does an entry of `u0` for a line the player has set |
+| `work/toward` `{ town, place }` | The town's panel | A place of its land that can be reached | The great way goes there first |
+| `work/frame` | Anywhere, 2 withies in the arms, nothing on the back. Rank 4 | 400 ticks, `on` own cell, `own` | 2 withies from the arms, `back: 'frame'`: 3 loads, not 2 |
+| `work/yoke` | The same, 1 wood and 1 withies in the arms | 400 ticks, `own` | They go, `back: 'yoke'`: 2 loads of water, not 1 |
+| `work/yard` | Within 8 cells of the store. Rank 9 | 900 ticks, `on` own cell, `own`, `trade: 'builder'` | One piece more on the thing `work/yard` |
+| `work/way` | Within 2.4 cells of a stretch in hand. Rank 6 | 9,600 ticks, up to 4 people, 4 stone or 4 wood in heaps within 3 cells. No trade | The stretch is laid |
 
-No things. A town with no line for food or for wood behaves as if it had one: food for 3 days of `eats`, 12 wood. These are shown in grey and are not written down.
-**The panel**, slot `town`: up to six lines of picture, held, kept, and two buttons of 48 pixels, 6 less and 6 more. Below them the town's line.
+| Thing | Where | What it is |
+| --- | --- | --- |
+| `work/yard` | The store of a town, one each | `n: { pieces }`: fences, a rack, the step at a door. Up to 24 are drawn, and after that the first ones are done over |
+| `work/road` | The first cell of a way, one for each place | `way: { cells, pace: 115, cart: 1, beast: 1 }`, `n: { place }` |
+
+**The panel**, slot `town`: up to six lines of picture, held, kept, and two buttons of 48 pixels, 6 less and 6 more. The peg stops at 16 days of food, 2 of water and 16 nights of wood, a night being 1 for every three people, all reckoned for twelve people where fewer live. Below them where the great way goes, and the town's line. A line the player has set has a small knot on it; a tap on the knot gives it back to the town.
+
+## The keeps
+
+A keep is a standing order, `Town.keeps`: a peg on the pile itself. Every town has them from the first `hour` at which somebody lives there, in whole loads: `food` 3 for each person, `water` 1 for each, `wood` 2 for every three, `hide` and `oil` 1 for every eight, each rounded up. The sixth line is whatever the player asks for. At each `dawn` the part sets the lines nobody else has set again, by how many people live there by then.
+
+## The list
+
+What somebody nobody is steering does next. Whoever has finished something goes down it from the top and does the first thing that fits: **needs first, then what they were asked, then what the town is short of, then their job, then anything left.** `NEXT` gives the order of the lines above; lines 3 to 5 are this part's.
+
+| | If | Then | Who answers |
+| --- | --- | --- | --- |
+| **0** | Something is about to hurt them | Out of it, to the nearest light or roof | `night` |
+| **1** | Needs: cold, somebody down whom nobody fetches, tired | Fire, the way to them, bed | `night`, `life`, `homes` |
+| **2** | Asked: their squad has an order | Do it, until it is done, somebody is hurt, or dusk | `lead` |
+| **3** | **The town is short:** something is under its keep, or a light or a roof is wanted | Tasks of rank 0 to 4, rule 3. Under half a keep, anybody. Above, those whose job it is. Water, wood and withies are everybody's | `work` |
+| **4** | **Their job**, `offers.jobs.jobOf` | The rows below, up to twice the keep | `work` |
+| **5** | **Anything left** | The work in hand, then the great way, then timber up to 24, then whatever is under twice its keep, by anybody | `work` |
+| **6** | Nothing | Sit by the fire, near others | `hands` |
+
+| Job | In this order |
+| --- | --- |
+| Builder | **Make the oldest rough thing sound**, the work in hand, the great way, timber |
+| Hunter | Hides while they are under their keep, then food |
+| Fisher | Oil while it is under its keep, then food |
+| Forager | Food, then wood |
+
+Somebody with no job skips line 4 and counts as a forager in line 3. **The work in hand** is every task of rank 5 or more that a part brings: a raft or a bridge that was begun (`river/tie-<land>`, `river/bridge-<land>`), a fence, a field, and `work/yard` when there is none.
+**Rough things** stand in one row, by `Thing.id`, the lowest first: `jobs/mend`, one builder at a time on each, only by somebody good at its trade.
+They never do these by themselves: start a fight, start one of the places, cross water where nobody has crossed, move a keep.
 
 ## Rules
 
-1. **Asked.** `next` of this part gives a plan to somebody unsteered with nothing to do, in their own town's land. In the dark, at `hunger` 3, or in another land: null. It never breaks a plan off. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null, unless it is at `meet` or `there` and they have `stays` set: then they work for that town like anybody who lives in it.
-2. **The index.** Nobody is ever looked for by going through everybody. The first `next` goes over the people once and writes down:
-   - `claims`: how many have each `Plan.job`;
-   - `coming` and `taking`: loads on their way to and from each store, by good, read out of the job names of rule 5;
-   - for each town, once, the sorted list of its jobs.
-   Each plan then given adds itself to the index and takes out what the same person had before. The index holds only while both `w.begun` and `w.t` are what they were, and this part's `tick` and `hour` throw it away as well: far people live their hour with `w.t` set back, so the tick alone is not enough. A `WeakMap` by world, never saved.
-3. **The order.** Lowest `rank` first; equal ones by who is furthest from what they keep, then by `id`, compared with `<`. The first that has a hand free, that can be reached, that does not end where `boar.minds` is true (the boar's own jobs may), and that fits rule 4 is taken.
+1. **Asked.** `next` gives a plan to somebody unsteered with nothing to do, in their own town's land. At `hunger` 3 or in another land: null. In the dark: null, but for the hardy, who go on past 19 for 500, 800 or 1,100 ticks by `traits.level`, the way home in it. It never breaks a plan off.
+2. **The index.** The first `next` goes over the people of that land once and writes down:
+   - `claims`: how many have each `Plan.slot`, and every tree, heap and cell in anybody's steps. So two people never take one place;
+   - `coming` and `taking`: loads on their way to and from each store and source, by good. **A plan is a promise:** what is coming counts as in the store and what will be taken as gone, for everybody after them. When the plan ends, is dropped, or its owner is steered, so does the promise;
+   - for each town, once, the sorted list of its tasks.
+   Each plan then given adds itself and takes out what the same person had before. The index holds only while both `w.begun` and `w.t` are what they were, and this part's `tick` and `hour` throw it away as well: far people live their hour with `w.t` set back, so the tick alone is not enough. A `WeakMap` by world, never saved. In a near land it is made only on ticks that divide by 20: asked on any other, `next` answers with one `wait` up to the next such tick.
+3. **The order within a line.** Lowest `rank` first; equal ones by which good is furthest from its keep, then by rule 5, then by `id`, compared with `<`. The first that has a hand free, that can be reached, that does not end where `boar.minds` is true (the boar's own tasks may), and that fits rule 4 is taken. Ranks of line 3: 0, arms full on the home ground, go to the store and put it all down; 1, food, water or wood under half its keep; 2, lights, from `night`; 3, roofs, from `homes`; 4, whatever else is under its keep: haul, fetch, fell, forage. Another part's task with a `trade` and rank 5 or more is line 4 for those whose job it is and line 5 for the rest.
+4. **Time and strength.** A task is only begun if the walk there, the work and the walk back to the town's light end by 19: `cost / 75`, `need`, `cost / 75`, in ticks. For work that stays half done, an act that is not `own`, `need` counts as 600 at most here, and `night` calls them home. Health 6 or less: only what is within 14 cells of the store. Children from 2 years: only that, only fetching and foraging, one load. Nobody under 2 gets a task, and a plan whose slot begins `family/with-` is left alone.
+   Work on the other bank from the store is only for hauls and for tasks of other parts that name it. Unsteered people never fell or forage over the water.
+5. **Where to fetch it.** For each source, in whole ticks: **the walk there, the work and the walk back, divided by the loads they would bring.** Twice that if it is not their job. Three quarters of it if somebody better at the same trade is at work within 8.5 cells of it and they are no master: so people learn with nobody arranging it. Seven tenths of it for the adventurous beyond 17 cells, and for the charismatic within 8.5 cells of somebody working. The least wins, then the lower number. Walks are looked up from the store, by `cost`, for everybody: one table for each store, and one look at each source.
+   **Never turn back half full** while there is more of the same within 8.5 cells of the way home.
+6. **What each does**, with the name of its slot:
 
-   | Rank | What |
-   | --- | --- |
-   | 0 | Arms full, on the home ground: go to the store and put it all down |
-   | 1 | Food under 2 days, coming included: forage, up to half the people |
-   | 2 | Lights: `night` |
-   | 3 | Roofs: `homes` |
-   | 4 | What is kept: haul, fetch, fell, forage, withies |
-   | 5 to 7 | Other parts' work, by their own rank |
-   | 8 | Nothing lacks: the same as rank 4 up to half as much again of wood, food and withies, by one person in two |
-
-   After that null, and `hands` lets them sit by the fire.
-4. **Time and strength.** A job is only begun if the walk there, the work and the walk back to the town's light end by 18: `cost / 75`, `need`, `cost / 75`, in ticks. For work that stays half done, an act that is not `own`, `need` counts as 600 at most here. Health 6 or less: only what is within 14 cells of the store. Children from 2 years: only that, only fetching and foraging, one load. Nobody under 2 gets a job, and a plan whose job begins `family/with/` is left alone.
-   Work on the other bank from the store is only for hauls and for jobs of other parts that name it. Unsteered people never fell or forage over the water.
-5. **What each does**, with the name of its job:
-
-   | Job | Steps |
+   | Slot | Steps |
    | --- | --- |
    | `heap/<thing>` | Go to the heap, take, go to the store, put. As many at once as it has full loads |
    | `tree/<id>` | Go to the nearest standing tree on this bank, `hands/fell`. The next one asked fetches the heap |
-   | `forage/<town>/<cell>` | Go to a `w` cell, `hands/forage`, go to the store, put. The cells: the 24 nearest by `cost` that are at least 4 apart, one person on each |
+   | `forage/<town>/<cell>` | Go to a `w` cell, `hands/forage` once for each load, go to the store, put. The cells: the 24 nearest by `cost` that are at least 4 apart, one person on each |
+   | `line/<thing>`, `snare/<thing>` | Go to a `jobs/reach` or `jobs/run` with something `left`, `jobs/line` or `jobs/snare` once for each load, go to the store, put all of it. Oil and hides come home with these |
+   | `water/<town>` | Go to the nearest place to draw, `homes/draw`, go to the barrel, put |
    | `withies/<town>` | Go to the nearest bank cell, `river/withies` twice, go to the store, put. 2 people at most |
-   | `pack/<town>` | Go to the store, take 2 hide, `hands/pack`. Before a haul, for somebody without one, while the store has 2 |
-   | `sack/<town>` | `hands/sack` where grass is nearest. Before a haul that ends by 18, for somebody without a backpack and with nothing in the hand |
-   | `haul/<from>/<to>/<good>/<n>/<good>/<n>` | Rule 6 |
-   | `back/<from>/<to>/<good>/<n>` | Rule 6 |
+   | `frame/<town>`, `yoke/<town>` | Go to the store, take what it needs, make it. A frame before a haul, for somebody without one, while the store has 2 withies; a yoke before drawing water, for one in eight of a town |
+   | `mend/<thing>` | Go there, `jobs/mend` |
+   | `yard/<town>` | Go to a cell round the store, `work/yard`. Up to two people, less those at the work in hand |
+   | `way/<cell>` | Rule 9 |
+   | `haul/<from>/<to>/<good>/<n>/<good>/<n>` | Rule 7 |
+   | `back/<from>/<to>/<good>/<n>` | Rule 7 |
 
    Only the first seven pieces of a `haul/` name are read: `carts`, `chiefs` and `lands` add one. Those that end in `/king` do not count for the one in three.
-   Only heaps with `town` this town are fetched. One put down by hand has none, and lies where it was put. While no crossing stands, felled heaps within 5 cells of `landing` or `narrows` are left alone as well.
-   Stone, peat, oil and iron come by hauling and by other parts' jobs. If nobody can bring one, the panel says so beside the number.
-6. **Hauling, full both ways.** Between two towns of one land, for somebody grown, one in three of a town at once and at least one.
+   Only heaps with `town` this town are fetched. One put down by hand has none, and lies where it was put. While no crossing stands, felled heaps within 5 cells of `landing` or `narrows` are left alone as well, and so are heaps within 3 cells of a stretch in hand.
+   Stone and peat come by hauling and by other parts' tasks. If nobody can bring one, the panel says so beside the number.
+   **The yard matters more than it looks.** Without it nobody in a town of thirty becomes a good builder, and every house stays rough (**measured**).
+7. **Hauling, full both ways.** Between two towns of one land, for somebody grown, one in three of a town at once and at least one. Water is never hauled.
    - **What may go.** From A to B, good by good: B wants up to what it keeps, less what it holds and what is coming. A gives down to half of what it keeps, never food under 2 days, less what is being taken. And A never ends up with a smaller share of its own number than B then has of its: `(a - n) * keepB >= (b + n) * keepA`. So nothing is ever carried round in a circle.
-   - **Setting out.** The best good out and the best good back are looked up together. They go when at least one of the two is a full load for them. The plan has the way out only: go to the store, take, go to the other store, put. The good for the way back is claimed in the job's name.
+   - **Setting out.** The best good out and the best good back are looked up together. They go when at least one of the two is a full load for them. The plan has the way out only: go to the store, take, go to the other store, put. The good for the way back is claimed in the slot's name.
    - **At the other store**, arms empty, they are asked again and it is worked out afresh, their own claim taken out first. Whatever home wants and this town may give is taken, even one load. Only if there is nothing do they walk home empty: `back` with 0.
    - With nothing to bring home and night too near, they stay by that town's fire, and carry home in the morning.
-7. **The way over the water.** A path is followed cell by cell, always to the neighbour with the least `cost` to go, and remembered by ends and `stamp`. If it crosses a `:` cell: with a trunk or a bridge standing, the walk is made in two steps, by way of its `at`; without one, one load in the arms and no more. A raft is no way for `cost`.
-8. **What a town did.** On each `hour`, near and far, everybody of the town whose plan is from `work` adds 1 to `did` under `plan.why.key`. At dawn: the largest, and the good that lacks most, make one line, `news` of weight 1, kept in `line`: "Mostly hauled wood from the meadow, 10 short of 24." Then `did` begins again. If nothing lacked it says so.
-9. **Closed:** all of it goes on by the hour.
-10. **Somebody alone and steered** gets nothing done by this part. The numbers stand and wait.
+8. **The way over the water.** A path is followed cell by cell, always to the neighbour with the least `cost` to go, and remembered by ends and `stamp`. If it crosses a `:` cell: with a trunk or a bridge standing, the walk is made in two steps, by way of its `at`; without one, one load in the arms and no more. A raft is no way for `cost`.
+9. **The great way** is a laid way from a town's store to every place of its land that can be walked to.
+   - **Where it goes:** to the place of `work/toward`; else to the nearest by `cost` that has none. Along the path of rule 8, each cell once, never a water cell. When every place has one, a cell is added to one side all along, and then to the other: three times in all.
+   - **One stretch** is the next 2 cells, 4 loads and 9,600 ticks: as much work as a house. The loads are stone when `spare` has 4 of it, else wood, from the store or the nearest trees. Whoever goes for them takes 2 straight to the stretch and puts them down there with `hands/down`. `ready` adds up the heaps, `done` takes them and writes the cells into `laid`.
+   - **At each `hour`** what is in `laid` joins the `work/road`, so that paths are worked out anew once an hour at most. In woods it is the first way a cart can take. Where another way lies on the same cell the better pace holds.
+   - **At most `floor(people / 4)`** are at it at once, 4 to a stretch, on as many stretches in a row as that needs. In a town of under twelve nobody starts it by themselves, and the player still can. A task of another part with `hands` of 4 or more goes before it.
+   - **It belongs to no trade** and gives no practice: when it did, more than half of a town of thirty were good builders and ten were masters after 64 days (**measured**).
+   - **It ends.** Thirty people have laid it all after 90 to 140 days (**measured**), and then half the day is spare again unless other parts bring great works of their own.
+10. **What a town did.** On each `hour`, near and far, everybody of the town whose plan is from `work` adds 1 to `did` under `plan.why.key`. At dawn: the largest, and the good that lacks most, make one line, `news` of weight 1, kept in `line`: "Mostly hauled wood from the meadow, 10 short of 24." Then `did` begins again. If nothing lacked it says so.
+11. **Closed:** all of it goes on by the hour. **Somebody alone and steered** gets nothing done by this part. The numbers stand and wait.
 
-In the trial, 24 valleys of two towns that each lacked what the other had: both had what they needed in all 24, 76% of 556 long walks were with full arms and 24% empty, all of them walks home when the other town had nothing their own lacked (**measured**). There shares were not compared, so this has to be measured again.
+In the early trial, 24 valleys of two towns that each lacked what the other had: both had what they needed in all 24, 76% of 556 long walks were with full arms and 24% empty, all of them walks home when the other town had nothing their own lacked (**measured** there). Shares were not compared then, so this has to be measured again.
 
 ## Art
 
-**Used:** `drawPerson` with `load: 'log'`, `'sack'`, `'sticks'`, `'pack'` in `src/art-people.ts`; `drawSackPile` in `src/art-first.ts`; `buildLumber`, `buildCrates`, `buildBarrels` in `src/art.ts` for how full a store is, in four steps by share of what is kept.
+**Used:** `drawPerson` with `load: 'log'`, `'sack'`, `'sticks'`, `'pack'` in `src/art-people.ts`; `drawSackPile` in `src/art-first.ts`; `buildLumber`, `buildCrates`, `buildBarrels`, `buildFence` and `buildStones` in `src/art.ts`, for how full a store is, in four steps by share of what is kept, for the yard and for the edges of the way; `paintRoad` in `src/scene.ts`.
 What is in the arms is what is drawn: wood a log, withies sticks, all else a sack.
-**New, in `work/art.ts`:** a small picture for each of the eight goods, 12 pixels.
+**New, in `work/art.ts`:** the empty frame on a back; a frame with three loads, clearly larger than arms can hold; the yoke, empty and with two pails; somebody plaiting; the peg on a pile; a stretch of the way in four stages, in stone and in wood; a small picture for each of the nine goods, 12 pixels. Each is a `Pic` with a key for every stage. In the wide view only the way itself is seen, as a road.
 All of it goes on `sheet.tsx` with a line of coverage.
 
 ## Checks (`work.check.mjs`)
 
 | Check | Fails when |
 | --- | --- |
-| A week away with 120 people | Over 2.5 seconds here |
-| A week away with 400 people. Looking at everybody took 24.4 seconds (**measured**) | Over 10 seconds here |
+| A week away with 120 people; with 400. Looking at everybody took 24.4 seconds (**measured**) | Over 2.5 seconds here; over 10 |
 | One tick, near, 120 people | Over 0.2 ms on average |
 | Two towns in 24 valleys, 12 days, near and far: legs over 80 ticks | Over 30% empty |
-| The same: legs begun empty while the other store had something wanted that rule 6 allows | Any |
+| The same: legs begun empty while the other store had something wanted that rule 7 allows | Any |
 | The same | A town is under three quarters of a number it could have, or anybody is hungry |
 | Both towns keep the same and hold the same | Anything is hauled at all, in 12 days |
 | One town of 8 told 24 wood, 20 food, 100 valleys | Not there by the third evening in 98 |
@@ -97,9 +143,26 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | Copy at any tick, index thrown away at any tick | Any difference |
 | Shallows only, 24 valleys | Anybody unsteered sets out over them with more than 1 load |
 | 16 wood put at the landing by hand | Any of it is carried off before something crosses the river |
-| Anybody with `follows` null, by day, while a number is not met and work can be reached | Stands still for more than 200 ticks |
-| A haul of 4 loads with hides in the store, with none, and with somebody holding a spear | It is not carried by a backpack at 4, a sack at 3, hands at 2; or somebody out after dark has a sack and no light by them |
+| Anybody in no squad, by day, while a number is not met and work can be reached | Stands still for more than 200 ticks |
+| Frame; yoke | It does not carry 3, or 2 of water; or what it is made of does not go |
+| A line set by the player, 30 days, people coming and leaving | It changes, or a line nobody set does not follow the number of people |
+
+Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third column is the town trial, where a load of food took 90 to 110 seconds (**measured**).
+
+| Check | Fails when | The trial had |
+| --- | --- | --- |
+| Spare daylight, on average | Over 35%, or over 40% in any valley | 31%, 34% at most |
+| Twelve to forty people | Under 10% spare | 17% at twelve |
+| Two people, and four | A meal missed, or under 1% spare for two | 0. 4% and 21% |
+| Meals missed up to forty people; dry or cold nights | One; over 1 in 100 | 0; 0 |
+| Resting while something is under its keep | Over 1% of the daylight | 0.0% |
+| Rough things standing with a good builder in town for 8 days | One | |
+| A trip that finds nothing on arriving | Over 1 in 100 | Cannot happen there |
+| Promises | One without a living owner, or one left at dawn | |
+| At the great way | More than a quarter of a town, or anybody of a town under twelve who was not told | |
+| Somebody starts a fight, a place or a new crossing | Once | |
+| The same town near and far, 10 days | More apart than the foundation allows | Not run |
 
 ## Must not touch
 
-The foundation, other parts' folders. No carts or sledges: `carts` adds them to these hauls. No settings for one person, no priorities, no more than six lines. No trades. No raft trips.
+The foundation, other parts' folders. No carts or sledges: `carts` adds them to these hauls. No settings for one person, no priorities, no more than six lines. What makes somebody good at a job is in [jobs](jobs.md). No raft trips.

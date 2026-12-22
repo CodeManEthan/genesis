@@ -100,31 +100,134 @@ A copy is 33 to 35 KB. Opening the ten-hour game took 13 to 21 ms in Node, 50 ms
 
 **Saves:** 200 of 200 opened equal to the world that was closed, after a fix: at first none did, because a new world did not write down its rule versions. 1,600 damaged ones all opened without an error, the slowest in 30 ms, some with the last minute missing.
 
-## Away from home, and a crowd
+## A town that looks after itself
 
-The core was changed for meals where people are, hunger in days, carrying, trips and large crowds, and the laws were run again with a new `life` and a rough `hands`. All **measured** there.
+A second throwaway program, of a town and nothing else. Every person goes down [the list](parts/work.md) on their own, trip by trip. **It is not the game.** Everything here is **measured**
+on that program.
+
+- Valleys from the real generator through [the survey](survey.md). Walks along real paths at 2.2 tiles a second, loaded at 75 of 100. 80 valleys for the main run, 40 for the others, 20 where
+  it says so.
+- Thirty people, 22 at home and 8 at a second fire 32 tiles off over a crossing that stands. 64 days of 390 seconds of light. Traits by chance, everybody a beginner. Beds for 18.
+- Food by hand at 90 to 110 seconds a load, slower in the twelve winter days of a year of 48.
+- **Left out:** danger, asking along, carts, tools, births, the eight places, leaders, and a player who steps in. Berries, fish and game keep to their places. Nobody can be late to a source,
+  because a promise takes the load at once.
+- **Taken as given:** two people at each fire always have some small building work. Without it the first number is 65% and not 52%.
+
+### Three things that were wrong, each with one change
+
+| Thirty people, 64 days, 80 valleys | The earlier trial had | Here, before | That one change alone | All three |
+| --- | --- | --- | --- | --- |
+| Daylight spent resting. Limit 35% | 49% | 51.6% (50 to 54) | 30.7% | **31.2%** (30 to 34) |
+| Rough houses at the end, of 6 | 6 | 6.0 | 0.0 | **0.0** |
+| Hunters, of thirty. Wished for: 6 | 1 | 0.5 | 3.1 | **5.0** |
+
+1. **A great way to lay**, with up to one in four people at it, in towns of twelve or more. It took 2,540 seconds of the town's day.
+2. **A good builder makes a rough thing sound first.** One line in the list.
+3. **A place with game holds 6 and gets 2 back a day**, like a place with fish. It had held 4 and got 1 back in three days.
+
+120 other valleys, not used for choosing anything, gave 51.7% to 31.4%, 6.0 to 0.0, and 0.4 to 5.0.
+
+### Did anything else break?
+
+| Thirty people | Before | After |
+| --- | --- | --- |
+| Meals missed; dry nights; cold nights | 0; 0; 0 | 0; 0; 0 |
+| Resting while something was short | 0.0% | 0.0% |
+| Largest share in one job, any valley. Limit 60% | 73%, over the limit in 75 of 80 | 40%, over in none |
+| Valleys with no hunter at all. Limit one in ten | 55% | 0 |
+| Foragers, hunters, fishers, builders | 20.4, 0.5, 5.1, 4.0 | 10.2, 5.0, 5.8, 9.0 |
+| Nights short of hides | 8.9% | 0 |
+| Walking, of the daylight | 6.6% | 11.8% |
+
+| A whole town of one trait, against a mixed one | Before | After |
+| --- | --- | --- |
+| Adventurous, hardy, charismatic | 92, 110, 95 | 92, 106, 94 |
+| Past level 1 after 64 days, in a mixed town | 5%, 15%, 49% | 33%, 41%, 90% |
+
+| People | 2 | 4 | 10 | 12 | 20 | 30 | 40 | 60 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Resting before | 4% | 19% | 28% | 34% | 45% | 52% | 54% | 58% |
+| Resting after | 4% | 21% | 29% | 17% | 25% | 31% | 32% | 38% |
+| Meals missed after | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.05 |
+
+The earlier trial had 5, 14, 42 and 49% for 2, 4, 10 and 30 people. So this program is close at 2 and 30 and too busy at 10.
+
+### What was tried and dropped
+
+| | Found |
+| --- | --- |
+| Wishing for fewer hunters, 1 in ten | 0.7 hunters, and none in 31% of valleys |
+| Game that comes back one a day, or two in three days | 2.8 and 2.6 hunters |
+| Laying the way counted as a builder's practice | Ten masters in 64 days and not three, and 17 of thirty good at building |
+| The great way from ten people up | Of ten people one in three valleys had no fisher, and 12% was left to rest |
+| One lap of the way and no widening | Done in every valley before day 64, and 39% spare |
+| Wood in place of stone for the way | The same, 31.2% |
+
+### Masters
+
+| | Days |
+| --- | --- |
+| The first master of anything, with nobody to learn from, in a town of thirty | 57 |
+| A second master builder, while the first one lives | 29 (26 to 32) |
+| The same with learning beside somebody switched off | 59 (51 to 64) |
+| Another master builder, when the only one dies on day 4 | 52 (48 to 58) |
+
+### The bad numbers
+
+- **Everything hangs on how long food takes.** At 90 seconds a load the numbers above hold, and that is what `hands/forage` takes. At 45 a town of thirty rests through 44%, at 12 through 54%.
+- Berries, fish and game kept to their places here and ran out. In [the floor](parts/floor.md) berries never do. That was not tried with a town.
+- **The great way ends.** Thirty people had laid all of it by day 114 on average (92 to 141, 20 valleys). From day 128 on 53% and more of the daylight was spare again. Other parts have to
+  bring great works before that.
+- **With no winter in the food,** which is nearer to how seasons are meant now, it is 34.1% spare, and over the limit in 5 of 40 valleys.
+- **Sixty people** still rest through 38%, and in 18 of 40 valleys more than 60% have one job.
+- **With no small building work** at each fire, spare time is 43% after all three changes and every house stays rough, because nobody learns to build.
+- **Many masters.** After 240 days 21 or 22 of thirty were masters of something.
+- **At ten people** four towns in ten had nobody whose best job was fishing, though two were good at it.
+- The charismatic grow by themselves in nine cases of ten in a full town.
+
+### Not proven
+
+- That laying a way is any pleasure to watch or to order. It was chosen because it needs little, is long, can be seen, and lets a cart into the woods.
+- Living the same days an hour at a time. This program only had the near way of living.
+- What a player who steps in does to it, and what danger does.
+- That the quicker walk on the finished way helps. It was not counted.
+
+## Thousands of people, squads and the new start
+
+The core as it is now, with working `life` and `hands` and nothing else, here in Node. A second program, written after the first; the tables above are from the first.
 
 | Asked | Found |
 | --- | --- |
-| Same log, copies, forgotten paths, a page that looks in between, loads counted, nobody on shut ground | 192 of 192 |
-| Absences whole and in pieces, with nobody and with somebody on a trip | 72 of 72 |
-| Two people left alone for ten days, gathering at three hours a load | Never hungry, 110 of 110. 4 or 5 food left in the store |
-| Saves, damaged tails, nonsense | 294 of 294 |
-| Watched, unwatched and changing, 8 people | 32 of 32 within the limits |
-| 5,000 people, 500 in one spot | A tick 0.4 ms by day, 0.5 at night. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 38, 103 at worst |
-| 1,000 in one spot | 0.8 and 0.9 ms a tick |
-| A copy of 5,000 people | 2.7 MB and 100 ms, once a minute. **That is a stop the eye can see**, several times longer on a phone |
+| The same log twice; a cut log; a copy and the rest; paths forgotten; loads and heads counted | Same, 12 logs of 20,000 ticks each, with squads formed and sent about |
+| Saves opened equal | 156 of 156 |
+| 200 damaged saves, a quarter of them with a broken newest copy | All open, some with the last minutes missing |
+| An absence whole and in pieces; one dawn a day; tapping again and again | 16 of 16 each |
+| Near against far, 6 people, 10 days, 12 valleys | Same people and health, food within 1 load a head, wood within 2 |
+| Tapping on the other of the first two, 100 valleys | Together after 5 seconds in half of them, 8 at worst |
+| The two left alone for 10 days, 30 valleys | Well, and not met. **Failed at first**: one went to pick berries on the other's side, and near lands went hungry |
+| One person clears the belt | The cart gets home in 44 of 44. In 22 it could go round already |
+| A squad of two behind somebody steered for 5 minutes, 30 valleys | Never over 3 cells behind, never on shut ground |
+| A leader of twelve rides a raft, 30 valleys | Nobody is over with them who did not ride or wade. **Failed at first**: the whole line was carried over with its head |
+| A tree across at the narrows with the shallows shut, 200 valleys | It joins the banks in all, with the 4 cells along the log. **At first** all 8 cells of water there opened |
+| The cart from the camp to the raft where the camp is over the river, 50 of 200 valleys | It gets there in all. **Failed at first** in one, where trees stood in the way |
 
-No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
+**5,000 people in 50 towns.** At first a second of play had moments of 145 ms and a night away took 2.5 seconds, because paths were worked out over the whole land each time. Now they are worked out only as far as asked: a second is 1.4 ms and a night 1.2 s.
+Far lands used to live their hour all in one tick; now a few people a tick. An absence of a week is still slow, about 1.1 s for each day of it here.
+
+**1,000 people in one spot**, 40 squads: 1 ms a second for the rules, because only the squads are moved. The one second in which every squad met cost 260 ms.
 
 ## Bringing the branches together
 
-Valley and then first pictures: three files conflict, types and build pass, `npm run check` prints the same 1,511 lines as `main` and `npm run sweep` the same as well.
+Valley, second pictures, first pictures and the phone app, in that order: types and build pass, `npm run check` and `npm run sweep` print the same as `main`, line for line. How each conflict is settled is in [the floor](parts/floor.md).
 
 ## Not proven
 
+- The camera moved into a shared file: only its shape was compiled. The move itself, and that no pixel changes, was not tried.
+- The made-up worlds ran in Node on one machine. **No phone was tried**, and later parts will make every number larger.
 - Nothing was tried on a real phone, or by a person. Whether it is any fun is unknown.
-- Seven parts were rough stand-ins. Boar, crag, bog, water, tower, carts, food, trades, children, leaders and other lands have only numbers on paper. Pictures and pages of the joined game do not exist.
+- **A crowd in deep night does not hold 30 frames a second here** with the processor slowed four times. There is no graphics chip in this machine, so a phone may do better or worse. The numbers are in [the floor](parts/floor.md), section 6.
+- How fast one thousand people *think* with the later parts, each with needs of their own in the middle of a meeting.
+- Seven parts were rough stand-ins. Boar, crag, bog, water, tower, carts, food, jobs with grades, children, leaders and other lands have only numbers on paper. Pictures and pages of the joined game do not exist.
 - Asleep nights that pass faster were never seen to matter in the trial.
 - Raiders were never run. Only wolves' tracks stood for danger while closed.
 - Several players in one world: the log has room for who did what. Nothing was tried over a network.
