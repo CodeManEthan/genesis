@@ -16,6 +16,7 @@ export interface Stand {
   well: number; // the health of all of them together when it was last looked at
   put?: number; // for 'act': what `World.done` held for it when last looked at
   said?: 1; // it was ordered and not read off, so it holds however far off the leader is
+  amid?: string; // what the leader was at when that was said: going on with it is no new order
   had?: Goods; // what the leader had in the arms when last looked at, to see what was laid on the ground
   still?: 1; // the leader, steered, stood there with nothing to do a second ago: only then do the others lift and lay down by what is in the leader's arms
   with?: PersonId; // whose squad this one goes with, to find each other again in the morning
@@ -281,12 +282,14 @@ function lightened(w: World, land: LandId, band: readonly Squad[]): Effect[] {
 
 /* ---- what the order is, read off whoever leads ---- */
 const HARM = /^(boar|wolves)\//; // nothing of that is gone on with
+const workOf = (p: Person): string | undefined => { const s = p.by ? p.plan?.steps[0] : undefined; return s?.do === 'act' ? `${s.act.kind}|${s.act.on}` : undefined; };
 /** The order as what a steered leader is doing now makes it. The same one comes back when nothing in it is new. */
 function read(w: World, me: Person, st: Stand): Stand {
   const c = placeOf(w, me); const s = me.plan?.steps[0]; let n = st; const set = (more: Partial<Stand>): void => { n = { ...n, ...more }; for (const k in n) if (n[k as keyof Stand] === undefined) delete n[k as keyof Stand]; };
-  const begun = (more: Partial<Stand>): void => set({ land: me.land, act: undefined, what: undefined, from: undefined, to: undefined, put: undefined, said: undefined, was: undefined, ...more });
+  const begun = (more: Partial<Stand>): void => set({ land: me.land, act: undefined, what: undefined, from: undefined, to: undefined, put: undefined, said: undefined, was: undefined, amid: undefined, ...more });
   const laid = (x: Thing, what: Good): void => { if (((n.do === 'fell' && what === 'wood') || (n.do === 'forage' && EDIBLE.includes(what))) && !(n.from && n.what === what)) { if (n.to !== x.id) set({ to: x.id }); } else if (n.from && n.what === what && n.from !== x.id && (n.do !== 'carry' || n.to !== x.id)) begun({ do: 'carry', at: whereIs(w, w.things[n.from] ?? x), what, from: n.from, to: x.id }); };
-  if (s?.do === 'act') {
+  const amid = !!n.amid && workOf(me) === n.amid; if (n.amid && !amid) set({ amid: undefined });
+  if (s?.do === 'act' && !amid) {
     const { act } = s; const on = act.on as Cell; if (act.kind === 'hands/fell' || act.kind === 'hands/forage') { const k = act.kind === 'hands/fell' ? 'fell' : 'forage'; if (n.do !== k || n.at !== on || n.said || n.from) begun({ do: k, at: on, ...(n.do === k && n.to ? { to: n.to } : {}) }); }
     else if (!act.own && (act.need >= LONG || act.kind === 'river/lay') && !HARM.test(act.kind)) { const put = w.done[doneKey(me, act)] ?? 0; if (n.do !== 'act' || n.act?.kind !== act.kind || n.act.on !== act.on) begun({ do: 'act', at: c, act: { ...act }, put }); else if ((n.put ?? 0) < put && put - n.put! >= 5000) set({ put }); } // where they stand to it, not what it is done to: the way over is begun beside the tree and not at the narrows
   } else if (s?.do === 'take') { const x = w.things[s.at]; const own = x && ((n.do === 'fell' && s.what === 'wood') || (n.do === 'forage' && EDIBLE.includes(s.what))) && x.kind === 'hands/heap' && apart2(x.at, n.at) <= TREES; if (x && !own && !(n.from === x.id && n.what === s.what)) set({ from: x.id, what: s.what, ...(n.do === 'carry' ? { do: 'none', to: undefined } : {}) }); }
@@ -437,7 +440,7 @@ const meant = (w: World, p: Person, at: Cell | null | undefined): Cell | null =>
 export const reached = (w: World, p: Person, at: Cell): boolean => meant(w, p, at) !== null;
 /** What becomes of an order that was given. Null when it cannot be. */
 function told(w: World, lead: Person, st: Stand, e: Told): Stand | null {
-  const base: Stand = { who: st.who, do: 'none', land: lead.land, at: st.at, night: e.night, rests: st.rests, well: wellOf(w, st.who), ...(st.with ? { with: st.with } : {}), ...(st.had ? { had: st.had } : {}) };
+  const base: Stand = { who: st.who, do: 'none', land: lead.land, at: st.at, night: e.night, rests: st.rests, well: wellOf(w, st.who), ...(st.with ? { with: st.with } : {}), ...(st.had ? { had: st.had } : {}) }; const at0 = workOf(lead); if (at0 && e.do !== 'none') base.amid = at0;
   if (e.do === 'on') return st.do === 'none' || st.land !== lead.land ? null : st.do === 'hold' && st.was ? { ...base, ...st.was } : { ...st, night: e.night }; const at = meant(w, lead, e.at); if (at === null) return null; if (e.do === 'none') return { ...base, at };
   if (e.do === 'hold') { const was = WORK.includes(st.do) ? { do: st.do, at: st.at, ...(st.act ? { act: st.act } : {}), ...(st.what ? { what: st.what } : {}), ...(st.from ? { from: st.from } : {}), ...(st.to ? { to: st.to } : {}), ...(st.said ? { said: st.said } : {}) } : st.was; return { ...base, do: 'hold', at, said: 1, ...(was ? { was } : {}) }; }
   return { ...base, do: e.do, at, said: 1 };
