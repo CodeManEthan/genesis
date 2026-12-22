@@ -3,15 +3,16 @@ import {
   HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tick, type Town, type World,
 } from '../../types.ts';
-import { EDIBLE, HEAD, along, apart2, dayOf, gridOf, hourOf, isDark, isGrown, lampsOf, litAt, mayWorsen, openAt, peopleIn, pickOf, placeOf, reach, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, HEAD, along, apart2, dayOf, gridOf, hourOf, isDark, isGrown, lampsOf, litAt, mayWorsen, near as nearLands, openAt, peopleIn, pickOf, placeOf, reach, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
 /* ---- what the wolves do while the game is closed ----
  * The foundation decides nothing about it. This is a choice, it stands here and nowhere else, and it may change.
- * `fresh`: how far tracks go that were not there yet when everybody left; `known`: those that were; `bites`: may they hurt somebody. */
-const OPEN = { fresh: 3, known: 3, bites: true };
-const CLOSED: typeof OPEN = { fresh: 0, known: 2, bites: false };
+ * `fresh`: how far tracks go that were not there yet when everybody left; `known`: those that were; `bites`: may they hurt somebody;
+ * `ends`: does a hunt or the smoking out, which cost health, come to its end; `warns`: does a night over the river count as the one that was the warning. */
+const OPEN = { fresh: 3, known: 3, bites: true, ends: true, warns: true };
+const CLOSED: typeof OPEN = { fresh: 0, known: 2, bites: false, ends: false, warns: false };
 const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
 
 /* ---- how hard they are. Seconds in the dark ---- */
@@ -54,7 +55,7 @@ export function woodOf(w: Readonly<World>, land: LandId): Wood | null {
   const to = over ?? narrows ?? at(WIDE >> 1, HIGH >> 1); const du = (to % WIDE) - du0; const dv = Math.floor(to / WIDE) - dv0; const across = Math.abs(du) >= Math.abs(dv); const way = across ? Math.sign(du) || 1 : Math.sign(dv) || 1;
   const spots: Cell[] = []; for (const k of [-7, 0, 7]) { const c = across ? inside(du0 + 10 * way, dv0 + k) : inside(du0 + k, dv0 + 10 * way); const x = close(c, (y) => bank.has(y) && spots.every((z) => apart2(z, y) >= 16)); spots.push(x ?? on(c)); }
   const seen = new Set<Cell>(); const greats: Survey['trees'] = []; for (const t of s.trees.filter((x) => x[2] && bank.has(x[1]) && apart2(x[1], den) > 4).sort((a, b) => apart2(a[1], den) - apart2(b[1], den) || a[0] - b[0])) if (greats.length < GREATS && !seen.has(t[1])) { seen.add(t[1]); greats.push(t); }
-  const rim = close(den, (x) => bank.has(x) && (x % WIDE === 0 || x % WIDE === WIDE - 1 || x < WIDE || x >= WIDE * (HIGH - 1))) ?? [...bank].reduce((a, b) => (apart2(b, den) > apart2(a, den) ? b : a), den);
+  const rim = close(den, (x) => bank.has(x) && (x % WIDE <= 2 || x % WIDE >= WIDE - 3 || x < WIDE * 3 || x >= WIDE * (HIGH - 3))) ?? [...bank].reduce((a, b) => (apart2(b, den) > apart2(a, den) ? b : a), den);
   const out: Wood = { den, bank, spots, greats, legs: [on(to), ...(narrows === undefined ? [] : [on(narrows)]), den], edge: rim, lair: on(across ? inside(du0 - 6 * way, dv0 + 1) : inside(du0 + 1, dv0 - 6 * way)), prints: narrows === undefined || sideOf(w, land, narrows) === side ? null : narrows };
   woods.set(s, out); return out;
 }
@@ -85,6 +86,9 @@ export function party(w: World, land: LandId, den: Cell): Party {
 /** The second one for the smoke: the nearest with a torch who is not the one who lights it. */
 const second = (w: World, p: Person, den: Cell): Person | null => about(w, p.land, den, 64).filter((q) => q.id !== p.id && q.hand === 'torch').sort((a, b) => apart2(placeOf(w, a), den) - apart2(placeOf(w, b), den) || no(a.id) - no(b.id))[0] ?? null;
 
+/** What the smoke takes from the two of them: one each, and one more from whoever is adventurous. */
+const smokeCost = (p: Person, q: Person | null): number => 2 + (p.trait === 'adventurous' ? 1 : 0) + (q?.trait === 'adventurous' ? 1 : 0);
+
 const smokes = (w: World): boolean => { const h = hourOf(w.t); return h >= 8 && h < 16; };
 const shuts = (w: World): boolean => { const h = hourOf(w.t); return h >= 20 || h < 4; };
 const postAt = (w: World, land: LandId, spot: Cell): Thing | null => thingsOf(w, land, 'wolves/post').find((x) => x.at === spot) ?? null;
@@ -101,7 +105,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (r.state < 2 && apart2(wood.den, c) <= 9) {
     const by = toHand(w, land, wood.den); const day = smokes(w); const night = shuts(w);
     const smoke = (): Partial<Offer> => { const has = sum(by, 'wood'); return !day ? { whyNot: say('by-day') } : has < SMOKE ? short('needs-wood', has, SMOKE) : second(w, p, wood.den) ? {} : { whyNot: say('needs-second') }; };
-    if (!night) { add('smoke', { on: wood.den, need: 3200, trade: 'hunter' }, 3, { cost: { wood: SMOKE }, ...smoke() });
+    if (!night) { add('smoke', { on: wood.den, need: 3200, trade: 'hunter' }, 3, { say: say('smoke', { n: smokeCost(p, second(w, p, wood.den)) }), cost: { wood: SMOKE }, ...smoke() });
       const h = party(w, land, wood.den); add('hunt', { on: wood.den, need: 1200, trade: 'hunter' }, 3, { say: say('hunt', { who: Math.max(h.who.length, 2), n: h.enough ? h.price : 6 }), ...(!day ? { whyNot: say('by-day') } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) }); }
     const stone = sum(by, 'stone'); const logs = sum(by, 'wood'); const what: Good = stone >= BLOCK || logs < BLOCK ? 'stone' : 'wood';
     add('block', { on: wood.den, need: 1200, trade: 'builder' }, 2, { cost: { [what]: BLOCK }, ...(!night ? { whyNot: say('by-night') } : p.hand !== 'torch' ? { whyNot: say('needs-torch') } : stone < BLOCK && logs < BLOCK ? { whyNot: say('needs-stone', { has: stone, wood: logs, need: BLOCK }) } : {}) });
@@ -119,8 +123,8 @@ function ready(w: World, p: Person, act: Act): boolean {
   switch (act.kind) {
     case 'wolves/post': return r.state !== 0 || !!postAt(w, p.land, act.on as Cell) || sum(by(act.on as Cell), 'wood') >= POST;
     case 'wolves/fill': { const x = w.things[act.on as ThingId]; return !x || sum(by(x.at), 'wood') >= 1; }
-    case 'wolves/smoke': return r.state > 1 || (smokes(w) && sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
-    case 'wolves/hunt': return r.state > 1 || (smokes(w) && party(w, p.land, wood.den).enough);
+    case 'wolves/smoke': return r.state > 1 || (holds(w).ends && smokes(w) && sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
+    case 'wolves/hunt': { const h = party(w, p.land, wood.den); return r.state > 1 || (holds(w).ends && smokes(w) && h.enough && h.who.some((q) => q.id === p.id)); }
     case 'wolves/block': return r.state > 1 || (shuts(w) && p.hand === 'torch' && (sum(by(wood.den), 'stone') >= BLOCK || sum(by(wood.den), 'wood') >= BLOCK));
     case 'wolves/fell': return r.state > 0;
   }
@@ -129,7 +133,8 @@ function ready(w: World, p: Person, act: Act): boolean {
 /** It is settled, one way or another: said, and remembered of everybody who took part. */
 function settled(w: World, p: Person, land: LandId, state: Rec['state'], how: string, with_: readonly Person[]): Effect[] {
   const who = [p, ...with_.filter((q) => q.id !== p.id)]; const gone = state === 3 ? w.sightings.filter((x) => x.land === land && x.id.startsWith('wolves/')).map((x): Effect => ({ do: 'unsight', id: x.id })) : [];
-  return [keep(w, land, { state, who: {} }), ...who.map((q, i): Effect => ({ do: 'deed', who: q.id, n: i ? 1 : 3, say: say(`deed-${how}`) })), { do: 'news', weight: 3, who: who.map((q) => q.id), at: woodOf(w, land)!.den, land, say: say(how) }, ...gone];
+  const late = state < 2 ? [] : peopleIn(w, land).filter((q) => q.id !== p.id && q.plan?.from === 'wolves' && !q.by && q.plan.steps.some((x) => x.do === 'act' && x.act.kind === 'wolves/hunt')).map((q): Effect => ({ do: 'plan', who: q.id, plan: null })); // nobody goes on to an empty den
+  return [keep(w, land, { state, who: {} }), ...late, ...who.map((q, i): Effect => ({ do: 'deed', who: q.id, n: i ? 1 : 3, say: say(`deed-${how}`) })), { do: 'news', weight: 3, who: who.map((q) => q.id), at: woodOf(w, land)!.den, land, say: say(how) }, ...gone];
 }
 /** The three lights, once this one burns too. */
 function edgeLit(w: World, p: Person, spot: Cell, wood: Wood): Effect[] {
@@ -149,11 +154,11 @@ function done(w: World, p: Person, act: Act): Effect[] {
       return [...pay(l, 'wood', 1), { do: 'burn', id: x.id, ticks: BURNS }, { do: 'set', id: x.id, set: { n: { by: no(p.id) } } }, ...edgeLit(w, p, x.at, wood)];
     }
     case 'wolves/smoke': {
-      const l = by(wood.den); const q = second(w, p, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !q || !smokes(w) || sum(l, 'wood') < SMOKE) return [];
+      const l = by(wood.den); const q = second(w, p, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !q || !holds(w).ends || !smokes(w) || sum(l, 'wood') < SMOKE) return [];
       return [...pay(l, 'wood', SMOKE), ...[p, q].map((x): Effect => ({ do: 'hurt', who: x.id, n: 1, how: say('smoke-hurt') })), ...settled(w, p, land, 3, 'smoked', [q]), { do: 'set', id: den.id, set: { n: { used: 0, smoke: w.t } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'set', id: x.id, set: { n: { is: 'run', from: x.at, t0: w.t, who: '' } } }))];
     }
     case 'wolves/hunt': {
-      const h = party(w, land, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !smokes(w) || !h.enough) return [];
+      const h = party(w, land, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !holds(w).ends || !smokes(w) || !h.enough || !h.who.some((q) => q.id === p.id)) return [];
       return [...h.shares.map(([q, n]): Effect => ({ do: 'hurt', who: q.id, n, how: say('hunt-hurt') })), ...settled(w, p, land, 3, 'hunted', h.who), { do: 'set', id: den.id, set: { n: { used: 0 } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'gone', id: x.id })),
         ...[stand(w, land, den.at + 2), stand(w, land, den.at + WIDE - 1)].map((x): Effect => ({ do: 'thing', kind: 'wolves/pelt', land, at: x, more: { n: { what: 'pelt' } } }))];
     }
@@ -227,8 +232,9 @@ function wander(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
 function prowl(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
   if (!prowls(w, land, r, tonight(w))) return home(w, land, r, wood); const l = within(w, land, r, wood); const pack = wolvesOf(w, land);
   if (!l.length) return [...(Object.keys(r.who).length ? [keep(w, land, { who: {} })] : []), ...wander(w, land, r, wood)];
-  const n = new Map(l.map(([p]) => [p.id, r.who[p.id] === undefined ? 0 : r.who[p.id] + 1])); const [p, c] = l.reduce((a, b) => { const x = n.get(a[0].id)!; const y = n.get(b[0].id)!; return y > x || (y === x && (b[0].health > a[0].health || (b[0].health === a[0].health && no(b[0].id) < no(a[0].id)))) ? b : a; });
-  const fresh = pack[0]?.n.who !== p.id; if (fresh) n.set(p.id, Math.min(n.get(p.id)!, GROWL)); // they have turned to somebody else, who hears it first
+  const n = new Map(l.map(([p]) => [p.id, r.who[p.id] === undefined ? 0 : r.who[p.id] + 1])); const now = pack[0]?.n.who; // they stay with whoever they are after
+  const [p, c] = l.find(([q]) => q.id === now) ?? l.reduce((a, b) => { const x = n.get(a[0].id)!; const y = n.get(b[0].id)!; return y > x || (y === x && (b[0].health > a[0].health || (b[0].health === a[0].health && no(b[0].id) < no(a[0].id)))) ? b : a; });
+  if (now !== p.id) n.set(p.id, Math.min(n.get(p.id)!, GROWL)); // they have turned to somebody else, who hears it first
   for (const [q, x] of l) if (q !== p && apart2(x, c) > EYES * EYES) n.set(q.id, 0); // the wolves are not there
   const k = n.get(p.id)!; const bite = bites(p, k); const cells = round(w, land, p.id, c, bite ? 1 : k >= GROWL ? CLOSE : EYES, 2); const out: Effect[] = pack.flatMap((x, i) => put(w, x, cells[i] ?? shade(w, land, x.at, cells[0]) ?? wood.den, bite && !i ? 'bite' : k >= GROWL ? 'growl' : 'watch', p.id));
   const tell = (key: string): Effect => ({ do: 'news', weight: p.by ? 2 : 1, who: [p.id], at: c, land, say: say(key, { name: p.name }) }); let who: Rec['who'] = Object.fromEntries([...n].sort((a, b) => no(a[0]) - no(b[0]))); let rest = r.rest;
@@ -263,9 +269,9 @@ function visits(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
     const m = out2 ? null : others.away.marks(w, t.id); if (!m || (m.roof && m.nights >= 1)) { if (s) out.push({ do: 'unsight', id }); continue; } if (!prowls(w, land, r, tonight(w))) continue;
     const news = (key: string, more: Say['with'] = {}, who: PersonId[] = []): Effect => ({ do: 'news', weight: 2, who, at: t.at, land, say: say(key, { town: t.name, ...more }) }); const at = w.things[t.store]?.at ?? t.at;
     if (!s) { out.push({ do: 'sight', id, land, at, town: t.id, say: say('tracks', { town: t.name }) }, news('tracks')); continue; }
-    if (!mayWorsen(w, id) || s.step >= (w.away !== null && s.since >= w.away ? fresh : known)) continue; out.push({ do: 'worse', id });
+    if (m.nights >= 1 || litAt(w, land, at) || !mayWorsen(w, id) || s.step >= (w.away !== null && s.since >= w.away ? fresh : known)) continue; out.push({ do: 'worse', id });
     if (s.step === 0) out.push(news('closer')); else if (s.step === 1) { const g = w.things[t.store]?.holds ?? {}; for (const what of EDIBLE) if (g[what]) out.push({ do: 'goods', at: t.store, what, n: -Math.ceil(g[what]! / 2) }); out.push(news('raid')); }
-    else if (hurts) { const p = peopleIn(w, land).filter((q) => (q.stays ?? q.town) === t.id && q.down === null && q.health > 4).reduce<Person | null>((a, b) => (!a || b.health > a.health ? b : a), null); if (p) out.push({ do: 'hurt', who: p.id, n: 2, how: say('bite') }, news('raid-hurt', { name: p.name }, [p.id])); }
+    else if (hurts) { const p = peopleIn(w, land).filter((q) => (q.stays ?? q.town) === t.id && q.down === null && q.health > 4 && !litAt(w, land, placeOf(w, q))).reduce<Person | null>((a, b) => (!a || b.health > a.health ? b : a), null); if (p) out.push({ do: 'hurt', who: p.id, n: 2, how: say('bite') }, news('raid-hurt', { name: p.name }, [p.id])); }
   }
   return out;
 }
@@ -281,11 +287,11 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
   if (h === 19 && near && prowls(w, land, r, tonight(w))) { const p = steered(w).find((q) => q.land === land); out.push({ do: 'news', weight: p && wood.bank.has(placeOf(w, p)) ? 2 : 1, who: [], at: wood.den, land, say: say('howl') }); }
   if (h === 21) out.push(...visits(w, land, r, wood)); return out;
 }
-/** Prints in the mud for a day, after a night on which they were over the river. */
+/** Prints in the mud for a day, after a night on which they were over the river. The first ones that somebody could see are the warning, with a line of words: from then on they hunt on this bank too. */
 function dawn(w: World, land: LandId): Effect[] {
   const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); if (!wood) return []; const out: Effect[] = thingsOf(w, land, 'wolves/prints').map((x) => ({ do: 'gone', id: x.id })); const c = wood.prints;
   if (c === null || !comesOver(w, land, r, tonight(w) - 1) || lampsOf(w, land).some((x) => x.light && (x.light.to < 0 || x.light.to >= w.t) && apart2(x.at, c) <= x.light.r * x.light.r)) return out;
-  return [...out, { do: 'thing', kind: 'wolves/prints', land, at: c, more: { n: { t0: w.t } } }, ...(r.prints ? [] : [keep(w, land, { prints: 1 })])];
+  return [...out, { do: 'thing', kind: 'wolves/prints', land, at: c, more: { n: { t0: w.t } } }, ...(r.prints || !holds(w).warns || !nearLands(w).includes(land) ? [] : [keep(w, land, { prints: 1 }), { do: 'news', weight: 2, who: [], at: c, land, say: say('prints') } satisfies Effect])];
 }
 
 /* ---- people nobody steers ---- */

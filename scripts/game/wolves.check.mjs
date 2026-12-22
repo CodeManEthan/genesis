@@ -48,7 +48,7 @@ const within = (low, high) => (l) => { const k = share(l); if (k < low || k >= h
 const tally = (l) => { const how = {}; for (const x of l) if (x.of) how[x.of] = (how[x.of] ?? 0) + 1; return `Somebody died in ${share(l).toFixed(1)} of 100${Object.keys(how).length ? ` (${Object.entries(how).map(([k, n]) => `${n} ${k}`).join(', ')})` : ''}, was down in ${((100 * l.filter((x) => x.down).length) / l.length).toFixed(1)}, bitten in ${((100 * l.filter((x) => x.bites).length) / l.length).toFixed(1)}; ${total(l, 'bites')} bites, ${total(l, 'growls')} growls, ${Math.round(total(l, 'far') / HOUR)} hours of the dark over there.`; };
 
 /* ---- nobody touches them ---- */
-const untouched = (seed) => { const p = new Play(seed, { trait: G.TRAITS[seed % 3] }).met(); trunk(p); p.watch(); for (let d = 0; d < 30; d++) p.run(DAY); const l = G.peopleOf(p.w); const seen = news(p, 'growl').length; if (p.w.dead.some((x) => x.how.key.startsWith('wolves/')) || p.w.news.some((n) => n.say.key === 'wolves/bitten' || n.why?.key === 'wolves/bite')) return { bad: 'bitten' }; return l.length < 2 ? { bad: 'somebody is gone' } : { seen, prints: rec(p).prints }; };
+const untouched = (seed) => { const p = new Play(seed, { trait: G.TRAITS[seed % 3] }).met(); trunk(p); p.watch(); let seen = 0; for (let d = 0; d < 30; d++) { p.run(DAY); const since = p.w.t - DAY; const l = p.w.news.filter((n) => n.t > since); seen += l.filter((n) => n.say.key === 'wolves/growl').length; if (p.w.dead.some((x) => x.how.key.startsWith('wolves/')) || l.some((n) => n.say.key === 'wolves/bitten' || n.why?.key === 'wolves/bite')) return { bad: `bitten on day ${d}` }; } const l = G.peopleOf(p.w); return l.length < 2 ? { bad: 'somebody is gone' } : { seen, prints: rec(p).prints }; };
 
 /* ---- light ---- */
 /** The bite as it is counted from outside: health lost to it. */
@@ -112,7 +112,7 @@ const ways = (seed) => {
 const prices = (seed) => {
   const out = []; for (const [n, how, want] of [[3, 'plain', 6], [3, 'good', 5], [2, 'bow', 6], [4, 'plain', 5], [5, 'plain', 4], [3, 'torch', 4]]) {
     const p = new Play(seed).met(); const ids = [p.a, p.b, ...more(p, 4)].slice(0, n); for (const q of G.peopleOf(p.w)) p.set(q.id, { trait: 'hardy' }); p.be(p.a); p.to(9); byDen(p, ids); for (const i of ids) p.set(i, { hand: how === 'bow' && i === p.b ? 'bow' : 'spear' }); if (how === 'torch') { const [q] = more(p, 1); move(p, q, G.stand(p.w, L, den(p).at + 4)); held(p, q); p.set(q, { hand: 'torch' }); }
-    const lv = G.offers.jobs.level; p.w.rules.jobs = how === 'good' ? 1 : 0; G.offers.jobs.level = (w, id) => (how === 'good' && id === p.b ? 1 : 0); const hurts = {}; const o = p.offers().find((x) => x.act.kind === 'wolves/hunt'); if (o.whyNot) { G.offers.jobs.level = lv; return { bad: `${n} ${how}: ${o.whyNot.key}` }; } if (o.say.with.n !== want) return { bad: `${n} ${how}: the button says ${o.say.with.n}` }; const was = Object.fromEntries(ids.map((i) => [i, 10])); p.give('world/act', o.act).run(1); for (let i = 0; i < 6000 && p.me?.plan; i++) { p.run(1); for (const id of ids) if (p.p(id).health !== was[id]) { hurts[id] = (hurts[id] ?? 0) + 1; was[id] = p.p(id).health; } } G.offers.jobs.level = lv;
+    const lv = G.offers.jobs.level; p.w.rules.jobs = how === 'good' ? 1 : 0; G.offers.jobs.level = (w, id) => (how === 'good' && id === p.b ? 1 : 0); const hurts = {}; const o = p.offers().find((x) => x.act.kind === 'wolves/hunt'); if (o.whyNot) { G.offers.jobs.level = lv; return { bad: `${n} ${how}: ${o.whyNot.key}` }; } if (o.say.with.n !== want) return { bad: `${n} ${how}: the button says ${o.say.with.n}` }; const twice = G.PARTS.wolves.part.done(p.w, p.p(p.a), o.act).filter((x) => x.do === 'hurt').map((x) => x.who); if (!twice.length || new Set(twice).size !== twice.length) return { bad: `${n} ${how}: hurt twice` }; const was = Object.fromEntries(ids.map((i) => [i, 10])); p.give('world/act', o.act).run(1); for (let i = 0; i < 6000 && p.me?.plan; i++) { p.run(1); for (const id of ids) if (p.p(id).health !== was[id]) { hurts[id] = (hurts[id] ?? 0) + 1; was[id] = p.p(id).health; } } G.offers.jobs.level = lv;
     const all = lost(p, ids).reduce((a, b) => a + b); if (all !== want || Object.values(hurts).some((x) => x > 1)) return { bad: `${n} ${how}: ${all} and not ${want}` }; out.push(all);
   } return {};
 };
@@ -155,6 +155,24 @@ const follow = (seed) => {
 /** The same log again, paths forgotten, a copy in the middle, and what a save weighs more. */
 const replay = (seed) => { const go = (cut) => { const p = new Play(seed).met(); trunk(p); const c = farBy(p, places(p).over); p.put(['life', { do: 'move', who: p.a, land: L, at: c }]); p.be(p.a); for (let i = 0; i < 40; i++) { if (cut === 1) G.forget(p.w); if (cut === 2 && i === 20) p.w = shot(p.w); if (i % 5 === 0) p.give('world/walk', 1 + (i % 16)); p.run(700); } return [G.checksum(p.w), p.bag.refused.filter((x) => x.part === 'wolves').length]; }; const l = [0, 1, 2].map(go); return new Set(l.map((x) => x[0])).size > 1 ? { bad: 'another world' } : l[0][1] ? { bad: `${l[0][1]} refused` } : {}; };
 
+/** Two together in the dark, too few to be let alone: the wolves stay with one of them, and one growl is enough. */
+const pair = (seed) => {
+  const p = new Play(seed).met(); p.watch(); const c = farBy(p, places(p).over); p.to(20); bare(p); for (const i of [p.a, p.b]) { move(p, i, i === p.a ? c : c + 1); held(p, i); well(p, i); p.set(i, { hand: null, trait: 'hardy' }); } const t0 = p.w.t; const bitten = {}; p.run(120 * 20);
+  for (const n of p.w.news) if (n.t > t0 && n.say.key === 'wolves/bitten') bitten[n.who[0]] = (bitten[n.who[0]] ?? 0) + 1; const growls = p.w.news.filter((n) => n.t > t0 && n.say.key === 'wolves/growl').length; const l = Object.values(bitten); return l.length !== 1 || l[0] !== 5 ? { bad: `bites ${JSON.stringify(bitten)}` } : growls !== 1 ? { bad: `${growls} growls` } : {};
+};
+/** A town over there whose store lies in light, without a roof: they come to look and no further. */
+const litTown = (seed) => {
+  const old = G.offers.away.marks; try { G.offers.away.marks = () => ({ roof: false, nights: 0, closed: false }); const p = new Play(seed).met(); p.watch(); const t = second(p); const s = p.w.things[p.w.towns[t].store]; fire(p, s.at, 30 * DAY); const ids = G.peopleOf(p.w).map((q) => q.id);
+    for (let d = 0; d < 8; d++) { for (const i of ids) if (p.p(i)) { well(p, i); p.set(i, { ate: 1e6, hunger: 0 }); } p.to(21); p.run(2); if ((p.w.sightings.find((x) => x.id.startsWith('wolves/'))?.step ?? 0) > 0) return { bad: `it got worse on day ${d}` }; } return p.w.sightings.some((x) => x.id.startsWith('wolves/')) ? {} : { bad: 'no tracks at all' }; } finally { G.offers.away.marks = old; }
+};
+/** The game closed in the middle of the hunt and of the smoke: nobody is hurt and nothing is settled; the work is still there after. And what the smoke takes from whoever is adventurous stands on the button. */
+const closing = (seed) => {
+  for (const kind of ['hunt', 'smoke']) { const p = new Play(seed).met(); const [c] = more(p, 1); p.be(p.a); p.to(8); byDen(p, [p.a, p.b, c]); for (const i of [p.a, p.b, c]) p.set(i, { hand: 'spear', trait: 'hardy' }); if (kind === 'smoke') { carry(p, p.b, {}, 'torch'); p.put(heap({ wood: 9 }, den(p).at + WIDE)); } p.run(1); const o = p.offer(`wolves/${kind}`); if (!o) return { bad: `no ${kind}` }; p.give('world/act', o.act).run(400); p.away(5); p.watch(); if (rec(p).state !== 0) return { bad: `${kind}: settled while closed` }; if ([p.a, p.b, c].some((i) => p.p(i).health < 9)) return { bad: `${kind}: hurt while closed` }; }
+  const p = new Play(seed).met(); for (const i of [p.a, p.b]) p.set(i, { trait: 'adventurous' }); p.be(p.a); p.to(8); byDen(p, [p.a, p.b]); carry(p, p.b, {}, 'torch'); p.put(heap({ wood: 9 }, den(p).at + WIDE)); p.run(1); const o = p.offer('wolves/smoke'); if (o?.say.with?.n !== 4) return { bad: `the button says ${JSON.stringify(o?.say)}` }; if (!p.press('wolves/smoke')) return { bad: 'no smoke' }; const l = lost(p, [p.a, p.b]); return l[0] + l[1] !== 4 ? { bad: `it took ${l}` } : {};
+};
+/** After a long time closed with a way over, the first prints that somebody can see still come before the first bite on the home bank. */
+const unseen = (seed) => { const p = new Play(seed).met(); trunk(p); p.away(12 * 24); if (rec(p).prints) return { bad: 'a night nobody saw counts as the warning' }; p.watch(); for (let d = 0; d < 12 && !rec(p).prints; d++) p.to(7); if (!rec(p).prints) return { bad: 'never any prints' }; return p.w.news.some((n) => n.say.key === 'wolves/prints') ? {} : { bad: 'prints with no word' }; };
+
 const every = (l) => Math.max(...l.map((x) => x.skip ? 1 : 0)) ? `${total(l, 'skip')} had no such ground. ` : '';
 await rows(import.meta.url, [
   ['careful with light, six days on both banks', 200, wander('careful'), within(0, 0.5)],
@@ -175,5 +193,9 @@ await rows(import.meta.url, [
   ['a raid', 20, raid, () => 'Half of the food and half of the meat, rounded up.'],
   ['a day of theirs', 60, theirDay, (l) => `Home by day, ${middle(l.map((x) => x.cells ?? 0))} cells walked in a night.`],
   ['those who follow, and those who go on with it', 20, follow, () => 'Spears join the hunt; two with four wood set the second post.'],
+  ['two together in the dark', 20, pair, () => 'Five bites in two minutes for one of them, after one growl.'],
+  ['a town over there with a light and no roof', 10, litTown, () => 'Tracks, and nothing worse.'],
+  ['closed in the middle of a hunt and of the smoke', 10, closing, () => 'Nobody is hurt, nothing is settled. The smoke says what it takes from the adventurous.'],
+  ['nights over the river while the game is closed', 10, unseen, () => 'The first prints that can be seen are the warning.'],
   ['the same log again, paths forgotten, a copy in the middle', 20, replay, () => 'Same, and nothing refused.'],
 ]);

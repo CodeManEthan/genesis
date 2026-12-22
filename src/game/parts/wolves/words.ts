@@ -4,8 +4,8 @@ export const text: Record<string, string> = {
   'far-wood': 'Wolves sleep in the far wood and hunt at night. Light holds them: set three fire baskets along its edge by day.',
   /* acts */
   post: 'Set a fire basket: {n} of three burning', fill: 'Put wood in the fire basket',
-  smoke: 'Smoke the wolves out. It takes one health from each of two', hunt: 'Hunt the wolves, {who} together. It takes {n} health between them',
-  block: 'Shut the den. The big trees are safe then, the nights are not', fell: 'Fell the great tree, {n} wood',
+  smoke: 'Smoke the wolves out. It takes {n} health between two', hunt: 'Hunt the wolves, {who} together. It takes {n} health between them',
+  block: 'Shut the den. The big trees are safe then, the nights are not', fell: 'Fell the great tree. It gives {n} wood',
   wear: 'Put on the {what}', 'wear-lay': 'Put on the {what}, lay down the {old}',
   /* why not */
   'needs-wood': 'Wood at hand, in arms, heaps and carts: {has} of {need}.', 'needs-stone': 'Stone at hand: {has} of {need}. Wood does too: {wood} of {need}.', 'no-wood': 'There is no wood here for it.',
@@ -16,7 +16,8 @@ export const text: Record<string, string> = {
   posting: 'Setting a fire basket', filling: 'Filling a fire basket', felling: 'Felling a great tree', hunting: 'Hunting with {name}',
   /* what has happened */
   howl: 'A howl from the far wood. They are out.', growl: 'A growl, close to {name}. A step into light ends it.', bitten: 'Wolves bit {name}. In the light they let go.',
-  tracks: 'Wolf tracks round the store of {town}. A roof and a light all night keep them off.', closer: 'The wolves come closer to {town}. Next they take food, unless a light burns all night.', raid: 'Wolves were in the store of {town}. Half the food is gone.', 'raid-hurt': 'Wolves came into {town} and bit {name}.',
+  prints: 'Wolf prints on this bank: they came over by the dry way. A light at the narrows keeps them back.',
+  tracks: 'Wolf tracks round the store of {town}. A light all night holds them, a roof too and they stay away.', closer: 'The wolves come closer to {town}. Next they take food, unless a light burns all night.', raid: 'Wolves were in the store of {town}. Half the food is gone.', 'raid-hurt': 'Wolves came into {town} and bit {name}.',
   lit: 'Three fires burn along the far wood. The wolves stay behind them, and the big trees can be felled.', smoked: 'Smoke fills the den, and both wolves run for the hills.', hunted: 'Both wolves are dead. Two pelts lie by the den.', shut: 'The den is shut. The big trees can be felled. On most nights the wolves still hunt here.',
   /* how somebody was hurt */
   bite: 'Bitten by wolves in the dark.', 'hunt-hurt': 'Hurt in the wolf hunt.', 'smoke-hurt': 'Breathed the smoke.',

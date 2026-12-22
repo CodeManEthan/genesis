@@ -1,5 +1,5 @@
-import { apart2, hourOf, litAt, openAt, placeOf } from '../../core.ts';
-import type { Cell, Person, Thing } from '../../types.ts';
+import { apart2, hourOf, litAt, openAt, placeOf, thingsOf } from '../../core.ts';
+import type { Cell, Kind, Person, Thing } from '../../types.ts';
 import { HIGH, WIDE } from '../../types.ts';
 import { CH, CW, cellPx, pxOfTile, type Px } from '../../page/ground.ts';
 import type { PersonAct } from '../../../art-people.ts';
@@ -42,7 +42,7 @@ function smoke(v: View, den: Thing): Stamp[] {
 /** A crown is as wide as three people and as high as four: it turns part clear before whoever is steered, a wolf that is up, and a light. */
 function hides(v: View, x: number, y: number): boolean {
   const behind = ([a, b]: Px): boolean => Math.abs(a - x) < 34 && b < y && b > y - 108;
-  if (v.me && v.me.land === v.land) { const { gx, gy } = v.where(v.me); if (behind(pxOfTile(gx, gy))) return true; } return v.things.some((t) => (awake(t) || t.kind === 'wolves/post' || t.kind === 'wolves/den') && behind(cellPx(t.at)));
+  if (v.me && v.me.land === v.land) { const { gx, gy } = v.where(v.me); if (behind(pxOfTile(gx, gy))) return true; } return ['wolves/wolf', 'wolves/post', 'wolves/den'].some((k) => thingsOf(v.w, v.land, k as Kind).some((t) => (k !== 'wolves/wolf' || awake(t)) && behind(cellPx(t.at))));
 }
 
 export const painters: Painter[] = [{
@@ -60,7 +60,7 @@ export const painters: Painter[] = [{
   },
   ground: (v): Stamp[] => {
     if (v.reach === 'wide') return []; const r = sliceOf(v.w)[v.land]; const wood = r && woodOf(v.w, v.land); if (!wood) return []; const out: Stamp[] = []; const [dx, dy] = cellPx(wood.den); out.push({ pic: floorPic(7 * CW, 7 * CH, 3), x: dx, y: dy });
-    const up = new Set(v.things.filter((x) => x.kind === 'wolves/great').map((x) => x.at)); for (const [id, c] of wood.greats) { const [px, py] = cellPx(c); out.push({ pic: floorPic(3 * CW, 3 * CH, id), x: px, y: py }); if (!up.has(c) && !Object.values(v.w.things).some((x) => x.kind === 'wolves/great' && x.at === c)) out.push({ pic: felledPic(id), x: px, y: py }); }
+    const up = new Set(thingsOf(v.w, v.land, 'wolves/great').map((x) => x.at)); for (const [id, c] of wood.greats) { const [px, py] = cellPx(c); out.push({ pic: floorPic(3 * CW, 3 * CH, id), x: px, y: py }); if (!up.has(c)) out.push({ pic: felledPic(id), x: px, y: py }); }
     if (r.state === 0) for (const c of wood.spots) if (!v.things.some((x) => x.kind === 'wolves/post' && x.at === c)) { const [px, py] = cellPx(c); out.push({ pic: spotPic(), x: px, y: py }); }
     for (const x of v.things) if (x.kind === 'wolves/prints') { const [px, py] = cellPx(x.at); out.push({ pic: printsPic(), x: px, y: py }); }
     for (const s of v.w.sightings) if (s.land === v.land && s.id.startsWith('wolves/at-')) { const [px, py] = cellPx(s.at); out.push({ pic: roundPic(Math.min(2, s.step)), x: px, y: py }); }

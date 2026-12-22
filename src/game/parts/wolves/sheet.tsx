@@ -42,7 +42,7 @@ const Left = () => <Shelf of={[
   ...pair('pelt, worn', 'from the side', ...worn({})), ...pair('pelt, worn, from before', '', ...worn({ view: 'front' })), ...pair('pelt, worn, from behind', '', ...worn({ view: 'back' })),
 ]} />;
 export const sheets: Sheet[] = [
-  { title: 'The deep wood', kinds: ['wolves/den', 'wolves/great'], note: 'Eight great trees, the dark floor they stand on, and the stump where one was felled. The den with its wolves, smoked, shut with stone or with wood, and empty with deer about it from five until eight.', Show: Wood },
+  { title: 'The deep wood', kinds: ['wolves/den', 'wolves/great'], note: 'Six great trees to a wood, the dark floor they stand on, and the stump where one was felled. The den with its wolves, smoked, shut with stone or with wood, and empty with deer about it from five until eight.', Show: Wood },
   { title: 'Wolves', kinds: ['wolves/wolf'], note: 'Asleep, standing, walking, growling, biting, running. At night only the eyes are seen, and never on lit ground: yellow while they look, orange while they growl.', Show: Wolves },
   { title: 'Lights at the narrows', kinds: ['wolves/post'], note: 'Three places for a basket of wood, marked from the beginning. High while there is more than an hour in it, then low, then out.', Show: Lights },
   { title: 'What wolves leave', kinds: ['wolves/prints', 'wolves/pelt'], note: 'Prints on the home bank, prints round a far store that come closer and are at the food in the end, and skins: the pelt lying and worn, and what was taken off for it.', Show: Left },
