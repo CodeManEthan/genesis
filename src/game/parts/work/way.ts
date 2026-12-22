@@ -57,7 +57,7 @@ export function lay(w: World, p: Person, on: Cell): Effect[] {
 export function onward(w: World, t: Town, y0: Way): [Way, Effect[]] {
   const out: Effect[] = []; let y = y0; const place = y.to; if (y.laid.length && place) {
     const x = thingsOf(w, t.land, 'work/road').find((q) => q.town === t.id && q.n.place === place); const cells = [...(x?.way?.cells ?? []), ...y.laid]; const way = { cells, pace: 115, cart: 1, beast: 1 } as const;
-    out.push(x ? { do: 'set', id: x.id, set: { way } } : { do: 'thing', kind: 'work/road', land: t.land, at: cells[0], more: { town: t.id, way, n: { place } } }); return [{ ...y, laid: [] }, out]; // what comes next is looked up in an hour, on the new ground
+    out.push(x ? { do: 'set', id: x.id, set: { way } } : { do: 'thing', kind: 'work/road', land: t.land, at: w.things[t.store]?.at ?? cells[0], more: { town: t.id, way, n: { place } } }); return [{ ...y, laid: [] }, out]; // what comes next is looked up in an hour, on the new ground
   }
   if (y.to && !stretches(w, t).length) y = { ...y, to: null, told: 0, done: [...y.done, y.to] };
   if (!y.to && heads(w, t.id) >= CROWD) {
