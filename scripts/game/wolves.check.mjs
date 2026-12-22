@@ -52,7 +52,7 @@ const untouched = (seed) => { const p = new Play(seed, { trait: G.TRAITS[seed % 
 
 /* ---- light ---- */
 /** The bite as it is counted from outside: health lost to it. */
-const allNight = (p, ids, each = () => {}) => { let lost = 0; for (const i of ids) well(p, i); while (isDark(p.w.t)) { p.run(20); each(); for (const i of ids) { lost += 10 - p.p(i).health; well(p, i); } if (isDark(p.w.t) && pack(p).some((x) => litAt(p.w, L, x.at))) return { bad: `a wolf in the light at ${hourOf(p.w.t)}` }; } return lost ? { bad: `${lost} health lost` } : {}; };
+const allNight = (p, ids, each = () => {}) => { let lost = 0; for (const i of ids) well(p, i); while (isDark(p.w.t)) { p.run(19); each(); p.run(1); /* a light that has just come: one tick, and they are out of it */ for (const i of ids) { lost += 10 - p.p(i).health; well(p, i); } if (isDark(p.w.t) && pack(p).some((x) => litAt(p.w, L, x.at))) return { bad: `a wolf in the light at ${hourOf(p.w.t)}` }; } return lost ? { bad: `${lost} health lost` } : {}; };
 const lit = (seed) => {
   for (const how of ['fire', 'torch', 'post', 'four', 'four walking']) {
     const p = new Play(seed).met(); p.watch(); const c = farBy(p, places(p).over); if (c === null) return { bad: 'no open ground' }; const ids = [p.a, p.b, ...(how.startsWith('four') ? more(p, 2) : [])]; p.to(19); bare(p); ids.forEach((i, k) => { move(p, i, [c, c + 1, c + WIDE, c - 1][k]); p.set(i, { hand: null }); held(p, i); });
