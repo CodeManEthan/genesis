@@ -13,7 +13,7 @@ export const text: Record<string, string> = {
   /* the question */
   should: 'Should {name} lead?',
   /* why somebody does not come along */
-  'too-far': '{name} is too far off to hear.', young: '{name} is still a child.', 'is-down': '{name} cannot walk.', steered: 'Somebody is with {name} already.', 'in-squad': '{name} goes with somebody else.', hungry: '{name} is too hungry.', weak: '{name} is not well enough.', away: '{name} is away with others.', follows: '{name} goes with others and asks nobody along.', full: 'No more would follow {name}.', 'no-way': 'There is no way there.', nobody: 'Nobody there is free to come.', 'no-leader': 'Nobody here leads yet, or whoever does is busy.',
+  'too-far': '{name} is too far off to hear.', young: '{name} is still a child.', 'is-down': '{name} cannot walk.', steered: 'Somebody is with {name} already.', 'in-squad': '{name} goes with somebody else.', hungry: '{name} is too hungry.', weak: '{name} is not well enough.', away: '{name} is away with others.', follows: '{name} goes with others and asks nobody along.', full: 'No more would follow {name}.', 'no-way': 'There is no way there.', nobody: 'Nobody there is free to come.', 'no-leader': 'Whoever could lead is out already, or not here.',
   /* news */
   'came-home': '{name}\'s squad came home.', finished: '{name}\'s squad is done.', leads: '{name} leads from now on.', 'leads-no-more': '{name} leads no more.',
   /* why */
