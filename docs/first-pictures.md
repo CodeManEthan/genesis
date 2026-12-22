@@ -17,6 +17,7 @@ anything, and no page except `/catalog` calls any of it yet.
 | `src/art-first.ts` | river crossings, fires, beds, the wolf, the den, the cliff | `@codemanethan/genesis/art-first` |
 | `src/art-beasts.ts` | the boar, his thicket, woven fences; fire baskets, the den shut or smoked, wolves at rest | `@codemanethan/genesis/art-beasts` |
 | `src/art-river.ts` | the narrows, the broken trunk, driftwood, withies, a load afloat, a tree falling | `@codemanethan/genesis/art-river` |
+| `src/art-homes.ts` | the old tower, a house from pegs to smoke, the white oak | `@codemanethan/genesis/art-homes` |
 | `src/light.ts` | darkness and light over a finished frame | `@codemanethan/genesis/light` |
 | `src/first-cells.ts` | one worked call for every state, as the catalog shows them | not exported |
 | `src/first-scene.ts` | the assembled still, and the order a night frame is painted in | not exported |
@@ -315,6 +316,63 @@ trunk out as it falls, up to what the river needs. Somebody on it stands
 1; `drawFallenTree` is one torn up by the roots.
 
 `drawNarrows` is many fills. Bake it if still water will do.
+
+## The old tower, a house, and the white oak — `art-homes.ts`
+
+![the old tower](first-pictures/tower.png)
+
+`drawTower(ctx, x, y, state)`: the middle of its foot; 56 wide, 93 high, 103 with
+its flame. With the stones about it, 47 left to 62 right and up to 34 in front.
+
+| field | values |
+| --- | --- |
+| `cleared` | 0 choked by its own wall, 1 open. Stones go one by one to a heap on the right; the big one, last, to the left |
+| `boot` | in the rubble; shows below 0.34 unless told |
+| `roof` | to 0.5 beams, one to five; then thatch from the edge in; 1 a flat boarded top and a door |
+| `lit` | needs `roof` 1. Absent no basket, 0 cold, above 0 burning |
+| `inside` | light in the doorway and slits; `lit` unless told. A small fire in the fallen tower too |
+| `door` | `none` `open` `shut` |
+| `phase`, `seed`, `part` | |
+
+Fallen `{}`, cleared `{cleared: 1}`, roofed `{cleared: 1, roof: 1}`, lit
+`{cleared: 1, roof: 1, lit: 1}`.
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `towerLights(x, y, state, k)` | the same state | its `Light`s: at the foot, on top, in the doorway |
+| `TOWER_DOOR`, `TOWER_DECK` | | where somebody stands in the doorway; how far up the roof is (69) |
+| `drawStoneRoll(ctx, x, y, {looks, faceRight, moving, phase})` | two looks: one pushes, one leans on a pole | the ground under the stone, 24 across. A `phase` of 1 is a quarter turn |
+| `drawBats(ctx, x, y, {count = 5, phase, seed})` | | a point in the air; they keep within 47 across, 26 up or down |
+
+Paint somebody in the doorway or on the roof straight after the tower. In
+`shine` keep them clear of the doorway and the flame, or paint them again.
+
+![a house](first-pictures/house.png)
+
+`drawHouse(ctx, x, y, {built, lit, smoke, phase, seed, accent, roof, sleepers, part})`:
+the middle of its floor; 56 wide, 47 high, its smoke 35 more. The roof goes on
+before the walls.
+
+| `built` from | `houseStage` | shows |
+| --- | --- | --- |
+| 0 | `pegs` | four pegs and a cord |
+| 0.1 | `posts` | corner posts |
+| 0.25 | `frame` | rafters and a ridge |
+| 0.4 | `thatching` | thatch climbing |
+| 0.55 | `roof` | a roof, open under it |
+| 0.65 | `walls` | walls woven half way up, and a ladder |
+| 0.8 | `closed` | brown walls, a plank door, no glass, no chimney |
+| 0.95 | `done` | white walls, glass, a painted door, a chimney |
+
+On a finished house: `smoke` 0 to 1; `lit`; `accent` for the door; `roof` a colour
+for tiles, thatch if absent; `sleepers` 0 to 3, a head on a pillow in the lit
+window and a pair of boots by the door for each. Three is full.
+
+| function | takes | anchor and size |
+| --- | --- | --- |
+| `houseLights(x, y, lit)` | | the `Light`s of its windows |
+| `HOUSE_SMOKE` | | the chimney's mouth, from the anchor |
+| `drawWhiteOak(ctx, x, y, {birds = 6, perched = 2, phase, seed})` | | the foot of its trunk; 101 high, 110 wide, nearly twice the tallest living tree |
 
 ## Light — `light.ts`
 
