@@ -9,8 +9,8 @@ function Nature({ v, picked }: PanelProps) {
   return (
     <dl className="gl">
       <div><dt>Nature</dt><dd>{[LIKE[p.trait][level - 1], ...goodAt(p.trait, level, v.w.rules)].join('. ')}</dd></div>
-      <div><dt>Price</dt><dd>{a.price}</dd></div>
-      <div><dt>Grows</dt><dd>{a.grows}</dd></div>
+      <div><dt>But</dt><dd>{a.price}</dd></div>
+      <div><dt>Stronger</dt><dd>{a.grows}</dd></div>
     </dl>
   );
 }
