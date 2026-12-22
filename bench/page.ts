@@ -522,7 +522,8 @@ async function runAll(): Promise<void> {
     const heatFor = Number(Q.get('heat') ?? 30);
     if (heatFor > 0 && pagesFor.has(1000)) {
       say('A first look while everything is cool', 0.05);
-      for (const way of names) coolFull[way] = await yardstick(way, 1000);
+      // The first rounds only teach the browser the code; the last one counts.
+      for (let go = 0; go < 4; go++) for (const way of names) coolFull[way] = await yardstick(way, 1000);
     }
     if (Q.get('think') !== '0') {
       // Once round first, so that the smallest is not the one that pays for warming up.
