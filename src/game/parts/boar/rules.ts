@@ -3,7 +3,7 @@ import {
   HIGH, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Ground, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
-import { EDIBLE, PACE, apart2, bears, dayOf, feeds, field, fills, gridOf, isDark, isGrown, openAt, peopleIn, pickOf, placeOf, sideOf, steered, thingsOf } from '../../core.ts';
+import { EDIBLE, PACE, apart2, bears, dayOf, feeds, field, fills, gridOf, isDark, isGrown, openAt, peopleIn, pickOf, placeOf, reach, sideOf, steered, thingsOf } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -55,14 +55,16 @@ const barred = (w: World, land: LandId, c: Cell): boolean => !openAt(w, land, c)
 const behind = (w: World, land: LandId, k: Lie, c: Cell): boolean => { const t = beside(k, c); return along(k, c) > 0 && t >= -4 && t <= 4 && (plotOf(w, land).state === 1 || barred(w, land, k.line[t + 4])); };
 /** Is this his ground? What is behind the fence is not. */
 export function minds(w: World, land: LandId, c: Cell): boolean { const k = lieOf(w, land); return !!k && apart2(c, k.at) <= GROUND && plotOf(w, land).state < 2 && !!boarOf(w, land) && !behind(w, land, k, c); }
-/** The next cell of the line for a hurdle: from the ends to the middle, the positive end first. */
+/** What is open of the line, the next cell for a hurdle first: from the ends to the middle, the positive end first. Where water lies beside an end, the other end begins. */
 const ORDER = [4, -4, 3, -3, 2, -2, 1, -1, 0] as const;
-export const openLine = (w: World, land: LandId): number[] => { const k = lieOf(w, land); return !k || plotOf(w, land).state !== 0 || !boarOf(w, land) ? [] : ORDER.filter((t) => !barred(w, land, k.line[t + 4])); };
+export function openLine(w: World, land: LandId): number[] {
+  const k = lieOf(w, land); if (!k || plotOf(w, land).state !== 0 || !boarOf(w, land)) return []; const l = ORDER.filter((t) => !barred(w, land, k.line[t + 4])); const i = l.findIndex((t) => standFor(w, land, t) !== null); return i > 0 ? [l[i], ...l.filter((_, j) => j !== i)] : l;
+}
 const treeAt = (w: World, land: LandId, k: Lie, c: Cell): boolean => !!k.trees.get(c)?.some((id) => !w.lands[land].felled.includes(id));
 /** Where to stand to set the hurdle at `t` without setting foot on his ground: behind the last one, or on the grass. */
 export function standFor(w: World, land: LandId, t: number): Cell | null {
   const k = lieOf(w, land); if (!k) return null; const at = k.line[t + 4]; const want = at + (t < 0 ? -1 : 1) * k.p + k.d; let best: Cell | null = null;
-  for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const c = at + v * WIDE + u; if (u * u + v * v > REACH || k.line.includes(c) || !openAt(w, land, c) || minds(w, land, c) || along(k, c) < 0 || sideOf(w, land, c) !== sideOf(w, land, at)) continue; if (best === null || apart2(c, want) < apart2(best, want)) best = c; }
+  for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const c = at + v * WIDE + u; if (u * u + v * v > REACH || k.line.includes(c) || !openAt(w, land, c) || minds(w, land, c) || along(k, c) < 0 || sideOf(w, land, c) !== sideOf(w, land, at)) continue; if ((best === null || apart2(c, want) < apart2(best, want)) && reach(w, land, c, k.home)) best = c; }
   return best;
 }
 
