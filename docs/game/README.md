@@ -2,13 +2,13 @@
 
 *This page can be read aloud. Everything after it is detail.*
 
-It is morning in a valley, a new one every time a new game is begun. Two people stand close together. One has a house and a fire. The other has a loaded cart. Between them lies
+It is morning in a valley, a new one every time a new game is begun. Two people stand close together. One has a house and a fire. The other has a fire and a small pile of food and wood. They have nothing else but their hands. Between them lies
 one little easy thing: the shallows of the river, a belt of thick wood, a tumble of stones or a soggy hollow. The player can be either of them from the first minute, and can change whenever they like. Neither is the main one. There is no main one.
 
 The first thing to do is to get the two together. One line says so. Nobody has to: anybody who would rather build can just build.
 
 Then there is the river, from one edge of the land to the other. Where it turns pale it can be waded, with one thing in the arms. Where the rocks squeeze it, a
-tall tree can be felled across. Or a raft can be tied, slowly, and the cart comes too. The river is behind them when somebody has crossed by a way that carries more than an armful.
+tall tree can be felled across. Or a raft can be tied, slowly, and takes a cart over once somebody has built one. The river is behind them when somebody has crossed by a way that carries more than an armful.
 
 After that the land is a handful of places, each with something worth having and something in the way. A boar in the best berries. Wolves in the best
 timber. Good stone on top of a cliff. A bog full of fuel. A dark lake with big fish. An old tower. And a wide meadow where a second town could
@@ -22,7 +22,9 @@ Night comes. Anything can be done in the dark, but it is riskier, and light keep
 
 Everybody has one trait for life: adventurous, hardy or charismatic. What they do most becomes their job, and in the end there are things only a master can make.
 
-People eat, get hurt and rest. They can die of it, and so can whoever is being controlled. The marker then moves to somebody else. People who have done things others talk about
+When a new town is to be built, or a mountain climbed, a whole group goes. They carry what they can and eat it on the way. Each evening somebody has to say how they will sleep: by a fire, under branches, in tents, or in the open. Leaders bring their own people, and one leader can lead them all.
+
+People eat what is with them, wherever they are. A day without food makes them slower, and every further day more so. They get hurt and rest. They can die of it, and so can whoever is being controlled. The marker then moves to somebody else. People who have done things others talk about
 can be asked to lead: first a small group, later a town, one day all the towns. Whoever leads can take a whole line of people along, and one order moves them all. When the player goes and is somebody else, the leader carries on with the last order.
 
 The player sees the valley from above, close to whoever is being controlled, or goes out until the whole land is on the screen: the towns and their lights, the roads, a small banner for every group on its way. From there they can go to any place and be anybody. In time there are fifty towns and five thousand people, and every one of them has a name.
@@ -43,7 +45,7 @@ It is played on a phone, with one thumb. It is slow, and there is always somethi
 | **Then** | [work](parts/work.md) · [traits](parts/traits.md) · [jobs](parts/jobs.md) · [lead](parts/lead.md) · [boar](parts/boar.md) · [wolves](parts/wolves.md) |
 | | [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
 | | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
-| | [food](parts/food.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) |
+| | [food](parts/food.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) · [trips](parts/trips.md) |
 | **Around it** | [The places and the first ten minutes](places.md) · [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
 | **Set aside** | [Later](later/README.md). Nothing above needs it |
 
@@ -79,6 +81,11 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | A town of twelve or more always lays the great way, with up to one in four of its people | Work that is never short, that anybody can see, and that ends in roads |
 | A good builder makes a rough house sound before anything else | Every early house was rough, and stayed so |
 | Places with game fill up as quickly as places with fish | Hunters were scarce |
+| Somebody hungry slows from the first missed day, is hurt from the third and can die on the sixth. Nobody leaves because of it | A bad guess costs time first |
+| Everybody eats where they are, from what is with them | Otherwise it never matters what a group carries |
+| Hands 2, sack 3, backpack 4, cart 8. Nothing is given out | Each is best somewhere, and none of them is a step to the next |
+| Three stretches of open country, half a day, between two valleys | A valley is an hour across, so nobody would ever sleep on the way |
+| A trip waits while the game is closed | Otherwise closing it would be the best way to travel, or the worst |
 | One list of what somebody does next, `Town.keeps` for what a town keeps, and the hauling of the work part | Two designs had each. The trial of the hauling was the better one |
 | Four jobs and no more to begin with | Smith and farmer can be added at the end of the list |
 | A tree across the river lets wolves over, near its home end only, never to the house | The easy way has a price |

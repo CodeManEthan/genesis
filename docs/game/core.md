@@ -49,7 +49,7 @@ const recount = (w: World) => { lists.delete(w); }; // somebody came, went or mo
 /* A list that has been handed out never changes: a new one takes its place. */
 const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, [...(m.get(k) ?? NONE), x]); };
 const less = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, (m.get(k) ?? NONE).filter((y) => y !== x)); };
-function laid(w: World, x: Thing): void { w.things[x.id] = x; const m = listsOf(w).things; more(m, x.land, x); more(m, x.land + x.kind, x); if (x.light) more(m, x.land + '*', x); }
+function laid(w: World, x: Thing): void { const m = listsOf(w).things; w.things[x.id] = x; more(m, x.land, x); more(m, x.land + x.kind, x); if (x.light) more(m, x.land + '*', x); }
 function lifted(w: World, x: Thing): void { delete w.things[x.id]; const m = listsOf(w).things; less(m, x.land, x); less(m, x.land + x.kind, x); less(m, x.land + '*', x); }
 export const steered = (w: World): readonly Person[] => { const l = listsOf(w); return l.steered ??= l.people.filter((p) => p.by); };
 const hands = (w: World) => { listsOf(w).steered = null; };
@@ -232,7 +232,7 @@ export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean)
   if (isDark(w.t) && !lit) k = Math.floor((k * (what === 'walk' ? 60 : 40)) / 100);
   else if (isDark(w.t)) k = Math.floor((k * (what === 'walk' ? 90 : 80)) / 100);
   if (p.worn || p.health <= 6) k = Math.floor((k * (what === 'work' ? 70 : 85)) / 100);
-  k = Math.floor((k * [100, 85, 70, 55, 40][p.trait === 'hardy' ? Math.max(0, p.hunger - 1) : p.hunger]) / 100); // the hardy feel it a day later
+  k = Math.floor((k * (p.trait === 'hardy' ? [100, 95, 85, 70, 55] : [100, 85, 70, 55, 40])[p.hunger]) / 100);
   return k;
 }
 
@@ -331,10 +331,10 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         }
         const q = Object.hasOwn(w.squads, e.id) ? w.squads[e.id] : null; if (!q) { no('no such squad'); break; } if (e.do === 'dismiss') { dismiss(w, q); break; }
         if (e.do === 'cross') { if (!w.lands[e.land]) { no('no such land'); break; } cross(w, q, e.land, e.at); break; }
-        if (e.under !== undefined) { let u = e.under; while (u && u !== q.id) u = w.squads[u]?.under ?? null; if (u || (e.under && !Object.hasOwn(w.squads, e.under))) { no('no such squad, or it would go behind itself'); break; } q.under = e.under; }
+        if (e.under !== undefined) { let u = e.under; while (u && u !== q.id) u = w.squads[u]?.under ?? null; if (u || (e.under && !Object.hasOwn(w.squads, e.under))) { no('no such squad, or it would go behind itself'); break; } settle(w, w.people[q.who[0]]); const o = q.under && w.squads[q.under]; q.under = e.under; if (o && o.id !== e.under && tooFew(w, o)) dismiss(w, o); }
         for (const i of e.add ?? []) enlist(w, q, i); for (const i of e.drop ?? []) { const p = w.people[i]; if (p?.squad === q.id) { settle(w, p); outOf(w, p); } }
-        if (e.leader && q.who.includes(e.leader)) q.who = [e.leader, ...q.who.filter((i) => i !== e.leader)];
-        if (e.wide) q.wide = wideOf(e.wide); if (e.order) { if (q.order.do === 'camp' && e.order.do !== 'camp') rise(w, q, e.order); q.order = structuredClone(e.order); if (e.order.do === 'work') handOut(w, q); } break;
+        if (e.leader && e.leader !== q.who[0] && q.who.includes(e.leader)) lead(w, q, w.people[e.leader]);
+        if (e.wide) q.wide = wideOf(e.wide); if (e.order) { for (const i of q.who) if (ranked(w, w.people[i])) settle(w, w.people[i]); if (q.order.do === 'camp' && e.order.do !== 'camp') rise(w, q, e.order); q.order = structuredClone(e.order); if (e.order.do === 'work') handOut(w, q); } break;
       }
       case 'found': { if (!w.lands[e.land] || !w.things[e.store]) { no('no such land or store'); break; } const id = `t${w.next++}` as const; w.towns[id] = { id, name: e.name, land: e.land, at: e.at, store: e.store, keeps: [], leader: null, since: dayOf(w.t) }; const x = w.things[e.store]; if (x) x.town = id; break; }
       case 'town': { const t = w.towns[e.id]; if (!t) { no('no such town'); break; } if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; } Object.assign(t, structuredClone(e.set)); break; }
@@ -388,7 +388,9 @@ const tell = (w: World, n: World['news'][number]) => { w.news.push(n); if (w.new
 export const MOST_SQUAD = 60;
 const wideOf = (n: number | undefined) => Math.max(1, Math.min(12, Math.floor(n ?? 3) || 3));
 /** In the ranks: placed by the squad, and nothing of their own to do. */
-export const ranked = (w: World, p: Person): boolean => !!p.squad && !p.plan && !p.by && p.down === null && w.squads[p.squad].order.do !== 'camp';
+export const ranked = (w: World, p: Person): boolean => !!p.squad && !p.plan && !p.by && p.down === null && !alone(w, w.squads[p.squad], p.id);
+/** At camp everybody goes by their own plan, and so does a leader whom neither an order nor a squad in front takes along. */
+const alone = (w: World, q: Squad, i: PersonId): boolean => q.order.do === 'camp' || (q.who[0] === i && (q.order.do === 'work' || (q.order.do === 'follow' && !above(w, q))));
 const leads = (w: World, p: Person): boolean => !!p.squad && w.squads[p.squad].who[0] === p.id;
 /** Does the head of the squad go where the leader goes, or where the order says? */
 const led = (w: World, q: Squad): boolean => q.order.do === 'work' || q.order.do === 'camp' || (q.order.do === 'follow' && !above(w, q)) || !!w.people[q.who[0]].by;
@@ -403,7 +405,7 @@ export function lineOf(w: World, land: LandId): [q: Squad, front: Squad | null][
   const put = (q: Squad, front: Squad | null): Squad => { out.push([q, front]); let last = q; for (const k of kids.get(q.id) ?? []) last = put(k, last); return last; };
   for (const q of all) if (!above(w, q)) put(q, null); return out;
 }
-function enlist(w: World, q: Squad, i: PersonId): void { const p = w.people[i]; if (!p || p.down !== null || p.land !== q.land || p.squad === q.id || q.who.length >= MOST_SQUAD) return; settle(w, p); outOf(w, p); if (p.pulls) unhitch(w, p); p.squad = q.id; q.who.push(i); if (!p.by) p.plan = back(w, q, p); }
+function enlist(w: World, q: Squad, i: PersonId): void { const p = w.people[i]; if (!p || p.down !== null || p.land !== q.land || p.squad === q.id || q.who.length >= MOST_SQUAD) return; settle(w, p); q.who.push(i); outOf(w, p); if (p.pulls) unhitch(w, p); p.squad = q.id; if (!p.by) p.plan = back(w, q, p); }
 function dismiss(w: World, q: Squad): void { const at = q.who.map((i) => placeOf(w, w.people[i])); const r = q.who.map((i) => ranked(w, w.people[i])); q.who.forEach((i, k) => { const p = w.people[i]; if (r[k]) { p.u = uOf(at[k]); p.v = vOf(at[k]); } p.squad = null; }); delete w.squads[q.id];
   for (const s of Object.values(w.squads)) if (s.under === q.id) s.under = q.under; const u = q.under && w.squads[q.under]; if (u && tooFew(w, u)) dismiss(w, u); } // whoever went with it goes with the one above
 /** Out of the squad, standing where `settle` or a fall has put them. The next in line leads. The last one left is no squad. */
@@ -411,18 +413,20 @@ function outOf(w: World, p: Person): void { const q = p.squad && w.squads[p.squa
 /** The walk back to their place, or null if they are at it. */
 function back(w: World, q: Squad, p: Person): Plan | null { if (q.order.do === 'camp') return null; const to = slotOf(w, q, p.id); const at = cellOf(p.u, p.v); return apart2(at, to) <= 2 ? null : { from: 'lead', why: { key: 'lead/back' }, steps: [{ do: 'go', to }], gone: 0, start: at }; }
 /** Nobody steers them any more. Somebody of a squad who has nothing left to do walks back to their place in it. */
-function letGo(w: World, p: Person): void { p.by = null; p.mask = 0; const q = p.squad && w.squads[p.squad]; if (!q || q.who[0] === p.id) return; if (p.pulls) unhitch(w, p); if (!p.plan) p.plan = back(w, q, p); }
+function letGo(w: World, p: Person): void { p.by = null; p.mask = 0; const q = p.squad && w.squads[p.squad]; if (!q || q.who[0] === p.id) return; if (p.pulls && q.order.do !== 'camp') unhitch(w, p); if (!p.plan) p.plan = back(w, q, p); }
+/** Somebody else of the squad leads it from here. The line forms again behind them. */
+function lead(w: World, q: Squad, h: Person): void { const l = q.who.map((i) => w.people[i]).filter((p) => ranked(w, p)); for (const p of l) settle(w, p); const at = placeOf(w, h); q.who = [h.id, ...q.who.filter((i) => i !== h.id)]; q.land = h.land; if (q.order.do === 'camp') return; q.trail = [at]; q.gone = 0; for (const p of l) if (p !== h) p.plan = back(w, q, p); }
 /** The head has been carried off: whoever was in the ranks stands where they are and goes after it on their own feet. */
 function scatter(w: World, q: Squad, to: Cell): void { const l = q.who.map((i) => w.people[i]).filter((p, k) => k > 0 && ranked(w, p)); for (const p of l) settle(w, p); q.trail = [to]; q.gone = 0; for (const p of l) p.plan = back(w, q, p); }
 /** Camp is over: the line forms again behind wherever the leader stands. Whoever pulls a cart, or is in another land by now, is out of it and comes by themselves. */
-function rise(w: World, q: Squad, o: Order): void { const l = q.who.map((i) => w.people[i]).filter((p) => p.down === null && !p.by); for (const p of l) settle(w, p); for (const p of l) if (p.pulls ? !leads(w, p) : p.land !== q.land) outOf(w, p); if (!w.squads[q.id]) return; const h = w.people[q.who[0]]; q.trail = [placeOf(w, h)]; q.gone = 0; q.order = structuredClone(o); for (const p of l) if (p.squad === q.id) { p.plan = null; if (p !== h) p.plan = back(w, q, p); } }
+function rise(w: World, q: Squad, o: Order): void { const l = q.who.map((i) => w.people[i]).filter((p) => p.down === null && !p.by); for (const p of l) settle(w, p); for (const i of [...q.who]) { const p = w.people[i]; if (p.squad === q.id && (p.land !== q.land || (p.pulls && !leads(w, p)))) outOf(w, p); } if (!w.squads[q.id]) return; const h = w.people[q.who[0]]; q.trail = [placeOf(w, h)]; q.gone = 0; q.order = structuredClone(o); for (const p of l) if (p.squad === q.id) { p.plan = null; if (p !== h) p.plan = back(w, q, p); } }
 /** Over the edge: whoever is in the ranks or within 8 cells of the head, cart and all. The rest are out of it and come on their own feet. */
-function cross(w: World, q: Squad, land: LandId, to: Cell): void { const h = w.people[q.who[0]]; const at = placeOf(w, h); const l = q.who.map((i) => w.people[i]); const near8 = l.map((p) => p === h || ranked(w, p) || (!p.by && p.down === null && apart2(placeOf(w, p), at) <= 64));
-  l.forEach((p, k) => { if (!near8[k]) { settle(w, p); outOf(w, p); } }); if (!w.squads[q.id]) return; const c = stand(w, land, to, modeOf(h));
-  l.forEach((p, k) => { if (!near8[k]) return; p.plan = null; p.land = land; p.u = uOf(c); p.v = vOf(c); const x = p.pulls && w.things[p.pulls]; if (x) { lifted(w, x); x.land = land; x.at = c; laid(w, x); } }); q.land = land; q.trail = [c]; q.gone = 0; if (q.order.do !== 'follow' && q.order.do !== 'camp') q.order = { do: 'hold' }; recount(w); }
+function cross(w: World, q: Squad, land: LandId, to: Cell): void { const h = w.people[q.who[0]]; const at = placeOf(w, h); const l = q.who.map((i) => w.people[i]); const near8 = l.map((p) => p === h || ranked(w, p) || (!p.by && p.down === null && p.land === h.land && apart2(placeOf(w, p), at) <= 64));
+  l.forEach((p, k) => { if (!near8[k]) settle(w, p); }); const c = stand(w, land, to, modeOf(h));
+  l.forEach((p, k) => { if (!near8[k]) return; p.plan = null; p.land = land; p.u = uOf(c); p.v = vOf(c); const x = p.pulls && w.things[p.pulls]; if (x) { lifted(w, x); x.land = land; x.at = c; laid(w, x); } }); q.land = land; q.trail = [c]; q.gone = 0; if (q.order.do !== 'follow' && q.order.do !== 'camp') q.order = { do: 'hold' }; recount(w); l.forEach((p, k) => { if (!near8[k]) outOf(w, p); }); }
 /** Everybody in the ranks goes and does it, once, each by their own plan. Then they are back in the ranks. */
 function handOut(w: World, q: Squad): void { if (q.order.do !== 'work') return; const act = q.order.act; const x = typeof act.on === 'string' ? w.things[act.on] : null; const to = x ? whereIs(w, x) : (act.on as Cell);
-  for (const i of q.who) { const p = w.people[i]; if (ranked(w, p)) { settle(w, p); p.plan = { from: 'lead', why: { key: 'lead/work' }, steps: [{ do: 'go', to }, { do: 'act', act: structuredClone(act) }], gone: 0, start: cellOf(p.u, p.v) }; } } }
+  for (const i of q.who) { const p = w.people[i]; if (!p.by && p.down === null && p.land === q.land && (!p.plan || p.plan.why.key === 'lead/back')) { settle(w, p); p.plan = { from: 'lead', why: { key: 'lead/work' }, steps: [{ do: 'go', to }, { do: 'act', act: structuredClone(act) }], gone: 0, start: cellOf(p.u, p.v) }; } } }
 /** Somebody's place in the ranks: rows of `wide` behind the head along the way it came, closing in where the ground is shut. */
 export function slotOf(w: World, q: Squad, i: PersonId): Cell {
   const k = q.who.indexOf(i); if (k <= 0) return q.trail[0]; const row = Math.floor(k / q.wide); const col = k % q.wide; const off = col % 2 ? (col + 1) >> 1 : -(col >> 1); // the middle, then one to each side
@@ -445,6 +449,7 @@ export function march(w: World, q: Squad, ticks: number, front: Squad | null = n
   const tight = openAt(w, q.land, q.trail[0], mode) < 100 && q.who.length > 8 ? 2 : 1; const all = f[q.trail[0]] - q.gone; const pace = Math.min(q.pace, ...tail.map((s) => s.pace)); q.gone += Math.floor((pace * ticks) / tight); // the whole line goes as fast as its slowest
   if (lead.pulls) lead.toil += Math.max(0, Math.min(ticks, Math.ceil((all * tight) / (pace || 1))));
   for (let guard = 0; guard < 400; guard++) { const c = q.trail[0]; if (c === to) { q.gone = 0; break; } const n = downhill(f, c); if (n === c || q.gone < f[c] - f[n]) break; q.gone -= f[c] - f[n]; push(n); }
+  if (!lead.plan) { lead.u = uOf(q.trail[0]); lead.v = vOf(q.trail[0]); }
 }
 /** Every squad of a land takes its step, the front ones first. */
 function marches(w: World, land: LandId, ticks: number): void { const l = lineOf(w, land); l.forEach(([q, front], i) => { let n = i + 1; if (!front) while (n < l.length && l[n][1]) n++; march(w, q, ticks, front, front ? [] : l.slice(i + 1, n).map(([s]) => s)); }); }
@@ -489,7 +494,9 @@ export function helped(w: World, p: Person, kind: string, bag: Bag): number {
 }
 /* ---- doing what the plan says, for a number of ticks: 1 near, up to 600 far ---- */
 /** Under which name half-done work is kept in `World.done`. */
-export const doneKey = (p: Person, a: Act): string => (a.own ? `${p.id}|${a.kind}` : `${p.land}|${a.kind}|${a.on}`); // their own work goes with them: a step to one side loses nothing
+/** Within reach of the hands: 3.4 cells, and never over the river. */
+export const byHand = (w: World, p: Person, x: Cell, at: Cell): boolean => apart2(x, at) <= 11 && sideOf(w, p.land, x) === sideOf(w, p.land, at);
+export const doneKey = (p: Person, a: Act): string => (a.own ? `${p.id}|${a.kind}` + (a.data === undefined ? '' : '|' + a.data) : `${p.land}|${a.kind}|${a.on}`); // their own work goes with them: a step to one side loses nothing
 function unhitch(w: World, p: Person): void { const x = p.pulls && w.things[p.pulls]; if (x) { x.at = placeOf(w, p); x.puller = null; } p.pulls = null; }
 export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
   let left = ticks; let was = ticks; let trade: Job | undefined;
@@ -522,11 +529,11 @@ export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
-      if (x && x.land === p.land && apart2(whereIs(w, x), at) <= 11) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
+      if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
         if (s.do === 'take') { const room = Math.floor((carries(w, p, s.what) - fills(p.load) - (c === g ? w.things[p.pulls!].room ?? 0 : c ? loads(c) : 0)) / (s.what === 'water' && !c ? 2 : 1)); const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = c && c !== g ? Math.min(n, (w.things[p.pulls!].room ?? 0) - loads(c)) : 0; if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
         else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, (x.room ?? 1e9) - loads(g)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
       step();
-    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || x.puller || !isGrown(w, p) || apart2(x.at, at) > 11) { pause(); continue; } unhitch(w, p); if (p.squad && !leads(w, p) && w.squads[p.squad].order.do !== 'camp') outOf(w, p); p.pulls = s.at; x.puller = p.id; p.u = uOf(x.at); p.v = vOf(x.at); spill(w, p); step(); } // whoever takes a shaft is out of the ranks, unless they lead
+    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || x.puller || !isGrown(w, p) || !byHand(w, p, x.at, at)) { pause(); continue; } unhitch(w, p); if (p.squad && !leads(w, p) && w.squads[p.squad].order.do !== 'camp') outOf(w, p); p.pulls = s.at; x.puller = p.id; p.u = uOf(x.at); p.v = vOf(x.at); spill(w, p); step(); } // whoever takes a shaft is out of the ranks, unless they lead
     else if (s.do === 'unhitch') { unhitch(w, p); step(); }
     else if (s.do === 'sleep' && !isDark(w.t)) step();
     else { const all = s.do === 'wait' ? s.ticks * 100 : FAR; const need = Math.ceil((all - plan.gone) / 100); if (need <= left) { left -= need; step(); } else { plan.gone += left * 100; left = 0; } }

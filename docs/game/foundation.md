@@ -3,7 +3,7 @@
 What every part of the game stands on: the clock, the types, the log and the save. The code itself, whole, is in [the core](core.md)
 and [the survey](survey.md): it was compiled with `strict` and run on real valleys, and is meant to be copied. What was found is in [what was tried](tried.md). Numbers are guesses unless marked **measured**.
 
-It is made for **5,000 people in 50 towns** from the first day, a few hundred of them on the screen, and for **1,000 in one spot**. The player directs them by telling leaders, squads and towns.
+It is made for **5,000 people in 50 towns** from the first day, and for **500 of them in one spot**, smooth by day and at night. 1,000 in one spot is measured and written down. The player directs them by telling leaders, squads and towns.
 
 Words: **near** is a land where somebody is being controlled, or that is being watched. **Far** is every other land, and all of
 them while the game is closed. A **load** is what one person carries comfortably. A **hand-second** is a second of work for one rested person.
@@ -342,6 +342,7 @@ export declare function loads(g: Goods): number; export declare function fills(g
 export declare function bears(w: World, p: Person, what?: Good): number; // on themselves: hands 2, a sack 3, a backpack 4, a child 1; pulling, only a backpack
 export declare function carries(w: World, p: Person, what?: Good): number; // that, and the room of what they pull
 export declare function tables(w: World, p: Person): Goods[]; // whose loads they may eat from where they are, first to last
+export declare function byHand(w: World, p: Person, x: Cell, at: Cell): boolean; // within 3.4 cells, and on the same bank
 export declare function still(w: World, p: Person): boolean; // on a trip that waits for the player to come back
 export declare function traitLevel(p: Person): 1 | 2 | 3; export declare function ranked(w: World, p: Person): boolean; // in the ranks of a squad
 export declare function lineOf(w: World, land: LandId): [q: Squad, front: Squad | null][]; // the squads of a land, each with the one it walks behind
@@ -364,7 +365,7 @@ export interface Bag { by?: PlayerId; parts: readonly Part[]; refused: { part: P
 **New names:** a new thing, person, town, squad or trip gets the next number, `w.next`, in the order the effects are applied, and an effect that is refused uses none. So a part that makes a store and founds a town on it in one list can work the names out: the first is `` `x${w.next}` ``, the second `` `t${w.next + 1}` ``.
 
 **Work.** An `Act` says how many ticks one rested pair of hands needs. What is done is kept in `World.done` under the land, the kind and what it is
-done to; of an `own` act under who and the kind, so a step to one side loses nothing. Four people on one house make it four times as fast, and a house left half built stays half built. When the work is all there:
+done to; of an `own` act under who, the kind and `data`, so a step to one side loses nothing. Four people on one house make it four times as fast, and a house left half built stays half built. When the work is all there:
 
 1. The part's `ready` is asked, if it has one. **False: what was done stays done**, and the person goes and does something else. That is how a raft waits for its last log.
 2. The step ends for everybody who was at it, and `done` is called once, for whoever finished it.
@@ -394,7 +395,7 @@ Whatever changes a `way` or a `shut` first stands everybody who is walking there
 | Dark, and no light on them | 60 | 40 |
 | Dark, in light | 90 | 80 |
 | Worn, or health 6 or less | 85 | 70 |
-| Hunger 1, 2, 3, 4. The hardy feel each a day later | 85, 70, 55, 40 | the same |
+| Hunger 1, 2, 3, 4. The hardy | 85, 70, 55, 40. The hardy 95, 85, 70, 55 | the same |
 | The cell's own | shallows 70, a trunk 80, the little obstacle 50 | |
 
 A job or a tool works through `helps`, between 50 and 250 altogether. Full pace is 637 grains a tick by hand and 643 hundredths of a tick for one cell by plan: 2.2 tiles a second.
@@ -406,7 +407,7 @@ All of it is in [the core](core.md). What a builder has to know:
 - A **field** says how long it takes from everywhere to one cell. It is worked out outwards and only as far as somebody has asked, about a millisecond for a whole land at most (**measured**), and the last 150 are kept for each land.
 - A **held heading** is one entry when it changes, not one a tick. The page reads `p.u` and `p.v` and draws between two ticks. Tapping again and again is no faster than tapping once.
 - **Order within a tick:** the hour if one begins, then the entries, then people by number, then the squads walk and those that have reached each other meet, then each part's `tick`. Last come the far lands' few people. **Within an hour of one land:** its people live the hour that is over, its squads march it, then each part's `dawn` if it is 6, then everybody wakes, then each part's `hour`.
-- **Within reach:** `take`, `put` and `hitch` do nothing over 3.4 cells away. A child hitches nothing.
+- **Within reach:** `take`, `put` and `hitch` do nothing over 3.4 cells away or on the other bank (`byHand`). Whoever offers them asks the same. A child hitches nothing.
 - **An absence** is one entry of whole hours by `u0`. The first runs only to the next full hour. It ends its tick. At most 480 days, whatever a broken clock asks for.
 - **The first copy:** `newSave` before the opening entries, live them, `put`, then `pack` at once, before anything is stored. A tail with a survey in it is not lived when opening.
 - **A slice may be read before it was ever given**: treat a missing one as its first value.
@@ -434,7 +435,8 @@ A **squad** is a leader and the people who follow: one companion in the woods, o
 - **Groups inside groups:** `under` names the squad another one goes with, as deep as wanted, never round in a ring. With the order `follow` it walks behind it; those under one squad come one behind another, by number, each with its own behind it. Ordered to `go`, the whole line walks at the pace of its slowest. So a leader of leaders gives one order, and hundreds go. Somebody can lead other squads with nobody else in their own. When a squad is dismissed, those under it go with the one above.
 - **`camp`** takes everybody out of the ranks without taking them out of the squad: each does what `next` says, sleeps, eats, gathers or walks by a plan of their own, over the edge of a land too. With the next order the line forms again behind the leader; whoever pulls a cart or is in another land by then is out of it.
 - **`cross`** puts a squad over the edge into another land, whole: the ranks, and anybody unsteered within 8 cells of the leader.
-- Whoever takes the shaft of a cart steps out of the ranks, unless they lead.
+- **A leader nobody steers**, with `follow` and no squad in front, or with `work`, is asked by `next` like anybody else, and the ranks come after them. With `go`, `hold` or `meet` the order walks them.
+- Whoever takes the shaft of a cart steps out of the squad, unless they lead: carts need a way of their own. A leader who pulls keeps their squad, which then goes only where a cart can. On a trip, `trips` sends the others with carts after the leader; without that part they are walked by hand.
 - Only the `lead` and `trips` parts may send `muster`, `squad`, `dismiss` and `cross`. Another part sends `lead` an `ask`.
 - Telling many: an order goes to a leader, a squad or a town (`Town.keeps`, `Town.leader`), never to people one by one.
 
@@ -455,7 +457,7 @@ A **squad** is a leader and the people who follow: one companion in the woods, o
 | Hands | 2 | |
 | Sack, `hand: 'sack'` | 3 | Both hands: no torch, no spear, no tool |
 | Backpack, `back: 'pack'` | 4 | Hides. The hands stay free |
-| Cart, `pulls` | 8, and a backpack's 4 | Much wood. No woods, no shallows, no trunk. Both hands on the shaft, so arms hold nothing. A torch hangs on it. The puller is hungrier |
+| Cart, `pulls` | 8, and a backpack's 4 | Much wood. No thick woods, no cliffs, no shallows, no trunk. Both hands on the shaft, so arms hold nothing. A torch hangs on it. The puller is hungrier |
 
 These are totals, not sums. Water is carried by hand or with a yoke, whatever is on the back. Whoever puts a sack down or takes a shaft with more than then fits keeps food longest; the rest goes into the cart, else on the ground (`spill`). `toil` counts the ticks somebody has pulled while moving; `life` turns it into food.
 
@@ -465,7 +467,7 @@ Each part may answer `goal` with one step: a line, a land and a cell. `goalOf` t
 
 ### Traits, jobs and levels
 
-One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger slows the hardy a day later than others. A job is a different thing: it is the one they were asked to take up, `aim`, else whatever they have most `practice` in. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as good at everything and what they make is sound.
+One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger slows the hardy less. A job is a different thing: it is the one they were asked to take up, `aim`, else whatever they have most `practice` in. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as good at everything and what they make is sound.
 
 ### Danger
 
@@ -742,14 +744,14 @@ Ten lands, one more than a game can have, each a real survey, with five towns of
 
 | | Measured | Fails over |
 | --- | --- | --- |
-| A tick by day, half of them, 99 in 100 | 0.1 ms, 0.8 ms | 1 ms, 4 ms |
-| The same in the dark | 0.3 ms, 1.6 ms | 1 ms, 4 ms |
-| The beginning of an hour, the worst | 5 ms | 16 ms |
-| 200 in thirteen squads, one line, walking | 0.8 to 1.5 ms a tick | 3 ms |
+| A tick by day, half of them, 99 in 100 | 0.1 to 0.4 ms, 1.5 ms | 1 ms, 4 ms |
+| The same in the dark | 0.3 to 0.4 ms, 1.6 ms | 1 ms, 4 ms |
+| The beginning of an hour, the worst | 5 to 8 ms | 16 ms |
+| 200 in thirteen squads, one line, walking | 0.7 to 2.0 ms a tick | 4 ms |
 
-With 1,000 there: 0.4 ms by day, 0.6 in the dark, 1.7 for 99 in 100. That is only written down, and is no limit.
+With 1,000 there: 0.4 to 0.7 ms by day, 0.6 to 0.8 in the dark, 2.1 for 99 in 100, 12 at worst. That is only written down, and is no limit.
 
-**The second scene:** 1,000 people in one spot, 40 squads of 25 on two sides, ordered to meet. A stand-in for the fight, in the check and nowhere else, answers `meets`: each side loses health by the sum of the other's, and `toll` says who. It is a test and not a battle.
+**The second scene**, of which the times are only written down and hold nothing up: 1,000 people in one spot, 40 squads of 25 on two sides, ordered to meet. A stand-in for the fight, in the check and nowhere else, answers `meets`: each side loses health by the sum of the other's, and `toll` says who. It is a test and not a battle.
 
 | | Measured | Fails over |
 | --- | --- | --- |

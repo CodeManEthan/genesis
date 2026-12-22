@@ -20,21 +20,21 @@ Any place can be done at any time, building beside the story goes on for as long
 ## The first ten minutes
 
 Every new game is a new valley. Two people begin close together, 5 to 11 tiles apart, with one little easy obstacle between them: the shallows of the river, a belt of thick wood, a tumble of stones or a soggy hollow. One has a house and a fire. The other has a
-loaded handcart and a fire. Each has what the other needs. How it is laid out is in [the floor](parts/floor.md) and [the survey](survey.md).
+fire and a small pile of food and wood. They have their hands and nothing else. Each has what the other needs. How it is laid out is in [the floor](parts/floor.md) and [the survey](survey.md).
 
 | About | What happens |
 | --- | --- |
 | 0:00 | Morning, the whole valley from above, a mark on each of the two. One tap says who to begin as, one more what that person is like |
 | 0:10 | The view comes down to whoever was tapped, close enough to read a face. The other is at work in sight or just out of it. One line says what the story wants: get the two together |
 | 0:30 | Walking towards the mark, by thumb or by a tap. A tap on the other one makes the player them, and the first goes on working |
-| 1:00 | Into the obstacle. It is slow on foot and nothing has to be built. The cart cannot come |
+| 1:00 | Into the obstacle. It is slow on foot and nothing has to be built |
 | 1:30 | **They meet.** The line and the mark move on to the river |
-| 2 to 3 | The cart. Round the obstacle where there is a way round, through it once a lane is cleared, or left where it is for now. Somebody fells a tree, somebody picks |
+| 2 to 3 | The pile. Two loads at a time over the obstacle, or a sack plaited for three, or left where it is for now. Somebody fells a tree, somebody picks |
 | 3 to 5 | At the water. The far bank has a stack of cut timber by an old landing. The shallows and the narrows each show their own answer, and something is tried. Wading works, with one load. A tree falls along the bank, or across |
 | 5 to 8 | Over by the tree with two loads, or timber carried to the landing for a raft. Something is seen to live in that wood |
 | 8 to 10 | The light turns. Home to a bed and a fire, or a night outside |
 
-Where the river is the little obstacle, its shallows lie between the two and are waded in the first minute. The river's own step is the same there: a way over that carries more than one load, and the cart is what waits on the far side.
+Where the river is the little obstacle, its shallows lie between the two and are waded in the first minute. The river's own step is the same there: a way over that carries more than one load, and the wood of the pile is what waits on the far side.
 
 Nobody has to follow the line. Whoever would rather build a second house first can, and the two may meet on the tenth day.
 

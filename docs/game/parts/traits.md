@@ -22,7 +22,7 @@ from the same points.
 | Level 1 | Walks 10% faster | Works 500 ticks past 19 | People beside them work 10% faster. Can ask 2 along |
 | Level 2 | 15% | 800 ticks. One bad night does not leave them worn | 15%. Can ask 3 |
 | Level 3 | 20% | 1,100 ticks. A night outside with no fire costs no health | 20%. Can ask 4 |
-| At every level | Sets out for far places first | Hunger does not slow them | |
+| At every level | Sets out for far places first | Hunger slows them less: 95, 85, 70, 55 | |
 | Price | Every hurt takes 1 health more | One extra food every fourth day | Works at 95 with nobody beside them |
 
 Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 to 59, level 3 is 60 to 100. Nobody ever falls below level 1.
@@ -30,7 +30,7 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 ## Rules
 
 1. **Once an hour, near and far alike,** the part looks at everybody who is not down and notes three things. *Beside* is within 8.5 cells (`apart2 <= 72`), and both are at an `act` step.
-   - **Hours that count today** (`hours`). Adventurous: at an act more than 21 cells from their town's `at`. Hardy: doing something, so any first step but `wait` and `sleep`.
+   - **Hours that count today** (`hours`). Adventurous: at an act in another land than their town, or more than 21 cells from its `at`, or away on a trip. Hardy: doing something, so any first step but `wait` and `sleep`.
      Charismatic: at an act with somebody beside them.
    - **Hours after dark** (`dusk`), for the hardy: at an act at 20 or later. The hour that is 19 is dusk itself and does not count.
    - **`lift`**, which holds until the next hour: 110, 115 or 120 for whoever has a charismatic person beside them, by that person's level. Several do not add up, the best one counts.
@@ -45,14 +45,14 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 | Charismatic | 1, with 3 hours or more |
 
    At most 3 a day. **A day with none takes 1 away.** Written with `person`, `traitPoints`, kept between 0 and 100. At the same dawn every hardy person eats once more when `(dayOf(w.t) + the
-   number in their id) % 4 === 0`: `goods` of -1 food from their town's store, if there is any.
+   number in their id) % 4 === 0`: `goods` of -1 food from the first of `tables(w, p)` that has any.
 4. **Nobody works past dusk but the hardy.** The [work](work.md) part reads `level` for how long. The way home is included, so that they are in at the end of it.
 5. **What others ask for.** The `homes` part does not set `worn` for the hardy of level 2 after one bad night, only after the second in a row. The `night` part takes no health from the hardy
    of level 3 for a night outside. The `lead` part reads the level for how many may be asked along: that is an order to a squad, like any other. Until each of them asks, nothing breaks.
-6. **While the game is closed** all of this goes on as it is. There is no special rule.
+6. **While the game is closed** all of this goes on as it is, but for whoever is `still`: no points, none lost, no second meal.
 7. **Entries:** none. Nobody can change a trait or give points.
 
-**In the core already:** the quicker walk and the 1 more by every hurt of the adventurous, and that hunger slows no hardy person.
+**In the core already:** the quicker walk and the 1 more by every hurt of the adventurous, and that hunger slows the hardy less.
 **Left out here:** seeing new things from farther off. Nothing in the foundation hides anything yet, so there is nothing to see sooner.
 
 ## How it shows

@@ -85,7 +85,7 @@ Then one town is watched for ten minutes at normal pace, and for five people it 
 Each round begins with nothing known: the page in a browser, a goal, and nothing else, no documents, no source, no reading of the page's insides. Only looking, tapping, dragging, holding and waiting.
 Half play at 390 x 844 with touch alone, half at 1280 x 800 with keys and mouse. Ten runs at each size on ten fixed valleys, for each landing.
 
-**The goals:** 1. You have just found this. See what it is, for 15 minutes. 2. Get the two together, then get the cart over the river. 3. It is getting dark and somebody is on the far side. Do what you think is right.
+**The goals:** 1. You have just found this. See what it is, for 15 minutes. 2. Get the two together, then build a cart and get it over the river. 3. It is getting dark and somebody is on the far side. Do what you think is right.
 4. Get twenty wood to that town without carrying it yourself. 5. You are going away for a week. Get ready, then come back. 6. Somebody has died. Go on.
 Goals 3 to 6 open from kept saves. A goal whose part has not landed is left out, and the report says so.
 
