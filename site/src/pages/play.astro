@@ -6,11 +6,15 @@
  * prop: `avatar`. The homepage never sets it, so `/` is still the seed-only
  * world it has always been — same bytes, same paused frame, same everything.
  *
- * The input log is `?log=`: the walk (every change of held keys, by tick,
- * replayed from the doorstep when a page opens with one) and the verbs (one
- * entry per act, at the world hour it landed). world = f(seed, log); the
- * link is the save. One verb so far — F fells the tree in reach — and the
- * day is rebuilt from the log every time, never patched.
+ * The input log is `?log=`: the walk (every change of heading, by tick, under
+ * the version of the walking rules it was walked by, replayed from the
+ * doorstep when a page opens with one) and the verbs (one entry per act, at
+ * the world hour it landed). world = f(seed, log); the link is the save. One
+ * verb so far — F fells the tree beside you — and the day is rebuilt from the
+ * log every time, never patched.
+ *
+ * On a touch screen the island puts a pad and an axe button along the bottom,
+ * so the line about keys goes and the scene gets the whole screen.
  */
 import TheGenesis from '@codemanethan/genesis/TheGenesis';
 ---
@@ -30,8 +34,8 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';
         <TheGenesis client:only="react" avatar={true} />
       </div>
       <p class="keys" aria-hidden="true">
-        <b>WASD</b> or the <b>arrows</b> to walk · <b>F</b> takes the offer ·
-        <b>space</b> holds the day · <b>drag</b> to look away
+        <b>WASD</b> or <b>arrows</b> walk · <b>F</b> fells the tree beside you ·{' '}
+        <b>drag</b> looks around · <b>space</b> pauses the day
       </p>
       <noscript>
         <p class="noscript">
@@ -53,13 +57,15 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';
   body {
     height: 100%;
     margin: 0;
+    overscroll-behavior: none;
   }
 </style>
 
 <style>
   .hero {
     position: relative;
-    min-height: 100svh;
+    height: 100svh;
+    min-height: 280px;
     overflow: hidden;
     background: #3f7f66;
   }
@@ -113,16 +119,10 @@ import TheGenesis from '@codemanethan/genesis/TheGenesis';
     line-height: 1.6;
   }
 
-  @media (max-width: 820px) {
-    .hero {
-      min-height: 0;
-    }
-
-    .hero-scene {
-      position: relative;
-      inset: auto;
-      height: 48svh;
-      min-height: 330px;
+  /* No keyboard to speak of, or no room for the line beside the buttons. */
+  @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+    .keys {
+      display: none;
     }
   }
 </style>

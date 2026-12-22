@@ -126,6 +126,9 @@ import {
 import { LEAN_FOR, leanOf } from './living.ts';
 import { isoX, isoY, type Biome, type RoofStyle, type StructureRole, type TreeKind, type Vec2 } from './types';
 
+/* ---- the first pictures (additive): a shelf in a file of its own ---- */
+import CatalogFirst, { FIRST_NAV } from './CatalogFirst.tsx';
+
 /* ------------------------------ enumerations ----------------------------- */
 
 /** Mirrors the StructureRole union in types.ts, in declaration order. */
@@ -1020,9 +1023,34 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'The founder is the only sprite no generator emits',
     body:
-      'drawFounder is the player, and the player only exists on /play, where TheGenesis is mounted with avatar. No GenesisMap, timeline or ambient crowd ever produces one, so nothing on the homepage or in the archive can draw it and no seeded frame changes because it exists. It is separated from a villager by silhouette rather than by colour — 21px against 17, a coat skirt that flares past the belt and swings on the step, an 11px hat brim, and a satchel that swaps hips with the turn — because at the fitted overview colour is the first thing to go. Standing, it is not the walk with the phase frozen: the torso lifts a pixel on a slow breath while the boots stay planted, and after two and a half seconds the weight goes onto one hip, the rear boot steps out and the near hand drops to the belt — all keyed on seconds stood still, which is tick-derived, so a replayed founder breathes on the same frames. The first verb has its pose: two frames of axe, raised over the far shoulder and then down into the trunk, with the head drawn last so it crosses the coat. drawOfferMark is the offer surface — a faint dashed diamond of reach under the boots, and a cream-cased solid one with a stake beside whatever is on offer — cased because a thin mint line on its own vanishes into the wood.',
+      'drawFounder is the player, and the player only exists on /play, where TheGenesis is mounted with avatar. No GenesisMap, timeline or ambient crowd ever produces one, so nothing on the homepage or in the archive can draw it and no seeded frame changes because it exists. It follows drawBot in pixel size, skin and ink, and differs in three things nobody else has: an 11px straw brim, which is the lightest shape on any figure and finds the founder over dark firs and at night; a deep red coat, long where every villager is pastel and stops at the hip; and 24px of height against 17. A pale ring marks the ground they stand on. There are three views — across the screen, towards it and away — so walking up the valley shows a back and a pack. The walk is eight frames a cycle and its phase counts ground covered, not time, so the planted boot stays put. Standing is a slow breath and a blink. Felling is three swings, each raised and then struck, with chips on the strike; after the last the tree goes over with the same lean the day uses for its own (AvatarDraw.fall). After dark they carry a lantern, with a halo like any other lamp. Where a tree, a roof or a townsperson covers the founder, renderGenesis lays the figure over the top at half strength; that pass has no tile here because it is the same sprite. drawOfferMark is the mark on the tile of the tree that F would fell, cased in cream because a thin mint line on its own vanishes into the wood.',
   },
   /* ---- end the founder (additive) ---- */
+  {
+    head: 'The people at work are asked for by nobody yet',
+    body:
+      'drawPerson, drawLongLog and drawHandcart (art-people.ts) take every state from their caller, and no page but this one calls them. Nobody among them is special: every look goes through the same code, townLooks (townsfolk.ts) chooses a townful from a seed, and drawFounder is never called. drawMarker (marker.ts) says who is being controlled and is put on by the caller, as the pennant is. The ordinary folk of the homepage are still drawBot, and look nothing like these. drawHandcart is not drawCart: that one is a townsperson and a cart in a single drawing, with no way to be empty. Every kind of work is seen from the side only; a person walking up or down the screen with a load has a front and a back.',
+  },
+  {
+    head: 'The river has six ways over and the world uses three',
+    body:
+      'drawShallows, drawFallenTree, drawRaft and drawFootbridge (art-first.ts) are for a valley nobody has got across yet. The day’s own roads still go over by drawBridge, through by drawFord, or on the punt. A shallow place and a ford are the same spot at two ages: one has gravel and broken water, the other trodden banks and stepping stones, and nothing draws the wearing in between. A raft and a footbridge read how far they are built from one number, so there is no unbuilding: a raft that breaks up has no picture.',
+  },
+  {
+    head: 'Two kinds of night, and they do not mix',
+    body:
+      'The homepage’s night is one multiply over the whole frame with a halo added at each lamp (skyAt, renderGenesis). paintNight (light.ts) is the other kind: a light map, where the dark is lifted near a light and a lit patch shows its daylight colours. Nothing on the homepage or the archive uses it. A frame should get one or the other, so a page that wants paintNight renders its scene at a daylight hour first. Light falls on the ground as a flat pool and knows nothing of walls: it goes through a house and a cliff alike, and nothing throws a shadow away from a fire.',
+  },
+  {
+    head: 'The wolf is a picture of a wolf',
+    body:
+      'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks, runs, lies, sleeps, bites and coughs (drawWolfRest, art-beasts.ts), and does not sit or howl. The boar (drawBoar) is seen from the side, except when he warns and turns his face to you; he is no more alive than the wolf is. The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
+  },
+  {
+    head: 'The early places are drawn in every state, and nothing puts them in a valley',
+    body:
+      'art-river, art-beasts, art-ground and art-homes hold the narrows and the falling tree, the boar and the wolves’ wood, the crag, the bog and the black water, and the old tower, the house in stages and the white oak. How far cut, laid, woven, cleared or roofed is a number from the caller. The house here is not buildStructure’s: its roof goes on before its walls and its door is a person’s height; and the tower is not the small stump buildRuinWall leaves about the land. Everything is seen from one side. Nothing is drawn wearing out, coming apart or snowed on.',
+  },
   {
     head: 'shed is the last role with no art of its own',
     body:
@@ -1557,73 +1585,103 @@ export default function Catalog() {
      * you can look at it next to the crowd it has to belong to. */
     list.push({
       key: 'founder',
-      label: 'founder · walk',
+      label: 'founder · walk, across',
       sub: 'drawFounder — PLAY only',
-      w: 22,
-      h: 31,
-      ox: 11,
-      oy: 27,
-      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, true, t),
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, true, t * 2.4, 0, 0, 'side'),
+    });
+    list.push({
+      key: 'founder-left',
+      label: 'founder · walk, across (left)',
+      sub: 'faceRight = false',
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, false, true, t * 2.4, 0, 0, 'side'),
+    });
+    list.push({
+      key: 'founder-front',
+      label: 'founder · walk, towards',
+      sub: 'view = front',
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, true, t * 2.4, 0, 0, 'front'),
+    });
+    list.push({
+      key: 'founder-back',
+      label: 'founder · walk, away',
+      sub: 'view = back: the pack, no face',
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, true, t * 2.4, 0, 0, 'back'),
     });
     list.push({
       key: 'founder-stand',
-      label: 'founder · standing (left)',
-      sub: 'moving = false — the breath, and the weight settling after 2.4s',
-      w: 22,
-      h: 31,
-      ox: 11,
-      oy: 27,
-      draw: (ctx, t) => drawFounder(ctx, 0, 0, false, false, 0, t),
+      label: 'founder · standing',
+      sub: 'the breath and the blink',
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, false, 0, t),
     });
     list.push({
-      key: 'founder-settled',
-      label: 'founder · settled (right)',
-      sub: 'still = 3: weight on the hip, rear boot out, hand on the belt',
-      w: 22,
-      h: 31,
-      ox: 11,
-      oy: 27,
-      draw: (ctx) => drawFounder(ctx, 0, 0, true, false, 0, 3),
+      key: 'founder-stand-side',
+      label: 'founder · standing, across',
+      sub: 'view = side',
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, false, 0, t, 0, 'side'),
+    });
+    list.push({
+      key: 'founder-lamp',
+      label: 'founder · after dark',
+      sub: 'lamp = 1: the lantern in the off hand',
+      w: 30,
+      h: 38,
+      ox: 15,
+      oy: 32,
+      draw: (ctx, t) => drawFounder(ctx, 0, 0, true, false, 0, t, 0, 'front', 1),
     });
     list.push({
       key: 'founder-swing',
-      label: 'founder · the swing',
-      sub: 'act = 48 → 0: the axe up, then into the trunk',
-      w: 30,
-      h: 34,
-      ox: 13,
-      oy: 30,
+      label: 'founder · felling',
+      sub: 'act = 48 → 0: three swings of the axe',
+      w: 42,
+      h: 42,
+      ox: 17,
+      oy: 36,
       draw: (ctx, t) => drawFounder(ctx, 0, 0, true, false, 0, 0, 48 - (Math.floor(t * 60) % 48)),
     });
     list.push({
       key: 'founder-struck',
       label: 'founder · struck (left)',
-      sub: 'act = 8: the last third of the swing',
-      w: 30,
-      h: 34,
-      ox: 17,
-      oy: 30,
-      draw: (ctx) => drawFounder(ctx, 0, 0, false, false, 0, 0, 8),
+      sub: 'act = 5: the axe in the trunk, chips flying',
+      w: 42,
+      h: 42,
+      ox: 25,
+      oy: 36,
+      draw: (ctx) => drawFounder(ctx, 0, 0, false, false, 0, 0, 5),
     });
     list.push({
       key: 'offer-target',
-      label: 'offer · the stake',
-      sub: 'drawOfferMark target — on the tile of the thing on offer',
+      label: 'offer · the mark',
+      sub: 'drawOfferMark — on the tile of the tree F would fell',
       w: 40,
       h: 30,
       ox: 20,
       oy: 20,
-      draw: (ctx) => drawOfferMark(ctx, 0, 0, 18, 9, 'target'),
-    });
-    list.push({
-      key: 'offer-reach',
-      label: 'offer · the reach',
-      sub: 'drawOfferMark reach — dashed and faint, under the boots',
-      w: 60,
-      h: 34,
-      ox: 30,
-      oy: 17,
-      draw: (ctx) => drawOfferMark(ctx, 0, 0, 28, 14, 'reach'),
+      draw: (ctx) => drawOfferMark(ctx, 0, 0, 13, 6),
     });
     /* ---- end the founder (additive) ---------------------------------------- */
     /* ---- people and stores on /valley (additive) --------------------------- */
@@ -2368,6 +2426,9 @@ export default function Catalog() {
         <a href="#infrastructure">Infrastructure <b>{counts.infra}</b></a>
         <a href="#terrain">Terrain <b>{counts.terrain}</b></a>
         <a href="#palette">Palette <b>{counts.palette}</b></a>
+        {FIRST_NAV().map((n) => (
+          <a href={`#${n.id}`} key={n.id}>{n.label} <b>{n.count}</b></a>
+        ))}
         <a href="#coverage">Coverage <b>{COVERAGE.length}</b></a>
       </nav>
 
@@ -2552,6 +2613,8 @@ export default function Catalog() {
             items={seasons}
           />
         </Section>
+
+        <CatalogFirst />
 
         <section id="palette">
           <h2>

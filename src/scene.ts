@@ -4226,11 +4226,17 @@ export interface AvatarDraw {
   still?: number;
   /** Ticks left of the axe swing; 0 or absent is no swing. See play.ts. */
   act?: number;
-  /** Tiles the founder can act within, for the faint diamond on the ground. */
-  reach?: number;
+  /** Which way they are turned: across the screen, towards it, or away. */
+  view?: 'side' | 'front' | 'back';
   /** What the founder could act on from here: the tree the mark goes beside. */
   offer?: { gx: number; gy: number } | null;
+  /** The tree they have just cut through, on its way down: `p` runs 0 to 1. */
+  fall?: { gx: number; gy: number; kind: TreeSpec['kind']; seed: number; p: number } | null;
 }
+/** Scratch for the founder's outline; made on first use, off module scope. */
+let founderCut: HTMLCanvasElement | null = null;
+/** The founder's lantern: lit with the dark, and not with the town's hours. */
+const lanternOf = (sky: { night: number }) => (sky.night > 0.25 ? Math.min(1, sky.night + 0.2) : 0);
 /* ---- end the founder (additive) ----------------------------------------- */
 
 /* ---- extras (additive) --------------------------------------------------- *
@@ -4404,27 +4410,6 @@ export function renderGenesis(
 
   /* ---- the standing wood, the stumps and the dressing, off one layer ----- */
   g.drawImage(scene.veg.c, scene.lx, scene.ly);
-  /* ---- the founder (additive: PLAY only) --------------------------------
-   * The reach, as a faint dashed diamond on the ground under the boots — a
-   * diamond because a tile is one. It is ground, so it goes on after the
-   * wood and before the movers rather than into the sorted list: a mark this
-   * wide as a mover would ask the occlusion repair to repaint every sprite
-   * in front of it, which is the crowd's budget, not the ground's. */
-  if (avatar && avatar.reach) {
-    const ax = isoX(avatar.gx, avatar.gy);
-    const ay = isoY(avatar.gx, avatar.gy);
-    if (inView(ax, ay)) {
-      drawOfferMark(
-        g,
-        Math.round(ax),
-        Math.round(ay),
-        Math.round(avatar.reach * TW * 0.5),
-        Math.round(avatar.reach * TH * 0.5),
-        'reach'
-      );
-    }
-  }
-  /* ---- end the founder (additive) --------------------------------------- */
   if (P) lap('veg');
 
   /* ---- one depth-sorted pass over everything that is changing ---------- */
@@ -4822,18 +4807,20 @@ export function renderGenesis(
       const { faceRight, moving, phase } = avatar;
       const still = avatar.still ?? 0;
       const act = avatar.act ?? 0;
+      const view = avatar.view ?? 'front';
+      const lamp = lanternOf(sky);
       items.push({
         depth: y + 1,
-        // The brim is the widest thing on the sprite, the crown the tallest,
-        // and the satchel swaps sides with the turn; the box owns all three or
-        // a repair clips the founder's head or bag off. Mid-swing the axe
-        // goes a hand above the hat, so the box grows with it.
-        bx: px - 8,
-        by: py - 26,
-        bw: 18,
-        bh: 28,
-        draw: (c) => drawFounder(c, px, py, faceRight, moving, phase, still, act),
+        // The ring is the widest thing standing, the axe the widest thing
+        // swinging; the box owns both or a repair clips them.
+        bx: px - (act > 0 ? 16 : 9),
+        by: py - 32,
+        bw: act > 0 ? 33 : 19,
+        bh: 37,
+        draw: (c) => drawFounder(c, px, py, faceRight, moving, phase, still, act, view, lamp),
       });
+      // The lantern in their hand, on the same terms as every other lamp.
+      if (lamp) halos.push({ x: px, y: py - 9, r: 34, a: 0.6 * lamp });
     }
     // The stake beside whatever is on offer: a solid diamond on its tile,
     // cased in cream so it reads over the art, drawn before the tree so the
@@ -4845,15 +4832,36 @@ export function renderGenesis(
       if (inView(ox, oy)) {
         const qx = Math.round(ox);
         const qy = Math.round(oy);
-        const w = Math.round(TW * 0.5) + 2;
-        const h = Math.round(TH * 0.5) + 1;
+        const w = 13;
+        const h = 6;
         items.push({
           depth: oy - 8,
           bx: qx - w - 1,
           by: qy - h - 9,
           bw: w * 2 + 3,
           bh: h * 2 + 11,
-          draw: (c) => drawOfferMark(c, qx, qy, w, h, 'target'),
+          draw: (c) => drawOfferMark(c, qx, qy, w, h),
+        });
+      }
+    }
+    // The tree they cut, going over the way the day's own fellings do. The
+    // stump is already on the layer underneath it.
+    const fall = avatar.fall;
+    if (fall) {
+      const fx = Math.round(isoX(fall.gx, fall.gy));
+      const fy = Math.round(isoY(fall.gx, fall.gy));
+      if (inView(fx, fy)) {
+        const pool = scene.pools[TREE_POOL[fall.kind] ?? 'oak'];
+        const sp = pool[Math.abs(fall.seed) % pool.length];
+        const { k, squash } = leanOf(fall.kind, leanDir(fall.seed), fall.p);
+        const reach = Math.ceil(Math.abs(k) * sp.c.height) + sp.c.width;
+        items.push({
+          depth: fy,
+          bx: fx - reach,
+          by: fy - sp.c.height,
+          bw: reach * 2,
+          bh: sp.c.height + 4,
+          draw: (c) => drawLeaningTree(c, sp, fx, fy, k, squash),
         });
       }
     }
@@ -5083,6 +5091,31 @@ export function renderGenesis(
   }
   items.sort((a, b) => a.depth - b.depth);
   for (const it of items) it.draw(g);
+  /* ---- the founder (additive: PLAY only) --------------------------------
+   * Behind a tree, a roof or a townsperson the founder shows through faintly,
+   * so whoever is walking them can. Drawn whole on a scratch canvas first and
+   * laid over at part strength: where nothing is in front, that is the same
+   * pixels over themselves and changes nothing. */
+  if (avatar && inView(isoX(avatar.gx, avatar.gy), isoY(avatar.gx, avatar.gy))) {
+    const px = Math.round(isoX(avatar.gx, avatar.gy));
+    const py = Math.round(isoY(avatar.gx, avatar.gy));
+    if (!founderCut) {
+      founderCut = document.createElement('canvas');
+      founderCut.width = 40;
+      founderCut.height = 40;
+    }
+    const c = founderCut.getContext('2d')!;
+    c.clearRect(0, 0, 40, 40);
+    drawFounder(
+      c, 20, 34, avatar.faceRight, avatar.moving, avatar.phase, avatar.still ?? 0,
+      avatar.act ?? 0, avatar.view ?? 'front', lanternOf(sky)
+    );
+    // The body only: the shadow and the ring are part clear already.
+    g.globalAlpha = 0.5;
+    g.drawImage(founderCut, 0, 0, 40, 31, px - 20, py - 34, 40, 31);
+    g.globalAlpha = 1;
+  }
+  /* ---- end the founder (additive) --------------------------------------- */
   if (P) lap('draw');
 
   drawSparks(g, amb.sparks, wx0, wy0, wx1, wy1);
@@ -5126,7 +5159,9 @@ export function renderGenesis(
     ctx.fillRect(0, 0, dw, dh);
     ctx.restore();
   }
-  if (halos.length && sky.lamps > 0.02) {
+  // The founder's lantern outlasts the town's last lamp, which goes out just
+  // before midnight; with no founder this is the condition it always was.
+  if (halos.length && (sky.lamps > 0.02 || (avatar && lanternOf(sky) > 0))) {
     const sp = glowSprite(scene);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -8685,3 +8720,17 @@ function pushFerryFolk(
 }
 
 /* ---- end boats underway -------------------------------------------------- */
+
+/* ---- the founder (additive: PLAY only) ---------------------------------- *
+ * Felling a tree rebuilds the scene from the same map with one stump more.
+ * The birds, beasts and boats are where they were a moment ago, so they are
+ * handed over rather than started again.
+ * ------------------------------------------------------------------------- */
+export function carryLife(from: GenesisScene, to: GenesisScene): void {
+  if (from.map !== to.map) return;
+  const wild = WILD.get(from);
+  if (wild) WILD.set(to, wild);
+  const afloat = AFLOAT.get(from);
+  if (afloat) AFLOAT.set(to, afloat);
+}
+/* ---- end the founder (additive) ----------------------------------------- */

@@ -326,6 +326,9 @@ export interface AvatarState {
    * are ignored, and the island records that as no keys held, so the walk log
    * stays the truth about where the boots went. */
   act: number;
+  /** Tiles a second, in tile space, under walking rules 2. Absent is at rest. */
+  vx?: number;
+  vy?: number;
   /** Ticks since the avatar was made — the index a future input log keys on. */
   tick: number;
   /** Last heading in screen-aligned u/v, for the camera's lead. */
@@ -743,6 +746,8 @@ export function replayWalk(
 
 const WALK_CODE = 'w';
 const MASK_CHARS = 'ABCDEFGHIJKLMNOP';
+/** Rules 2 adds the eight headings between the keys; see `maskOfHeading`. */
+const HEADING_CHARS = MASK_CHARS + 'QRSTUVWX';
 
 /** The walk, decoded: its changes and the tick it ran to. */
 export interface Walk {
@@ -755,15 +760,20 @@ export interface Walk {
  * WALK_LOG_MAX changes go in, and a walk cut short that way ends at its last
  * kept change rather than pretending to a tail it cannot replay.
  */
-export function encodeWalk(log: WalkLog, end = log.length ? log[log.length - 1].tick : 0): string {
+export function encodeWalk(
+  log: WalkLog,
+  end = log.length ? log[log.length - 1].tick : 0,
+  rules = 1
+): string {
+  const top = rules >= 2 ? HEADING_CHARS.length : MASK_CHARS.length;
   let out = '';
   let prev = 0;
   const n = Math.min(log.length, WALK_LOG_MAX);
   for (let i = 0; i < n; i++) {
     const e = log[i];
     const gap = e.tick - prev;
-    if (!(gap >= 1) || e.mask < 0 || e.mask > 15) break;
-    out += gap.toString(36) + MASK_CHARS[e.mask];
+    if (!(gap >= 1) || e.mask < 0 || e.mask >= top) break;
+    out += gap.toString(36) + HEADING_CHARS[e.mask];
     prev = e.tick;
   }
   if (n === log.length && end > prev) out += '.' + (end - prev).toString(36);
@@ -771,10 +781,10 @@ export function encodeWalk(log: WalkLog, end = log.length ? log[log.length - 1].
 }
 
 /** The walk back out of its payload: whatever prefix parses, never a throw. */
-export function decodeWalk(s: string | null | undefined): Walk {
+export function decodeWalk(s: string | null | undefined, rules = 1): Walk {
   const log: WalkEntry[] = [];
   if (!s) return { log, end: 0 };
-  const rx = /([0-9a-z]+)([A-P])/y;
+  const rx = rules >= 2 ? /([0-9a-z]+)([A-X])/y : /([0-9a-z]+)([A-P])/y;
   let tick = 0;
   // A sticky regex forgets where it was the moment it fails to match, so the
   // position is kept by hand for the tail to pick up from.
@@ -784,7 +794,7 @@ export function decodeWalk(s: string | null | undefined): Walk {
     const gap = parseInt(m[1], 36);
     if (!(gap >= 1)) break;
     tick += gap;
-    log.push({ tick, mask: MASK_CHARS.indexOf(m[2]) });
+    log.push({ tick, mask: HEADING_CHARS.indexOf(m[2]) });
     pos = rx.lastIndex;
   }
   let end = tick;
@@ -829,15 +839,42 @@ function decodeInput(part: string): PlayerInput | null {
 
 /** What a day of play is, as far as the link knows: the walk, and the verbs. */
 export interface PlayLog {
+  /** The walk under rules 1: the only walk a link without a version holds. */
   walk: Walk;
   inputs: PlayerInput[];
+  /** The walk under rules 2, carrying on from wherever `walk` ended. */
+  walk2?: Walk;
+  /** Set when the link holds a walk under rules this version does not know.
+   * That walk is not replayed, because it would end up somewhere else. */
+  newer?: boolean;
 }
+
+/*
+ * The version of a walk.
+ *
+ * A walk is held keys, and what held keys do is decided by the rules of
+ * walking. So a link says which rules it was walked under: the entry `v2`
+ * means that the walk after it is under rules 2, and a walk with no version
+ * before it is under rules 1, which is every link written before there were
+ * versions. Old rules are kept, not translated. A link opened from an older
+ * version replays its old walk by the old rules, and whatever is walked next
+ * goes in beside it under the new ones:
+ *
+ *   w1I2kA               rules 1
+ *   v2*w1I2kA            rules 2
+ *   w1I2kA*v2*w1Q2kA     rules 1 to where the link ended, then rules 2
+ *
+ * Changing how a held key moves the founder means a rules 3 beside these.
+ */
+const VERSION_CODE = 'v';
 
 /** `?log=`. Empty string when there is nothing to say, so the param can go. */
 export function encodePlayLog(log: PlayLog): string {
   const parts: string[] = [];
   const walk = encodeWalk(log.walk.log, log.walk.end);
   if (walk) parts.push(WALK_CODE + walk);
+  const walk2 = log.walk2 ? encodeWalk(log.walk2.log, log.walk2.end, 2) : '';
+  if (walk2) parts.push(VERSION_CODE + '2', WALK_CODE + walk2);
   for (const e of log.inputs.slice(0, INPUT_LOG_MAX)) {
     const s = encodeInput(e);
     if (s) parts.push(s);
@@ -849,12 +886,18 @@ export function decodePlayLog(s: string | null | undefined): PlayLog {
   const log: PlayLog = { walk: { log: [], end: 0 }, inputs: [] };
   if (!s) return log;
   let seen = false;
+  let rules = 1;
   for (const part of s.split('*')) {
+    if (part[0] === VERSION_CODE && /^v\d+$/.test(part)) {
+      rules = Number(part.slice(1));
+      continue;
+    }
     if (part[0] === WALK_CODE) {
-      if (!seen) {
+      if (rules === 1 && !seen) {
         log.walk = decodeWalk(part.slice(1));
         seen = true;
-      }
+      } else if (rules === 2 && !log.walk2) log.walk2 = decodeWalk(part.slice(1), 2);
+      else if (rules > 2) log.newer = true;
       continue;
     }
     const inp = decodeInput(part);
@@ -894,6 +937,8 @@ export interface Offer {
   gy: number;
   /** The key that takes it. */
   key: string;
+  /** The verb and the noun, for the tag beside the tree. */
+  label: string;
   /** The offer in the ledger's voice: the verb, the noun, and what it costs. */
   text: string;
 }
@@ -909,14 +954,29 @@ const TREE_WORD: Record<TreeKind, string> = {
 };
 
 /** The nearest standing tree in reach, or null. */
-export function offerAt(map: GenesisMap, snap: WorldSnapshot, av: AvatarState): Offer | null {
+export function offerAt(
+  map: GenesisMap,
+  snap: WorldSnapshot,
+  av: AvatarState,
+  /** The tree already on offer. It keeps the offer until another is clearly
+   * nearer, so walking through a wood does not flick from trunk to trunk. */
+  keep?: string
+): Offer | null {
+  const hurry = Math.hypot(av.vx ?? 0, av.vy ?? 0);
   let best: TreeSpec | null = null;
   let bd = REACH;
   for (const tr of map.trees) {
     if (snap.trees.get(tr.id)) continue; // felling, or a stump
     const d = Math.hypot(tr.gx - av.gx, tr.gy - av.gy);
-    if (d < bd) {
-      bd = d;
+    if (d >= REACH) continue;
+    if (hurry) {
+      // On the move: nothing behind them, and no change of mind mid-stride.
+      const back = (tr.gx - av.gx) * av.vx! + (tr.gy - av.gy) * av.vy!;
+      if (back < -0.6 * hurry) continue;
+    }
+    const felt = tr.id === keep ? d - (hurry ? REACH : 0.5) : d;
+    if (felt < bd) {
+      bd = felt;
       best = tr;
     }
   }
@@ -928,6 +988,304 @@ export function offerAt(map: GenesisMap, snap: WorldSnapshot, av: AvatarState): 
     gx: best.gx,
     gy: best.gy,
     key: 'F',
+    label: `Fell the ${word}`,
     text: `Fell the ${word}. An axe, ten minutes of the day, and a stump nobody ordered.`,
   };
 }
+
+/* ------------------------------ walking rules 2 --------------------------- */
+
+/*
+ * How the founder walks now. `stepAvatar` above is rules 1 and is frozen: it
+ * exists so that links written under it end where they always did.
+ *
+ * What rules 2 changes:
+ *
+ *   pace      about twice as fast, and a little faster still up and down the
+ *             screen, where the slanted ground makes a tile look half as long
+ *   weight    a few ticks to get going and a few to stop
+ *   sliding   anything in the way is walked along, at whatever slant it lies,
+ *             and a corner is stepped round
+ *   steps     the walk cycle follows the ground covered, so the boots land
+ *             where they are, and a founder against a wall stands still
+ *   headings  sixteen, so a thumb is not held to the eight a keyboard has
+ *   ground    if a wall goes up where they stand, they are moved off it
+ *
+ * The numbers here are part of every link written under rules 2. Changing one
+ * means rules 3. Headings come from constants and not from sin and cos, whose
+ * last bit is the browser's own business.
+ */
+
+/** Tiles a second on open ground, on a made road or deck, and in a ford. */
+export const WALK2_SPEED = 2.2;
+export const WALK2_ROAD_SPEED = 2.8;
+export const WALK2_FORD_SPEED = 1.5;
+/** Extra pace for a heading straight up or down the screen. */
+const WALK2_LIFT = 0.35;
+/** Share of the way to the wanted velocity covered each tick. */
+const WALK2_START = 0.24;
+const WALK2_STOP = 0.34;
+/** World pixels of ground in one whole walk cycle, two steps. */
+export const STRIDE_PX = 21;
+
+const C1 = 0.9238795325112867;
+const S1 = 0.3826834323650898;
+const D1 = Math.SQRT1_2;
+/** Sixteen unit headings in screen-aligned u/v, clockwise from right. */
+const HEADINGS: readonly Pt[] = [
+  [1, 0], [C1, S1], [D1, D1], [S1, C1],
+  [0, 1], [-S1, C1], [-D1, D1], [-C1, S1],
+  [-1, 0], [-C1, -S1], [-D1, -D1], [-S1, -C1],
+  [0, -1], [S1, -C1], [D1, -D1], [C1, -S1],
+];
+const KEY_MASKS = [
+  MASK_RIGHT, MASK_RIGHT | MASK_DOWN, MASK_DOWN, MASK_LEFT | MASK_DOWN,
+  MASK_LEFT, MASK_LEFT | MASK_UP, MASK_UP, MASK_RIGHT | MASK_UP,
+];
+
+/** A heading (0..15, clockwise from right) as the mask the log keeps: the
+ * eight a keyboard can hold are their key masks, the eight between are 16+. */
+export const maskOfHeading = (h: number): number => (h % 2 ? 16 + (h - 1) / 2 : KEY_MASKS[h / 2]);
+
+/** The unit heading a mask holds, or null for none. Opposite keys cancel. */
+export function headingOf(mask: number): Pt | null {
+  if (mask >= 16) return HEADINGS[((mask - 16) * 2 + 1) % 16];
+  const u = (mask & MASK_RIGHT ? 1 : 0) - (mask & MASK_LEFT ? 1 : 0);
+  const v = (mask & MASK_DOWN ? 1 : 0) - (mask & MASK_UP ? 1 : 0);
+  if (!u && !v) return null;
+  return u && v ? [u * D1, v * D1] : [u, v];
+}
+
+/**
+ * The mask that comes closest to a direction ON THE SCREEN, x right and y
+ * down, for a thumb or for a walk to a spot. The ground is drawn at half
+ * height, so a heading's slant on the screen is flatter than its u/v one.
+ */
+export function maskToward(x: number, y: number): number {
+  let best = 0;
+  let bd = -Infinity;
+  for (let h = 0; h < 16; h++) {
+    const [u, v] = HEADINGS[h];
+    const d = (u * x + v * 0.5 * y) / Math.sqrt(u * u + v * v * 0.25);
+    if (d > bd) {
+      bd = d;
+      best = h;
+    }
+  }
+  return maskOfHeading(best);
+}
+
+/** `recordInput` for a mask, which is what rules 2 runs on. */
+export function recordMask(log: WalkEntry[], tick: number, mask: number): boolean {
+  const last = log.length ? log[log.length - 1] : null;
+  if (last ? last.mask === mask : mask === 0) return false;
+  if (last && tick <= last.tick) return false;
+  log.push({ tick, mask });
+  return true;
+}
+
+/**
+ * Where a walk under rules 2 starts: near the first doorstep, on open ground
+ * with nothing standing in front of it.
+ *
+ * It is read off the map alone, with every planned house counted as built, so
+ * the start of a walk does not depend on the hour its link is opened.
+ */
+export function createWalker(map: GenesisMap, snap: WorldSnapshot): AvatarState {
+  const av = createAvatar(map, snap);
+  const s0 = map.sites[0];
+  const walls: BuildingSpec[] = [];
+  const nearby = (p: { gx: number; gy: number }) =>
+    Math.abs(p.gx - s0.gx - 2) < 18 && Math.abs(p.gy - s0.gy - 2) < 18;
+  for (const site of map.sites) for (const b of site.buildings) if (nearby(b)) walls.push(b);
+  const trees = map.trees.filter(nearby);
+  let bx = av.gx;
+  let by = av.gy;
+  let bs = Infinity;
+  for (let i = 0; i < 45; i++) {
+    for (let j = 0; j < 45; j++) {
+      const gx = s0.gx - 7 + i * 0.4;
+      const gy = s0.gy - 7 + j * 0.4;
+      const u = gx - gy;
+      const v = gx + gy;
+      let score = Math.abs(gx - s0.gx - 2.2) + Math.abs(gy - s0.gy - 2.2);
+      if (score >= bs) continue;
+      if (polyDist(gx, gy, map.river) < map.riverWidth + 0.8) continue;
+      if (map.lakes.some((lk) => inPoly(gx, gy, lk.pts))) continue;
+      let shut = false;
+      for (const b of walls) {
+        const du = Math.abs(u - (b.gx - b.gy));
+        const dv = b.gx + b.gy - v;
+        const r = buildingHalf(b.w);
+        if (du < r + 0.3 && Math.abs(dv) < r + 0.3) shut = true;
+        // A house just down the screen hides whoever stands behind it.
+        else if (du < r + 0.6 && dv > 0 && dv < r + 5) score += 40;
+      }
+      if (shut) continue;
+      for (const tr of trees) {
+        const du = Math.abs(u - (tr.gx - tr.gy));
+        const dv = tr.gx + tr.gy - v;
+        if (du < 2 && dv > -1 && dv < 8) score += 16;
+      }
+      if (score < bs) {
+        bs = score;
+        bx = gx;
+        by = gy;
+      }
+    }
+  }
+  av.gx = bx;
+  av.gy = by;
+  av.footing = footingAt(map, snap, bx, by);
+  return av;
+}
+
+const speed2 = (f: Footing) =>
+  f.fordId ? WALK2_FORD_SPEED : f.speed === AVATAR_ROAD_SPEED ? WALK2_ROAD_SPEED : WALK2_SPEED;
+
+/** Turns tried when the way ahead is shut, as [cos, sin], gentlest first. */
+const TURNS: readonly Pt[] = [[C1, S1], [D1, D1], [S1, C1]];
+
+/** One tick of walking under rules 2. `mask` is what `headingOf` reads. */
+export function stepWalker(map: GenesisMap, snap: WorldSnapshot, av: AvatarState, mask: number): void {
+  av.tick++;
+  const open = (x: number, y: number) => footingAt(map, snap, x, y).walkable;
+  const swinging = av.act > 0;
+  if (swinging) av.act--;
+  const h = swinging ? null : headingOf(mask);
+
+  /* ---- the ground went from under them: walk out to the nearest there is -- */
+  if (!av.footing.walkable) {
+    let out: Pt | null = null;
+    for (let r = 0.25; r < 9 && !out; r += 0.25) {
+      for (const [u, v] of HEADINGS) {
+        if (open(av.gx + (v + u) * D1 * r, av.gy + (v - u) * D1 * r)) {
+          out = [(v + u) * D1, (v - u) * D1];
+          break;
+        }
+      }
+    }
+    if (out) {
+      const step = 4 * TICK_DT;
+      av.gx += out[0] * step;
+      av.gy += out[1] * step;
+    }
+    av.vx = 0;
+    av.vy = 0;
+    av.moving = false;
+    av.footing = footingAt(map, snap, av.gx, av.gy);
+    return;
+  }
+
+  let vx = av.vx ?? 0;
+  let vy = av.vy ?? 0;
+  if (h) {
+    const [u, v] = h;
+    av.lu = u;
+    av.lv = v;
+    if (u > 0.2) av.faceRight = true;
+    else if (u < -0.2) av.faceRight = false;
+    const sp = speed2(av.footing) * (1 + WALK2_LIFT * v * v);
+    vx += ((v + u) * D1 * sp - vx) * WALK2_START;
+    vy += ((v - u) * D1 * sp - vy) * WALK2_START;
+  } else {
+    vx -= vx * WALK2_STOP;
+    vy -= vy * WALK2_STOP;
+    if (vx * vx + vy * vy < 0.02) {
+      vx = 0;
+      vy = 0;
+    }
+  }
+  av.vx = vx;
+  av.vy = vy;
+
+  const x0 = av.gx;
+  const y0 = av.gy;
+  if (vx !== 0 || vy !== 0) {
+    const dx = vx * TICK_DT;
+    const dy = vy * TICK_DT;
+    if (open(x0 + dx, y0 + dy)) {
+      av.gx = x0 + dx;
+      av.gy = y0 + dy;
+    } else {
+      let done = false;
+      for (const [c, s] of TURNS) {
+        for (const k of [s, -s]) {
+          const mx = (dx * c - dy * k) * c;
+          const my = (dx * k + dy * c) * c;
+          if (!open(x0 + mx, y0 + my)) continue;
+          av.gx = x0 + mx;
+          av.gy = y0 + my;
+          done = true;
+          break;
+        }
+        if (done) break;
+      }
+      // Square on to it. If the way ahead is open a short step to one side,
+      // this is a corner: go round it. Otherwise it is a wall, so stand.
+      for (let k = 0.15; !done && h && k < 0.7; k += 0.15) {
+        const l = Math.sqrt(dx * dx + dy * dy);
+        for (const sd of [1, -1]) {
+          const px = (-dy / l) * sd;
+          const py = (dx / l) * sd;
+          const ahead = 0.12 / l;
+          if (!open(x0 + px * k + dx * ahead, y0 + py * k + dy * ahead)) continue;
+          if (!open(x0 + px * l * 0.7, y0 + py * l * 0.7)) continue;
+          av.gx = x0 + px * l * 0.7;
+          av.gy = y0 + py * l * 0.7;
+          done = true;
+          break;
+        }
+      }
+    }
+  }
+
+  const gone = Math.sqrt((av.gx - x0) * (av.gx - x0) + (av.gy - y0) * (av.gy - y0));
+  av.moving = gone > 0.25 * WALK2_FORD_SPEED * TICK_DT;
+  if (av.moving) {
+    const px = (av.gx - x0 - (av.gy - y0)) * (TW / 2);
+    // Down the screen a pixel is twice the ground, less what the lift gives.
+    const py = (av.gx - x0 + (av.gy - y0)) * (TW / 2) * 0.75;
+    av.phase += Math.sqrt(px * px + py * py) / STRIDE_PX;
+    av.still = 0;
+  } else if (swinging) av.still = 0;
+  else av.still += TICK_DT;
+  av.footing = footingAt(map, snap, av.gx, av.gy);
+}
+
+/** Put an avatar that has replayed an older walk onto rules 2, where it is. */
+export function adoptWalker(av: AvatarState): AvatarState {
+  av.tick = 0;
+  av.vx = 0;
+  av.vy = 0;
+  av.phase = 0;
+  av.moving = false;
+  return av;
+}
+
+/** The founder where a link left them: the old walk by the old rules, if the
+ * link has one, and then the new walk by the new. */
+export function replayPlay(map: GenesisMap, snap: WorldSnapshot, log: PlayLog): AvatarState {
+  const av = log.walk.end > 0
+    ? adoptWalker(replayWalk(map, snap, log.walk.log, log.walk.end))
+    : createWalker(map, snap);
+  if (!log.walk2) return av;
+  const { log: walk, end } = log.walk2;
+  let mask = 0;
+  let i = 0;
+  for (let tick = 1; tick <= end; tick++) {
+    while (i < walk.length && walk[i].tick <= tick) mask = walk[i++].mask;
+    // Standing on good ground in a held moment, a tick is only a breath.
+    if (!headingOf(mask) && !av.vx && !av.vy && av.footing.walkable) {
+      av.tick++;
+      av.still += TICK_DT;
+      av.moving = false;
+    } else stepWalker(map, snap, av, mask);
+  }
+  return av;
+}
+
+/** Which way the founder is drawn: across the screen, towards it, or away. */
+export type FounderView = 'side' | 'front' | 'back';
+export const viewOf = (av: Pick<AvatarState, 'lu' | 'lv'>): FounderView =>
+  Math.abs(av.lv) < 0.5 * Math.abs(av.lu) ? 'side' : av.lv < 0 ? 'back' : 'front';

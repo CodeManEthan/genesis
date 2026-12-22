@@ -35,11 +35,12 @@ import {
 } from './types';
 import { DAY_TYPES, dayInfo, dayOfType, type DayType } from './daytype.ts';
 /* ---- living details II (additive) ---- */
-import { chopDoneTimes } from './living.ts';
+import { chopDoneTimes, leanDir } from './living.ts';
 /* ---- end living details II (additive) ---- */
 import {
   buildGenesisScene,
   buildGenesisSceneSteps,
+  carryLife,
   emptyPhases,
   makeAmbient,
   renderGenesis,
@@ -62,26 +63,31 @@ import {
 /* ---- the founder (additive: PLAY only) ---------------------------------- */
 import {
   INPUT_LOG_MAX,
+  MASK_DOWN,
+  MASK_LEFT,
+  MASK_RIGHT,
+  MASK_UP,
   MAX_CATCHUP,
-  NO_INPUT,
-  REACH,
   SWING_TICKS,
   TICK_DT,
-  createAvatar,
+  createWalker,
   decodePlayLog,
   encodePlayLog,
+  footingAt,
+  maskToward,
   offerAt,
   presenceAt,
-  recordInput,
-  replayWalk,
-  stepAvatar,
-  type AvatarInput,
+  recordMask,
+  replayPlay,
+  stepWalker,
+  viewOf,
   type AvatarState,
   type Offer,
   type Presence,
+  type Walk,
   type WalkEntry,
 } from './play.ts';
-import type { PlayerInput } from './types';
+import type { PlayerInput, TreeSpec } from './types';
 /* ---- end the founder (additive) ----------------------------------------- */
 
 /* ------------------------------ world loading ---------------------------- */
@@ -348,6 +354,44 @@ function nextDaySeed(): number {
   return daySeed(d);
 }
 
+/* ---- the founder (additive: PLAY only) ----------------------------------
+ * Held keys, by where they sit on the keyboard and not by what they type: the
+ * same four under a left hand on any layout, and Shift or Caps Lock changes
+ * nothing. */
+const WALK_KEYS: Record<string, number> = {
+  ArrowUp: MASK_UP,
+  ArrowDown: MASK_DOWN,
+  ArrowLeft: MASK_LEFT,
+  ArrowRight: MASK_RIGHT,
+  KeyW: MASK_UP,
+  KeyA: MASK_LEFT,
+  KeyS: MASK_DOWN,
+  KeyD: MASK_RIGHT,
+};
+/** Of two opposite keys the later one wins, as a hand rolling over expects. */
+function heldMask(held: readonly string[]): number {
+  let up = 0;
+  let across = 0;
+  for (const code of held) {
+    const m = WALK_KEYS[code];
+    if (m === MASK_UP || m === MASK_DOWN) up = m;
+    else across = m;
+  }
+  return up | across;
+}
+const NO_TREE = 'No tree close enough. Walk up to one.';
+/** Ticks a felled tree takes to go over. */
+const FALL_TICKS = 38;
+/** Longest the founder will walk to a tree before swinging anyway. */
+const APPROACH_TICKS = 90;
+/** How far ahead of the founder the view looks, world pixels. */
+const LEAD_X = 26;
+const LEAD_Y = 16;
+/** A touch screen, before anybody has touched it. */
+const isTouch = () =>
+  typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+/* ---- end the founder (additive) ----------------------------------------- */
+
 interface Cam {
   cx: number;
   cy: number;
@@ -396,7 +440,9 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   const [lines, setLines] = useState<{ t: number; text: string }[]>([]);
   /** The seed browser is a lab tool: open where the lab page is the whole
    * screen, folded behind the valley's own name where the world is a hero. */
-  const [worldOpen, setWorldOpen] = useState(!embed);
+  const [worldOpen, setWorldOpen] = useState(
+    () => !embed && !(avatar && typeof window !== 'undefined' && window.innerWidth <= 620)
+  );
   /**
    * Only ever consulted on a phone. A screen that small is nearly all world, so
    * the transport folds down into a single chip and the valley gets the band it
@@ -437,16 +483,22 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   const avatarOn = useRef(avatar);
   avatarOn.current = avatar;
   const avRef = useRef<AvatarState | null>(null);
-  /** Which keys are DOWN right now — read once per fixed tick, never per
-   * keydown event, which is what makes the walk a function of tick number. */
-  const keysRef = useRef<AvatarInput>({ up: false, down: false, left: false, right: false });
+  /** The walking keys that are DOWN, oldest first. Read once per fixed tick,
+   * never per keydown, which is what makes the walk a function of the tick. */
+  const heldRef = useRef<string[]>([]);
+  /** The heading a thumb is holding on the pad, as a mask; 0 is none. */
+  const padRef = useRef(0);
   /** Does the camera belong to the founder? Dragging or wheeling takes it
    * back; the next step on the keyboard hands it over again. */
   const followRef = useRef(true);
   /** Leftover real time owed to the fixed tick. */
   const accumRef = useRef(0);
-  /** The walk so far: every change of held keys, by tick. `?log=` is this. */
+  /** The walk so far: every change of heading, by tick. `?log=` is this. */
   const walkRef = useRef<WalkEntry[]>([]);
+  /** The walk this link came with under the older rules, carried untouched. */
+  const oldWalkRef = useRef<Walk>({ log: [], end: 0 });
+  /** Where the founder stood a tick ago, so a frame can fall between ticks. */
+  const prevRef = useRef({ gx: 0, gy: 0 });
   /** Address-bar writes are coalesced: a hand on WASD changes keys several
    * times a second, and the bar needs the walk, not every keystroke. */
   const walkTimerRef = useRef(0);
@@ -458,6 +510,29 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   const [offer, setOffer] = useState<Offer | null>(null);
   /** The tree the swing in progress is for. Applied when the swing lands. */
   const swingAtRef = useRef<string | null>(null);
+  /** The tree they are walking up to, axe in mind, and the spot beside it. */
+  const goRef = useRef<{ target: string; gx: number; gy: number; left: number } | null>(null);
+  /** The tree going over after the last swing. */
+  const fallRef = useRef<{ gx: number; gy: number; kind: TreeSpec['kind']; seed: number; left: number; id: string; at?: number } | null>(null);
+  /** The tag over the founder's head, and the one beside the tree. Placed by
+   * hand each frame: a React render for every step would be a waste. */
+  const tagRef = useRef<HTMLParagraphElement | null>(null);
+  const offerTagRef = useRef<HTMLParagraphElement | null>(null);
+  const [touch, setTouch] = useState(isTouch);
+  /** Has the founder been walked yet? Until then the page says who they are. */
+  const [walked, setWalked] = useState(false);
+  const walkedFor = useRef(0);
+  /** One short line over the founder's head, for a moment. */
+  const [say, setSay] = useState('');
+  const sayTimer = useRef(0);
+  const speak = useCallback((text: string, ms = 1600) => {
+    window.clearTimeout(sayTimer.current);
+    setSay(text);
+    sayTimer.current = window.setTimeout(() => setSay(''), ms);
+  }, []);
+  useEffect(() => () => window.clearTimeout(sayTimer.current), []);
+  /** Set by Fit: the next step brings the view back down to walking size. */
+  const fittedRef = useRef(false);
   const [presence, setPresence] = useState<Presence | null>(null);
   const presenceRef = useRef<string>('');
   /* ---- end the founder (additive) ---------------------------------------- */
@@ -465,6 +540,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   const api = useRef<{
     applyT: (t: number) => void;
     fell: () => void;
+    takeView: () => void;
     paint: () => void;
     fit: () => void;
     stepZoom: (dir: 1 | -1, ax?: number, ay?: number) => void;
@@ -488,7 +564,8 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // a link to them opens on the visitor's own clock.
       if (dropT) q.delete('t');
       else if (modeRef.current === 'player' && !playingRef.current) {
-        q.set('t', clamp(tRef.current, 0, 24).toFixed(1));
+        // A walk is replayed against this hour, so the play page keeps it finer.
+        q.set('t', clamp(tRef.current, 0, 24).toFixed(avatarOn.current ? 2 : 1));
       } else q.delete('t');
       if (nextSeed === todayRef.current) q.delete('seed');
       else q.set('seed', String(nextSeed >>> 0));
@@ -503,7 +580,11 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         q.delete('log');
       }
       const s = q.toString();
-      window.history.replaceState(null, '', `${url.pathname}${s ? `?${s}` : ''}${url.hash}`);
+      try {
+        window.history.replaceState(null, '', `${url.pathname}${s ? `?${s}` : ''}${url.hash}`);
+      } catch {
+        /* A page opened from a file or a frame may not touch its address. */
+      }
     },
     []
   );
@@ -701,44 +782,70 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
     };
 
     /* ---- the founder (additive: PLAY only) ------------------------------
-     * The camera follows with a soft lead: it eases towards the founder plus
-     * a shove in whatever direction they are walking, so the ground they are
-     * walking INTO gets the screen rather than the ground behind them. The
-     * lead is bigger across than down because a screen is, and because an
-     * isometric step covers twice as much x as y.
+     * The camera keeps the founder a little behind the middle, so there is
+     * more to see where they are going. What is eased is their place on the
+     * screen, and never the camera on its own: both round to whole pixels of
+     * the art, and two things rounding separately shiver against each other.
+     *
+     * The look ahead turns with the founder and stays when they stop, because
+     * a view that drifts back after every stop is a view that never rests.
      *
      * `clampCam` still has the last word, so at the edge of the valley the
-     * founder simply walks towards the corner of the frame instead of the
-     * camera sailing off over the surrounding wood. */
-    const LEAD_X = 58;
-    const LEAD_Y = 30;
-    /**
-     * How much of the lead is currently applied, 0..1.
-     *
-     * It has to be its own eased quantity rather than a flag off `av.moving`.
-     * Take the lead away the instant a key comes up and the camera snaps the
-     * whole 58px back on a single frame, which reads as a shove every time the
-     * founder stops — and a founder stops constantly. Fading it out instead,
-     * over a beat and a half, means letting go of the key simply lets the view
-     * settle back around them.
-     */
-    let leadK = 0;
-    const followCam = (av: AvatarState, dt: number) => {
-      const cam = camRef.current!;
-      // `av.lu/lv` keep the LAST heading through a stop, so the lead decays
-      // along the way the founder was going rather than collapsing sideways.
-      leadK += ((av.moving ? 1 : 0) - leadK) * (1 - Math.exp(-dt * 2.2));
-      const tx = isoX(av.gx, av.gy) + av.lu * LEAD_X * leadK;
-      const ty = isoY(av.gx, av.gy) + av.lv * LEAD_Y * leadK;
-      // Exponential ease, framed off real time so it is the same softness at
-      // any frame rate. Only the camera works this way — the walk itself is
-      // integrated on the fixed tick and never touches `dt`.
-      const k = 1 - Math.exp(-dt * 3.4);
-      cam.cx += (tx - vw / cam.zoom / 2 - cam.cx) * k;
-      cam.cy += (ty - vh / cam.zoom / 2 - cam.cy) * k;
-      clampCam(cam);
-      dirtyRef.current = true;
+     * founder simply walks towards the corner of the frame. */
+    const view = { ox: 0, oy: 0, lx: 0, ly: 0, held: false };
+    const drawnAt = (): [number, number] => {
+      const av = avRef.current!;
+      const p = prevRef.current;
+      const k = clamp(accumRef.current / TICK_DT, 0, 1);
+      return [p.gx + (av.gx - p.gx) * k, p.gy + (av.gy - p.gy) * k];
     };
+    const followCam = (dt: number) => {
+      const cam = camRef.current!;
+      const av = avRef.current!;
+      const [gx, gy] = drawnAt();
+      const fx = Math.round(isoX(gx, gy));
+      const fy = Math.round(isoY(gx, gy));
+      if (!view.held) {
+        // Taken back from a drag or a new valley: start from what is on screen.
+        view.ox = cam.cx + vw / cam.zoom / 2 - fx;
+        view.oy = cam.cy + vh / cam.zoom / 2 - fy;
+        view.held = true;
+      }
+      if (av.moving) {
+        view.lx = av.lu * LEAD_X;
+        view.ly = av.lv * LEAD_Y;
+      }
+      const gap = Math.hypot(view.lx - view.ox, view.ly - view.oy);
+      const k = reducedRef.current ? 1 : 1 - Math.exp(-dt * (1.6 + Math.min(5, gap / 40)));
+      view.ox += (view.lx - view.ox) * k;
+      view.oy += (view.ly - view.oy) * k;
+      const cx = fx + Math.round(view.ox) - vw / cam.zoom / 2;
+      const cy = fy + Math.round(view.oy) - vh / cam.zoom / 2;
+      const was = [cam.cx, cam.cy];
+      cam.cx = cx;
+      cam.cy = cy;
+      clampCam(cam);
+      if (was[0] !== cam.cx || was[1] !== cam.cy) dirtyRef.current = true;
+    };
+    /** Close enough to see a face, on this screen. */
+    const walkZoom = () => snapZoom(vw >= 1000 && vh >= 560 ? 3 : 2.5);
+    /** The founder is on the move again: the view is theirs. */
+    const takeView = () => {
+      if (!followRef.current) view.held = false;
+      followRef.current = true;
+      if (!fittedRef.current) return;
+      fittedRef.current = false;
+      const cam = camRef.current!;
+      const mx = cam.cx + vw / cam.zoom / 2;
+      const my = cam.cy + vh / cam.zoom / 2;
+      cam.zoom = walkZoom();
+      cam.cx = mx - vw / cam.zoom / 2;
+      cam.cy = my - vh / cam.zoom / 2;
+      view.held = false;
+    };
+    /** Where they stand, on the element, for a script to hold a link to. */
+    const markFounder = (av: AvatarState) =>
+      wrapRef.current?.setAttribute('data-founder', `${av.tick} ${av.gx} ${av.gy}`);
     /**
      * The walk into the address bar. Written on every change of keys and, so
      * a link copied mid-stride has its end, a few times a second while the
@@ -753,13 +860,48 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         if (!av) return;
         const url = new URL(window.location.href);
         const s = encodePlayLog({
-          walk: { log: walkRef.current, end: av.tick },
+          walk: oldWalkRef.current,
+          walk2: { log: walkRef.current, end: walkRef.current.length ? av.tick : 0 },
           inputs: inputsRef.current,
         });
         if (s) url.searchParams.set('log', s);
         else url.searchParams.delete('log');
-        window.history.replaceState(null, '', url.toString());
-      }, 150);
+        markFounder(av);
+        try {
+          window.history.replaceState(null, '', url.toString());
+        } catch {
+          /* Opened from a file or in a frame, or too many changes for the
+             browser's taste: the next change tries again. */
+        }
+      }, 400);
+    };
+    /** The valley with one more stump in it, baked a step a frame while the
+     * axe is still swinging, so the tree comes down without a hitch. */
+    let prebake: { target: string; steps: Generator<void, GenesisScene, void>; scene: GenesisScene | null } | null =
+      null;
+    let ghostKept: { map: GenesisMap; ghost: RuinSpec | null } | null = null;
+    const ghostNow = () => {
+      if (!ghostKept || ghostKept.map !== world.map) {
+        ghostKept = { map: world.map, ghost: ghostOf(world.map, seedRef.current) };
+      }
+      return ghostKept.ghost;
+    };
+    const bakeWithout = (target: string, budgetMs: number) => {
+      if (!prebake || prebake.target !== target) {
+        const fells = playedFells(world.map, [...inputsRef.current, { t: 1, kind: 'fell', target }]);
+        prebake = {
+          target,
+          steps: buildGenesisSceneSteps(world.map, dayFor(seedRef.current), ghostNow(), fells),
+          scene: null,
+        };
+      }
+      const until = performance.now() + budgetMs;
+      while (!prebake.scene) {
+        const r = prebake.steps.next();
+        if (r.done) prebake.scene = r.value;
+        else if (performance.now() > until) return null;
+      }
+      return prebake.scene;
     };
     /**
      * Drop the founder where the first house is and put the camera on them.
@@ -771,20 +913,34 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       if (!avatarOn.current) return;
       const snap = snapRef.current!;
       if (fromUrl) {
-        const walk = decodePlayLog(new URLSearchParams(window.location.search).get('log')).walk;
-        walkRef.current = walk.log;
-        avRef.current = replayWalk(world.map, snap, walk.log, walk.end);
+        const log = decodePlayLog(new URLSearchParams(window.location.search).get('log'));
+        oldWalkRef.current = log.walk;
+        walkRef.current = log.walk2 ? log.walk2.log : [];
+        avRef.current = replayPlay(world.map, snap, log);
+        if (log.newer) {
+          speak('This walk was saved by a newer version of the page, so it starts at the doorstep.', 8000);
+        } else if (log.walk.end > 0 && !log.walk2) {
+          speak('A walk from an older version, replayed the way it was walked.', 6000);
+        }
       } else {
+        oldWalkRef.current = { log: [], end: 0 };
         walkRef.current = [];
-        avRef.current = createAvatar(world.map, snap);
+        avRef.current = createWalker(world.map, snap);
       }
+      markFounder(avRef.current);
+      prevRef.current = { gx: avRef.current.gx, gy: avRef.current.gy };
+      goRef.current = null;
+      fallRef.current = null;
+      prebake = null;
       accumRef.current = 0;
       presenceRef.current = '';
       setPresence(null);
       offerRef.current = null;
       setOffer(null);
       swingAtRef.current = null;
-      leadK = 0;
+      view.lx = view.ly = view.ox = view.oy = 0;
+      view.held = true;
+      fittedRef.current = false;
       // Snapped, not eased: there is nothing to ease from on the first frame.
       const cam = camRef.current;
       if (cam) {
@@ -792,10 +948,10 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         // face, a plot or your own hat from the top of the valley. `?zoom=` in
         // the address bar still wins, because the screenshot harness sets it.
         if (!new URLSearchParams(window.location.search).has('zoom')) {
-          cam.zoom = ladderRef.current[Math.min(2, ladderRef.current.length - 1)];
+          cam.zoom = walkZoom();
         }
-        cam.cx = isoX(avRef.current.gx, avRef.current.gy) - vw / cam.zoom / 2;
-        cam.cy = isoY(avRef.current.gx, avRef.current.gy) - vh / cam.zoom / 2;
+        cam.cx = Math.round(isoX(avRef.current.gx, avRef.current.gy)) - vw / cam.zoom / 2;
+        cam.cy = Math.round(isoY(avRef.current.gx, avRef.current.gy)) - vh / cam.zoom / 2;
         clampCam(cam);
       }
       followRef.current = true;
@@ -928,6 +1084,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // back on the first doorstep of the new one rather than left standing
       // in whatever the old coordinates now happen to be.
       placeAvatar();
+      if (avatarOn.current) speak('This is you, at the first doorstep of a new map.', 5000);
       logSigRef.current = LOG_FORCE;
       pushLog();
       setSeed(s);
@@ -967,6 +1124,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // the day's play.
       inputsRef.current = [];
       placeAvatar();
+      if (avatarOn.current) speak('Midnight. A new valley, and you at its first doorstep.', 8000);
 
       // The ledger starts over: yesterday's closing line goes out with the
       // light, and the founding of the new valley fades in with the pre-dawn.
@@ -984,40 +1142,51 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       modeRef.current === 'live' ? nextDaySeed() : stepSeed(seedRef.current, 1);
 
     /* ---- the founder (additive: PLAY only): the first verb ----------------
-     * F takes the offer. The founder turns to the tree and swings for
-     * SWING_TICKS; when the swing lands, one `fell` goes into the log at the
-     * hour on the clock and the day is REBUILT from (seed, inputs) — the
-     * timeline is not patched and the snapshot is not nudged, so the world on
-     * screen is the world the link reproduces, by construction.
+     * F fells the tree on offer. The founder walks up to it, swings for
+     * SWING_TICKS, and it goes over; one `fell` goes into the log at the hour
+     * on the clock and the day is REBUILT from (seed, inputs) — the timeline
+     * is not patched and the snapshot is not nudged, so the world on screen is
+     * the world the link reproduces, by construction.
      *
-     * The bake is the expensive half (a couple of hundred ms) and it is here
-     * for one reason: the trunk lying beside the stump needs a slot in the
-     * vegetation layer, and slots are allotted while the layer is built. */
+     * The walk up to the tree is written down as headings, the same as if a
+     * hand had held them, so the replay needs to know nothing about it. */
+    const landTrunk = () => {
+      const f = fallRef.current;
+      fallRef.current = null;
+      dirtyRef.current = true;
+      const snap = snapRef.current!;
+      if (!f || f.at === undefined || snap.trees.get(f.id) !== 'stump') return;
+      snap.felled.set(f.id, f.at);
+      scene.veg.size = -1; // look at the trees again
+    };
     const landFell = (target: string) => {
       const av = avRef.current;
-      if (!av) return;
-      if (inputsRef.current.length >= INPUT_LOG_MAX) return;
-      const t = clamp(tRef.current, 0.02, 23.97);
+      const tree = world.map.trees.find((tr) => tr.id === target);
+      if (!av || !tree) return;
+      // To the hundredth the link keeps, and never ahead of the clock.
+      const t = clamp(Math.floor(tRef.current * 100) / 100, 0.02, 23.97);
       const next = inputsRef.current.concat([{ t, kind: 'fell', target }]);
+      landTrunk();
+      const baked = bakeWithout(target, Infinity)!;
+      prebake = null;
       inputsRef.current = next;
 
       world = { ...world, timeline: buildTimeline(world.map, 1, next) };
       worldRef.current = world;
-      scene = withTimelineFacts(
-        buildGenesisScene(
-          world.map,
-          dayFor(seedRef.current),
-          ghostOf(world.map, seedRef.current),
-          playedFells(world.map, next)
-        ),
-        world
-      );
+      carryLife(scene, baked);
+      scene = withTimelineFacts(baked, world);
       sceneRef.current = scene;
-      // The hour does not move and neither does the camera: the founder is
-      // standing where they were, looking at what they just did.
       snapRef.current = world.snapshotAt(world.map, world.timeline, tRef.current);
-      resetAmbient(scene, amb, snapRef.current);
-      settleAmbient(scene, amb, snapRef.current);
+      // Nobody else in the valley has moved: the crowd is kept as it stands.
+      syncAmbient(scene, amb, snapRef.current);
+      // The trunk is on the ground when it gets there: until then the snapshot
+      // is not told it is down, and `landTrunk` tells it.
+      const snap = snapRef.current;
+      fallRef.current = {
+        gx: tree.gx, gy: tree.gy, kind: tree.kind, seed: tree.seed, left: FALL_TICKS,
+        id: target, at: snap.felled.get(target),
+      };
+      snap.felled.delete(target);
       logSigRef.current = LOG_FORCE;
       pushLog();
       dirtyRef.current = true;
@@ -1025,14 +1194,48 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
     };
     const fell = () => {
       const av = avRef.current;
+      if (!avatarOn.current || !av || av.act > 0 || goRef.current) return;
       const o = offerRef.current;
-      if (!avatarOn.current || !av || !o || av.act > 0) return;
-      av.act = SWING_TICKS;
-      av.still = 0;
-      av.faceRight = isoX(o.gx, o.gy) >= isoX(av.gx, av.gy);
-      swingAtRef.current = o.target;
-      followRef.current = true;
+      if (!o) {
+        speak(NO_TREE);
+        return;
+      }
+      if (inputsRef.current.length >= INPUT_LOG_MAX) {
+        speak(`${INPUT_LOG_MAX} trees is all one day can remember.`, 2600);
+        return;
+      }
+      // An axe's length to one side of the trunk: the side it will not fall
+      // on, if there is ground there.
+      const off = (sd: number): [number, number] => [o.gx + 0.44 * sd, o.gy - 0.44 * sd];
+      const tree = world.map.trees.find((tr) => tr.id === o.target);
+      const mine = tree ? -leanDir(tree.seed) : 1;
+      const near = off(mine);
+      const at = footingAt(world.map, snapRef.current!, near[0], near[1]).walkable ? near : off(-mine);
+      goRef.current = { target: o.target, gx: at[0], gy: at[1], left: APPROACH_TICKS };
+      takeView();
+      setWalked(true);
       dirtyRef.current = true;
+    };
+    /** The heading for this tick, with the walk up to a tree folded in. */
+    const wantedMask = (av: AvatarState): number => {
+      if (av.act > 0) return 0;
+      // Once F is pressed the tree has them until it is down, a second or two:
+      // a hand still on the keys from walking up must not call it off.
+      const go = goRef.current;
+      if (!go) return padRef.current || heldMask(heldRef.current);
+      const dx = isoX(go.gx, go.gy) - isoX(av.gx, av.gy);
+      const dy = isoY(go.gx, go.gy) - isoY(av.gx, av.gy);
+      if (go.left-- > 0 && Math.hypot(dx, dy * 2) > 3) return maskToward(dx, dy);
+      if (av.vx || av.vy) return 0;
+      const tree = world.map.trees.find((tr) => tr.id === go.target);
+      goRef.current = null;
+      if (!tree || snapRef.current!.trees.get(tree.id)) return 0;
+      av.act = SWING_TICKS;
+      av.faceRight = isoX(tree.gx, tree.gy) >= isoX(av.gx, av.gy);
+      av.lu = av.faceRight ? 1 : -1;
+      av.lv = 0;
+      swingAtRef.current = go.target;
+      return 0;
     };
     /* ---- end the founder (additive) -------------------------------------- */
 
@@ -1043,8 +1246,14 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
       },
+      takeView,
       fit: () => {
+        // The founder lets go of the view, or it would slide straight back.
+        followRef.current = false;
+        fittedRef.current = true;
         camRef.current = clampCam(fitCam());
+        // From up there the founder is a few pixels tall.
+        if (avatarOn.current) speak('You are here. Walk to come back down.', 6000);
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
       },
@@ -1055,8 +1264,11 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         for (let k = 0; k < lad.length; k++) if (lad[k] <= cam.zoom + 1e-4) i = k;
         const next = lad[clamp(i + dir, 0, lad.length - 1)];
         if (Math.abs(next - cam.zoom) < 1e-4) return;
-        const px = ax ?? vw / 2;
-        const py = ay ?? vh / 2;
+        fittedRef.current = false;
+        // Following, the zoom is about the founder and not about the pointer.
+        const own = avatarOn.current && avRef.current && followRef.current ? avRef.current : null;
+        const px = own ? (isoX(own.gx, own.gy) - cam.cx) * cam.zoom : (ax ?? vw / 2);
+        const py = own ? (isoY(own.gx, own.gy) - cam.cy) * cam.zoom : (ay ?? vh / 2);
         const wx = cam.cx + px / cam.zoom;
         const wy = cam.cy + py / cam.zoom;
         camRef.current = clampCam({
@@ -1064,6 +1276,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
           cx: wx - px / next,
           cy: wy - py / next,
         });
+        view.held = false;
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
       },
@@ -1113,6 +1326,45 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
     let pAmbMs = 0;
     setPerfSink(phases);
 
+    /** What the renderer is told about the founder this frame. */
+    function founderNow() {
+      const av = avRef.current!;
+      const [gx, gy] = drawnAt();
+      const f = fallRef.current;
+      const o = offerRef.current;
+      return {
+        gx,
+        gy,
+        faceRight: av.faceRight,
+        moving: av.moving,
+        phase: av.phase,
+        still: reducedRef.current ? 0 : av.still,
+        act: av.act,
+        view: viewOf(av),
+        offer: o,
+        fall: f ? { ...f, p: 1 - f.left / FALL_TICKS } : null,
+      };
+    }
+    /** Pin the two tags to what they are about. */
+    function placeTags() {
+      const cam = camRef.current!;
+      const put = (el: HTMLElement | null, wx: number, wy: number, under = false) => {
+        if (!el) return;
+        const half = el.offsetWidth / 2 + 8;
+        const x = clamp((wx - Math.round(cam.cx)) * cam.zoom, half, Math.max(half, vw - half));
+        const at = (wy - Math.round(cam.cy)) * cam.zoom;
+        const y = under ? at : Math.max(at, el.offsetHeight + 8);
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${under ? '0' : '-100%'})`;
+      };
+      const [gx, gy] = drawnAt();
+      put(tagRef.current, Math.round(isoX(gx, gy)), Math.round(isoY(gx, gy)) - 30);
+      const o = offerRef.current;
+      // Dragged away or fitted, the tag would only land on the page's own text.
+      if (offerTagRef.current) offerTagRef.current.style.visibility = followRef.current ? '' : 'hidden';
+      // Under the tree's mark, and under the founder's feet when they are the lower.
+      if (o) put(offerTagRef.current, Math.round(isoX(o.gx, o.gy)), Math.round(Math.max(isoY(o.gx, o.gy) + 13, isoY(gx, gy) + 8)), true);
+    }
+
     function paintOnce() {
       const cam = camRef.current!;
       const t0 = perf ? performance.now() : 0;
@@ -1126,9 +1378,10 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         // Null on every world that never asked for a player, which is the
         // whole of what keeps a seed-only frame identical to the byte.
         avatarOn.current && avRef.current
-          ? { ...avRef.current, reach: REACH, offer: offerRef.current }
+          ? founderNow()
           : null
       );
+      if (avatarOn.current && avRef.current) placeTags();
       dirtyRef.current = false;
       if (!perf) return;
       const ms = performance.now() - t0;
@@ -1224,46 +1477,50 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
        * the clock afterwards. */
       if (avatarOn.current && avRef.current) {
         accumRef.current = Math.min(accumRef.current + dt, TICK_DT * MAX_CATCHUP);
+        const av = avRef.current;
         let stepped = 0;
         let changed = false;
         while (accumRef.current >= TICK_DT) {
           accumRef.current -= TICK_DT;
-          const av = avRef.current;
-          // Mid-swing the keys are ignored, and the log says so: what the
-          // link says was held is what the walk used, swing included.
-          const keys = av.act > 0 ? NO_INPUT : keysRef.current;
-          // The log is written by the tick that consumes the keys, before it
-          // does.
-          if (recordInput(walkRef.current, av.tick + 1, keys)) changed = true;
+          const mask = wantedMask(av);
+          // The log is written by the tick that uses the heading, before it
+          // does. Mid-swing there is none, and the log says so.
+          if (recordMask(walkRef.current, av.tick + 1, mask)) changed = true;
           const swinging = av.act > 0;
-          stepAvatar(world.map, snapRef.current!, av, keys);
+          prevRef.current.gx = av.gx;
+          prevRef.current.gy = av.gy;
+          stepWalker(world.map, snapRef.current!, av, mask);
           stepped++;
-          if (swinging) {
-            dirtyRef.current = true;
-            if (av.act === 0 && swingAtRef.current) {
-              const target = swingAtRef.current;
-              swingAtRef.current = null;
-              landFell(target);
-            }
+          if (av.moving) walkedFor.current++;
+          if (swinging && av.act === 0 && swingAtRef.current) {
+            const target = swingAtRef.current;
+            swingAtRef.current = null;
+            landFell(target);
           }
+          if (fallRef.current && --fallRef.current.left <= 0) landTrunk();
         }
+        // While the axe is up there is time to bake what comes after it.
+        if (av.act > 0 && swingAtRef.current) bakeWithout(swingAtRef.current, 5);
+        if (av.moving || av.act > 0 || fallRef.current || !reducedRef.current) dirtyRef.current = true;
+        if (followRef.current) followCam(dt);
         if (stepped) {
+          if (walkedFor.current > 45) setWalked(true);
           // What could be done from here, re-read every tick like the presence
-          // line; the card only re-renders when the target changes.
-          const o = avRef.current.act > 0 ? null : offerAt(world.map, snapRef.current!, avRef.current);
+          // line; the tag only re-renders when the target changes.
+          const busy = av.act > 0 || goRef.current || fallRef.current;
+          const o = busy ? null : offerAt(world.map, snapRef.current!, av, offerRef.current?.target);
           if ((o ? o.target : '') !== (offerRef.current ? offerRef.current.target : '')) {
             offerRef.current = o;
             setOffer(o);
+            if (o) setSay((was) => (was === NO_TREE ? '' : was));
             dirtyRef.current = true;
           }
-          if (followRef.current) followCam(avRef.current, stepped * TICK_DT);
-          if (avRef.current.moving) dirtyRef.current = true;
-          // A change of keys, or a founder still on the move: the address bar
-          // is owed the walk's end. Standing still owes it nothing.
-          if (changed || (avRef.current.moving && avRef.current.tick % 30 === 0)) syncWalk();
+          // A change of heading, or a founder still on the move: the address
+          // bar is owed the walk's end. Standing still owes it nothing.
+          if (changed || av.moving) syncWalk();
           // The ledger's attention, re-read every frame: standing still while
           // the crew tops the roof out beside you should change the line.
-          const p = presenceAt(world.map, snapRef.current!, avRef.current);
+          const p = presenceAt(world.map, snapRef.current!, av);
           const k = p ? p.key : '';
           if (k !== presenceRef.current) {
             presenceRef.current = k;
@@ -1287,7 +1544,9 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
 
     let raf = 0;
     let timer = 0;
-    if (reduced) {
+    // A founder needs every frame even so: at four a second nobody can walk. The
+    // valley itself stays as still as it was asked to be.
+    if (reduced && !avatarOn.current) {
       // No animation loop at all: a slow heartbeat keeps LIVE and playback
       // honest, and everything else repaints on demand.
       timer = window.setInterval(() => tick(0.25), 250);
@@ -1317,6 +1576,9 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') setTouch(true);
+    // One finger moves the map; a second one down does not take it over.
+    if (drag.current && avatarOn.current) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   }, []);
@@ -1334,7 +1596,10 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   }, []);
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
-    if (drag.current?.id === e.pointerId) drag.current = null;
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current = null;
+    // Let go while still walking, and the view goes back to the walk.
+    if (padRef.current || heldRef.current.length) api.current?.takeView();
   }, []);
 
   useEffect(() => {
@@ -1444,30 +1709,14 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   }, [syncMoment]);
 
   /* ---- the founder (additive: PLAY only) ---------------------------------
-   * Which held key means which way. WASD and the arrows are the same four
-   * directions, and both are HELD keys: keydown sets a flag, keyup clears it,
-   * and the simulation tick is the only thing that ever reads them. Nothing
-   * moves on the keydown event itself — a key repeat is not a step.
+   * WASD and the arrows are the same four directions, and both are HELD keys:
+   * keydown puts one on the list, keyup takes it off, and the simulation tick
+   * is the only thing that ever reads it. A key repeat is not a step.
    *
    * On the play route the arrows belong to the founder, so the quarter-hour
    * seek they do everywhere else is off. The transport keeps space, and the
    * scrubber and the buttons are all still there.
    * ------------------------------------------------------------------------ */
-  const AVATAR_KEYS: Record<string, keyof AvatarInput> = {
-    ArrowUp: 'up',
-    ArrowDown: 'down',
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    w: 'up',
-    a: 'left',
-    s: 'down',
-    d: 'right',
-    W: 'up',
-    A: 'left',
-    S: 'down',
-    D: 'right',
-  };
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -1475,16 +1724,22 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // On a scrolling page space and the arrows are the page's, right up until
       // the visitor has actually put focus inside the world.
       if (embed && !wrapRef.current?.contains(document.activeElement)) return;
-      if (avatar && tag !== 'INPUT') {
-        const dir = AVATAR_KEYS[e.key];
-        if (dir) {
-          e.preventDefault();
-          keysRef.current[dir] = true;
-          // Any step on the keyboard takes the camera back off the visitor.
-          followRef.current = true;
+      if (avatar) {
+        // A key held with ⌘, Ctrl or Alt is the browser's. macOS also never
+        // sends the keyup of a key let go while ⌘ is down, so drop them all.
+        if (e.metaKey || e.ctrlKey || e.altKey) {
+          heldRef.current = [];
           return;
         }
-        if (e.key === 'f' || e.key === 'F') {
+        // The arrows still nudge the time slider for somebody who tabbed to it.
+        if (WALK_KEYS[e.code] && !(tag === 'INPUT' && e.code.startsWith('Arrow'))) {
+          e.preventDefault();
+          if (e.repeat || heldRef.current.includes(e.code)) return;
+          heldRef.current = [...heldRef.current, e.code];
+          api.current?.takeView();
+          return;
+        }
+        if (e.code === 'KeyF') {
           e.preventDefault();
           if (!e.repeat) api.current?.fell();
           return;
@@ -1502,27 +1757,34 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      const dir = AVATAR_KEYS[e.key];
-      if (dir) keysRef.current[dir] = false;
+      if (e.key === 'Meta') heldRef.current = [];
+      else heldRef.current = heldRef.current.filter((c) => c !== e.code);
     };
     // A tab that loses focus mid-stride would otherwise come back still
     // walking, because the keyup happened somewhere else.
     const release = () => {
-      keysRef.current.up = false;
-      keysRef.current.down = false;
-      keysRef.current.left = false;
-      keysRef.current.right = false;
+      heldRef.current = [];
+      padRef.current = 0;
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', release);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', release);
+      document.removeEventListener('visibilitychange', release);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [togglePlay, seek, embed, avatar]);
+
+  /** A click or a drag on the page's own controls leaves them holding the
+   * keyboard, and the walk needs it back. Tabbing to one is left alone. */
+  const onClickCapture = useCallback((e: React.MouseEvent) => {
+    if (!avatarOn.current || e.detail === 0) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  }, []);
 
   const latest = lines.length ? lines[lines.length - 1].text : '';
   const pct = (clamp(tDisp, 0, 24) / 24) * 100;
@@ -1531,8 +1793,11 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
 
   return (
     <div
-      className={`genesis${embed ? ' gen-embed' : ''}${barOpen ? ' gen-open' : ''}`}
+      className={`genesis${embed ? ' gen-embed' : ''}${barOpen ? ' gen-open' : ''}${
+        avatar ? ' gen-play-page' : ''
+      }${avatar && touch ? ' gen-touch' : ''}`}
       ref={wrapRef}
+      onClickCapture={avatar ? onClickCapture : undefined}
     >
       <style>{CSS}</style>
       <canvas
@@ -1551,17 +1816,53 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         role="img"
       />
 
+      {/* ---- the founder (additive: PLAY only) ---- */}
+      {avatar && (say || !walked) ? (
+        <p className="gen-tag gen-me" ref={tagRef} role="status">
+          {say || (
+            <>
+              <b>This is you.</b>{' '}
+              {touch ? 'Hold the pad to walk.' : 'WASD or arrows to walk.'}
+            </>
+          )}
+        </p>
+      ) : null}
+      {avatar && offer && !touch ? (
+        <p className="gen-tag gen-fellable" ref={offerTagRef}>
+          <kbd>{offer.key}</kbd> {offer.label}
+        </p>
+      ) : null}
+      {avatar && touch ? (
+        <>
+          <WalkPad headingRef={padRef} onStart={() => api.current?.takeView()} />
+          <button
+            type="button"
+            className={`gen-axe${offer ? ' on' : ''}`}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              api.current?.fell();
+            }}
+            onClick={(e) => {
+              // The keyboard's way in; a finger has already been heard above.
+              if (e.detail === 0) api.current?.fell();
+            }}
+            aria-label={offer ? offer.label : 'Fell a tree. None close enough'}
+          >
+            <svg viewBox="0 0 16 16" width="30" height="30" aria-hidden="true" shapeRendering="crispEdges">
+              <path fill="#b3855b" d="M3 13h2v2H3zM4 11h2v2H4zM5 9h2v2H5zM6 7h2v2H6zM7 5h2v2H7zM8 3h2v2H8z" />
+              <path fill="#8b8494" d="M9 1h3v1h2v2h1v4h-3V7h-2V5H9z" />
+            </svg>
+            <span>{offer ? offer.label.replace('Fell the ', 'Fell ') : 'Fell'}</span>
+          </button>
+        </>
+      ) : null}
+      {/* ---- end the founder (additive) ---- */}
+
       <div className={`gen-ticker${hush ? ' gen-hush' : ''}`} aria-hidden="true">
         {/* ---- the founder (additive: PLAY only) ----
             The ledger noticing you, at the head of the ledger's own column and
             in the ledger's own voice — inverted, because this is the one line
             in the stack that is about the reader rather than about the day. */}
-        {avatar && offer ? (
-          <p className="gen-offer" key={offer.target}>
-            <span className="gen-stamp">{offer.key}</span>
-            {offer.text}
-          </p>
-        ) : null}
         {avatar && presence ? (
           <p className="gen-you" key={presence.key}>
             <span className="gen-stamp">You</span>
@@ -1765,6 +2066,91 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
     </div>
   );
 }
+
+/* ---- the founder (additive: PLAY only) ---------------------------------- *
+ * The thumb pad. It writes the heading under the thumb into a ref that the
+ * tick reads, exactly where the held keys go, and draws its own knob without
+ * a React render. It is its own element with its own pointer, so one thumb
+ * walks while another finger drags the map.
+ * ------------------------------------------------------------------------- */
+const PAD_DEAD = 9;
+const PAD_REACH = 40;
+
+function WalkPad({
+  headingRef,
+  onStart,
+}: {
+  headingRef: React.RefObject<number>;
+  onStart: () => void;
+}) {
+  const knob = useRef<HTMLSpanElement | null>(null);
+  const id = useRef<number | null>(null);
+  /** The direction the current heading was picked for, so a thumb resting on
+   * the line between two does not flicker between them. */
+  const picked = useRef(0);
+
+  const track = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width / 2;
+    const y = e.clientY - r.top - r.height / 2;
+    const d = Math.hypot(x, y);
+    const k = d > PAD_REACH ? PAD_REACH / d : 1;
+    if (knob.current) knob.current.style.transform = `translate(${x * k}px, ${y * k}px)`;
+    if (d < PAD_DEAD) {
+      headingRef.current = 0;
+      return;
+    }
+    const a = Math.atan2(y, x);
+    const turn = Math.abs(Math.atan2(Math.sin(a - picked.current), Math.cos(a - picked.current)));
+    if (headingRef.current && turn < 0.12) return;
+    const mask = maskToward(x, y);
+    if (!headingRef.current) onStart();
+    if (mask !== headingRef.current) {
+      headingRef.current = mask;
+      picked.current = a;
+    }
+  };
+  const end = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (id.current !== e.pointerId) return;
+    id.current = null;
+    headingRef.current = 0;
+    if (knob.current) knob.current.style.transform = '';
+  };
+
+  useEffect(
+    () => () => {
+      headingRef.current = 0;
+    },
+    [headingRef]
+  );
+
+  return (
+    <div
+      className="gen-pad"
+      aria-hidden="true"
+      onPointerDown={(e) => {
+        if (id.current !== null) return;
+        id.current = e.pointerId;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        track(e);
+      }}
+      onPointerMove={(e) => {
+        if (id.current === e.pointerId) track(e);
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <i>▴</i>
+      <i>▸</i>
+      <i>▾</i>
+      <i>◂</i>
+      <span ref={knob} />
+    </div>
+  );
+}
+/* ---- end the founder (additive) ----------------------------------------- */
 
 /* --------------------------------- styles -------------------------------- */
 
@@ -2045,28 +2431,6 @@ const CSS = `
   letter-spacing: 0.06em;
 }
 .gen-ticker.gen-hush p.gen-you { opacity: 0.86; }
-/* The offer: cream like the ledger, with the key as a mint keycap where the
- * clock would be — so it reads as a line the day is waiting on, not a line it
- * has written. */
-.gen-ticker p.gen-offer {
-  background: #fdf8ef;
-  border-color: #4fd0a4;
-  color: #413a55;
-  margin-bottom: 6px;
-  max-width: 330px;
-}
-.gen-ticker p.gen-offer .gen-stamp {
-  display: inline-block;
-  min-width: 1.1em;
-  padding: 0 0.3em;
-  border-radius: 3px;
-  background: #4fd0a4;
-  color: #fdf8ef;
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-.gen-ticker.gen-hush p.gen-offer { opacity: 0.86; }
 /* ---- end the founder (additive) ---- */
 .gen-ticker p[data-age='1'] { opacity: 0.72; }
 .gen-ticker p[data-age='2'] { opacity: 0.48; }
@@ -2185,4 +2549,146 @@ const CSS = `
   .gen-world button { font-size: 0.68rem; padding: 0 7px; }
   .gen-corner { right: 10px; top: 10px; gap: 6px; }
 }
+
+/* ---- the founder (additive: PLAY only) ------------------------------------
+ * Everything below hangs off .gen-play-page, which only the avatar sets. */
+.gen-play-page { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.gen-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 5px 10px;
+  max-width: min(280px, calc(100% - 24px));
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  pointer-events: none;
+  width: max-content;
+  will-change: transform;
+}
+.gen-me {
+  color: #fdf8ef;
+  background: rgba(65, 58, 85, 0.94);
+  border: 1px solid rgba(253, 248, 239, 0.3);
+  text-align: center;
+}
+.gen-fellable {
+  color: #413a55;
+  background: #fdf8ef;
+  border: 1px solid #4fd0a4;
+  padding: 3px 9px 3px 4px;
+  font-size: 0.76rem;
+}
+.gen-fellable kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 3px;
+  border-radius: 4px;
+  background: #1f7a5e;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+.gen-pad {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 3;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(253, 248, 239, 0.62);
+  border: 2px solid rgba(65, 58, 85, 0.35);
+  touch-action: none;
+}
+.gen-pad i {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding-top: 3px;
+  font-style: normal;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: rgba(65, 58, 85, 0.75);
+  pointer-events: none;
+}
+.gen-pad i:nth-of-type(2) { align-items: center; justify-content: flex-end; padding: 0 6px; }
+.gen-pad i:nth-of-type(3) { align-items: flex-end; padding: 0 0 3px; }
+.gen-pad i:nth-of-type(4) { align-items: center; justify-content: flex-start; padding: 0 6px; }
+.gen-pad span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 50%;
+  background: #c23a4b;
+  border: 3px solid #fdf8ef;
+  box-shadow: 0 2px 8px rgba(31, 28, 45, 0.35);
+  pointer-events: none;
+}
+.gen-axe {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  z-index: 3;
+  width: 92px;
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  border: 2px solid rgba(65, 58, 85, 0.3);
+  background: rgba(253, 248, 239, 0.62);
+  color: #413a55;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.05;
+  touch-action: none;
+}
+.gen-axe svg { opacity: 0.55; }
+.gen-axe.on { background: #fdf8ef; border-color: #1f7a5e; box-shadow: 0 0 0 4px rgba(79, 208, 164, 0.55); }
+.gen-axe.on svg { opacity: 1; }
+/* With thumbs along the bottom, the clock and its controls go to the top,
+   and the ledger makes room as it does on any phone. */
+@media (max-width: 1560px) {
+  .gen-play-page .gen-ticker { bottom: 82px; }
+}
+.gen-touch .gen-ticker { display: none; }
+.gen-touch .gen-chip {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  bottom: auto;
+  transform: none;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 8px 0 15px;
+  border-radius: 999px;
+  font: inherit;
+  color: #413a55;
+  background: rgba(253, 248, 239, 0.94);
+  border: 1px solid rgba(65, 58, 85, 0.14);
+}
+.gen-touch .gen-chip i { transform: rotate(180deg); }
+.gen-touch .gen-bar { display: none; bottom: auto; top: 10px; z-index: 4; }
+.gen-touch.gen-open .gen-bar { display: flex; flex-wrap: wrap; }
+.gen-touch.gen-open .gen-corner { top: 122px; }
+.gen-touch .gen-scrub { order: 2; flex: 1 1 60%; }
+.gen-touch .gen-clock { order: 3; display: flex; }
+.gen-touch .gen-clock .gen-day { display: none; }
+.gen-touch.gen-open .gen-chip { display: none; }
+.gen-touch .gen-fold { display: block; transform: rotate(180deg); }
+/* ---- end the founder (additive) ---- */
 `;
