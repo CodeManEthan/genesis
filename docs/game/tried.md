@@ -548,3 +548,11 @@ const lay = (a: Shift['over'], b: Shift['over']): Shift['over'] => (a && b ? { k
 // and in the loop over PEOPLE, for `over: over ?? sh.over`:
 over: lay(sh.over, over)
 ```
+
+**`src/game/parts/hands/rules.ts`, `next`.** Once `work` is there, the hardy and whoever a squad keeps up stay up a little after dark: `homes` has nothing for them then, and `hands`, asked last, puts them to bed by its own rule, which knows nothing of given beds. With `rules.work` set by hand they stay up with this in place of `if (dark) return lie();`:
+
+```ts
+if (dark) return w.rules.homes ? idle() : lie();
+```
+
+**`src/game/core.ts`, `stay`.** It changes who belongs to a town without building the lists by town again; `homes` counts whoever is at a task over the whole land for that reason.
