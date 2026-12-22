@@ -117,6 +117,9 @@ import {
 import { LEAN_FOR, leanOf } from './living.ts';
 import { isoX, isoY, type Biome, type RoofStyle, type StructureRole, type TreeKind, type Vec2 } from './types';
 
+/* ---- the first pictures (additive): a shelf in a file of its own ---- */
+import CatalogFirst, { FIRST_NAV } from './CatalogFirst.tsx';
+
 /* ------------------------------ enumerations ----------------------------- */
 
 /** Mirrors the StructureRole union in types.ts, in declaration order. */
@@ -1007,6 +1010,11 @@ const COVERAGE: { head: string; body: string }[] = [
       'drawFounder is the player, and the player only exists on /play, where TheGenesis is mounted with avatar. No GenesisMap, timeline or ambient crowd ever produces one, so nothing on the homepage or in the archive can draw it and no seeded frame changes because it exists. It follows drawBot in pixel size, skin and ink, and differs in three things nobody else has: an 11px straw brim, which is the lightest shape on any figure and finds the founder over dark firs and at night; a deep red coat, long where every villager is pastel and stops at the hip; and 24px of height against 17. A pale ring marks the ground they stand on. There are three views — across the screen, towards it and away — so walking up the valley shows a back and a pack. The walk is eight frames a cycle and its phase counts ground covered, not time, so the planted boot stays put. Standing is a slow breath and a blink. Felling is three swings, each raised and then struck, with chips on the strike; after the last the tree goes over with the same lean the day uses for its own (AvatarDraw.fall). After dark they carry a lantern, with a halo like any other lamp. Where a tree, a roof or a townsperson covers the founder, renderGenesis lays the figure over the top at half strength; that pass has no tile here because it is the same sprite. drawOfferMark is the mark on the tile of the tree that F would fell, cased in cream because a thin mint line on its own vanishes into the wood.',
   },
   /* ---- end the founder (additive) ---- */
+  {
+    head: 'The people at work are asked for by nobody yet',
+    body:
+      'drawPerson, drawLongLog and drawHandcart (art-people.ts) take every state from their caller, and no page but this one calls them. The founder is one of the five looks: standing, walking and chopping go to drawFounder itself, and the poses it never had are drawn to the same frame. drawHandcart is not drawCart: that one is a townsperson and a cart in a single drawing, with no way to be empty. Every kind of work is seen from the side only; a person walking up or down the screen with a load has a front and a back.',
+  },
   {
     head: 'shed is the last role with no art of its own',
     body:
@@ -2250,6 +2258,9 @@ export default function Catalog() {
         <a href="#infrastructure">Infrastructure <b>{counts.infra}</b></a>
         <a href="#terrain">Terrain <b>{counts.terrain}</b></a>
         <a href="#palette">Palette <b>{counts.palette}</b></a>
+        {FIRST_NAV().map((n) => (
+          <a href={`#${n.id}`} key={n.id}>{n.label} <b>{n.count}</b></a>
+        ))}
         <a href="#coverage">Coverage <b>{COVERAGE.length}</b></a>
       </nav>
 
@@ -2434,6 +2445,8 @@ export default function Catalog() {
             items={seasons}
           />
         </Section>
+
+        <CatalogFirst />
 
         <section id="palette">
           <h2>
