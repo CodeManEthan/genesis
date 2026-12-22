@@ -962,13 +962,19 @@ export function offerAt(
    * nearer, so walking through a wood does not flick from trunk to trunk. */
   keep?: string
 ): Offer | null {
+  const hurry = Math.hypot(av.vx ?? 0, av.vy ?? 0);
   let best: TreeSpec | null = null;
   let bd = REACH;
   for (const tr of map.trees) {
     if (snap.trees.get(tr.id)) continue; // felling, or a stump
     const d = Math.hypot(tr.gx - av.gx, tr.gy - av.gy);
     if (d >= REACH) continue;
-    const felt = tr.id === keep ? d - 0.5 : d;
+    if (hurry) {
+      // On the move: nothing behind them, and no change of mind mid-stride.
+      const back = (tr.gx - av.gx) * av.vx! + (tr.gy - av.gy) * av.vy!;
+      if (back < -0.6 * hurry) continue;
+    }
+    const felt = tr.id === keep ? d - (hurry ? REACH : 0.5) : d;
     if (felt < bd) {
       bd = felt;
       best = tr;

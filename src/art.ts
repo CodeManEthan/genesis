@@ -2692,8 +2692,8 @@ const OFFER_CREAM = '#fdf8ef';
 /**
  * A diamond on the ground, `w` px to either side and `h` px above and below.
  *
- * Solid, cased in cream so it reads over pixel art, with a stake driven in at
- * the top vertex: the thing on offer stands on this.
+ * Solid, and cased in cream so it reads over pixel art: the thing on offer
+ * stands on this.
  *
  * A thin mint line on its own vanishes into the wood; the casing is the
  * difference, and it is one pixel each side.
@@ -2717,13 +2717,6 @@ export function drawOfferMark(
   };
   plot(OFFER_CREAM, 1);
   plot(OFFER_MINT, 0);
-  // The stake: a post at the top vertex with a mint pennant off it.
-  ctx.fillStyle = PAL.woodDark;
-  ctx.fillRect(px, py - h - 7, 1, 8);
-  ctx.fillStyle = OFFER_CREAM;
-  ctx.fillRect(px + 1, py - h - 8, 5, 4);
-  ctx.fillStyle = OFFER_MINT;
-  ctx.fillRect(px + 1, py - h - 7, 4, 2);
 }
 /* ---- end the founder (additive) ----------------------------------------- */
 

@@ -74,7 +74,6 @@ import {
   decodePlayLog,
   encodePlayLog,
   footingAt,
-  headingOf,
   maskToward,
   offerAt,
   presenceAt,
@@ -380,6 +379,7 @@ function heldMask(held: readonly string[]): number {
   }
   return up | across;
 }
+const NO_TREE = 'No tree close enough. Walk up to one.';
 /** Ticks a felled tree takes to go over. */
 const FALL_TICKS = 38;
 /** Longest the founder will walk to a tree before swinging anyway. */
@@ -513,7 +513,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   /** The tree they are walking up to, axe in mind, and the spot beside it. */
   const goRef = useRef<{ target: string; gx: number; gy: number; left: number } | null>(null);
   /** The tree going over after the last swing. */
-  const fallRef = useRef<{ gx: number; gy: number; kind: TreeSpec['kind']; seed: number; left: number } | null>(null);
+  const fallRef = useRef<{ gx: number; gy: number; kind: TreeSpec['kind']; seed: number; left: number; id: string; at?: number } | null>(null);
   /** The tag over the founder's head, and the one beside the tree. Placed by
    * hand each frame: a React render for every step would be a waste. */
   const tagRef = useRef<HTMLParagraphElement | null>(null);
@@ -1084,6 +1084,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // back on the first doorstep of the new one rather than left standing
       // in whatever the old coordinates now happen to be.
       placeAvatar();
+      if (avatarOn.current) speak('This is you, at the first doorstep of a new map.', 5000);
       logSigRef.current = LOG_FORCE;
       pushLog();
       setSeed(s);
@@ -1123,6 +1124,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // the day's play.
       inputsRef.current = [];
       placeAvatar();
+      if (avatarOn.current) speak('Midnight. A new valley, and you at its first doorstep.', 8000);
 
       // The ledger starts over: yesterday's closing line goes out with the
       // light, and the founding of the new valley fades in with the pre-dawn.
@@ -1148,6 +1150,15 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
      *
      * The walk up to the tree is written down as headings, the same as if a
      * hand had held them, so the replay needs to know nothing about it. */
+    const landTrunk = () => {
+      const f = fallRef.current;
+      fallRef.current = null;
+      dirtyRef.current = true;
+      const snap = snapRef.current!;
+      if (!f || f.at === undefined || snap.trees.get(f.id) !== 'stump') return;
+      snap.felled.set(f.id, f.at);
+      scene.veg.size = -1; // look at the trees again
+    };
     const landFell = (target: string) => {
       const av = avRef.current;
       const tree = world.map.trees.find((tr) => tr.id === target);
@@ -1155,6 +1166,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       // To the hundredth the link keeps, and never ahead of the clock.
       const t = clamp(Math.floor(tRef.current * 100) / 100, 0.02, 23.97);
       const next = inputsRef.current.concat([{ t, kind: 'fell', target }]);
+      landTrunk();
       const baked = bakeWithout(target, Infinity)!;
       prebake = null;
       inputsRef.current = next;
@@ -1167,7 +1179,14 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       snapRef.current = world.snapshotAt(world.map, world.timeline, tRef.current);
       // Nobody else in the valley has moved: the crowd is kept as it stands.
       syncAmbient(scene, amb, snapRef.current);
-      fallRef.current = { gx: tree.gx, gy: tree.gy, kind: tree.kind, seed: tree.seed, left: FALL_TICKS };
+      // The trunk is on the ground when it gets there: until then the snapshot
+      // is not told it is down, and `landTrunk` tells it.
+      const snap = snapRef.current;
+      fallRef.current = {
+        gx: tree.gx, gy: tree.gy, kind: tree.kind, seed: tree.seed, left: FALL_TICKS,
+        id: target, at: snap.felled.get(target),
+      };
+      snap.felled.delete(target);
       logSigRef.current = LOG_FORCE;
       pushLog();
       dirtyRef.current = true;
@@ -1178,7 +1197,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       if (!avatarOn.current || !av || av.act > 0 || goRef.current) return;
       const o = offerRef.current;
       if (!o) {
-        speak('No tree close enough. Walk up to one.');
+        speak(NO_TREE);
         return;
       }
       if (inputsRef.current.length >= INPUT_LOG_MAX) {
@@ -1194,20 +1213,16 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       const at = footingAt(world.map, snapRef.current!, near[0], near[1]).walkable ? near : off(-mine);
       goRef.current = { target: o.target, gx: at[0], gy: at[1], left: APPROACH_TICKS };
       takeView();
+      setWalked(true);
       dirtyRef.current = true;
     };
     /** The heading for this tick, with the walk up to a tree folded in. */
     const wantedMask = (av: AvatarState): number => {
       if (av.act > 0) return 0;
-      const hand = padRef.current || heldMask(heldRef.current);
+      // Once F is pressed the tree has them until it is down, a second or two:
+      // a hand still on the keys from walking up must not call it off.
       const go = goRef.current;
-      if (!go) return hand;
-      if (headingOf(hand)) {
-        // Walking off is changing your mind.
-        goRef.current = null;
-        prebake = null;
-        return hand;
-      }
+      if (!go) return padRef.current || heldMask(heldRef.current);
       const dx = isoX(go.gx, go.gy) - isoX(av.gx, av.gy);
       const dy = isoY(go.gx, go.gy) - isoY(av.gx, av.gy);
       if (go.left-- > 0 && Math.hypot(dx, dy * 2) > 3) return maskToward(dx, dy);
@@ -1344,6 +1359,8 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       const [gx, gy] = drawnAt();
       put(tagRef.current, Math.round(isoX(gx, gy)), Math.round(isoY(gx, gy)) - 30);
       const o = offerRef.current;
+      // Dragged away or fitted, the tag would only land on the page's own text.
+      if (offerTagRef.current) offerTagRef.current.style.visibility = followRef.current ? '' : 'hidden';
       if (o) put(offerTagRef.current, Math.round(isoX(o.gx, o.gy)), Math.round(isoY(o.gx, o.gy)) + 13, true);
     }
 
@@ -1479,10 +1496,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
             swingAtRef.current = null;
             landFell(target);
           }
-          if (fallRef.current && --fallRef.current.left <= 0) {
-            fallRef.current = null;
-            dirtyRef.current = true;
-          }
+          if (fallRef.current && --fallRef.current.left <= 0) landTrunk();
         }
         // While the axe is up there is time to bake what comes after it.
         if (av.act > 0 && swingAtRef.current) bakeWithout(swingAtRef.current, 5);
@@ -1497,6 +1511,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
           if ((o ? o.target : '') !== (offerRef.current ? offerRef.current.target : '')) {
             offerRef.current = o;
             setOffer(o);
+            if (o) setSay((was) => (was === NO_TREE ? '' : was));
             dirtyRef.current = true;
           }
           // A change of heading, or a founder still on the move: the address
@@ -2643,6 +2658,9 @@ const CSS = `
 .gen-axe.on svg { opacity: 1; }
 /* With thumbs along the bottom, the clock and its controls go to the top,
    and the ledger makes room as it does on any phone. */
+@media (max-width: 1560px) {
+  .gen-play-page .gen-ticker { bottom: 82px; }
+}
 .gen-touch .gen-ticker { display: none; }
 .gen-touch .gen-chip {
   position: absolute;
@@ -2664,7 +2682,11 @@ const CSS = `
 }
 .gen-touch .gen-chip i { transform: rotate(180deg); }
 .gen-touch .gen-bar { display: none; bottom: auto; top: 10px; z-index: 4; }
-.gen-touch.gen-open .gen-bar { display: flex; }
+.gen-touch.gen-open .gen-bar { display: flex; flex-wrap: wrap; }
+.gen-touch.gen-open .gen-corner { top: 122px; }
+.gen-touch .gen-scrub { order: 2; flex: 1 1 60%; }
+.gen-touch .gen-clock { order: 3; display: flex; }
+.gen-touch .gen-clock .gen-day { display: none; }
 .gen-touch.gen-open .gen-chip { display: none; }
 .gen-touch .gen-fold { display: block; transform: rotate(180deg); }
 /* ---- end the founder (additive) ---- */

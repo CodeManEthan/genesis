@@ -4232,6 +4232,8 @@ export interface AvatarDraw {
 }
 /** Scratch for the founder's outline; made on first use, off module scope. */
 let founderCut: HTMLCanvasElement | null = null;
+/** The founder's lantern: lit with the dark, and not with the town's hours. */
+const lanternOf = (sky: { night: number }) => (sky.night > 0.25 ? Math.min(1, sky.night + 0.2) : 0);
 /* ---- end the founder (additive) ----------------------------------------- */
 
 export function renderGenesis(
@@ -4784,7 +4786,7 @@ export function renderGenesis(
       const still = avatar.still ?? 0;
       const act = avatar.act ?? 0;
       const view = avatar.view ?? 'front';
-      const lamp = sky.lamps > 0.25 ? 1 : 0;
+      const lamp = lanternOf(sky);
       items.push({
         depth: y + 1,
         // The ring is the widest thing standing, the axe the widest thing
@@ -4796,7 +4798,7 @@ export function renderGenesis(
         draw: (c) => drawFounder(c, px, py, faceRight, moving, phase, still, act, view, lamp),
       });
       // The lantern in their hand, on the same terms as every other lamp.
-      if (lamp) halos.push({ x: px, y: py - 9, r: 34, a: sky.lamps * 0.6 });
+      if (lamp) halos.push({ x: px, y: py - 9, r: 34, a: 0.6 * lamp });
     }
     // The stake beside whatever is on offer: a solid diamond on its tile,
     // cased in cream so it reads over the art, drawn before the tree so the
@@ -5064,7 +5066,7 @@ export function renderGenesis(
     c.clearRect(0, 0, 40, 40);
     drawFounder(
       c, 20, 34, avatar.faceRight, avatar.moving, avatar.phase, avatar.still ?? 0,
-      avatar.act ?? 0, avatar.view ?? 'front', sky.lamps > 0.25 ? 1 : 0
+      avatar.act ?? 0, avatar.view ?? 'front', lanternOf(sky)
     );
     // The body only: the shadow and the ring are part clear already.
     g.globalAlpha = 0.5;
@@ -5115,7 +5117,9 @@ export function renderGenesis(
     ctx.fillRect(0, 0, dw, dh);
     ctx.restore();
   }
-  if (halos.length && sky.lamps > 0.02) {
+  // The founder's lantern outlasts the town's last lamp, which goes out just
+  // before midnight; with no founder this is the condition it always was.
+  if (halos.length && (sky.lamps > 0.02 || (avatar && lanternOf(sky) > 0))) {
     const sp = glowSprite(scene);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
