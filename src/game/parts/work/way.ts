@@ -66,3 +66,8 @@ export function onward(w: World, t: Town, y0: Way): [Way, Effect[]] {
   }
   return [y, out];
 }
+/** How many stretches a way to there still takes, for its price. */
+export function lengthTo(w: World, t: Town, place: PlaceName): number {
+  const to = w.lands[t.land].survey.places[place]; if (to === undefined) return 0; const have = new Set<Cell>(wayOf(w, t.id).laid); for (const x of thingsOf(w, t.land, 'work/road')) for (const c of x.way!.cells) have.add(c); const { ground } = gridOf(w, t.land);
+  return Math.ceil(path(w, t, to).filter((c) => !have.has(c) && !'~:='.includes(ground[c])).length / 2);
+}

@@ -167,3 +167,17 @@ Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third c
 ## Must not touch
 
 The foundation, other parts' folders. No carts or sledges: `carts` adds them to these hauls. No settings for one person, no priorities, no more than six lines. What makes somebody good at a job is in [jobs](jobs.md). No raft trips.
+
+## As it was built
+
+Where this says something else than the text above, this holds.
+
+- **The order of "anything left"**: wood for the fires first of all; tasks of rank 5 and more; timber up to 24; the great way; the yard; up to twice each keep; then whatever lies about and what is left at the camp; then withies for a yoke.
+- **The index of promises** (`claims.ts`) is brought up to date before each answer by looking at whose plan is a new one. It follows from the world alone, so a copy gives the same, and it needs no limit in ticks and nobody waits for a tick that can be divided by 20.
+- **Hauling one way only** happens where the other town has under half of its number, or for a good nobody there can fetch by hand. Wood, food and withies are not carried a long way to come back with nothing.
+- **A yoke** is not offered to somebody with a backpack. It would take its place.
+- **The great way** fells the trees that stand on its cells. Thirty people have laid all of it, four places and three widenings, in about 28 days and not in 90 to 140.
+- **Rest.** Thirty people rest for 59% of the daylight, 66% at most, and not for 35%: food and water take about a third of a day, and the limits on the way (one in four) and the yard (two) were kept. The check guards 70%.
+- **At night** whoever is on the wrong bank of the river with nothing dry to cross on stays there: `work/stay`.
+- **The panel** also shows a line the player has taken to nothing, so that the next tap does not land on another one, and can add a line. Each place the great way could go to has its price beside it: stretches and loads.
+- **Closed game.** Work goes on while the game is closed, by this part's own choice: `CLOSED` in `rules.ts`.

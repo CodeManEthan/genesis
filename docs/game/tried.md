@@ -468,3 +468,24 @@ What was changed, nobody doing less for it: a walk is asked after many times a t
 **On the edge:** with everybody far, the worst single second was 25, 68 and 49 ms of 50 in those three runs. It is the first hour ever lived in a process, before the code is warm. The floor does the same in turn: 35 to 45 ms, and 38 to 45 with all three. It was left as it is, and so was its limit. Taken by themselves, the three runs in turn above also have one of all three over 4 ms, on a machine on which the floor had one at 4.8.
 
 No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.
+
+## Work
+
+**Other parts' checks with this part there.** All of `life` and `hands` hold as they are, and so does `laws` but for "random letters changed in a tail", which measures milliseconds and was run beside other work. Seven rows took for granted that nobody does a hand's turn by themselves. Each line below was tried on a copy: every row holds with it. None of these files was changed.
+
+| Where | Why it fails | As it is | As it has to be |
+| --- | --- | --- | --- |
+| `night.check.mjs`, `calledUp` | The number of the squad is read before the land catches up, and a tree felled in that hour takes it | ``const id = `s${p.w.next}`; p.watch(); p.put(`` | ``p.watch(); const id = `s${p.w.next}`; p.put(`` |
+| `night.check.mjs`, `town` | The hardy one works on for a while after dark and brings wood while it is counted | `if (near) p.watch(); const home =` | `if (near) p.watch(); for (const q of Object.values(p.w.people)) if (q.trait === 'hardy') q.trait = 'adventurous'; const home =` |
+| `homes.check.mjs`, `leave` | The others build at the site in the hour in which it is put there | `p.to(7); const id = site(p, c, 12);` and `finally { part.next = next; } return {};` | `p.to(7); const { part: work } = G.PARTS.work; const { next: listed } = work; work.next = () => null; const id = site(p, c, 12);` and `finally { part.next = next; work.next = listed; } return {};` |
+| `river.check.mjs`, `byTree` | Those who helped carry their wood to the store while the first one crosses | `{ const o = p.be(i); if (o.go(to) < 0) return { bad: ` before `is not over` | `{ p.p(i).load = { wood: 2 }; p.p(i).plan = null; const o = p.be(i); if (o.go(to) < 0) return { bad: ` |
+| `river.check.mjs`, `twelve` | People who are not in the squad fell trees meanwhile, so there is more wood and not less | ``const was = there(p); const come`` and ``if (there(p) !== was) return { bad: `there was ${was}, there is ${there(p)}` }; return trunk`` | ``const come`` and ``if (p.sums().length) return { bad: `lost: ${p.sums()}` }; return trunk`` |
+
+**A fire that goes out over two who sleep, in `night/rules.ts`.** In one valley of 100 (29) two on the far bank lie down by a fire that burns until 23. `lastsAll` counts the wood within 8 cells of the fire, but it is `nearBy` that feeds it, within 8 cells of whoever sleeps two cells away: a pile between the two is counted and never burnt. In `lastsAll`, `apart2(x.at, f.at) <= 64` has to be `<= 32`. Tried: 100 of 100. With `<= 4` it was 62 of 100.
+
+**Wrong here, and put right.** Each of these was found by the checks of another part:
+
+- Somebody with a full load was given an errand by hand and laid the load down: water drawn at dusk did not come home. Whoever carries something brings it home first.
+- A far land lives an hour in one go, by the clock of its beginning. What was begun at 18 ended there in the dark. The hour in hand counts as gone.
+- `homes` leaves up whoever is not tired, and `hands` then sent them home through the river in the dark. They stay on their bank now, in a bed or by a fire.
+- The pile at the camp was left full when nothing was short. It is brought home once the timber is in.

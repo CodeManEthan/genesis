@@ -12,7 +12,7 @@ import { EDIBLE, apart2, bears, cost, dayOf, feeds, fills, gridOf, hourOf, isDar
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
 import { claimsOf, coming, count, heads, taking, type Claims } from './claims.ts';
-import { HANDS, LOADS, STRETCH, heapsBy, inHand, lay, matter, most, onward, piled, placesOf, sliceOf, stretchAt, stretches, wayOf, type Slice, type Way } from './way.ts';
+import { HANDS, LOADS, STRETCH, heapsBy, inHand, lay, matter, most, onward, piled, placesOf, sliceOf, stretchAt, stretches, lengthTo, wayOf, type Slice, type Way } from './way.ts';
 import { text } from './words.ts';
 
 export { sliceOf, wayOf } from './way.ts';
@@ -384,4 +384,4 @@ export const part: Part = {
   offers: offersFor, ready, done, entry, next, hour, dawn,
 };
 export const offers = { lacks: (w: World, town: TownId): Goods => against(w, town, -1), spare: (w: World, town: TownId): Goods => against(w, town, 1) };
-export { stretches, placesOf };
+export { stretches, placesOf, lengthTo };
