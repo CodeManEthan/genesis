@@ -49,6 +49,7 @@ Nothing is taken from `claude/genesis-game-design` or any `sketch/` branch now. 
 | `scripts/game/docs.mjs` | Writes the code in the foundation, the core and the survey again from `src/game`. `tidy` fails when the two differ |
 | `scripts/game/play.mjs` | Somebody pressing what is offered, for the checks of `life` and `hands` |
 | `scripts/game/page.check.mjs` | The Chromium rows of section 7, on the one-page file: no server. With `--pictures <folder>` it leaves what it saw |
+| `scripts/game/speed.mjs` | The crowds measured: each scene many times, plain and slowed four times, two ways of drawing in turn. The row of crowds in `page.check.mjs` uses it |
 | `site/scripts/camera-ab.mjs` | The pictures for moving the camera, below. `ab.mjs` has one size and cannot zoom, drag or walk |
 | `site/src/pages/world.astro`, `scripts/game/one-page.mjs` | The game's address, full screen; and the same page as one HTML file that asks the network for nothing, `/speed` in it, for `scripts/phone-build.mjs` |
 
@@ -205,11 +206,26 @@ The scenes of [the foundation](../foundation.md), section 9, are made by `src/ga
 | Night, slowed, 2 to one; 3 | 60; none | 160; none | 240; none |
 
 - **So 200 in full, and at most 2 canvas pixels to one.** Slowed, that is 17 to 24 ms a frame by day and about 40 in deep night with a crowd, 25 frames a second. With 3 to one the night alone, with nobody in it, is too slow.
-- The whole night frame, slowed, 2 to one: 36 ms with 100 people, 47 with 300, 59 with 1,000. **Deep night with a crowd does not hold 30 on that setting, and it has to for 500 in squads, and for 100 at their own work, before the floor is done.** In this order, until it does: torches within 4 cells of each other drawn as one light; the night painted at half the size and stretched; the land behind the crowd kept from the frame before; drawing on the graphics chip.
+- The whole night frame, slowed, 2 to one, in that trial: 36 ms with 100 people, 47 with 300, 59 with 1,000.
 - **One light a squad:** the night over 1,000 people is 12 ms and not 68, slowed 70 and not 321. A torch for each also burns the middle of a crowd to plain white.
 - `townLooks(1000)` takes 17.7 seconds and 113 MB of pictures. 24 looks take 47 ms and 23 to paint.
 - A town of 60 houses at night: 14 ms with either light; slowed, 88 with the homepage's and 119 with `paintNight`.
 - A simple figure is about 7 x 16. At 5 x 9 it looks like a child beside the others. The change at the lower zooms was judged by size and not measured.
+
+**The page as it is, both crowds in deep night** (**measured** with `node scripts/game/speed.mjs`: 8 runs of 5 seconds each, none left out). A scene holds when every run has 30 frames a second on the average and 95 of 100 frames are under 40 ms.
+
+| Deep night, 390 x 844 | Frames a second, middle and worst run | 95 of 100 frames under | Work of a frame: rules, people, land, light | Runs that hold |
+| --- | --- | --- | --- | --- |
+| 500 in squads, before | 49 and 38; in a later trial 35 and 25 | 50 to 67 ms | 12.5 ms: 0.5, 1.0, 5.2, 5.9 | 7 of 8; 0 of 4 |
+| **500 in squads, now** | **55 and 48** | 33 ms | 14 ms: 0.6, 1.1, 5.7, 6.8 | **8 of 8** |
+| 100 at their own work, before | 51 and 46; in a later trial 39 and 37 | 33 to 67 ms | 11.6 ms: 0.4, 0.8, 3.9, 6.5 | 8 of 8; 0 of 4 |
+| **100 at their own work, now** | **55 and 46** | 33 ms | 15 ms: 0.5, 1.0, 5.0, 8.6 | **8 of 8** |
+| 500 in squads, slowed four times | 8 and 5 | 317 ms | 103 ms: 13, 6, 56, 29 | 0 of 8 |
+| 100 at their own work, slowed four times | 7 and 6 | 317 ms | 130 ms: 13, 6, 58, 52 | 0 of 8 |
+
+- **What was slow was the measuring.** Opened with `?speed`, as the checks do, the page went on drawing the whole valley behind the speed page, at about 10 ms a frame that no column showed. Now nothing is drawn under it (`cover` in `engine.ts`). With two processors kept busy beside it both nights still hold: 53 and 54 in the middle, 47 at worst.
+- **None of the four steps for the night is taken**, since it holds without them. In this order, if a phone needs them: torches within 4 cells of each other drawn as one light (`join`, written and off; about 1 ms less, and a light may jump when another torch comes first, which has to be mended before it is used); the night painted at half the size and stretched (`half`, a name only); the land behind the crowd kept from the frame before (`keep`, a name only); drawing on the graphics chip (not begun).
+- **Slowed four times neither holds, by far:** this machine paints without a graphics chip and the painting is slowed too, so it says little about a phone, and no phone was tried.
 
 ## 7. Checks, and the numbers that fail them
 

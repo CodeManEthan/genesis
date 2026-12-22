@@ -144,6 +144,7 @@ lies between them. The design is in `docs/game/`; start with its `README.md`.
 ```sh
 npm run check:game                        # every check, after npm run build
 node scripts/game/page.check.mjs          # only the page, in Chromium
+node scripts/game/speed.mjs               # how fast crowds are drawn, 8 runs each, plain and slowed; some four minutes
 node scripts/game/one-page.mjs game.html  # the game as one file, for the phone app or a folder
 ```
 

@@ -28,7 +28,7 @@ const ease = (k: number): number => k * k * (3 - 2 * k);
 export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; calm: boolean; ui(u: Ui): void; drawn(): void; open(picked: Picked): void; chose(who: PersonId): void }) {
   const { canvas, calm } = o; const stage = canvasStage(canvas); const framer = makeFramer(); const heading = { current: 0 }; const keys = new Set<string>();
   let s: Session | null = null; let w: World | null = null; let map: GenesisMap | null = null; let mapFor: (w: World, l: LandId) => GenesisMap = () => map!; let land: LandId = 'l0_0'; let lens: Lens | null = null; const cam: Cam = { zoom: 1, cx: 0, cy: 0 }; const hold: Hold = { ox: 0, oy: 0, lx: 0, ly: 0, held: false };
-  let follows = true; let glide: Glide | null = null; let picked: Picked = null; let running = false; let raf = 0; let last = 0; let drawnAt = 0; let owed = 0; let touched = performance.now(); let sent = 0; let beat = 0; let told = 0; let lastUi = -1e9; let lift = 0; let first = true; let full = FULL_PEOPLE; let lateFor = 0;
+  let follows = true; let glide: Glide | null = null; let picked: Picked = null; let running = false; let covered = false; let raf = 0; let last = 0; let drawnAt = 0; let owed = 0; let touched = performance.now(); let sent = 0; let beat = 0; let told = 0; let lastUi = -1e9; let lift = 0; let first = true; let full = FULL_PEOPLE; let lateFor = 0;
   let hint: { text: string; till: number } | null = null; let news: { n: News; till: number } | null = null; let heard = 0; let seen: Seen | null = null; let list: Offer[] = []; let goal: Goal | null = null; let asleep = false; let nobody: Ui['nobody'] = null; let putAt = 0; let held = false; const marks: { x: number; y: number; id?: Picked }[] = [];
   const me = (): Person | null => (s && w ? steered(w)[0] ?? null : null); const now = (): number => performance.now(); const touch = (): void => { touched = now(); };
 
@@ -180,7 +180,9 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     hurry(): void { if (glide) glide.at = -1e9; },
     /** The world stands still while an absence is lived behind the last picture. */
     hold(on: boolean): void { held = on; owed = 0; if (!on) { told = -1; heard = w?.t ?? 0; lastUi = -1e9; } },
-    start(): void { if (running) return; running = true; last = drawnAt = now(); raf = requestAnimationFrame(frame); }, stop(): void { running = false; cancelAnimationFrame(raf); keys.clear(); heading.current = 0; down.clear(); },
+    /** Something lies over the whole picture: nothing is drawn or lived under it, whatever is opened meanwhile. */
+    cover(on: boolean): void { covered = on; if (on) api.stop(); else if (w) api.start(); },
+    start(): void { if (running || covered) return; running = true; last = drawnAt = now(); raf = requestAnimationFrame(frame); }, stop(): void { running = false; cancelAnimationFrame(raf); keys.clear(); heading.current = 0; down.clear(); },
     /** The heading that is held is let go and one tick lived, so that nothing is left unwritten. */
     rest(): void { if (held) return; if (s && me()?.mask) s.give('world/walk', 0); sent = 0; if (s?.waiting()) s.run(1); },
     size, close(): void { api.stop(); stage.close(); for (const el of tags.values()) el.remove(); tags.clear(); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('wheel', onWheel); },

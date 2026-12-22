@@ -271,6 +271,108 @@ Valley, second pictures, first pictures and the phone app, in that order: types 
 - **Many lights on one spot** added up to white: 60 houses at night burnt out. Now what falls on one spot from more than about two lights is shared among them (`shared` in `frame.ts`). The rules know nothing of it.
 - **Window panes painted over the dark** showed through the houses in front. They are left out, and a flame behind a house is too.
 - **The picture is made at the size of the art and stretched once**, which the floor did not ask for. It is a switch, `small` in `settings.ts`, beside the ones for joined torches, half-size night and kept land. Only `join` has code behind it; the other two are names for now. All three are off.
+- **The speed page measured itself and the valley behind it.** Opened with `?speed`, the page still drew the whole valley under the made-up scene, 10 ms a frame. In turn with and without it, 4 runs each: 500 in squads at night 35 and 52 frames a second, 100 at their own work 39 and 54. So the numbers written here before, 25 to 32 and 23 to 35, were too low, and "does not hold" was wrong.
+- **Speed at 390 x 844 in Chromium**, no graphics chip, two pixels to a point, five seconds a run, nothing behind it: the middle of 8 runs for the two in bold and of 3 for the others. None of the night's four steps is taken. Frames a second, the worst run, and milliseconds of one frame's own work: rules, people, land, light.
+
+| Scene | Frames | Worst run | Rules | People | Land | Light |
+| --- | --- | --- | --- | --- | --- | --- |
+| 500 in squads, day | 59 | 59 | 0.2 | 1.2 | 6.4 | 0 |
+| **The same, deep night** | **55** | **48** | 0.6 | 1.1 | 5.7 | 6.8 |
+| The same night, all 500 on the screen | 22 | 14 | 1.3 | 1.3 | 16 | 24 |
+| 100 at their own work, day | 59 | 59 | 0.3 | 0.9 | 4.3 | 0 |
+| **The same, deep night** | **55** | **46** | 0.5 | 1.0 | 5.0 | 8.6 |
+| 500 at their own work, day | 59 | 59 | 0.5 | 1.3 | 6.8 | 0 |
+| The same, deep night | 26 | 25 | 2.7 | 2.4 | 10 | 20 |
+| 1,000 in squads that meet, day | 51 | 47 | 2.5 | 1.3 | 6.9 | 0 |
+| The same, deep night | 42 | 31 | 4.0 | 1.5 | 8.1 | 6.9 |
+
+Both nights that have to hold do. With the processor slowed four times they are at 8 and 7. Torches joined take about 1 ms off the light. Nothing in the work of a frame was plain waste: new pictures of people are drawn in the first seconds only, and lists and sorting are a few tenths of a millisecond.
+
+## Not proven
+
+- That laying a way is any pleasure to watch or to order. It was chosen because it needs little, is long, can be seen, and lets a cart into the woods.
+- Living the same days an hour at a time. This program only had the near way of living.
+- What a player who steps in does to it, and what danger does.
+- That the quicker walk on the finished way helps. It was not counted.
+
+## Thousands of people, squads and the new start
+
+The core as it is now, with working `life` and `hands` and nothing else, here in Node. A second program, written after the first; the tables above are from the first.
+
+| Asked | Found |
+| --- | --- |
+| The same log twice; a cut log; a copy and the rest; paths forgotten; loads and heads counted | Same, 12 logs of 20,000 ticks each, with squads formed and sent about |
+| Saves opened equal | 156 of 156 |
+| 200 damaged saves, a quarter of them with a broken newest copy | All open, some with the last minutes missing |
+| An absence whole and in pieces; one dawn a day; tapping again and again | 16 of 16 each |
+| Near against far, 6 people, 10 days, 12 valleys | Same people and health, food within 1 load a head, wood within 2 |
+| Tapping on the other of the first two, 100 valleys | Together after 5 seconds in half of them, 8 at worst |
+| The two left alone for 10 days, 30 valleys | Well, and not met. **Failed at first**: one went to pick berries on the other's side, and near lands went hungry |
+| One person clears the belt | The cart gets home in 44 of 44. In 22 it could go round already |
+| A squad of two behind somebody steered for 5 minutes, 30 valleys | Never over 3 cells behind, never on shut ground |
+| A leader of twelve rides a raft, 30 valleys | Nobody is over with them who did not ride or wade. **Failed at first**: the whole line was carried over with its head |
+| A tree across at the narrows with the shallows shut, 200 valleys | It joins the banks in all, with the 4 cells along the log. **At first** all 8 cells of water there opened |
+| The cart from the camp to the raft where the camp is over the river, 50 of 200 valleys | It gets there in all. **Failed at first** in one, where trees stood in the way |
+
+**5,000 people in 50 towns.** At first a second of play had moments of 145 ms and a night away took 2.5 seconds, because paths were worked out over the whole land each time. Now they are worked out only as far as asked: a second is 1.4 ms and a night 1.2 s.
+Far lands used to live their hour all in one tick; now a few people a tick. An absence of a week is still slow, about 1.1 s for each day of it here.
+
+**1,000 people in one spot**, 40 squads: 1 ms a second for the rules, because only the squads are moved. The one second in which every squad met cost 260 ms.
+
+## Away from home, and a crowd
+
+The core was changed for meals where people are, hunger in days, carrying, trips, squads under squads and large crowds, and the start for a pile and no cart. The laws were run again with a new `life` and a rough `hands`. All **measured** there. Where the tables above say otherwise, this one holds.
+
+| Asked | Found |
+| --- | --- |
+| Same log, copies, forgotten paths, a page that looks in between, loads counted, nobody on shut ground | 204 of 204 |
+| Absences whole and in pieces, with nobody and with somebody on a trip | 72 of 72 |
+| The first two left alone for ten days, 2 food in the store and 4 in the pile | Never hungry, 110 of 110, and not met. 3 food left in each |
+| Saves, damaged tails, nonsense | 300 of 300 |
+| Watched, unwatched and changing | 32 of 32 within the limits |
+| 200 people in thirteen squads, three deep: a walk, a night, an edge both ways, a death and a dismissal in the middle, a week closed; 4 valleys | 72 of 72 each. The last one is 5 to 6 seconds behind. 0.7 to 2.0 ms a tick while they walk |
+| One person without food | Pace 100, 85, 70, 55, 34 from day to day; down on the sixth day, dead on the seventh dawn |
+| 5,000 people, 500 in one spot | A tick 0.1 to 0.4 ms by day, 0.3 to 0.4 at night, two runs. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 5 to 8 at worst |
+| 1,000 in one spot | 0.4 to 0.7 ms a tick by day, 0.6 to 0.8 at night, 12 at worst; 39 to 53 when they all form squads at once |
+| A copy of 5,000 people | 1.65 MB and 22 to 31 ms, once a minute |
+
+No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
+
+## The floor's own `life` and `hands`
+
+The real parts, by `scripts/game/life.check.mjs` and `hands.check.mjs`. **Measured** here in Node.
+
+| Asked | Found |
+| --- | --- |
+| From either of the first two, one tap on the other, 200 valleys | Beside each other after 4.2 seconds in the middle, 5.7 at worst |
+| The two left alone for ten days, 100 valleys, near and far | Never hungry or hurt, not met, never less than 4 food and 12 wood in either store. **Failed at first**: near, in 6 valleys of 20, both worked at the edge of their halves and met by accident |
+| Ten hours at the shaft each day | 14 meals by the end of the tenth day, 16 by the end of the eleventh, near and far, of food and of meat |
+| Without food | Cannot stand at the 5th dawn without, dead at the 6th; the adventurous a dawn sooner each |
+| Down 20 cells from home at noon, 20, 1 and 4, nobody steers, 100 valleys each | By a bed or a fire after 25 to 50 seconds near, up to 63 far, all of them |
+| 5,000 people in 50 towns: a day of absence; a tick | 0.4 to 0.5 s; 0.05 to 0.3 ms on average, 0.1 to 4 in 99 of 100, 11 to 22 at worst from run to run. **Failed at first** at 1.7 s a day: whoever waits asked six times an hour what to do and got the same answer. In far lands they now wait an hour |
+| 500 near people who all wake on one tick | 14 to 60 ms. Now they get up one after another within eight seconds, and that tick is 3 to 4 |
+| 500 near people waking at once, one at each berry cell | 13 to 39 ms a tick for three seconds, because more than the 150 paths that are kept were walked at once. With room for three at a cell it is gone |
+
+**What a hunt is worth**, 10 valleys, twelve days from 7 to 19, out and back with the arms full, for one person:
+
+| Meals for each hour | Hands | Backpack |
+| --- | --- | --- |
+| Berries | 0.33 | 0.33 |
+| A hunt when it gave 3 food | 0.35 | |
+| A hunt now, 2 meat | 0.35 | 0.35 |
+
+So meat changes nothing in the balance: a hunt feeds as well as berries, and gives 1.4 hides a day besides. The two left alone never hunt, so nothing changed for them either: 8 meals between them after ten days, and by day they stand by the fire 7 hours of 10.
+
+## Bringing the branches together
+
+Valley, second pictures, first pictures and the phone app, in that order: types and build pass, `npm run check` and `npm run sweep` print the same as `main`, line for line. How each conflict is settled is in [the floor](parts/floor.md).
+
+### The page, as it was first built
+
+- **Many lights on one spot** added up to white: 60 houses at night burnt out. Now what falls on one spot from more than about two lights is shared among them (`shared` in `frame.ts`). The rules know nothing of it.
+- **Window panes painted over the dark** showed through the houses in front. They are left out, and a flame behind a house is too.
+- **The picture is made at the size of the art and stretched once**, which the floor did not ask for. It is a switch, `small` in `settings.ts`, beside the ones for joined torches, half-size night and kept land. Only `join` has code behind it; the other two are names for now. All three are off.
+- **The speed page measured itself and the valley behind it.** Opened with `?speed`, the page still drew the whole valley under the made-up scene, 10 ms a frame. In turn with and without it, 4 runs each: 500 in squads at night 35 and 52 frames a second, 100 at their own work 39 and 54. So the numbers written here before, 25 to 32 and 23 to 35, were too low, and "does not hold" was wrong.
 - **Speed at 390 x 844 in Chromium**, no graphics chip, two pixels to a point, five seconds a run; the same scene comes out a third faster or slower from one run to the next. None of the night's four steps is taken. Frames a second, and milliseconds of one frame's own work: rules, people, land, light.
 
 | Scene | Frames | Rules | People | Land | Light |
@@ -292,7 +394,7 @@ So both nights stand on the edge of 30 and do not hold it: row "crowds" of `page
 - The camera moved into a shared file: only its shape was compiled. The move itself, and that no pixel changes, was not tried.
 - The made-up worlds ran in Node on one machine. **No phone was tried**, and later parts will make every number larger.
 - Nothing was tried on a real phone, or by a person. Whether it is any fun is unknown.
-- **A crowd in deep night does not hold 30 frames a second here** with the processor slowed four times. There is no graphics chip in this machine, so a phone may do better or worse. The numbers are in [the floor](parts/floor.md), section 6.
+- **A crowd in deep night does not hold 30 frames a second here** with the processor slowed four times; without that it does. There is no graphics chip in this machine, so a phone may do better or worse. The numbers are in [the floor](parts/floor.md), section 6.
 - How fast one thousand people *think* with the later parts, each with needs of their own in the middle of a meeting.
 - Seven parts were rough stand-ins. Boar, crag, bog, water, tower, carts, food, jobs with grades, children, leaders and other lands have only numbers on paper. Pictures and pages of the joined game do not exist.
 - Asleep nights that pass faster were never seen to matter in the trial.

@@ -13,8 +13,8 @@ export const IDLE_AFTER = 60; // seconds without a touch before `idle`
 
 /** What may be switched while the page runs. `/speed` measures with them, and a slower phone may want one.
  * `small`: the picture is made at the size of the art and stretched once, at the end. To the eye it is the same.
- * The others are the steps for a deep night that is too slow, to be taken in this order:
- * `join`, torches within four cells of each other are one light; `half`, the night is made at half size and stretched;
- * `keep`, the land behind a crowd is kept from the frame before while the camera rests. */
+ * The others are the steps for a deep night that is too slow, to be taken in this order. **None is taken:** both crowds hold without them (`scripts/game/speed.mjs`).
+ * `join`, torches within four cells of each other are one light. It works, but a light jumps when another torch comes first: to be mended before it is switched on.
+ * `half`, the night is made at half size and stretched; `keep`, the land behind a crowd is kept from the frame before while the camera rests. Names only, with nothing behind them yet. */
 export interface Steps { small: boolean; join: boolean; half: boolean; keep: boolean }
 export const STEPS: Steps = { small: true, join: false, half: false, keep: false };

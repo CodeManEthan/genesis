@@ -66,7 +66,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
     return () => { gone = true; size.disconnect(); document.removeEventListener('visibilitychange', seen); window.removeEventListener('pagehide', hide); window.removeEventListener('blur', blur); e.close(); engine.current = null; };
   }, [away, begin, openIt]);
   const firstNow = useRef(first); firstNow.current = first;
-  useEffect(() => { if (!speed) phone.current?.onHandover(() => { const t = session.current && stageNow.current === 'play' ? session.current.texts() : { log: '', state: '' }; return { log: t.log, state: measured ? `${t.state}\n${measured}` : t.state }; }); if (speed) engine.current?.stop(); else if (stageNow.current !== 'opening') engine.current?.start(); }, [speed]);
+  useEffect(() => { if (!speed) phone.current?.onHandover(() => { const t = session.current && stageNow.current === 'play' ? session.current.texts() : { log: '', state: '' }; return { log: t.log, state: measured ? `${t.state}\n${measured}` : t.state }; }); engine.current?.cover(speed); if (speed) phone.current?.started(); }, [speed]);
 
   /* ---- what lies on top, and the way back ---- */
   const picked = ui?.picked ?? null; const depth = speed ? 1 : over ? 1 : passed ? 1 : picked ? 1 : 0; const top = useRef<() => void>(() => {});
