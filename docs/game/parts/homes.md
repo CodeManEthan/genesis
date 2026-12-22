@@ -56,6 +56,7 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
 3. **Worn.** At `dawn`, after rule 2, whoever has been awake for 22 hours or more: `worn`. `paceOf` has the price, work at 70 of 100. Somebody worn is drawn stooped.
 4. **Whose bed.** At 18 each town gives out its beds and writes `beds`: first those who had one last night and are still there; then children; then the worn; then by health, lowest first; then by number. Whoever is left has none, and goes to the fire.
 5. **Those nobody is steering.** `next`, in this order:
+   - They have a `trip`: null. Where they lie down is the trip's to say.
    - `offers.lead.keepsUp` says yes: null, until awake for 22 hours.
    - Dark and awake for 7 hours or more, or worn and awake for 22 hours or more at any time: to bed. By night `go`, `sleep`; by day `go`, `wait` 3,300, `homes/rested`.
    - Else null, but see rule 9.

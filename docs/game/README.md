@@ -76,7 +76,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | Somebody down can be fetched until the next dawn, or the one after if it is under 6 hours off | Time for one brave trip, and somebody at home goes by themselves if nobody else does |
 | Somebody hungry slows from the first missed day, is hurt from the third and can die on the sixth. Nobody leaves because of it | A bad guess costs time first |
 | Everybody eats where they are, from what is with them | Otherwise it never matters what a group carries |
-| Two loads of food take six hours to gather | At a tenth of that nobody ever needs to carry food, hunt or sow |
+| A load of food takes three hours to gather | At a tenth of that nobody ever needs to carry food, hunt or sow |
 | Hands 2, sack 3, backpack 4, cart 8. Nothing is given out | Each is best somewhere, and none of them is a step to the next |
 | Open country, half a day of it, between two valleys | A valley is an hour across, so nobody would ever sleep on the way |
 | A trip waits while the game is closed | Otherwise closing it would be the best way to travel, or the worst |

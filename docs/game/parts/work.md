@@ -25,7 +25,7 @@ No things. A town with no line for food or for wood behaves as if it had one: fo
 
 ## Rules
 
-1. **Asked.** `next` of this part gives a plan to somebody unsteered with nothing to do, in their own town's land. In the dark, at `hunger` 3, or in another land: null. It never breaks a plan off. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null.
+1. **Asked.** `next` of this part gives a plan to somebody unsteered with nothing to do, in their own town's land. In the dark, at `hunger` 3, or in another land: null. It never breaks a plan off. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null, unless it is at `meet` or `there` and they have `stays` set: then they work for that town like anybody who lives in it.
 2. **The index.** Nobody is ever looked for by going through everybody. The first `next` goes over the people once and writes down:
    - `claims`: how many have each `Plan.job`;
    - `coming` and `taking`: loads on their way to and from each store, by good, read out of the job names of rule 5;

@@ -47,7 +47,9 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 
 ### Those nobody is steering
 
-7. **In before dark.** At each hour from 15 to 18, for everybody unsteered with `follows` null, not down, whose plan is not from `night`, `life`, `homes` or `lead`: take the walk from `placeOf` to the nearest, by `cost`, of their own town's houses and any burning fire of 7 cells or more, in ticks, `cost / 70`. At 18 they leave if that place is more than 10 cells off. At 15, 16 and 17 they leave if the walk is over `(18 - hour) * 600`. Leaving is `plan`: go there. The load stays in the arms.
+**Somebody with a `trip` gets nothing from rules 7 to 10:** `next` is null for them. How they spend the night is the [trip's](trips.md) choice, and that may be to stay dark. A torch for walking or working in the dark (rule 8) they still make, unless tonight's choice is a dark one.
+
+7. **In before dark.** At each hour from 15 to 18, for everybody unsteered with `follows` null, not down, with `trip` null, whose plan is not from `night`, `life`, `homes` or `lead`: take the walk from `placeOf` to the nearest, by `cost`, of their own town's houses and any burning fire of 7 cells or more, in ticks, `cost / 70`. At 18 they leave if that place is more than 10 cells off. At 15, 16 and 17 they leave if the walk is over `(18 - hour) * 600`. Leaving is `plan`: go there. The load stays in the arms.
 8. **A light before setting out.** Nobody unsteered walks or works in the dark without a light:
    - `next`, asked before every other part: dark, no torch, and either not lit where they stand or awake for less than `7 * HOUR` since `woke`: `night/sticks` first.
    - Near, every 20 ticks (each person on the tick `number % 20`), and far on each `hour`: dark, no torch, the first step a `go` or an `act`, and `litAt` says no where they are: a `plan` with `night/sticks` put before the same steps, `job` and all.

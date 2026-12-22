@@ -18,7 +18,7 @@ Owns `src/game/parts/trades/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 | No. | Trade | Acts it helps |
 | --- | --- | --- |
 | 0 | `wood` | `hands/fell`, `wolves/fell`, `river/lay`, `river/drag`, `river/tie` |
-| 1 | `build` | `homes/build`, `homes/clear`, `night/post`, `river/bridge`, `tower/shift`, `tower/roll`, `tower/roof`, `away/fence`, every act of `carts`, `food/granary`, `trades/smithy` |
+| 1 | `build` | `homes/build`, `homes/clear`, `night/post`, `river/bridge`, `tower/shift`, `tower/roll`, `tower/roof`, `away/fence`, every act of `carts`, `hands/build-cart`, `trips/branches`, `trips/tent`, `food/granary`, `trades/smithy` |
 | 2 | `field` | Every other act of `food`, and `hands/forage` |
 | 3 | `stone` | Every act of `crag`, `bog/dig`, `bog/trip`, `bog/over-boards`, `bog/boards`, `bog/lay`, `trades/dig` |
 | 4 | `water` | Every act of `water`, `river/withies`, `river/ride` |

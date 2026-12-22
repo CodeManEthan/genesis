@@ -33,6 +33,7 @@ interface Order {
 | `lead/yes` `{ who }`, `lead/not-yet` `{ who }` | Grown, reputation 3 or more, not a leader, and more than `asked`, which is not looked at when it comes from `u0` | Into `leaders`, or `asked` is set to their reputation |
 | `lead/no-more` `{ who }` | Is a leader | Out of `leaders`, `asked` set. All but the lowest number of their group part |
 | `lead/order` `{ do, night }` | Somebody follows me; `do` is `stay`, `on` or `none` | `stay` here, go `on` with what the line shows, or no order. `night` as given |
+| `lead/under` `{ who, leader }`, by `ask` from `trips` only | Both on one trip. No other need, and it does not count against anybody's room: they bring their own people | `follows: leader`. When a trip has a new leader, whoever followed the old one and the old one too |
 
 Where a need is not met the card says which. Somebody alone sees nothing of this part.
 
@@ -55,7 +56,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
    They go to bed when the leader does (`homes`, through `keepsUp`). In the dark they walk inside the leader's light, or make their own (`night`, which is asked first).
    **Groups inside groups.** A leader who follows is a follower to the one above and a leader to those below: they do as this table says, and their people do what they do. On a [trip](trips.md) that is moving, everybody goes to the cell of the trip's leader and not to their own leader's, so that two hundred people need one way worked out and not two hundred.
 3. **Water.** If the leader is over the water and a trunk or a bridge stands, followers go by way of its `at`. If the only way is through the shallows, somebody with more than one load stays on the bank and shakes their head, `lead/cannot-wade`. The raft takes two of them along (`river`).
-4. **What the order is.** While a leader or anybody with a companion is steered, every 20 ticks the order is read off what they do, and shown on the line: "If you leave: go on felling by the narrows."
+4. **What the order is.** While a leader or anybody with a companion is steered, every 20 ticks the order is read off what they do, and shown on the line: "Left alone: go on felling by the narrows."
    - `hands/fell`: `fell`, `at` the tree. `hands/forage`: `forage`, `at` the cell.
    - Another act of 400 ticks or more that is not `own`: `act`. Never one whose kind begins with `boar/` or `wolves/`: those leave no order, and the one they had before stands.
    - Their load went up beside a thing that holds that good: that is `from`. It went down beside one: that is `to`. With both, for one good: `carry`. After `fell` or `forage`, `to` alone is kept with that order, and what is gathered is taken there.

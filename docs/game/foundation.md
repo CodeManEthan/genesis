@@ -48,6 +48,7 @@ The check for it lives the same town twice, and a third time changing between th
 - **What the rules know of the land is measured once.** The page makes the map, turns it into a `Survey` of whole numbers, and writes that as the first entry of the log. `gen.ts` uses sines, whose last digit is each browser's own; no rule and no second device measures again. It is 27 KB (**measured**).
 - **Nothing may depend on what happens to be kept.** Worked-out paths are kept for speed. Throwing them away at any moment must change nothing. This was broken once in the trial and is now a check.
 - **A plan stays in one land.** Its cells and things are those of the land its person stands in. Nobody is given a store, a bed or a fire of another land; a part that cannot help somebody there answers null. Only the steps after a `lands/go` belong to the next land, and nobody else reads past one.
+- **Their own work goes with them.** What somebody has done of an `own` act is kept under who and what, not where, so a step to one side loses nothing.
 - **Lists are walked by `peopleOf` and `thingsOf`**, which go by number.
 - **A part returns effects** and changes nothing itself. The foundation applies them, in the order of `PART_NAMES`, and notes every one it refused and why.
 - **Distances in the briefs are in cells and are compared as squares:** 2.4 cells is `apart2 <= 5`, 3.4 is `<= 11`, any whole number n is `<= n * n`.
@@ -274,8 +275,8 @@ export declare function roll(seed: number, what: string, where: string, when: nu
 export declare function pickOf(seed: number, what: string, where: string, when: number, n: number): number; // 0 to n - 1
 export declare function hourOf(t: Tick): number; export declare function dayOf(t: Tick): number; export declare function isDark(t: Tick): boolean;
 export declare function near(w: World): LandId[]; // empty while the game is closed
-export declare function peopleOf(w: World, town?: string): Person[];
-export declare function peopleIn(w: World, land: LandId): Person[]; // everybody in one land. Use this wherever it will do
+export declare function peopleOf(w: World, town?: string): readonly Person[];
+export declare function peopleIn(w: World, land: LandId): readonly Person[]; // everybody in one land. Use this wherever it will do
 export declare function thingsOf(w: World, land?: LandId, kind?: string): Thing[];
 export declare function cellOf(u: number, v: number): Cell; export declare function uOf(c: Cell): number; export declare function vOf(c: Cell): number;
 export declare function apart2(a: Cell, b: Cell): number; // squared, in cells: 1 tile is 1.41 cells, 5 tiles squared is 50
@@ -371,9 +372,9 @@ All of it is in [the core](core.md). What a builder has to know:
 Four things are on a person and none of them says more than its own name: `town` is where they belong, `stays` the town they live in for now, `trip` who they are away with, `follows` whom they go along with.
 
 - **A store, a heap or a cart belongs to a town (`town`), to a trip (`trip`), or to nobody.** With both, the trip has it now and the town gets it back when the trip is over. `own` says which, for a thing of any part.
-- **A meal is eaten where somebody is.** `tables(w, p)` lists the loads they may eat from, first to last: a town's store within 14 cells on their bank (the one they stay in, their own, any other), what stands or rolls and is their trip's, their own arms, the arms of the others on the trip. Nothing is ever eaten from afar.
+- **A meal is eaten where somebody is.** `tables(w, p)` lists the loads they may eat from, first to last: a town's store within 14 cells on their bank (the one they stay in, their own, any other), what stands or rolls and is their trip's, any heap or cart of theirs or of nobody's right beside them (the one they pull, too), their own arms, the arms of the others on the trip. Nothing is ever eaten from afar.
 - **`Person.ate`** is the last day they had a meal. Somebody who is out at dawn eats when they next stand by food, looked at once an hour. `life` has the rules.
-- **A trip** is a record of the foundation, because eating, sleeping, work and the save all ask about it. Until `trips` lands nobody begins one.
+- **A trip** is a record of the foundation, because eating, sleeping, work and the save all ask about it. Until `trips` lands nobody begins one. Trips are begun, joined and ended only while the game is open.
 - **While the game is closed** a trip lives on to its next morning, and then nothing passes for its people until somebody is back (`still`): they do not eat, walk or wake, and the days are not counted against them. Parts skip them in `dawn` and `hour` by asking `still`.
 
 ### Carrying
@@ -544,8 +545,8 @@ export declare const offers: Offers;
 | Walking by hand | From any place where a tap would get there, a heading held towards it stands still for over 2 seconds in more than 1 of 100 valleys (1 to 2 in the trial) |
 | The land | One of eight places is missing (the tower may be) or cannot be reached, in 200 valleys |
 | One second of a near land with 120 people | Over 4 ms here |
-| 5,000 people in nine lands, 500 of them within 14 cells, by day and at night, one in five with a torch | A tick over 1 ms in the middle or 4 ms for the slowest of 100, an hour's beginning over 120 ms, a copy over 3 MB or 150 ms. With stand-ins 0.3 by day, 0.4 at night, 2, 108, 2.7 MB and 114 (**measured**, here) |
-| The same with 1,000 in one spot | Never. It is written down: 0.7 by day, 0.8 at night, 2.7 (**measured**, here) |
+| 5,000 people in nine lands, 500 of them within 14 cells, by day and at night, one in five with a torch | A tick over 1 ms in the middle or 4 ms for the slowest of 100, an hour's beginning over 120 ms, a copy over 3 MB or 150 ms. With stand-ins 0.4 by day, 0.5 at night, 2, 103, 2.7 MB and 100 (**measured**, here) |
+| The same with 1,000 in one spot | Never. It is written down: 0.8 by day, 0.9 at night, 2.6 (**measured**, here) |
 | Somebody on a trip through an absence | They ate from afar, are more than a day hungrier, are down, or have moved after the first dawn |
 | Everybody's `trip` and `follows` | One names nobody, or a line of `follows` comes round to itself |
 | A week away with 120 people | Over 4 seconds here with the trial's `work`, which looks at everybody; 2.5 once `work` lands |

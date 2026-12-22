@@ -25,7 +25,7 @@ Owns `src/game/parts/meadow/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 | Act or entry | Offered when | `on` | Ticks | Cost | Result |
 | --- | --- | --- | --- | --- | --- |
 | `meadow/found` | Rule 1 | Own cell | 200 | 2 wood | A town. Rule 2 |
-| `meadow/live` `{ town }`, an entry | Within 5 cells of the store of a town that is not theirs. Rank 6 | | At once | | `live` for whoever is steered, and for each of `lead.group` within 8 cells |
+| `meadow/live` `{ town }`, an entry | Within 5 cells of the store of a town that is not theirs. Rank 6 | | At once | | `live` for whoever is steered, and for each of `lead.group` within 8 cells | On a trip it is offered once for the whole crew as well
 | `meadow/move` `{ who, town }`, an entry | On the card of anybody grown who is not steered and not down | | At once | | `live`, and into `moving`. Rule 4 |
 | `meadow/name` `{ town, name }`, an entry | On the town's panel | | At once | | `town` with the new name: 1 to 16 letters, spaces, `'` and `-`, beginning with a letter. Anything else gives [] |
 

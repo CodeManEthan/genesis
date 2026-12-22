@@ -108,12 +108,12 @@ The core was changed for meals where people are, hunger in days, carrying, trips
 | --- | --- |
 | Same log, copies, forgotten paths, a page that looks in between, loads counted, nobody on shut ground | 192 of 192 |
 | Absences whole and in pieces, with nobody and with somebody on a trip | 72 of 72 |
-| Two people left alone for ten days, gathering at six hours for two loads | Never hungry, 110 of 110. The store kept at 6 food |
+| Two people left alone for ten days, gathering at three hours a load | Never hungry, 110 of 110. 4 or 5 food left in the store |
 | Saves, damaged tails, nonsense | 294 of 294 |
 | Watched, unwatched and changing, 8 people | 32 of 32 within the limits |
-| 5,000 people, 500 in one spot | A tick 0.3 ms by day, 0.4 at night. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 39, 108 at worst |
-| 1,000 in one spot | 0.7 and 0.8 ms a tick |
-| A copy of 5,000 people | 2.7 MB and 114 ms, once a minute. **That is a stop the eye can see**, several times longer on a phone |
+| 5,000 people, 500 in one spot | A tick 0.4 ms by day, 0.5 at night. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 38, 103 at worst |
+| 1,000 in one spot | 0.8 and 0.9 ms a tick |
+| A copy of 5,000 people | 2.7 MB and 100 ms, once a minute. **That is a stop the eye can see**, several times longer on a phone |
 
 No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
 

@@ -20,6 +20,8 @@ come back to, and ends because of what was done there. None asks for another fir
 
 ![The first look](pictures/1-first-look.png)
 
+*The picture is older than the start: there is no cart, only a pile of food and wood.*
+
 | About | What happens |
 | --- | --- |
 | 0:00 | Morning. On an upright phone the view starts at the far fire and travels home. No words but the name of the valley |
