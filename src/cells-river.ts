@@ -90,7 +90,13 @@ function falling(): FirstCell[] {
   for (const [fall, word] of stages) {
     out.push({
       key: `river-fall-away-${fall}`, label: 'a tree falling, away', sub: `fall ${fall}: ${word}`,
-      w: 48, h: 70, ox: 24, oy: 58, draw: (c) => drawFallingTree(c, 0, 0, { kind: 1, seed: 9, fall, dir: FALL_DIR.away, cut: 1 }),
+      w: 72, h: 70, ox: 20, oy: 60, draw: (c) => drawFallingTree(c, 0, 0, { kind: 6, seed: 3, fall, dir: FALL_DIR.away, cut: 1 }),
+    });
+  }
+  for (const fall of [0.5, 1]) {
+    out.push({
+      key: `river-fall-away-left-${fall}`, label: 'a tree falling, away', sub: `fall ${fall}: to the left`,
+      w: 72, h: 70, ox: 52, oy: 60, draw: (c) => drawFallingTree(c, 0, 0, { kind: 0, seed: 4, fall, dir: FALL_DIR.awayLeft }),
     });
   }
   for (const [kind, name] of [[0, 'oak'], [1, 'pine'], [2, 'blossom'], [3, 'hedgerow'], [4, 'birch'], [5, 'willow'], [6, 'fir']] as const) {
@@ -114,7 +120,8 @@ function falling(): FirstCell[] {
   });
   mark('right', 'to the right', 86, 76, 20, 62, { kind: 6 });
   mark('left', 'to the left', 86, 76, 66, 62, { kind: 6, dir: FALL_DIR.left });
-  mark('away', 'away up the screen', 60, 76, 30, 62, { kind: 0, dir: FALL_DIR.away, reach: 90 });
+  mark('away', 'away, up to the right', 86, 76, 20, 62, { kind: 6, dir: FALL_DIR.away, reach: 64 });
+  mark('away-left', 'away, up to the left', 86, 76, 66, 62, { kind: 0, dir: FALL_DIR.awayLeft, reach: 64 });
   mark('short', 'holds: false, it will not reach', 86, 60, 20, 44, { kind: 1, holds: false });
   return out;
 }

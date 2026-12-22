@@ -140,7 +140,7 @@ drawMarker(ctx, x, y, state, seconds);
 
 | function | takes | notes |
 | --- | --- | --- |
-| `drawMarker(ctx, x, y, state, phase)` | exactly what `drawPerson` was given; seconds | paint it last. It shows through a tree somebody stands behind |
+| `drawMarker(ctx, x, y, state, phase, lift = 0)` | exactly what `drawPerson` was given; seconds; `lift` 0 to 1 | paint it last. It shows through a tree somebody stands behind. At night give a `lift` of about 0.5: the person inside the rim is painted again that strongly, so that they can be told from the others |
 | `drawMarkerPass(ctx, from, to, k)` | two points, `k` 0 to 1 | the point flies over with a tail and lands in sparks. About a third of a second, in place of `drawMarker` |
 | `markerTip(state)` | | where the point's tip hangs, from the anchor: add it to each anchor for `from` and `to` |
 | `drawMarkerPoint(ctx, x, y, small)` | its tip | the point alone, 13 wide, for a button or the edge of the screen |
@@ -193,7 +193,7 @@ little apart, with `drawBalloon` over them.
 
 | function | draws |
 | --- | --- |
-| `drawPersonShine(ctx, x, y, state)` | only the flame of the torch that person holds: call it in `shine`, with the same state |
+| `drawPersonShine(ctx, x, y, state)` | the flame of the torch that person holds, and the leader's pennant, dimly: call it in `shine`, with the same state |
 | `torchAt(state)` | that flame's middle, as an offset from the person's anchor |
 | `drawTorch(ctx, x, y, lit, phase, len = 9, flameOnly)` | a torch by itself, its foot at the anchor |
 | `drawFlame(ctx, x, y, h, phase)` | a flame `h` high standing on the anchor |
@@ -308,8 +308,8 @@ Paint in this order: `bakeRiver`; then `drawLanding`, `drawNarrows` or
 | `drawDriftwood(ctx, x, y, {amount = 1, faceRight})` | above 0 two pieces still tied, 0.4 more, 0.8 a heap | the middle of its foot; 58 wide |
 | `drawWithies(ctx, x, y, {pose, faceRight})` | `lying` `stood` `leaning` | 44 long lying, under its middle; 38 high stood, at its foot |
 | `drawWithyCoil(ctx, x, y)` | | its foot; 24 wide |
-| `drawFloatingLoad(ctx, x, y, {load, dir, sunk, phase})` | `sack` `log` `sticks`; `sunk` 0 high, 1 only rings | the waterline; 26 wide and its wake |
-| `drawFallingTree(ctx, x, y, {kind, seed, fall, dir, reach, cut})` | `buildTree`'s kind and seed; `fall` 0 standing, 1 down; `cut` 0 to 1 while it stands; `dir` from `FALL_DIR` `right` `left` `away` | `buildTree`'s |
+| `drawFloatingLoad(ctx, x, y, {load, dir, sunk, phase})` | `sack` `log` `sticks`; `sunk` 0 high, 1 only rings | the waterline; a sack 24 wide and 15 high, the others 25 and 10, and the wake |
+| `drawFallingTree(ctx, x, y, {kind, seed, fall, dir, reach, cut})` | `buildTree`'s kind and seed; `fall` 0 standing, 1 down; `cut` 0 to 1 while it stands; `dir` from `FALL_DIR` `right` `left` `away` `awayLeft`; the last two go up the screen along the tiles, to the right and to the left | `buildTree`'s |
 | `drawFallMark(ctx, x, y, {kind, dir, reach, holds, phase})` | the tree's own; `holds: false` is crossed and red | the tree's, flat on the ground |
 | `fallsTo({kind, dir, reach})`, `treeReach(kind)` | | where its top comes down, as an offset; how far it reaches if not told |
 | `drawSmokeThread(ctx, x, y, phase, {h = 52, night})` | `night` thins it | the fire's, straight after it |
@@ -326,12 +326,12 @@ trunk out as it falls, up to what the river needs. Somebody on it stands
 ![the old tower](first-pictures/tower.png)
 
 `drawTower(ctx, x, y, state)`: the middle of its foot; 56 wide, 93 high, 103 with
-its flame. With the stones about it, 47 left to 62 right and up to 34 in front.
+its flame. With the stones about it, 47 left to 62 right and up to 34 in front, 38 with the boot.
 
 | field | values |
 | --- | --- |
 | `cleared` | 0 choked by its own wall, 1 open. Stones go one by one to a heap on the right; the big one, last, to the left |
-| `boot` | in the rubble; shows below 0.34 unless told |
+| `boot` | on a stone at the edge of the rubble; shows below 0.34 unless told. Keep people off 20 to 44 right, 11 to 38 in front |
 | `roof` | to 0.5 beams, one to five; then thatch from the edge in; 1 a flat boarded top and a door |
 | `lit` | needs `roof` 1. Absent no basket, 0 cold, above 0 burning |
 | `inside` | light in the doorway and slits; `lit` unless told. A small fire in the fallen tower too |
@@ -370,7 +370,7 @@ before the walls.
 
 On a finished house: `smoke` 0 to 1; `lit`; `accent` for the door; `roof` a colour
 for tiles, thatch if absent; `sleepers` 0 to 3, a head on a pillow in the lit
-window and a pair of boots by the door for each. Three is full.
+window and a pair of boots by the door for each, up to 23 in front. Three is full.
 
 | function | takes | anchor and size |
 | --- | --- | --- |
@@ -400,12 +400,12 @@ window and a pair of boots by the door for each. Three is full.
 | function | takes | anchor and size |
 | --- | --- | --- |
 | `drawBogPool(ctx, x, y, {w = 60, seed, phase})` | | its middle; half as deep as wide |
-| `drawTussock(ctx, x, y, {holds, sunk, seed, phase})` | bright if it holds; a dull one goes down as `sunk` goes to 1 | the water; 24 wide. Somebody on it stands 5 up |
+| `drawTussock(ctx, x, y, {holds, sunk, seed, phase})` | bright if it holds; a dull one goes down as `sunk` goes to 1 | the water; 30 wide, a dull one 40. Somebody on it stands `TUSSOCK_TOP` (7) up |
 | `drawMarkerStick(ctx, x, y, {cloth, phase, lean})` | | its foot; 20 high |
 | `drawBoardWalk(ctx, ax, ay, bx, by, {built})` | under 0.1 a stack behind a, then board by board | the ground at each end. Walk `BOARDWALK_TOP` (4) up |
 | `drawBrushRoad(ctx, ax, ay, bx, by, {built, seed})` | the same, of branches; 1 is trodden, with wheel marks | 30 wide |
 | `drawPeatBank(ctx, x, y, {cut, spade = true, seed})` | 0 as found, 0.4 one bench, 0.7 two | the foot of its face; 84 wide. Whoever digs stands at `PEAT_FACE` |
-| `drawPeatSpade(ctx, x, y, up = 3)` | | the spade alone |
+| `drawPeatSpade(ctx, x, y, up = 3, lean = 2)` | `lean` is how far its handle goes over to the right | the spade alone |
 | `drawPeatBricks(ctx, x, y, {count, dry})` | up to 12; from 0.5 dry they lean in threes | |
 | `drawPeatStack(ctx, x, y, full)` | six courses; 1 has a turf roof | 40 wide |
 | `drawPeatFire(ctx, x, y, state, phase, part)` | `fresh` `burning` | 40 wide, 14 high: wide, low and even, for a whole night |
@@ -416,7 +416,7 @@ window and a pair of boots by the door for each. Three is full.
 | function | takes | anchor and size |
 | --- | --- | --- |
 | `drawBlackWater(ctx, x, y, {w = 200, h, seed, phase, reeds, layer})` | `layer` `water`, then what floats, then `near` | its middle |
-| `drawFishTrap(ctx, x, y, {built, fish, phase})` | to 0.4 stakes, to 0.95 weaving, 1 set; then `fish` 0 to 1 | 102 wide |
+| `drawFishTrap(ctx, x, y, {built, fish, phase})` | to 0.4 stakes, to 0.95 weaving, 1 set; then `fish` 0 to 1, one to three of them | 102 wide |
 | `drawUnderFish(ctx, x, y, {dir, phase, deep, len = 40, part})` | a long shape under the surface; `turnTowards(from, to, k)` turns it to a light | its middle |
 | `drawBigFish(ctx, x, y, {pose, faceRight, skin})` | `lying` `held` | 32 long. For somebody walking with one, use the `fish` load |
 | `drawOilJar(ctx, x, y, {lit, phase, part})` | lit, it is a lamp: `oilLight(x, y, lit)` | its foot; 20 high |
@@ -534,6 +534,12 @@ Things that sound alike, and which to use.
 - Work is seen from the side only. Nobody chops or hammers facing up or down the
   screen.
 - An unlit post light is hard to find in deep night.
+- A tree falling straight up the screen is hard to read, and none has been drawn
+  falling down it. Use the four in `FALL_DIR`.
+- In deep night, away from any light, the boot by the tower is only an outline.
+- In deep night a leader away from a light is found by the pennant, not by
+  their shape, and a tree in front can hide its pole. Somebody asleep with the
+  marker on them is a rimmed heap until a light is near.
 - A raft or bridge has no broken state, and a cliff is seen from the front only.
 
 ## Making the pictures again

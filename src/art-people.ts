@@ -308,9 +308,35 @@ export function torchAt(s: PersonState): [dx: number, dy: number] {
   return [(s.faceRight ?? true) ? dx + 1 : -dx, dy - TORCH_LEN - 5];
 }
 
+const isLow = (s: PersonState): boolean =>
+  s.act === 'sleep' || s.act === 'sit' || s.act === 'eat' || s.act === 'down';
+
+/** The pennant where `drawPerson` puts it for somebody at (px, py). */
+function leaderPole(ctx: Ctx, px: number, py: number, s: PersonState): void {
+  const right = s.faceRight ?? true;
+  const flag = s.leader === true ? PENNANT_GOLD : s.leader;
+  if (!flag) return;
+  const phase = s.phase ?? 0;
+  const low = isLow(s);
+  if (s.wade && !low) {
+    drawPennant(ctx, px - (right ? 6 : -6), py + 6, flag, !right, phase);
+    return;
+  }
+  const back = low ? 11 : s.load === 'pack' || s.load === 'sack' || s.load === 'frame' ? 14 : 6;
+  drawPennant(ctx, px - (right ? back : -back), py - (low ? 0 : 5), flag, !right, phase, low ? 30 : 32);
+}
+
 /** Only the flame of whatever torch this person carries, exactly where
- * `drawPerson` put it: draw it again over the dark. */
+ * `drawPerson` put it, and a leader's pennant, dimly: draw it again over the
+ * dark. */
 export function drawPersonShine(ctx: Ctx, x: number, y: number, s: PersonState): void {
+  if (s.leader) {
+    // Dimmer than by day, so that it does not pass for a lamp.
+    ctx.save();
+    ctx.globalAlpha *= 0.6;
+    leaderPole(ctx, Math.round(x), Math.round(y), s);
+    ctx.restore();
+  }
   if (!s.torch || !holdsTorch(s)) return;
   const [dx, dy] = torchFoot(s);
   const px = Math.round(x) + ((s.faceRight ?? true) ? dx : -dx - 1);
@@ -703,19 +729,26 @@ export function drawPennant(
 /* ---------------------------------- loads --------------------------------- */
 
 /**
- * A pack frame: two poles and rungs standing from the hips to over the head,
- * with short logs and a roll tied on as it fills. Nothing on it shows sky
- * between the rungs, which is what says it is a frame and not a pack.
+ * A pack frame: poles and rungs on the back with a shelf at the hips, and
+ * short logs and a roll tied on as it fills. Empty it has a coil of cord.
  */
 function frame(r: Plot, view: PersonView, t: number, full: number): void {
   const side = view === 'side';
   const n = Math.round(Math.max(0, Math.min(1, full)) * 5);
   if (side) {
-    r(-5, -29 + t, 2, 24, PAL.woodLight);
-    r(-5, -29 + t, 1, 24, PAL.wood);
-    r(-13, -7 + t, 9, 2, PAL.wood); // the shelf the load stands on
-    r(-13, -5 + t, 9, 1, PAL.woodDark);
-    for (let i = 0; i < 4; i++) r(-6, -26 + t + i * 5, 1, 2, PAL.woodDark);
+    // Close against the back, with a short shelf and a brace under the load.
+    const top = n ? -12 - n * 5 : -22;
+    r(-6, top + t, 2, -5 - top, PAL.woodLight);
+    r(-6, top + t, 1, -5 - top, PAL.wood);
+    const deep = n ? 9 : 6;
+    r(-4 - deep, -7 + t, deep, 2, PAL.wood); // the shelf the load stands on
+    r(-4 - deep, -5 + t, deep, 1, PAL.woodDark);
+    if (!n) {
+      for (let i = 0; i < 4; i++) r(-7 - (i >> 1), -14 + t + i * 2, 1, 2, PAL.wood);
+      // The strap over the shoulder, and a coil of cord hung on the pole.
+      r(-9, -20 + t, 3, 4, CLOTH);
+      r(-8, -19 + t, 1, 2, PAL.woodDark);
+    }
     for (let i = 0; i < n; i++) {
       // Log ends, seen square on, in a stack.
       const y = -12 + t - i * 5;
@@ -727,20 +760,47 @@ function frame(r: Plot, view: PersonView, t: number, full: number): void {
     if (n > 1) r(-14, -12 + t - (n - 1) * 5, 1, n * 5, CLOTH);
     return;
   }
-  // From the front it stands out past both shoulders and over the head; from
-  // behind it covers the back.
-  const w = 7;
-  for (let i = 0; i < 5; i++) r(-w, -27 + t + i * 5, w * 2 + 1, 1, PAL.woodDark);
-  for (let i = 0; i < n; i++) {
-    const y = -11 + t - i * 5;
-    const c = i === 4 ? '#b7553f' : i & 1 ? PAL.wood : shade(PAL.wood, -0.14);
-    r(-w - 2 + (i & 1), y, w * 2 + 4, 4, c);
-    r(-w - 2 + (i & 1), y, w * 2 + 4, 1, shade(c, 0.26));
-    r(-w - 2 + (i & 1), y, 1, 4, PAL.woodLight);
+  if (view === 'back') {
+    // From behind: a few short logs across the back and no higher than the
+    // shoulders, so that the head and the coat's hem still say who is under it.
+    const logs = Math.ceil(n * 0.6);
+    for (const x of [-5, 5]) r(x, -18 + t, 1, 13, PAL.woodLight);
+    for (let i = 0; i < 3; i++) r(-4, -16 + t + i * 4, 9, 1, PAL.woodDark);
+    for (let i = 0; i < logs; i++) {
+      const y = -10 + t - i * 4;
+      const out = [3, 2, 3][i];
+      const c = i & 1 ? PAL.wood : shade(PAL.wood, -0.14);
+      r(-5 - out, y, 11 + out * 2, 4, c);
+      r(-5 - out, y, 11 + out * 2, 1, shade(c, 0.26));
+      r(-5 - out, y + 3, 11 + out * 2, 1, shade(c, -0.3));
+      r(-5 - out, y, 2, 4, PAL.woodLight);
+      r(4 + out, y, 2, 4, PAL.woodLight);
+      r(-3, y, 1, 4, CLOTH);
+      r(3, y, 1, 4, CLOTH);
+    }
+    r(-6, -6 + t, 13, 1, PAL.wood);
+    return;
   }
+  // Square on: two horns over the shoulders, and short logs lying across them,
+  // each its own length, with daylight between. Nothing hangs below the elbow.
+  const w = 6;
+  const foot = -10;
   for (const x of [-w, w]) {
-    r(x, -30 + t, 1, 25, PAL.woodLight);
-    r(x + 1, -30 + t, 1, 25, PAL.woodDark);
+    r(x, -31 + t, 1, 31 + foot, PAL.woodLight);
+    r(x + 1, -31 + t, 1, 31 + foot, PAL.woodDark);
+  }
+  for (let i = 0; i < 4; i++) r(-w, -29 + t + i * 6, w * 2 + 1, 1, PAL.woodDark);
+  for (let i = 0; i < n; i++) {
+    const y = -12 + t - i * 5;
+    const out = [5, 3, 6, 4, 2][i];
+    const c = i === 4 ? '#b7553f' : i & 1 ? PAL.wood : shade(PAL.wood, -0.14);
+    r(-w - out, y, w * 2 + out * 2 + 1, 4, c);
+    r(-w - out, y, w * 2 + out * 2 + 1, 1, shade(c, 0.26));
+    r(-w - out, y + 3, w * 2 + out * 2 + 1, 1, shade(c, -0.3));
+    r(-w - out, y, 2, 4, i === 4 ? '#d4775c' : PAL.woodLight);
+    r(w + out - 1, y, 2, 4, i === 4 ? '#d4775c' : PAL.woodLight);
+    r(-3, y, 1, 4, CLOTH);
+    r(4, y, 1, 4, CLOTH);
   }
 }
 
@@ -763,41 +823,72 @@ function bigFish(r: Plot, x: number, y: number): void {
 /** A skin over the shoulders. The hide is dark brown with a ridge of bristles;
  * the pelt is grey and shaggy, with a paw in front and the tail hanging. */
 function worn(r: Plot, kind: 'hide' | 'pelt', view: PersonView, t: number): void {
-  const c = kind === 'hide' ? '#6b4433' : '#8d90a6';
-  const d = shade(c, -0.34);
-  const l = kind === 'hide' ? '#a87550' : '#d5d6e2';
+  const boar = kind === 'hide';
+  const c = boar ? '#5d3d30' : '#8d90a6';
+  const d = shade(c, -0.36);
+  const l = boar ? '#a87550' : '#e4e5ee';
   if (view === 'side') {
-    r(-5, -16 + t, 8, 3, c);
-    r(-6, -14 + t, 6, 8, c);
-    r(-6, -14 + t, 1, 8, d);
-    for (let i = 0; i < 3; i++) r(-6 + i * 2, -6 + t, 1, 2, i & 1 ? c : d);
-    r(-5, -16 + t, 7, 1, l);
-    if (kind === 'hide') for (let i = 0; i < 4; i++) r(-7, -16 + t + i * 3, 1, 2, PAL.ink);
-    else {
-      r(-8, -8 + t, 2, 5, c); // the tail
-      r(-9, -5 + t, 2, 4, c);
-      r(-9, -2 + t, 2, 1, l);
-      r(-3, -12 + t, 1, 3, l);
+    // Over the back to the knee, ragged, the outline broken all the way down.
+    r(-6, -16 + t, 9, 3, c);
+    r(-7, -14 + t, 6, 10, c);
+    for (let i = 0; i < 5; i++) r(-8 - (i & 1), -15 + t + i * 2, 2, 1, boar ? PAL.ink : l);
+    for (let i = 0; i < 3; i++) r(-7 + i * 2, -4 + t, 1, 2, i & 1 ? d : c);
+    r(-4, -12 + t, 1, 5, d);
+    // The head of it on the shoulder, in front: that is what says whose it was.
+    beast(r, boar, 1, -16 + t);
+    if (!boar) {
+      r(-10, -7 + t, 3, 4, c); // the tail
+      r(-11, -4 + t, 3, 4, c);
+      r(-11, t, 2, 2, l);
     }
-    r(1, -13 + t, 2, 4, c); // and tied across the chest
-    r(2, -10 + t, 1, 2, l);
     return;
   }
-  const wide = 6;
-  r(-wide, -16 + t, wide * 2 + 1, 4, c);
-  r(-wide, -16 + t, wide * 2 + 1, 1, l);
   if (view === 'back') {
-    r(-5, -12 + t, 11, 7, c);
-    for (let i = 0; i < 5; i++) r(-5 + i * 2, -5 + t, 1, 2, i & 1 ? c : d);
-    if (kind === 'hide') r(0, -16 + t, 1, 10, PAL.ink);
-    else { r(-1, -5 + t, 3, 6, c); r(-1, 1 + t, 3, 1, l); }
-  } else {
-    r(-wide, -12 + t, 3, 5, c);
-    r(wide - 2, -12 + t, 3, 5, c);
-    r(-wide, -7 + t, 1, 2, d);
-    r(wide - 1, -7 + t, 1, 2, d);
-    r(-1, -12 + t, 3, 1, l);
+    // Spread out like a skin on a wall: four paws, a stripe down the middle.
+    r(-6, -16 + t, 13, 10, c);
+    r(-8, -15 + t, 2, 4, c);
+    r(7, -15 + t, 2, 4, c);
+    r(-7, -8 + t, 3, 4, c);
+    r(5, -8 + t, 3, 4, c);
+    r(-8, -12 + t, 2, 1, l);
+    r(7, -12 + t, 2, 1, l);
+    r(-7, -5 + t, 3, 1, l);
+    r(5, -5 + t, 3, 1, l);
+    r(0, -15 + t, 1, 9, boar ? PAL.ink : d);
+    for (let i = 0; i < 4; i++) { r(-1, -15 + t + i * 2, 1, 1, boar ? PAL.ink : d); r(1, -14 + t + i * 2, 1, 1, boar ? PAL.ink : d); }
+    r(-1, -6 + t, 3, boar ? 2 : 6, c);
+    if (!boar) r(-1, -1 + t, 3, 2, l);
+    return;
   }
+  r(-7, -16 + t, 15, 3, c);
+  r(-7, -16 + t, 15, 1, l);
+  r(-7, -13 + t, 3, 8, c);
+  r(5, -13 + t, 3, 8, c);
+  for (const x of [-7, 5]) { r(x, -5 + t, 1, 2, d); r(x + 2, -5 + t, 1, 2, d); }
+  beast(r, boar, 1, -14 + t);
+}
+
+/** The head left on a skin: grey with ears for a wolf, a snout and tusks for a
+ * boar. */
+function beast(r: Plot, boar: boolean, x: number, y: number): void {
+  const c = boar ? '#5d3d30' : '#8d90a6';
+  if (boar) {
+    r(x - 1, y - 1, 2, 2, PAL.ink);
+    r(x - 1, y + 1, 5, 4, c);
+    r(x, y + 5, 4, 2, '#c98f7e');
+    r(x - 1, y + 4, 1, 2, LINEN);
+    r(x + 4, y + 4, 1, 2, LINEN);
+    r(x, y + 2, 1, 1, PAL.ink);
+    r(x + 3, y + 2, 1, 1, PAL.ink);
+    return;
+  }
+  r(x - 1, y - 1, 1, 2, shade(c, -0.36));
+  r(x + 3, y - 1, 1, 2, shade(c, -0.36));
+  r(x - 1, y + 1, 5, 3, c);
+  r(x, y + 4, 3, 2, '#e4e5ee');
+  r(x + 1, y + 6, 1, 1, PAL.ink);
+  r(x - 1, y + 2, 1, 1, PAL.ink);
+  r(x + 3, y + 2, 1, 1, PAL.ink);
 }
 
 const STEEL = '#eef2f4';
@@ -872,8 +963,7 @@ function loadFront(
   if (load === 'frame') {
     if (view === 'back') {
       frame(r, view, t, full);
-      // The head shows over a frame that is not piled high.
-      if (full <= 0.6) head(r, l, -2, -20 + t, view);
+      head(r, l, -2, -20 + t, view);
     } else if (view === 'front') {
       r(-2, -15 + t, 1, 6, PAL.woodDark);
       r(2, -15 + t, 1, 6, PAL.woodDark);
@@ -917,7 +1007,7 @@ function loadFront(
   if (load === 'sticks') {
     if (view === 'side') {
       r(-1, -13 + t, 4, 2, arm);
-      sticks(r, -4, -13 + t, 17);
+      sticks(r, r.headAt ? -7 : -4, -13 + t, r.headAt ? 24 : 17);
       r(3, -10 + t, 4, 2, arm);
       r(7, -11 + t, 2, 3, skin);
     } else if (view === 'front') {
@@ -1189,21 +1279,23 @@ function upright(ctx: Ctx, px: number, py: number, s: PersonState): void {
     // Right up past any hat, swinging from the elbow.
     const w = [-2, 0, 2, 0][Math.floor(frac(phase * 1.2) * 4)];
     const x = side ? 2 : 4;
-    r(x, -15 + t, 3, 3, arm);
-    r(x + 2, -19 + t, 3, 5, arm);
-    r(x + 3 + (w >> 1), -24 + t, 3, 6, arm);
-    r(x + 3 + w, -28 + t, 3, 4, arm);
-    r(x + 2 + w, -32 + t, 5, 4, skin);
-    r(x + 2 + w, -33 + t, 1, 1, skin);
-    r(x + 4 + w, -33 + t, 1, 1, skin);
-    r(x + 6 + w, -33 + t, 1, 1, skin);
+    r(x, -15 + t, 3, 2, arm);
+    r(x + 2, -18 + t, 2, 4, arm);
+    r(x + 3 + (w >> 1), -21 + t, 2, 4, arm);
+    r(x + 3 + w, -24 + t, 2, 3, skin);
+    r(x + 2 + w, -25 + t, 1, 1, skin); // the thumb
+    // Two short strokes beside it: it is moving.
+    if (w <= 0) r(x + 7, -25 + t, 1, 2, LINEN);
+    if (w <= 0) r(x + 8, -23 + t, 1, 2, LINEN);
+    if (w > 0) r(x, -26 + t, 1, 2, LINEN);
   }
   if (s.act === 'point') {
-    r(side ? 1 : 3, -15 + t, 4, 3, arm);
-    r(5, -15 + t, 8, 2, arm);
-    r(5, -13 + t, 7, 1, shade(arm, -0.2));
-    r(13, -16 + t, 3, 3, skin);
-    r(16, -16 + t, 4, 1, skin);
+    // Up a little, and the hand no thicker than the sleeve.
+    r(side ? 1 : 3, -15 + t, 3, 3, arm);
+    r(4, -16 + t, 3, 2, arm);
+    r(7, -17 + t, 3, 2, arm);
+    r(10, -18 + t, 2, 2, skin);
+    r(12, -19 + t, 3, 1, skin);
   }
   // A log rides the far shoulder, so the face stays clear of it.
   if (s.load === 'log' && side) head(r, l, -2 + lean, -20 + t + stoop, view);
@@ -1506,10 +1598,10 @@ function down(ctx: Ctx, px: number, py: number, s: PersonState): void {
   // What was on it, on its side a little way off.
   const hat = { straw: trimStraw, cap: l.trim, wool: l.trim, felt: l.trim }[l.head as 'straw'];
   if (hat) {
-    r(20, -9, 1, 9, shade(hat, -0.3));
-    r(21, -10, 1, 10, hat);
-    r(22, -7, 4, 5, hat);
-    r(22, -7, 1, 5, l.head === 'straw' ? l.trim : LINEN);
+    r(20, -2, 11, 1, hat);
+    r(20, -1, 11, 1, shade(hat, -0.3));
+    r(22, -6, 7, 4, hat);
+    r(22, -3, 7, 1, l.head === 'straw' ? l.trim : LINEN);
   }
 }
 
@@ -1613,8 +1705,8 @@ export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void
   const py = Math.round(y);
   const l = s.look;
   const right = s.faceRight ?? true;
-  const flag = s.leader === true ? PENNANT_GOLD : s.leader || null;
-  const low = s.act === 'sleep' || s.act === 'sit' || s.act === 'eat' || s.act === 'down';
+  const flag = !!s.leader;
+  const low = isLow(s);
   const phase = s.phase ?? 0;
 
   if (s.wade && !low) {
@@ -1632,7 +1724,7 @@ export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void
     ctx.beginPath();
     ctx.rect(px - 60, py - 80, 121, 81);
     ctx.clip();
-    if (flag) drawPennant(ctx, px - (right ? 6 : -6), py + 6, flag, !right, phase);
+    if (flag) leaderPole(ctx, px, py, s);
     figure(ctx, px, py + d, { ...dry, wade: s.wade });
     ctx.restore();
     // The surface closing round them, and the water they push ahead.
@@ -1655,10 +1747,7 @@ export function drawPerson(ctx: Ctx, x: number, y: number, s: PersonState): void
     ctx.fillStyle = PAL.shadow;
     ctx.fillRect(px + x0, py - 1, w, 3);
   } else groundShadow(ctx, px, py, bodyOf(l));
-  if (flag) {
-    const back = low ? 11 : s.load === 'pack' || s.load === 'sack' || s.load === 'frame' ? 14 : 6;
-    drawPennant(ctx, px - (right ? back : -back), py - (low ? 0 : 5), flag, !right, phase, low ? 30 : 32);
-  }
+  if (flag) leaderPole(ctx, px, py, s);
   figure(ctx, px, py, s);
 }
 

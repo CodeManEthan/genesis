@@ -432,9 +432,9 @@ export function drawTornGround(
       const k = s / len;
       const sx = Math.round(mx - len / 2 + s);
       const sy = Math.round(my - len / 4 + s / 2 + Math.sin(k * 7 + i * 2));
-      const wide = Math.round((3.4 + Math.sin(s * 0.5 + i)) * Math.min(1, Math.sin(k * Math.PI) * 2.4));
+      const wide = Math.round((3.4 + Math.sin(s * 0.5 + i)) * Math.min(1, Math.sin(k * Math.PI) * 2.4) * Math.min(1, 0.45 + fresh * 1.6));
       if (wide < 1) continue;
-      const bare = fresh > 0.35 || Math.sin(s * 0.55 + i * 3) > 0.2 - fresh;
+      const bare = fresh > 0.35 || Math.sin(s * 0.55 + i * 3) > -0.75 - fresh;
       if (!bare) continue;
       rect(ctx, sx, sy - 1, 1, wide, deep);
       rect(ctx, sx, sy + wide - 1, 1, 1, crumb);
@@ -551,9 +551,11 @@ function hang(ctx: Ctx, px: number, py: number, spots: readonly Pt[], full: numb
   for (let i = 0; i < n; i++) {
     const [dx, dy] = spots[(i * step) % n];
     if (i < on) berries(ctx, px + dx, py + dy, i % 3);
-    else if (i % 3 === 0) {
-      rect(ctx, px + dx, py + dy, 2, 1, '#c9b08a');
-      rect(ctx, px + dx + 1, py + dy + 1, 1, 1, '#c9b08a');
+    else {
+      // The stalk a bunch hung from: a pale fork with nothing on it.
+      rect(ctx, px + dx, py + dy - 1, 1, 2, '#e3cfa4');
+      rect(ctx, px + dx - 1, py + dy + 1, 1, 2, '#c9b08a');
+      rect(ctx, px + dx + 1, py + dy + 1, 1, 2, '#c9b08a');
     }
   }
 }

@@ -152,7 +152,7 @@ function bog(): FirstCell[] {
   cell('tussock-stood', 'a tussock that holds', 'somebody on it', 76, 56, (c, t) => {
     wet(c, t);
     drawTussock(c, 0, 0, { holds: true });
-    drawPerson(c, 0, -TUSSOCK_TOP + 2, { look: L.straw, phase: t });
+    drawPerson(c, 0, -TUSSOCK_TOP, { look: L.straw, phase: t });
   });
   for (const [s, word] of [[0, 'dull and limp'], [0.5, 'going down'], [1, 'gone']] as const) {
     cell(`tussock-dull-${s}`, 'a tussock that sinks', `sunk ${s}: ${word}`, 76, 56, (c, t) => { wet(c, t); drawTussock(c, 0, 0, { holds: false, sunk: s, phase: t }); });
@@ -208,7 +208,7 @@ function bog(): FirstCell[] {
     drawTussock(c, -20, 14, { holds: true, seed: 4 });
     drawTussock(c, -42, 26, { holds: false, seed: 5 });
     drawMarkerStick(c, -9, 15, { phase: t });
-    drawPerson(c, -20, 14 - TUSSOCK_TOP + 2, { look: L.kerchief, load: 'sack', faceRight: false, phase: t });
+    drawPerson(c, -20, 14 - TUSSOCK_TOP, { look: L.kerchief, load: 'sack', faceRight: false, phase: t });
     drawPeatBricks(c, 30, 30, { count: 8 });
   };
   cell('scene', 'work at the bog', 'hopping over, and cutting', 195, 124, place, { oy: 66 });

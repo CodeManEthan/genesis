@@ -340,12 +340,12 @@ export function drawTower(ctx: Ctx, x: number, y: number, o: TowerState = {}): v
     if (left > 0) poly(ctx, diamond(-3, 21, 58), 'rgba(52,44,70,0.32)');
     for (const { s, i } of order) if (s[1] > 8) tumbled(ctx, s[0], s[1], s[2], s[3], tones[i], i % 2 === 0);
     for (const { s, i } of [...order].reverse()) if (s[1] <= 8) tumbled(ctx, s[0], s[1], s[2], s[3], tones[i], i % 2 === 0);
-    if (o.boot ?? cleared < 0.34) boot(ctx, 1, 13);
     if (moved > 0) poly(ctx, diamond(46, 12, 46), PAL.shadow);
     for (let i = 0; i < Math.min(moved, HEAP.length); i++) {
       const [hx, hy, l] = HEAP[i];
       block(ctx, hx, hy - l * 7, 14, 7, tones[i]);
     }
+    if (o.boot ?? cleared < 0.34) boot(ctx, 32, 28);
     if (left === 0) tumbled(ctx, -36, 20, 21, 15, 0, true);
   }
 
@@ -398,18 +398,34 @@ function towerFront(c: Ctx, seed: number): void {
   }
 }
 
-/** A boot and a shin, sole towards us, out of a heap of stones. */
+/** One lost boot, side on, stood on a flat stone clear of the heap: a folded
+ * top, an ankle, a heel and a round toe. (x, y) is the middle of the stone. */
 function boot(ctx: Ctx, x: number, y: number): void {
-  const e = '#33222a';
-  rect(ctx, x - 1, y - 7, 8, 8, DARK_IN);
-  rect(ctx, x, y - 6, 9, 6, e); // the shin, in its boot
-  rect(ctx, x + 1, y - 5, 8, 4, '#9b5a35');
-  rect(ctx, x + 1, y - 5, 8, 1, '#c98350');
-  rect(ctx, x + 2, y - 5, 2, 4, '#f0dcae'); // sock
-  rect(ctx, x + 7, y - 12, 6, 13, e); // the foot, toes up
-  rect(ctx, x + 8, y - 11, 4, 11, '#9b5a35');
-  rect(ctx, x + 8, y - 11, 1, 10, '#c98350');
-  rect(ctx, x + 11, y - 11, 2, 12, '#e6c79a'); // the sole
+  block(ctx, x, y, 24, 4, 0.06);
+  const r = (dx: number, dy: number, w: number, h: number, c: string) => rect(ctx, x + dx, y - 3 + dy, w, h, c);
+  const e = '#35212a';
+  const hide = '#9a4f2b';
+  const pale = '#cf8449';
+  // The outline: top, leg, instep, foot.
+  r(-8, -17, 9, 6, e);
+  r(-7, -12, 8, 12, e);
+  r(-1, -8, 5, 8, e);
+  r(3, -7, 5, 7, e);
+  r(7, -5, 2, 5, e);
+  // The leg, narrow at the ankle, and the foot with its round toe.
+  r(-6, -12, 6, 10, hide);
+  r(-6, -12, 2, 9, pale);
+  r(0, -7, 4, 5, hide);
+  r(3, -6, 4, 4, hide);
+  r(6, -4, 2, 2, hide);
+  r(1, -7, 3, 1, pale);
+  r(4, -6, 2, 1, pale);
+  // The top, turned down.
+  r(-7, -16, 7, 4, '#c98a58');
+  r(-7, -16, 7, 1, '#e8b985');
+  // Heel and sole, with the arch between them.
+  r(-7, -2, 5, 3, e);
+  r(-2, -2, 11, 2, e);
 }
 
 /** The light of a tower drawn at (x, y): the ground round its foot, the top
@@ -794,41 +810,53 @@ function walls(ctx: Ctx, done: boolean, accent: string): void {
   }
 }
 
-const HAIR = ['#5a3421', '#2b2230', '#8a5a3a'] as const;
+const HAIR = ['#c4522a', '#2b2230', '#8f8a94'] as const;
+const SKIN = ['#f3cfa8', '#a86f48', '#f0c8a0'] as const;
 function panes(ctx: Ctx, lit: number, heads: number, all: boolean): void {
   if (!all && lit <= 0) return;
   const g = (c: string) => mix(c, PAL.glassLit, lit);
   if (all) {
     poly(ctx, quad(L, 0.63, 0.91, 7, 17), PAL.woodDark);
-    poly(ctx, quad(R, 0.16, 0.84, 6, 18), PAL.woodDark);
-    poly(ctx, quad(R, 0.12, 0.88, 4.5, 6.5), PAL.wood);
+    poly(ctx, quad(R, 0.09, 0.93, 4, 19), PAL.woodDark);
   }
   poly(ctx, quad(L, 0.68, 0.86, 8, 16), g(PAL.glass));
   poly(ctx, quad(L, 0.68, 0.76, 11, 16), mix('#d3eef6', '#fff0c4', lit));
-  poly(ctx, quad(R, 0.21, 0.79, 7, 17), g(PAL.glassDark));
-  poly(ctx, quad(R, 0.21, 0.79, 13, 17), mix('#a5dcef', '#fff0c4', lit));
-  // Whoever is asleep, in a row along the sill.
-  if (lit > 0.3) for (let i = 0; i < heads; i++) {
-    const p = R(0.32 + i * 0.185, 7);
-    rect(ctx, p[0] - 2, p[1] - 5, 4, 5, HAIR[i]);
-    rect(ctx, p[0] - 2, p[1] - 3, 3, 2, ['#f1d0ae', '#9a6846', '#e9c39c'][i]);
-    rect(ctx, p[0] - 3, p[1] - 1, 5, 2, '#fdf8ef');
+  poly(ctx, quad(R, 0.14, 0.88, 5, 18), g(PAL.glassDark));
+  poly(ctx, quad(R, 0.14, 0.88, 14, 18), mix('#a5dcef', '#fff0c4', lit));
+  // Whoever is asleep, in one wide bed: pillows, faces with the eyes shut, and
+  // a striped blanket up to their chins.
+  if (lit > 0.3 && heads > 0) {
+    for (let i = 0; i < heads; i++) {
+      const hx = 3 + i * 6;
+      const hy = -2 - i * 3;
+      rect(ctx, hx - 1, hy - 4, 7, 5, '#ffffff');
+      rect(ctx, hx, hy - 5, 5, 6, HAIR[i]);
+      rect(ctx, hx, hy - 2, 5, 4, SKIN[i]);
+      rect(ctx, hx, hy - 1, 2, 1, shade(SKIN[i], -0.45));
+      rect(ctx, hx + 3, hy - 1, 2, 1, shade(SKIN[i], -0.45));
+    }
+    poly(ctx, quad(R, 0.14, 0.88, 5, 9), '#4f78b8');
+    poly(ctx, quad(R, 0.14, 0.88, 8, 9.5), '#dce8f6');
+    poly(ctx, quad(R, 0.14, 0.88, 6, 7), '#86aee0');
   }
-  if (all && !heads) poly(ctx, quad(R, 0.48, 0.53, 7, 17), PAL.woodDark);
+  if (all && !heads) poly(ctx, quad(R, 0.48, 0.53, 5, 18), PAL.woodDark);
 }
 
-/** Pairs of boots along the wall, each pair somebody's. */
+/** Pairs of boots, a step out from the wall, toes away from it. */
 function boots(ctx: Ctx, n: number): void {
-  const c = ['#8a4a2c', '#3d3550', '#b9823f'];
+  const c = ['#9a4f2b', '#4a4468', '#c08a3e'];
+  const at: Pt[] = [[-15, 17], [-3, 22], [10, 21]];
   for (let i = 0; i < n; i++) {
-    const p = L(0.62 + i * 0.29, 0);
-    const bx = Math.round(p[0]) - 5;
-    const by = Math.round(p[1]) + 4;
-    rect(ctx, bx - 1, by, 9, 1, PAL.shadow);
-    for (const [dx, dy] of [[3, -1], [0, 0]]) {
-      rect(ctx, bx + dx, by - 6 + dy, 3, 6, c[i]);
-      rect(ctx, bx + dx - 1, by - 2 + dy, 4, 2, shade(c[i], -0.25));
-      rect(ctx, bx + dx, by - 6 + dy, 3, 1, shade(c[i], 0.45));
+    const [bx, by] = at[i];
+    rect(ctx, bx - 3, by, 11, 1, PAL.shadow);
+    for (const [dx, dy] of [[4, -2], [0, 0]]) {
+      const r = (x: number, y: number, w: number, h: number, col: string) => rect(ctx, bx + dx + x, by + dy + y, w, h, col);
+      r(0, -7, 3, 6, c[i]);
+      r(-3, -3, 6, 2, c[i]);
+      r(0, -7, 3, 1, shade(c[i], 0.5));
+      r(-3, -3, 2, 1, shade(c[i], 0.25));
+      r(2, -6, 1, 5, shade(c[i], -0.3));
+      r(-3, -1, 6, 1, '#2b1d28');
     }
   }
 }

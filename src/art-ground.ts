@@ -652,10 +652,11 @@ export function drawBogPool(
 export const TUSSOCK_TOP = 7;
 
 /**
- * A tussock in black water, 24px wide. The anchor is the water at its middle.
- * One that `holds` is high, round and bright, and stays up: somebody stands
- * `TUSSOCK_TOP` above the anchor. One that does not is flat, brown and limp, and
- * goes under as `sunk` runs from 0 to 1.
+ * A tussock in black water, 30px wide (a dull one 40). The anchor is the water at its middle.
+ * One that `holds` is a hump of rooty earth with a flat top of green grass:
+ * somebody stands `TUSSOCK_TOP` above the anchor. One that does not is a single
+ * clump of limp dull grass, no earth to be seen, that goes over to one side and
+ * under as `sunk` runs from 0 to 1.
  */
 export function drawTussock(
   ctx: Ctx, x: number, y: number, o: { holds: boolean; sunk?: number; seed?: number; phase?: number }
@@ -665,66 +666,91 @@ export function drawTussock(
   const rng = mulberry32(((o.seed ?? 1) * 1223 + 9) >>> 0);
   const sunk = o.holds ? 0 : clamp01(o.sunk ?? 0);
   if (o.holds) {
-    oval(ctx, px, py + 2, 14, 4, BLACK.deep);
-    oval(ctx, px, py + 1, 12, 4, PEAT.dark);
-    oval(ctx, px, py - 2, 12, 5, '#3f9356');
-    oval(ctx, px - 1, py - 4, 11, 4, '#74cf52');
-    oval(ctx, px - 2, py - 6, 8, 2, '#c6f069');
-    // A crown of stiff blades standing out all round.
-    for (let i = 0; i < 11; i++) {
-      const k = i / 10;
-      const bx = px - 11 + k * 22;
-      const up = 5 + Math.sin(k * Math.PI) * 3 + rng() * 2;
-      line(ctx, bx, py - 2, bx + (k - 0.5) * 8, py - 2 - up, i % 3 === 0 ? '#e0fa8e' : i % 3 === 1 ? '#74cf52' : '#3f9356');
+    oval(ctx, px, py + 3, 15, 4, BLACK.deep);
+    // The earth of it: a lump, spreading and uneven at the water.
+    const top = py - TUSSOCK_TOP;
+    const bump = (d: number) => Math.round(Math.sin(d * 0.9) + Math.sin(d * 0.37 + 1));
+    for (let d = -15; d < 15; d++) {
+      const e = Math.sqrt(1 - (d / 15.5) ** 2);
+      const t = top + Math.max(0, Math.round((Math.abs(d) - 9) * 1.3));
+      const f = py + 2 + Math.round(4 * e) + (bump(d) > 0 ? 1 : 0);
+      rect(ctx, px + d, t, 1, f - t, d < 4 ? '#865f42' : '#5b4033');
+      if ((d + 30) % 7 === 3) rect(ctx, px + d, py + bump(d * 2), 2, 1, d < 4 ? '#a87d58' : '#7a5842');
+      rect(ctx, px + d, f - 2, 1, 2, PEAT.dark);
     }
-    oval(ctx, px - 1, py - 5, 7, 2, '#c6f069'); // where a foot goes
-    rect(ctx, px - 13, py + 4, 6, 1, BLACK.sheen);
+    // A few roots, crooked, out of the earth and into the water.
+    for (const [d, w] of [[-9, -3], [-1, 2], [8, 3]]) {
+      line(ctx, px + d, py - 1, px + d + w, py + 2, '#b08a62');
+      line(ctx, px + d + w, py + 2, px + d + w, py + 5, '#8a694c');
+    }
+    // Turf: a flat top, hanging down over the earth in uneven tongues.
+    for (let d = -12; d < 12; d++) {
+      const e = Math.sqrt(1 - (d / 12.5) ** 2);
+      const y0 = top - Math.round(3 * e);
+      const y1 = top + Math.round(3 * e) + 1 + Math.max(0, bump(d * 1.3 + 2)) + (d % 4 ? 0 : 1);
+      rect(ctx, px + d, y0, 1, y1 - y0, d < 4 ? '#5aa352' : '#43834a');
+      rect(ctx, px + d, y0, 1, Math.max(1, top + Math.round(2 * e) - y0), '#86c463');
+    }
+    // Grass in tufts, thick at the back and on the shoulders, none in
+    // front, and the middle clear for a foot.
+    const tuft = (d: number, yy: number, h: number) => {
+      for (const [ox, k] of [[-2, 0.6], [-1, 0.9], [0, 1], [1, 0.8], [2, 0.55]]) {
+        line(ctx, px + d + ox * 0.6, yy, px + d + ox * 1.5, yy - Math.round(h * k), ox < 0 ? '#a5d977' : ox ? '#5aa352' : '#86c463');
+      }
+    };
+    for (const [d, q, h] of [[-8, -1, 4], [-3, -2, 3], [3, -2, 3], [9, -1, 5], [-13, 3, 4], [13, 4, 4]]) tuft(d, top + q, h + rng());
+    rect(ctx, px - 14, py + 5, 7, 1, BLACK.sheen);
     return;
   }
-  const down = Math.round(sunk * 7);
-  // Rings going out as it sinks.
+  // A clump of grass on nothing, dropping and tipping to the right as it goes.
+  const down = sunk * 7;
+  const tilt = 0.06 + sunk * 0.26;
+  const dome = (d: number) => py - 5 * Math.sqrt(Math.max(0, 1 - (d / 13) ** 2)) + down + d * tilt;
+  /** The near edge of the water it stands in. */
+  const water = (d: number) => py + 3 * Math.sqrt(Math.max(0, 1 - (d / 15) ** 2));
+  let l = 0;
+  let r = 0;
+  for (let d = -12; d <= 12; d++) if (dome(d) < water(d)) { l = Math.min(l, d); r = Math.max(r, d); }
+  const mid = (l + r) / 2;
+  const wide = (r - l) / 2;
+  // Two even rings close about it, drawing in as the water closes over.
   if (sunk > 0.05) {
     const k = frac(o.phase ?? 0);
-    ctx.save();
-    for (const r of [12 + sunk * 6 + k * 4, 17 + sunk * 6 + k * 4]) {
-      ctx.globalAlpha = 0.75 * (1 - k * 0.6);
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * TAU;
-        if (i % 5 < 3) rect(ctx, px + Math.cos(a) * r, py + 1 + Math.sin(a) * r * 0.4, 2, 1, BLACK.sheen);
+    for (const q of [4 + k * 3, 8 + k * 3]) {
+      const rx = wide + q;
+      for (let a = 0; a < TAU; a += 0.7 / rx) rect(ctx, px + mid + Math.cos(a) * rx, py + 1 + Math.sin(a) * rx * 0.38, 1, 1, q < 8 ? '#5f7d88' : '#40586a');
+    }
+  }
+  oval(ctx, px + mid, py + 1, wide + 2, 4, BLACK.deep);
+  if (sunk < 1) {
+    for (let d = -11; d <= 11; d++) {
+      const t = dome(d) + 1;
+      const f = water(d);
+      if (f > t) rect(ctx, px + d, t, 1, f - t, d < 4 ? '#5f5d3e' : '#4a4935');
+    }
+  }
+  // Every blade comes out of the one middle, folds over and hangs, long and
+  // short together. None of them stands.
+  const cy = Math.min(py + 1, dome(0));
+  const blades: [reach: number, up: number, fall: number][] = sunk >= 1
+    ? [[-7, 1, 2], [4, 2, 3], [9, 1, 2]]
+    : [[-20, 1, 7], [19, 2, 6], [-15, 3, 8], [14, 1, 8], [-11, 1, 8], [22, 3, 7], [-7, 2, 8], [9, 3, 8], [-3, 1, 7], [4, 1, 8]];
+  for (const [i, [reach, up, fall]] of blades.entries()) {
+    let ox = 0;
+    let oy = 0;
+    const c = ['#b3a970', '#8d8856', '#a39a62'][i % 3];
+    for (let j = 1; j <= 10; j++) {
+      const m = j / 10;
+      const qx = reach * m;
+      const qy = -up * Math.sin(Math.min(1, m * 1.5) * Math.PI) + fall * m * m + qx * tilt;
+      if (cy + qy <= water(qx) + 1 + (i % 3)) {
+        line(ctx, px + ox, cy + oy + 1, px + qx, cy + qy + 1, '#4a4935');
+        line(ctx, px + ox, cy + oy, px + qx, cy + qy, c);
       }
+      ox = qx;
+      oy = qy;
     }
-    ctx.restore();
   }
-  if (sunk >= 0.98) {
-    // Gone: bubbles, and the tips of three blades.
-    for (const [dx, dy] of [[-4, 0], [2, -1], [5, 2], [-1, 3]]) {
-      rect(ctx, px + dx, py + dy, 2, 2, BLACK.sheen);
-      rect(ctx, px + dx, py + dy, 1, 1, BLACK.glint);
-    }
-    for (const dx of [-7, -2, 7]) rect(ctx, px + dx, py - 2, 1, 2, '#8f8a55');
-    return;
-  }
-  oval(ctx, px, py + 2, 13, 4, BLACK.deep);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(px - 24, py - 20, 48, 23);
-  ctx.clip(); // whatever is under the water is not seen
-  const g = py + down;
-  oval(ctx, px, g + 1, 12, 3, PEAT.mid);
-  oval(ctx, px, g - 1, 11, 3, '#7b7a4c');
-  oval(ctx, px - 2, g - 3, 8, 1, '#a39c62');
-  // Limp blades, fallen over to both sides.
-  for (let i = 0; i < 8; i++) {
-    const s = i % 2 ? 1 : -1;
-    const bx = px + s * (2 + rng() * 6);
-    line(ctx, bx, g - 4, bx + s * 4, g - 7, '#a39c62');
-    line(ctx, bx + s * 4, g - 7, bx + s * 8, g - 1 + rng() * 2, i % 3 ? '#7b7a4c' : '#b9ab6c');
-  }
-  ctx.restore();
-  // Water already standing on it.
-  rect(ctx, px - 5, py - 1 + Math.min(1, down), 7 + sunk * 6, 1, BLACK.sheen);
-  if (sunk > 0.3) rect(ctx, px - 8, py + 1, 13, 2, BLACK.deep);
-  if (sunk > 0.3) rect(ctx, px - 6, py + 1, 8, 1, BLACK.sheen);
 }
 
 /** A peeled stick with a strip of cloth, 20px high, set by a tussock that
@@ -896,17 +922,18 @@ export function drawBrushRoad(
 }
 
 /** A peat spade: long, with a narrow blade and a wing. The anchor is where the
- * blade goes in; `up` is how much blade still shows. */
-export function drawPeatSpade(ctx: Ctx, x: number, y: number, up = 3): void {
+ * blade goes in; `up` is how much blade still shows. `lean` is how far over to
+ * the right its handle goes, for one propped against something. */
+export function drawPeatSpade(ctx: Ctx, x: number, y: number, up = 3, lean = 2): void {
   const px = Math.round(x);
   const py = Math.round(y);
   rect(ctx, px - 2, py - up, 6, up, '#7b8494');
   rect(ctx, px - 2, py - up, 2, up, '#c8cfda');
   rect(ctx, px + 4, py - up, 3, Math.min(2, up), '#c8cfda'); // the wing
-  line(ctx, px + 1, py - up, px + 3, py - up - 19, PAL.woodDark, 1);
-  line(ctx, px, py - up, px + 2, py - up - 19, '#e8c793', 1);
-  rect(ctx, px - 1, py - up - 21, 8, 2, PAL.woodLight);
-  rect(ctx, px - 1, py - up - 19, 8, 1, PAL.woodDark);
+  line(ctx, px + 1, py - up, px + 1 + lean, py - up - 19, PAL.woodDark, 1);
+  line(ctx, px, py - up, px + lean, py - up - 19, '#e8c793', 1);
+  rect(ctx, px - 3 + lean, py - up - 21, 8, 2, PAL.woodLight);
+  rect(ctx, px - 3 + lean, py - up - 19, 8, 1, PAL.woodDark);
 }
 
 /** The foot of the cut part of the bank, where somebody stands to dig. */
@@ -914,9 +941,10 @@ export const PEAT_FACE: Pt = [2, 7];
 
 /**
  * A bank of peat, 84px wide and 26 high. The anchor is the foot of its face, at
- * the middle. `cut` 0 is as it was found: heather on top, a dark weathered face.
+ * the middle. `cut` 0 is as it was found: heather on top, and a
+ * weathered face in layers, with the old spade propped against it.
  * From there to 1 it goes back in steps, square and wet, with the marks of the
- * spade in rows. The old spade is in it unless `spade` is false.
+ * spade in rows. Once cut, the spade stands in the floor. `spade` false leaves it out.
  */
 export function drawPeatBank(
   ctx: Ctx, x: number, y: number, o: { cut?: number; spade?: boolean; seed?: number } = {}
@@ -947,14 +975,27 @@ export function drawPeatBank(
     if (d % 3 === 0) rect(ctx, px + d, py + t, 1, 3 + Math.floor(rng() * 5), '#8a7050');
   }
   if (cut <= 0) {
-    // Weathered: slumped lumps and hanging roots, no straight line in it.
-    for (let i = 0; i < 9; i++) {
-      const d = -33 + i * 8 + rng() * 3;
-      const q = -8 - rng() * 7;
-      oval(ctx, px + d, py + q, 3 + rng() * 2, 2, PEAT.mid);
-      rect(ctx, px + d - 2, py + q - 2, 4, 1, PEAT.dry);
+    // Laid down in layers, each its own colour and its own thickness, broken
+    // here and there where the face has slumped.
+    const beds: [number, number, string][] = [
+      [0.3, 2, PEAT.lit], [0.44, 3, PEAT.wet], [0.58, 2, PEAT.dry], [0.72, 2, PEAT.wet], [0.84, 1, PEAT.mid],
+    ];
+    for (const [i, [k, th, c]] of beds.entries()) {
+      for (let d = -W + 3; d < W - 3; d++) {
+        const t = topAt(d);
+        const f = 4 * Math.sqrt(1 - (d / W) ** 2);
+        const slip = Math.floor((d + 60 + i * 5) / 17) % 2;
+        if ((d + 70 + i * 13) % 29 < 2) continue;
+        rect(ctx, px + d, py + t + (f - t) * k + slip, 1, th, d > W * 0.35 ? shade(c, -0.24) : c);
+      }
     }
-    for (let i = 0; i < 8; i++) rect(ctx, px - 36 + i * 9 + rng() * 4, py + 1 + rng() * 2, 4, 2, PEAT.dark);
+    // What has crumbled off it, along the foot.
+    for (let i = 0; i < 9; i++) {
+      const d = -34 + i * 8 + rng() * 3;
+      const f = 4 * Math.sqrt(1 - (d / W) ** 2);
+      rect(ctx, px + d, py + f - 1, 5, 3, PEAT.dark);
+      rect(ctx, px + d, py + f - 2, 4, 1, PEAT.dry);
+    }
   } else {
     // Benches taken out of it, each square and each further back than the one
     // under it, a brick narrower at both ends. Cut peat is black and wet, and
@@ -1008,7 +1049,7 @@ export function drawPeatBank(
   }
   if (o.spade ?? true) {
     if (cut > 0) drawPeatSpade(ctx, px + 7 + 7 * cut, py + (cut < 0.7 ? 2 : 5), 5);
-    else drawPeatSpade(ctx, px + 7, py + Math.round(topAt(7)) - 1, 5);
+    else drawPeatSpade(ctx, px + 9, py + 8, 7, 9);
   }
 }
 
@@ -1252,7 +1293,7 @@ const TRAP: Pt[] = (() => {
   for (let i = 0; i < ARM; i++) pts.push([-50 + i * 8.4, 21 - i * 2]);
   for (let i = 0; i <= 14; i++) {
     const a = Math.PI * (0.61 + (i / 14) * 1.78);
-    pts.push([Math.cos(a) * 25, Math.sin(a) * 13 - 3]);
+    pts.push([Math.cos(a) * 28, Math.sin(a) * 15 - 3]);
   }
   for (let i = ARM - 1; i >= 0; i--) pts.push([50 - i * 8.4, 21 - i * 2]);
   return pts;
@@ -1267,7 +1308,7 @@ const TRAP: Pt[] = (() => {
  *   to 0.95   all of them in, and withies woven between, from the water up
  *   1         finished, with a bound rim, and set
  *
- * `fish` from 0 to 1 is how full it is, up to five, and shows once it is set.
+ * `fish` from 0 to 1 is how full it is, up to three, and shows once it is set.
  */
 export function drawFishTrap(
   ctx: Ctx, x: number, y: number, o: { built: number; fish?: number; phase?: number }
@@ -1307,20 +1348,32 @@ export function drawFishTrap(
   };
   run(behind);
   if (b >= 1) {
-    // Fish going round inside.
-    const n = Math.round(clamp01(o.fish ?? 0) * 5);
-    for (let i = 0; i < n; i++) {
-      const a = phase * 0.5 + (i / Math.max(1, n)) * TAU;
-      const fx = px + Math.cos(a) * 12;
-      const fy = py - 5 + Math.sin(a) * 4;
-      const s = Math.sin(a) > 0 ? -1 : 1;
-      const r = (dx: number, dy: number, ww: number, hh: number, c: string) => rect(ctx, s > 0 ? fx + dx : fx - dx - ww, fy + dy, ww, hh, c);
-      r(-5, -1, 9, 3, '#8fb3b4');
-      r(-4, -2, 7, 1, '#4f7480');
-      r(-3, 1, 6, 1, '#e8f1ea');
-      r(-8, -2, 3, 2, '#4f7480');
-      r(-8, 1, 3, 2, '#4f7480');
-      r(2, -1, 1, 1, PAL.ink);
+    // Up to three, each with room to be seen whole, idling on the spot.
+    const n = Math.round(clamp01(o.fish ?? 0) * 3);
+    for (const [i, [dx, dy, s]] of ([[-9, -9, 1], [11, -7, -1], [1, 0, 1]] as const).slice(0, n).entries()) {
+      const fx = px + dx + Math.round(Math.sin(phase * 0.8 + i * 2));
+      const fy = py + dy;
+      const wag = Math.sin(phase * 3 + i) > 0 ? 1 : 0;
+      const r = (ax: number, ay: number, w: number, h: number, c: string) => rect(ctx, s > 0 ? fx + ax : fx - ax - w, fy + ay, w, h, c);
+      const body = '#a9c3c2';
+      r(-4, -3, 9, 6, body);
+      r(-6, -2, 13, 4, body);
+      r(7, -1, 1, 2, body);
+      r(-4, -3, 9, 1, '#5d8893');
+      r(-6, -2, 2, 1, '#5d8893');
+      r(5, -2, 2, 1, '#5d8893');
+      r(-3, 2, 7, 1, '#f0f3e4');
+      // The tail: a narrow wrist, then a broad fork.
+      r(-8, -1, 2, 2, body);
+      r(-9, -2 + wag, 1, 3, '#5d8893');
+      r(-10, -3 + wag, 1, 2, '#5d8893');
+      r(-10, 1 + wag, 1, 2, '#5d8893');
+      r(-11, -4 + wag, 1, 2, '#5d8893');
+      r(-11, 2 + wag, 1, 2, '#5d8893');
+      // Gill and eye.
+      r(2, -2, 1, 4, '#5d8893');
+      r(4, -2, 2, 2, '#fff6d8');
+      r(5, -2, 1, 1, PAL.ink);
     }
   }
   run(front);

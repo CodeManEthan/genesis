@@ -29,7 +29,7 @@ function meadow(ctx: Ctx): void {
 
 function towers(): FirstCell[] {
   const out: FirstCell[] = [];
-  const box = { w: 134, h: 142, ox: 58, oy: 110 };
+  const box = { w: 134, h: 146, ox: 58, oy: 110 };
   const states: [string, string, string, TowerState][] = [
     ['fallen', 'the old tower, fallen', 'cleared 0: the doorway is choked, and there is a boot', {}],
     ['clearing', 'the old tower, being cleared', 'cleared 0.55: stones out, into a heap', { cleared: 0.55 }],
@@ -70,7 +70,7 @@ function towers(): FirstCell[] {
       } : undefined,
     });
   scene('scene-clearing', 'clearing the doorway', 'three at work, by day', 0, { cleared: 0.3, boot: true }, (c, t) => {
-    drawPerson(c, 44, 34, { look: L.hood, load: 'sack', moving: true, phase: t * 1.6 });
+    drawPerson(c, 70, 34, { look: L.hood, load: 'sack', moving: true, phase: t * 1.6 });
     drawStoneRoll(c, -64, 34, { looks: [L.cap, L.topknot], faceRight: false, phase: t * 0.8 });
   });
   scene('scene-out', 'the one who was shut in', 'cleared 1, by day', 0, { cleared: 1 }, (c, t) => {

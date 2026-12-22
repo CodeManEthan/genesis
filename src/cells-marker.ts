@@ -94,7 +94,7 @@ function markers(): FirstCell[] {
       drawPerson(c, 0, 0, now);
       drawMarker(c, 0, 0, now, t);
     },
-    shine: (c, t) => drawMarker(c, 0, 0, { ...s, phase: s.moving ? t * 1.6 : t }, t),
+    shine: (c, t) => drawMarker(c, 0, 0, { ...s, phase: s.moving ? t * 1.6 : t }, t, 0.5),
     ...box,
   });
   on('stand', 'the marker, standing', 'any look', { look: L.hood });
@@ -117,7 +117,7 @@ function markers(): FirstCell[] {
       drawHandcart(c, 0, 0, s);
       drawMarker(c, 0, 0, cartPuller(s), t);
     },
-    shine: (c, t) => drawMarker(c, 0, 0, cartPuller({ load: 0.6, look: L.cap, moving: true, phase: t * 1.6 }), t),
+    shine: (c, t) => drawMarker(c, 0, 0, cartPuller({ load: 0.6, look: L.cap, moving: true, phase: t * 1.6 }), t, 0.5),
   });
   out.push({
     key: 'mark-long-log', label: 'on one end of a long log', sub: 'longLogPair gives both', w: 70, h: 52, ox: 18, oy: 45,
@@ -126,7 +126,7 @@ function markers(): FirstCell[] {
       drawLongLog(c, 32, 0, 0, 0, s);
       drawMarker(c, 32, 0, longLogPair(32, 0, 0, 0, s).front, t);
     },
-    shine: (c, t) => drawMarker(c, 32, 0, longLogPair(32, 0, 0, 0, { front: L.straw, back: L.hood, moving: true, phase: t * 1.6 }).front, t),
+    shine: (c, t) => drawMarker(c, 32, 0, longLogPair(32, 0, 0, 0, { front: L.straw, back: L.hood, moving: true, phase: t * 1.6 }).front, t, 0.5),
   });
   out.push({
     key: 'mark-sledge', label: 'pulling a sledge', sub: 'sledgePuller gives the state', w: 74, h: 52, ox: 54, oy: 45,
@@ -135,7 +135,7 @@ function markers(): FirstCell[] {
       drawSledge(c, 0, 0, s);
       drawMarker(c, 0, 0, sledgePuller(s), t);
     },
-    shine: (c, t) => drawMarker(c, 0, 0, sledgePuller({ load: 0.6, look: L.kerchief, moving: true, phase: t * 1.6 }), t),
+    shine: (c, t) => drawMarker(c, 0, 0, sledgePuller({ load: 0.6, look: L.kerchief, moving: true, phase: t * 1.6 }), t, 0.5),
   });
   out.push({
     key: 'mark-carrier', label: 'carrying somebody', sub: 'carrier gives the state', w: 56, h: 52, ox: 28, oy: 45,
@@ -144,7 +144,7 @@ function markers(): FirstCell[] {
       drawCarried(c, 0, 0, s);
       drawMarker(c, 0, 0, carrier(s), t);
     },
-    shine: (c, t) => drawMarker(c, 0, 0, carrier({ by: L.cap, who: L.kerchief, moving: true, phase: t * 1.6 }), t),
+    shine: (c, t) => drawMarker(c, 0, 0, carrier({ by: L.cap, who: L.kerchief, moving: true, phase: t * 1.6 }), t, 0.5),
   });
   on('down', 'down on the ground', '', { look: L.hood, act: 'down' });
   on('wave', 'waving', 'the point moves aside', { look: L.straw, act: 'wave', view: 'front' }, { h: 60, oy: 53 });
@@ -203,7 +203,7 @@ function markers(): FirstCell[] {
       },
       night: dark ? {
         dark, lights: (t) => [fireLight(0, 2, 'low', flicker(t))],
-        shine: (c, t) => { drawFire(c, 0, 2, 'low', t, 'shine'); drawMarker(c, who.x, who.y, who.s, t); },
+        shine: (c, t) => { drawFire(c, 0, 2, 'low', t, 'shine'); drawPersonShine(c, lead.x, lead.y, lead.s); drawMarker(c, who.x, who.y, who.s, t, 0.5); },
       } : undefined,
     });
   }
@@ -219,7 +219,7 @@ function markers(): FirstCell[] {
     },
     night: {
       dark: 1, lights: () => [torchLight(52, 0)],
-      shine: (c, t) => { drawPersonShine(c, 52, 0, walker); drawMarker(c, -30, 24, { look: L.straw, act: 'sleep', phase: t }, t); },
+      shine: (c, t) => { drawPersonShine(c, 52, 0, walker); drawMarker(c, -30, 24, { look: L.straw, act: 'sleep', phase: t }, t, 0.5); },
     },
   });
   return out;

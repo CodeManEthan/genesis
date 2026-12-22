@@ -434,6 +434,32 @@ export function drawWithyCoil(ctx: Ctx, x: number, y: number): void {
 
 export type FloatingLoad = 'sack' | 'log' | 'sticks';
 
+/** A full sack rolled half on its side and slumped: a heavy belly with a sewn
+ * patch, creases running up to the neck, dark cord wound round that with its
+ * ends hanging, and the mouth flaring wide above, over to one side. The neck is
+ * the highest of it, so cord and mouth are the last to go under. */
+const SACK = [
+  '............MM..MMM..MM...',
+  '............MMMSMMMMSMMM..',
+  '.............MMSMMMSMMM...',
+  '..............MMSMSMMM....',
+  '......LLLL....CCCCCCC.....',
+  '...LLLLLLLLLL.CCCCCCC.....',
+  '..LLLLLLLLLLLLBDBBDBCC....',
+  '.LLLLBBBBBBBBDBBBDBBBC....',
+  'LLLQQQQQQBBBDBBBBDBBBDC...',
+  'LLBQPPPPQBBBBBBBBBDBBDD...',
+  'LBBQPPPPQBBBBBBBBBBBBDDD..',
+  'BBBQPPPPQBBBBBBBBBBBDDDD..',
+  'BBBQQQQQQBBBBBBBBBBBDDDD..',
+  'DBBBBBBBBBBBBBBBBBDDDDDD..',
+  '.DDBBBBBBBBBBBBDDDDDDDD...',
+  '...DDDDDDDDDDDDDDDDDD.....',
+];
+const SACKING: Record<string, string> = {
+  L: '#efd3a0', B: '#d3a96c', D: '#94693f', S: '#8a5f3a', M: '#f3dcae', C: '#3d2530', P: '#b4552f', Q: '#8c3b26',
+};
+
 /**
  * Something dropped in the river, floating off.
  *
@@ -441,7 +467,7 @@ export type FloatingLoad = 'sack' | 'log' | 'sticks';
  * going on the screen, 0 to the right, and the wake trails off the other way;
  * moving it is the caller's. `sunk` is how much is under: 0 rides high, 0.5
  * half gone, and at 1 there is only a ring and bubbles where it went. One
- * `phase` is one bob. 26 wide, 13 high.
+ * `phase` is one bob. A sack is 24 wide and 15 high, the others 25 and 10.
  */
 export function drawFloatingLoad(
   ctx: Ctx, x: number, y: number,
@@ -455,8 +481,9 @@ export function drawFloatingLoad(
   const c = Math.cos(dir);
   const s = Math.sin(dir) * 0.5;
   const turn = Math.sin(frac(phase) * Math.PI * 2);
-  const half = o.load === 'sack' ? 8 : 12;
-  const tall = o.load === 'sack' ? 11 : o.load === 'log' ? 9 : 10;
+  const half = o.load === 'sack' ? 14 : 12;
+  const way = c < -0.01 ? -1 : 1;
+  const tall = o.load === 'sack' ? 12 : o.load === 'log' ? 9 : 10;
 
   // The wake: two arms opening behind it, broken, and running back.
   const k = frac(phase);
@@ -492,15 +519,13 @@ export function drawFloatingLoad(
   const base = py + 2 + bob + Math.round(sunk * (tall - 4));
   const thing = () => {
     if (o.load === 'sack') {
-      const b = '#e9d6b0';
-      const d = '#bcab8d';
-      const w = [6, 10, 13, 14, 14, 14, 13, 12, 10];
-      w.forEach((n, i) => rect(ctx, px - n / 2, base - 9 + i, n, 1, i ? b : '#f8eed6'));
-      rect(ctx, px + 3, base - 8, 3, 7, d);
-      rect(ctx, px - 5, base - 7, 3, 2, '#f8eed6');
-      // The tied neck, lolling to one side.
-      rect(ctx, px - 1 + tip, base - 10, 4, 1, PAL.woodDark);
-      rect(ctx, px - 2 + tip * 2, base - 13, 6, 3, '#f8eed6');
+      SACK.forEach((row, r) => {
+        for (let q = 0; q < row.length; q++) {
+          const c = row[q];
+          if (c === '.') continue;
+          rect(ctx, (px + (q - 12 + (r < 4 ? tip : 0)) * way) | 0, base - 16 + r, 1, 1, SACKING[c]);
+        }
+      });
       return;
     }
     if (o.load === 'log') {
@@ -531,7 +556,8 @@ export function drawFloatingLoad(
     ctx.restore();
   };
   oval(ctx, px, py, half + 2, 3, shade(PAL.waterDeep, -0.14));
-  part(py + 1, 12, 0.3);
+  if (o.load === 'sack') part(py + 1, 3, 0.35);
+  else part(py + 1, 12, 0.3);
   part(py - 20, 21, 1);
   // Broken foam along the line where it goes in.
   const f = k < 0.5 ? 0 : 1;
@@ -547,8 +573,10 @@ export function drawFloatingLoad(
 
 export type TreeKind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
-/** `dir` for the three plain ways to fall. Any angle between works too. */
-export const FALL_DIR = { right: 0, left: Math.PI, away: -Math.PI / 2 } as const;
+/** `dir` for the plain ways to fall. `away` and `awayLeft` go up the screen
+ * along the land's own tiles, to the right and to the left. Any angle works;
+ * straight up the screen, -PI/2, is the hardest one to read. */
+export const FALL_DIR = { right: 0, left: Math.PI, away: -Math.PI / 4, awayLeft: (-Math.PI * 3) / 4 } as const;
 
 /** By `buildTree` kind: how high it stands, where its crown begins, how wide the
  * crown is, and its bark. */
@@ -583,7 +611,7 @@ export interface FallingTree {
   seed?: number;
   /** 0 standing, 1 on the ground; the angle goes evenly between. */
   fall: number;
-  /** The way it falls on the screen: 0 right, `FALL_DIR.left`, `FALL_DIR.away`. */
+  /** The way it falls on the screen: 0 right, or one of `FALL_DIR`. */
   dir?: number;
   /** How far from the stump its top comes down, in pixels to the side. Absent
    * is the height it stood. More draws the trunk out longer as it falls. */
@@ -728,7 +756,7 @@ export function drawFallingTree(ctx: Ctx, x: number, y: number, o: FallingTree):
     w.imageSmoothingEnabled = false;
     const k = Math.max(0.4, short) * round;
     // Boughs spread as they come down on their own weight.
-    const broad = away ? 1 + 0.35 * fall * fall : 1;
+    const broad = Math.abs(ux0) < 0.3 ? 1 + 0.35 * fall * fall : 1;
     // Mirrored once it is well over to the left, so the light stays on top.
     const m = u[0] < 0 && -u[0] > Math.abs(u[1]) ? -1 : 1;
     w.setTransform(-u[1] * m * broad, u[0] * m * broad, -u[0] * k, -u[1] * k, TURN / 2, TURN / 2);
@@ -757,9 +785,6 @@ export function drawFallingTree(ctx: Ctx, x: number, y: number, o: FallingTree):
 
   if (away) {
     leaf();
-    // Its underside comes into view as it goes.
-    const under = kind === 3 ? PAL.leafAut[2] : kind === 2 ? shade(PAL.blossom, -0.3) : shade(PAL.leafDark, kind === 6 ? -0.45 : -0.25);
-    oval(ctx, base[0], base[1] - 1, g.wide * (0.42 + 0.14 * fall * fall), 1 + 5 * Math.sin(Math.min(1, fall * 1.3) * Math.PI * 0.75), under);
     trunk();
     stump();
   } else { trunk(); leaf(); }

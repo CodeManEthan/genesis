@@ -47,12 +47,14 @@ export function markerTip(s: PersonState): [dx: number, dy: number] {
     case 'down': return [0, -14];
     case 'sit':
     case 'eat': return over(8);
+    case 'prise': return over(15, -2);
     case 'tired': return over(10, 5);
     case 'gather': return over(9, 6);
     case 'hammer': return [way * 2, -31];
     default: break;
   }
-  if (s.act === 'wave') return [way * -3, -Math.round(15 * k) - 20];
+  // Clear of the raised hand; and for a leader, above it, clear of the pennant.
+  if (s.act === 'wave') return s.leader ? [way * 3, -Math.round(15 * k) - 19] : [way * -3, -Math.round(15 * k) - 13];
   const [dx, dy] = over(15 + (l.tall ?? 0));
   return [dx, dy + (s.wade ? Math.round(WADE[s.wade] * k) : 0)];
 }
@@ -110,12 +112,24 @@ export function drawMarkerPoint(ctx: Ctx, x: number, y: number, small = false): 
 /**
  * The marker on somebody. `x`, `y` and `s` are exactly what `drawPerson` was
  * given for them. `phase` in seconds lets the point rise and sink a pixel.
+ * `lift`, 0 to 1, paints the person themselves again that strongly inside the
+ * rim: about 0.5 in `shine`, so that they can still be told from the others.
  */
-export function drawMarker(ctx: Ctx, x: number, y: number, s: PersonState, phase = 0): void {
+export function drawMarker(ctx: Ctx, x: number, y: number, s: PersonState, phase = 0, lift = 0): void {
   const px = Math.round(x);
   const py = Math.round(y);
   const smooth = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
+  if (lift > 0) {
+    const deep = s.wade ? Math.round(WADE[s.wade] * bodyOf(s.look)) : 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px - MID, py - FOOT, BOX, deep ? FOOT + 1 : BOX);
+    ctx.clip();
+    ctx.globalAlpha *= lift;
+    figure(ctx, px, py + deep, { ...s, leader: undefined });
+    ctx.restore();
+  }
   ctx.drawImage(rimOf(s), px - MID, py - FOOT);
   ctx.imageSmoothingEnabled = smooth;
   const [dx, dy] = markerTip(s);
