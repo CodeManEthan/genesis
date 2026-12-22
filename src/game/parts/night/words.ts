@@ -9,5 +9,5 @@ export const text: Record<string, string> = {
   /* what somebody is doing by themselves */
   home: 'Going to the light', dry: 'Drying by the fire', camp: 'Making a fire for the night', 'by-fire': 'Asleep by the fire', wait: 'Staying by their light', watch: 'Sitting up with the fire', tend: 'Seeing to the fire', filling: 'Filling a lamp',
   /* what has happened */
-  cold: 'Was wet through in the cold of the night.', chilled: '{name} is wet and cold. A fire dries and warms.', 'burnt-out': '{name}\u2019s torch has burnt down.', stirred: '{name} woke and put wood on the fire.',
+  cold: 'Was wet through in the cold of the night.', chilled: '{name} is wet and cold. A fire dries and warms.', 'burnt-out': '{name}\u2019s torch has burnt down.', 'laid-out': '{name}\u2019s torch went out as it was laid down.', stirred: '{name} woke and put wood on the fire.',
 };

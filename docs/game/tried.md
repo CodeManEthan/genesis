@@ -515,13 +515,20 @@ What this part would need elsewhere. None of it is done; the part works round it
 | `scripts/game/hands.check.mjs`, row "every offer, sent as the button sends it" | It fails as soon as any other part offers a button: it knows only what comes of those of `hands` and `life`. With this change 40 of 40 hold (**measured** on a copy) | In `buttons`, first in the loop over `list.entries()`: `if (!CAME[o.act.kind] && !/^(hands\|life)\//.test(o.act.kind)) continue;` |
 | `src/game/core.ts` | The list of all that gives light in a land is there, under a key nothing names: `thingsOf(w, land, '*')`. This part reads it so | `export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*');` |
 | `src/game/page/frame.ts`, `lights`, the wide view | Torches throw no light there. This part draws a small flame with a glow in its `shine` instead | Before `return out;`: `for (const p of peopleIn(w, v.land)) if (p.hand === 'torch' && (!p.squad \|\| w.squads[p.squad].who[0] === p.id)) { const [x, y] = spotOf(w, p); out.push({ x, y, r: TORCH, squash: 0.5, strength: 0.9, tint: 'torch' }); }` |
-| `src/game/page/tips.ts` | The tip at dusk names a fire and a house, not a light from sticks | Its own text |
+| `src/game/page/tips.ts` | The tip at dusk says wood has to be in the arms before anything is lit; sticks need none, and torches and posts are not named | Its own text |
+| `src/game/parts/hands/rules.ts`, `words.ts` | Cutting a spear, plaiting a sack or taking one up puts a torch out, and the button does not say so. This part says it afterwards, in one line | `add({ kind: 'hands/spear', on: c, need: 160, own: 1 }, 9, { ...arms, ...(p.hand === 'torch' ? { say: say('hands/spear-out') } : {}) });`, the same for `hands/sack` and `hands/take-up`, and `'spear-out': 'Cut a spear, the torch goes out'` |
+| `src/game/parts/hands/rules.ts` | Somebody sent to a hearth stands in the flames, and lies down in them | For a fire the way ends at `beside(w, p, x.at)` as it does for those nobody steers |
+| `src/game/page/engine.ts`, the tap | A lamp post answers only on its pole, and a heap on the same cell comes first | A post is taken as tall as it is drawn, 40 px, and before a heap |
+| `src/game/parts/river/`, wading | Nothing sets `wetTo` yet, so nobody gets wet or cold in play until it does. The cold is checked with `wetTo` set by hand | As in [river](parts/river.md), rule 1 |
+| `trips`, an offer for tonight's choice | People on a trip tie a light when they walk in the dark. A choice to stay dark cannot be told from here | `trips: { dark(w: World, trip: TripId): boolean }` |
 
 - The adventurous lose one more on every hurt, by the core. A night wet through costs them twice what it costs others.
 - A squad's light tied by a `plan` left the bearer behind, and the squad walked on in the dark. Tied while walking there is one light all night, in 10 of 10.
 - Speed, **measured** in Node and in Chromium without a graphics chip, the floor and this part in turn. 500 in squads in deep night: half of the ticks 0.02 to 0.03 ms and 0.02 to 0.03, 99 in 100 under 2.0 to 2.9 ms and 1.7 to 2.3, the beginning of an hour 2.6 to 4.0 ms and 3.5 to 4.3. Drawn at 390 x 844: 46 to 51 frames a second and 47 to 53.
 - The world of 5,000 by day has a limit of 4 ms for half of its seconds, and on this machine it stood there before: 12 runs each gave 3.3 to 6.2 ms on the floor, 3.9 in the middle, and 3.6 to 6.2 with this part, 4.7 in the middle. The part itself takes 0.2 ms of it.
 - Each torch written into the slice by itself held a tick up for 30 ms, when hundreds are tied at once. Now they are counted together.
+- A camp fire alone on the far bank was left again, through the dark river, in 50 of 50 valleys: `hands` sends everybody home whose store is over the water. Now they lie down by it, and see to wood enough until morning first.
+- A squad that counted the torch of somebody steered who came by put its own out, and was dark once they had parted. It keeps its own.
 - A far land lives an hour at a time, so a fire that goes out at 19 is lit again by 21 there.
 
 ## Not proven

@@ -325,6 +325,7 @@ function lights(w: World, land: LandId, slice: Slice): Effect[] {
   const drop = (id: string): void => { newTorch(); delete torch[id as PersonId]; }; const count = (id: PersonId): void => { if (!live) return; newTorch(); torch[id] = dark ? Math.min(w.t + STICKS, morning(w.t)) : w.t + STICKS; };
   if (live) for (const p of peopleIn(w, land)) if (p.hand === 'torch' && torch[p.id] === undefined) count(p.id);
   for (const id in slice.torch) { const p = w.people[id as PersonId]; if (p && (p.land !== land || (p.hand === 'torch' && torch[p.id] > w.t))) continue;
+    const early = p?.by && dark && p.hand !== 'torch' && torch[p.id] > w.t; if (early) out.push(tell(w, p, 2, { key: 'night/laid-out', with: { name: p.name } })); // something else was taken in the hand
     drop(id); if (p?.hand === 'torch') { gone.add(p.id); out.push({ do: 'person', who: p.id, set: { hand: null } }); if (p.by && dark) out.push(tell(w, p, 2, { key: 'night/burnt-out', with: { name: p.name } })); } }
   /* a squad on the move carries one light, never one a head. Somebody ties it as they walk, and nobody stops for it: whoever stood still to do it would be left behind in the dark with the light */
   const soon = dark || isDark(w.t + TIE); const has = (q: Squad, i: PersonId): boolean => w.people[i].hand === 'torch' && !gone.has(i) && goesWith(w, q, w.people[i]);
