@@ -39,6 +39,12 @@ jobs:
         working-directory: phone
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
+          # The library servers sometimes turn a shared machine away for a while. What has come stays between tries.
+          for pause in 45 90 0; do
+            ./gradlew --no-daemon --console=plain -q :core:testClasses :app:compileReleaseKotlin > fetch.log 2>&1 && break
+            grep -m1 -oE 'status code [0-9]+.*' fetch.log || break
+            sleep $pause
+          done
           ./gradlew --no-daemon --console=plain :core:test :app:assembleRelease
 
       - name: Name it and take its hash
@@ -81,6 +87,12 @@ jobs:
         working-directory: phone
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
+          # The library servers sometimes turn a shared machine away for a while. What has come stays between tries.
+          for pause in 45 90 0; do
+            ./gradlew --no-daemon --console=plain -q :app:compileTrialKotlin > fetch.log 2>&1 && break
+            grep -m1 -oE 'status code [0-9]+.*' fetch.log || break
+            sleep $pause
+          done
           ./gradlew --no-daemon --console=plain -q :app:assembleTrial :app:assembleRelease
           mkdir "$RUNNER_TEMP/apps"
           cp app/build/outputs/apk/trial/app-trial.apk "$RUNNER_TEMP/apps/trial.apk"
