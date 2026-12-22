@@ -28,21 +28,21 @@ function paled(make: (w: number, h: number) => Ctx, l: readonly Sprite[], mist: 
 }
 
 /** Paint it, a piece at a time. `make` gives an empty canvas: only the stage may have one. */
-export function* finishEdge(s: GenesisScene, season: Season, make: (w: number, h: number) => Ctx): Generator<void, void, void> {
-  const mist = MIST[season]; const near = s.layer.getContext('2d')!; const W = s.layer.width, H = s.layer.height; // the ground as it is at the edge
+export function* finishEdge(s: GenesisScene, season: Season, make: (w: number, h: number) => Ctx, near: Ctx, rim: { x: number; y: number; k: number } = RIM): Generator<void, void, void> {
+  const mist = MIST[season]; const W = s.layer.width, H = s.layer.height; // the ground as it is at the edge
   let r = 0, g0 = 0, b = 0; const spots = 24; for (let i = 0; i < spots; i++) { const k = i / spots; const at = i % 2 ? [k * W, i % 4 === 1 ? 170 : H - 170] : [i % 4 ? 170 : W - 170, k * H]; const d = near.getImageData(Math.floor(at[0]), Math.floor(at[1]), 1, 1).data; r += d[0]; g0 += d[1]; b += d[2]; }
   const green = `#${[r, g0, b].map((v) => Math.round(v / spots).toString(16).padStart(2, '0')).join('')}`; const pale = Array.from({ length: LEVELS + 1 }, (_, i) => Object.fromEntries(WOODS.map(([k]) => [k, i ? paled(make, s.pools[k], mist, i) : s.pools[k]])) as Record<string, Sprite[]>); yield;
-  const big = make((RIM.x * 2) / RIM.k, (RIM.y * 2) / RIM.k); big.fillStyle = mist; big.fillRect(0, 0, big.canvas.width, big.canvas.height); big.setTransform(1 / RIM.k, 0, 0, 1 / RIM.k, RIM.x / RIM.k, RIM.y / RIM.k); big.imageSmoothingEnabled = true;
+  const big = make((rim.x * 2) / rim.k, (rim.y * 2) / rim.k); big.fillStyle = mist; big.fillRect(0, 0, big.canvas.width, big.canvas.height); big.setTransform(1 / rim.k, 0, 0, 1 / rim.k, rim.x / rim.k, rim.y / rim.k); big.imageSmoothingEnabled = true;
   near.setTransform(1, 0, 0, 1, -s.lx, -s.ly); near.imageSmoothingEnabled = false; const lx1 = s.lx + W, ly1 = s.ly + H;
   const river = s.map.river; const px = (p: readonly number[]): [number, number] => [(p[0] - p[1]) * 16, (p[0] + p[1]) * 8]; const ends = river.length > 1 ? ([[river[1], river[0]], [river[river.length - 2], river[river.length - 1]]] as const).map(([a, z]) => { const d = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1; return [z, [z[0] + ((z[0] - a[0]) / d) * 70, z[1] + ((z[1] - a[1]) / d) * 70]] as [[number, number], [number, number]]; }) : [];
   const wet = (x: number, y: number): boolean => ends.some(([a, z]) => { const [ax, ay] = px(a), [zx, zy] = px(z); const dx = zx - ax, dy = (zy - ay) * 2; const k = clamp(((x - ax) * dx + (y - ay) * 2 * dy) / (dx * dx + dy * dy)); return Math.hypot(x - ax - dx * k, (y - ay) * 2 - dy * k) < 74; });
   const shut = (y: number, c: (g: Ctx) => void): void => { c(big); if (y > s.ly - 90 && y < ly1 + 90) c(near); };
 
   /* the hills, each lit along its crest and going down into the mist of the next hollow */
-  const from = Math.floor(-RIM.y / ROW) - 1, to = Math.ceil(RIM.y / ROW) + 1;
+  const from = Math.floor(-rim.y / ROW) - 1, to = Math.ceil(rim.y / ROW) + 1;
   for (let row = from; row <= to; row++) {
     if ((row - from) % 6 === 5) yield; const tone = shade(green, -0.05 - 0.09 * dice(row, 9));
-    for (let x = -RIM.x; x < RIM.x; x += STRIP) {
+    for (let x = -rim.x; x < rim.x; x += STRIP) {
       const y = crest(row, x + 4), low = crest(row + 1, x + 4); if (low <= y) continue; const mid = (y + low) / 2; if (x > s.x0 && x < s.x1 && mid > s.y0 + 40 && mid < s.y1 - 40) continue; // nothing of it can be seen
       for (const [k0, k1, up, fog] of [[0, 0.1, 0.16, 0], [0.1, 0.4, 0.04, 0], [0.4, 0.72, -0.05, 0.1], [0.72, 1, -0.08, 0.26]] as const) {
         const a = Math.round(y + (low - y) * k0), z = Math.round(y + (low - y) * k1); if (z <= a) continue; const q = rimAt(s, x + 4, (a + z) / 2); const m = Math.min(1, q.mist + fog * Math.min(1, q.out / 260)); const col = mix(shade(tone, up), mist, m);
@@ -58,7 +58,7 @@ export function* finishEdge(s: GenesisScene, season: Season, make: (w: number, h
   yield;
 
   /* the wood on them, from the back to the front */
-  const all = WOODS.reduce((n, [, k]) => n + k, 0); const i1 = Math.ceil(RIM.x / GRID.x), j1 = Math.ceil(RIM.y / GRID.y);
+  const all = WOODS.reduce((n, [, k]) => n + k, 0); const i1 = Math.ceil(rim.x / GRID.x), j1 = Math.ceil(rim.y / GRID.y);
   for (let j = -j1; j <= j1; j++) {
     if ((j + j1) % 16 === 15) yield; const l: [number, number, number][] = []; for (let i = -i1; i <= i1; i++) l.push([i * GRID.x + (dice(i, j, 11) - 0.5) * GRID.x * 1.3, j * GRID.y + (dice(i, j, 12) - 0.5) * GRID.y * 1.6, i]); l.sort((a, z) => a[1] - z[1]);
     for (const [x, y, i] of l) {
@@ -68,5 +68,5 @@ export function* finishEdge(s: GenesisScene, season: Season, make: (w: number, h
       shut(y, (c) => c.drawImage(sp.c, bx, by));
     }
   }
-  s.rim = { c: big.canvas, x: -RIM.x, y: -RIM.y, k: RIM.k }; s.beyond = mist;
+  s.rim = { c: big.canvas, x: -rim.x, y: -rim.y, k: rim.k }; s.beyond = mist;
 }
