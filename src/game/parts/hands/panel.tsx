@@ -11,7 +11,7 @@ function Gear({ v, picked }: PanelProps) {
   return (
     <dl className="gl">
       <div><dt>Carrying</dt><dd>{has(p.load) || 'nothing'} · {fills(p.load)} of {carries(v.w, p)}</dd></div>
-      {gear && <div><dt>With them</dt><dd>{gear}</dd></div>}
+      {gear && <div><dt>Gear</dt><dd>{gear}</dd></div>}
     </dl>
   );
 }

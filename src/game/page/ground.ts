@@ -46,7 +46,11 @@ export function spotOf(w: World, p: Person): Px {
 }
 
 /** What a tap on the ground asks for: a cell to walk to, and why it is not the one that was tapped, if it is not. */
-export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: 'shallows' | 'far' } {
+export type Why = 'shallows' | 'far' | 'cart' | 'deep' | 'edge';
+export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
+  const letter = letterAt(w, p.land, c); const go = goTo(w, p, c); if (go.why || go.to === c) return go; return openAt(w, p.land, c) ? go : letter === '#' ? { ...go, why: 'edge' } : letter === '~' || letter === '=' ? { ...go, why: 'deep' } : go;
+}
+function goTo(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
   const mode: Mode = modeOf(p); const at = placeOf(w, p); const to = stand(w, p.land, c, mode);
   if (openAt(w, p.land, to, mode) && reach(w, p.land, at, to, mode)) {
     const heavy = fills(p.load) > 1; if (!heavy || sideOf(w, p.land, to) === sideOf(w, p.land, at)) return { to };
@@ -54,7 +58,7 @@ export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: 'shallows
   }
   let best = at; let bd = Infinity; const side = sideOf(w, p.land, at); // the nearest that can be reached on their own bank
   for (let x = 0; x < WIDE * HIGH; x++) { const d = apart2(x, c); if (d < bd && openAt(w, p.land, x, mode) && sideOf(w, p.land, x) === side && reach(w, p.land, at, x, mode)) { bd = d; best = x; } }
-  return { to: best, why: 'far' };
+  return { to: best, why: mode === 'cart' && reach(w, p.land, at, stand(w, p.land, c)) ? 'cart' : 'far' };
 }
 /** The last dry cell before the way goes into the shallows, or null when it crosses dry. */
 function nearEnd(w: World, land: LandId, from: Cell, to: Cell, mode: Mode): Cell | null {

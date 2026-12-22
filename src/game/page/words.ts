@@ -20,4 +20,4 @@ export function words(s: Say): string {
 }
 export const thingName = (x: Thing): string => { const [part, kind] = x.kind.split('/'); if (kind === 'lying') return String(x.n.what ?? 'Something').replace(/^./, (c) => c.toUpperCase()); return (PARTS as Record<string, { part: { things?: Record<string, { label: string }> } }>)[part]?.part.things?.[kind]?.label ?? (kind === 'house' ? 'House' : kind.replace(/^./, (c) => c.toUpperCase())); };
 /** 'Early morning', for a line that has no room for a clock. */
-export const hourName = (h: number): string => (h < 5 ? 'Deep night' : h < 7 ? 'First light' : h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 18 ? 'Afternoon' : h < 20 ? 'Dusk' : h < 23 ? 'Evening' : 'Deep night');
+export const hourName = (h: number): string => (h < 5 ? 'Deep night' : h < 7 ? 'First light' : h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : h < 18 ? 'Evening' : h < 20 ? 'Dusk' : h < 23 ? 'Night' : 'Deep night');

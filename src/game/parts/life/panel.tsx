@@ -1,7 +1,7 @@
-import { feeds, isGrown, thingsOf } from '../../core.ts';
-import { offers } from '../../offers.ts';
-import { GOODS, MEAL, type Good, type Goods, type Person, type Town } from '../../types.ts';
+import { isGrown, thingsOf } from '../../core.ts';
+import { GOODS, type Good, type Person, type ThingId, type Town } from '../../types.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
+import { fare, larderOf, pileOf } from './larder.ts';
 
 const BEHIND = ['has eaten', 'a day behind on food', '2 days behind on food', '3 days behind on food', '4 days behind on food'] as const;
 /** Health and hunger of whoever is picked. */
@@ -16,16 +16,15 @@ function Body({ v, picked }: PanelProps) {
     </dl>
   );
 }
-/** What a town has to eat, and what goes in a day. Never how long it would last. */
-export const meals = (g: Goods | undefined): number => Math.floor(feeds(g ?? {}) / MEAL);
+/** What a town, or the pile at the camp, has to eat, and what goes in a day. Never how long it would last. */
 function Food({ v, picked }: PanelProps) {
-  const x = v.w.things[picked as `x${number}`]; const t: Town | undefined = v.w.towns[picked as Town['id']] ?? Object.values(v.w.towns).find((q) => q.store === x?.id); if (!t) return null; const st = v.w.things[t.store]; const l = GOODS.filter((g) => st?.holds?.[g]);
+  const x = v.w.things[picked as `x${number}`]; const t: Town | undefined = v.w.towns[picked as Town['id']] ?? Object.values(v.w.towns).find((q) => q.store === x?.id) ?? (x?.id === pileOf(v.w) && x.town ? v.w.towns[x.town] : undefined); if (!t) return null; const st = v.w.things[x?.id ?? t.store]; const own = !x || x.id === t.store; const l0 = larderOf(v.w, (st?.id ?? t.store) as ThingId); const l = GOODS.filter((g) => st?.holds?.[g]);
   const heaps = thingsOf(v.w, t.land).filter((h) => h.town === t.id && h.kind === 'hands/heap').length;
   return (
     <dl className="gl">
-      <div><dt>To eat</dt><dd>{meals(st?.holds)} meals here · {offers.life.eats(v.w, t.id)} eaten a day</dd></div>
+      <div><dt>To eat</dt><dd>{l0 && fare(l0)}</dd></div>
       <div><dt>In store</dt><dd>{l.length ? l.map((g: Good) => `${st!.holds![g]} ${g}`).join(', ') : 'nothing yet'}</dd></div>
-      {heaps > 0 && <div><dt>Lying about</dt><dd>{heaps} {heaps === 1 ? 'heap' : 'heaps'}</dd></div>}
+      {own && heaps > 0 && <div><dt>Lying about</dt><dd>{heaps} {heaps === 1 ? 'heap' : 'heaps'}</dd></div>}
     </dl>
   );
 }
