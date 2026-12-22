@@ -71,6 +71,12 @@ const alone = (seed) => {
 };
 /** Asleep in the open over there: the growl wakes them, before any bite. */
 const asleep = (seed) => { const p = new Play(seed).met(); const c = farBy(p, places(p).over); p.be(p.a); held(p, p.b); p.to(21); bare(p); move(p, p.a, c); well(p, p.a); p.put(['hands', { do: 'person', who: p.a, set: { hand: null } }]); p.w.people[p.a].plan = { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'sleep', at: null }], gone: 0, start: c }; for (let i = 0; i < 27 * 20; i++) { p.run(1); if (p.p(p.a).health < 10) return { bad: 'bitten asleep' }; if (!p.p(p.a).plan) return { woke: i / 20 }; } return { bad: 'slept through a growl' }; };
+/** Somebody who begins over there, in the dark by their own store: nothing touches them until the two have met. Afterwards nobody lives there, and the same spot is like any other. */
+const begins = (seed) => {
+  const p = new Play(seed); const x = thingsOf(p.w, L, 'life/store').find((x) => sideOf(p.w, L, x.at) === 'f'); if (!x) return { none: 1 }; const who = [p.a, p.b].find((i) => sideOf(p.w, L, p.at(i)) === 'f'); if (!who) return { bad: 'a store over there and nobody by it' };
+  p.watch(); p.to(20); for (let i = 0; i < 9 * HOUR; i += 20) { bare(p); if (i === 0) { move(p, who, x.at); held(p, who); } well(p, who); p.run(20); if (p.p(who).health < 10 || news(p, 'growl', who).length) return { bad: `hunted at home at ${hourOf(p.w.t)}` }; }
+  const q = new Play(seed).met(); q.watch(); const c = farBy(q, x.at); q.to(20); bare(q); move(q, q.a, c); held(q, q.a); well(q, q.a); if (!G.offers.life.met(q.w)) return { bad: 'they have not met' }; for (let i = 0; i < 60 * 20; i++) { bare(q); q.run(1); if (q.p(q.a).health < 10) return news(q, 'growl', q.a).length ? { hunted: 1 } : { bad: 'bitten without a growl' }; } return { bad: 'safe for good by a store nobody has' };
+};
 /** Two of them far apart in the dark, and the first goes into light: whoever is next hears a growl first. */
 const warned = (seed) => {
   const p = new Play(seed).met(); p.watch(); const c = farBy(p, places(p).over); const d = farBy(p, places(p).over, (x) => apart2(x, c) > 200); if (d === null) return { skip: 1 }; p.to(20); bare(p); for (const [i, x] of [[p.a, c], [p.b, d]]) { move(p, i, x); held(p, i); well(p, i); p.set(i, { hand: null }); } p.set(p.b, { health: 9 }); let growl = null;
@@ -190,6 +196,7 @@ await rows(import.meta.url, [
   ['two people nobody touches, a trunk across, 30 days near', 20, untouched, (l) => `Never bitten. They were over the river in ${total(l, 'prints')}, ${total(l, 'seen')} growls.`],
   ['all night by a fire, with a torch, by a post, and four together', 40, lit, () => 'No bite, and no wolf on a lit cell.'],
   ['alone in the dark near the landing over there', 40, alone, (l) => `Bitten after ${Math.max(...l.map((x) => x.bare ?? 0)).toFixed(0)} s, in a hide, a pelt or a coat after ${Math.max(...l.map((x) => x.coat ?? 0)).toFixed(0)}.`],
+  ['somebody who begins over there', 40, begins, (l) => `${l.filter((x) => x.hunted).length} of them began there: not hunted before the two have met, and hunted by the same store after it.`],
   ['asleep in the open over there', 40, asleep, (l) => `Awake after ${Math.max(...l.map((x) => x.woke ?? 0)).toFixed(0)} s.`],
   ['two far apart, and the first goes into light', 40, warned, (l) => `${every(l)}The other is bitten ${Math.min(...l.filter((x) => x.after).map((x) => x.after)).toFixed(0)} s after their own growl at the earliest.`],
   ['somebody goes down', 20, rests, () => 'Nobody is hunted for an hour.'],

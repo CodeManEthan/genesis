@@ -28,7 +28,7 @@ const LINGER = 160; // ticks they stay and watch the edge of a light
 /* ---- the sizes of things ---- */
 const BURNS = 6600; const LOW = HOUR; const POST = 3; const SMOKE = 9; const BLOCK = 3; const TIMBER = 10; const GREATS = 6;
 const STEP = 1600; // hundredths of a tick a second: a cell every 8 ticks
-const EDGE = 196; const OVER = 128; const HOUSES = 72; // squared cells: behind the lights; about the narrows; never this near a town or a store
+const EDGE = 196; const OVER = 128; const HOUSES = 72; // squared cells: behind the lights; about the narrows; never this near a town, or a store before the two have met
 
 const HOME: LandId = 'l0_0';
 /** `state`: 0 they have the bank, 1 they are kept behind light, 2 they are shut out of the den, 3 they are gone. `who`: seconds each person has been in reach. `prints`: 1 once they have been over the river. */
@@ -186,8 +186,8 @@ const crossing = (w: World, land: LandId): boolean => others.river.crossings(w, 
 const comesOver = (w: World, land: LandId, r: Rec, day: number): boolean => r.state !== 1 && prowls(w, land, r, day) && pickOf(w.seed, 'wolves/over', land, day, 3) === 0 && crossing(w, land);
 /** The cells they hunt in tonight; null when they hunt nowhere. */
 function range(w: World, land: LandId, r: Rec, wood: Wood): ((c: Cell) => boolean) | null {
-  const day = tonight(w); if (!prowls(w, land, r, day)) return null; const { bank, den, prints } = wood; const homes = [...Object.values(w.towns).filter((t) => t.land === land), ...thingsOf(w, land, 'life/store')]; const wild = (c: Cell): boolean => homes.every((x) => apart2(x.at, c) > HOUSES);
-  const far = (c: Cell): boolean => bank.has(c) && (r.state !== 1 || apart2(c, den) <= EDGE) && wild(c); // where people live, on either bank, nobody is hunted: one of the two may begin over there, with a store and no town yet
+  const day = tonight(w); if (!prowls(w, land, r, day)) return null; const { bank, den, prints } = wood; const homes = [...Object.values(w.towns).filter((t) => t.land === land), ...(others.life.met(w) ? [] : thingsOf(w, land, 'life/store'))]; const wild = (c: Cell): boolean => homes.every((x) => apart2(x.at, c) > HOUSES);
+  const far = (c: Cell): boolean => bank.has(c) && (r.state !== 1 || apart2(c, den) <= EDGE) && wild(c); // where people live, on either bank, nobody is hunted: one of the two may begin over there, by a store of their own until they have met
   if (prints === null || !r.prints || !comesOver(w, land, r, day) || litAt(w, land, prints)) return far;
   return (c) => far(c) || (!bank.has(c) && apart2(c, prints) <= OVER && sideOf(w, land, c) === sideOf(w, land, prints) && wild(c));
 }

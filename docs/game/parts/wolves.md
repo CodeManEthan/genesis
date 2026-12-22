@@ -43,7 +43,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 ### At night
 
 1. **Whom they can reach.** Near lands, every 20 ticks, in the dark. Somebody is in reach when all of this holds: not down; not lit by `litAt`; not within 3 cells of a thing with `beds`; fewer than three others within 4 cells; their cell is in range and can be reached from `den` by `beast`; and rule 5 finds a dark cell beside them.
-2. **The range.** Never within 8.5 cells (72 squared) of a town's `at` or of a store, on either bank: one of the two may begin over there, asleep by a fire that goes out. What happens to a town is rule 16. `state` 0 and 2: the far bank by `sideOf`. `state` 1: only within 14 cells of `den`. `state` 2: only on nights when `pickOf(seed, 'wolves', land, day, 3)` is not 0.
+2. **The range.** Never within 8.5 cells (72 squared) of a town's `at`, on either bank, nor of a store until the two have met: one of the two may begin over there, asleep by a fire that goes out. What happens to a town is rule 16. `state` 0 and 2: the far bank by `sideOf`. `state` 1: only within 14 cells of `den`. `state` 2: only on nights when `pickOf(seed, 'wolves', land, day, 3)` is not 0.
    **Over a dry crossing.** While a thing with `way.beast` 1 stands, also the home bank within 11.3 cells (128 squared) of `narrows`, never within 8.5 cells (72 squared) of a town's `at`, on nights when `pickOf(seed, 'wolves/over', land, day, 3)` is 0, while `narrows` is not lit. The next dawn has `wolves/prints`. The first such night gives only those: `prints` becomes 1, and from the next one on they bite there too. A raft or the shallows never lets them over. Only prints that somebody could see count as the warning, with a line of words: the land near, the game open.
 3. **The count.** Whoever is in reach has `who` one more each second. Whoever is not is taken out: one step into light ends it.
 4. **What comes.** The wolves stay with whoever they are after, as long as that one is in reach. When that one gets into light they step back and look for 4 seconds, and nobody is hunted meanwhile. Else they turn to the person with the highest count; of equal ones the healthiest, then the lowest number. Only that one is hurt.
@@ -107,6 +107,7 @@ The first three: 200 valleys, two people, six days, a simulated player who wande
 | The same, something missing as the work ends | The work is lost, or goods are taken |
 | Spots and great trees, 200 valleys | One cannot be reached |
 | A far town, unlit, closed for a year; the same with tracks seen first | With marks the check puts in itself, and again when `away` lands. Food or meat is lost in the first; more than half, or twice, in the second; anybody is hurt |
+| Somebody who begins on the far bank, a night by their own store | Hunted before the two have met; or not hunted at the same spot after it |
 | Two together in the dark, two minutes | The bites go from one to the other, or there is more than one growl |
 | Somebody who lies down again after every bite; a hunter who walks off | A bite that doesn't wake; nothing said, or said twice |
 | A town over there with a light at its store and no roof | More than tracks |
