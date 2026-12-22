@@ -7,11 +7,12 @@ The survey measures the map as `generateMap` gives it. It clears a little room a
 
 **Measured** on 200 valleys: every place was found and could be reached in all of them, except the tower, which has a ruin to stand on in 133. The far bank could never be reached
 with the shallows and narrows shut. Both reaches joined the banks in all 200, after one valley in the first try did not and the code learned to cut wider.
-It takes about a seventh of a second here, and comes to 28 KB. About 39 trees go for the room and the lanes. A cart can reach both the landing and the narrows in all of them; without the lane it could not in 64 of 100. A tall tree always stands by the narrows, and the narrows are always 5 tiles or more along the river from the shallows. 800 more valleys kept all of this too.
+It takes about a quarter of a second here, and comes to 27 KB. About 46 trees go for the room and the lanes, 6 of them for the house. A cart can reach both the landing and the narrows in all of them; without the lane it could not in 64 of 100. A tall tree always stands by the narrows, and the narrows are always 5 tiles or more along the river from the shallows. 800 more valleys kept all of this too.
 
 | Place | How it is chosen |
 | --- | --- |
 | home | The map's first site, moved off the water |
+| house, `Survey.house` and not one of the places | Three cells above home, else the nearest cell to the sides or further back where one fits. See below |
 | camp | 5 to 11 tiles from home, on open ground with room for a cart and a fire, and the little obstacle between |
 | landing, over | The home bank's cell nearest the door, and the far bank's nearest to that |
 | narrows | 5 to 12 tiles along the river one way, with a tall tree within 2.4 tiles |
@@ -38,6 +39,14 @@ It takes about a seventh of a second here, and comes to 28 KB. About 39 trees go
 | tower | 13.0 | 20.9 |
 | den | 14.7 | 21.0 |
 | meadow | 17.1 | 24.4 |
+
+## Room for the house
+
+The first house is 48 x 24 pixels on the ground: the cell in the middle and the four beside it are its walls, and the cell on the lower left is before its door. The survey finds the place, because it can still make room. Under the house, two cells to its sides and three before its front there is no wood and no water, no tree stands there, and the lanes go round it. Where the obstacle reached under it, those cells are no longer part of the obstacle.
+A house fits (`fitsHouse`) where it stands on no place and no thing, and where whoever could get from one cell to another before still can, on foot, with a cart and as a beast. **Measured** in 1,000 valleys: three cells above home in 999, one cell to the right in the last.
+Surveys from before this name no house. A house begun there takes the first of the same cells that fits, with no room made for it.
+
+**The edge.** The drawn land is 80 x 92 cells, exactly the survey. The two outermost rings are `#`, so the last cell anybody can stand on is two cells inside the drawn edge: 32 pixels at the sides, 16 above and below. No hand and no tap gets anybody past it (**measured** in 40 valleys, every seventh cell along it). Somebody on the uppermost cells is taller than those 16 pixels, so their head is over the edge.
 
 ## The start
 
@@ -78,6 +87,7 @@ import { generateMap } from '../../gen.ts';
 import type { GenesisMap, Vec2 } from '../../types.ts';
 import { HIGH, WIDE, type Cell, type Ground, type LandId, type PlaceName, type Survey } from '../types.ts';
 import { cost, newWorld, pickOf, roll, run } from '../core.ts';
+import { about, doorOf, fitsHouse, spotsBy, wallsOf } from './house.ts';
 
 const seg = (x: number, y: number, a: Vec2, b: Vec2) => {
   const vx = b[0] - a[0], vy = b[1] - a[1];
@@ -208,7 +218,7 @@ export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
   for (const [k, least] of [['wood', 0.6], ['stones', 0.5], ['wet', 0.55]] as const) { const s = onBank(k, least, 1.55); if (s) could.push(s); }
   if (!could.length) { const s = onBank('wood', 0, 1.55) ?? onBank('wood', 0, 1.2) ?? river; if (s) could.push(s); }
   const start: Start = could[pickOf(m.seed, 'start', 'gap', 0, could.length)];
-  const { camp, shallows } = start; const gapped = new Set(start.cells); for (let c = 0; c < N; c++) g[c] = start.ground[c];
+  const { camp, shallows } = start; let gapped = new Set(start.cells); for (let c = 0; c < N; c++) g[c] = start.ground[c];
   /* the rest */
   const pl: Partial<Record<PlaceName, Cell>> = { home, landing, over, narrows, shallows, camp };
   const far = (c: Cell) => D(c, over), hd = (c: Cell) => D(c, home); const inb = (c: Cell) => { const u = c % WIDE, v = Math.floor(c / WIDE); return u > 6 && v > 6 && u < WIDE - 7 && v < HIGH - 7; };
@@ -230,15 +240,24 @@ export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
   for (const c of [home, landing, over, camp, pl.meadow, pl.den, pl.thicket, pl.bog, pl.crag, pl.tower, pl.water]) if (c !== undefined) for (const d of [c, c + 1, c - 1, c + WIDE, c - WIDE]) if (g[d] === 'w') g[d] = '.';
   /* room to stand at the door, at the camp and at both landings, a lane the cart can take to the water, and one from the camp: to the door, whole once the obstacle is dealt with, and over the river to the raft's far end.
    * Trees standing there are not in the survey, and `wildMap` leaves them out of the picture. Trees in the obstacle stay: they are the obstacle */
-  const lane = new Set<Cell>();
-  for (const [from, goal] of [[home, landing], [home, narrows], [home, camp], ...(start.kind === 'shallows' ? [[camp, over]] : [])]) { const d = new Map<Cell, number>([[from, 0]]); const via = new Map<Cell, Cell>(); const q: Cell[] = [from];
-    while (q.length) { let k = 0; for (let i = 1; i < q.length; i++) if (d.get(q[i])! < d.get(q[k])!) k = i; const c = q.splice(k, 1)[0]; if (c === goal) break;
-      for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (gapped.has(n) ? goal !== camp : from === camp ? !F.has(n) : !H.has(n) && !(goal === camp && F.has(n))) continue; const nd = d.get(c)! + (g[n] === 'w' && !lane.has(n) ? 6 : gapped.has(n) ? 2 : 1); if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
-    for (let c: Cell | undefined = goal; c !== undefined; c = via.get(c)) lane.add(c); }
-  const kept = trees.filter(([, c, k]) => (gapped.has(c) && g[c] === ';') || (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over, camp].some((p) => cellsApart(c, p) <= 4)));
-  const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
-  for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
-  return { land, ground: run(g.join('')), places: pl, trees: kept, side, gap: { kind: start.kind, cells: start.cells }, flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
+  let kept = trees; let house: Cell | undefined; const base = g.slice(), whole = gapped;
+  /* the first house goes in with them: its walls are shut, so the lanes go round it. No wood stands under it, close by it or before its front, no water is there, and the obstacle gives up what lies under it */
+  const layOut = (at: Cell | null): boolean => {
+    const walls = new Set(at === null ? [] : wallsOf(at)), room = at === null ? [] : about(at, 2, 2, 3), yard = new Set(at === null ? [] : about(at, 3, 2, 3)); for (let c = 0; c < N; c++) g[c] = base[c];
+    if (at !== null && (room.some((c) => !H.has(c) || '~#:='.includes(g[c])) || Object.values(pl).some((c) => walls.has(c) || c === doorOf(at)))) return false;
+    gapped = new Set([...whole].filter((c) => !walls.has(c) && !(at !== null && c === doorOf(at)))); for (const c of room) if (!gapped.has(c)) g[c] = '.';
+    const lane = new Set<Cell>();
+    for (const [from, goal] of [[home, landing], [home, narrows], [home, camp], ...(start.kind === 'shallows' ? [[camp, over]] : [])]) { const d = new Map<Cell, number>([[from, 0]]); const via = new Map<Cell, Cell>(); const q: Cell[] = [from];
+      while (q.length) { let k = 0; for (let i = 1; i < q.length; i++) if (d.get(q[i])! < d.get(q[k])!) k = i; const c = q.splice(k, 1)[0]; if (c === goal) break;
+        for (const n of [c + 1, c - 1, c + WIDE, c - WIDE]) { if (walls.has(n) || (gapped.has(n) ? goal !== camp : from === camp ? !F.has(n) : !H.has(n) && !(goal === camp && F.has(n)))) continue; const nd = d.get(c)! + (g[n] === 'w' && !lane.has(n) ? 6 : gapped.has(n) ? 2 : 1); if (nd < (d.get(n) ?? 1e9)) { if (!d.has(n)) q.push(n); d.set(n, nd); via.set(n, c); } } }
+      for (let c: Cell | undefined = goal; c !== undefined; c = via.get(c)) lane.add(c); }
+    kept = trees.filter(([, c, k]) => !yard.has(c) && ((gapped.has(c) && g[c] === ';') || (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over, camp].some((p) => cellsApart(c, p) <= 4))));
+    const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
+    for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
+    if (at === null) return true; const w = worldOf(g); Object.assign(w.lands.l0_0.survey.places, pl); return fitsHouse(w, 'l0_0', at);
+  };
+  house = spotsBy(home).find(layOut); if (house === undefined) layOut(null);
+  return { land, ground: run(g.join('')), places: pl, trees: kept, side, gap: { kind: start.kind, cells: start.cells.filter((c) => gapped.has(c)) }, ...(house === undefined ? {} : { house }), flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
 }
 /** The map of each land comes from its own seed. Home has the world's. */
 export const landSeed = (seed: number, land: LandId): number => (land === 'l0_0' ? seed : roll(seed, 'land', land, 0));
@@ -257,11 +276,47 @@ import { toCell } from './survey.ts';
 const TAME = new Set(['rowboat', 'jetty', 'crop', 'sheep', 'fenceL', 'fenceR', 'drystoneL', 'drystoneR', 'stump']);
 /** The land as it is drawn: the map the survey measured, with nobody on it. Houses, stores and fires are things, drawn by their parts. */
 export function wildMap(m: GenesisMap, s: Survey): GenesisMap {
-  const kept = new Set(s.trees.map(([id]) => id)); const rooms = [s.places.home, s.places.landing, s.places.over, s.places.camp].filter((c) => c !== undefined);
+  const kept = new Set(s.trees.map(([id]) => id)); const rooms = [s.places.home, s.places.landing, s.places.over, s.places.camp, s.house].filter((c) => c !== undefined);
   return {
     ...m, sites: [{ ...m.sites[0], buildings: [], props: [] }], roads: [], bridges: [], fords: [], ferry: null, chests: [],
     trees: m.trees.filter((t) => kept.has(Number(t.id.slice(2)))),
     scatter: m.scatter.filter((p) => !TAME.has(p.kind) && rooms.every((c) => apart2(toCell(p.gx, p.gy), c) > 5)),
   };
 }
+```
+
+`src/game/land/house.ts`:
+
+```ts
+/* Where the first house stands, and which cells are its walls. Whole numbers and the ground alone: the survey asks as well as the rules. */
+import { HIGH, WIDE, type Cell, type LandId, type World } from '../types.ts';
+import { apart2, openAt, sideOf, thingsOf } from '../core.ts';
+
+/** The walls as they are drawn: 48 x 24 pixels on the ground are the middle cell and the four beside it. The door is on the lower left. */
+export const wallsOf = (at: Cell): Cell[] => [at, at + 1, at - 1, at + WIDE, at - WIDE];
+export const doorOf = (at: Cell): Cell => at + WIDE - 1;
+/** What lies about it: `out` cells to each side, from `up` above to `low` below. */
+export function about(at: Cell, out: number, up: number, low: number): Cell[] { const l: Cell[] = []; for (let v = -up; v <= low; v++) for (let u = -out; u <= out; u++) l.push(at + v * WIDE + u); return l; }
+/** Right above home, else a step to one side or further back. Never below: it would hide the store. */
+const SPOTS = [[0, -3], [1, -3], [-1, -3], [2, -3], [-2, -3], [0, -4], [1, -4], [-1, -4], [3, -3], [-3, -3], [2, -4], [-2, -4], [0, -5], [4, -3], [-4, -3]] as const;
+export const spotsBy = (home: Cell): Cell[] => SPOTS.map(([u, v]) => home + v * WIDE + u).filter((c) => { const u = c % WIDE; const v = Math.floor(c / WIDE); return Math.abs(u - (home % WIDE)) < 5 && u > 4 && v > 4 && u < WIDE - 5 && v < HIGH - 5; });
+
+/** Can a house stand here? On open ground of one bank, on no place and no thing, and whoever could get from one cell to another before still can, on foot, with a cart and as a beast. */
+export function fitsHouse(w: World, land: LandId, at: Cell): boolean {
+  const walls = wallsOf(at); const door = doorOf(at); const all = [...walls, door]; const { places } = w.lands[land].survey; const side = sideOf(w, land, at);
+  if (all.some((c) => !openAt(w, land, c) || sideOf(w, land, c) !== side) || !openAt(w, land, door, 'cart') || Object.values(places).some((c) => all.includes(c))) return false;
+  if (thingsOf(w, land).some((x) => all.includes(x.at) || x.shut?.some((c) => all.includes(c)) || x.way?.cells.some((c) => walls.includes(c)) || (x.beds && apart2(x.at, at) <= 25))) return false;
+  const ring = about(at, 2, 2, 2).filter((c) => !walls.includes(c));
+  for (const mode of ['foot', 'cart', 'beast'] as const) {
+    const parts = (shut: readonly Cell[]): Map<Cell, number> => { // the cells round it, and which of them belong together
+      const seen = new Uint8Array(WIDE * HIGH); for (const c of shut) seen[c] = 1; const of = new Map<Cell, number>(); let n = 0;
+      for (const from of ring) { if (seen[from] || !openAt(w, land, from, mode)) continue; n++; const q = [from]; seen[from] = 1; while (q.length) { const c = q.pop()!; if (ring.includes(c)) of.set(c, n); const u = c % WIDE; for (const d of [u < WIDE - 1 ? 1 : 0, u ? -1 : 0, WIDE, -WIDE]) if (d && !seen[c + d] && openAt(w, land, c + d, mode)) { seen[c + d] = 1; q.push(c + d); } } }
+      return of;
+    };
+    const before = parts([]); const after = parts(walls); const now = new Map<number, number>(); for (const [c, n] of before) { const m = after.get(c)!; if ((now.get(n) ?? m) !== m) return false; now.set(n, m); }
+  }
+  return true;
+}
+/** The survey's own place for it, else the first by home that fits: a survey from before it had one names none. Null when nowhere does. */
+export function houseSpot(w: World, land: LandId): Cell | null { const { house, places } = w.lands[land].survey; return [...(house === undefined ? [] : [house]), ...spotsBy(places.home!)].find((c) => fitsHouse(w, land, c)) ?? null; }
 ```

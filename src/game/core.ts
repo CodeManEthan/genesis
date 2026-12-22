@@ -64,7 +64,7 @@ export function unrun(s: string): string { return s.replace(/(\d{1,4})(\D)/g, (_
 export function run(s: string): string { return s.replace(/(.)\1+/g, (m, c) => m.length + c); }
 
 export type Mode = 'foot' | 'cart' | 'beast';
-interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<string, Field> }
+interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<string, Field>; doors: Map<Cell, Cell> }
 /** How far from everywhere to one cell, worked out outwards and only as far as somebody has asked. */
 interface Field { d: Int32Array; buckets: number[][]; b: number; pace: Uint16Array }
 const grids = new WeakMap<Survey, Grid>();
@@ -87,8 +87,8 @@ export function gridOf(w: World, land: LandId): Grid {
     if (x.way.cart) pace.cart[c] = Math.max(pace.cart[c], x.way.pace);
     if (x.way.beast) pace.beast[c] = Math.max(pace.beast[c], x.way.pace);
   }
-  for (const x of thingsOf(w, land)) if (x.shut) for (const c of x.shut) pace.foot[c] = pace.cart[c] = pace.beast[c] = 0;
-  g = { stamp: l.stamp, ground, pace, fields: new Map() };
+  const doors = new Map<Cell, Cell>(); for (const x of thingsOf(w, land)) if (x.shut) for (const c of x.shut) { pace.foot[c] = pace.cart[c] = pace.beast[c] = 0; if (x.door !== undefined) doors.set(c, x.door); }
+  g = { stamp: l.stamp, ground, pace, fields: new Map(), doors };
   grids.set(l.survey, g);
   return g;
 }
@@ -130,9 +130,9 @@ export function field(w: World, land: LandId, goal: Cell, from: Cell, mode: Mode
   }
   return d;
 }
-/** The cell itself if it can be stood on, else the nearest on the same bank that can: rings outward, always looked at in one order. */
+/** The cell itself if it can be stood on; its door, if it is the wall of something with one; else the nearest on the same bank that can: rings outward, always looked at in one order. */
 export function stand(w: World, land: LandId, c: Cell, mode: Mode = 'foot'): Cell {
-  const pace = gridOf(w, land).pace[mode]; if (pace[c]) return c; const side = sideOf(w, land, c); const cu = c % WIDE; const cv = (c - cu) / WIDE;
+  const g = gridOf(w, land); const pace = g.pace[mode]; if (pace[c]) return c; const door = g.doors.get(c); if (door !== undefined && pace[door]) return door; const side = sideOf(w, land, c); const cu = c % WIDE; const cv = (c - cu) / WIDE;
   for (let r = 1; r < 12; r++) for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) {
     if (Math.max(Math.abs(du), Math.abs(dv)) !== r) continue;
     const u = cu + du; const v = cv + dv; if (u >= 0 && v >= 0 && u < WIDE && v < HIGH && pace[v * WIDE + u] && sideOf(w, land, v * WIDE + u) === side) return v * WIDE + u;
@@ -148,6 +148,11 @@ export const cost = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foo
 export const reach = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foot'): boolean => cost(w, land, a, b, mode) < FAR;
 /** Call before a way opens or shuts: everybody walking there is stood where they have got to, on the old ground. */
 function shaken(w: World, land: LandId): void { for (const p of peopleIn(w, land)) if (p.plan?.steps[0]?.do === 'go') settle(w, p); w.lands[land].stamp++; }
+/** Whoever stands where walls are now steps out of them. */
+function stepOut(w: World, x: Thing): void {
+  for (const p of peopleIn(w, x.land)) { const c = cellOf(p.u, p.v); if (!x.shut!.includes(c)) continue; const to = stand(w, x.land, c, modeOf(p)); p.u = uOf(to); p.v = vOf(to); if (p.plan) p.plan.start = to; }
+  for (const q of Object.values(w.squads)) if (q.land === x.land && x.shut!.includes(q.trail[0])) q.trail[0] = stand(w, x.land, q.trail[0]);
+}
 /** The last cell somebody has reached, `gone` into a walk from a to b. */
 export function along(w: World, land: LandId, a: Cell, b: Cell, gone: number, mode: Mode = 'foot'): Cell {
   const y = stand(w, land, b, mode); let c = stand(w, land, a, mode); const f = field(w, land, y, c, mode); const left = f[c] - gone; b = y;
@@ -251,7 +256,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'thing': {
         if (!w.lands[e.land]) { no('no such land'); break; } if (e.more?.way || e.more?.shut) shaken(w, e.land);
         const id: ThingId = `x${w.next++}`;
-        laid(w, { town: null, n: {}, ...structuredClone(e.more ?? {}), id, kind: e.kind, land: e.land, at: e.at });
+        laid(w, { town: null, n: {}, ...structuredClone(e.more ?? {}), id, kind: e.kind, land: e.land, at: e.at }); if (e.more?.shut) stepOut(w, w.things[id]);
         if (e.more?.holds) for (const k of GOODS) count(bag, k, e.more.holds[k] ?? 0);
         break;
       }
@@ -259,8 +264,8 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         const x = w.things[e.id]; if (!x) { no('no such thing'); break; }
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = structuredClone(e.set); if (s.n) s.n = { ...x.n, ...s.n };
-        if ('way' in s || 'shut' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
-        const lit = !!x.light; Object.assign(x, s); if (lit !== !!x.light) (lit ? less : more)(listsOf(w).things, x.land + '*', x);
+        if ('way' in s || 'shut' in s || 'door' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
+        const lit = !!x.light; Object.assign(x, s); if (lit !== !!x.light) (lit ? less : more)(listsOf(w).things, x.land + '*', x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {
@@ -460,6 +465,16 @@ export function toll(w: World, q: Squad, n: number, what: string): PersonId[] { 
 /* ---- walking by hand ---- */
 /** Sixteen headings, clockwise from right, in 1024ths. */
 export const HEAD: readonly (readonly [number, number])[] = [[1024, 0], [946, 392], [724, 724], [392, 946], [0, 1024], [-392, 946], [-724, 724], [-946, 392], [-1024, 0], [-946, -392], [-724, -724], [-392, -946], [0, -1024], [392, -946], [724, -724], [946, -392]];
+/** Up against a house: if the heading comes out on open ground behind it, a short way round, one step on that way. A wall with corners would hold a thumb fast. */
+function round(w: World, p: Person, mode: Mode, pace: number): boolean {
+  const c = cellOf(p.u, p.v); const [hu, hv] = HEAD[p.mask - 1]; let past = false;
+  for (let k = 1; k <= 24; k++) { // a quarter of a cell at a time
+    const u = p.u + hu * k; const v = p.v + hv * k; if (u < 0 || v < 0 || u >= WIDE * CELL || v >= HIGH * CELL) return false; const to = cellOf(u, v); if (!openAt(w, p.land, to, mode)) { past = true; continue; } if (!past || to === c) continue;
+    const f = field(w, p.land, to, c, mode); if (f[c] > 8 * STRAIGHT) return false; let n = c; for (const [a, b] of NB) { const x = c + b * WIDE + a; if (f[x] < f[n] && f[c + a] < FAR && f[c + b * WIDE] < FAR) n = x; } const du = uOf(n) - p.u; const dv = vOf(n) - p.v; const d = Math.max(Math.abs(du), Math.abs(dv)); const step = Math.min(pace, d); if (!step) return false;
+    p.u += Math.trunc((du * step) / d); p.v += Math.trunc((dv * step) / d); if (p.pulls) p.toil++; return true;
+  }
+  return false;
+}
 /** One tick for somebody holding a heading (1 to 16). Blocked, they slide along what is in the way. */
 export function walk(w: World, p: Person): void {
   const mode = modeOf(p); const here = openAt(w, p.land, cellOf(p.u, p.v), mode);
@@ -469,7 +484,7 @@ export function walk(w: World, p: Person): void {
     const cut = turn === 0 ? 100 : [0, 92, 70, 38][Math.abs(turn)];
     const u = p.u + Math.trunc((hu * pace * cut) / 102_400); const v = p.v + Math.trunc((hv * pace * cut) / 102_400);
     if (u < 0 || v < 0 || u >= WIDE * CELL || v >= HIGH * CELL) continue; // the edge of the land
-    if (!openAt(w, p.land, cellOf(u, v), mode)) continue;
+    if (!openAt(w, p.land, cellOf(u, v), mode)) { if (turn === 0 && gridOf(w, p.land).doors.has(cellOf(u, v)) && round(w, p, mode, pace)) return; continue; }
     p.u = u; p.v = v; if (p.pulls) p.toil++; return;
   }
   /* square on to something: if the way ahead is open a short step to one side, it is a corner, so go round it */
@@ -562,7 +577,7 @@ export function goodSurvey(d: any): d is Survey {
   const N = WIDE * HIGH; const text = (s: unknown, letters: RegExp) => typeof s === 'string' && s.length <= N * 2 && !/\d{5}/.test(s) && letters.test(s) && unrun(s).length === N;
   return !!d && typeof d === 'object' && /^l-?\d{1,3}_-?\d{1,3}$/.test(d.land) && text(d.ground, /^(\d*[.w~:=;^,#])+$/) && text(d.side, /^(\d*[hf-])+$/)
     && !!d.places && Object.entries(d.places).every(([k, c]) => (PLACES as readonly string[]).includes(k) && isWhole(c, N)) && isWhole(d.places.home, N) && isWhole(d.places.camp, N) && !!d.gap && ['shallows', 'wood', 'stones', 'wet'].includes(d.gap.kind) && Array.isArray(d.gap.cells) && d.gap.cells.length <= 400 && d.gap.cells.every((c: unknown) => isWhole(c, N))
-    && Array.isArray(d.flow) && d.flow.length <= 400 && d.flow.every((c: unknown) => isWhole(c, N))
+    && (d.house === undefined || isWhole(d.house, N)) && Array.isArray(d.flow) && d.flow.length <= 400 && d.flow.every((c: unknown) => isWhole(c, N))
     && Array.isArray(d.trees) && d.trees.length <= 6000 && d.trees.every((t: unknown) => Array.isArray(t) && isWhole(t[0], 1e6) && isWhole(t[1], N) && isWhole(t[2], 2));
 }
 /** A long absence in pieces, so that the page can show it passing. In one piece it is exactly what the entry does. */

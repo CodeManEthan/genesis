@@ -8,7 +8,7 @@ const at = (f) => fileURLToPath(new URL(`../../${f}`, import.meta.url));
 const PLACES = [
   ['docs/game/foundation.md', 0, 'src/game/types.ts'],
   ['docs/game/core.md', 0, 'src/game/core.ts'], ['docs/game/core.md', 1, 'src/game/save.ts'],
-  ['docs/game/survey.md', 0, 'src/game/land/survey.ts'], ['docs/game/survey.md', 1, 'src/game/land/wild.ts'],
+  ['docs/game/survey.md', 0, 'src/game/land/survey.ts'], ['docs/game/survey.md', 1, 'src/game/land/wild.ts'], ['docs/game/survey.md', 2, 'src/game/land/house.ts'],
 ];
 export function docs(write = false) {
   const wrong = [];

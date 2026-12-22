@@ -46,6 +46,7 @@ export interface Survey {
   side: string; // one letter a cell, run lengths: 'h' home bank, 'f' far bank, '-' water and what is cut off
   gap: { kind: 'shallows' | 'wood' | 'stones' | 'wet'; cells: Cell[] }; // what lies between home and camp
   flow: Cell[]; // down the middle of the river, from where it comes in to where it goes out
+  house?: Cell; // where the first house goes. A survey from before there was room made for it has none
 }
 export interface Land {
   id: LandId; survey: Survey;
@@ -130,6 +131,7 @@ export interface Thing {
   beds?: number;
   way?: { cells: Cell[]; pace: number; cart: 0 | 1; beast: 0 | 1 }; // makes these cells walkable; pace in hundredths
   shut?: Cell[]; // nobody walks through these
+  door?: Cell; // where whoever goes to one of those cells stands, and comes out again: see `stand`
   n: Record<string, number | string>; // its owner's own numbers
 }
 export interface Keep { what: Good; n: number } // "keep this much here", six for a town at most
@@ -180,7 +182,7 @@ export interface World {
 type Some<T, K extends keyof T> = Partial<Pick<T, K>>;
 export type Effect =
   | { do: 'thing'; kind: Kind; land: LandId; at: Cell; more?: Partial<Omit<Thing, 'id' | 'kind' | 'land' | 'at'>> } // a new one
-  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'town' | 'room' | 'n'> } // your own things only
+  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'door' | 'town' | 'room' | 'n'> } // your own things only
   | { do: 'gone'; id: ThingId } // your own; what it held lies there as a heap
   | { do: 'burn'; id: ThingId; ticks: number } // anybody may feed anything that gives light
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
@@ -224,7 +226,7 @@ export const OWNERS: Record<string, readonly PartName[]> = {
 export interface Offer {
   act: Act; say: Say; cost?: Goods; whyNot?: Say;
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
-  rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all
+  rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */
 export interface Task { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number; trade?: Job } // rank: lower is first

@@ -4,7 +4,8 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, cost, dayOf, feeds, isGrown, loads, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
-import { nameFor, text } from './words.ts';
+import { doorOf, houseSpot, wallsOf } from '../../land/house.ts';
+import { firstLooks, nameFor, text } from './words.ts';
 
 /** `comes`: the day somebody joins whoever is left, -1 for none. `first`: the two of the beginning, home and camp; `pile`: the second one's store.
  * `down`: who cannot walk, as last looked at: nobody has to go through everybody to know. */
@@ -44,10 +45,10 @@ function begin(w: World, d: Begin): Effect[] {
     if (old) out.push({ do: 'burn', id: old.id, ticks: dusk(w.t) - w.t }); else { n++; out.push({ do: 'thing', kind: 'hands/fire', land, at: c, more: { town, light: { r: 7, to: dusk(w.t) } } }); }
   };
   out.push({ do: 'thing', kind: 'life/store', land, at: at(home), more: { holds: { food: 2 } } }, { do: 'found', name: d.town, land, at: at(home), store });
-  if (!thingsOf(w, land, 'homes/house').some((x) => apart2(x.at, home) <= 100)) { n++; out.push({ do: 'thing', kind: 'homes/house', land, at: at(home - 3 * 80), more: { town, beds: 3, light: { r: 3, to: -1 } } }); }
+  if (!thingsOf(w, land, 'homes/house').some((x) => apart2(x.at, home) <= 100)) { n++; const c = houseSpot(w, land); out.push({ do: 'thing', kind: 'homes/house', land, at: c ?? at(home - 3 * 80), more: { town, beds: 3, light: { r: 3, to: -1 }, ...(c === null ? {} : { shut: wallsOf(c), door: doorOf(c) }) } }); } // walls only where they are in nobody's way
   fire(at(home + 2)); const pile: ThingId = `x${n++}`; out.push({ do: 'thing', kind: 'life/store', land, at: at(camp), more: { town, holds: { food: 4, wood: 4 } } }); fire(at(camp + 2));
   const other = TRAITS.filter((t) => t !== d.trait)[pickOf(w.seed, 'life/trait', 'other', day, 2)];
-  ([[home, 0], [camp, 1]] as const).forEach(([c, i]) => out.push({ do: 'join', name: d.names[i], born: day - 400, look: i, trait: d.who === i ? d.trait : other, land, at: at(c), town }));
+  const looks = firstLooks(w.seed, day); ([[home, 0], [camp, 1]] as const).forEach(([c, i]) => out.push({ do: 'join', name: d.names[i], born: day - 400, look: looks[i], trait: d.who === i ? d.trait : other, land, at: at(c), town }));
   out.push({ do: 'slice', value: { comes: -1, met: w.slices.life ? sliceOf(w).met : 0, first: [`p${n}`, `p${n + 1}`], pile, down: [] } satisfies Slice }); return out;
 }
 /** Have they stood within 3 cells of each other by now? */
@@ -163,7 +164,7 @@ function hour(w: World, land: LandId): Effect[] {
 }
 
 export const part: Part = {
-  name: 'life', version: 1, things: { store: { label: 'Store' } }, text,
+  name: 'life', version: 2, things: { store: { label: 'Store' } }, text,
   entry(w, e: PartEntry & { by: string }) {
     if (e.by !== 'u0' || !goodBegin(e.d)) return []; const towns = Object.keys(w.towns).length;
     if (e.k === 'life/begin') return towns ? [] : begin(w, e.d);

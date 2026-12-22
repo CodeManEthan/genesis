@@ -3,11 +3,11 @@ export const text: Record<string, string> = {
   /* what the core says in this part's name */
   idle: 'Nothing to do just now', tap: 'On the way',
   /* acts */
-  fell: 'Fell the tree', forage: 'Pick berries', fire: 'Light a fire', relight: 'Put wood on the fire', clear: 'Clear a way through', spear: 'Cut a spear', hunt: 'Hunt',
+  fell: 'Fell the tree', forage: 'Pick berries', fire: 'Light a fire', relight: 'Put wood on the fire', clear: 'Clear a way for a cart', spear: 'Cut a spear', hunt: 'Hunt',
   sack: 'Plait a sack from long grass', pack: 'Sew a backpack', 'build-cart': 'Build a cart',
   lift: 'Pick up {what}', put: 'Put {what} in', lay: 'Put {what} on the ground', hitch: 'Take the shaft', unhitch: 'Let go of the shaft', rest: 'Lie down here', 'rest-out': 'Lie down on the bare ground', 'take-up': 'Take the {what}',
   /* why not */
-  'needs-wood': 'There is not enough wood here.', 'needs-hide': 'There are not enough hides here.', 'needs-spear': 'It takes a spear.', 'arms-full': 'Both arms are full.', 'no-way': 'There is no way there with this much to carry.',
+  'needs-wood': 'Wood here: {has} of {need}.', 'needs-hide': 'Hides here: {has} of {need}.', 'wood-in-arms': 'It takes wood in the arms.', 'needs-spear': 'It takes a spear.', 'arms-full': 'Both arms are full.', 'no-way': 'There is no way there with this much to carry.',
   /* what somebody is doing by themselves */
   home: 'Carrying things home', gather: 'Out for berries', wood: 'Getting wood', 'home-again': 'Going home', cart: 'Bringing the cart home', pile: 'Emptying the pile at the camp', tend: 'Seeing to the fire', sleep: 'Asleep', up: 'Getting up', 'by-fire': 'By the fire',
 };
