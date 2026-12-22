@@ -57,11 +57,11 @@ There is no act and no thing in this part. "Me" is whoever the entry's player st
    - **Towns share.** If a town has under 1 day of food, what is coming included, and another of the same land has over 2 days: jobs `haul/<from>/<to>/food/<n>/food/0/king` for the giving town, 3 hands, rank 1, down to 2 days left, without the comparison of shares in rule 6 of `work` and past its one in three.
    - **Doing a thing together.** `chiefs/first` with `all: 1`: every town of that land with a leader sends 4, 12 in all. This goes past the 4 people that other parts name for one work, and only this does. So a bridge or a fence is up in a third of the time.
 7. **When they die or leave.** Core takes `leader` out. On the next `hour` this part sees that whoever was in `had` or `king` is no longer in `people`:
-   - *A town leader:* `first` and `charge` of that town go. The numbers stay as they were. `helps` gives 90 there until somebody new is agreed to, or 12 days have passed and people have found their own way.
+   - *A town leader:* `first` and `charge` of that town go. The numbers stay as they were. `helps` gives 90 there until somebody new is agreed to.
    - *A king:* the same 90 in every town that had a leader. No sharing, and orders with `all` end. **A town without its king is slower and cannot join in things done together with other towns.** It does not stop: every town goes on eating, building, hauling, and its own leader goes on. Nobody leaves because of it.
    - 90 is the least; the two are not multiplied. News of weight 3. At the same hour the question of rule 1 or 2 may already be asked of somebody else, so it can be over at once.
    Somebody down, or in another land, gives nothing meanwhile, and nothing is lost.
-8. **Steered or not** makes no difference. When the player leaves a leader, the order of rule 5 and the numbers of rule 4 stand. They take nobody along here: five who follow is `lead`'s, and a town leader who may lead a group does so by the same rules as anybody.
+8. **Steered or not** makes no difference. When the player leaves a leader, the order of rule 5 and the numbers of rule 4 stand. `chiefs/yes` and `chiefs/king` also send `lead/yes` by `ask`, so whoever speaks for a town may take five along, by `lead`'s rules, and they come along when the player switches into them.
 9. **Closed:** rules 3 to 6 go on by the hour, without newcomers. Nobody is asked anything and nobody dies.
 10. **Somebody alone** sees nothing of this part. If a town's last person goes, its leader is no longer one.
 

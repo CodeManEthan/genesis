@@ -45,7 +45,7 @@ No things. A town with no line for food or for wood behaves as if it had one: fo
    | 8 | Nothing lacks: the same as rank 4 up to half as much again of wood, food and withies, by one person in two |
 
    After that null, and `hands` lets them sit by the fire.
-4. **Time and strength.** A job is only begun if the walk there, the work and the walk back to the town's light end by 19: `cost / 75`, `need`, `cost / 75`, in ticks. Health 6 or less: only what is within 14 cells of the store. Children from 2 years: only that, only fetching and foraging, one load. Nobody under 2 gets a job, and a plan whose job begins `family/with/` is left alone.
+4. **Time and strength.** A job is only begun if the walk there, the work and the walk back to the town's light end by 18: `cost / 75`, `need`, `cost / 75`, in ticks. Health 6 or less: only what is within 14 cells of the store. Children from 2 years: only that, only fetching and foraging, one load. Nobody under 2 gets a job, and a plan whose job begins `family/with/` is left alone.
    Work on the other bank from the store is only for hauls and for jobs of other parts that name it. Unsteered people never fell or forage over the water.
 5. **What each does**, with the name of its job:
 
@@ -59,7 +59,7 @@ No things. A town with no line for food or for wood behaves as if it had one: fo
    | `haul/<from>/<to>/<good>/<n>/<good>/<n>` | Rule 6 |
    | `back/<from>/<to>/<good>/<n>` | Rule 6 |
 
-   Only the first seven pieces of a `haul/` name are read: `carts` and `chiefs` add one. Those that end in `/king` do not count for the one in three.
+   Only the first seven pieces of a `haul/` name are read: `carts`, `chiefs` and `lands` add one. Those that end in `/king` do not count for the one in three.
    Only heaps with `town` this town are fetched. One put down by hand has none, and lies where it was put. While no crossing stands, felled heaps within 5 cells of `landing` or `narrows` are left alone as well.
    Stone, peat, oil and iron come by hauling and by other parts' jobs. If nobody can bring one, the panel says so beside the number.
 6. **Hauling, full both ways.** Between two towns of one land, for somebody grown, one in three of a town at once and at least one.

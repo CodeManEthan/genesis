@@ -26,13 +26,13 @@ The survey does not mark bog, so this part shuts it. Cells are written `(a, b)` 
 
 Each tussock is one open cell with shut cells all round it, so nobody walks onto one and no path leads over them. They are reached only by a hop.
 
-**Finding `E`:** the cell `bog`, then rings outward to 10, in the order of `stand`; for each, first the direction that leads best away from `over`, then the other axis, then their opposites. The first where `E` can be walked to; every cell of the mire has the letter `.` or `w`, is open, is at least 3 cells from the edge of the land and more than 1.4 cells from any other place; no thing but a heap lies in it; and every other place that could be walked to from `home` still can be, with `:` counted as open. Trees in it are taken with `fell`. None: no bog in this land.
+**Finding `E`:** the cell `bog`, then rings outward to 10, in the order of `stand`; for each, first the direction that leads best away from `over`, then the other axis, then their opposites. The first where `E` can be walked to; every cell of the mire has the letter `.` or `w`, is open, is at least 3 cells from the edge of the land and more than 1.4 cells from any other place; no thing but a heap lies in it; and every other place that could be walked to from `home` still can be, with `:` counted as open. The cell (10, 0) must be open and walked to from the far side, and `E` reached by a cart where one can get to `home` or `over`. Trees in it are taken with `fell`. None: no bog in this land.
 
 ## Things and acts
 
 | Kind | Where | What it is |
 | --- | --- | --- |
-| `bog/mire` | `E` | `shut`: the mire, less what is laid |
+| `bog/mire` | `E` | `shut`: the mire, less what is laid; `way` over the nine cells of the bank, `pace: 100, cart: 1, beast: 0` |
 | `bog/bank` | (7,0) | The peat and the old spade. `n: { cut }`. It does not run out |
 | `bog/boards` | `E` | Two boards kept by the edge |
 | `bog/road` | A cell of the road | `way: { that cell, pace: 90, cart: 1, beast: 1 }` |
@@ -55,7 +55,7 @@ Where something is missing the offer is there with a `whyNot` that names it. Two
 
 1. **Bright tussocks** hold one person with 1 load for as long as they like. Out by the bright ones is four hops, by the dull one two. With 2 loads or more on any tussock they go in at once, and all but 1 load is lost.
 2. **The dull one** holds for 20 ticks. Near, whoever is on it is written in `on`; if 20 ticks later they have not begun the next hop, they go in and lose everything in their arms. In the far step nobody hops.
-3. **In to the waist:** `in`, no offers but `bog/pull` from others; they cannot step off. `wetTo: w.t + 1,600`. Pulled out, or after 200 ticks by themselves, they are moved to `E`. It never costs health, and nobody drowns. The load is lost by `goods` below zero.
+3. **In to the waist:** `in`, no offers of this part, but `bog/pull` for others; the cells round them are shut, so they cannot step off. `wetTo: w.t + 1,600`. Pulled out, or after 200 ticks by themselves, they are moved to `E`. It never costs health, and nobody drowns. The load is lost by `goods` below zero.
 4. **Boards.** Two people go out and back, one act for both. Each comes back with as much peat as they can carry: 2, or 3 with a frame. Only what fits in the arms, not in a cart. The boards go back to the edge by themselves.
 5. **The road** has six pieces in this order: (1,0) (2,0) (3,0) (4,0) (5,0), then (9,0) from the bank, which joins the ground behind. Each `done` takes the cell out of the mire's `shut`, since a `shut` beats a `way`, and makes the `bog/road` on it. After five the bank is ordinary ground: `bog/dig` for anybody, and the cart comes along. After six it is also a dry way through. Half laid, it stays half laid.
 6. **Unsteered people** do not hop about. A whole trip, out, one load and back, is one act done at the edge, `bog/trip`; it takes what the hops and the digging take and gives the same. Job `bog/peat-<land>`, 2 hands, rank 5, when `lacks` names peat and `known` is 1: without a road, go to `E`, `bog/trip`, store, put; with one, go to (6,0), `bog/dig` twice, store, put. Job `bog/road-<land>`, 2 hands, rank 6, once `laid` is over 0. Nobody unsteered begins a road or boards. Somebody unsteered with empty arms is good enough as the second one for the boards.
@@ -67,8 +67,8 @@ Where something is missing the offer is there with a `whyNot` that names it. Two
 
 ## Art
 
-**Used, `src/art.ts`:** `buildReeds`, `drawRipple`, `buildLumberLow` for the boards at the edge, `buildBird` standing where nobody can. `src/art-people.ts`: `drawPerson` with `wade: 'waist'` for somebody in, `act: 'gather'` for digging and laying, `load: 'sack'` for peat. For `bog/trip` and `bog/over-boards` the painter draws them out on the tussocks or boards, by the share of the work done.
-**Taken over into `bog/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `bakeBog` (`src/scene.ts:7847`) for the mire: its `u`, `v`, `hu`, `hv` are in cells from the middle of the land, so `u` is the cell's less 39.5 and `v` less 45.5; keep its pools off the tussocks and the bank. `buildFaggots` (`src/art.ts:4597`) for brushwood waiting at the head of the road. `buildHazardStake` (`src/art.ts:4656`) at `E` until `known` is 1. `bakeWorks` (`src/scene.ts:7972`), its bog case, for the road laid as far as it goes.
+**Used, `src/art.ts`:** `buildReeds`, `drawRipple`, `buildLumberLow` for the boards at the edge, `src/art-people.ts`: `drawPerson` with `wade: 'waist'` for somebody in, `act: 'gather'` for digging and laying, `load: 'sack'` for peat. For `bog/trip` and `bog/over-boards` the painter draws them out on the tussocks or boards, by the share of the work done.
+**Taken over into `bog/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `bakeBog` (`src/scene.ts:7847`) for the mire: its `u`, `v`, `hu`, `hv` are in cells from the middle of the land, so `u` is the cell's less 39.5 and `v` less 45.5; keep its pools off the tussocks and the bank. `buildFaggots` (`src/art.ts:4597`) for brushwood waiting at the head of the road. `buildHazardStake` (`src/art.ts:4656`) at `E` until `known` is 1. For the road, the colours of `bakeWorks` (`src/scene.ts:7972`, bog case), drawn cell by cell, because the road runs any of four ways and that one only to the right. The helpers these use, `blob`, `qL`, `qR` and `lens`, are not exported: copy them too. New as well: a bird standing where nobody can.
 **New, `bog/art.ts`:** mist on some mornings; a bright tussock and a dull one that can be told apart at phone size by shape and not by colour alone; a tussock going under; marker sticks; a board lying and one carried; the bank, uncut and cut in four steps by `cut`, with the spade; a stack of peat; brown smoke.
 Everything is on `sheet.tsx`, the two tussocks side by side by day and by night.
 

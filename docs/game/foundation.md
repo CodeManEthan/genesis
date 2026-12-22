@@ -17,7 +17,7 @@ them while the game is closed. A **load** is what one person carries comfortably
    the next 7 in the morning.
 5. Nothing in the rules reads a real clock. The page turns the time away into hours, once, and writes them in the log.
 
-| Closed for | Passes | Who is there when you come back |
+| Closed for | Passes | Who is there when the player comes back |
 | --- | --- | --- |
 | Under 20 minutes | Nothing | The same moment |
 | A night, 8 hours | A day, and on to the morning | Everybody |
@@ -47,7 +47,7 @@ The check for it lives the same town twice, and a third time changing between th
 - **Chance is asked by what, where and when**: `roll(seed, 'wolves', 't3', dayOf(t))`. A new part never moves an old part's luck.
 - **What the rules know of the land is measured once.** The page makes the map, turns it into a `Survey` of whole numbers, and writes that as the first entry of the log. `gen.ts` uses sines, whose last digit is each browser's own; no rule and no second device measures again. It is 27 KB (**measured**).
 - **Nothing may depend on what happens to be kept.** Worked-out paths are kept for speed. Throwing them away at any moment must change nothing. This was broken once in the trial and is now a check.
-- **A plan stays in one land.** Its cells and things are those of the land its person stands in. Nobody is given a store, a bed or a fire of another land; a part that cannot help somebody there answers null.
+- **A plan stays in one land.** Its cells and things are those of the land its person stands in. Nobody is given a store, a bed or a fire of another land; a part that cannot help somebody there answers null. Only the steps after a `lands/go` belong to the next land, and nobody else reads past one.
 - **Lists are walked by `peopleOf` and `thingsOf`**, which go by number.
 - **A part returns effects** and changes nothing itself. The foundation applies them, in the order of `PART_NAMES`, and notes every one it refused and why.
 - **Distances in the briefs are in cells and are compared as squares:** 2.4 cells is `apart2 <= 5`, 3.4 is `<= 11`, any whole number n is `<= n * n`.
@@ -460,7 +460,7 @@ export interface Offers { // src/game/offers.ts                                 
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by // the nearest light of 7 cells or more within 40
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods }; // read off Town.keeps and the store
-  lead: { group(w: World, leader: PersonId): Person[]; mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // none; false; false. keepsUp: do not send them to bed
+  lead: { group(w: World, leader: PersonId): Person[]; mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // whoever `follows` them; false; false. keepsUp: do not send them to bed
   boar: { minds(w: World, land: LandId, c: Cell): boolean }; // is this his ground     // false
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'

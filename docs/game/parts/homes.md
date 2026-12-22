@@ -72,7 +72,7 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
    A marked site is built whether or not somebody is bedless. A town marks no second site while it has one. The store keeps 4 wood for the fire.
 8. **New ground.** A house or site with `town: null` joins a town as soon as one is founded within 14 cells, at the next `hour`.
 9. **Until `work` lands** (`w.rules.work` is 0) `next` gives these jobs itself: by day, own town, at most two people at once, counted over `Plan.job`, before `hands` is asked.
-10. **Closed:** all of it goes on by the hour. Half a house stays half a house, and nothing falls down.
+10. **Closed:** all of it goes on by the hour, but a night in the open takes no health. Half a house stays half a house, and nothing falls down.
 11. **Somebody alone** can build a house: 480 seconds of work, over as many days as they like. If everybody has died, houses and sites stay as they are, with their town.
 
 One person too many costs about 230 seconds each night, in a lost morning and wood. A house pays that back in roughly two and a half nights (worked out from the numbers, not measured).
@@ -92,8 +92,8 @@ Every stage and every way of sleeping goes on `sheet.tsx` with a line of coverag
 | A house by 1, 2 and 4 people, timber at hand | Not 9,600 ticks of work, give or take 1 in 100; four are under 3.5 times as fast as one |
 | Four on a site with timber for 5 pieces | More than 5 are built, or a load is lost from the sum |
 | Walk away at every piece and come back 10 days later, open and closed | `built` or the timber differs |
-| Two people and a third who joins, nobody steers, 100 valleys, 10 days | Fewer than 98 have six beds |
-| 3 beds and 5 people, 20 nights, wood in the store | Anybody loses health, more than one person a day is worn, or the watcher is not up by noon |
+| Two people and two who join, nobody steers, 100 valleys, 10 days | Fewer than 98 have six beds |
+| 3 beds and 5 people, 20 nights, wood in the store | With `night` at 0 the check lays a fire with `to: -1`, and the watcher is looked at when both are in. Anybody loses health, more than one person a day is worn, or the watcher is not up by noon |
 | Everybody by the table of rule 2, near and far | `woke`, `worn` or health differs |
 | Steered, asleep, then somebody else is steered, then back | They got up, or are not paid at dawn |
 | Two asleep in one house, twenty asleep at once | Either changes how long the other sleeps; more are in a house than it has beds |

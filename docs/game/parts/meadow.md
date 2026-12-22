@@ -1,6 +1,6 @@
 # The far meadow
 
-Wave 4. Open grass and black soil, everything a house needs on the wrong side of a river, and one day's light to get it there. The first time there are two places called home.
+Wave 4. Open grass and black soil, and everything a house needs is on the wrong side of a river. It can be brought little by little, or all in one haul. The first time there are two places called home.
 
 ![A second hearth with its three marks](../pictures/5-second-hearth.png)
 
@@ -46,7 +46,7 @@ Owns `src/game/parts/meadow/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
    | `wood` | `hands/fell`, `wolves/fell` |
 
    Each place is good at one thing and lacks another, so hauling both ways has a reason.
-4. **Sending somebody.** The card lists the towns with their free beds. No bed free: it can still be done, and it says that they will sleep by the fire. `live` is at once. On the `hour`, from 7 to 14, near and far, whoever is in `moving`, unsteered, follows nobody and is not down: a plan, job `meadow/go`: go to the old store, take food, go to the new store, put it. The food is what they can carry, never more than leaves the old town two for each person; 1 if the way is over water and no trunk or bridge stands. If the walk, `cost / 75`, does not end by 19, not today. A child under 5 goes when `family` sends it after its parents.
+4. **Sending somebody.** The card lists the towns with their free beds. No bed free: it can still be done, and it says that they will sleep by the fire. `live` is at once. On the `hour`, from 7 to 14, near and far, whoever is in `moving`, unsteered, follows nobody and is not down: a plan, job `meadow/go`: go to the old store, take food, go to the new store, put it. The food is what they can carry, never more than leaves the old town two for each person; 1 if the way is over water and no trunk or bridge stands. If the walk, `cost / 75`, does not end by 18, not today. A child under 5 goes when `family` sends it after its parents.
    Within 5 cells of the new store, or steered, or down, they are taken out of `moving`. A town in another land: `live` and nothing more here; [lands](lands.md) brings them.
    No way there: the card says so and nothing happens. The last grown person of a town may be sent too; the card says that the place will stand empty. Houses, stores and fires there stay.
 5. **It is over** when somebody of the town wakes there in a bed: at `dawn` with the game open, somebody whose first step is `sleep`, or for whom `homes.asleep` says yes, within 3 cells of a thing with `beds` of that town. `home` 1; `deed` 2 for `by`, if they are alive, and 1 for everybody else who slept there; news of weight 3, `meadow/home`, and the page asks for a name once.

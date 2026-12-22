@@ -68,7 +68,7 @@ What is missing is named in `whyNot`. Every `done` looks again.
    | 0 | Boot prints by the store, a thread of smoke | Nothing |
    | 1 | Their fire at night, people standing at the edge of the light | Nothing |
    | 2 | They come at night | Half the food of the store, rounded up, goes into the camp's `holds`. If the town lacks two marks or more, the healthiest grown person there loses 3 health |
-   | 3 | They come again | Only where two marks or more are lacking: half of everything else in the store, 2 health from each of the three healthiest with over 4, and the town is locked up: everybody unsteered there gets `live` home, and in the morning walks there. Where one mark is lacking: they go, with what they have |
+   | 3 | They come again | Only where two marks or more are lacking: half of everything else in the store, 2 health from each of the three healthiest with over 4, and the town is locked up: everybody there gets `live` home, and in the morning those nobody is steering walk there. Where one mark is lacking: they go, with what they have |
 
    Between two steps there is at least a night. After step 3, or when they go: what they hold is taken out by `goods` below zero, the camp is `gone`, `unsight`, `quiet` 6 days on.
    Houses and fences stay. The people can be sent back at any time.

@@ -16,9 +16,9 @@ Wave 4   carts      meadow     away
 Wave 5   food       trades     family     chiefs     lands
 ```
 
-**The first thing to play on a phone takes two sessions in a row: [floor](parts/floor.md), then [river](parts/river.md).** In it: one valley, two people you can change between, walking, felling, carrying, a cart, fires, food, a night that gets dark, a river with three ways over, somebody on the other side who comes home with you, and a world that is there again when you open it. No danger yet.
+**The first thing to play on a phone takes two sessions in a row: [floor](parts/floor.md), then [river](parts/river.md).** In it: one valley, two people the player can change between, walking, felling, carrying, a cart, fires, food, a night that gets dark, a river with three ways over, somebody on the other side who comes home with whoever crossed, and a world that is there again when it is opened. No danger yet.
 
-If only one session can run at a time, the order is the order of this page, left to right and top to bottom.
+Built one after another, the order is the order of this page, left to right and top to bottom.
 
 ## The waves
 
@@ -26,24 +26,24 @@ If only one session can run at a time, the order is the order of this page, left
 | --- | --- | --- | --- | --- |
 | 0 | [floor](parts/floor.md) | The joined branches, the clock, log, save, page, `life` and `hands` | | A valley to walk and work in |
 | 1 | [river](parts/river.md) | Three ways over, the stranger | | The first challenge, with a beginning and an end |
-| 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes | Night matters |
-| 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses | night | A town that can grow |
-| 2 | [work](parts/work.md) | "Keep this much here", hauling both ways, the pack frame | carts | People who can be trusted with the work |
-| 2 | [lead](parts/lead.md) | Asking somebody along, groups, orders that stand | | Doing things with several people |
-| 2 | [boar](parts/boar.md) | The thicket and its berries | lead | A second challenge, near home |
-| 2 | [wolves](parts/wolves.md) | The far wood, dark that can hurt | night, river | The far bank has a price |
-| 3 | [crag](parts/crag.md) | Stone | | Bridges and stone houses |
-| 3 | [bog](parts/bog.md) | Peat | | Fires that last the night |
-| 3 | [water](parts/water.md) | Fish and oil | night | Lamps |
-| 3 | [tower](parts/tower.md) | A ruin, a traveller | | A light seen from everywhere |
-| 4 | [carts](parts/carts.md) | Sledge, carts in the hauling, worn ways | work | Heavy goods move |
-| 4 | [meadow](parts/meadow.md) | A second town | work, homes | Two towns that need each other |
-| 4 | [away](parts/away.md) | The three marks, what can happen while closed, raiders, one account on return | homes, night | A world that goes on |
-| 5 | [food](parts/food.md) | Fields | work | More mouths |
-| 5 | [trades](parts/trades.md) | Skills that are taught | family | People worth keeping |
-| 5 | [family](parts/family.md) | Children, growing old, newcomers | homes, trades | A town that outlives its people |
-| 5 | [chiefs](parts/chiefs.md) | Town leaders and a king | lead, work | Many towns with few orders |
-| 5 | [lands](parts/lands.md) | Other lands | meadow, carts | Somewhere else to go |
+| 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes, lead, wolves | Night matters |
+| 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses | night, lead, food | A town that can grow |
+| 2 | [work](parts/work.md) | "Keep this much here", hauling both ways, the pack frame | life, river, night, boar | People who can be trusted with the work |
+| 2 | [lead](parts/lead.md) | Asking somebody along, groups, orders that stand | river, night, homes, boar, work | Doing things with several people |
+| 2 | [boar](parts/boar.md) | The thicket and its berries | lead, work, food | A second challenge, near home |
+| 2 | [wolves](parts/wolves.md) | The far wood, dark that can hurt | lead, away, work | The far bank has a price |
+| 3 | [crag](parts/crag.md) | Stone | work | Bridges |
+| 3 | [bog](parts/bog.md) | Peat | work | Fires that last the night |
+| 3 | [water](parts/water.md) | Fish and oil | work | Lamps |
+| 3 | [tower](parts/tower.md) | A ruin, a traveller | work | A light seen from everywhere |
+| 4 | [carts](parts/carts.md) | Sledge, carts in the hauling, worn ways | work, river, life | Heavy goods move |
+| 4 | [meadow](parts/meadow.md) | A second town | homes, lead, river | Two towns that need each other |
+| 4 | [away](parts/away.md) | The three marks, what can happen while closed, raiders, one account on return | homes, wolves | A world that goes on |
+| 5 | [food](parts/food.md) | Fields | work, life | More mouths |
+| 5 | [trades](parts/trades.md) | Skills that are taught | work | People worth keeping |
+| 5 | [family](parts/family.md) | Children, growing old, newcomers | homes, life, trades, boar | A town that outlives its people |
+| 5 | [chiefs](parts/chiefs.md) | Town leaders and a king | homes, life, work | Many towns with few orders |
+| 5 | [lands](parts/lands.md) | Other lands | lead, life, work | Somewhere else to go |
 
 "Reads offers of" is never "waits for". Until that part lands its offers give the plain answers in [the foundation](foundation.md), section 7, and every brief is checked with those.
 
@@ -60,6 +60,6 @@ If only one session can run at a time, the order is the order of this page, left
 
 Parts of a wave touch no common file, so they can land in any order. Then, before the next wave starts, one session does this and nothing else: brings them together, runs everything in rule 5, lets the simulated players of [testing](testing.md) play the real thing for 100 valleys, and reads the numbers against the limits. **After wave 2, hauling is looked at first.** Wave 3 does not start on helpers who cannot be trusted.
 
-If somebody wants to stop, stop after a landing. Nothing later is promised on the screen: a place whose part is not built yet is only part of the view.
+After every landing it is a whole game that can be left as it is. Nothing later is promised on the screen: a place whose part is not built yet is only part of the view.
 
 Things set aside are in [later](later/README.md). Nothing here needs them.

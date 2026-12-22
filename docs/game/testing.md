@@ -53,7 +53,7 @@ Small programs with hands. They hold the same 16 headings, press what `offersOf`
 | One right answer | One way through a place is the quicker and the richer in more than 90 of 100 valleys, or a way is neither in 95 |
 | Hard ways are pointless | At any place the hard way is never the better by time or by goods |
 | Night is waiting | Being unable to do anything passes 5% of play |
-| Nothing to do | A stretch over 60 seconds in which nobody of yours has an offer within 20 cells and no town lacks anything |
+| Nothing to do | A stretch over 60 seconds in which nobody of the player's has an offer within 20 cells and no town lacks anything |
 | Nobody to steer | An hour of the world with everybody down, or no offer anywhere for somebody alone |
 | Coming back is a shock | After a week closed anybody is dead or gone, or a harm has no sighting from before |
 | Too quick | A program that knows everything ends every place there is in under 25 minutes after wave 3 |

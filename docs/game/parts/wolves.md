@@ -28,7 +28,7 @@ Owns `src/game/parts/wolves/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sh
 
 | Act, `rank` | Offered when | `on` | Ticks | Needs | Result |
 | --- | --- | --- | --- | --- | --- |
-| `wolves/post`, 2 | `state` 0, within 2.4 cells of a spot | The spot | 933 | 3 wood | The post, burning 6,600 ticks |
+| `wolves/post`, 2 | `state` 0, within 2.4 cells of a spot | The spot | 933 | 3 wood | The post, burning 6,600 ticks: a deep basket packed close, one wood a night, slower than an open fire |
 | `wolves/fill`, 2 | Within 2.4 cells of a post with under 600 ticks left | The post | 20 | 1 wood | `burn` 6,600 |
 | `wolves/smoke`, 3 | `state` 0 or 1, hour 8 to 16, within 3 cells of the den | The den | 3,200 | 9 wood, rule 8 | Rule 8 |
 | `wolves/hunt`, 3 | The same | The den | 1,200 | Rule 9 | Rule 9 |
@@ -82,7 +82,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 ## Art
 
 **Used, `src/art-first.ts`:** `drawWolf`, `WOLF_EYES`, `drawEyes` in `shine`, `drawDen` with `used`, `drawTracks` with `kind: 'wolf'`, `drawFire` in the baskets. `src/art.ts`: `buildDeer`, `buildQuarryBlocks` and `buildLumber` against the shut den.
-**Taken over into `wolves/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `buildDeepwoodTree` (`src/art.ts:4474`) for a great tree, `buildDeepwoodFell` (`src/art.ts:4517`) where one was felled, `bakeDeepwoodFloor` (`src/scene.ts:7903`) for the dark ground. Its `u`, `v`, `hu`, `hv` are in cells from the middle of the land: the cell's u less 39.5, v less 45.5.
+**Taken over into `wolves/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `buildDeepwoodTree` (`src/art.ts:4474`) for a great tree, `buildDeepwoodFell` (`src/art.ts:4517`) where one was felled, `bakeDeepwoodFloor` (`src/scene.ts:7903`) for the dark ground. The helpers these use, `blob`, `qL`, `qR` and `lens`, are not exported: copy them too. Its `u`, `v`, `hu`, `hv` are in cells from the middle of the land: the cell's u less 39.5, v less 45.5.
 **New:** a wolf asleep, curled in the hole; a bite; the basket on its post, burning and out; smoke from the den; a pelt lying, and worn in three views.
 Eyes are never drawn on lit ground. Everything is on `sheet.tsx`.
 
@@ -102,7 +102,7 @@ The first three: 200 valleys, two people, six days, a simulated player who wande
 | Each of the four ways, by the fewest it needs | It does not settle it, or costs other than the rules say |
 | The same, something missing as the work ends | The work is lost, or goods are taken |
 | Spots and great trees, 200 valleys | One cannot be reached |
-| A far town, unlit, closed for a year; the same with tracks seen first | Food is lost in the first; more than half, or twice, in the second; anybody is hurt |
+| A far town, unlit, closed for a year; the same with tracks seen first | With marks the check puts in itself, and again when `away` lands. Food is lost in the first; more than half, or twice, in the second; anybody is hurt |
 
 ## Must not touch
 

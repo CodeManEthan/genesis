@@ -53,7 +53,7 @@ The other parts lay out what belongs to a place that is there, so these lands ha
 3. **Going over.** `done`: `move` for whoever did it to `stand` of the cell 2 cells in from the way on the opposite side of the next land; the same for each of `lead.group` within 5 cells of them, on cells beside it. What they carry and pull comes along. If the one who went has steps left in their plan, `plan` with those steps follows the `move`, because `move` ends a plan. Going back is the same act.
    Night, hunger, wolves and light are there as at home. There is no safe ring but what is built.
 4. **Living there.** `meadow/found` works in any land, and `meadow/live` for whoever came along. There is no other way to begin a town. A steered person can be there without one for as long as they like.
-5. **Somebody in the wrong land.** Unsteered, grown, following nobody, with no plan of this part, no `haul/` and no `night`, in a land that is not their town's: from 7 to 15, near every 100 ticks and on each `hour`, a plan named `lands/home`: go to the way, `lands/go`, and so on through each land between, then go to their store, and put down what they carry. The lands between are found by the fewest crossings over lands that are measured, sides tried in the order 0 to 3. The walk through all of them is added up, `cost / 75`; if it does not end by 19 they go only as far as the first land whose nearest burning fire or house of theirs can be reached. In the dark `night` and `homes` have them.
+5. **Somebody in the wrong land.** Unsteered, grown, following nobody, with no plan of this part, no `haul/` and no `night`, in a land that is not their town's: from 7 to 15, near every 100 ticks and on each `hour`, a plan named `lands/home`: go to the way, `lands/go`, and so on through each land between, then go to their store, and put down what they carry. The lands between are found by the fewest crossings over lands that are measured, sides tried in the order 0 to 3. The walk through all of them is added up, `cost / 75`; if it does not end by 18 they go only as far as the first land whose nearest burning fire or house of theirs can be reached. In the dark `night` and `homes` have them.
    Whoever is sent to a town in another land by `meadow/move` gets there by this rule.
 6. **Trade by road.** On each `hour` from 7 to 12, near, far and closed, for each town, in order, and each town of a land beside its own that is measured: what may go out and what may come back is found by the three conditions of rule 6 in [work](work.md), but iron goes wherever a store has less of it. Loads on their way are read off `Plan.job`.
    - Out and back together make a full load for each way, or 5 loads with a cart. Then one unsteered grown person, health over 6, with no `job`, following nobody, gets the plan. At most one in four of a town are out at once, and at least one.
@@ -62,7 +62,7 @@ The other parts lay out what belongs to a place that is there, so these lands ha
    - The whole of it must end by 18, by `cost / 75`.
    This needs nobody's leave and no king. Towns two lands apart trade through the one between.
 7. **It is over** when somebody of the player's is back in `l0_0` from another land with something in their arms or cart: `back` 1, `deed` 2 for them, news of weight 3, `lands/back`.
-8. **More iron.** Home has 8. Two lands are good at iron, one next to home and one at a corner, and have 40 each. The lands good at stone and at peat have the 8 that `trades` puts beside any crag or bog.
+8. **More iron.** Home has 8. Two lands are good at iron, one next to home and one at a corner, and have 40 each. With home's 8 that is 88.
 9. **Those nobody is steering** never look into a land, never go into one where no town of theirs is, and never settle. They dig, build and live by the other parts once there is a town.
 10. **Somebody alone** can go anywhere. The marker goes with them.
 11. **Far and closed.** Every land lives by the hour. Trade and rule 5 go on. No land is measured while the game is closed, because nobody looks into one.
@@ -89,7 +89,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | A town of three with a neighbour that wants everything | It falls under 2 days of food, or more than one is out |
 | Nine lands with 40 people, a week away | Over 3 seconds here |
 | A copy with nine lands | Over 350 KB |
-| Mining out iron in every land of a seed, with `trades` | Red earth cannot be walked to, or the sum is not 104 loads where every place was found |
+| Mining out iron in every land of a seed, with `trades`, left out while `w.rules.trades` is 0 | Red earth cannot be walked to, or the sum is not 88 loads where every place was found |
 | The same log in Node and Chromium with four lands | Any difference |
 | `trades`, `meadow`, `carts` at version 0 | It throws |
 

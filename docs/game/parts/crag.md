@@ -26,7 +26,7 @@ The survey does not mark rock, so this part shuts it. Cells are written `(u, v)`
 
 | Kind | Where | What it is |
 | --- | --- | --- |
-| `crag/face` | `F` | `shut`: the rock, less the way when there is one |
+| `crag/face` | `F` | `shut`: the rock, less the way when there is one; then also `way` over the way and the top, `pace: 100, cart: 1, beast: 1` |
 | `crag/falling` | Rule 3 | `n: { at, town }`: the tick it lands, and whose it is |
 | `crag/hoist` | `F + (3, 1)`, through `stand` | `n: { left: 24 }` |
 
@@ -60,7 +60,7 @@ Where something is missing the offer is there with a `whyNot` that names it. For
 ## Art
 
 **Used, `src/art-first.ts`:** `drawCliff` with `w` 150, `h` 62, its anchor the middle of the upper edge of `F`; `way` 0 before, the share of the work while the path is cut, 1 after; `stone` is `loose / 12`. Bake it for each of those values and lay it down in `ground`, so that people on the way and on the top stand over it. `src/art.ts`: `buildQuarryBlocks` for heaps, `buildCrane` and `drawCraneLoad` for the hoist, `buildRock` along the foot, `drawOfferMark` over the places of rule 7. `src/art-people.ts`: `drawPerson` with `act` `'gather'` on the path, `'pull'` at the pole and the line, `'hammer'` at the hoist.
-**Taken over into `crag/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `buildScreeBlock` (`src/art.ts:4614`) for a block fallen or falling, `buildSpoil` (`src/art.ts:4634`) beside the path while it is cut, `bakeScree` (`src/scene.ts:7934`) for the ramp, a fan narrow at the top and wide at the foot, without the scarp across its head.
+**Taken over into `crag/art.ts`** from the branch `origin/sketch/frontier`, with the colours `FRONT` they use (`src/art.ts:4433`): `buildScreeBlock` (`src/art.ts:4614`) for a block fallen or falling, `buildSpoil` (`src/art.ts:4634`) beside the path while it is cut, `bakeScree` (`src/scene.ts:7934`) for the ramp, a fan narrow at the top and wide at the foot, without the scarp across its head. The helpers these use, `blob`, `qL`, `qR` and `lens`, are not exported: copy them too.
 **New, `crag/art.ts`:** a loose block tipping, dust, the shadow; a pale scar for each fall; a stone carried in the arms; the hoist half built.
 On the sheet: the face with each `way`, each `loose` by threes, a fall in six moments, the hoist in three stages.
 

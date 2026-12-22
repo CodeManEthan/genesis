@@ -56,7 +56,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
 3. **Water.** If the leader is over the water and a trunk or a bridge stands, followers go by way of its `at`. If the only way is through the shallows, somebody with more than one load stays on the bank and shakes their head, `lead/cannot-wade`. The raft takes two of them along (`river`).
 4. **What the order is.** While a leader or anybody with a companion is steered, every 20 ticks the order is read off what they do, and shown on the line: "If you leave: go on felling by the narrows."
    - `hands/fell`: `fell`, `at` the tree. `hands/forage`: `forage`, `at` the cell.
-   - Another act of 400 ticks or more that is not `own`: `act`. Never one whose kind begins with `boar/` or `wolves/`: those leave no order.
+   - Another act of 400 ticks or more that is not `own`: `act`. Never one whose kind begins with `boar/` or `wolves/`: those leave no order, and the one they had before stands.
    - Their load went up beside a thing that holds that good: that is `from`. It went down beside one: that is `to`. With both, for one good: `carry`. After `fell` or `forage`, `to` alone is kept with that order, and what is gathered is taken there.
    - More than 14 cells from `at` for `fell`, `forage` and `act`: no order. `lead/order` with `stay` holds until something else is done.
    `night` is 0 unless it was chosen. `well` is added up again each time.
@@ -104,7 +104,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | An act of `boar` or `wolves`, then leaving | Anybody goes on with it |
 | Five following along a hundred headings, 100 valleys | One is over 14 cells behind for more than 10 seconds on open ground, or it costs over 4 ms a second |
 | One site, built by a steered leader and five | Fewer than 4 of them work on it |
-| The player leaves a leader who only walked | Anybody of the group stands still for more than 200 ticks by day while their town lacks something |
+| The player leaves a leader who only walked, under 12 wood in the store | Anybody of the group stands still for more than 200 ticks by day while their town lacks something |
 
 ## Must not touch
 

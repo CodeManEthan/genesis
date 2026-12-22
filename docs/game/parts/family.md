@@ -5,13 +5,13 @@ Wave 5. Children, growing old, and people who come and want to stay. A town goes
 ## What a player can do afterwards
 
 See two people sit down together, and later a small one by the fire. Send that child along with the mason. Find somebody waiting at the edge of the grass with a
-bundle, and say yes or no. See an old friend's hair go white, and have them show somebody what they know before it is too late.
+bundle, and say yes or no. See an old friend's hair go white, and have them show somebody what they know.
 
 ## Files
 
 Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/family.check.mjs`.
 **Reads:** the world, core, `founderNames` from `src/names.ts`, `offers.homes.beds` and `bedless`, `offers.life.eats`, `offers.trades.skill`, `offers.boar.minds`. **Offers:** none. `trades` reads `Plan.job` `family/with/<person>`, and `work` leaves such plans alone.
-**Slice:** `{ pairs: [PersonId, PersonId][]; last: Record<string, number>; of: Record<PersonId, [PersonId, PersonId]>; with: Record<PersonId, PersonId>; frail: Record<PersonId, number>; told: Record<PersonId, 1>; dead: number }`. In order: who is a pair; the day a pair (`p1+p4`, lower first) last had a child, or became one; parents; whom a child goes along with; open dawns since somebody was seen to be frail; who was told of as grown; how many of `World.dead` were looked at. Begins with everything empty and `dead` as long as the list is. An older world gets the same.
+**Slice:** `{ pairs: [PersonId, PersonId][]; of: Record<PersonId, [PersonId, PersonId]>; with: Record<PersonId, PersonId>; frail: Record<PersonId, number>; told: Record<PersonId, 1>; dead: number }`. In order: who is a pair; parents; whom a child goes along with; open dawns since somebody was seen to be frail; who was told of as grown; how many of `World.dead` were looked at. Begins with everything empty and `dead` as long as the list is. An older world gets the same.
 
 ## A life
 
@@ -44,7 +44,7 @@ Ranks: `welcome` 2, `turn-away` 3, `pair` 8. The offer to welcome says how many 
 ## Rules
 
 1. **Pairs.** At `dawn`, open only, for each town: if `bedless` is 0, the two lowest-numbered grown people under 24 who are in no pair, are not kin (parent and child, or a parent in common) and are not being controlled become one, when `pickOf(seed, 'family', <town>, day, 4)` is 0. Any two people can be a pair. News of weight 1. Whoever is being controlled is never paired by themselves; `family/pair` is there for that. When one dies or leaves the pair ends, and the other may find somebody else.
-2. **A child.** At `dawn`, open only, for each pair of one town, both under 24, neither down: a free bed (`beds` more than the people of the town), 3 food in the store for each person and the child, `last` at least 24 days ago, and `pickOf(seed, 'family', <pair>, day, 6)` is 0. Then `join` at the town's `at`: `born` today, the look of one parent by `roll`, the first name of one word from `founderNames(roll(seed, 'family', <pair>, day), 8)` that nobody living there has. One child a town each dawn. The `join`s stand first in the list of a dawn, town by town, so their numbers are known for `of`. News of weight 2. No other limit: beds are the limit.
+2. **A child.** At `dawn`, open only, for each pair of one town (`<pair>` is `p1+p4`, the lower first), both under 24, neither down: a free bed (`beds` more than the people of the town), 3 food in the store for each person and the child, and `pickOf(seed, 'family', <pair>, day, 24)` is 0. Then `join` at the town's `at`: `born` today, the look of one parent by `roll`, the first name of one word from `founderNames(roll(seed, 'family', <pair>, day), 8)` that nobody living there has. One child a town each dawn. The `join`s stand first in the list of a dawn, town by town, so their numbers are known for `of`. News of weight 2. No other limit: beds are the limit.
 3. **The small ones.** At every `hour` from 6 to 18 each child under 2 gets a new plan: go to the store, wait 700 ticks. `work` gives nobody under 2 a job. A child of 2 to 5 gets one if its arms are empty and its plan has no `job`: `job` `family/with/<person>`, the person being `with`, else a living parent, else the lowest-numbered grown person of the town.
    - That person has an act in their plan, on a cell of the same land within 20 cells of the town's `at`, on the town's own bank: go there, wait 200, `family/gather` on the nearest `w` cell within 6 cells or else where they stand, go to the store, put.
    - Otherwise: go to the store, wait 600.
@@ -55,12 +55,12 @@ Ranks: `welcome` 2, `turn-away` 3, `pair` 8. The offer to welcome says how many 
    At dawn each new entry of `World.dead`, except those whose `how` is `life/hungry`, gets a cairn: the first open cell from 8 cells left of the first town's `at` outward, no other thing within 2 cells. Past 12 cairns in a land the oldest goes.
    If the last people of all die, `life` takes over. The cairns stay.
 6. **Newcomers.** At `dawn`, with a house standing in the town and fewer than three newcomers in the land:
-   - **Open:** one comes when `pickOf(seed, 'family', 'road', day, 10)` is 0, or 0 or 1 if a light of 7 cells or more burns within 10 cells of the town at that moment. Not while another waits, nor on the first 3 days.
-   - **Closed:** one at every seventh dawn since the game was closed.
+   - **Open:** one comes when `pickOf(seed, 'family', 'road', day, 10)` is 0, or 0 or 1 if a light of 7 cells or more burns within 10 cells of the town at that moment. Not while another waits.
+   - **Closed:** by the same chance at each dawn.
 
    The town is the one with the lowest number that has a free bed, else the lowest of all. The cell is by `pickOf` one of those 10 to 13 cells from its `at`, open, on the town's own bank by `sideOf`, reachable, no thing within 2 cells. Age 5 to 11, look and name by `roll`. One in two knows a trade: 30 to 150 points in one of six.
    They wait for as long as it takes, take nothing and do no harm. Only the player says yes. One exception, and it is `chiefs`' to use: a town leader whom the player has put in charge may say yes on their own while a bed is free, by a plan with `family/welcome`. Nobody but the player turns anybody away.
-7. **Two ways to be more.** A child needs a bed, some food and years, and learns from whom you choose. A newcomer needs a bed tonight, works tomorrow, and knows what they know. Brothers and sisters never pair, so a town of one family needs somebody from outside in the end.
+7. **Two ways to be more.** A child needs a bed, some food and years, and learns from whom the player chooses. A newcomer needs a bed tonight, works tomorrow, and knows what they know. Brothers and sisters never pair, so a town of one family needs somebody from outside in the end.
 8. **Grown.** At the dawn somebody born here turns 5: news of weight 2, `family/grown`, with whom they learned from.
 9. **Closed:** nobody is born, paired, frail, dead or welcomed. Children grow. Newcomers gather, three at most. Far lands with the game open follow every rule above.
 
@@ -68,7 +68,7 @@ Ranks: `welcome` 2, `turn-away` 3, `pair` 8. The offer to welcome says how many 
 
 ## Art
 
-**Used:** children through `Painter.person`, which answers `small: 1` under 2 years and `small: 2` from 2 to 5; the page then draws `drawChild`. `drawCairn` (`src/art.ts`). `src/art-people.ts`: `drawPerson` with `act: 'sit'` for a newcomer and for frail people by day when they have nothing to do. `src/art-first.ts`: `drawFire` `'low'`, `drawBedroll`.
+**Used:** children through `Painter.person`, which answers `small: 1` under 2 years and `small: 2` from 2 to 5; the page then draws `drawChild` (`src/art.ts:4708`), which has neither load nor torch: `family/art.ts` adds a small load and a small torch over it. `drawCairn` (`src/art.ts`). `src/art-people.ts`: `drawPerson` with `act: 'sit'` for a newcomer and for frail people by day when they have nothing to do. `src/art-first.ts`: `drawFire` `'low'`, `drawBedroll`.
 **New, `family/art.ts`:** white hair and beard, as a `Look` handed on through `Painter.person` from 24 years; a stick for the frail; a bundle; an arm raised by the newcomer when somebody comes within 14 cells; two people side by side on a log.
 All of it, each size and look, on `sheet.tsx`.
 

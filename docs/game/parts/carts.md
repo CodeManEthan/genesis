@@ -39,7 +39,7 @@ Hitching, unhitching, filling and emptying are the floor's, and hold for the sle
 
 What is short is named in `whyNot`. Every `done` looks again.
 
-**The choice.** A sledge costs a minute and half the timber and can be made on the spot. A cart costs five times the work and carries more for the same pair of hands. Many hands and little time: sledges. Few hands and a long way: the cart.
+**The choice.** A sledge costs half a minute and half the timber and can be made on the spot. A cart costs five times the work and carries more for the same pair of hands. Many hands and little time: sledges. Few hands and a long way: the cart.
 
 ## Rules
 

@@ -17,10 +17,10 @@ Owns `src/game/parts/trades/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 
 | No. | Trade | Acts it helps |
 | --- | --- | --- |
-| 0 | `wood` | `hands/fell`, `river/lay`, `river/drag`, `river/tie` |
-| 1 | `build` | `homes/build`, `homes/clear`, `homes/stack`, `night/post`, `river/bridge`, `tower/shift`, `tower/roll`, `tower/roof`, `away/fence`, every act of `carts`, `food/granary`, `trades/smithy` |
+| 0 | `wood` | `hands/fell`, `wolves/fell`, `river/lay`, `river/drag`, `river/tie` |
+| 1 | `build` | `homes/build`, `homes/clear`, `night/post`, `river/bridge`, `tower/shift`, `tower/roll`, `tower/roof`, `away/fence`, every act of `carts`, `food/granary`, `trades/smithy` |
 | 2 | `field` | Every other act of `food`, and `hands/forage` |
-| 3 | `stone` | Every act of `crag`, `bog/dig`, `bog/trip`, `bog/boards`, `bog/lay`, `trades/dig` |
+| 3 | `stone` | Every act of `crag`, `bog/dig`, `bog/trip`, `bog/over-boards`, `bog/boards`, `bog/lay`, `trades/dig` |
 | 4 | `water` | Every act of `water`, `river/withies`, `river/ride` |
 | 5 | `iron` | `trades/make`, `trades/stone-tool` |
 
@@ -38,8 +38,8 @@ Any other act belongs to no trade and gets 100. `skill` with any other kind answ
 | --- | --- | --- | --- | --- | --- |
 | `trades/dig` | Within 3 cells of red earth, with room in the arms | The earth | 1,200 | None | 1 iron in the arms, `left` one less. At 0 the thing is `gone` |
 | `trades/smithy` | An open cell 4 to 14 cells from the store, no other thing within 3 cells | That cell | 4,800, up to 3 | 12 wood and 6 stone from the store | The smithy |
-| `trades/make` | Within 3 cells of the smithy | The smithy | 2,400 | From the store: 2 iron, 1 wood, and 1 peat, or 2 more wood if there is no peat | An iron tool lying there. `data` is the trade |
-| `trades/stone-tool` | Within 3 cells of a store | The cell stood on | 600 | From the store: 1 wood, 1 stone | A stone tool lying there. `data` is the trade |
+| `trades/make` | Within 3 cells of the smithy | The smithy | 2,400 | From the store: 2 iron, 1 wood, and 1 peat, or 2 more wood if there is no peat | An iron tool lying there. Six offers, `data` the trade; work is shared, and whoever finishes decides which |
+| `trades/stone-tool` | Within 3 cells of a store | The cell stood on | 600 | From the store: 1 wood, 1 stone | A stone tool lying there. Six offers in the same way |
 | `trades/take-tool` | Within 2 cells of a tool | The tool | 10 | None | It is theirs. The one they had lies there instead |
 | `trades/show` | Somebody follows them who is worse at their best trade, that trade being 1 or more, both within 4 cells | The cell stood on, own | 1,200 | None | 12 points for the follower. `data` is the follower's number times 10, plus the trade |
 
