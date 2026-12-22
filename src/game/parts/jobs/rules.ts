@@ -130,7 +130,7 @@ function layOut(w: World, land: LandId): Effect[] {
   if ((w.slices.jobs as Slice | undefined)?.laid?.includes(land) || !Object.keys(w.towns).length) return []; const s = sliceOf(w); const out: Effect[] = [{ do: 'slice', value: { ...s, laid: [...s.laid, land] } satisfies Slice }];
   const { places } = w.lands[land].survey; const home = places.home!; const g = gridOf(w, land).ground; const taken = Object.values(places); const byHome = (l: Cell[]): Cell[] => l.sort((a, b) => apart2(a, home) - apart2(b, home) || a - b);
   const pick = (l: Cell[], apart: number, most: number, kind: 'jobs/reach' | 'jobs/run', n: Thing['n']): void => { const had: Cell[] = []; for (const c of l) { if (had.length >= most) break; if (had.some((x) => apart2(x, c) < apart) || !openAt(w, land, c) || !reach(w, land, c, home)) continue; had.push(c); out.push({ do: 'thing', kind, land, at: c, more: { n } }); } };
-  pick(byHome([...shoreOf(w, land)].filter((c) => !taken.some((x) => apart2(x, c) <= 25))), 49, 14, 'jobs/reach', { left: LINE.holds, taken: 0 });
+  pick(byHome([...shoreOf(w, land)].filter((c) => ('~='.includes(g[c + 1] ?? '#') || '~='.includes(g[c - 1] ?? '#')) /* a rod reaches no farther */ && !taken.some((x) => apart2(x, c) <= 25))), 49, 14, 'jobs/reach', { left: LINE.holds, taken: 0 });
   const woods: Cell[] = []; for (let c = 0; c < g.length; c++) if (g[c] === 'w' && apart2(c, home) >= 130 && (places.meadow === undefined || apart2(c, places.meadow) >= 130)) woods.push(c);
   pick(byHome(woods), 169, 5, 'jobs/run', { left: SNARE.holds, taken: 0 }); return out;
 }

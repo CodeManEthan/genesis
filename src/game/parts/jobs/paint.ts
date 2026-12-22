@@ -23,7 +23,7 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
 }
 const WET = '~:=';
 /** Is the water to the right of the spot, or to the left? */
-function towardsWater(v: View, c: number): boolean { for (let d = 1; d < 6; d++) for (const k of [1, -1]) for (const r of [0, WIDE, -WIDE]) if (WET.includes(letterAt(v.w as World, v.land, c + k * d + r))) return k > 0; return true; }
+function towardsWater(v: View, c: number): boolean { for (const r of [0, WIDE, -WIDE]) for (let d = 1; d < 6; d++) for (const k of [1, -1]) if (WET.includes(letterAt(v.w as World, v.land, c + k * d + r))) return k > 0; return true; }
 
 export const muchOf = (x: Thing): Much => { const n = Number(x.n.left ?? 0); return x.kind === 'jobs/run' ? (n < 3 ? 'none' : n < 9 ? 'few' : 'many') : n < 1 ? 'none' : n < 4 ? 'few' : 'many'; };
 function things(v: View, x: Thing): Stamp[] {

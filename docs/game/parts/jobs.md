@@ -87,7 +87,7 @@ Laid once in each land by the first `tick` or `hour` after there is a town, so t
 
 | Kind | Where | Holds | The act |
 | --- | --- | --- | --- |
-| `jobs/reach` | Open cells by water, nearest home first, 7 cells apart, up to 14 | 6 loads, **2 back every dawn** | `jobs/line`, 2,200 ticks a load, 2 food at most. One oil for every fourth load |
+| `jobs/reach` | Open cells with water right beside them, nearest home first, 7 cells apart, up to 14 | 6 loads, **2 back every dawn** | `jobs/line`, 2,200 ticks a load, 2 food at most. One oil for every fourth load |
 | `jobs/run` | `w` cells at least 11.4 cells from home and from the meadow, 13 apart, up to 5 | 12 portions, which are 4 loads of meat, **4 back every dawn** | `jobs/snare`, 3,000 ticks a load, 2 meat at most, 3 portions each, and 1 hide with every second load `taken` there |
 
 **A place with game now fills up like a place with fish.** In the first trial it held 4 and got one back in three days, and nobody stayed a hunter: there was not enough to learn on.
