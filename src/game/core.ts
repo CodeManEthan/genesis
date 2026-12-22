@@ -40,7 +40,7 @@ function listsOf(w: World): Lists {
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
 const recount = (w: World) => { lists.delete(w); }; // somebody came, went or moved house: rare, so all of it again
 /* A list that has been handed out never changes: a new one takes its place. */
-const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, [...(m.get(k) ?? NONE), x]); };
+const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { const l = m.get(k) ?? NONE as Thing[]; let i = l.length; while (i > 0 && byNo(l[i - 1].id, x.id) > 0) i--; m.set(k, [...l.slice(0, i), x, ...l.slice(i)]); }; // by number, as a world opened from its text has them
 const less = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, (m.get(k) ?? NONE).filter((y) => y !== x)); };
 function laid(w: World, x: Thing): void { const m = listsOf(w).things; w.things[x.id] = x; more(m, x.land, x); more(m, x.land + x.kind, x); if (x.light) more(m, x.land + '*', x); }
 function lifted(w: World, x: Thing): void { delete w.things[x.id]; const m = listsOf(w).things; less(m, x.land, x); less(m, x.land + x.kind, x); less(m, x.land + '*', x); }
@@ -238,7 +238,7 @@ export function placeOf(w: World, p: Person): Cell {
   if (p.plan && s?.do === 'go' && !p.mask) { const c = reached(trekOf(w, p.land, p.plan, s.to, modeOf(p)), p.plan.gone); return c >= 0 ? c : along(w, p.land, p.plan.start, s.to, p.plan.gone, modeOf(p)); }
   return cellOf(p.u, p.v);
 }
-/** The cells of those in a land who carry a torch, looked up once a tick. `tick` forgets them. */
+/** The cells of those in a land who carry a torch, looked up once a tick. `tick` and every hour of an absence forget them first, so that nothing hangs on who has looked at the world in between. */
 function torches(w: World, land: LandId): Cell[] {
   const m = listsOf(w).torches; const had = m.get(land); if (had && had[0] === w.t) return had[1];
   const l: Cell[] = []; for (const p of peopleIn(w, land)) if (p.hand === 'torch') l.push(placeOf(w, p)); m.set(land, [w.t, l]); return l;
@@ -627,10 +627,11 @@ export function goodSurvey(d: any): d is Survey {
 }
 /** A long absence in pieces, so that the page can show it passing. In one piece it is exactly what the entry does. */
 export function awayBegin(w: World, bag: Bag): void {
+  listsOf(w).torches.clear();
   if (w.t - w.begun >= HOUR) hour(w, bag); const all = landsOf(w); for (const l of all) { whole(w, l, bag); for (const p of peopleIn(w, l)) lag(w, p, w.t, bag); }
   w.away = w.t; w.looks = {}; for (const p of steered(w)) { settle(w, p); letGo(w, p); } hands(w); // everybody lets go
 }
-export function awayOn(w: World, hours: number, bag: Bag): void { for (let i = 0; i < hours; i++) { w.t = w.begun + HOUR; hour(w, bag); for (const l of landsOf(w)) whole(w, l, bag); } }
+export function awayOn(w: World, hours: number, bag: Bag): void { for (let i = 0; i < hours; i++) { listsOf(w).torches.clear(); w.t = w.begun + HOUR; hour(w, bag); for (const l of landsOf(w)) whole(w, l, bag); } }
 export function awayEnd(w: World): void { for (const p of peopleOf(w)) if (still(w, p)) { const d = w.t - firstDawn(w.away!); p.woke += d; if (p.wetTo > w.away!) p.wetTo += d; p.ate += dayOf(w.t) - dayOf(w.away!) - 1; } w.away = null; } // for a trip that stood still nothing has passed
 export const MOST_AWAY = 480 * 24; // hours: a broken clock cannot ask for more
 export const offersOf = (w: World, p: Person, parts: readonly Part[]) => { const c = placeOf(w, p); const q0 = p.plan?.steps[0]?.do === 'go' ? { ...p, u: uOf(c), v: vOf(c) } : p; return parts.flatMap((q) => q.offers?.(w, q0) ?? []).sort((a, b) => (a.rank ?? 5) - (b.rank ?? 5)); }; // the page shows two, the rest behind 'more'

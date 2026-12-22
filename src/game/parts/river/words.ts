@@ -8,6 +8,7 @@ export const text: Record<string, string> = {
   lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away, and nobody gets over by it', withies: 'Cut withies',
   tie: 'Tie a raft, seven hours alone', ride: 'Ride the raft over, three at most', 'ride-rough': 'Ride the raft over, two at most', bridge: 'Build a bridge, twenty hours alone',
   /* why not */
+  'wrong-side': 'It falls away from whoever fells it: go round to the side away from the water.',
   'needs-wood': 'Wood by the narrows: {has} of {need}.', 'needs-raft': 'By the landing: {wood} of {woods} wood, {withies} of {rods} withies.', 'four-at-it': 'Four are at it already.',
   'needs-stone': 'Stone by the narrows: {has} of {need}.', 'needs-master': 'It takes a master builder.', 'on-it': 'Somebody is on it.',
   /* what somebody is doing by themselves */

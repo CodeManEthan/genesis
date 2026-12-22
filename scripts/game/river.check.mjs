@@ -72,8 +72,8 @@ const cart = (seed) => {
 const wrongSide = (seed) => {
   const p = met(seed); const s = surveyFor(seed).places; const g = lettersOf(seed); const wet = []; for (let c = 0; c < g.length; c++) if (g[c] === '=') wet.push(c); const water = (c) => Math.min(...wet.map((x) => apart2(x, c))); let tried = 0;
   for (const [id, at, tall] of surveyFor(seed).trees) if (tall && apart2(at, s.narrows) <= 11 && sideOf(p.w, L, at) === sideOf(p.w, L, s.narrows)) for (let c = 0; c < g.length; c++) if (apart2(c, at) <= 5 && openAt(p.w, L, c) && water(c) < water(at)) {
-    move(p, p.a, c); if (p.offers().some((o) => o.act.kind === 'river/lay' && o.act.data === id)) return { bad: `offered from ${c} for the tree at ${at}` }; tried++;
-    if (G.PARTS.river.part.done(p.w, p.p(p.a), { kind: 'river/lay', on: s.narrows, need: 160, data: id }).some((e) => e.do === 'thing' && !p.offers().some((o) => o.act.kind === 'river/lay'))) return { bad: 'it bridges' };
+    move(p, p.a, c); if (p.offers().some((o) => o.act.kind === 'river/lay' && !o.whyNot && o.act.data === id)) return { bad: `offered from ${c} for the tree at ${at}` }; tried++;
+    if (G.PARTS.river.part.done(p.w, p.p(p.a), { kind: 'river/lay', on: s.narrows, need: 160, data: id }).some((e) => e.do === 'thing' && !p.offers().some((o) => o.act.kind === 'river/lay' && !o.whyNot))) return { bad: 'it bridges' };
   }
   const f = farEnd(p); move(p, p.a, f); if (p.offers().some((o) => o.act.kind === 'river/lay')) return { bad: 'offered from the other bank' }; return { tried };
 };

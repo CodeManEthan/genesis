@@ -53,12 +53,14 @@ export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p
 
 /* ---- to hand ---- */
 /** What is burnt comes out of stores, heaps and carts. A pile laid ready for something else, at a house or by the river, is left alone. */
-const burnable = (x: Thing): boolean => x.kind === 'life/store' || x.kind === 'hands/heap' || !!x.pull;
+const burnable = (w: World, x: Thing): boolean => x.kind === 'life/store' || (x.kind === 'hands/heap' && !laidReady(w, x)) || !!x.pull;
+/** A pile by the landing or the narrows waits for a raft or a bridge: `hands` leaves it there too. */
+const laidReady = (w: World, x: Thing): boolean => { const { landing, narrows } = w.lands[x.land].survey.places; return [landing, narrows].some((b) => b !== undefined && apart2(x.at, b) <= 25); };
 /** The first by number of the stores, heaps and standing carts within 8 cells, on this bank, that has it. Not what belongs to another town or another trip. */
 function nearBy(w: World, p: Person, what: Good): Thing | null {
   const c = placeOf(w, p); const side = sideOf(w, p.land, c);
   for (const x of thingsOf(w, p.land)) {
-    if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(x) || sideOf(w, p.land, x.at) !== side) continue;
+    if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side) continue;
     if (p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town) return x;
   }
   return null;
@@ -152,8 +154,8 @@ const shelters = (w: World, p: Person, fires: boolean): Thing[] => { const may =
 /** The nearest of them by the way there. Over the river in the dark only where something leads across: the shallows would only make them wet.
  * The nearest by air are looked at first, and it stops where none that is left can be nearer. */
 function toLight(w: World, p: Person, c: Cell, l: readonly Thing[]): { x: Thing; k: number } | null {
-  const side = sideOf(w, p.land, c); const over = !isDark(w.t) || others.river.crossings(w, p.land).length > 0; let best: { x: Thing; k: number } | null = null;
-  for (const { x, d } of l.filter((y) => over || sideOf(w, p.land, y.at) === side).map((y) => ({ x: y, d: apart2(y.at, c) })).sort((a, b) => a.d - b.d || num(a.x.id) - num(b.x.id))) {
+  const side = sideOf(w, p.land, c); const over = (y: Thing) => sideOf(w, p.land, y.at) === side || !isDark(w.t) || others.river.dry(w, p.land, c, y.at); let best: { x: Thing; k: number } | null = null;
+  for (const { x, d } of l.filter(over).map((y) => ({ x: y, d: apart2(y.at, c) })).sort((a, b) => a.d - b.d || num(a.x.id) - num(b.x.id))) {
     if (best && d * 413_449 >= best.k * best.k) break; const k = cost(w, p.land, c, x.at); if (reach(w, p.land, c, x.at) && (!best || k < best.k)) best = { x, k }; // 643 squared: no way is shorter than straight there at full pace
   }
   return best;
@@ -207,7 +209,7 @@ function treeBy(w: World, land: LandId, c: Cell, d: number, ok: (x: Cell) => boo
 }
 /** Is there wood by a camp fire to burn it until morning? */
 function lastsAll(w: World, p: Person, f: Thing): boolean {
-  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && burnable(x) && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 64) n += x.holds.wood;
+  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && burnable(w, x) && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 64) n += x.holds.wood;
   return f.light!.to < 0 || f.light!.to + n * FED.wood >= morning(w.t);
 }
 /** Nothing that is lit can be reached: a fire of their own, from what is there. */
@@ -221,7 +223,7 @@ function campHere(w: World, p: Person, c: Cell): Plan {
   const lay = (on: Cell): Step[] => (fills(p.load) >= carries(w, p) ? [{ do: 'act', act: { kind: 'hands/down', on, need: 0, own: 1, data: loads(p.load) - 1 } }] : []);
   if (dry(w, land, c)) {
     if (p.load.wood) return plan(w, p, why, [fireAct(w, land, c)]);
-    for (const x of thingsOf(w, land, 'hands/heap')) if (x.holds?.wood && !x.trip && (!x.town || x.town === mineOf(p)) && apart2(x.at, c) <= 64 && ok(x.at) && dry(w, land, x.at)) return plan(w, p, why, [{ do: 'go', to: x.at }, ...lay(x.at), { do: 'take', at: x.id, what: 'wood', n: 1 }, fireAct(w, land, x.at)]);
+    for (const x of thingsOf(w, land, 'hands/heap')) if (x.holds?.wood && !x.trip && !laidReady(w, x) && (!x.town || x.town === mineOf(p)) && apart2(x.at, c) <= 64 && ok(x.at) && dry(w, land, x.at)) return plan(w, p, why, [{ do: 'go', to: x.at }, ...lay(x.at), { do: 'take', at: x.id, what: 'wood', n: 1 }, fireAct(w, land, x.at)]);
     if (isGrown(w, p)) {
       const t = treeBy(w, land, c, 64, ok); if (t) return plan(w, p, why, t);
     }
@@ -234,7 +236,7 @@ function next(w: World, p: Person): Plan | null {
   const by = thingLit(w, land, c); const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
   if (cold && warmAt(w, land, c, 5)) return plan(w, p, 'night/dry', [{ do: 'wait', ticks: 200 }]);
   if (by && !cold) { // home is over dark water: they lie down by this fire, or `hands` would send them through it
-    const s = w.things[others.life.storeOf(w, p.id)]; const f = s?.land === land && sideOf(w, land, s.at) !== sideOf(w, land, c) && !others.river.crossings(w, land).length ? offers.fireBy(w, land, c) : null;
+    const s = w.things[others.life.storeOf(w, p.id)]; const f = s?.land === land && sideOf(w, land, s.at) !== sideOf(w, land, c) && !others.river.dry(w, land, c, s.at) ? offers.fireBy(w, land, c) : null; if (f && others.homes.bedBy(w, p.id)) return null; // `homes` puts them to bed
     if (f && apart2(f.at, c) <= HOME && sideOf(w, land, f.at) === sideOf(w, land, c)) {
       const t = isGrown(w, p) && !lastsAll(w, p, f) ? treeBy(w, land, f.at, 64, (x) => sideOf(w, land, x) === sideOf(w, land, c) && reach(w, land, c, x)) : null; if (t) return plan(w, p, 'night/camp', t);
       return plan(w, p, 'night/by-fire', [{ do: 'go', to: beside(w, p, f) }, { do: 'sleep', at: f.id }]);
@@ -262,7 +264,7 @@ function homeward(w: World, land: LandId): Effect[] {
     const all = shelters(w, p, false); const lasting = all.filter(lasts); const l = lasting.length ? lasting : all; // not to one that is out by the time it is dark
     if (l.some((x) => apart2(x.at, c) <= near && sideOf(w, land, x.at) === side)) continue; const to = toLight(w, p, c, l); if (!to) continue; const walk = Math.floor(to.k / 70);
     const extra = p.trait === 'hardy' ? EXTRA[others.traits.level(w, p.id) - 1] : 0; if (walk <= (18 - h) * HOUR + extra) continue;
-    if (p.plan?.from === 'work' && w.t + takes(w, p) + walk <= w.t + (19 - h) * HOUR) continue; out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/home', [{ do: 'go', to: beside(w, p, to.x) }]) });
+    if (p.plan?.from === 'work' && w.t + takes(w, p) + walk <= w.t + (19 - h) * HOUR) continue; out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/home', [...(loads(p.load) > 1 && !others.river.dry(w, land, c, to.x.at) ? [{ do: 'act', act: { kind: 'hands/down', on: c, need: 0, own: 1, data: 1 } } as const] : []), { do: 'go', to: beside(w, p, to.x) }]) }); // one load comes through the shallows, more is swept off
   }
   return out;
 }

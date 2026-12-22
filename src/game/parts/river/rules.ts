@@ -3,7 +3,7 @@ import {
   GOODS, HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, dayOf, fills, gridOf, hourOf, isDark, isGrown, loads, openAt, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, apart2, bears, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, loads, openAt, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -56,6 +56,11 @@ const toWater = (k: Kept, c: Cell): number => k.wet.reduce((n, x) => Math.min(n,
 /** The way over at the narrows, if one stands. */
 const wayOf = (w: World, land: LandId): Thing | null => thingsOf(w, land, 'river/bridge')[0] ?? thingsOf(w, land, 'river/trunk')[0] ?? null;
 const crossings = (w: World, land: LandId): Thing[] => thingsOf(w, land).filter((x) => x.kind === 'river/trunk' || x.kind === 'river/raft' || x.kind === 'river/bridge');
+/** Does the way on foot from one cell to the other stay out of the water: on one bank, or over a trunk or bridge that lies on the shortest way? */
+const dry = (w: World, land: LandId, from: Cell, to: Cell): boolean => {
+  if (sideOf(w, land, from) === sideOf(w, land, to)) return true; const over = thingsOf(w, land).filter((x) => x.way?.cells.length && (x.kind === 'river/trunk' || x.kind === 'river/bridge')); if (!over.length) return false;
+  const all = cost(w, land, from, to); return over.some((x) => { const m = x.way!.cells[x.way!.cells.length >> 1]; return cost(w, land, from, m) + cost(w, land, m, to) <= all + 300; }); // a step or two of play: going there and coming back do not count the same
+};
 const tallLeft = (w: World, land: LandId): Survey['trees'] => riverOf(w, land).tall.filter(([id]) => !w.lands[land].felled.includes(id));
 
 /* ---- what lies ready ---- */
@@ -200,6 +205,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (byNarrows(w, p, c, 25)) {
     const way = wayOf(w, land); const tree = treeFor(w, p, c); const close = byNarrows(w, p, c, 11);
     if (tree) add({ kind: 'river/lay', on: narrows!, need: 160, data: tree[0], trade: 'builder' }, 2);
+    else if (!way) { const by = tallLeft(w, HOME).find((t) => apart2(t[1], c) <= 5); if (by) add({ kind: 'river/lay', on: narrows!, need: 160, data: by[0], trade: 'builder' }, 9, { whyNot: say('wrong-side') }); }
     if (way?.kind === 'river/trunk' && close) add({ kind: 'river/roll', on: way.id, need: 200 }, 9, onLine(w) ? { whyNot: say('on-it') } : {});
     if (way?.kind !== 'river/bridge') { const has = sum(forBridge(w), 'stone'); // a button of its own only once there is stone in the valley
       if (has || w.rules.crag) add({ kind: 'river/bridge', on: narrows!, need: BRIDGE, trade: 'builder' }, 3, { cost: { stone: STONE }, ...(has < STONE ? { whyNot: say('needs-stone', { has, need: STONE }) } : !others.jobs.makes(w, p.id, 'river/bridge') ? { whyNot: say('needs-master') } : {}) }); }
@@ -259,8 +265,8 @@ function tasks(w: World, town: Town): Task[] {
 const stands = new WeakMap<Survey, Map<number, Cell>>();
 function treeStand(w: World): Cell | null {
   const na = w.lands[HOME].survey.places.narrows; const t = na === undefined ? undefined : tallLeft(w, HOME).reduce<Survey['trees'][number] | undefined>((a, b) => (!a || apart2(b[1], na) < apart2(a[1], na) ? b : a), undefined); if (!t) return null;
-  const s = w.lands[HOME].survey; let m = stands.get(s); if (!m) stands.set(s, m = new Map()); const had = m.get(t[0]); if (had !== undefined) return had; const k = riverOf(w, HOME); const least = toWater(k, t[1]); let best = t[1]; let bd = 1e9;
-  for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const c = t[1] + dv * WIDE + du; const d = apart2(c, t[1]); if (d > 0 && d <= 5 && d < bd && '.w'.includes(letter(w, HOME, c) ?? '#') && toWater(k, c) >= least && sideOf(w, HOME, c) === sideOf(w, HOME, t[1])) { best = c; bd = d; } }
+  const s = w.lands[HOME].survey; let m = stands.get(s); if (!m) stands.set(s, m = new Map()); const had = m.get(t[0]); if (had !== undefined) return had; const k = riverOf(w, HOME); const least = toWater(k, t[1]); let best = t[1]; let bd = 1e9; const good = (c: Cell): boolean => apart2(c, t[1]) <= 5 && '.w'.includes(letter(w, HOME, c) ?? '#') && toWater(k, c) >= least && sideOf(w, HOME, c) === sideOf(w, HOME, t[1]);
+  for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const c = t[1] + dv * WIDE + du; const d = apart2(c, t[1]); if (d === 0 || !good(c)) continue; let n = 0; for (const e of [1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -WIDE - 1]) if (good(c + e)) n++; const k1 = d - n * 10; if (k1 < bd) { best = c; bd = k1; } } // where most of the ground around will do as well: nobody stops on the very cell
   m.set(t[0], best); return best;
 }
 
@@ -281,4 +287,4 @@ export const part: Part = {
     if (land === HOME && w.t % 5 === 0) out.push(...watched(w), ...givenUp(w)); return out;
   },
 };
-export const offers = { crossings };
+export const offers = { crossings, dry };

@@ -2,15 +2,16 @@
  * The parts import this file, so it looks them up when it is asked and never while loading. */
 import type { Cell, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Thing, ThingId, Tick, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
-import { apart2, feeds, peopleOf, thingsOf, traitLevel } from './core.ts';
+import { apart2, feeds, peopleOf, sideOf, thingsOf, traitLevel } from './core.ts';
 import { PARTS } from './parts/all.ts';
 
 export interface Offers {
   /** Meals a day; have the first two met; where somebody carries to, of the town they stay in. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
-  river: { crossings(w: World, land: LandId): Thing[] }; // ways over that stand
+  /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
+  river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean };
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by
-  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean };
+  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null }; // bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
   boar: { minds(w: World, land: LandId, c: Cell): boolean }; // is this his ground
@@ -39,7 +40,7 @@ function against(w: World, town: TownId, sign: 1 | -1): Goods {
 
 const PLAIN: Offers = {
   life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; } },
-  river: { crossings: () => [] },
+  river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to) },
   night: {
     fireBy: (w, land, c) => {
       let best: Thing | null = null;
@@ -50,7 +51,7 @@ const PLAIN: Offers = {
   homes: {
     beds: (w, town) => { let n = 0; const t = w.towns[town]; if (t) for (const x of thingsOf(w, t.land)) if (x.town === town) n += x.beds ?? 0; return n; },
     bedless: (w, town) => Math.max(0, peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length - PLAIN.homes.beds(w, town)),
-    asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep',
+    asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep', bedBy: () => null,
   },
   work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1) },
   lead: { mayLead: () => false, keepsUp: () => false },
