@@ -47,6 +47,7 @@ The check for it lives the same town twice, and a third time changing between th
 - **Chance is asked by what, where and when**: `roll(seed, 'wolves', 't3', dayOf(t))`. A new part never moves an old part's luck.
 - **What the rules know of the land is measured once.** The page makes the map, turns it into a `Survey` of whole numbers, and writes that as the first entry of the log. `gen.ts` uses sines, whose last digit is each browser's own; no rule and no second device measures again. It is 27 KB (**measured**).
 - **Nothing may depend on what happens to be kept.** Worked-out paths are kept for speed. Throwing them away at any moment must change nothing. This was broken once in the trial and is now a check.
+- **A plan stays in one land.** Its cells and things are those of the land its person stands in. Nobody is given a store, a bed or a fire of another land; a part that cannot help somebody there answers null.
 - **Lists are walked by `peopleOf` and `thingsOf`**, which go by number.
 - **A part returns effects** and changes nothing itself. The foundation applies them, in the order of `PART_NAMES`, and notes every one it refused and why.
 - **Distances in the briefs are in cells and are compared as squares:** 2.4 cells is `apart2 <= 5`, 3.4 is `<= 11`, any whole number n is `<= n * n`.
@@ -148,6 +149,7 @@ export interface Thing {
   holds?: Goods; room?: number; // a store, a heap, a cart
   light?: { r: number; to: Tick }; // cells, and when it goes out; -1 is for good
   beds?: number;
+  pull?: 1; // it can be pulled: a cart, a sledge
   way?: { cells: Cell[]; pace: number; cart: 0 | 1; beast: 0 | 1 }; // makes these cells walkable; pace in hundredths
   shut?: Cell[]; // nobody walks through these
   n: Record<string, number | string>; // its owner's own numbers
@@ -430,7 +432,7 @@ export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: Compone
 export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog
 ```
 
-`Ctx` is from `art.ts`, `SceneExtra` from `scene.ts`, `Light` from `light.ts`, `PersonState` from `art-people.ts`. The page owns the camera, the marker over whoever is being controlled, the thumb, the tap, the act button, storing and coming back. 
+`Ctx` is from `art.ts`, `SceneExtra` from `scene.ts`, `Light` from `light.ts`, `PersonState` from `art-people.ts`. A panel's `give('world/survey', d)` is written by `u0`, and the page packs after it. It draws a land from `wildMap(generateMap(landSeed(seed, land)), survey)`. The page owns the camera, the marker over whoever is being controlled, the thumb, the tap, the act button, storing and coming back. 
 
 **The light the page draws and the light the rules use come from one number.** A `Thing.light.r` of r cells is an ellipse `16 * r` pixels to each side and `8 * r` up and down. The page draws its pool with radius `35 * r` and a squash of a half, so that half the brightness is left at that edge. `src/light.ts` squashes by 0.64 today; wave 0 lets a `Light` say otherwise.
 

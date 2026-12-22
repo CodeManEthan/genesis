@@ -154,7 +154,7 @@ export const modeOf = (p: Person): Mode => (p.pulls ? 'cart' : 'foot');
 export const isGrown = (w: World, p: Person): boolean => dayOf(w.t) - p.born >= 5 * YEARS;
 const YEARS = 48;
 /** Where a thing is: a cart that is being pulled is where its puller is. */
-export function whereIs(w: World, x: Thing): Cell { const p = x.room ? peopleOf(w).find((q) => q.pulls === x.id) : undefined; return p ? placeOf(w, p) : x.at; }
+export function whereIs(w: World, x: Thing): Cell { const p = x.pull ? peopleOf(w).find((q) => q.pulls === x.id) : undefined; return p ? placeOf(w, p) : x.at; }
 export function placeOf(w: World, p: Person): Cell {
   const s = p.plan?.steps[0];
   if (p.plan && s?.do === 'go' && !p.mask) return along(w, p.land, p.plan.start, s.to, p.plan.gone, modeOf(p));
@@ -363,7 +363,7 @@ export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
         if (s.do === 'take') { const room = carries(w, p) - loads(p.load) - (c === g ? w.things[p.pulls!].room ?? 0 : c ? loads(c) : 0); const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = c && c !== g ? Math.min(n, (w.things[p.pulls!].room ?? 0) - loads(c)) : 0; if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
         else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, (x.room ?? 1e9) - loads(g)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
       step();
-    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.room || x.land !== p.land || peopleOf(w).some((q) => q.pulls === s.at)) { pause(); continue; } unhitch(w, p); p.pulls = s.at; p.u = uOf(x.at); p.v = vOf(x.at); step(); }
+    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || peopleOf(w).some((q) => q.pulls === s.at)) { pause(); continue; } unhitch(w, p); p.pulls = s.at; p.u = uOf(x.at); p.v = vOf(x.at); step(); }
     else if (s.do === 'unhitch') { unhitch(w, p); step(); }
     else if (s.do === 'sleep' && !isDark(w.t)) step();
     else { const all = s.do === 'wait' ? s.ticks * 100 : FAR; const need = Math.ceil((all - plan.gone) / 100); if (need <= left) { left -= need; step(); } else { plan.gone += left * 100; left = 0; } }

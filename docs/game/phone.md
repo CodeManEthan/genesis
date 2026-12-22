@@ -54,7 +54,7 @@ said in plain words, with a way to save the file. A save that will not open is n
 | `share`, `open` | The phone's own sheet for sharing and picking a file | Download and file field |
 | `newer` | As above | `version.json` compared. The next load is the new one |
 
-A copy is 33 to 35 KB with a few people and 81 KB with 120, and three are kept. Ten hours of log are 76 to 128 KB, and 472 KB for a thumb that is never still (all **measured**). So a save is one text of some 200 to 700 KB after ten hours. `old` pieces may be zipped.
+A copy is 33 to 35 KB with a few people and 81 KB with 120, and three are kept. Every further land adds about 27 KB to each copy. Ten hours of log are 76 to 128 KB, and 472 KB for a thumb that is never still (all **measured**). So a save is one text of some 200 to 700 KB after ten hours. `old` pieces may be zipped.
 Clearing the app's data or removing it takes the worlds with it, so the phone's own backup is left on (to check, with its size limit), and a world can be saved to a file at any time.
 
 **The back button** takes away the topmost thing: a card, then a whole-screen panel, then the look at another land. With nothing open it leaves the app. It never undoes something done in the valley and never asks "are you sure".

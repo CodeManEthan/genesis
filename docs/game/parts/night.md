@@ -1,0 +1,94 @@
+# Night
+
+Wave 1. The dark can be walked in. It is slower and riskier, and whatever is lit is safer ground. A light helps whoever stands in it, and can be seen from far off.
+
+![A fire on the far bank and a torch on this side](../pictures/3-night-across.png)
+
+## What a player can do afterwards
+
+Break a few sticks and walk out into the dark behind a small light. Burn a load of wood for a torch that lasts the night. Set a post beside a path and
+light it. Sit at a fire, dry off after wading, and put it out when it is better not to be seen. Let go of somebody at dusk and trust them: they
+make a light first, or come in.
+
+## Files
+
+Owns `src/game/parts/night/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sheet.tsx`) and `scripts/game/night.check.mjs`.
+**Reads:** the world, core, `offers.homes.bedless`, `offers.lead.keepsUp`, `offers.wolves.roam`, `offers.homes.asleep`. **Offers:** `fireBy(w, land, c)`: of the things whose light burns now, reaches 7 cells or more, is within 40 cells of `c` and can be reached from it, the nearest by `apart2`; of two equal ones the lower number; else null.
+**Slice:** `{ torch: Record<PersonId, Tick>; watched: Record<TownId, PersonId> }`: when each torch goes out, and who last sat up in each town. `land` gives `{ torch: {}, watched: {} }` if there is none yet.
+
+## Things and acts
+
+| Kind | Where | What it is |
+| --- | --- | --- |
+| `night/post` | Open ground | A post with an iron-bound basket. `light: { r: 5, to }`, `n: { oil: 0 or 1 }` for what burns in it. It stays when out |
+
+Fires are `hands/fire`. Night makes them only through that act, and feeds them with `burn`. Wood out of the arms is `hands/relight`; `night/feed` is for what lies near.
+
+| Act | Offered when | `on` | Ticks | Cost | Result, rank |
+| --- | --- | --- | --- | --- | --- |
+| `night/sticks` | Dark, no torch, no wood in the arms | Own cell, `own` | 100 | Nothing | `hand: 'torch'`, out after 1,800 ticks. Rank 2 where it is not lit, else 7 |
+| `night/torch` | Dark, no torch, 1 wood in the arms | Own cell, `own` | 20 | 1 wood from the arms | `hand: 'torch'`, burns until 6. Rank as above |
+| `night/douse` | A torch in the hand | Own cell, `own` | 10 | | `hand: null`. Rank 9 |
+| `night/feed` | A `hands/fire` within 2.4 cells with under 600 ticks left, or out; wood or peat near | The fire | 20 | `data` 0: 1 wood. `data` 1: 1 peat | `burn` 2,400, or 7,200 for peat. Rank 3 |
+| `night/post` | 1 wood in the arms with 1 oil (`data` 1), or 2 wood (`data` 0); no post within 8 cells | Own cell | 400 | What is named | The post, lit for 43,200 ticks with oil, 2,400 with wood. Rank 8 |
+| `night/fill` | A post within 2.4 cells with under 600 ticks left; oil or wood in the arms or near | The post | 40 | `data` 1: 1 oil. `data` 0: 1 wood | `burn` 43,200 or 2,400, and `n.oil`. Rank 3 |
+| `night/out` | A burning `hands/fire` or post within 2.4 cells, in the dark | It | 20 | | `burn` by minus what is left. Rank 9 |
+
+**Near** means the first by number of the stores, heaps and standing carts within 8 cells that has it. Peat in the arms counts as near. Every `done` looks again: no fire, no wood or an older post in the way gives `[]`.
+
+## Rules
+
+1. **One hand.** Whoever has a spear and takes a torch lays the spear down: `ask` with `hands/lay-spear`, `d` the person, before `hand` is set. `hands/take-spear` picks it up. A torch does not lessen what the arms carry.
+2. **Rings, in cells:** house 3, torch 3.46 (`litAt` has it), post 5, fire 7. Pace in and out of light is `paceOf`'s.
+3. **Going out.** Near, every 20 ticks, a torch whose time in the slice is past gives `hand: null`. Far, the `hour` does it. At `dawn` every torch goes out and `torch` is emptied.
+4. **Wet and cold.** At each hour of the dark, near and far alike: whoever has `wetTo > w.t` and is not within 7 cells of a burning fire or 3 of a house loses 1 health (`night/cold`); with `wear: 'pelt'` only when the hour is an even number. Somebody with `wetTo - w.t > 1300` is only just out of the water and is passed over that once. Within 5 cells of a burning fire they dry five times as fast: near, `wetTo` less 80 every 20 ticks; far, `wetTo: w.t` at the hour. They shiver from the first tick.
+5. **A light can be seen.** Every light is a `Thing.light` or a torch in a `hand`, so the parts with beasts and raiders read it there.
+6. **Posts** can be set anywhere. One every 8 cells makes a lit way. A post burns by day as well, so oil lasts three nights and three days.
+
+### Those nobody is steering
+
+7. **In before dark.** At each hour from 15 to 18, for everybody unsteered with `follows` null, not down, whose plan is not from `night`, `life`, `homes` or `lead`: take the walk from `placeOf` to the nearest, by `cost`, of their own town's houses and any burning fire of 7 cells or more, in ticks, `cost / 70`. At 18 they leave if that place is more than 10 cells off. At 15, 16 and 17 they leave if the walk is over `(18 - hour) * 600`. Leaving is `plan`: go there. The load stays in the arms.
+8. **A light before setting out.** Nobody unsteered walks or works in the dark without a light:
+   - `next`, asked before every other part: dark, no torch, and either not lit where they stand or awake for less than `7 * HOUR` since `woke`: `night/sticks` first.
+   - Near, every 20 ticks (each person on the tick `number % 20`), and far on each `hour`: dark, no torch, the first step a `go` or an `act`, and `litAt` says no where they are: a `plan` with `night/sticks` put before the same steps, `job` and all.
+   - On each hour, a torch that has 600 ticks or less left, held by somebody walking or working where no thing gives light: the same.
+   - Another part that sends somebody out in the dark puts the act first itself: `{ kind: 'night/sticks', on: their cell, need: 100, own: 1 }`.
+9. **To the light.** Then, in `next`, dark, `follows` null, `keepsUp` says no, not lit by any thing, and nobody down in this land: go to the place of rule 7. If they are wet, the nearest fire comes before a house, and they wait there 200 ticks at a time until dry. If nothing lit can be reached they make a camp: 1 wood in the arms, `hands/fire`; a heap of their town with wood within 8 cells, take 1; a tree within 8 cells, `hands/fell`; none of these, stay with the torch and wait 200.
+10. **Who feeds the fire.** A town's fire is the nearest `hands/fire` within 5.5 cells of its `at`. It is kept in all night when `bedless` is over 0, or `wolves.roam` says yes and the town is on the far side, or a sighting names the town. At 19:
+    - 1 peat in the store: the nearest unsteered grown person feeds it once, `data` 1, and nobody sits up.
+    - Else, with 3 wood in the store, somebody sits up: unsteered, grown, not down, health over 6, not `worn`, not last night's; the highest reputation goes last; then the lowest number. If only last night's is left, it is them. The plan, job `watch|<town>`: go, feed, wait 2,100, feed, wait 2,380, feed, wait 2,040. That is 3 wood and a night without sleep. `homes` says what it costs them.
+    - No such fire: go to the store, take 1 wood, go to `at + 2`, `hands/fire`, and then the same.
+    - On each later hour, if the job is held by nobody and the fire has 600 ticks or less left, the next one in the same order is woken for it.
+    A fire away from any town, with sleepers of the player's within 5 cells, is kept in the same way by one of the sleepers, from what lies near.
+11. **Posts of a town.** A job for `work`, rank 2, 1 hand, `post|<thing>`: when a post of the town with `n.oil` 1 has under 14,400 ticks left and the store has oil: go to the store, take 1 oil, go to the post, fill it. A post lit with wood is only filled by somebody who is steered or following.
+12. **Somebody alone** can do all of it. They feed their own fire and are worn the next day.
+13. **Closed:** the same rules by the hour. Nobody can be brought under 3 health.
+
+In the trial, before unsteered people did what rules 7 to 9 say, careful players lost somebody in most valleys. Afterwards none did in 100 (**measured**, wolves were a stand-in). There a torch of sticks lasted until morning; the check below must show the same for 1,800 ticks.
+
+## Art
+
+**Used:** `drawTorch`, `drawPersonShine`, `torchAt` and `PersonState.torch` in `src/art-people.ts`; `drawFire` with its four states, `drawPostLight` for a post with oil, both in `src/art-first.ts`; `fireLight`, `torchLight`, `lampLight`, `flicker`, `paintNight` in `src/light.ts`. The page draws the pools of things and torches from their cells; `lights` here is empty.
+Fires by what is left: over 1,200 ticks `large`, over 300 `low`, over 0 `embers`, else `dead`.
+**New, in `night/art.ts`:** the basket on its post, burning wood, empty and cold; a torch lying on the ground; shivering and a drip; arms held out to a fire; moths at a lamp.
+All of it, day and night, goes on `sheet.tsx` with a line of coverage.
+
+## Checks (`night.check.mjs`)
+
+| Check | Fails when |
+| --- | --- |
+| Careful with light, 100 valleys, six days, a biter that hurts anybody unlit on the far bank after 560 ticks | Anybody goes down |
+| Two people nobody touches, the same | Anybody goes down |
+| Four on one cell tie torches at once | Any of them has it sooner or later than one alone |
+| Unsteered people set down at 21 at ten far places, 100 valleys | One of them takes a step out of light without a torch, or is not lit by a thing within 2 hours when one can be reached |
+| Work far off, at 18 | Somebody unsteered who does not follow is more than 10 cells from a light at 19 |
+| Wet at 20 with a fire 20 cells away, unsteered, 100 valleys | More than 1 health is lost |
+| Wet all night with no fire, steered | Fewer than 2 or more than 3 health for one wading |
+| A town with somebody bedless, 3 wood, 30 nights | The fire is out before 6, more than 3 wood goes in one night, or the same person sits up twice running while another could |
+| The same with 1 peat | Anybody sits up |
+| The same six days, near and far | Health differs, or a person |
+| A post with oil | Out before three nights |
+
+## Must not touch
+
+The foundation, `src/light.ts`, any `src/art*.ts`. No beasts and nothing that bites: `wolves` does that. No beds, no `worn`, no `woke`: `homes`. No peat dug and no oil made. No mood, no thirst, and no hour at which something happens because it is that hour of a certain day.

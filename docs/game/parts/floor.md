@@ -49,7 +49,7 @@ The page makes a seed, the map and the survey, and `newWorld(seed, parts)`. Then
 | `thing` `life/store` | At `home`: 10 food, 4 wood. It is `` `x${w.next}` `` |
 | `found` | The town, on that store. It is `` `t${w.next + 1}` `` |
 | `thing` `homes/house` | 3 cells above (`v - 3`): 3 beds, `light: { r: 3, to: -1 }` |
-| `thing` `hands/cart` | 3 cells to the right, `stand` in `'cart'` mode: `room: 8`, 4 food and 4 wood |
+| `thing` `hands/cart` | 3 cells to the right, `stand` in `'cart'` mode: `room: 8`, `pull: 1`, 4 food and 4 wood |
 | `thing` `hands/fire` | 2 cells to the right: `light: { r: 7, to: 7200 }`, which is 19 o'clock |
 | `join`, twice | At `home`, `born: -400`, looks 0 and 1 |
 
@@ -88,7 +88,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 | --- | --- | --- | --- |
 | `hands/lift` | A heap, store or cart within 2 cells that holds something, and room in the arms. Rank 3 for a heap, 7 for a store | `{ at, what, n }` | A plan with one `take` |
 | `hands/put` | Something in the arms. Rank 2 at a store or a cart of theirs, 8 on the ground | `{ at, what, n }`, `at: null` for the ground | A plan with one `put`; on the ground `goods` out of the arms and a `hands/heap` with `town: null`, so that nobody carries it off |
-| `hands/hitch`, `hands/unhitch` | A thing with `room` within 2 cells that nobody pulls; pulling. Rank 4 | `{ at }`, `{}` | A plan with one `hitch` or `unhitch` |
+| `hands/hitch`, `hands/unhitch` | A thing with `pull` within 2 cells that nobody pulls; pulling. Rank 4 | `{ at }`, `{}` | A plan with one `hitch` or `unhitch` |
 | `hands/rest` | In the dark, within 3 cells of a house or a burning fire, while `w.rules.homes` is 0. Rank 4 | `{ at }`, that thing | A plan with one `sleep` |
 | `hands/take-spear` | A `hands/spear-lying` within 2 cells, no spear. Rank 6 | `{ at }` | It goes, `hand: 'spear'`; a torch in the hand is put out |
 

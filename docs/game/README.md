@@ -41,7 +41,7 @@ It is played on a phone, with one thumb. It is slow, and there is always somethi
 | | [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
 | | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
 | | [food](parts/food.md) · [trades](parts/trades.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) |
-| **Around it** | [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
+| **Around it** | [The places and the first ten minutes](places.md) · [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
 | **Set aside** | [Later](later/README.md). Nothing above needs it |
 
 Where two files disagree: the foundation wins, then the part's own brief, then the rest.

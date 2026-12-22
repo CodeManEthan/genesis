@@ -45,8 +45,8 @@ It takes about a tenth of a second here, and comes to 27 KB. About 27 trees go f
 /* The page's side: floats are welcome here, because what comes out is whole and goes in the log once. */
 import { generateMap } from '../../gen.ts';
 import type { GenesisMap, Vec2 } from '../../types.ts';
-import { HIGH, WIDE, type Cell, type Ground, type PlaceName, type Survey } from '../types.ts';
-import { run } from '../core.ts';
+import { HIGH, WIDE, type Cell, type Ground, type LandId, type PlaceName, type Survey } from '../types.ts';
+import { roll, run } from '../core.ts';
 
 const seg = (x: number, y: number, a: Vec2, b: Vec2) => {
   const vx = b[0] - a[0], vy = b[1] - a[1];
@@ -59,7 +59,7 @@ export const toCell = (gx: number, gy: number): Cell => { const u = Math.floor(g
 export const toTile = (c: Cell): Vec2 => { const u = (c % WIDE) + 0.5 - 40, v = Math.floor(c / WIDE) + 0.5 - 46; return [(v + u) / 2, (v - u) / 2]; };
 const TALL = new Set(['oak', 'pine', 'fir', 'birch', 'willow']);
 
-export function surveyOf(m: GenesisMap): Survey {
+export function surveyOf(m: GenesisMap, land: LandId = 'l0_0'): Survey {
   const N = WIDE * HIGH; const g: Ground[] = new Array(N).fill('.'); const mid = Array.from({ length: N }, (_, c) => toTile(c));
   const riv = m.river; const len: number[] = [0]; for (let i = 0; i + 1 < riv.length; i++) len.push(len[i] + Math.hypot(riv[i + 1][0] - riv[i][0], riv[i + 1][1] - riv[i][1]));
   const onRiver = (x: number, y: number) => { let d = 1e9, s = 0; for (let i = 0; i + 1 < riv.length; i++) { const q = seg(x, y, riv[i], riv[i + 1]); if (q.d < d) { d = q.d; s = len[i] + (len[i + 1] - len[i]) * q.k; } } return { d, s }; };
@@ -126,8 +126,10 @@ export function surveyOf(m: GenesisMap): Survey {
   const kept = trees.filter(([, c, k]) => (k && cellsApart(c, narrows) <= 3.4) || !(lane.has(c) || [home, landing, over].some((p) => cellsApart(c, p) <= 4)));
   const left = new Uint8Array(N); for (const [, c] of kept) { const u = c % WIDE, v = Math.floor(c / WIDE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (u + a >= 0 && u + a < WIDE && v + b >= 0 && v + b < HIGH) left[(v + b) * WIDE + u + a]++; }
   for (let c = 0; c < N; c++) if (g[c] === 'w' && (left[c] < 3 || lane.has(c))) g[c] = '.';
-  return { land: 'l0_0', ground: run(g.join('')), places: pl, trees: kept, side: run(cells.map((c) => (H.has(c) ? 'h' : F.has(c) ? 'f' : '-')).join('')), flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
+  return { land, ground: run(g.join('')), places: pl, trees: kept, side: run(cells.map((c) => (H.has(c) ? 'h' : F.has(c) ? 'f' : '-')).join('')), flow: [...new Set(riv.slice(1).flatMap(([x, y], i) => { const [a, b] = riv[i]; const n = Math.ceil(Math.hypot(x - a, y - b) * 4) || 1; return Array.from({ length: n + 1 }, (_, k) => toCell(a + ((x - a) * k) / n, b + ((y - b) * k) / n)); }))] };
 }
+/** The map of each land comes from its own seed. Home has the world's. */
+export const landSeed = (seed: number, land: LandId): number => (land === 'l0_0' ? seed : roll(seed, 'land', land, 0));
 export const homeSurvey = (seed: number): Survey => surveyOf(generateMap(seed));
 ```
 
