@@ -222,7 +222,7 @@ export declare function wordsOf(s: Say, parts?: readonly Part[]): string;
 **While you are away** `pace(w)` says "away" or "slow". A part reads that and never the numbers in `w.away`, which `forecast` cannot know. The foundation keeps these:
 
 - *Strangers* go to the `gate`, three a town at most, and nobody is let in.
-- *The eve.* A part whose `waits(w)` is true will not have this day lived without you. The days left are dropped, `away` becomes null and the whole world stands there: later absences add nothing, and no hours are saved up. `waits` is asked before the first day away and before each one after, on the world as that day finds it, so it must be pure and quick. The log keeps the absence as it was asked for; `Save.day` says how far it got.
+- *The eve.* A part whose `waits(w)` is true will not have this day lived without you. The days left are dropped, `away` becomes null and the whole world stands there: later absences add nothing, and no hours are saved up. `waits` is asked before the first day away and before each one after, on the world as that day finds it, so it must be pure and quick. The log keeps the absence as it was asked for; `Save.day` says how far it got. **An order or an answer never does harm on its own day:** if it brings on something `waits` guards, that comes the day after at the earliest. `waits` is asked before the day's orders, so without this rule an order given as you leave could bring the harm down behind your back.
 - *One absence.* `absence` holds the day it began and the full-pace days used. Only a day lived with you there clears it, and **the page never lives one you have not seen whole**: your first day back starts from nothing, while the hours left over stay aside in `carry`, and `closing` adds the part of a day you did see. So the rules need no order to tell them, a look of three seconds ends nothing, and no time is lost.
 - *Matters.* One raised in this absence waits: its `by` moves on a day for each day away, and counts again once you are there. One from before you left is settled on its day. Three at most in all; a part refused a fourth asks another day. **A raid is no matter while you are away**: danger does at once what the charter says, and raises nothing.
 - *Lost towns.* While you are away `fall` takes one town in one absence, whoever sends it, and never home; `absence.lost` holds which. A part asks `mayFall` first, and strips the town if it may not.
@@ -259,7 +259,7 @@ export type Opened = { ok: true; world: World; save: Save } | { ok: false; why: 
 
 - A copy whose sum is wrong is lived again from the log, if the rules never changed. Otherwise it is `damaged`, and the keeping part tries the copy before. A save from newer rules is `newer`: say so and leave it alone.
 - **Away:** full days are three real hours, 56 less `absence.used`, then slow days of 21 hours. The rest is carried. The page counts an open minute as a closed hour in `carry`. No absence adds more than 1,024 slow days, in case a clock is years out. `comeBack` stops early if a part waits, and says which.
-- **`forecast`** lives what is left of the week in private, as far as the eve, and gives each new sign with the hour you would find it. It keeps nothing. Run it after every order and every few minutes, never only on closing.
+- **`forecast`** is given `closing(s, now, into)`, never the save as it stands, whose `closedAt` and `carry` are old while you play. It lives what is left of the week in private, as far as the eve, and gives each new sign with the hour you would find it. It keeps nothing. Run it after every order and every few minutes, never only on closing.
 
 ### 2.6 What pictures may read
 
@@ -358,7 +358,7 @@ The limit is 4 ms a day at 1,000 people with **every** part in. So touch only pe
 | A new world, choosing between worlds, and the page when a world is over | keeping |
 | Playing with no network | keeping in a browser, phone in an app |
 | Names, and somebody at the gate when one person is left | people |
-| Sending people back to an empty home | towns |
+| Sending people back to an empty home. A town beyond home that empties, for any reason, is lost, as if it had fallen | towns |
 | Counts of how it plays | players |
 | The short film of a world | players, told by morning's lines |
 | Sound | **sound**, a small part of its own after wave 2. The name is kept for it |
@@ -413,7 +413,7 @@ export interface WorkOffers {
   bare(w: World, town: TownId, year: number): boolean; // nothing is sown that year, by order
   spoil(w: World, town: TownId, n: number): Effect; // eaten, drowned or trampled where it stands: an `ask`
   mine(w: World, town: TownId): { days: number; idle: number; out: number }; // days dug in all, days since, iron so far
-  idle(w: World, town: TownId, until: DayNo): Effect; // leave the mine alone: an `ask`
+  idle(w: World, town: TownId, what: 'mine' | 'woods', until: DayNo): Effect; // leave it alone until then: an `ask`
 }
 ```
 An empty guard post is filled before any other job: the promise "will hold" rests on it. `mine` counts, in this part's slice, each day iron is dug. *Not:* eating, building. *Check:* a master with the knack and a tool does two and a half times the work; no person has two jobs; output in whole eighths. *First:* nothing.
@@ -520,14 +520,14 @@ export interface GreatOffers {
   all(w: World): Great[]; // every one that has stirred or is over
 }
 ```
-`define` keeps its `Great` in that danger's slice, and the rules no single danger may break: a stirring of four seasons (or `stirs`) with a sign in each; one awake at a time, and a quiet year before the next may stir, the Hill first when it could; none stirs unless `host.state` is "far" or "over"; two towns at most, never home. **The eve:** while you are away it never asks `wakes`, and its `waits` is true when `due` has come, when `next` would answer, and, while it stirs, once half the days that were left at `absence.since` have gone, so that one absence never eats the time to get ready. So `live` is still called on quiet days away, for crews that eat, and never on a day that does harm. The Cough is `due` every day, so with it abroad no day passes without you. There is nothing for a danger to do about `w.away` itself. *Check:* an invented danger that tries to break each rule. *First:* towns, danger.
+`define` keeps its `Great` in that danger's slice, and the rules no single danger may break: a stirring of four seasons (or `stirs`) with a sign in each; one awake at a time, and a quiet year before the next may stir, the Hill first when it could; none stirs unless `host.state` is "far" or "over"; two towns at most, never home. **The eve:** while you are away it never asks `wakes`, and its `waits` is true when `due` has come, when `next` would answer, and, while it stirs, once half the days that were left at `absence.since` have gone, so that one absence never eats the time to get ready. So `live` is still called on quiet days away, for crews that eat, and never on a day that does harm. The Cough is `due` every day, so with it abroad no day passes without you. There is nothing for a danger to do about `w.away` itself. A `due` or `next` brought on by an order is held to the day after it. *Check:* an invented danger that tries to break each rule, that one too. *First:* towns, danger.
 
 **The nine.** Each is `export const part = great.define({…})`, with its own orders, pictures and words. *Not:* the frame, another danger; nobody imports one of the nine. *Check:* the four answers in [danger](danger.md) (intended 70 to 95% beaten; fighters, one town, nothing: under 25%). *First:* great, and:
 
 | Part | Reads mostly | Its orders |
 | --- | --- | --- |
-| pack | `land.beside`, `roads.days`, `work.free` | the day, and who goes |
-| drowner | `land.river`, `land.sky`, `work.spoil` | who digs, and when |
+| pack | `land.beside`, `roads.days`, `work.free`, `work.idle` | the day, and who goes |
+| drowner | `land.river`, `land.sky`, `land.change`, `work.spoil` | who digs, and when |
 | toll | `roads.ways`, `roads.block`, `work.skill` | a master and a rope crew for a stone |
 | cough | `roads.ways`, `people` | healers sent; roads are shut by the roads part |
 | swarm | `land.apart`, `work.crop`, `work.bare`, `towns.spare` | none of its own: fields are left bare by the work part |
@@ -545,7 +545,7 @@ export interface HostOffers {
   days(w: World): number | null; // until it is at the gates
 }
 ```
-It sets out, by numbers or by the pass, only on a day you are there, with 77 to 100 fighters for every 100 of your people that day and never under 150. Storms are settled only at the turn of a season, which needs you there, so it takes no town while you are away. Its `waits` is true once half the days that were left at `absence.since` have gone, on the day it would arrive, and on the first day of each of the four seasons. *Check:* each ending comes from its cause; no season of it begins while you are away. *First:* crown, roads, danger; not the nine.
+It sets out, by numbers or by the pass, only on a day you are there, with 77 to 100 fighters for every 100 of your people that day and never under 150. Storms are settled only at the turn of a season, which needs you there, so it takes no town while you are away. Its `waits` is true once half the days that were left at `absence.since` have gone, on the day it would arrive, on the first day of each of the four seasons, and on the day after the last, when winter's storm is settled. *Check:* each ending comes from its cause; no season of it begins while you are away. *First:* crown, roads, danger; not the nine.
 
 ### Fourth wave
 

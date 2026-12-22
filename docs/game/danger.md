@@ -57,7 +57,7 @@ There are nine. Each stands behind a kind of land or a way of living, and each g
 
 The shared rules:
 - **It never moves unseen.** It changes stage only while you are there. If a change falls due while you are away, the whole world stops on the day before and waits. When you return you see the sign first, and the change comes at the end of the first full day you spend there (three minutes). A sickness that moves every day therefore stands still while you are gone. This way it also works for somebody who plays ten minutes at a time.
-- **Only one is abroad at a time**, with one quiet year between two.
+- **Only one is awake at a time**, stirring, abroad or held, with one quiet year between two.
 - **It never ends a world.** Left alone, each does its harm, tires and goes back to sleep. It takes two towns at most, and never home. At home it takes stores and a wall step, and moves on.
 - **Somebody tells you the truth.** At least one person knows part of the answer: a stranger who saw it elsewhere, an old person, a mark on a ruin. The game never hides the rule it will judge you by.
 - **You decide, then towns do.** You settle the plan. No great danger needs quick fingers.
@@ -191,14 +191,14 @@ Where you build decides which wake. **Measured** over 2,000 worlds for each way 
 
 | You settle | Met before the Host | Nearly always | Often | Rarely |
 | --- | --- | --- | --- | --- |
-| The nearest land | 4.9 (3 to 7) | Cough | Hill, Pack, Toll Stones, Swarm, Drowner | Worm, False King |
-| After iron | 4.9 (2 to 7) | Cough, Toll Stones | Hill, Worm, Pack | Swarm, False King, Long Dark |
-| Easy land only | 4.3 (3 to 7) | Cough, Swarm, Hill | False King | Worm, Long Dark |
-| Northward | 5.0 (3 to 7) | Cough, Long Dark | Pack, Toll Stones | Worm, False King |
+| The nearest land | 4.6 (3 to 6) | Hill, Cough | Pack, Toll Stones, Swarm, Drowner | False King, Worm |
+| After iron | 4.4 (3 to 6) | Hill, Cough, Toll Stones | Pack, Worm | Drowner, Swarm, False King, Long Dark |
+| Easy land only | 4.2 (3 to 6) | Hill, Cough, Swarm | False King | Pack, Drowner, Toll Stones, Long Dark, Worm |
+| Northward | 4.7 (3 to 6) | Hill, Cough | Long Dark, Pack, Toll Stones, Drowner | Swarm, False King, Worm |
 
-With no quiet year it is about six, one on top of the next. With two it is four, and the Hill is met in only half of worlds. One is best.
+An earlier run, before the Hill went first, tried other gaps. With no quiet year it was about six, one on top of the next. With two it was four. One is best.
 
-The usual order is one of the land (Pack, Toll Stones or Drowner), the Cough, then the Swarm or a second of the land, then the Worm or Long Dark, then the Hill, then the False King. The Hill was missed in a fifth of worlds, which is wrong for something you see on the first morning, so **a stirring Hill goes ahead of any other waiting danger**. Whatever has not woken when the Host comes can wake in the years after.
+The usual order is one of the land (Pack, Toll Stones or Drowner), the Cough or the Swarm, then the Hill, then a second of the land or the Long Dark, then the Worm, then the False King. In that earlier run the Hill was missed in a fifth of worlds, which is wrong for something you see on the first morning, so **once the Hill could stir, it goes ahead of every other danger that is waiting its turn**. Whatever has not woken when the Host comes can wake in the years after.
 
 ## 5. The Host
 
