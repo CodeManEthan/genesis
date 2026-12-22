@@ -3,7 +3,7 @@ const DAYS: Readonly<Record<string, string>> = {
   heap: 'carried in what lay about', fell: 'felled trees', gather: 'gathered berries', line: 'fished', snare: 'set snares', water: 'fetched water', withies: 'cut withies', haul: 'hauled between the towns', way: 'laid the great way',
   yard: 'worked on the yard', mend: 'made rough things sound', gear: 'made things to carry with', build: 'built houses', river: 'built at the river', other: 'saw to other work',
 };
-const days = Object.fromEntries(Object.entries(DAYS).flatMap(([k, l]) => [[`day-${k}`, `Mostly ${l}. Nothing is short.`], [`day-${k}-short`, `Mostly ${l}, {n} short of {of} {what}.`]]));
+const days = Object.fromEntries(Object.entries(DAYS).flatMap(([k, l]) => [[`day-${k}`, `Yesterday they mostly ${l}. Nothing was short this morning.`], [`day-${k}-short`, `Yesterday they mostly ${l}. This morning {n} of {of} {what} were missing.`]]));
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   ...days,

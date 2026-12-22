@@ -304,7 +304,7 @@ function listed(a: Ask): Plan | null {
   for (const x of feet) for (const g of GOODS) if (free(a, x, g) > 0 && (grown || FEEDS[g])) { if (g === 'wood' && have(a, 'wood') >= Math.max(FIRE, keepOf(w, t, 'wood')) && hold.some((s) => apart2(s[0], x.at) <= BESIDE)) { const q = onWay(a, [x]); if (q) return q; } if (!over(FEEDS[g] ? MEALS : g)) { const s = fetch(a, x, FEEDS[g] ? MEALS : g, heaps); if (s && fits(a, s.ticks)) return give(a, s); } }
 
   /* what the town is short of */
-  const lines = linesOf(w, t).filter((k) => k.n > 0).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const bring = (g: Good): Plan | null => (g === 'water' ? (grown ? water(a) : null) : give(a, source(a, g, heaps)));
+  const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ const lines = linesOf(w, t).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const bring = (g: Good): Plan | null => (g === 'water' ? (grown ? water(a) : null) : give(a, source(a, g, heaps)));
   for (const { g, k, h } of lines) if (h * 2 < k && (g === MEALS || g === 'water' || g === 'wood')) { const q = bring(g); if (q) return q; }
   const tasks = grown ? asked(a) : []; for (const k of tasks) if (k.rank < 4) { const q = takeOn(a, k); if (q) return q; }
   if (lines.length) { const q = haul(a); if (q) return q; }
@@ -378,7 +378,7 @@ function dawn(w: World, land: LandId): Effect[] {
     if (!eatsOf(w, t.id)) continue; const keeps = pegged(w, t, s.by[t.id]); if (!same(keeps, t.keeps)) out.push({ do: 'town', id: t.id, set: { keeps } });
     const sum: Record<string, number> = {}; for (const k in s.did[t.id] ?? {}) sum[reason(k)] = (sum[reason(k)] ?? 0) + s.did[t.id][k]; let best = ''; for (const k of Object.keys(sum).sort()) if (!best || sum[k] > sum[best]) best = k; if (!best) continue;
     let low: { what: Good; n: number; of: number } | null = null; for (const { what, n } of keeps) { if (what === 'water' || !n || !brought(w, t, what)) continue; const has = heldOf(w, t.id, what); if (has < n && (!low || has * low.of < (low.of - low.n) * n)) low = { what, n: n - has, of: n }; } // the barrel was drunk dry last evening, as it should be
-    line[t.id] = low ? say(`work/day-${best}-short`, { ...low }) : say(`work/day-${best}`); delete did[t.id]; news = true; out.push({ do: 'news', weight: 1, who: [], at: t.at, land, say: line[t.id] });
+    line[t.id] = low ? say(`work/day-${best}-short`, { ...low, what: low.what === MEALS ? 'meals' : low.what }) : say(`work/day-${best}`); delete did[t.id]; news = true; out.push({ do: 'news', weight: 1, who: [], at: t.at, land, say: line[t.id] });
   }
   if (news) out.push({ do: 'slice', value: { ...s, did, line } satisfies Slice }); return out;
 }
