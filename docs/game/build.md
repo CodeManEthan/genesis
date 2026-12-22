@@ -13,11 +13,11 @@ Wave 3   crag       bog        water      tower
            |
 Wave 4   carts      meadow     away
            |
-Wave 5   food       family     chiefs     lands
+Wave 5   food       family     chiefs     lands      trips
 ```
 
-**The first thing to play on a phone is [the floor](parts/floor.md), then [the river](parts/river.md).** In it: a new valley every time, two people close together with one easy obstacle between them, either of whom the player can be, two views of one land, walking, felling, carrying, a cart, fires, food, a night that gets dark, a river with three ways over, and a world that is there again when it is opened. No danger yet.
-**It carries the speed pages too:** the world of 5,000, a thousand people in one spot by day and in deep night, and a big town at night with either light, each with its own frame times. They are what says how it runs on a real phone.
+**The first thing to play on a phone is [the floor](parts/floor.md), then [the river](parts/river.md).** In it: a new valley every time, two people close together with one easy obstacle between them, either of whom the player can be, two views of one land, walking, felling, hunting, carrying by hand, in a sack, a backpack or a cart they built, fires, food that is eaten where people are, a night that gets dark, a river with three ways over, and a world that is there again when it is opened. No danger yet.
+**It carries the speed pages too:** the world of 5,000, 500 people in one spot by day and in deep night, which has to be smooth, a thousand to see how it does, and a big town at night with either light, each with its own frame times. They are what says how it runs on a real phone.
 
 Built one after another, the order is the order of this page, left to right and top to bottom.
 
@@ -29,7 +29,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 1 | [river](parts/river.md) | Three ways over | life, jobs | The first challenge, with a beginning and an end |
 | 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes, lead, wolves, traits | Night matters |
 | 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water | life, night, lead, food, jobs, traits | A town that can grow |
-| 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, the great way | life, river, night, boar, traits, jobs | People who can be trusted with the work |
+| 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, sacks and backpacks, the great way | life, river, night, boar, traits, jobs | People who can be trusted with the work |
 | 2 | [traits](parts/traits.md) | How the three traits grow, and what they do for others | | People who are not alike |
 | 2 | [jobs](parts/jobs.md) | Getting good, teaching, rough and sound, what only a master makes | | People worth keeping |
 | 2 | [lead](parts/lead.md) | Asking somebody along, squads, orders that stand | river, night, homes, boar, work, traits | Doing things with several people |
@@ -39,13 +39,16 @@ Built one after another, the order is the order of this page, left to right and 
 | 3 | [bog](parts/bog.md) | Peat | work | Fires that last the night |
 | 3 | [water](parts/water.md) | Fish and oil, and somebody who lives there | work, jobs | Lamps |
 | 3 | [tower](parts/tower.md) | A ruin, a traveller | work, jobs | A light seen from everywhere |
-| 4 | [carts](parts/carts.md) | Sledge, carts in the hauling, worn ways | work, river, life, jobs | Heavy goods move |
+| 4 | [carts](parts/carts.md) | Sledge, a bigger cart, roads cut for carts, carts in the hauling, worn ways | work, river, life, jobs | Heavy goods move |
 | 4 | [meadow](parts/meadow.md) | A second town | homes, river | Two towns that need each other |
 | 4 | [away](parts/away.md) | The three marks, what can happen while closed, raiders, one account on return | homes, wolves | A world that goes on |
 | 5 | [food](parts/food.md) | Fields | work, life | More mouths |
 | 5 | [family](parts/family.md) | Children, newcomers | homes, life, jobs, boar | A town that grows from within |
 | 5 | [chiefs](parts/chiefs.md) | Town leaders and a king | homes, life, work | Many towns with few orders |
 | 5 | [lands](parts/lands.md) | Other lands, side by side in the wide view | life, work | Somewhere else to go |
+| 5 | [trips](parts/trips.md) | Going somewhere together, from two people to hundreds: what they carry, eat and sleep under | lead, night, homes, river, jobs | New towns far off, and everybody in one place when it matters |
+
+**Trips stand last, and the floor is ready for them from the first day:** meals from what is at hand, hunger that slows before it hurts, staying in another town, stores and carts that belong to a trip, and squads that go with other squads are in the foundation. So a world begun with the floor alone can go on trips later without being changed. `trips` needs `lands` for a road longer than a day and `lead` for more than two people; without them it is a walk in one valley.
 
 "Reads offers of" is never "waits for". Until that part lands its offers give the plain answers in [the foundation](foundation.md), section 7, and every brief is checked with those.
 

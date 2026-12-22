@@ -54,11 +54,13 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
    | By a fire that went out before that | `woke`, worn |
    | In the open | `woke`, worn, 1 health lost (`homes/cold-night`) |
 
+   Whoever has a `trip` and is under no `beds` gets what `offers.trips.slept` says in place of the last three rows.
    The hardy are not worn after one bad night from level 2 on, only after the second in a row (`bad`), and from level 3 on a night in the open takes no health from them.
    `woke` is `w.t`. Whoever has `hunger` 1 or more mends nothing. Slept for less: nothing changes.
 3. **Worn.** At `dawn`, after rule 2: whoever has been awake for 22 hours or more, and whoever is in `dry`: `worn`. Then `dry` is emptied. `paceOf` has the price, work at 70 of 100. Somebody worn is drawn stooped.
 4. **Whose bed.** At the `hour` that is 18 each town of the land gives out its beds and writes `beds`: first those who had one last night and are still there; then children; then the worn; then by health, lowest first; then by number. Whoever is left has none, and goes to the fire.
 5. **Those nobody is steering.** `next`, in this order:
+   - They have a `trip`: null. Where they lie down is the trip's to say.
    - `offers.lead.keepsUp` says yes: null, until awake for 22 hours. Whoever is in the ranks of a squad is not asked at all; `lead` breaks it up at dusk.
    - The hardy, not worn, up to 500, 800 or 1,100 ticks past 19 by `offers.traits.level`: null, so that `work` may still give them something.
    - Dark and awake for 7 hours or more, or worn and awake for 22 hours or more at any time: to bed. By night `go`, `sleep`; by day `go`, `wait` 3,300, `homes/rested`.

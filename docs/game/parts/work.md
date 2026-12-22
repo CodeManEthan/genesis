@@ -5,7 +5,7 @@ Wave 2. A town is told what to keep, and its people see to it. Nobody is told of
 ## What a player can do afterwards
 
 Tap a town and say "keep 24 wood here", and then go and do something else. Come back to 24 wood. See two people meet on the way between two towns, one with
-wood and one with food, both with full arms. Point at the crag and see a way grow towards it, stretch by stretch. Weave a pack frame out of withies, and carry three where it was two. Read in one line what the town did yesterday and why.
+wood and one with food, both with full arms. Point at the crag and see a way grow towards it, stretch by stretch. See them take a sack for a walk by day, or a backpack where there are hides for one. Read in one line what the town did yesterday and why.
 
 ## Files
 
@@ -28,7 +28,6 @@ interface Work {
 | --- | --- | --- | --- |
 | `work/keep` `{ town, what, n }` | The town's panel; `chiefs`, by `ask` | A town, a good, a whole number from -1 to 2,000 | `town` with the new `keeps`. 0 takes the line out, -1 leaves it to the town again. A seventh line gives `[]`, and so does an entry of `u0` for a line the player has set |
 | `work/toward` `{ town, place }` | The town's panel | A place of its land that can be reached | The great way goes there first |
-| `work/frame` | Anywhere, 2 withies in the arms, nothing on the back. Rank 4 | 400 ticks, `on` own cell, `own` | 2 withies from the arms, `back: 'frame'`: 3 loads, not 2 |
 | `work/yoke` | The same, 1 wood and 1 withies in the arms | 400 ticks, `own` | They go, `back: 'yoke'`: 2 loads of water, not 1 |
 | `work/yard` | Within 8 cells of the store. Rank 9 | 900 ticks, `on` own cell, `own`, `trade: 'builder'` | One piece more on the thing `work/yard` |
 | `work/way` | Within 2.4 cells of a stretch in hand. Rank 6 | 9,600 ticks, up to 4 people, 4 stone or 4 wood in heaps within 3 cells. No trade | The stretch is laid |
@@ -71,7 +70,7 @@ They never do these by themselves: start a fight, start one of the places, cross
 
 ## Rules
 
-1. **Asked.** `next` gives a plan to somebody unsteered with nothing to do, in their own town's land. At `hunger` 3 or in another land: null. In the dark: null, but for the hardy, who go on past 19 for 500, 800 or 1,100 ticks by `traits.level`, the way home in it. It never breaks a plan off.
+1. **Asked.** `next` gives a plan to somebody unsteered with nothing to do, in their own town's land. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null, unless it is at `meet` or `there` and they have `stays` set: then they work for that town like anybody who lives in it. At `hunger` 3 or in another land: null. In the dark: null, but for the hardy, who go on past 19 for 500, 800 or 1,100 ticks by `traits.level`, the way home in it. It never breaks a plan off.
 2. **The index.** The first `next` goes over the people of that land once and writes down:
    - `claims`: how many have each `Plan.slot`, and every tree, heap and cell in anybody's steps. So two people never take one place;
    - `coming` and `taking`: loads on their way to and from each store and source, by good. **A plan is a promise:** what is coming counts as in the store and what will be taken as gone, for everybody after them. When the plan ends, is dropped, or its owner is steered, so does the promise;
@@ -92,7 +91,8 @@ They never do these by themselves: start a fight, start one of the places, cross
    | `line/<thing>`, `snare/<thing>` | Go to a `jobs/reach` or `jobs/run` with something `left`, `jobs/line` or `jobs/snare` once for each load, go to the store, put all of it. Oil and hides come home with these |
    | `water/<town>` | Go to the nearest place to draw, `homes/draw`, go to the barrel, put |
    | `withies/<town>` | Go to the nearest bank cell, `river/withies` twice, go to the store, put. 2 people at most |
-   | `frame/<town>`, `yoke/<town>` | Go to the store, take what it needs, make it. A frame before a haul, for somebody without one, while the store has 2 withies; a yoke before drawing water, for one in eight of a town |
+   | `pack/<town>`, `sack/<town>` | A backpack before a haul, for somebody without one, while the store has 2 hide: go to the store, take them, `hands/pack`. Else a sack, `hands/sack` where grass is nearest, before a haul that ends by 18, for somebody with nothing in the hand and no yoke |
+   | `yoke/<town>` | Go to the store, take what it needs, make it: before drawing water, for one in eight of a town, never somebody with a backpack |
    | `mend/<thing>` | Go there, `jobs/mend` |
    | `yard/<town>` | Go to a cell round the store, `work/yard`. Up to two people, less those at the work in hand |
    | `way/<cell>` | Rule 9 |
@@ -125,7 +125,7 @@ In the early trial, 24 valleys of two towns that each lacked what the other had:
 
 **Used:** `drawPerson` with `load: 'log'`, `'sack'`, `'sticks'`, `'pack'` in `src/art-people.ts`; `drawSackPile` in `src/art-first.ts`; `buildLumber`, `buildCrates`, `buildBarrels`, `buildFence` and `buildStones` in `src/art.ts`, for how full a store is, in four steps by share of what is kept, for the yard and for the edges of the way; `paintRoad` in `src/scene.ts`.
 What is in the arms is what is drawn: wood a log, withies sticks, all else a sack.
-**New, in `work/art.ts`:** the empty frame on a back; a frame with three loads, clearly larger than arms can hold; the yoke, empty and with two pails; somebody plaiting; the peg on a pile; a stretch of the way in four stages, in stone and in wood; a small picture for each of the nine goods, 12 pixels. Each is a `Pic` with a key for every stage. In the wide view only the way itself is seen, as a road.
+**New, in `work/art.ts`:** the yoke, empty and with two pails; somebody plaiting; the peg on a pile; a stretch of the way in four stages, in stone and in wood; a small picture for each of the nine goods, 12 pixels. Each is a `Pic` with a key for every stage. In the wide view only the way itself is seen, as a road.
 All of it goes on `sheet.tsx` with a line of coverage.
 
 ## Checks (`work.check.mjs`)
@@ -144,7 +144,8 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | Shallows only, 24 valleys | Anybody unsteered sets out over them with more than 1 load |
 | 16 wood put at the landing by hand | Any of it is carried off before something crosses the river |
 | Anybody in no squad, by day, while a number is not met and work can be reached | Stands still for more than 200 ticks |
-| Frame; yoke | It does not carry 3, or 2 of water; or what it is made of does not go |
+| A haul of 4 loads with hides in the store, with none, and with somebody holding a spear | It is not carried by a backpack at 4, a sack at 3, hands at 2; or somebody out after dark has a sack and no light by them |
+| Yoke | It does not carry 2 of water, or what it is made of does not go |
 | A line set by the player, 30 days, people coming and leaving | It changes, or a line nobody set does not follow the number of people |
 
 Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third column is the town trial, where a load of food took 90 to 110 seconds (**measured**).

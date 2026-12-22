@@ -51,7 +51,7 @@ Ranks: `welcome` 2, `turn-away` 3, `pair` 8. The offer to welcome says how many 
 
    In the dark they are at home; from 19 on `homes` puts them to bed. Between two such plans `work` may give a child of 2 or more a small errand of its own, and it is finished first. They never cross water, never go to a place with a sighting within 14 cells or where `offers.boar.minds` is true, and never carry more than one. Children eat like anybody.
 4. **Moved apart.** At dawn, a child under 5 with no parent in its town and one in another town of the same land: `live` there, and a plan to go, by day.
-5. **Cairns.** At the `dawn` of `l0_0` each new entry of `World.dead`, except those whose `how` is `life/hungry`, gets a cairn: the first open cell from 8 cells left of `home` outward, no other thing within 2 cells. Past 12 cairns the oldest goes.
+5. **Cairns.** At the `dawn` of `l0_0` each new entry of `World.dead`, except those whose `how` is `life/starved`, gets a cairn: the first open cell from 8 cells left of `home` outward, no other thing within 2 cells. Past 12 cairns the oldest goes.
    If the last people of all die, `life` takes over. The cairns stay.
 6. **Newcomers.** At `dawn`, for each land with a house in one of its towns and fewer than three newcomers:
    - **Open:** one comes when `pickOf(seed, 'family/road', <land>, day, 10)` is 0, or 0 or 1 if a light of 7 cells or more burns within 10 cells of the town at that moment. Not while another waits.

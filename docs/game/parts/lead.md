@@ -11,7 +11,7 @@ and walk out with twenty. Then be somebody else on the other side of the river, 
 
 Owns `src/game/parts/lead/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/lead.check.mjs`.
 **Reads:** the world, core, `offers.river.crossings`, `offers.night.fireBy`, `offers.homes.asleep`, `offers.boar.minds`, `offers.traits.level`, `offers.work.lacks` and `spare`. **Offers:** `mayLead(w, who)`: is in `leaders`. `keepsUp(w, who)`: not to be sent to bed or home at dusk, because the leader of their squad is steered and not asleep, or because its order has `night` 1. For the leader too.
-**Who follows whom is in `World.squads`**, and the foundation walks them: one path, one pace, a place in the ranks for each. This part decides who may be asked and how many, and what a squad does when it is not walking. It alone sends `muster`, `squad` and `dismiss`.
+**Who follows whom is in `World.squads`**, and the foundation walks them: one path, one pace, a place in the ranks for each. This part decides who may be asked and how many, and what a squad does when it is not walking. It sends `muster`, `squad` and `dismiss`; besides it only [trips](trips.md) does, for people on a trip.
 **Slice:** `{ leaders: PersonId[]; asked: Record<PersonId, number>; stands: Record<PersonId, Stand> }`, all empty when it is missing. `asked` is the reputation at which the player said not yet. `stands`, by leader, is what a squad was told:
 
 ```ts
@@ -36,16 +36,18 @@ interface Stand {
 | `lead/part` `{ who }` | In a squad | `squad` with `drop`. They go back to what their town needs |
 | `lead/order` `{ squad, do, at, night }` | `do` is `go`, `hold`, `fell`, `forage`, `on` or `none`; `at` can be reached | The order, rule 4. `on` is go on with what the line shows. From the wide view as well as by the leader |
 | `lead/send` `{ town, n, do, at, night }` | Somebody of the town may lead: `Town.leader`, else the highest reputation, unsteered, in no squad | `lead/raise` and `lead/order` in one |
+| `lead/with` `{ leader }` | I lead a squad or am alone and may lead; `leader` is within 8 cells and may lead; they do not go with me, however far down | My squad is `under` theirs, with `follow`. A squad is made for whoever has none, with `over`. Once more, or `leader` null: on our own again |
 | `lead/yes` `{ who }`, `lead/not-yet` `{ who }` | Grown, reputation 3 or more, not a leader, and more than `asked`, which is not looked at when it comes from `u0` | Into `leaders`, or `asked` is set to their reputation |
 | `lead/no-more` `{ who }` | Is a leader | Out of `leaders`, `asked` set. All but as many as rule 1 allows part, the last ones first |
-| `lead/muster` `{ leader, who }`, from `u0` only | Another part has carried a squad somewhere, as `lands` does | They are one squad again, `follow`, and its `Stand` is kept |
+| `lead/over` `{ squad, land, at }`, from `u0` only | [Lands](lands.md) takes a squad over an edge | `cross` for it and for each squad under it whose leader is within 14 cells. Its `Stand` is kept |
+| `lead/muster` `{ leader, who }`, from `u0` only | Another part has carried a squad apart | They are one squad again, `follow`, and its `Stand` is kept |
 
-Where a need is not met the card says which. Somebody alone sees nothing of this part.
+Where a need is not met the card says which. Somebody alone sees nothing of this part. Whoever has a `trip` is not asked along by anybody outside it, and the rules 3 to 7 leave them to [trips](trips.md) but for the work beside a steered leader.
 
 ## Rules
 
-1. **How many.** Anybody can have one person along; the charismatic 2, 3 or 4, by `traits.level`; whoever may lead 59, which makes a squad of 60. Three abreast up to twelve people, six above that.
-2. **Reputation** is `Person.rep`, from `deed` effects of other parts. At **3** the question can be put. The line shows it to whoever is steered in the same land, with the person's last three deeds: "Wren took us over the river and brought the cart home. Should Wren lead?" Not yet costs nothing, and it comes back only after another deed. One question at a time, the highest reputation first. Closed, nothing is asked.
+1. **How many.** A squad may go with another, and that one with a third, as deep as wanted: whoever leads leaders gives one order and all of them go. How many squads go with one is not limited. In one squad: anybody can have one person along; the charismatic 2, 3 or 4, by `traits.level`; whoever may lead 59, which makes a squad of 60. Three abreast up to twelve people, six above that.
+2. **Reputation** is `Person.rep`, from `deed` effects of other parts. At **3** the question can be put. The line shows it to whoever is steered in the same land, with the person's last three deeds: "Wren took us over the river and brought Ash home. Should Wren lead?" Not yet costs nothing, and it comes back only after another deed. One question at a time, the highest reputation first. Closed, nothing is asked.
 3. **With a leader who is steered**, the squad's order is `follow`. Near, every 10 ticks, for each such squad: whoever is in the ranks gets a plan by the first line that fits, and whoever has a plan of this part for something the leader has left off gets one `go` back to `slotOf`. Never `plan: null` for somebody in a squad: they would stand in the ranks at once. No other plan is broken off.
 
    | The leader | A follower |
@@ -110,6 +112,7 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | The next morning at 7 | The squad is not together again, or its order is another |
 | `night` 1 in the dark | The head is without a light, or it still holds the next night |
 | One of them loses a health | The order still stands an hour later |
+| Four leaders with 40 each go with a fifth: walk, work, night, the third dies | Somebody is in no squad or two, a squad stands still while the first walks on, or the third's people have nobody |
 | An act of `boar` or `wolves`, then leaving | Anybody goes on with it |
 | Five, and 59, along a hundred headings, 100 valleys | One is on shut ground, is suddenly somewhere else, or it costs over 4 ms a second |
 | One site, built by a steered leader and five | Fewer than 4 of them work on it |

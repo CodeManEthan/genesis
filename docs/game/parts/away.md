@@ -58,7 +58,7 @@ What is missing is named in `whyNot`. Every `done` looks again.
 ## Raiders
 
 5. **Who and when.** A handful of hungry people, 4, or 6 in rough country. **Never more because a town is rich or large.** They only come when people live in two towns or more, and never to home. How rough a land is: `pickOf(seed, 'away/rough', <land>, 0, 3)`: 0 nobody comes, 1 four come, 2 six come; for `l0_0` it is 1. None come to a town with a burning `tower/lamp` within 24 cells.
-   On the `hour` that is 20, near and far, if `band` is null and `w.t` is past `quiet`: only in the land whose turn it is, number `pickOf(seed, 'away/land', 'w', day, <how many lands>)` of `landsOf(w)`, one of its towns they can come to, by `pickOf(seed, 'away/which', <land>, day, <how many>)`. They find it if `pickOf(seed, 'away/road', <town>, day, 12)` is 0, or 0 or 1 if a light of 7 cells or more burns within 8 cells of its `at`. Light is safety and can be seen from far off.
+   On the `hour` that is 20, near and far, if `band` is null and `w.t` is past `quiet`: only in the land whose turn it is, number `pickOf(seed, 'away/land', 'w', day, <how many>)` of the lands in `landsOf(w)` where a town stands, one of its towns they can come to, by `pickOf(seed, 'away/which', <land>, day, <how many>)`. They find it if `pickOf(seed, 'away/road', <town>, day, 12)` is 0, or 0 or 1 if a light of 7 cells or more burns within 8 cells of its `at`. Light is safety and can be seen from far off.
    Then: the sighting `away/raiders`, always at step 0, and the camp: a cell 16 to 22 cells from `at`, by `pickOf` among those that are open, on the same bank, can be walked to, and have no thing within 3 cells. No such cell: they do not come.
    Every one in the world is one band: never two at once.
 6. **What is seen, and what it does.** On each `hour` that is 21, if the town now has all three marks: `unsight`, the camp `gone`, `quiet` 6 days on, news of weight 1, `away/looked`: they looked at the fence and went on. Otherwise `worse`, if `mayWorsen` allows it:
@@ -104,7 +104,7 @@ All of it goes on `sheet.tsx`, each step by day and by night.
 | Two towns, 100 days, stores of 10 and of 300, 3 people and 30 | How often they come differs by more than 1 in 5, or how many they are differs at all |
 | Every harm, open and closed | It has no sighting at the step before it for at least 12 hours |
 | Towns that said `holds`, away for a night, a week, two months, a year | One load, one health or one person is lost to anything named in rule 4 |
-| Fifty towns in nine lands, 200 days | More than one band at a time, or they come more than twice as often as to two towns |
+| Fifty towns in nine valleys, 200 days | More than one band at a time, or they come more than twice as often as to two towns |
 | Unlit second town, nothing seen on leaving, a week and two months, 8 valleys | A step over 0 |
 | The same with step 1 on leaving | Other than step 2, or more than half the food; anybody gone, down or dead |
 | The ring at `meadow` and at 200 other places | It is not closed after all pieces, takes over 24 wood, or a place that could be reached no longer can |

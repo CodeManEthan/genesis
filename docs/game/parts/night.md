@@ -38,7 +38,7 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 
 ## Rules
 
-1. **One hand.** Whoever has a spear and takes a torch lays the spear down: `ask` with `hands/lay-spear`, `d` the person, before `hand` is set. `hands/take-spear` picks it up. A torch does not lessen what the arms carry.
+1. **One hand.** Whoever has a spear or a sack and takes a torch lays that down: `ask` with `hands/lay`, `d` the person, before `hand` is set. `hands/take-up` picks it up. A torch does not lessen what the arms carry, but a sack put down for one does: the third load lies there.
 2. **Rings, in cells:** house 3, torch 3.46 (`litAt` has it), post 5, fire 7. Pace in and out of light is `paceOf`'s.
 3. **Going out.** Near, once a second, a torch whose time in the slice is past gives `hand: null`, but only if the hand still holds a `torch`: else only the time is taken out. Far, the `hour` does it. At `dawn` every torch goes out and `torch` is emptied.
 4. **Wet and cold.** At each hour of the dark, near and far alike: whoever in that land has `wetTo > w.t` and is not within 7 cells of a burning fire or 3 of a house loses 1 health (`night/cold`); with `wear: 'pelt'` only when the hour is an even number. Somebody with `wetTo - w.t > 1300` is only just out of the water and is passed over that once. The hardy of level 3 lose nothing by it. Within 5 cells of a burning fire they dry five times as fast: near, `wetTo` less 80 once a second; far, `wetTo: w.t` at the hour. They shiver from the first tick.
@@ -46,6 +46,8 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 6. **Posts** can be set anywhere. One every 8 cells makes a lit way. A post burns by day as well, so oil lasts three nights and three days.
 
 ### Those nobody is steering
+
+**Somebody with a `trip` gets nothing from rules 7 to 10:** `next` is null for them. How they spend the night is the [trip's](trips.md) choice, and that may be to stay dark. A torch for walking or working in the dark (rule 8) they still make, unless tonight's choice is a dark one.
 
 7. **In before dark.** At each hour from 15 to 18, for everybody in that land who is unsteered, in no squad and not down, whose plan is not from `night`, `life`, `homes` or `lead`: take the walk from `placeOf` to the nearest, by `cost`, of their own town's houses and any burning fire of 7 cells or more, in ticks, `cost / 70`. Whoever is at a task of `work` and would be through with it and home by 19, by the reckoning of rule 4 in [work](work.md), is left to end it. The hardy have 500, 800 or 1,100 ticks more, by `offers.traits.level`, with a light. Of the others: at 18 they leave if that place is more than 10 cells off. At 15, 16 and 17 they leave if the walk is over `(18 - hour) * 600`. Leaving is `plan`: go there. The load stays in the arms.
 8. **A light before setting out.** A squad on the move in the dark has one torch, at its head: if it is not lit there, its leader ties one, or the first in the ranks when the leader is steered, by a `plan` with `night/sticks`. Nobody else in the ranks needs one. Otherwise nobody unsteered walks or works in the dark without a light:
