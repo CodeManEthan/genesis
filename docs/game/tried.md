@@ -489,3 +489,19 @@ No rule set changed its number: none of the three had been played outside these 
 - A far land lives an hour in one go, by the clock of its beginning. What was begun at 18 ended there in the dark. The hour in hand counts as gone.
 - `homes` leaves up whoever is not tired, and `hands` then sent them home through the river in the dark. They stay on their bank now, in a bed or by a fire.
 - The pile at the camp was left full when nothing was short. It is brought home once the timber is in.
+
+**Hauling comes first**, the table of `testing.md`, as far as one part can fill it: 100 valleys, 12 days, one town of 4 to 12 people, one valley in four watched. 94,843 hours of people by day.
+
+| | Measured |
+| --- | --- |
+| Heaps fetched from over 20 cells away, with full arms or all there was | 8 of 8. Few lie that far: they fell and gather near the store |
+| Long walks with nothing in the arms on the way home | 0 of 181 |
+| Idle by day while the town lacks wood or meals | 7 hours of 94,843 |
+| From the first lack to somebody on the way | 4 times nobody was, for two hours at most, seen hour by hour. Everybody was at something else, nobody sat. The table asks for one hour: this line does not hold everywhere |
+| Went for a load that was not there when they set out | 0 of 4,792 |
+| Set out by day for a walk that ends in the dark, reckoned by the length of the way | 3 |
+| Wood under half its number at 18, after day 6 | 0. Over twice its number and 5 more: 2 evenings of 600 |
+
+Walks between two towns are in `work.check.mjs`: 616 long ones, 94 in 100 with full arms, 6 in 100 empty. A week with 5,000 people was not measured by itself; `big` has days with nobody looking. Watching a town for ten minutes and guessing what five people do was not done by a person.
+
+**Found by playing it on the page, and put right.** A town told to keep 14 wood had 12 after 36 hours. The tree felled for the store fell beside the great way, its wood counted as the way's, and they laid road all day. Wood at their feet goes to the store while it is short, and trees within 4 cells of a stretch are left for the way. It takes one or two hours now. The way began under the store, where nobody could see who was at it: it begins two cells out. The page takes Tab for the next person, so no button in a card can be reached by keys: K steps into this panel.
