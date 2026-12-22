@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import type { Ctx } from '../../art.ts';
 import type { PersonState } from '../../art-people.ts';
 import type { Cam } from '../../camera.ts';
+import type { Season } from '../../daytype.ts';
 import type { Light } from '../../light.ts';
 import type { GenesisMap } from '../../types.ts';
 import type { Cell, Goal, Kind, LandId, Offer, Person, PersonId, Say, SquadId, Thing, ThingId, TownId, World, WorldEntry } from '../types.ts';
@@ -18,7 +19,7 @@ export interface Frame {
 }
 export interface Stage { // `stage-canvas.ts` now. Another one, for the graphics chip, has only this to answer
   size(vw: number, vh: number, dpr: number): void;
-  land(id: LandId, map: GenesisMap, felled: readonly number[]): void; // the valley's own picture, when it is new or a tree is gone
+  land(id: LandId, map: GenesisMap, felled: readonly number[], season?: Season): void; // the valley's own picture, when it is new, a tree is gone or the season turns
   show(f: Frame): void; close(): void;
 }
 
@@ -28,13 +29,16 @@ export type Reach = 'close' | 'middle' | 'wide';
 export interface View {
   w: Readonly<World>; land: LandId; me: Person | null; // whoever is being controlled
   reach: Reach; shown: readonly Person[]; // the people on the screen, nearest the middle first. Nobody else is worth a look
+  things: readonly Thing[]; // what stands on the screen
   at(c: Cell): { gx: number; gy: number }; // the middle of a cell, in tile space
   where(p: Person): { gx: number; gy: number }; // smooth between two ticks, and in the ranks of a squad
+  how(p: Person): PersonState; // look, facing and step as the page has them, before any painter adds to it
   map: Readonly<GenesisMap>; // the drawn land, for pictures only
   clock: number; dark: number; // 0 at 17:30, 1 from 19 to 5, 0 at 6:30, straight between. The rules know only dark or not
 }
-/** Where the page puts somebody, in pixels, and whether at all: `hide` when a boat draws its own crew. `small` draws a child, 1 the smaller. */
-export interface Shift { lift?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2 }
+/** Where the page puts somebody, in pixels, and whether at all: `hide` when a boat draws its own crew. `small` draws a child, 1 the smaller.
+ * `over` is painted on top of them in the same picture, in front of their chest or on their hat: something in the arms, a feather. */
+export interface Shift { lift?: number; dx?: number; dy?: number; hide?: boolean; small?: 1 | 2; over?: { key: string; draw(ctx: Ctx, x: number, y: number, s: PersonState): void } }
 export interface Painter { // `paint.ts` of each part exports `painters`
   kinds: readonly Kind[]; // the kinds of thing it draws
   things?(v: View, x: Thing): Stamp[]; // standing things

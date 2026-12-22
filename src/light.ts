@@ -26,8 +26,10 @@ export interface Light {
   x: number;
   y: number;
   /** Half-width of the pool in world pixels. It lies on the ground, so it is
-   * `POOL_SQUASH` as high as it is wide. */
+   * `POOL_SQUASH` as high as it is wide, unless it says otherwise. */
   r: number;
+  /** How high its pool is against how wide. `POOL_SQUASH` if absent. */
+  squash?: number;
   /** 0 is out, 1 is full. */
   strength: number;
   /** A name from `TINT`, or any '#rrggbb'. Fire if absent. */
@@ -191,7 +193,7 @@ export function paintNight(
     g.imageSmoothingEnabled = true;
     for (const l of lights) {
       if (l.strength <= 0.01 || l.r < 1) continue;
-      const ry = l.r * POOL_SQUASH;
+      const ry = l.r * (l.squash ?? POOL_SQUASH);
       const x = l.x - fx;
       const y = l.y - fy;
       if (x + l.r < 0 || y + ry < 0 || x - l.r > w || y - ry > h) continue;

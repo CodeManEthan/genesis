@@ -1,0 +1,175 @@
+/* The world made into a `Frame`: who is on the screen and where between two ticks, what the painters make of them, the lights. It changes nothing in the world. */
+import { walkZoom, ladder, type Cam, type Lens } from '../../camera.ts';
+import { flicker, type Light } from '../../light.ts';
+import { drawMarkerPass } from '../../marker.ts';
+import type { PersonState } from '../../art-people.ts';
+import type { GenesisMap } from '../../types.ts';
+import { apart2, along, hash, peopleIn, placeOf, ranked, reach, thingsOf, whereIs } from '../core.ts';
+import { DAY, HOUR, WIDE, type Cell, type Goal, type LandId, type Person, type PersonId, type SquadId, type Thing, type ThingId, type TownId, type World } from '../types.ts';
+import { PAINTERS } from '../parts/painters.ts';
+import { bannerPic, dotPic, goalPic, wornPic } from '../parts/life/art.ts';
+import { figureOf, lookOf, markPic, markerTip, personPic, settled, sharedLook, shinePic, type Dressed } from './crowd.ts';
+import { CH, CW, cellPx, spotOf, tileOf, type Px } from './ground.ts';
+import { FULL_PEOPLE, OWN_LOOKS, PASS_MS, STEPS, type Steps } from './settings.ts';
+import type { Frame, Painter, Reach, Shift, Stamp, View } from './types.ts';
+
+/** 0 by day, 1 in the night, straight between: 17:30 to 19, and 5 to 6:30. */
+export function darkAt(t: number): number {
+  const h = (7 + t / HOUR) % 24; return h >= 6.5 && h < 17.5 ? 0 : h >= 17.5 && h < 19 ? (h - 17.5) / 1.5 : h >= 5 && h < 6.5 ? 1 - (h - 5) / 1.5 : 1;
+}
+/** The rung a zoom stands on, as what there is to see from it. */
+export function reachOf(l: Lens, zoom: number): Reach {
+  const lad = ladder(l); if (zoom <= lad[0] + 1e-3) return 'wide'; const walk = walkZoom(l); let under = lad[0]; for (const z of lad) if (z < walk - 1e-3) under = z; return zoom >= under - 1e-3 ? 'close' : 'middle';
+}
+
+/** How somebody is on the screen. The world knows a cell and a tick; what is between is made up here. */
+interface Body { x: number; y: number; ax: number; ay: number; bx: number; by: number; ox: number; oy: number; vx: number; vy: number; right: boolean; view: 'side' | 'front' | 'back'; moving: boolean; phase: number; t: number; ranks: boolean; still: number }
+const WALK = 49.8; // world pixels a second across the screen at full pace, half of it up and down
+const STEP = 25; // world pixels to a full stride of two steps
+export interface Watch { w: World; land: LandId; map: GenesisMap; lens: Lens; cam: Cam; me: Person | null; picked: string | null; ahead: number; dt: number; clock: number; dots: boolean; goal: Goal | null; full?: number; only?: ReadonlySet<PersonId> } // ahead: how far into the next tick, 0 to 1. dots: the first two are marked from far off. full, only: for `/speed`
+export type Seen = View & { box: { x0: number; y0: number; x1: number; y1: number }; full: number; goal: Goal | null; dots: boolean };
+
+const SHOWS = new Map<string, Painter>(); for (const p of PAINTERS) for (const k of p.kinds) SHOWS.set(k, p);
+const PEOPLE = PAINTERS.filter((p) => p.person), GROUND = PAINTERS.filter((p) => p.ground), SHINE = PAINTERS.filter((p) => p.shine), LIGHTS = PAINTERS.filter((p) => p.lights);
+
+export function makeFramer(steps: Steps = STEPS) {
+  const bodies = new Map<PersonId, Body>(); let world: World | null = null; let pass: { from: Px; to: PersonId; at: number } | null = null; let marked: PersonId | null = null; const roads = new Map<string, Px[]>();
+  const spent = { people: 0 };
+
+  function body(w: World, p: Person): Body {
+    let b = bodies.get(p.id); if (b && b.t === w.t) return b; const ranks = !!p.squad && ranked(w, p); const [x, y] = spotOf(w, p);
+    if (!b) { b = { x, y, ax: x, ay: y, bx: x, by: y, ox: 0, oy: 0, vx: 0, vy: 0, right: (p.look * 7) % 3 > 0, view: 'side', moving: false, phase: (p.look % 10) / 10, t: w.t, ranks, still: 0 }; bodies.set(p.id, b); return b; }
+    const gone = w.t - b.t; b.t = w.t;
+    if (gone < 0 || gone > 8 || Math.hypot((x - b.x) / CW, (y - b.y) / CH) > 6) { Object.assign(b, { x, y, ax: x, ay: y, bx: x, by: y, ox: 0, oy: 0, vx: 0, vy: 0, ranks }); return b; } // carried, or time went by
+    if (ranks || b.ranks) { b.ranks = ranks || Math.hypot((x - b.x) / CW, (y - b.y) / CH) > 0.3; b.ax = b.x; b.ay = b.y; b.bx = x; b.by = y; } // in the ranks they slide to their place
+    else { b.ax = b.bx; b.ay = b.by; b.bx = x; b.by = y; const k = 0.75 ** gone; b.vx = b.vx * k + ((x - b.ax) / gone) * 20 * (1 - k); b.vy = b.vy * k + ((y - b.ay) / gone) * 20 * (1 - k); }
+    return b;
+  }
+  /** One frame on: where they are now, which way they look, how far through a step. */
+  function move(b: Body, ahead: number, dt: number): void {
+    const px = b.x, py = b.y;
+    if (b.ranks) { // at walking pace, and at most half as fast again
+      const dx = b.bx - b.x, dy = (b.by - b.y) * 2; const d = Math.hypot(dx, dy); const go = Math.min(d, Math.min(WALK * 1.5, d / 0.45) * dt); if (d > 0.01) { b.x += (dx / d) * go; b.y += (dy / d / 2) * go; }
+      const k = Math.exp(-dt * 6); if (dt > 0) { b.vx = b.vx * k + ((b.x - px) / dt) * (1 - k); b.vy = b.vy * k + ((b.y - py) / dt) * (1 - k); }
+    } else { b.x = b.ax + (b.bx - b.ax) * ahead; b.y = b.ay + (b.by - b.ay) * ahead; }
+    const fast = Math.hypot(b.vx, b.vy * 2); b.still = fast > 6 ? 0 : b.still + dt; b.moving = b.still < 0.12 && fast > 1;
+    if (b.moving) {
+      b.phase += Math.min(6, Math.hypot(b.x - px, (b.y - py) * 2)) / STEP; if (Math.abs(b.vx) > 5) b.right = b.vx > 0;
+      const up = Math.abs(b.vy) * 2; const across = Math.abs(b.vx); if (across > up * 0.62) b.view = 'side'; else if (across < up * 0.42) b.view = b.vy > 0 ? 'front' : 'back';
+    } else b.phase += dt;
+  }
+
+  /** Whoever and whatever is on the screen. */
+  function look(o: Watch): Seen {
+    const { w, land, lens, cam, me, map } = o; if (world !== w) { bodies.clear(); roads.clear(); world = w; pass = null; marked = null; }
+    const rung = reachOf(lens, cam.zoom); const x0 = cam.cx, y0 = cam.cy, x1 = x0 + lens.vw / cam.zoom, y1 = y0 + lens.vh / cam.zoom; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const first = ((w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []); const own = (p: Person): boolean => p === me || p.id === o.picked || first.includes(p.id);
+    const list: [Person, number][] = []; const wide = rung === 'wide';
+    for (const p of peopleIn(w, land)) {
+      if ((wide && !own(p)) || (o.only && !o.only.has(p.id))) continue; let b = bodies.get(p.id);
+      if (b && !own(p) && b.t !== w.t && (b.x < x0 - 160 || b.x > x1 + 160 || b.y < y0 - 120 || b.y > y1 + 160) && (w.t + p.look) % 16 > 1 && w.t - b.t < 40) continue; // far off the screen: looked at again now and then
+      b = body(w, p); move(b, o.ahead, o.dt); if (b.x < x0 - 40 || b.x > x1 + 40 || b.y < y0 - 8 || b.y > y1 + 48) continue; list.push([p, own(p) ? -1 : Math.hypot(b.x - mx, (b.y - my) * 1.4)]);
+    }
+    list.sort((a, b) => a[1] - b[1]); const shown = list.map(([p]) => p); const here = new Set(shown);
+    const where = (p: Person): { gx: number; gy: number } => { const b = bodies.get(p.id) ?? body(w, p); return tileOf(b.x, b.y); };
+    const things: Thing[] = []; for (const x of thingsOf(w, land)) { if (x.puller && w.people[x.puller]) { if (here.has(w.people[x.puller])) things.push(x); continue; } const [px, py] = cellPx(x.at); if (px > x0 - 90 && px < x1 + 90 && py > y0 - 40 && py < y1 + 110) things.push(x); }
+    const rank = new Map(shown.map((p, i) => [p, i]));
+    const v: Seen = {
+      w, land, me, reach: rung, shown, things, map, clock: o.clock, dark: darkAt(w.t + o.ahead), box: { x0, y0, x1, y1 }, full: o.full ?? (rung === 'close' ? FULL_PEOPLE : 0), goal: o.goal, dots: o.dots, at: (c) => { const [x, y] = cellPx(c); return tileOf(x, y); }, where,
+      how: (p) => { const b = bodies.get(p.id) ?? body(w, p); const q = p.squad ? w.squads[p.squad] : null; return settled({ look: dress(w, p, rank.get(p) ?? 0, own(p)).look, faceRight: b.right, view: b.view, moving: b.moving, phase: b.phase, ...(q && q.who[0] === p.id ? { leader: true } : {}) }); },
+    };
+    return v;
+  }
+  const dress = (w: World, p: Person, i: number, own: boolean): Dressed => (own || i < OWN_LOOKS ? lookOf(w, p) : sharedLook(w, p));
+
+  /** Everybody's picture and what they hold. */
+  function people(v: Seen, standing: Stamp[], shine: Stamp[], torches: [Person, Px][]): void {
+    const { w, me } = v; const first = ((w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []);
+    v.shown.forEach((p, i) => {
+      const b = bodies.get(p.id)!;
+      if (i >= v.full) { if (w.things[(p.plan?.steps[0] as { at?: ThingId } | undefined)?.at ?? 'x0']?.beds && p.plan?.steps[0]?.do === 'sleep') return; standing.push({ pic: figureOf(w, p, b.moving && Math.floor(b.phase * 4) % 2 ? 1 : 0), x: b.x, y: b.y }); if (p.hand === 'torch') torches.push([p, [b.x, b.y]]); if (p === me) mark(v, p, v.how(p), [b.x, b.y], shine); return; }
+      const own = p === me || first.includes(p.id); const d = dress(w, p, i, own); let s: PersonState = v.how(p); let sh: Shift = {};
+      for (const q of PEOPLE) { const { lift, dx, dy, hide, small, over, ...more } = q.person!(v, p); s = { ...s, ...more }; if (lift || dx || dy || hide || small || over) sh = { lift: (sh.lift ?? 0) + (lift ?? 0), dx: (sh.dx ?? 0) + (dx ?? 0), dy: (sh.dy ?? 0) + (dy ?? 0), hide: sh.hide || hide, small: small ?? sh.small, over: over ?? sh.over }; }
+      if (s.act && s.act !== 'tired' && s.act !== 'pull' && s.act !== 'wave' && s.act !== 'point') { s.moving = false; s.view = 'side'; } s = settled({ ...s, phase: s.moving ? b.phase : s.act ? b.phase * 1.1 : b.phase }); if (sh.small) s.look = { ...s.look, age: sh.small === 1 ? 'small' : 'child' };
+      const dd = s.look === d.look ? d : { key: `${d.key}${s.look.cut}${s.look.age ?? ''}`, look: s.look }; const x = Math.round(b.x) + (sh.dx ?? 0), y = Math.round(b.y) + (sh.dy ?? 0) - (sh.lift ?? 0);
+      if (!sh.hide) standing.push({ pic: personPic(dd, s, sh.over), x, y, foot: b.y }); if (s.torch) torches.push([p, [b.x, b.y]]);
+      if (v.dark > 0 && (s.torch || s.leader) && !sh.hide && !hidden(v, x, y - 16)) shine.push({ pic: shinePic(dd, s), x, y });
+      if (p === me) mark(v, p, s, [x, y], shine, dd, sh.over);
+    });
+  }
+  /** The marker, or its way over from whoever had it before. */
+  function mark(v: Seen, p: Person, s: PersonState, at: Px, shine: Stamp[], d: Dressed = { key: String(p.look), look: s.look }, over?: Shift['over']): void {
+    const now = v.clock * 1000; if (marked !== p.id) { const old = marked ? bodies.get(marked) : null; if (old && Math.hypot(old.x - at[0], old.y - at[1]) < 700) pass = { from: [old.x, old.y - 30], to: p.id, at: now }; marked = p.id; }
+    const inBed = p.plan?.steps[0]; const [tx, ty] = markerTip(s);
+    if (pass && pass.to === p.id && now - pass.at < PASS_MS) {
+      const k = Math.floor(((now - pass.at) / PASS_MS) * 12) / 12; const from: Px = [Math.round(pass.from[0] - at[0]), Math.round(pass.from[1] - at[1])]; const w = Math.abs(from[0]) + 80, h = Math.abs(from[1]) + 160 + Math.round(Math.hypot(...from) * 0.25);
+      const ax = Math.max(0, -from[0]) + 40, ay = Math.max(0, -from[1]) + h - Math.abs(from[1]) - 40; shine.push({ x: at[0], y: at[1], pic: { key: `pass|${from}|${tx},${ty}|${k}`, w, h: h + 40, ax, ay, draw: (c, x, y) => drawMarkerPass(c, [x + from[0], y + from[1]], [x + tx, y + ty], k) } }); return;
+    }
+    pass = null; if (v.reach === 'wide') return;
+    if (v.reach === 'close' && !(inBed?.do === 'sleep' && inBed.at && v.w.things[inBed.at]?.beds)) shine.push({ pic: markPic(d, s, Math.sin(v.clock * 4) > 0, v.dark > 0.3 ? 0.5 : 0, over), x: at[0], y: at[1] });
+    else shine.push({ pic: dotPic(true, Math.sin(v.clock * 4) > 0), x: at[0], y: at[1] - (v.reach === 'close' ? 40 : 14) });
+  }
+
+  /* ---- light ---- */
+  const TORCH_R = 3.46;
+  function lights(v: Seen, torches: [Person, Px][]): Light[] {
+    const { w } = v; const out: Light[] = []; if (v.dark <= 0) return out;
+    if (v.reach === 'wide') { // one light for a town, larger for more people; and whatever burns outside one
+      for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > w.t) && !(x.kind === 'homes/house' && !x.town)) { const [px, py] = cellPx(x.at); const t = x.town && w.towns[x.town]; if (t && t.land === v.land && apart2(x.at, t.at) <= 400) continue; out.push({ x: px, y: py, r: 35 * x.light.r, squash: 0.5, strength: 0.9, tint: 'fire' }); }
+      for (const t of Object.values(w.towns)) if (t.land === v.land) { const n = v.things.some((x) => x.town === t.id && x.light && (x.light.to < 0 || x.light.to > w.t)); if (!n) continue; const [px, py] = cellPx(t.at); out.push({ x: px, y: py, r: 130 + Math.min(170, 12 * Math.sqrt(sizeOf(w, t.id)) * 1.5), squash: 0.5, strength: 0.95, tint: 'window' }); }
+      return out;
+    }
+    for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > w.t)) { const [px, py] = cellPx(x.at); const fire = x.kind === 'hands/fire'; out.push({ x: px, y: py, r: 35 * x.light.r, squash: 0.5, strength: fire ? Math.min(1, flicker(v.clock, Number(x.id.slice(1)))) : 0.9, tint: fire ? 'fire' : 'window' }); }
+    const lit = new Set<SquadId>(); const joined: Light[] = [];
+    for (const [p, [x, y]] of torches) { // one light for a squad, never one a head
+      if (p.squad && ranked(w, p)) { if (lit.has(p.squad)) continue; lit.add(p.squad); }
+      if (steps.join) { const n = joined.find((l) => Math.hypot((l.x - x) / CW, (l.y - y) / CH) <= 4); if (n) { n.r = Math.min(35 * 6, n.r + 9); continue; } }
+      joined.push({ x, y, r: 35 * TORCH_R, squash: 0.5, strength: 0.95 * flicker(v.clock, p.look), tint: 'torch' });
+    }
+    out.push(...joined); for (const q of LIGHTS) out.push(...q.lights!(v)); return shared(out);
+  }
+  /** Many lights on one spot are no brighter than two: each gives its share, or the air over a crowd would turn white. */
+  function shared(l: Light[]): Light[] {
+    if (l.length < 3) return l; return l.map((a) => { let n = 0; for (const b of l) { const d = Math.hypot(a.x - b.x, (a.y - b.y) * 2) / Math.max(a.r, b.r); if (d < 0.9) n += b.strength * (1 - d); } return n > 1.7 ? { ...a, strength: (a.strength * 1.7) / n } : a; });
+  }
+  /** What shines is painted over the dark, so what stands behind a house is left out by hand. */
+  const hidden = (v: Seen, x: number, y: number): boolean => v.things.some((h) => { if (!h.beds) return false; const [hx, hy] = cellPx(h.at); return Math.abs(x - hx) < 26 && hy - y > 4 && hy - y < 46 + 14; });
+  const sizes = new WeakMap<World, { t: number; n: Map<string, number> }>();
+  function sizeOf(w: World, id: TownId): number { let s = sizes.get(w); if (!s || w.t - s.t > 200 || w.t < s.t) { s = { t: w.t, n: new Map() }; for (const p of Object.values(w.people)) s.n.set(p.town, (s.n.get(p.town) ?? 0) + 1); sizes.set(w, s); } return s.n.get(id) ?? 0; }
+
+  /* ---- from far off ---- */
+  /** The line worn between two towns: each to the nearest two it can walk to. */
+  function worn(v: Seen): Stamp[] {
+    const { w, land } = v; const t = Object.values(w.towns).filter((x) => x.land === land && sizeOf(w, x.id) > 0); if (t.length < 2) return []; const out: Stamp[] = []; const seen = new Set<string>();
+    for (const a of t) for (const b of t.filter((x) => x !== a).sort((x, y) => apart2(x.at, a.at) - apart2(y.at, a.at)).slice(0, 2)) {
+      const k = [a.id, b.id].sort().join(); if (seen.has(k)) continue; seen.add(k); let l = roads.get(k + w.lands[land].stamp);
+      if (!l) { l = []; if (reach(w, land, a.at, b.at)) { let last = -1; for (let g = 0; g < 200_000; g += 700) { const c = along(w, land, a.at, b.at, g); if (c === last) break; last = c; l.push(cellPx(c)); } } roads.set(k + w.lands[land].stamp, l); }
+      l.forEach(([x, y], i) => out.push({ pic: wornPic(i), x, y }));
+    }
+    return out;
+  }
+  function far(v: Seen, flat: Stamp[], shine: Stamp[]): void {
+    flat.push(...worn(v)); const beat = Math.floor(v.clock * 2);
+    for (const q of Object.values(v.w.squads)) if (q.land === v.land && q.order.do !== 'hold' && q.order.do !== 'camp') { const [x, y] = cellPx(q.trail[0]); shine.push({ pic: bannerPic(beat), x, y }); }
+    if (v.dots) for (const p of v.shown) if (p !== v.me) { const b = bodies.get(p.id)!; shine.push({ pic: dotPic(false, false), x: b.x, y: b.y }); }
+    if (v.me) { const b = bodies.get(v.me.id); if (b) shine.push({ pic: dotPic(true, Math.sin(v.clock * 4) > 0), x: b.x, y: b.y }); }
+  }
+
+  function frame(v: Seen, cam: Cam): Frame {
+    const t0 = performance.now(); const { x0, y0, x1, y1 } = v.box; const flat: Stamp[] = [], standing: Stamp[] = [], shine: Stamp[] = []; const torches: [Person, Px][] = [];
+    const seen = (s: Stamp): boolean => s.x - s.pic.ax < x1 && s.x - s.pic.ax + s.pic.w > x0 && s.y - s.pic.ay < y1 && s.y - s.pic.ay + s.pic.h > y0;
+    for (const q of GROUND) for (const s of q.ground!(v)) if (seen(s)) flat.push(s); for (const x of v.things) { const l = SHOWS.get(x.kind)?.things?.(v, x); if (l) for (const s of l) if (seen(s)) standing.push(s); }
+    if (v.goal && v.goal.land === v.land) { const [x, y] = cellPx(v.goal.at); if (v.reach === 'wide') { if (!v.dots) shine.push({ pic: goalPic(Math.floor(v.clock * 3)), x, y }); } else flat.push({ pic: goalPic(Math.floor(v.clock * 3), false), x, y }); }
+    if (v.reach === 'wide') far(v, flat, shine); else people(v, standing, shine, torches); for (const q of SHINE) for (const s of q.shine!(v)) if (seen(s) && !hidden(v, s.x, s.y)) shine.unshift(s);
+    const l = lights(v, torches); spent.people = performance.now() - t0;
+    return { cam, land: v.land, hour: (7 + v.w.t / HOUR) % 24, dark: v.dark, clock: v.clock, flat, standing, lights: l, shine };
+  }
+  return { look, frame, spent, at: (p: Person): Px | null => { const b = bodies.get(p.id); return b ? [b.x, b.y] : null; }, facing: (p: Person): readonly [number, number] | null => { const b = bodies.get(p.id); if (!b?.moving) return null; const d = Math.hypot(b.vx, b.vy) || 1; return [b.vx / d, b.vy / d]; }, sizeOf, forget: () => { bodies.clear(); } };
+}
+export type Framer = ReturnType<typeof makeFramer>;
+/** Which season colours the land on a day: twelve days each, and the first is spring. */
+export const seasonOf = (t: number): 'spring' | 'summer' | 'autumn' | 'winter' => (['spring', 'summer', 'autumn', 'winter'] as const)[Math.floor(Math.max(0, Math.floor((t + HOUR) / DAY)) / 12) % 4];
+/** Small numbers out of a name, for a picture only. */
+export const chance = (s: string, n: number): number => hash(s) % n;
+export { WIDE, placeOf, whereIs };
+export type { Cell };

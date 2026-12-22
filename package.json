@@ -36,6 +36,7 @@
     "./homestead":  { "types": "./dist/homestead.d.ts",  "default": "./dist/homestead.js" },
     "./TheValley":  { "types": "./dist/TheValley.d.ts",  "default": "./dist/TheValley.js" },
     "./game":       { "types": "./dist/game/index.d.ts", "default": "./dist/game/index.js" },
+    "./TheGame":    { "types": "./dist/game/page/TheGame.d.ts", "default": "./dist/game/page/TheGame.js" },
     "./PastDays":   { "types": "./dist/PastDays.d.ts",   "default": "./dist/PastDays.js" },
     "./Catalog":    { "types": "./dist/Catalog.d.ts",    "default": "./dist/Catalog.js" },
     "./package.json": "./package.json"

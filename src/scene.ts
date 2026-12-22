@@ -4268,7 +4268,9 @@ export function renderGenesis(
    * byte-identical: with no avatar the pass below is one null check. */
   avatar?: AvatarDraw | null,
   /** Absent on every seed-only world, on the same terms as the avatar. */
-  extras?: readonly SceneExtra[]
+  extras?: readonly SceneExtra[],
+  /** What lies flat on the ground, under every plant and everybody. `ctx` is in world pixels. Absent on every seed-only world. */
+  under?: (ctx: Ctx) => void
 ): void {
   const { zoom, vw, vh } = view;
   // `?perf=2` only: a stopwatch that is lapped at each phase boundary below.
@@ -4406,6 +4408,7 @@ export function renderGenesis(
     if (!stage) continue;
     drawBridge(g, scene.map.river, br.gx, br.gy, br.span, stage, br.material);
   }
+  under?.(g);
   if (P) lap('roads');
 
   /* ---- the standing wood, the stumps and the dressing, off one layer ----- */
