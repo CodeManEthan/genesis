@@ -531,8 +531,10 @@ dark for 375 to 450 of 600 ticks.
 | `homes` | It could say on the button, and not only on the card of the site, that a house comes out rough; and draw water at a `jobs/well` as at a barrel |
 | `river` | There is no `river/sound`, so a rough raft stays rough |
 | `lead` | An order to work hands out a master's act to anybody in the ranks: they get practice and it moves on, though only a master can end it. Only those for whom `makes` is not null should get it |
+| `river` | With a boat that takes four loads the goal still asks for a way over that carries more than one load. A flood turns the river brown for a day, and nothing on the screen says so once the note is gone |
+| `life`, `lead` | Whoever is carried stays on the ground until they are suddenly there |
 | `work` | Nobody goes fishing, sets snares, mends or does a master's work by themselves until its list has them. The choice of a trade on somebody's card is there from the day `work` is on, because until then it would change nothing |
-| The page | Tab goes to the next person, so a part's button in a card cannot be reached by it: `jobs` has keys of its own (J, then a number). The outline round whoever is steered, and the mark over them, cover most of a hat. A panel in the slot `line` is drawn nowhere. A card stays while the speed test is open, and with it the keys of `jobs` |
+| The page | Tab goes to the next person, so a part's button in a card cannot be reached by it: `jobs` has keys of its own (J, then a number). The outline round whoever is steered is cut from the body alone, so an apron and a hat lie under it, and at night the lit copy of them is drawn without either (`markPic` gets `over`). The picture on a card is drawn without what the parts put on somebody. Fish in the arms looks like a crate of berries, because both are `food`. A panel in the slot `line` is drawn nowhere. A card stays while the speed test is open, and with it the keys of `jobs` |
 
 ### What was tried
 
@@ -561,3 +563,9 @@ dark for 375 to 450 of 600 ticks.
 
 These clocks cannot tell a tenth of a limit from the machine's own ups and downs: the middle of the second turn is half a millisecond higher with `jobs`, where a tenth is 0.4. Counted by a profile of the same 26 seconds of work, both versions take the same, and what `jobs` does itself is about 0.2 s of
 it, under 1 in 100. The crowds in one spot did not differ. Everybody far is on the edge with and without.
+
+### The page, after it had been played by somebody who had not seen it
+
+What was changed: a master's hat sits on the head and has a golden feather, because some people wear a white one of their own; a fisher sits right by the water with the line in it, and the net hangs in the river; the boat goes over the water with whoever is in it; the walls of a long house go
+up; what a place is for is the first button there; a master's work says what it takes to whoever cannot do it, too; a well keeps away from the store; a bow and the first catch of a net are told; the choice of a trade fits on a phone and is answered, and is not offered for somebody who is down.
+Left as it was: bent over their work nobody wears the apron, and a hat only sits on whoever stands or sits.
