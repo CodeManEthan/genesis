@@ -42,7 +42,7 @@ function habit(v: View, p: Person, k: Kept): Partial<PersonState> & Shift {
 }
 function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
   const lead = sliceOf(v.w).leaders.includes(p.id); const out: Partial<PersonState> & Shift = lead ? { leader: true } : p.squad && sliceOf(v.w).stands[p.id] ? { leader: undefined } : {}; if (!p.squad || p.down !== null) return out; const k = seen(v);
-  const l = k.load.get(p.id); if (l && v.clock - l.at < LAYS && v.clock >= l.at && !p.pulls) return { ...out, act: 'gather', grass: undefined, moving: false, over: layOver(l.what, Math.min(2, Math.floor(((v.clock - l.at) / LAYS) * 3))) };
+  const l = k.load.get(p.id); if (l && v.clock - l.at < LAYS && v.clock >= l.at && !p.pulls) return { ...out, act: 'warm', grass: undefined, moving: false, over: layOver(l.what, Math.min(2, Math.floor(((v.clock - l.at) / LAYS) * 3))) };
   const pair = k.pairs.get(p.id); if (pair && ranked(v.w as World, p) === !!p.squad) return { ...out, load: 'shoulder', ...(pair.to ? { over: logOver(...pair.to) } : {}) };
   if (v.w.squads[p.squad]?.who[0] !== p.id) return out; const c = k.size.get(p.id); if (c && v.clock >= c.at && v.clock - c.at < CALLS && !p.pulls && !v.how(p).moving) return { ...out, act: 'wave', over: callOver(Math.floor(v.clock * 5)) };
   return { ...out, ...habit(v, p, k) };
