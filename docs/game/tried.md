@@ -522,7 +522,7 @@ All **measured** on the rules in Node or in Chromium without a graphics chip.
 | The made-up world of 5,000, before and after | Half of all seconds 3.4 and 3.6 ms of 4; the longest tick 3.8 and 2.8 ms of 16; opened in 32 and 40 ms of 60 |
 | The river's own part of a tick, 500 near | 0.02 ms, 0.09 at most |
 | What is drawn for it | Up to 32 pictures, 0.11 ms a frame |
-| The crowds on the page | The row failed once in the whole run (33 frames a second at worst, 2 of 3 runs hold) and held in both runs by itself, as it did before the river |
+| The crowds on the page | The row failed once in the whole run (33 frames a second at worst, 2 of 3 runs hold). By itself it held in 2 of 2 runs with the river and in 1 of 2 before it |
 
 **A press means what stood there.** The page takes a press within a third of a second after the buttons changed as meant for the old ones. A script that presses sooner starts something else; a person does not.
 
