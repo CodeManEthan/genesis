@@ -53,7 +53,7 @@ What is short is named in `whyNot`. Every `done` looks again.
 4. **Carts in the hauling.** This part gives `work` tasks of rank 3, one for each cart or sledge that is empty, that nobody pulls, that belongs to the town or to none and stands within 14 cells of its store:
    - Named `haul/<from>/<to>/<good>/<n>/<good>/<n>/<cart>`. The first seven pieces are as `work` writes them, so it counts these loads as on their way.
    - Steps: go to the cart, `hitch`, go to the store, take the good out, go to the other store, put it, take the good for home, go home, put it, `unhitch`.
-   - The two goods and how many are found by the three conditions of rule 6 in [work](work.md), up to `room` and 2 more. Loads already claimed are read off `Plan.slot`, over `peopleOf` the two towns, once for each call.
+   - The two goods and how many are found by the three conditions of rule 7 in [work](work.md), up to `room` and 2 more. Loads already claimed are read off `Plan.slot`, over `peopleOf` the two towns, once for each call.
    - Only when out and back together are 5 loads or more; both stores `reach` each other in mode `cart`; the whole way, `cost / 75` for each walk, ends by 18; and fewer than one in three of the town are out on a `haul/`.
    The river stands in the way of this until there is a bridge. By raft a cart goes only with somebody who is steered.
 5. **A cart left with something in it**, over 6 cells from its town's store: task `carts/bring-<cart>`, 1 hand, rank 5: go, `hitch`, go to the store, put each good, `unhitch`. Not within 5 cells of `landing` or `narrows` while no crossing stands, not within 6 cells of a `homes/site`, and not within 8 cells of somebody who is steered: it was put there on purpose.

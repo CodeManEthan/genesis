@@ -27,25 +27,25 @@ Built one after another, the order is the order of this page, left to right and 
 | --- | --- | --- | --- | --- |
 | 0 | [floor](parts/floor.md) | The joined branches, one camera for the homepage and the game, two views, the clock, log, save, page, squads, `life` and `hands`, the speed pages | | A valley to walk and work in, and two people to bring together |
 | 1 | [river](parts/river.md) | Three ways over | life, jobs | The first challenge, with a beginning and an end |
-| 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes, lead, wolves | Night matters |
-| 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water | night, lead, food, jobs | A town that can grow |
+| 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes, lead, wolves, traits | Night matters |
+| 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water | life, night, lead, food, jobs, traits | A town that can grow |
 | 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, the great way | life, river, night, boar, traits, jobs | People who can be trusted with the work |
 | 2 | [traits](parts/traits.md) | How the three traits grow, and what they do for others | | People who are not alike |
 | 2 | [jobs](parts/jobs.md) | Getting good, teaching, rough and sound, what only a master makes | | People worth keeping |
 | 2 | [lead](parts/lead.md) | Asking somebody along, squads, orders that stand | river, night, homes, boar, work, traits | Doing things with several people |
-| 2 | [boar](parts/boar.md) | The thicket and its berries | lead, work, food, jobs | A second challenge, near home |
+| 2 | [boar](parts/boar.md) | The thicket and its berries | work, food, jobs | A second challenge, near home |
 | 2 | [wolves](parts/wolves.md) | The far wood, dark that can hurt | lead, away, work, jobs | The far bank has a price |
 | 3 | [crag](parts/crag.md) | Stone | work, jobs | Bridges |
-| 3 | [bog](parts/bog.md) | Peat | work, jobs | Fires that last the night |
+| 3 | [bog](parts/bog.md) | Peat | work | Fires that last the night |
 | 3 | [water](parts/water.md) | Fish and oil, and somebody who lives there | work, jobs | Lamps |
 | 3 | [tower](parts/tower.md) | A ruin, a traveller | work, jobs | A light seen from everywhere |
 | 4 | [carts](parts/carts.md) | Sledge, carts in the hauling, worn ways | work, river, life, jobs | Heavy goods move |
-| 4 | [meadow](parts/meadow.md) | A second town | homes, lead, river | Two towns that need each other |
+| 4 | [meadow](parts/meadow.md) | A second town | homes, river | Two towns that need each other |
 | 4 | [away](parts/away.md) | The three marks, what can happen while closed, raiders, one account on return | homes, wolves | A world that goes on |
 | 5 | [food](parts/food.md) | Fields | work, life | More mouths |
 | 5 | [family](parts/family.md) | Children, newcomers | homes, life, jobs, boar | A town that grows from within |
 | 5 | [chiefs](parts/chiefs.md) | Town leaders and a king | homes, life, work | Many towns with few orders |
-| 5 | [lands](parts/lands.md) | Other lands, side by side in the wide view | lead, life, work | Somewhere else to go |
+| 5 | [lands](parts/lands.md) | Other lands, side by side in the wide view | life, work | Somewhere else to go |
 
 "Reads offers of" is never "waits for". Until that part lands its offers give the plain answers in [the foundation](foundation.md), section 7, and every brief is checked with those.
 

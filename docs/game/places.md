@@ -1,9 +1,5 @@
 # The places, and the first ten minutes
 
-![One valley and its places](pictures/4-one-valley.png)
-
-*The picture shows somebody camped over the river. Nobody is, unless the second of the first two begins there.*
-
 | Place | Which bank | Walk, middle valley (**measured**) | Found in | Good for | Over when | Brief |
 | --- | --- | --- | --- | --- | --- | --- |
 | River | Between | 7 tiles from home | Every valley | Everything beyond it | Somebody has crossed by a way that carries more than one load | [river](parts/river.md) |

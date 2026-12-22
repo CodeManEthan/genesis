@@ -80,6 +80,7 @@ An easy way to house somebody is a fire: 3 loads and one tired person, every nig
 10. **Until `work` lands** (`w.rules.work` is 0) `next` gives the tasks of rule 7 itself, and one trip for water while a barrel holds less than 1 for each person: by day, own town, at most two people at once, counted by `Plan.slot` over `peopleOf(w, town)`, before `hands` is asked.
 11. **Closed:** all of it goes on by the hour, but a night in the open takes no health. Half a house stays half a house, and nothing falls down.
 12. **Somebody alone** can build a house: 480 seconds of work, over as many days as they like. If everybody has died, houses and sites stay as they are, until somebody lives there again.
+13. **The story's step.** In `l0_0`, once `offers.life.met` and while a town there has somebody bedless, `goal` answers `homes/roof` and that town's `at`; else null. Nothing waits for it.
 
 One person too many costs about 230 seconds each night, in a lost morning and wood. A house pays that back in roughly two and a half nights (worked out from the numbers, not measured).
 

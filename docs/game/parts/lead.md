@@ -59,7 +59,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
    | None of these | Stays in the ranks |
 
    **Water.** When the head comes to the shallows and no trunk or bridge stands, whoever in the ranks has more than one load first puts the rest down on the bank, `hands/down` with `data` 1. The raft takes two of them along (`river`), and the others come after by whatever way is open.
-4. **What the order is.** While a leader is steered, every 20 ticks the order is read off what they do, and shown on the line: "If you leave: go on felling by the narrows."
+4. **What the order is.** While a leader is steered, every 20 ticks the order is read off what they do, and shown on the line: "Left alone, Wren's squad goes on felling by the narrows."
    - `hands/fell`: `fell`, `at` the tree. `hands/forage`: `forage`, `at` the cell.
    - Another act of 400 ticks or more that is not `own`: `act`. Never one whose kind begins with `boar/` or `wolves/`: those leave no order, and the one they had before stands.
    - Their load went up beside a thing that holds that good: that is `from`. It went down beside one: that is `to`. With both, for one good: `carry`. After `fell` or `forage`, `to` alone is kept with that order, and what is gathered is taken there.

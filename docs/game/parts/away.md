@@ -104,7 +104,7 @@ All of it goes on `sheet.tsx`, each step by day and by night.
 | Two towns, 100 days, stores of 10 and of 300, 3 people and 30 | How often they come differs by more than 1 in 5, or how many they are differs at all |
 | Every harm, open and closed | It has no sighting at the step before it for at least 12 hours |
 | Towns that said `holds`, away for a night, a week, two months, a year | One load, one health or one person is lost to anything named in rule 4 |
-| Fifty towns in ten lands, 200 days | More than one band at a time, or they come more than twice as often as to two towns |
+| Fifty towns in nine lands, 200 days | More than one band at a time, or they come more than twice as often as to two towns |
 | Unlit second town, nothing seen on leaving, a week and two months, 8 valleys | A step over 0 |
 | The same with step 1 on leaving | Other than step 2, or more than half the food; anybody gone, down or dead |
 | The ring at `meadow` and at 200 other places | It is not closed after all pieces, takes over 24 wood, or a place that could be reached no longer can |

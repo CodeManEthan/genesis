@@ -32,7 +32,7 @@ them while the game is closed. A **load** is what one person carries comfortably
 a real week, so one year. A child helps at 2 and is grown at 5. How long people live is not settled, so no rule asks how old a grown person is. `Person.born` is kept, and that is all the room a later rule needs.
 Nobody joins, is born, leaves or dies while the game is closed.
 
-**Dark** is from 19 to 6, five and a half minutes. When everybody is asleep the page runs the ticks faster, 14 ticks a frame, about 8 seconds for a night; the rules do not know it.
+**Dark** is from 19 to 6, five and a half minutes. When everybody is asleep the page runs the ticks faster, 840 ticks a second whatever the frames do, about 8 seconds for a night; the rules do not know it.
 
 ### What may differ between near and far
 
@@ -124,7 +124,7 @@ export interface Person {
   id: PersonId; name: string; born: number; // the day, below zero for the first ones
   look: number; // a seed for `townLooks`; it never says anything about rank or who is being controlled
   trait: Trait; traitPoints: number; // 0 to 100; level 2 from 24, 3 from 60
-  practice: Partial<Record<Job, number>>; // 0 to 384; good from 48, master from 288. The highest is their job
+  practice: Partial<Record<Job, number>>; // 0 to 384; good from 48, master from 288. Their job is `aim`, else the highest
   today: Partial<Record<Job, number>>; // ticks at each job since dawn. The core counts them and clears them after dawn
   aim: Job | null; // the job they were asked to take up
   town: TownId; land: LandId; u: number; v: number; // grains. Somebody in the ranks of a squad is where `placeOf` says
@@ -386,7 +386,7 @@ All of it is in [the core](core.md). What a builder has to know:
 - **An absence** is one entry of whole hours by `u0`. The first runs only to the next full hour. It ends its tick. At most 480 days, whatever a broken clock asks for.
 - **The first copy:** `newSave` before the opening entries, live them, `put`, then `pack` at once, before anything is stored. A tail with a survey in it is not lived when opening.
 - **A slice may be read before it was ever given**: treat a missing one as its first value.
-- **Needs first, then the job.** `NEXT` asks for safety, food, a bed and whoever leads before it asks `work`, and `work` gives them their own job's task before another.
+- **Needs first, then the job.** `NEXT` asks for safety, food, a bed and whoever leads before it asks `work`, and `work` gives what the town is short of, then their own job's task, then anything left.
 - **A long absence can be shown passing:** `awayBegin`, then `awayOn` for a day between two frames, then `awayEnd`. The world is the same as from the one entry, and the entry is what is written.
 - **After an absence nobody is steered.** The page packs at once, remembers who it was, and writes `world/be` for them, or for the lowest-numbered grown person who can walk, if they are gone or down.
 
@@ -416,7 +416,7 @@ Each part may answer `goal` with one step: a line, a land and a cell. `goalOf` t
 
 ### Traits, jobs and levels
 
-One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger does not slow the hardy. A job is a different thing: it is whatever somebody has most `practice` in. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as good at everything and what they make is sound.
+One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger does not slow the hardy. A job is a different thing: it is the one they were asked to take up, `aim`, else whatever they have most `practice` in. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as good at everything and what they make is sound.
 
 ### Danger
 
@@ -619,7 +619,7 @@ The app sees to new versions of the game; the page does not look for any. The on
 
 **Files two parts would have fought over** are all written in wave 0 and then belong to nobody: `package.json`, `tsup.config.ts`, the lists `src/game/parts/all.ts`, `painters.ts`, `panels.ts` and `sheets.ts` (every part is in them from the first day, as a stub at version 0; a version above 0 is what turns a part on), `src/game/offers.ts`, `src/Catalog.tsx`, `src/scene.ts`, `src/camera.ts`, `src/WalkPad.tsx`, `src/phone-bridge.ts`, `src/art*.ts`, `src/light.ts`, `src/game/page/`, `README.md` and `CLAUDE.md`. A part that needs one of them changed asks for it, and it is made as one change with nothing else in it.
 
-**What a part may read:** the `World`, everything in section 4, and the offers below. `work` alone also reads every part's `tasks`, through `parts/all.ts`. It imports them from `src/game/offers.ts` and never from another part's folder. Until a part lands, its offers give the plain answer on the right.
+**What a part may read:** the `World`, everything in section 4, the offers below, and `founderNames` from `src/names.ts`. `work` alone also reads every part's `tasks`, through `parts/all.ts`. It imports them from `src/game/offers.ts` and never from another part's folder. Until a part lands, its offers give the plain answer on the right.
 
 ```ts
 export interface Offers { // src/game/offers.ts                                        // plain answer
@@ -674,7 +674,7 @@ export declare const offers: Offers;
 
 ### The made-up world (`src/game/big.ts`, run by `scripts/game/big.mjs`)
 
-Ten lands, each a real survey, with five towns of a hundred people: 5,000 people in 50 towns, their houses, stores and lights, one person being controlled, 500 people in the near land. Everybody lives by the parts that have landed. **No later wave starts until this passes**, and every wave passes it again. The limits are for this machine, one run after another, and are about twice what was **measured** with the trial's `life` and `hands`.
+Ten lands, one more than a game can have, each a real survey, with five towns of a hundred people: 5,000 people in 50 towns, their houses, stores and lights, one person being controlled, 500 people in the near land. Everybody lives by the parts that have landed. **No later wave starts until this passes**, and every wave passes it again. The limits are for this machine, one run after another, and are about twice what was **measured** with the trial's `life` and `hands`.
 
 | | Measured | Fails over |
 | --- | --- | --- |
