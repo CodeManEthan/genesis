@@ -1013,7 +1013,7 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'The people at work are asked for by nobody yet',
     body:
-      'drawPerson, drawLongLog and drawHandcart (art-people.ts) take every state from their caller, and no page but this one calls them. The founder is one of the five looks: standing, walking and chopping go to drawFounder itself, and the poses it never had are drawn to the same frame. drawHandcart is not drawCart: that one is a townsperson and a cart in a single drawing, with no way to be empty. Every kind of work is seen from the side only; a person walking up or down the screen with a load has a front and a back.',
+      'drawPerson, drawLongLog and drawHandcart (art-people.ts) take every state from their caller, and no page but this one calls them. Nobody among them is special: every look goes through the same code, townLooks (townsfolk.ts) chooses a townful from a seed, and drawFounder is never called. drawMarker (marker.ts) says who is being controlled and is put on by the caller, as the pennant is. The ordinary folk of the homepage are still drawBot, and look nothing like these. drawHandcart is not drawCart: that one is a townsperson and a cart in a single drawing, with no way to be empty. Every kind of work is seen from the side only; a person walking up or down the screen with a load has a front and a back.',
   },
   {
     head: 'The river has six ways over and the world uses three',

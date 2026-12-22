@@ -38,7 +38,7 @@ function town(): FirstCell[] {
       draw: (c, t) => forty.forEach((look, i) => drawPerson(c, (i % 8) * 23, Math.floor(i / 8) * 34, { look, view, phase: t + i })),
     });
   }
-  const one = forty[5];
+  const one = forty[0];
   const ages: [Age, string][] = [['small', 'about four'], ['child', 'about ten'], ['grown', 'grown'], ['old', 'old: stooped, grey, with a stick']];
   for (const [age, sub] of ages) {
     const look: Look = { ...one, age };

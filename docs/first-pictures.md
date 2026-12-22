@@ -11,6 +11,8 @@ anything, and no page except `/catalog` calls any of it yet.
 | module | holds | import |
 | --- | --- | --- |
 | `src/art-people.ts` | people, what they carry, their work, the handcart | `@codemanethan/genesis/art-people` |
+| `src/townsfolk.ts` | a town of different people from a seed | `@codemanethan/genesis/townsfolk` |
+| `src/marker.ts` | the marker on whoever is being controlled | `@codemanethan/genesis/marker` |
 | `src/art-first.ts` | river crossings, fires, beds, the wolf, the den, the cliff | `@codemanethan/genesis/art-first` |
 | `src/light.ts` | darkness and light over a finished frame | `@codemanethan/genesis/light` |
 | `src/first-cells.ts` | one worked call for every state, as the catalog shows them | not exported |
@@ -32,7 +34,9 @@ The same at phone size: [dusk](first-pictures/scene-dusk-phone.png),
   same arguments always paint the same pixels. No function keeps a clock or a
   random number; a `seed` varies one that would otherwise repeat.
 - Fractions run from 0 to 1 and are clamped.
-- Sizes are in art pixels. The founder is 24 high.
+- Sizes are in art pixels. A grown person is 24 high.
+- Nobody is special. Who leads and who is being controlled are both put on by the
+  caller and can move to anybody.
 - Paint back to front, sorted by the anchor's `y`, as `renderGenesis` does.
 - `dir` is an angle on the screen: 0 is to the right.
 
@@ -51,7 +55,7 @@ The same at phone size: [dusk](first-pictures/scene-dusk-phone.png),
 ### `drawPerson(ctx, x, y, state)`
 
 **Anchor:** the ground between the feet. Asleep, the middle of the body. Wading,
-the water's surface. **Size:** 24 high (23 to 25 by look), within 17 either side, up
+the water's surface. **Size:** grown, 24 high (22 to 27 by look and hat), within 17 either side, up
 to 28 with an axe raised and 34 with a torch; asleep, 31 long and up to 13 high;
 a leader's pennant reaches 38 up.
 
@@ -71,23 +75,76 @@ a leader's pennant reaches 38 up.
 the caller's to draw. `gather` and `hammer` bring their own bush, basket, plank
 and peg.
 
-`LOOKS` has five people. Each differs from the rest in headwear, outline and
-colour, so one of the three can be lost and two are left.
+### Looks
+
+`LOOKS` has five people to begin with. Each differs from the rest in headwear,
+outline and colour, so one of the three can be lost and two are left. They are
+examples; any `Look` is drawn by the same code.
 
 | look | head | outline | colour |
 | --- | --- | --- | --- |
-| `founder` | straw brim | long coat | red; stands in the pale ring |
+| `straw` | straw brim | long coat, scarf | oatmeal |
 | `hood` | pointed hood | cloak to the shins | green |
 | `cap` | flat cap, full beard | broad jacket, short | ochre |
 | `kerchief` | dotted rose kerchief | dress to the ground | blue |
 | `topknot` | knot of black hair | tunic, bare arms, tall | violet |
 
-A new person is a new `Look`: `head`, `cut`, `coat`, `trim`, `skin`, `hair`, and
-optionally `beard`, `tall` (extra leg, in pixels) and `ring`. The ring means
-"this one is yours", as it does for `drawFounder`, so give it to one person.
+| field of a `Look` | values |
+| --- | --- |
+| `head` | `straw` `hood` `cap` `kerchief` `topknot` `crop` `long` `curls` `braid` `bald` `wool` `felt` |
+| `cut` | `coat` `cloak` `jacket` `skirt` `tunic` `apron` `vest` `robe` `poncho` |
+| `coat`, `trim`, `skin`, `hair` | `#rrggbb`. A `vest` is worn in `trim` over a shirt in `coat` |
+| `beard`, `scarf` | true or absent |
+| `tall` | extra leg in pixels, -1 to 1 |
+| `age` | `small` (about four, 14 to 18 high), `child` (about ten, 18 to 22), `grown`, `old` (stooped and grey, on a stick when both hands are free) |
 
-Standing, walking and chopping with the founder's look go to `drawFounder`
-itself. Only the poses it never had are drawn here.
+Change `age` and nothing else and it is the same person at another age. Hair
+goes grey by itself: `hair` stays the colour it was.
+
+### A town — `townsfolk.ts`
+
+![a town](first-pictures/town.png)
+
+| function | gives |
+| --- | --- |
+| `townLooks(seed, count, ageOf?)` | `count` looks. Pure; the first ten of forty are what asking for ten gives. Without `ageOf(i)`, of every eight five are grown, two are children and one is old |
+| `unlike(a, b)` | how easy two looks are to tell apart, 0 for twins |
+
+Each person is the least like everybody before them out of 48 tries, and the last
+six count for more, since people who arrive together stand together. Over 200
+seeds of forty people no two came nearer than 1.5, which takes at least two of
+head, outline and colour. Forty take about 40 ms: ask once and keep them.
+
+### Who is being controlled — `marker.ts`
+
+![the marker](first-pictures/marker.png)
+
+A mint rim, one pixel round their outline, and a white point hanging overhead.
+It fits any look, pose, load, depth of water or light, because it is made from
+the state they were drawn with. The leader's pennant is gold, on a pole, to one
+side; somebody can have both.
+
+```ts
+drawPerson(ctx, x, y, state);           // sorted in with everything else
+// ... the rest of the frame, then last of all, or in paintNight's `shine`:
+drawMarker(ctx, x, y, state, seconds);
+```
+
+| function | takes | notes |
+| --- | --- | --- |
+| `drawMarker(ctx, x, y, state, phase)` | exactly what `drawPerson` was given; seconds | paint it last. It shows through a tree somebody stands behind |
+| `drawMarkerPass(ctx, from, to, k)` | two points, `k` 0 to 1 | the point flies over with a tail and lands in sparks. About a third of a second, in place of `drawMarker` |
+| `markerTip(state)` | | where the point's tip hangs, from the anchor: add it to each anchor for `from` and `to` |
+| `drawMarkerPoint(ctx, x, y, small)` | its tip | the point alone, 13 wide, for a button or the edge of the screen |
+
+Somebody inside a larger drawing needs their own state and place:
+
+| drawing | ask |
+| --- | --- |
+| `drawHandcart(ctx, x, y, s)` | `cartPuller(s)`, at the same `x`, `y` |
+| `drawLongLog(ctx, ax, ay, bx, by, s)` | `longLogPair(ax, ay, bx, by, s)`: `front` at a, `back` at b |
+| `drawRaftCrossing(ctx, x, y, o)` | `raftCrew(o)`: for each aboard, `at` from the raft's anchor and `state` |
+| `drawBedroll(ctx, x, y, 'slept', o)` | `{look, act: 'sleep', faceRight, phase}`, one pixel up |
 
 ![carrying](first-pictures/carrying.png)
 ![working](first-pictures/working.png)
@@ -96,7 +153,7 @@ itself. Only the poses it never had are drawn here.
 
 | function | takes | anchor and size |
 | --- | --- | --- |
-| `drawLongLog(ctx, ax, ay, bx, by, s)` | `front`, `back` looks; `moving`, `phase`, `leader` | (ax, ay) is the ground under the one ahead, (bx, by) under the one behind. 26 to 34px apart. Draws both people |
+| `drawLongLog(ctx, ax, ay, bx, by, s)` | `front`, `back` looks; `moving`, `phase`, `leader`, `leads` `front` or `back` | (ax, ay) is the ground under the one ahead, (bx, by) under the one behind. 26 to 34px apart. Draws both people |
 | `drawHandcart(ctx, x, y, s)` | `load` 0 to 1, `goods` `logs` or `sacks`, `look`, `faceRight`, `moving`, `phase`, `leader` | the ground under whoever pulls; the cart trails 36px behind and stands up to 32 high. Without `look` it is left standing, shafts down |
 
 ### Pieces
@@ -123,7 +180,7 @@ with everything else.
 | `drawFallenTree(ctx, ax, ay, bx, by, {leaves = 1, seed})` | `leaves` 1 just down, 0 bare | a is where the roots tore out, b where its head lies; 60px is a good span |
 | `drawRaft(ctx, x, y, {built, dir, afloat, seed, phase})` | `built`, below | its middle, at the waterline or on the ground; about 42 long, the rail 22 up |
 | `raftSpot(dir, a, b)` | `a` along and `b` across, each -1 to 1 | the offset of a place on deck from the raft's anchor |
-| `drawRaftCrossing(ctx, x, y, {crew, goods, dir, phase, leader})` | up to three looks, first one poles; `goods` 0 to 1 | the raft's |
+| `drawRaftCrossing(ctx, x, y, {crew, goods, dir, phase, leader})` | up to three looks, first one poles; `goods` 0 to 1; `leads` is which of them has the pennant | the raft's |
 | `drawSackPile(ctx, x, y, count)` | 1, 2 or 3 | the middle of its foot; each sack is 9 high |
 | `drawFootbridge(ctx, ax, ay, bx, by, {built, layer, seed})` | `built`, below; `layer` `all` `deck` `rail` | the ground at each bank |
 
@@ -247,7 +304,8 @@ Things that sound alike, and which to use.
 
 | new | already there | the difference |
 | --- | --- | --- |
-| `drawPerson` | `drawFounder`, `drawBot` | calls `drawFounder` where it can; `drawBot` is a 17px townsperson |
+| `drawPerson` | `drawBot`, and the walker on `/play` | `drawBot` is a 17px townsperson of the homepage. The walker has a look, a ring and a pack of its own; nothing here calls it |
+| `drawMarker` | `drawPennant`, `drawOfferMark` | who is being controlled; who leads; which tree can be felled |
 | `drawHandcart` | `drawCart` | `drawCart` is one drawing of a person and a full cart |
 | `drawShallows` | `drawFord` | a ford has a road through it, trodden banks and stepping stones. Draw one or the other |
 | `drawFootbridge` | `drawBridge` | `drawBridge` carries a road and has no stages |

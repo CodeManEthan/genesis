@@ -179,7 +179,8 @@ makes no requests, for trying it on another machine or a phone.
 - `src/names.ts` — towns and founders
 - `src/scene.ts` — the renderer, and the only module that touches the DOM
 - `src/art.ts` — the pixel rasteriser and sprite factories everything draws with
-- `src/art-people.ts`, `src/art-first.ts`, `src/light.ts` — people at work, river
+- `src/art-people.ts`, `src/townsfolk.ts`, `src/marker.ts`, `src/art-first.ts`,
+  `src/light.ts` — people at work, who is being controlled, river
   crossings, fires, a wolf, and darkness with light in it: `docs/first-pictures.md`.
   Only `/catalog` uses them; `src/first-cells.ts` and `src/first-scene.ts` are its
   examples
