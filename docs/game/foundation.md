@@ -27,7 +27,7 @@ them while the game is closed. A **load** is what one person carries comfortably
 
 **A year is 48 days and a season 12.** Seasons colour the land and nothing waits for one. Somebody playing five hours a week sees about 46 days pass in
 a real week, so one year. **A life** follows from that: small jobs from 2 years old, grown at 5, slower from 24, and dead of age somewhere between
-26 and 36, which is half a year of real weeks or more. Nobody dies of age, joins, is born or leaves while the game is closed.
+26 and 36, which is half a year of real weeks or more. Nobody dies, joins, is born or leaves while the game is closed.
 
 **Dark** is from 19 to 6, five and a half minutes. When everybody is asleep the page runs the ticks faster, 14 ticks a frame, about 8 seconds for a night; the rules do not know it.
 
@@ -68,12 +68,13 @@ export type Tick = number; // ticks lived since the world began; tick 0 is 7 in 
 export type Cell = number; // v * WIDE + u, both from 0
 export type TownId = `t${number}`; export type PersonId = `p${number}`; export type ThingId = `x${number}`;
 export type LandId = `l${number}_${number}`; // l0_0 is home
+export type TripId = `j${number}`; // people away together, and what they brought
 export type PlayerId = `u${number}`; // u0 is the page itself, u1 the first player
 
 /* ---- the parts ---- */
 export const PART_NAMES = [
   'life', 'hands', 'river', 'night', 'homes', 'work', 'lead', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower',
-  'carts', 'meadow', 'away', 'food', 'trades', 'family', 'chiefs', 'lands',
+  'carts', 'meadow', 'away', 'food', 'trades', 'family', 'chiefs', 'lands', 'trips',
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 export type Kind = `${PartName}/${string}`;
@@ -81,7 +82,7 @@ export type Kind = `${PartName}/${string}`;
 export interface Say { key: Kind; with?: Record<string, string | number> }
 
 /* ---- goods ---- */
-export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron'] as const; // add at the end only
+export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide'] as const; // add at the end only
 export type Good = (typeof GOODS)[number];
 export type Goods = Partial<Record<Good, number>>; // whole loads
 
@@ -112,13 +113,15 @@ export interface Person {
   look: number; // which plain look; it never says anything about rank or who is being controlled
   town: TownId; land: LandId; u: number; v: number; // grains
   health: number; // 0 to 10. 6 or less is slow, 2 or less is down
-  hunger: 0 | 1 | 2 | 3; // fed, hungry, slow, leaving
+  hunger: 0 | 1 | 2 | 3 | 4; // days of food they are behind. Every one makes them slower; from 3 on it costs health
+  ate: number; toil: Tick; // the last day they had a meal; ticks of pulling not eaten for yet
   rep: number; deeds: { day: number; say: Say }[]; // the last eight
-  hand: 'axe' | 'spear' | 'torch' | null; wear: 'hide' | 'pelt' | null; back: 'frame' | null; // gear
+  hand: 'axe' | 'spear' | 'torch' | 'sack' | null; wear: 'hide' | 'pelt' | null; back: 'pack' | null; // gear. A sack takes both hands
   load: Goods; pulls: ThingId | null; // a cart or a sledge
   wetTo: Tick; woke: Tick; worn: boolean; // wet until; last woke rested; slept badly
   down: Tick | null; // since when they cannot walk
-  follows: PersonId | null;
+  follows: PersonId | null; // whoever they follow may follow somebody too: groups inside groups
+  stays: TownId | null; trip: TripId | null; // living in another town for now, or away with others. `town` stays what it was
   by: PlayerId | null; mask: number; // who is controlling them, and the heading held
   plan: Plan | null; lived: Tick; // up to when they have lived: people in far lands are behind by up to an hour
 }
@@ -145,7 +148,7 @@ export interface Act {
 
 /* ---- things: everything in a land that is not a person ---- */
 export interface Thing {
-  id: ThingId; kind: Kind; land: LandId; at: Cell; town: TownId | null;
+  id: ThingId; kind: Kind; land: LandId; at: Cell; town: TownId | null; trip?: TripId | null; // whose it is: a town's, a trip's, or nobody's
   holds?: Goods; room?: number; // a store, a heap, a cart
   light?: { r: number; to: Tick }; // cells, and when it goes out; -1 is for good
   beds?: number;
@@ -157,6 +160,13 @@ export interface Thing {
 export interface Keep { what: Good; n: number } // "keep this much here", six for a town at most
 export interface Town {
   id: TownId; name: string; land: LandId; at: Cell; store: ThingId; keeps: Keep[]; leader: PersonId | null; since: number;
+}
+/** People away together, for whatever reason. Who is in it is `Person.trip`; what is theirs is `Thing.trip`. */
+export interface Trip {
+  id: TripId; town: TownId; leader: PersonId | null; // where it began; who leads, null while nobody does
+  land: LandId; at: Cell; // where it is going
+  stage: 'meet' | 'walk' | 'stop' | 'there'; began: Tick;
+  n: Record<string, number | string>; // its part's own numbers
 }
 /** Something bad that has been seen. Step 0 is a sign, 1 is near, 2 does harm, 3 is the worst. */
 export interface Sighting {
@@ -179,7 +189,7 @@ export interface World {
   begun: Tick; // when the newest hour began, so that none is lived twice or left out
   next: number; // the next number for a new person, thing or town
   rules: Partial<Record<PartName, number>>;
-  lands: Record<LandId, Land>; towns: Record<TownId, Town>; people: Record<PersonId, Person>;
+  lands: Record<LandId, Land>; towns: Record<TownId, Town>; trips: Record<TripId, Trip>; people: Record<PersonId, Person>;
   dead: { id: PersonId; name: string; day: number; how: Say }[];
   things: Record<ThingId, Thing>;
   done: Record<string, number>; // work put into an unfinished act, hundredths of a tick
@@ -192,16 +202,22 @@ export interface World {
 type Some<T, K extends keyof T> = Partial<Pick<T, K>>;
 export type Effect =
   | { do: 'thing'; kind: Kind; land: LandId; at: Cell; more?: Partial<Omit<Thing, 'id' | 'kind' | 'land' | 'at'>> } // a new one
-  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'town' | 'room' | 'n'> } // your own things only
+  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'town' | 'trip' | 'room' | 'n'> } // your own things only
   | { do: 'gone'; id: ThingId } // your own; what it held lies there as a heap
   | { do: 'burn'; id: ThingId; ticks: number } // anybody may feed anything that gives light
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
   | { do: 'pay'; at: ThingId | PersonId; cost: Goods; then: Effect[] } // all of it, or nothing happens
   | { do: 'fell'; land: LandId; tree: number }
   | { do: 'hurt' | 'heal'; who: PersonId; n: number; how: Say }
-  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'follows' | 'down'> }
+  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'follows' | 'down'> }
   | { do: 'move'; who: PersonId; land: LandId; at: Cell } // carried, floated, swept
-  | { do: 'live'; who: PersonId; town: TownId }
+  | { do: 'live'; who: PersonId; town: TownId } // belong there from now on
+  | { do: 'stay'; who: PersonId; town: TownId | null } // live there for now and still belong to their own
+  | { do: 'trip'; town: TownId; leader: PersonId; land: LandId; at: Cell; who: PersonId[] } // a new one: `j${w.next}`. Whoever is in another one leaves it
+  | { do: 'trip-set'; id: TripId; set: Some<Trip, 'leader' | 'land' | 'at' | 'stage' | 'n'> }
+  | { do: 'trip-join'; id: TripId | null; who: PersonId } // null: out of the one they are in
+  | { do: 'trip-end'; id: TripId } // everybody is out of it, and what was the trip's is the town's it began in
+  | { do: 'own'; id: ThingId; trip: TripId | null } // a cart or a heap goes to a trip or back to its town, whoever made it
   | { do: 'plan'; who: PersonId; plan: Plan | null } // on somebody being controlled only from an entry of their own player
   | { do: 'deed'; who: PersonId; n: number; say: Say }
   | { do: 'join'; name: string; born: number; look: number; land: LandId; at: Cell; town: TownId }
@@ -215,7 +231,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], down: ['life'], hand: ['hands', 'night'], wear: ['boar', 'wolves'], back: ['work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], down: ['life'], hand: ['hands', 'night'], wear: ['boar', 'wolves'], back: ['hands'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], follows: ['lead'],
   name: ['meadow'], keeps: ['work'], leader: ['chiefs'],
 };
@@ -248,7 +264,7 @@ export interface Part {
   text?: Record<string, string>; // 'crossed': '{name} is over the river.'
 }
 /** Who is asked first what an idle person should do. */
-export const NEXT: readonly PartName[] = ['night', 'life', 'homes', 'lead', 'work', 'hands'];
+export const NEXT: readonly PartName[] = ['night', 'life', 'homes', 'trips', 'lead', 'work', 'hands'];
 ```
 
 ## 4. What the foundation offers (`src/game/core.ts`)
@@ -259,6 +275,7 @@ export declare function pickOf(seed: number, what: string, where: string, when: 
 export declare function hourOf(t: Tick): number; export declare function dayOf(t: Tick): number; export declare function isDark(t: Tick): boolean;
 export declare function near(w: World): LandId[]; // empty while the game is closed
 export declare function peopleOf(w: World, town?: string): Person[];
+export declare function peopleIn(w: World, land: LandId): Person[]; // everybody in one land. Use this wherever it will do
 export declare function thingsOf(w: World, land?: LandId, kind?: string): Thing[];
 export declare function cellOf(u: number, v: number): Cell; export declare function uOf(c: Cell): number; export declare function vOf(c: Cell): number;
 export declare function apart2(a: Cell, b: Cell): number; // squared, in cells: 1 tile is 1.41 cells, 5 tiles squared is 50
@@ -272,7 +289,10 @@ export declare function sideOf(w: World, land: LandId, c: Cell): 'h' | 'f'; // w
 export declare function placeOf(w: World, p: Person): Cell; // where somebody is, in the middle of a walk too. Always ask this
 export declare function whereIs(w: World, x: Thing): Cell; // where a thing is: a cart that is pulled is with its puller
 export declare function litAt(w: World, land: LandId, c: Cell): boolean; // the one answer to "is it lit here"
-export declare function loads(g: Goods): number; export declare function carries(w: World, p: Person): number; // 2, a child 1, a frame 1 more, and the room of what they pull
+export declare function loads(g: Goods): number; export declare function carries(w: World, p: Person): number; // what they bear, and the room of what they pull
+export declare function bears(w: World, p: Person): number; // on themselves: hands 2, a sack 3, a backpack 4, a child 1; pulling, only a backpack
+export declare function tables(w: World, p: Person): Goods[]; // whose loads they may eat from where they are, first to last
+export declare function still(w: World, p: Person): boolean; // on a trip that waits for the player to come back
 export declare function doneKey(p: Person, a: Act): string; // where half-done work is kept in World.done
 export declare function awayBegin(w: World, bag: Bag): void; export declare function awayOn(w: World, hours: number, bag: Bag): void; export declare function awayEnd(w: World): void; export declare function isGrown(w: World, p: Person): boolean;
 export declare function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number;
@@ -318,8 +338,8 @@ Whatever changes a `way` or a `shut` first stands everybody who is walking there
 | Something in the arms | 75 | |
 | Dark, and no light on them | 60 | 40 |
 | Dark, in light | 90 | 80 |
-| Worn, or health 6 or less | | 70 |
-| Hunger 2 or more | 70 | 70 |
+| Worn, or health 6 or less | 85 | 70 |
+| Hunger 1, 2, 3, 4 | 85, 70, 55, 40 | the same |
 | The cell's own | shallows 70, a trunk 80 | |
 
 A trade or a tool works through `helps`, between 50 and 250 altogether. Full pace is 637 grains a tick by hand and 643 hundredths of a tick for one cell by plan: 2.2 tiles a second.
@@ -343,7 +363,29 @@ All of it is in [the core](core.md). What a builder has to know:
 - If the person being steered dies, control goes to the nearest grown person in the same land, else the lowest number in any land. If nobody is left, the houses and paths stay as ruins and `life` lets new people come.
 - `world/look` watches a land without being anybody in it. It is an entry, because it decides what is near.
 - **Orders to groups** need nothing here: the `lead` part keeps an order in its slice and answers `next` for each follower. When control leaves a leader, the order is still there.
+- **Groups inside groups:** `follows` may point at somebody who follows somebody else. Whoever is at the end of the line leads them all. When somebody in the middle dies, their people follow whoever they followed.
 - **Several players later:** every entry has `by`, `by` on a person says who steers them, and `near` is the lands of all of them together. Nothing more is built.
+
+### Away from home: whose food, whose store, whose people
+
+Four things are on a person and none of them says more than its own name: `town` is where they belong, `stays` the town they live in for now, `trip` who they are away with, `follows` whom they go along with.
+
+- **A store, a heap or a cart belongs to a town (`town`), to a trip (`trip`), or to nobody.** With both, the trip has it now and the town gets it back when the trip is over. `own` says which, for a thing of any part.
+- **A meal is eaten where somebody is.** `tables(w, p)` lists the loads they may eat from, first to last: a town's store within 14 cells on their bank (the one they stay in, their own, any other), what stands or rolls and is their trip's, their own arms, the arms of the others on the trip. Nothing is ever eaten from afar.
+- **`Person.ate`** is the last day they had a meal. Somebody who is out at dawn eats when they next stand by food, looked at once an hour. `life` has the rules.
+- **A trip** is a record of the foundation, because eating, sleeping, work and the save all ask about it. Until `trips` lands nobody begins one.
+- **While the game is closed** a trip lives on to its next morning, and then nothing passes for its people until somebody is back (`still`): they do not eat, walk or wake, and the days are not counted against them. Parts skip them in `dawn` and `hour` by asking `still`.
+
+### Carrying
+
+| | Loads | Its price |
+| --- | --- | --- |
+| Hands | 2 | |
+| Sack, `hand: 'sack'` | 3 | Both hands: no torch and no spear |
+| Backpack, `back: 'pack'` | 4 | Hides. The hands stay free |
+| Cart, `pulls` | 8, and a backpack's 4 | Much wood. No woods, no shallows, no trunk. Both hands on the shaft, so arms hold nothing. A torch hangs on it. The puller is hungrier |
+
+These are totals, not sums. Whoever puts a sack down or takes a shaft with more than then fits keeps food longest; the rest goes into the cart, else on the ground (`spill`). `toil` counts the ticks somebody has pulled while moving; `life` turns it into food.
 
 ### Danger
 
@@ -465,6 +507,7 @@ export interface Offers { // src/game/offers.ts                                 
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'
   food: { fields(w: World, town: TownId): Thing[] }; // none
+  trips: { crew(w: World, trip: TripId): Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null }; // whoever has that `trip`; what they carry and what they eat in a day; 'fair'; null: homes' own table holds
   trades: { skill(w: World, who: PersonId, kind: string): 0 | 1 | 2 | 3 }; // 0
 }
 export declare const offers: Offers;
@@ -501,6 +544,10 @@ export declare const offers: Offers;
 | Walking by hand | From any place where a tap would get there, a heading held towards it stands still for over 2 seconds in more than 1 of 100 valleys (1 to 2 in the trial) |
 | The land | One of eight places is missing (the tower may be) or cannot be reached, in 200 valleys |
 | One second of a near land with 120 people | Over 4 ms here |
+| 5,000 people in nine lands, 500 of them within 14 cells, by day and at night, one in five with a torch | A tick over 1 ms in the middle or 4 ms for the slowest of 100, an hour's beginning over 120 ms, a copy over 3 MB or 150 ms. With stand-ins 0.3 by day, 0.4 at night, 2, 108, 2.7 MB and 114 (**measured**, here) |
+| The same with 1,000 in one spot | Never. It is written down: 0.7 by day, 0.8 at night, 2.7 (**measured**, here) |
+| Somebody on a trip through an absence | They ate from afar, are more than a day hungrier, are down, or have moved after the first dawn |
+| Everybody's `trip` and `follows` | One names nobody, or a line of `follows` comes round to itself |
 | A week away with 120 people | Over 4 seconds here with the trial's `work`, which looks at everybody; 2.5 once `work` lands |
 | `tidy` | A part reads a clock, a picture, or another part's folder; a kind that is made and is on no sheet; a `Say` with no words |
 | `npm run check` and `npm run sweep` | One line differs |

@@ -2,13 +2,13 @@
 
 *This page can be read aloud. Everything after it is detail.*
 
-It is morning in a valley. There is one house, a fire, a cart with some food and wood on it, and two people. The player can be either of them, and can change whenever
+It is morning in a valley. There is one house, a fire, a small pile of food and wood, and two people with nothing but their hands. The player can be either of them, and can change whenever
 they like. Neither is the main one. There is no main one.
 
 In front of them is a river. On the other side somebody has a fire going, and they are waving.
 
 Whoever is being controlled walks down to the water. Where it turns pale it can be waded, with one thing in the arms. Where the rocks squeeze it, a
-tall tree can be felled across. Or a raft can be tied, slowly, and the cart comes too. The river is behind them when a fire of theirs burns on the far
+tall tree can be felled across. Or a raft can be tied, slowly, and takes a cart over once somebody has built one. The river is behind them when a fire of theirs burns on the far
 side, and the person there comes home with them.
 
 After that the land is a handful of places, each with something worth having and something in the way. A boar in the best berries. Wolves in the best
@@ -21,7 +21,7 @@ asked to "keep this much here", and its people see to it. They carry something b
 
 Night comes. Anything can be done in the dark, but it is riskier, and light keeps trouble off. Light is also seen from far away.
 
-People eat, get hurt, rest, and one day die, and so can whoever is being controlled. The marker then moves to somebody else. People who have done things others talk about
+People eat what is with them, wherever they are. A day without food makes them slower, and every further day more so. They get hurt, rest, and one day die, and so can whoever is being controlled. The marker then moves to somebody else. People who have done things others talk about
 can be asked to lead: first a small group, later a town, one day all the towns. When the player goes and is somebody else, the leader carries on with the last order.
 
 Near the first house it is always safe. Farther out a town needs a roof for everybody, light that lasts and a closed side. When the game is closed the world goes on for a while, slowly. Only

@@ -38,7 +38,7 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 
 ## Rules
 
-1. **One hand.** Whoever has a spear and takes a torch lays the spear down: `ask` with `hands/lay-spear`, `d` the person, before `hand` is set. `hands/take-spear` picks it up. A torch does not lessen what the arms carry.
+1. **One hand.** Whoever has a spear or a sack and takes a torch lays that down: `ask` with `hands/lay`, `d` the person, before `hand` is set. `hands/take-up` picks it up. A torch does not lessen what the arms carry, but a sack put down for one does: the third load lies there.
 2. **Rings, in cells:** house 3, torch 3.46 (`litAt` has it), post 5, fire 7. Pace in and out of light is `paceOf`'s.
 3. **Going out.** Near, every 20 ticks, a torch whose time in the slice is past gives `hand: null`, but only if the hand still holds a `torch`: else only the time is taken out. Far, the `hour` does it. At `dawn` every torch goes out and `torch` is emptied.
 4. **Wet and cold.** At each hour of the dark, near and far alike: whoever has `wetTo > w.t` and is not within 7 cells of a burning fire or 3 of a house loses 1 health (`night/cold`); with `wear: 'pelt'` only when the hour is an even number. Somebody with `wetTo - w.t > 1300` is only just out of the water and is passed over that once. Within 5 cells of a burning fire they dry five times as fast: near, `wetTo` less 80 every 20 ticks; far, `wetTo: w.t` at the hour. They shiver from the first tick.

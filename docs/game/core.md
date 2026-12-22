@@ -9,7 +9,7 @@
 import {
   CELL, DAY, GOODS, HIGH, HOUR, NEXT, OWNERS, PLACES, WIDE,
   type Act, type Cell, type Effect, type Entry, type Goods, type Ground, type LandId, type PartName, type Person,
-  type PersonId, type Plan, type Part, type Step, type Survey, type Thing, type ThingId, type Tick, type World,
+  type PersonId, type Plan, type Part, type Step, type Survey, type Thing, type ThingId, type Tick, type TownId, type TripId, type World,
 } from './types.ts';
 
 /* ---- chance: what, where, when ---- */
@@ -40,9 +40,16 @@ function ids(o: object): string[] { // kept until the count changes; `touch` for
   const c = cacheList.get(o); if (c) return c.ids;
   const l = Object.keys(o).sort(byNo); cacheList.set(o, { n: l.length, ids: l }); return l;
 }
-const touch = (o: object) => { cacheList.delete(o); };
+const touch = (o: object) => { cacheList.delete(o); inLand.delete(o); };
+const inLand = new WeakMap<object, Map<LandId, Person[]>>();
+/** Everybody in one land, by number. Kept until somebody comes, goes or changes land. */
+export const peopleIn = (w: World, land: LandId): Person[] => {
+  let m = inLand.get(w.people); if (!m) { m = new Map(); for (const p of peopleOf(w)) { const l = m.get(p.land); if (l) l.push(p); else m.set(p.land, [p]); } inLand.set(w.people, m); } return m.get(land) ?? [];
+};
+const everybody = new WeakMap<object, { ids: string[]; all: Person[] }>();
 export const peopleOf = (w: World, town?: string): Person[] => {
-  const all = ids(w.people).map((i) => w.people[i as PersonId]); return town ? all.filter((p) => p.town === town) : all;
+  const l = ids(w.people); let c = everybody.get(w.people); if (!c || c.ids !== l) everybody.set(w.people, c = { ids: l, all: l.map((i) => w.people[i as PersonId]) });
+  const all = c.all; return town ? all.filter((p) => p.town === town) : all;
 };
 export const thingsOf = (w: World, land?: LandId, kind?: string): Thing[] =>
   ids(w.things).map((i) => w.things[i as ThingId]).filter((x) => (!land || x.land === land) && (!kind || x.kind === kind));
@@ -135,7 +142,7 @@ export const cost = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foo
 };
 export const reach = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foot'): boolean => cost(w, land, a, b, mode) < FAR;
 /** Call before a way opens or shuts: everybody walking there is stood where they have got to, on the old ground. */
-function shaken(w: World, land: LandId): void { for (const p of peopleOf(w)) if (p.land === land && p.plan?.steps[0]?.do === 'go') settle(w, p); w.lands[land].stamp++; }
+function shaken(w: World, land: LandId): void { for (const p of peopleIn(w, land)) if (p.plan?.steps[0]?.do === 'go') settle(w, p); w.lands[land].stamp++; }
 /** The last cell somebody has reached, `gone` into a walk from a to b. */
 export function along(w: World, land: LandId, a: Cell, b: Cell, gone: number, mode: Mode = 'foot'): Cell {
   const y = stand(w, land, b, mode); const f = field(w, land, y, mode); let c = stand(w, land, a, mode); const left = f[c] - gone; b = y;
@@ -149,12 +156,34 @@ export function along(w: World, land: LandId, a: Cell, b: Cell, gone: number, mo
 
 /* ---- people ---- */
 export const loads = (g: Goods): number => GOODS.reduce((s, k) => s + (g[k] ?? 0), 0);
-export const carries = (w: World, p: Person): number => (!isGrown(w, p) ? 1 : p.back === 'frame' ? 3 : 2) + (p.pulls && w.things[p.pulls] ? w.things[p.pulls].room ?? 0 : 0);
+/** What somebody carries on themselves: hands 2, a sack 3, a backpack 4, a child 1. Pulling takes both hands, so only a backpack still counts. */
+export const bears = (w: World, p: Person): number => (!isGrown(w, p) ? 1 : p.back === 'pack' ? 4 : p.pulls ? 0 : p.hand === 'sack' ? 3 : 2);
+export const carries = (w: World, p: Person): number => bears(w, p) + (p.pulls && w.things[p.pulls] ? w.things[p.pulls].room ?? 0 : 0);
+/** What no longer fits goes into the cart if they pull one, else down where they stand. Food last. */
+function spill(w: World, p: Person): void {
+  let over = loads(p.load) - bears(w, p); if (over <= 0) return; const c = p.pulls ? w.things[p.pulls] : null; const heap: Goods = {};
+  for (const k of [...GOODS.filter((g) => g !== 'food'), 'food'] as const) while (over > 0 && p.load[k]) { shift(p.load, k, -1); over--; if (c && loads(c.holds ??= {}) < (c.room ?? 0)) shift(c.holds, k, 1); else shift(heap, k, 1); }
+  if (loads(heap)) { const id: ThingId = `x${w.next++}`; w.things[id] = { id, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: p.town, ...(p.trip ? { trip: p.trip } : {}), holds: heap, n: {} }; touch(w.things); }
+}
+/** Closed, a trip lives on to its next morning and then stands still until somebody is back. */
+export const still = (w: World, p: Person): boolean => p.trip !== null && w.away !== null && w.t > firstDawn(w.away);
+const firstDawn = (t: Tick): Tick => (dayOf(t) + 1) * DAY - HOUR;
+/** Whose loads somebody may eat from where they are, first to last: a town's store (the one they stay in, their own, any other), what their trip
+ * has standing or rolling, their own arms, the arms of the others on their trip. All within 14 cells, on this bank. */
+export function tables(w: World, p: Person): Goods[] {
+  const c = placeOf(w, p); const side = sideOf(w, p.land, c); const by = (at: Cell) => apart2(at, c) <= 196 && sideOf(w, p.land, at) === side; const mine = p.stays ?? p.town;
+  const out: Goods[] = [];
+  for (const t of Object.values(w.towns).sort((a, b) => Number(b.id === mine) - Number(a.id === mine) || Number(b.id === p.town) - Number(a.id === p.town) || byNo(a.id, b.id))) { const x = w.things[t.store]; if (x && x.land === p.land && by(x.at)) out.push(x.holds ??= {}); }
+  if (p.trip) for (const x of thingsOf(w, p.land)) if (x.trip === p.trip && x.holds && by(whereIs(w, x))) out.push(x.holds);
+  out.push(p.load);
+  if (p.trip) for (const q of peopleIn(w, p.land)) if (q !== p && q.trip === p.trip && q.load.food && by(placeOf(w, q))) out.push(q.load);
+  return out;
+}
 export const modeOf = (p: Person): Mode => (p.pulls ? 'cart' : 'foot');
 export const isGrown = (w: World, p: Person): boolean => dayOf(w.t) - p.born >= 5 * YEARS;
 const YEARS = 48;
 /** Where a thing is: a cart that is being pulled is where its puller is. */
-export function whereIs(w: World, x: Thing): Cell { const p = x.pull ? peopleOf(w).find((q) => q.pulls === x.id) : undefined; return p ? placeOf(w, p) : x.at; }
+export function whereIs(w: World, x: Thing): Cell { const p = x.pull ? peopleIn(w, x.land).find((q) => q.pulls === x.id) : undefined; return p ? placeOf(w, p) : x.at; }
 export function placeOf(w: World, p: Person): Cell {
   const s = p.plan?.steps[0];
   if (p.plan && s?.do === 'go' && !p.mask) return along(w, p.land, p.plan.start, s.to, p.plan.gone, modeOf(p));
@@ -163,10 +192,16 @@ export function placeOf(w: World, p: Person): Cell {
 /** Is this cell in light? The nearest light that covers it, or null. A torch is a light too. */
 export function litAt(w: World, land: LandId, c: Cell): boolean {
   if (!isDark(w.t)) return true;
-  for (const x of thingsOf(w, land)) if (x.light && (x.light.to < 0 || x.light.to > w.t) && apart2(x.at, c) <= x.light.r * x.light.r) return true;
-  for (const p of peopleOf(w)) if (p.hand === 'torch' && p.land === land && apart2(placeOf(w, p), c) <= 12) return true;
-  return false;
+  let m = lamps.get(w); if (!m || m.t !== w.t) lamps.set(w, m = { t: w.t, lit: {} });
+  let g = m.lit[land]; if (!g) { // painted once for a tick and a land, so that five hundred torches cost no more than one
+    g = m.lit[land] = new Uint8Array(WIDE * HIGH);
+    const paint = (at: Cell, r2: number, r: number) => { const cu = at % WIDE; const cv = (at - cu) / WIDE; for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) { const u = cu + du; const v = cv + dv; if (du * du + dv * dv <= r2 && u >= 0 && v >= 0 && u < WIDE && v < HIGH) g![v * WIDE + u] = 1; } };
+    for (const x of thingsOf(w, land)) if (x.light && (x.light.to < 0 || x.light.to > w.t)) paint(x.at, x.light.r * x.light.r, x.light.r);
+    for (const p of peopleIn(w, land)) if (p.hand === 'torch') paint(placeOf(w, p), 12, 3);
+  }
+  return g[c] === 1;
 }
+const lamps = new WeakMap<World, { t: Tick; lit: Partial<Record<LandId, Uint8Array>> }>(); // as it was when the tick, or the hour, was first asked about; `relight` before each
 /** How fast somebody walks and works now, in hundredths. Every slowing in the game is in here. */
 export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number {
   if (p.down !== null) return 0;
@@ -174,8 +209,8 @@ export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean)
   if (what === 'walk' && loads(p.load) > 0) k = 75;
   if (isDark(w.t) && !lit) k = Math.floor((k * (what === 'walk' ? 60 : 40)) / 100);
   else if (isDark(w.t)) k = Math.floor((k * (what === 'walk' ? 90 : 80)) / 100);
-  if (what === 'work' && (p.worn || p.health <= 6)) k = Math.floor((k * 70) / 100);
-  if (p.hunger >= 2) k = Math.floor((k * 70) / 100);
+  if (p.worn || p.health <= 6) k = Math.floor((k * (what === 'work' ? 70 : 85)) / 100);
+  k = Math.floor((k * [100, 85, 70, 55, 40][p.hunger]) / 100);
   return k;
 }
 
@@ -237,10 +272,19 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        Object.assign(p, e.set); break;
+        Object.assign(p, e.set); if ('hand' in e.set || 'back' in e.set) spill(w, p); break;
       }
-      case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } p.land = e.land; p.u = uOf(e.at); p.v = vOf(e.at); p.plan = null; const c = p.pulls && w.things[p.pulls]; if (c) { c.land = e.land; c.at = e.at; } break; }
-      case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; break; }
+      case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } p.land = e.land; inLand.delete(w.people); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = null; const c = p.pulls && w.things[p.pulls]; if (c) { c.land = e.land; c.at = e.at; } break; }
+      case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; break; }
+      case 'stay': { const p = w.people[e.who]; if (!p || (e.town && !w.towns[e.town])) { no('nobody, or nowhere'); break; } p.stays = e.town === p.town ? null : e.town; break; }
+      case 'trip': {
+        const who = e.who.filter((i) => w.people[i]); if (!w.towns[e.town] || !w.lands[e.land] || !who.includes(e.leader)) { no('no such town, land or leader'); break; }
+        const id: TripId = `j${w.next++}`; w.trips[id] = { id, town: e.town, leader: e.leader, land: e.land, at: e.at, stage: 'meet', began: w.t, n: {} }; for (const i of who) join(w, w.people[i], id); break;
+      }
+      case 'trip-set': { const t = w.trips[e.id]; if (!t || part !== 'trips' || (e.set.leader && w.people[e.set.leader]?.trip !== e.id) || (e.set.land && !w.lands[e.set.land])) { no('no such trip, or not yours'); break; } const s = structuredClone(e.set); if (s.n) s.n = { ...t.n, ...s.n }; Object.assign(t, s); break; }
+      case 'trip-join': { const p = w.people[e.who]; if (!p || (e.id && !w.trips[e.id])) { no('nobody, or no such trip'); break; } join(w, p, e.id); break; }
+      case 'trip-end': { if (!w.trips[e.id]) { no('no such trip'); break; } end(w, e.id); break; }
+      case 'own': { const x = w.things[e.id]; if (!x || (e.trip && !w.trips[e.trip])) { no('no such thing or trip'); break; } if (e.trip) x.trip = e.trip; else delete x.trip; break; }
       case 'plan': { const p = w.people[e.who]; if (!p || p.down !== null || (p.by && p.by !== bag.by)) { no('nobody, down or steered'); break; } const more = settle(w, p); p.mask = 0; p.plan = e.plan ? { ...structuredClone(e.plan), start: cellOf(p.u, p.v), gone: 0 } : null; if (p.plan?.steps[0]?.do === 'go') p.plan.gone = more; break; }
       case 'deed': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } p.rep += e.n; p.deeds = [...p.deeds, { day: dayOf(w.t), say: e.say }].slice(-8); break; }
       case 'join': {
@@ -253,7 +297,8 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (w.away !== null) { no('not while the game is closed'); break; }
         settle(w, p); drop(w, p); delete w.people[e.who]; touch(w.people); count(bag, 'people', -1);
         w.dead.push({ id: p.id, name: p.name, day: dayOf(w.t), how: e.how });
-        for (const q of peopleOf(w)) if (q.follows === p.id) q.follows = null;
+        for (const q of peopleOf(w)) if (q.follows === p.id) q.follows = p.follows; // whoever they followed has their people now
+        if (p.trip) join(w, p, null);
         for (const t of Object.values(w.towns)) if (t.leader === p.id) t.leader = null;
         if (p.by) { const n = peopleOf(w).filter((q) => !q.by && isGrown(w, q)).sort((a, b) => Number(b.land === p.land) - Number(a.land === p.land) || apart2(placeOf(w, a), cellOf(p.u, p.v)) - apart2(placeOf(w, b), cellOf(p.u, p.v)) || byNo(a.id, b.id))[0]; if (n) take(w, n, p.by); }
         break;
@@ -276,8 +321,14 @@ export function mayWorsen(w: World, id: string): boolean {
   if (w.t - s.moved < 12 * HOUR) return false;
   return w.away === null || (s.since <= w.away && s.step < 2);
 }
+/** Into a trip, or out of the one they are in. A trip whose leader goes has none; one with nobody left is over. */
+function join(w: World, p: Person, id: TripId | null): void {
+  const old = p.trip; if (old === id) return; p.trip = id; const t = old ? w.trips[old] : null; if (!t) return;
+  if (t.leader === p.id) t.leader = null; if (!peopleOf(w).some((q) => q.trip === old && w.people[q.id])) end(w, t.id);
+}
+function end(w: World, id: TripId): void { const t = w.trips[id]; delete w.trips[id]; for (const p of peopleOf(w)) if (p.trip === id) p.trip = null; for (const x of thingsOf(w)) if (x.trip === id) { delete x.trip; x.town ??= t.town; } }
 export function person(id: PersonId, name: string, born: number, look: number, town: Person['town'], land: LandId, at: Cell, t: Tick): Person {
-  return { id, name, born, look, town, land, u: uOf(at), v: vOf(at), health: 10, hunger: 0, rep: 0, deeds: [], hand: null, wear: null, back: null, load: {}, pulls: null, wetTo: 0, woke: t, worn: false, down: null, follows: null, by: null, mask: 0, plan: null, lived: t };
+  return { id, name, born, look, town, land, u: uOf(at), v: vOf(at), health: 10, hunger: 0, ate: dayOf(t), toil: 0, rep: 0, deeds: [], hand: null, wear: null, back: null, load: {}, pulls: null, wetTo: 0, woke: t, worn: false, down: null, follows: null, stays: null, trip: null, by: null, mask: 0, plan: null, lived: t };
 }
 /** Stand a walking person on the last cell they reached. What they had walked beyond it stays in `gone`, and comes back as the answer. */
 export function settle(w: World, p: Person): number {
@@ -289,7 +340,7 @@ const offCentre = (p: Person): number => { const c = cellOf(p.u, p.v); return Ma
 export function drop(w: World, p: Person): void {
   if (p.pulls) { const x = w.things[p.pulls]; if (x) { x.at = placeOf(w, p); x.land = p.land; } p.pulls = null; }
   if (!loads(p.load)) return;
-  const id: ThingId = `x${w.next++}`; w.things[id] = { id, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: null, holds: p.load, n: {} }; p.load = {}; touch(w.things);
+  const id: ThingId = `x${w.next++}`; w.things[id] = { id, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: null, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }; p.load = {}; touch(w.things);
 }
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of peopleOf(w)) if (q.by === by) { q.by = null; q.mask = 0; } // what they were told to do they finish, then they think for themselves
@@ -310,7 +361,7 @@ export function walk(w: World, p: Person): void {
     const u = p.u + Math.trunc((hu * pace * cut) / 102_400); const v = p.v + Math.trunc((hv * pace * cut) / 102_400);
     if (u < 0 || v < 0 || u >= WIDE * CELL || v >= HIGH * CELL) continue; // the edge of the land
     if (!openAt(w, p.land, cellOf(u, v), mode)) continue;
-    p.u = u; p.v = v; return;
+    p.u = u; p.v = v; if (p.pulls) p.toil++; return;
   }
   /* square on to something: if the way ahead is open a short step to one side, it is a corner, so go round it */
   const [hu, hv] = HEAD[p.mask - 1]; const open = (u: number, v: number) => u >= 0 && v >= 0 && u < WIDE * CELL && v < HIGH * CELL && openAt(w, p.land, cellOf(u, v), mode) > 0;
@@ -348,13 +399,14 @@ export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
       if (all >= FAR) { pause(); continue; } // no way there
       const pace = paceOf(w, p, 'walk', litAt(w, p.land, ticks > 1 ? plan.start : placeOf(w, p))) || 1;
       const need = Math.ceil((all - plan.gone) / pace);
+      if (p.pulls) p.toil += Math.max(0, Math.min(need, left));
       if (need <= left) { left -= Math.max(0, need); const c = stand(w, p.land, s.to, modeOf(p)); p.u = uOf(c); p.v = vOf(c); step(); } else { plan.gone += pace * left; left = 0; }
     } else if (s.do === 'act') {
       const key = doneKey(p, s.act); const pace = Math.floor((paceOf(w, p, 'work', litAt(w, p.land, at)) * helped(w, p, s.act.kind, bag)) / 100) || 1;
       const had = w.done[key] ?? 0; const need = Math.ceil((s.act.need * 100 - had) / pace);
       if (need <= left) { left -= Math.max(0, need); const act = s.act; const q = partOf(bag, act.kind.split('/')[0]);
         if (q?.ready && !q.ready(w, p, act)) { w.done[key] = act.need * 100; pause(); continue; } // all done but for what it needs
-        delete w.done[key]; step(); if (!act.own) for (const o of peopleOf(w)) { const t = o.plan?.steps[0]; if (o !== p && t?.do === 'act' && doneKey(o, t.act) === key) { o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); } } // whoever helped is done too
+        delete w.done[key]; step(); if (!act.own) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (o !== p && t?.do === 'act' && t.act.on === act.on && t.act.kind === act.kind && !t.act.own) { o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); } } // whoever helped is done too
         if (q?.done) apply(w, q.name, q.done(w, p, act), bag); }
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
@@ -363,7 +415,7 @@ export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
         if (s.do === 'take') { const room = carries(w, p) - loads(p.load) - (c === g ? w.things[p.pulls!].room ?? 0 : c ? loads(c) : 0); const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = c && c !== g ? Math.min(n, (w.things[p.pulls!].room ?? 0) - loads(c)) : 0; if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
         else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, (x.room ?? 1e9) - loads(g)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
       step();
-    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || peopleOf(w).some((q) => q.pulls === s.at)) { pause(); continue; } unhitch(w, p); p.pulls = s.at; p.u = uOf(x.at); p.v = vOf(x.at); step(); }
+    } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || peopleOf(w).some((q) => q.pulls === s.at)) { pause(); continue; } unhitch(w, p); p.pulls = s.at; p.u = uOf(x.at); p.v = vOf(x.at); spill(w, p); step(); }
     else if (s.do === 'unhitch') { unhitch(w, p); step(); }
     else if (s.do === 'sleep' && !isDark(w.t)) step();
     else { const all = s.do === 'wait' ? s.ticks * 100 : FAR; const need = Math.ceil((all - plan.gone) / 100); if (need <= left) { left -= need; step(); } else { plan.gone += left * 100; left = 0; } }
@@ -406,29 +458,29 @@ export function awayBegin(w: World, bag: Bag): void {
   w.away = w.t; w.looks = {}; for (const p of peopleOf(w)) if (p.by) { settle(w, p); p.by = null; p.mask = 0; } // everybody lets go
 }
 export function awayOn(w: World, hours: number, bag: Bag): void { for (let i = 0; i < hours; i++) { w.t = w.begun + HOUR; hour(w, bag); } }
-export function awayEnd(w: World): void { w.away = null; }
+export function awayEnd(w: World): void { for (const p of peopleOf(w)) if (still(w, p)) { const d = w.t - firstDawn(w.away!); p.woke += d; if (p.wetTo > w.away!) p.wetTo += d; p.ate += dayOf(w.t) - dayOf(w.away!) - 1; } w.away = null; } // for a trip that stood still nothing has passed
 export const MOST_AWAY = 480 * 24; // hours: a broken clock cannot ask for more
 export const offersOf = (w: World, p: Person, parts: readonly Part[]) => { const c = placeOf(w, p); const q0 = p.plan?.steps[0]?.do === 'go' ? { ...p, u: uOf(c), v: vOf(c) } : p; return parts.flatMap((q) => q.offers?.(w, q0) ?? []).sort((a, b) => (a.rank ?? 5) - (b.rank ?? 5)); }; // the page shows two, the rest behind 'more'
 /** Bring one person up to now. People in far lands are only brought up at the hour, or when somebody comes to look. */
 function lag(w: World, p: Person, bag: Bag): void {
   const now = w.t; const from = p.lived; if (from >= now) return;
-  p.lived = now; w.t = from; advance(w, p, now - from, bag); w.t = now; // by the light of the hour they lived it in
+  if (still(w, p)) { p.lived = now; return; } p.lived = now; w.t = from; advance(w, p, now - from, bag); w.t = now; // by the light of the hour they lived it in
 }
 /** The hour that begins now: far people live the one that is over, then every part has its say. */
 function hour(w: World, bag: Bag): void {
-  const close = near(w); w.begun = w.t - (w.t % HOUR);
+  const close = near(w); w.begun = w.t - (w.t % HOUR); lamps.delete(w);
   for (const p of peopleOf(w)) if (w.people[p.id]) lag(w, p, bag);
   if (hourOf(w.t) === 6) {
     for (const q of bag.parts) if (q.dawn) apply(w, q.name, q.dawn(w), bag);
-    for (const p of peopleOf(w)) if (p.plan?.steps[0]?.do === 'sleep') { p.plan.steps.shift(); p.plan.gone = 0; p.plan.start = cellOf(p.u, p.v); } // everybody wakes
+    for (const p of peopleOf(w)) if (p.plan?.steps[0]?.do === 'sleep' && !still(w, p)) { p.plan.steps.shift(); p.plan.gone = 0; p.plan.start = cellOf(p.u, p.v); } // everybody wakes
     w.news = w.news.filter((n) => n.t > w.t - 8 * DAY).slice(-200);
   }
   for (const l of Object.keys(w.lands).sort() as LandId[]) for (const q of bag.parts) if (q.hour) apply(w, q.name, q.hour(w, l, close.includes(l)), bag);
 }
 export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
   const t = w.t; if (t - w.begun >= HOUR) hour(w, bag);
-  for (const e of entries) { enter(w, e, bag); if (w.t !== t) return; } // an absence is a tick of its own, and the last on it
-  const close = near(w);
+  for (const e of entries) { lamps.delete(w); enter(w, e, bag); if (w.t !== t) return; } // an absence is a tick of its own, and the last on it
+  const close = near(w); lamps.delete(w);
   for (const p of peopleOf(w)) if (close.includes(p.land) && w.people[p.id]) {
     lag(w, p, bag); if (w.people[p.id] !== p) continue;
     p.lived = t + 1; if (p.mask && p.down === null) walk(w, p); else advance(w, p, 1, bag);
@@ -445,7 +497,7 @@ export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly 
   }
   return bag;
 }
-export const newWorld = (seed: number, parts: readonly Part[] = []): World => ({ seed, t: 0, away: null, begun: -HOUR, next: 1, rules: Object.fromEntries(parts.map((p) => [p.name, p.version])), lands: {}, towns: {}, people: {}, dead: [], things: {}, done: {}, looks: {}, sightings: [], news: [], slices: {} });
+export const newWorld = (seed: number, parts: readonly Part[] = []): World => ({ seed, t: 0, away: null, begun: -HOUR, next: 1, rules: Object.fromEntries(parts.map((p) => [p.name, p.version])), lands: {}, towns: {}, trips: {}, people: {}, dead: [], things: {}, done: {}, looks: {}, sightings: [], news: [], slices: {} });
 export const checksum = (w: World): number => hash(JSON.stringify(w, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v)));
 export type { Act, Plan, Step };
 const sideText = new WeakMap<Survey, string[]>();

@@ -4,8 +4,8 @@ One session, alone. Everything else is built on what this leaves behind. Read [t
 
 ## What a player can do afterwards
 
-Open `/world` on a phone or a desk. Morning, a valley with nobody's town in it, one house, a fire, a loaded handcart and two people. A marker stands over whoever is being
-controlled. Hold a thumb or a key to walk, or tap a spot. Fell a tree, pick up the wood, put it down, put it in the store, pull the cart, pick
+Open `/world` on a phone or a desk. Morning, a valley with nobody's town in it, one house, a fire, a small pile of food and wood, and two people with their hands. A marker stands over whoever is being
+controlled. Hold a thumb or a key to walk, or tap a spot. Fell a tree, pick up the wood, put it down, put it in the store, plait a sack, build a cart, pick
 berries, light a fire. Tap the other person to be them; the first one goes on working. It gets dark and people can sleep. Close it at any moment and it opens
 where it was. The river can be waded at the shallows and nowhere else; nobody is over there yet.
 
@@ -48,10 +48,9 @@ The page makes a seed, the map and the survey, and `newWorld(seed, parts)`. Then
 
 | Effect | What |
 | --- | --- |
-| `thing` `life/store` | At `home`: 10 food, 4 wood. It is `` `x${w.next}` `` |
+| `thing` `life/store` | At `home`: 6 food, 4 wood. It is a pile on the ground, and there is nothing else. It is `` `x${w.next}` `` |
 | `found` | The town, on that store. It is `` `t${w.next + 1}` `` |
 | `thing` `homes/house` | 3 cells above (`v - 3`): 3 beds, `light: { r: 3, to: -1 }` |
-| `thing` `hands/cart` | 3 cells to the right, `stand` in `'cart'` mode: `room: 8`, `pull: 1`, 4 food and 4 wood |
 | `thing` `hands/fire` | 2 cells to the right: `light: { r: 7, to: 7200 }`, which is 19 o'clock |
 | `join`, twice | At `home`, `born: -400`, looks 0 and 1 |
 
@@ -67,21 +66,28 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 
 **life** (`src/game/parts/life/`): meals, hunger, being down, death.
 
-1. **A meal.** At each `dawn` everybody takes 1 food from their town's store, by number, and `hunger` goes to 0. None left: `hunger` goes up one. At 2 they are slow (the pace has it). At 3 they leave at the next dawn (`leave`, how `life/hungry`), if more than two people are left. While the game is closed `hunger` never passes 2.
+1. **A meal** is one load of food a day, eaten where somebody is. On each `hour`, for everybody in that land with `ate` before today who is not `still`, by number: 1 food from the first of `tables(w, p)` that has any, and `ate` is today. People of one trip share what they have; whoever is over the river with food in the arms eats that; whoever has none eats when they are next beside some.
+   Then, for those who ate this hour: with `toil` of 7,200 or more, 1 more, and `toil` 7,200 less; there is none, and `hunger` goes up one instead. That is one load for every second day of six hours at the shaft. Then, with `hunger` over 0 and food left, 1 more, and `hunger` goes down one. So what was missed is eaten later and nothing is saved by going without.
+   **Hunger.** At each `dawn`, whoever did not eat on the day that ended: `hunger` up one, 4 at most. One day behind makes them slower at everything, and every day more so (the pace has it). From 3 on it hurts as well, `how` `life/starved`: 3 health when it becomes 3, 4 each day after. A healthy person without a bite cannot stand after five days and dies on the sixth; one who was hurt before, sooner. Nobody leaves because of it.
+   While the game is closed `hunger` never passes 2, so it hurts nobody.
 2. **Health** does not come back by eating. It comes back by rest, and nobody who is hungry mends by rest.
 3. **Down** is health 2 or less. It is not dead, not even at 0. They lie where they are.
 4. **Carrying them:** the act `life/carry`, offered with rank 1 to anybody within 2.4 cells: `on` the cell they lie in, `data` the number in their name, `own: 1`, `need` twice the ticks of the walk to their town's store, `Math.ceil(cost / 50)`, with 40 added. If their town is in another land, it is the nearest bed or burning fire of this one instead of the store. If there is none, or it cannot be reached, the offer has `whyNot`, and nobody unsteered sets out. `done` looks whether they are still down and within 2.4 cells, moves both to that same place and gives a `deed` of 1.
 5. **By themselves:** somebody unsteered who is well goes to fetch them (`next`), one for each, and at each `hour` the nearest is taken off what they are doing for it. Nobody goes for somebody who lies within 3.4 cells of a bed or a burning fire. In wave 0 they go without a light; the `night` part gives them one.
-6. **At the first dawn more than 6 hours after they went down** they mend by 2 if a bed or a burning fire is within 3.4 cells, and die if not. While the game is closed neither happens: they lie there until somebody is back.
+6. **At the first dawn more than 6 hours after they went down** they mend by 2 if a bed or a burning fire is within 3.4 cells, and die if not. While the game is closed neither happens: they lie there until somebody is back. Whoever has `hunger` 3 or more and did not eat that day dies whatever is near.
 7. **One person left:** at the next dawn but one or two, by `roll`, or the first open one after, somebody joins at the store: 5 to 10 years old, name and look by `roll`. The day is kept in the slice, `{ comes: number }`, -1 for none.
-8. **Nobody left:** the page says so and offers to let two new people come to the same land. That is `life/begin-again` by `u0`, with the same `d` as `life/begin`. It does nothing while anybody lives. It lays a new store with 10 food and 4 wood at the first town's place, or beside the old one, founds a town on it, and joins two people. Every house, heap and way stays where it is.
+8. **Nobody left:** the page says so and offers to let two new people come to the same land. That is `life/begin-again` by `u0`, with the same `d` as `life/begin`. It does nothing while anybody lives. It lays a new store with 6 food and 4 wood at the first town's place, or beside the old one, founds a town on it, and joins two people. Every house, heap and way stays where it is.
 
 **hands** (`src/game/parts/hands/`): what anybody can do with their arms. Every distance is from the cell somebody stands on.
 
 | Act | Offered | `on`, `need`, `own` | Result |
 | --- | --- | --- | --- |
 | `hands/fell` | A standing tree of the survey within 2.4 cells. Rank 5 | The tree's cell, 120. `data` is the tree's number | `fell`, and a `hands/heap` of the feller's town where they stand: 4 wood from a tall tree, 2 from another |
-| `hands/forage` | On a `w` cell. Rank 6 | The cell, 480, own | 2 food into the arms, 1 for a child, as far as there is room |
+| `hands/forage` | On a `w` cell. Rank 6 | The cell, 3,600, own | 2 food into the arms, 1 for a child, as far as there is room |
+| `hands/hunt` | On a `w` cell, a spear in the hand. Rank 6 | The cell, 4,800, own | 3 food and 1 hide into the arms; what does not fit is a heap of theirs |
+| `hands/sack` | On a `.` cell, no sack. Rank 9 | The cell, 300, own. From long grass, nothing to pay | `hand: 'sack'`; what was in the hand is laid down |
+| `hands/pack` | 2 hide to hand, no backpack. Rank 6 | The cell, 600, own | The hides go, `back: 'pack'` |
+| `hands/build-cart` | A cell open to carts, no thing with `room` within 2 cells, 16 wood to hand, 1 of it in the arms. Rank 8 | The cell, 3,200, up to 3 | The wood goes; a `hands/cart`, `room: 8`, `pull: 1`, the maker's town, and their trip's if they are on one |
 | `hands/fire` | Open ground, 1 wood in the arms, no `hands/fire` within 3 cells. Rank 4 in the dark, else 8 | The cell, 60, own | `pay` 1 wood; a `hands/fire`, `light: { r: 7, to: w.t + 2400 }`, their town, `n: { by }`, the number in the lighter's name |
 | `hands/relight` | A `hands/fire` within 2 cells with under 600 ticks left, 1 wood in the arms. Rank 3 | The fire, 20 | `pay` 1 wood, `burn` 2,400, `n.by` set |
 | `hands/spear` | 1 wood in the arms, no spear in the hand. Rank 9 | The cell, 160, own | `pay` 1 wood, `hand: 'spear'` |
@@ -92,16 +98,17 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 | `hands/put` | Something in the arms. Rank 2 at a store or a cart of theirs, 8 on the ground | `{ at, what, n }`, `at: null` for the ground | A plan with one `put`; on the ground `goods` out of the arms and a `hands/heap` with `town: null`, so that nobody carries it off |
 | `hands/hitch`, `hands/unhitch` | A thing with `pull` within 2 cells that nobody pulls; pulling. Rank 4 | `{ at }`, `{}` | A plan with one `hitch` or `unhitch` |
 | `hands/rest` | In the dark, within 3 cells of a house or a burning fire, while `w.rules.homes` is 0. Rank 4 | `{ at }`, that thing | A plan with one `sleep` |
-| `hands/take-spear` | A `hands/spear-lying` within 2 cells, no spear. Rank 6 | `{ at }` | It goes, `hand: 'spear'`; a torch in the hand is put out |
+| `hands/take-up` | A `hands/lying` within 2 cells, nothing like it in the hand. Rank 6 | `{ at }` | It goes into the hand; a torch there is put out, a spear or a sack laid down |
 
+- **To hand** means in the arms, else in stores, heaps and standing carts of theirs within 5 cells, by number. Whoever has the material can make the thing: no other condition, ever.
+- **A sack in the hand is laid down like a spear.** What lies is `hands/lying`, `n: { what: 'spear' | 'sack' }`. `night` sends `hands/lay`, `d` the person, before it gives a torch.
 - `hands/fell` is offered for one tree: the nearest, then the lowest number. Hitching steps the person to the cart.
 - `hands/lift` and `hands/put` are one offer for each good, for as much as fits. `hands/down`, never offered, `own`, `need` 0, is how somebody unsteered puts all but `data` loads on the ground: `goods` and a `hands/heap` with their town.
 - A fire that has burnt out stays and can be lit again. "Burning" always means `light.to` is later than now, or -1.
 - Every entry looks for itself whether it is allowed: `on` near enough, there, not nonsense. The acts' `on`, `data` and `need` come from the offer, never from the entry.
 - For `hands/rest` the part's `dawn`, while `w.rules.homes` is 0, heals whoever is at a `sleep` step: 2 in a house, 1 by a fire that still burns.
-- Whoever has a spear and takes a torch leaves the spear as `hands/spear-lying`, where they stand. The `night` part sends `hands/lay-spear` by `ask` for that, `d` the person.
 - Empty heaps go at the next `hour`.
-- **When nobody steers them** (`next`), and always on the bank they stand on: pulling something, take it to the store if a cart can get there (`reach` with `'cart'`), else `unhitch`; something in the arms, take it to the store; food under 3 a person, forage; wood under 12, fetch a heap of their town or fell the nearest tree nobody is at, and carry it home, but never a tall tree within 3.4 cells of `narrows` nor a heap within 5 cells of `landing` or `narrows`; dark, `sleep` at the house or the fire; else stand by the fire, 100 ticks at a time. Somebody whose store is on the other bank goes home first, with at most 1 load (`hands/down` with `data` 1), by whatever way `cost` finds. The `work` part is asked before `hands` once it lands.
+- **When nobody steers them** (`next`), and always on the bank they stand on: pulling something, take it to the store if a cart can get there (`reach` with `'cart'`), else `unhitch`; something in the arms, take it to the store; food under 3 a person, forage; wood under 12, fetch a heap of their town or fell the nearest tree nobody is at, and carry it home, but never a tall tree within 3.4 cells of `narrows` nor a heap within 5 cells of `landing` or `narrows`; dark, `sleep` at the house or the fire; else stand by the fire, 100 ticks at a time. In all of this their town is `stays` if it is set. Forage is begun only before 12, because it takes six hours. Somebody on a trip is asked for none of it. Somebody whose store is on the other bank goes home first, with at most 1 load (`hands/down` with `data` 1), by whatever way `cost` finds. The `work` part is asked before `hands` once it lands.
 
 ## 5. The page
 
@@ -125,12 +132,18 @@ The laws in section 9 of the foundation, and:
 
 | Check | Fails when |
 | --- | --- |
+| The store empty and food over the river only; food in the arms only; on a trip with a cart | Somebody eats from afar, or does not eat what is beside them |
+| One missed day, two, three, and so on, for somebody healthy | The pace is not 85, 70, 55 and 40; they are down before the fifth dawn without food, or alive after the sixth |
+| Five hungry days, then plenty | It takes other than one load and one day for each step back |
+| Somebody pulls a cart for six hours a day, ten days | They ate other than 15 loads, near or far |
+| A sack, a backpack and a cart, each with full loads, then a torch or the shaft taken | A load is missing from the sum, or food goes to the ground while wood is kept |
 | The land, 200 valleys | A place other than the tower is missing or cannot be reached; the far bank can be reached with `:` and `=` shut; a cart cannot get from home to the landing or the narrows; no tall tree stands within 3.4 cells of the narrows |
 | Every offer, sent as the button sends it | It does nothing, or another person's act is done |
-| Two people nobody touches, 100 valleys, 10 days near and far | Anybody is hungry, hurt or gone |
+| Two people nobody touches, 100 valleys, 10 days near and far | Anybody is hungry, hurt or gone. With stand-ins nobody in 110, and the store never under 6 food (**measured**) |
 | Somebody goes down 20 cells from home, at noon, at 20, at 1 and at 4, nobody steers, 100 valleys each | They are not home by the dawn that decides |
 | In Chromium at 390 x 844 and 1280 x 800 | Walking, felling, lifting, putting down, being the other person, closing and opening again does not work with touch alone, or with keys alone |
 | Frames | Under 50 a second on the desk size or 30 at the phone size with the processor slowed four times, by day |
+| A crowd, 5,000 people and 500 of them on the screen, each on their own spot of the ground, by day and at night with 100 torches | The same numbers. An hour's beginning may hold one frame for 250 ms at the phone size; if it is longer, say so before anything is built on it. 1,000 is only measured, and written down |
 | Reading the page's words | One of them calls anybody the founder, the hero or you as a person in the valley |
 
 ## 7. Must not touch

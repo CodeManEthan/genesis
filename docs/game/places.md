@@ -29,7 +29,7 @@ come back to, and ends because of what was done there. None asks for another fir
 | 2:00 | The shallows or the narrows. Each shows its own answer |
 | 3:00 | Something is tried. Wading works. A tree falls along the bank, or across |
 | 4 to 6 | Over, wet, and there are sticks about. A fire is lit |
-| 6 to 8 | Something is seen to live in that wood. The cart is a long way back |
+| 6 to 8 | Something is seen to live in that wood. Home is a long way back |
 | 8 to 10 | The light turns. Home with one more person, or a night outside |
 
 Each answer already lies in the world: deer walk through the shallows, an old trunk lies broken at the narrows, driftwood has gathered on the landing. Trying is never refused.
