@@ -60,6 +60,7 @@ import {
   fixtureSnapshotAt,
   fixtureTimeline,
 } from './fixture';
+import { centre, clampCam, fitCam, follow, pan, snapZoom, stepZoom, walkZoom, type Cam, type Hold, type Lens } from './camera.ts';
 /* ---- the founder (additive: PLAY only) ---------------------------------- */
 import {
   INPUT_LOG_MAX,
@@ -88,6 +89,7 @@ import {
   type WalkEntry,
 } from './play.ts';
 import type { PlayerInput, TreeSpec } from './types';
+import { WalkPad } from './WalkPad.tsx';
 /* ---- end the founder (additive) ----------------------------------------- */
 
 /* ------------------------------ world loading ---------------------------- */
@@ -384,19 +386,10 @@ const NO_TREE = 'No tree close enough. Walk up to one.';
 const FALL_TICKS = 38;
 /** Longest the founder will walk to a tree before swinging anyway. */
 const APPROACH_TICKS = 90;
-/** How far ahead of the founder the view looks, world pixels. */
-const LEAD_X = 26;
-const LEAD_Y = 16;
 /** A touch screen, before anybody has touched it. */
 const isTouch = () =>
   typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 /* ---- end the founder (additive) ----------------------------------------- */
-
-interface Cam {
-  cx: number;
-  cy: number;
-  zoom: number;
-}
 
 /* ------------------------------- component ------------------------------- */
 
@@ -467,7 +460,6 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
   const playingRef = useRef(false);
   const speedRef = useRef(SPEEDS[1]);
   const camRef = useRef<Cam | null>(null);
-  const ladderRef = useRef<number[]>([1]);
   const dirtyRef = useRef(true);
   const reducedRef = useRef(false);
   /** Identity of the ledger's last line, so "is there anything new?" survives
@@ -727,72 +719,23 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
     canvas.style.height = `${vh}px`;
     ctx.imageSmoothingEnabled = false;
 
-    /**
-     * Snap a wished-for zoom onto the device-pixel grid. At or above one device
-     * pixel per world pixel the magnification has to be a whole number or the
-     * blit resamples and the art softens; below it we are downsampling anyway,
-     * and no whole number is available to snap to.
-     *
-     * At 1× this is the identity on every rung the ladder used to have, so a
-     * desktop's zoom steps are untouched; at 3× it turns them into thirds.
-     */
-    const snapZoom = (z: number) => (z * dpr >= 1 ? Math.round(z * dpr) / dpr : z);
-
-    /* ---- zoom ladder: fitted overview, then whole-pixel steps ---------- */
-    // Both are derived from the *current* map, so a new valley reframes and
-    // re-rungs the ladder without the effect having to run again.
-    const fitCam = (): Cam => {
+    // Read afresh each time: a new valley is a new map and a new scene without
+    // the effect having to run again.
+    const lens = (): Lens => {
       const c = world.map.content;
-      const contentW = Math.max(1, (c.u1 - c.u0) * (TW / 2));
-      const contentH = Math.max(1, (c.v1 - c.v0) * (TH / 2));
-      const raw = Math.min(vw / contentW, vh / contentH);
-      // Above one *device* pixel per world pixel the art wants whole-number
-      // magnification or the tile edges go uneven; below it, any scale is fine
-      // because we are downsampling. On a 3× phone the fitted overview is
-      // therefore a third of a CSS pixel per world pixel — exactly one panel
-      // pixel — rather than the arbitrary fraction it used to be.
-      const overview =
-        raw * dpr >= 1 ? Math.floor(raw * dpr) / dpr : Math.max(0.24, raw);
-      const ladder: number[] = [overview];
-      for (const z of [0.5, 1, 2, 3, 4]) {
-        const r = snapZoom(z);
-        if (r > ladder[ladder.length - 1] * 1.15) ladder.push(r);
-      }
-      while (ladder.length < 4) ladder.push(snapZoom(ladder[ladder.length - 1] * 2));
-      ladderRef.current = ladder;
       return {
-        zoom: overview,
-        cx: c.u0 * (TW / 2) + contentW / 2 - vw / overview / 2,
-        cy: c.v0 * (TH / 2) + contentH / 2 - vh / overview / 2,
+        vw,
+        vh,
+        dpr,
+        fit: { x0: c.u0 * (TW / 2), y0: c.v0 * (TH / 2), x1: c.u1 * (TW / 2), y1: c.v1 * (TH / 2) },
+        edge: { x0: scene.x0, y0: scene.y0, x1: scene.x1, y1: scene.y1 },
       };
     };
-    const home = fitCam();
-
-    const clampCam = (cam: Cam): Cam => {
-      const PAD = 160;
-      const wpx = vw / cam.zoom;
-      const wpy = vh / cam.zoom;
-      const lx = scene.x0 - PAD;
-      const rx = scene.x1 + PAD;
-      const ty = scene.y0 - PAD;
-      const by = scene.y1 + PAD;
-      cam.cx = wpx >= rx - lx ? (lx + rx) / 2 - wpx / 2 : clamp(cam.cx, lx, rx - wpx);
-      cam.cy = wpy >= by - ty ? (ty + by) / 2 - wpy / 2 : clamp(cam.cy, ty, by - wpy);
-      return cam;
-    };
+    const home = fitCam(lens());
 
     /* ---- the founder (additive: PLAY only) ------------------------------
-     * The camera keeps the founder a little behind the middle, so there is
-     * more to see where they are going. What is eased is their place on the
-     * screen, and never the camera on its own: both round to whole pixels of
-     * the art, and two things rounding separately shiver against each other.
-     *
-     * The look ahead turns with the founder and stays when they stop, because
-     * a view that drifts back after every stop is a view that never rests.
-     *
-     * `clampCam` still has the last word, so at the edge of the valley the
-     * founder simply walks towards the corner of the frame. */
-    const view = { ox: 0, oy: 0, lx: 0, ly: 0, held: false };
+     * The camera keeps the founder a little behind the middle: see `follow`. */
+    const view: Hold = { ox: 0, oy: 0, lx: 0, ly: 0, held: false };
     const drawnAt = (): [number, number] => {
       const av = avRef.current!;
       const p = prevRef.current;
@@ -803,32 +746,11 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       const cam = camRef.current!;
       const av = avRef.current!;
       const [gx, gy] = drawnAt();
-      const fx = Math.round(isoX(gx, gy));
-      const fy = Math.round(isoY(gx, gy));
-      if (!view.held) {
-        // Taken back from a drag or a new valley: start from what is on screen.
-        view.ox = cam.cx + vw / cam.zoom / 2 - fx;
-        view.oy = cam.cy + vh / cam.zoom / 2 - fy;
-        view.held = true;
+      const ahead = av.moving ? ([av.lu, av.lv] as const) : null;
+      if (follow(lens(), cam, view, Math.round(isoX(gx, gy)), Math.round(isoY(gx, gy)), ahead, dt, reducedRef.current)) {
+        dirtyRef.current = true;
       }
-      if (av.moving) {
-        view.lx = av.lu * LEAD_X;
-        view.ly = av.lv * LEAD_Y;
-      }
-      const gap = Math.hypot(view.lx - view.ox, view.ly - view.oy);
-      const k = reducedRef.current ? 1 : 1 - Math.exp(-dt * (1.6 + Math.min(5, gap / 40)));
-      view.ox += (view.lx - view.ox) * k;
-      view.oy += (view.ly - view.oy) * k;
-      const cx = fx + Math.round(view.ox) - vw / cam.zoom / 2;
-      const cy = fy + Math.round(view.oy) - vh / cam.zoom / 2;
-      const was = [cam.cx, cam.cy];
-      cam.cx = cx;
-      cam.cy = cy;
-      clampCam(cam);
-      if (was[0] !== cam.cx || was[1] !== cam.cy) dirtyRef.current = true;
     };
-    /** Close enough to see a face, on this screen. */
-    const walkZoom = () => snapZoom(vw >= 1000 && vh >= 560 ? 3 : 2.5);
     /** The founder is on the move again: the view is theirs. */
     const takeView = () => {
       if (!followRef.current) view.held = false;
@@ -838,9 +760,8 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       const cam = camRef.current!;
       const mx = cam.cx + vw / cam.zoom / 2;
       const my = cam.cy + vh / cam.zoom / 2;
-      cam.zoom = walkZoom();
-      cam.cx = mx - vw / cam.zoom / 2;
-      cam.cy = my - vh / cam.zoom / 2;
+      cam.zoom = walkZoom(lens());
+      centre(lens(), cam, mx, my);
       view.held = false;
     };
     /** Where they stand, on the element, for a script to hold a link to. */
@@ -948,11 +869,10 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         // face, a plot or your own hat from the top of the valley. `?zoom=` in
         // the address bar still wins, because the screenshot harness sets it.
         if (!new URLSearchParams(window.location.search).has('zoom')) {
-          cam.zoom = walkZoom();
+          cam.zoom = walkZoom(lens());
         }
-        cam.cx = Math.round(isoX(avRef.current.gx, avRef.current.gy)) - vw / cam.zoom / 2;
-        cam.cy = Math.round(isoY(avRef.current.gx, avRef.current.gy)) - vh / cam.zoom / 2;
-        clampCam(cam);
+        centre(lens(), cam, Math.round(isoX(avRef.current.gx, avRef.current.gy)), Math.round(isoY(avRef.current.gx, avRef.current.gy)));
+        clampCam(lens(), cam);
       }
       followRef.current = true;
     };
@@ -966,11 +886,11 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       const qz = Number(q.get('zoom'));
       const qx = Number(q.get('cx'));
       const qy = Number(q.get('cy'));
-      if (q.has('zoom') && qz > 0) camRef.current.zoom = snapZoom(qz);
+      if (q.has('zoom') && qz > 0) camRef.current.zoom = snapZoom(lens(), qz);
       if (q.has('cx') && isFinite(qx)) camRef.current.cx = qx - vw / camRef.current.zoom / 2;
       if (q.has('cy') && isFinite(qy)) camRef.current.cy = qy - vh / camRef.current.zoom / 2;
     }
-    clampCam(camRef.current);
+    clampCam(lens(), camRef.current);
     if (avatarOn.current && !avRef.current) placeAvatar(true);
 
     /* ---- clock ---------------------------------------------------------- */
@@ -1079,7 +999,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       snapRef.current = world.snapshotAt(world.map, world.timeline, tRef.current);
       resetAmbient(scene, amb, snapRef.current);
       settleAmbient(scene, amb, snapRef.current);
-      camRef.current = clampCam(fitCam());
+      camRef.current = clampCam(lens(), fitCam(lens()));
       // A different valley is a different set of ground: the founder is put
       // back on the first doorstep of the new one rather than left standing
       // in whatever the old coordinates now happen to be.
@@ -1118,7 +1038,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       snapRef.current = world.snapshotAt(world.map, world.timeline, tRef.current);
       resetAmbient(scene, amb, snapRef.current);
       settleAmbient(scene, amb, snapRef.current);
-      camRef.current = clampCam(fitCam());
+      camRef.current = clampCam(lens(), fitCam(lens()));
       // Midnight moves the founder too: the valley they were standing in has
       // gone, and tomorrow's first house is somewhere else entirely. So has
       // the day's play.
@@ -1251,7 +1171,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
         // The founder lets go of the view, or it would slide straight back.
         followRef.current = false;
         fittedRef.current = true;
-        camRef.current = clampCam(fitCam());
+        camRef.current = clampCam(lens(), fitCam(lens()));
         // From up there the founder is a few pixels tall.
         if (avatarOn.current) speak('You are here. Walk to come back down.', 6000);
         dirtyRef.current = true;
@@ -1259,32 +1179,20 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       },
       stepZoom: (dir, ax, ay) => {
         const cam = camRef.current!;
-        const lad = ladderRef.current;
-        let i = 0;
-        for (let k = 0; k < lad.length; k++) if (lad[k] <= cam.zoom + 1e-4) i = k;
-        const next = lad[clamp(i + dir, 0, lad.length - 1)];
-        if (Math.abs(next - cam.zoom) < 1e-4) return;
-        fittedRef.current = false;
         // Following, the zoom is about the founder and not about the pointer.
         const own = avatarOn.current && avRef.current && followRef.current ? avRef.current : null;
         const px = own ? (isoX(own.gx, own.gy) - cam.cx) * cam.zoom : (ax ?? vw / 2);
         const py = own ? (isoY(own.gx, own.gy) - cam.cy) * cam.zoom : (ay ?? vh / 2);
-        const wx = cam.cx + px / cam.zoom;
-        const wy = cam.cy + py / cam.zoom;
-        camRef.current = clampCam({
-          zoom: next,
-          cx: wx - px / next,
-          cy: wy - py / next,
-        });
+        const next = stepZoom(lens(), cam, dir, px, py);
+        if (next === cam) return;
+        camRef.current = next;
+        fittedRef.current = false;
         view.held = false;
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
       },
       pan: (dx, dy) => {
-        const cam = camRef.current!;
-        cam.cx -= dx / cam.zoom;
-        cam.cy -= dy / cam.zoom;
-        clampCam(cam);
+        pan(lens(), camRef.current!, dx, dy);
         dirtyRef.current = true;
         if (reducedRef.current) paintOnce();
       },
@@ -1834,7 +1742,7 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
       ) : null}
       {avatar && touch ? (
         <>
-          <WalkPad headingRef={padRef} onStart={() => api.current?.takeView()} />
+          <WalkPad headingRef={padRef} onStart={() => api.current?.takeView()} toward={maskToward} />
           <button
             type="button"
             className={`gen-axe${offer ? ' on' : ''}`}
@@ -2066,91 +1974,6 @@ export default function TheGenesis({ embed = false, avatar = false }: GenesisPro
     </div>
   );
 }
-
-/* ---- the founder (additive: PLAY only) ---------------------------------- *
- * The thumb pad. It writes the heading under the thumb into a ref that the
- * tick reads, exactly where the held keys go, and draws its own knob without
- * a React render. It is its own element with its own pointer, so one thumb
- * walks while another finger drags the map.
- * ------------------------------------------------------------------------- */
-const PAD_DEAD = 9;
-const PAD_REACH = 40;
-
-function WalkPad({
-  headingRef,
-  onStart,
-}: {
-  headingRef: React.RefObject<number>;
-  onStart: () => void;
-}) {
-  const knob = useRef<HTMLSpanElement | null>(null);
-  const id = useRef<number | null>(null);
-  /** The direction the current heading was picked for, so a thumb resting on
-   * the line between two does not flicker between them. */
-  const picked = useRef(0);
-
-  const track = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - r.left - r.width / 2;
-    const y = e.clientY - r.top - r.height / 2;
-    const d = Math.hypot(x, y);
-    const k = d > PAD_REACH ? PAD_REACH / d : 1;
-    if (knob.current) knob.current.style.transform = `translate(${x * k}px, ${y * k}px)`;
-    if (d < PAD_DEAD) {
-      headingRef.current = 0;
-      return;
-    }
-    const a = Math.atan2(y, x);
-    const turn = Math.abs(Math.atan2(Math.sin(a - picked.current), Math.cos(a - picked.current)));
-    if (headingRef.current && turn < 0.12) return;
-    const mask = maskToward(x, y);
-    if (!headingRef.current) onStart();
-    if (mask !== headingRef.current) {
-      headingRef.current = mask;
-      picked.current = a;
-    }
-  };
-  const end = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (id.current !== e.pointerId) return;
-    id.current = null;
-    headingRef.current = 0;
-    if (knob.current) knob.current.style.transform = '';
-  };
-
-  useEffect(
-    () => () => {
-      headingRef.current = 0;
-    },
-    [headingRef]
-  );
-
-  return (
-    <div
-      className="gen-pad"
-      aria-hidden="true"
-      onPointerDown={(e) => {
-        if (id.current !== null) return;
-        id.current = e.pointerId;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        track(e);
-      }}
-      onPointerMove={(e) => {
-        if (id.current === e.pointerId) track(e);
-      }}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onLostPointerCapture={end}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <i>▴</i>
-      <i>▸</i>
-      <i>▾</i>
-      <i>◂</i>
-      <span ref={knob} />
-    </div>
-  );
-}
-/* ---- end the founder (additive) ----------------------------------------- */
 
 /* --------------------------------- styles -------------------------------- */
 
@@ -2591,46 +2414,6 @@ const CSS = `
   font: inherit;
   font-weight: 700;
   text-align: center;
-}
-.gen-pad {
-  position: absolute;
-  left: max(14px, env(safe-area-inset-left));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  z-index: 3;
-  width: 128px;
-  height: 128px;
-  border-radius: 50%;
-  background: rgba(253, 248, 239, 0.62);
-  border: 2px solid rgba(65, 58, 85, 0.35);
-  touch-action: none;
-}
-.gen-pad i {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  padding-top: 3px;
-  font-style: normal;
-  font-size: 0.9rem;
-  line-height: 1;
-  color: rgba(65, 58, 85, 0.75);
-  pointer-events: none;
-}
-.gen-pad i:nth-of-type(2) { align-items: center; justify-content: flex-end; padding: 0 6px; }
-.gen-pad i:nth-of-type(3) { align-items: flex-end; padding: 0 0 3px; }
-.gen-pad i:nth-of-type(4) { align-items: center; justify-content: flex-start; padding: 0 6px; }
-.gen-pad span {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 52px;
-  height: 52px;
-  margin: -26px 0 0 -26px;
-  border-radius: 50%;
-  background: #c23a4b;
-  border: 3px solid #fdf8ef;
-  box-shadow: 0 2px 8px rgba(31, 28, 45, 0.35);
-  pointer-events: none;
 }
 .gen-axe {
   position: absolute;

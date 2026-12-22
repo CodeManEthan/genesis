@@ -158,13 +158,16 @@ In `site/`, against a running dev server:
 npm run perf                       # render-perf matrix in real Chrome
 node scripts/ab.mjs capture --out /tmp/ab/before
 node scripts/ab.mjs diff /tmp/ab/before /tmp/ab/after
+node scripts/camera-ab.mjs capture --out /tmp/cam/before   # and diff, as above
 node scripts/first-pictures.mjs    # redraws docs/first-pictures/
 node scripts/light-perf.mjs        # what paintNight costs, by lights and canvas
 ```
 
 `ab.mjs` diffs raw canvas RGBA for seeded paused worlds, which makes it the
 parity oracle for any refactor that claims to change nothing. `ab-png.mjs`
-writes the same captures out as images. All of them drive Chrome through
+writes the same captures out as images. `camera-ab.mjs` does the same
+for the camera: zooming, dragging past every edge and one recorded walk, with the
+page's clock held by the script; run it against `astro preview`. All of them drive Chrome through
 puppeteer-core and expect it at `/usr/bin/google-chrome`; pass `--url` to point
 them at a different dev server.
 
@@ -214,6 +217,8 @@ makes no requests, for trying it on another machine or a phone.
 - `src/types.ts` — shared types, `mulberry32`, `hashSeed`, tile geometry
 - `src/seasons.ts`, `src/homestead.ts` — the rules and the ground of the playable valley
 - `src/play.ts` — the founder: the ground, the walking rules, the log
+- `src/camera.ts` — the camera: zoom steps, dragging, the edges, following somebody
+- `src/WalkPad.tsx` — the thumb pad and its styles
 - `src/fixture.ts` — hand-built worlds the harness asserts against
 - `src/TheGenesis.tsx`, `src/PastDays.tsx`, `src/Catalog.tsx`,
   `src/TheValley.tsx` — the islands
