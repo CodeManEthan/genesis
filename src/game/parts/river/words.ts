@@ -5,13 +5,13 @@ export const text: Record<string, string> = {
   'one-load': 'Through the pale water one load is safe. The river takes the rest.',
   'too-high': 'The river runs high. Until morning nobody can wade.',
   /* acts */
-  lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away', withies: 'Cut withies',
-  tie: 'Tie a raft, seven hours alone', ride: 'Ride the raft over', bridge: 'Build a bridge, twenty hours alone',
+  lay: 'Fell it across, for feet but no cart', drag: 'Drag a trunk across, for feet but no cart', roll: 'Roll the trunk away, and nobody gets over by it', withies: 'Cut withies',
+  tie: 'Tie a raft, seven hours alone', ride: 'Ride the raft over, three at most', 'ride-rough': 'Ride the raft over, two at most', bridge: 'Build a bridge, twenty hours alone',
   /* why not */
   'needs-wood': 'Wood by the narrows: {has} of {need}.', 'needs-raft': 'By the landing: {wood} of {woods} wood, {withies} of {rods} withies.', 'four-at-it': 'Four are at it already.',
   'needs-stone': 'Stone by the narrows: {has} of {need}.', 'needs-master': 'It takes a master builder.', 'on-it': 'Somebody is on it.',
   /* what somebody is doing by themselves */
-  tying: 'Tying the raft', building: 'Building the bridge', landed: 'Just over the river',
+  tying: 'Tying the raft', building: 'Building the bridge', landed: 'Just over the river', 'too-high-now': 'Back from the high water',
   /* news */
   crossed: '{name} is over the river, by a way that carries more than one load.', 'way-stands': 'A way over the river stands.', rising: 'The river is rising. In the morning nobody can wade.',
 };

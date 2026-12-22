@@ -72,7 +72,11 @@ function pay(l: Holder[], need: Goods): Effect[] {
   const out: Effect[] = []; for (const what of GOODS) { let n = need[what] ?? 0; for (const h of l) { const k = Math.min(n, h.g[what] ?? 0); if (k > 0) { out.push({ do: 'goods', at: h.x.id, what, n: -k }); n -= k; } } } return out;
 }
 const forRaft = (w: World): Holder[] => lying(w, HOME, w.lands[HOME].survey.places.landing!, 25);
-const forDrag = (w: World): Holder[] => lying(w, HOME, w.lands[HOME].survey.places.narrows!, 9);
+/** Where a trunk is dragged over from, if somebody at `c` is close enough: the narrows, or the place over against them. */
+function endBy(w: World, c: Cell, r2: number): Cell | null { const na = w.lands[HOME].survey.places.narrows; const { far, line } = riverOf(w, HOME); if (na === undefined || far === null || !line.length) return null; const e = sideOf(w, HOME, c) === sideOf(w, HOME, na) ? na : far; return apart2(e, c) <= r2 ? e : null; }
+const forDrag = (w: World, c: Cell): Holder[] => { const e = endBy(w, c, 11); return e === null ? [] : lying(w, HOME, e, 9); };
+/** From the narrows only when no tall tree stands there; from the other bank always, since none can be felled over from it. */
+const drags = (w: World, p: Person, c: Cell): boolean => p.land === HOME && !wayOf(w, HOME) && endBy(w, c, 11) !== null && (sideOf(w, HOME, c) !== sideOf(w, HOME, w.lands[HOME].survey.places.narrows!) || !tallLeft(w, HOME).length);
 const forBridge = (w: World): Holder[] => lying(w, HOME, w.lands[HOME].survey.places.narrows!, 25);
 
 /* ---- a tree across ---- */
@@ -92,7 +96,7 @@ const byNarrows = (w: World, p: Person, c: Cell, r2: number): boolean => { const
 export function goers(w: World, p: Person, raft: Thing): Person[] {
   let room = (raft.n.grade === 'rough' ? 2 : 3) - (p.pulls ? 2 : 1); let cart = !!p.pulls; const c = placeOf(w, p); const side = sideOf(w, p.land, c); const out = [p]; const l: { q: Person; d: number }[] = [];
   for (const q of peopleIn(w, p.land)) {
-    if (q === p || q.id === p.id || q.by || q.down !== null) continue; const s = q.plan?.steps[0]; if (!(p.squad && q.squad === p.squad) && s && (q.plan!.why.key === 'river/landed' || (s.do !== 'wait' && !(s.do === 'act' && s.act.kind === 'river/ride' && s.act.on === raft.id)))) continue; // whoever was just brought over stays when the raft goes back for the rest
+    if (q === p || q.id === p.id || q.by || q.down !== null || (q.squad !== p.squad && ranked(w, q))) continue; const s = q.plan?.steps[0]; if (!(p.squad && q.squad === p.squad) && s && (q.plan!.why.key === 'river/landed' || (s.do !== 'wait' && !(s.do === 'act' && s.act.kind === 'river/ride' && s.act.on === raft.id)))) continue; // whoever was just brought over stays when the raft goes back for the rest
     const at = placeOf(w, q); const d = apart2(at, c); if (d <= 9 && sideOf(w, p.land, at) === side) l.push({ q, d });
   }
   l.sort((a, b) => Number(!!b.q.pulls) - Number(!!a.q.pulls) || a.d - b.d || no(a.q.id) - no(b.q.id));
@@ -107,7 +111,7 @@ const atIt = (w: World, land: LandId, kind: Kind, but: Person): number => people
 
 /* ---- it is behind them ---- */
 function ended(w: World, who: readonly Person[], at: Cell): Effect[] {
-  const l = new Map(who.map((p) => [p.id, p])); for (const p of who.length ? peopleIn(w, HOME) : []) { const c = placeOf(w, p); if (who.some((q) => apart2(placeOf(w, q), c) <= 36)) l.set(p.id, p); } const line = who.length ? say('crossed', { name: who[0].name }) : say('way-stands');
+  const l = new Map(who.map((p) => [p.id, p])); for (const p of who.length ? peopleIn(w, HOME) : []) { const c = placeOf(w, p); if (apart2(at, c) <= 36 && sideOf(w, HOME, c) === sideOf(w, HOME, at)) l.set(p.id, p); } const line = who.length ? say('crossed', { name: who[0].name }) : say('way-stands');
   return [{ do: 'slice', value: { ...sliceOf(w), over: 1, on: {} } satisfies Slice }, ...[...l.values()].map((p): Effect => ({ do: 'deed', who: p.id, n: 1, say: say('crossed', { name: p.name }) })), { do: 'news', weight: 3, who: who.map((p) => p.id), at, land: HOME, say: line }];
 }
 /** Who is on the water at the narrows or right beside it, and whether somebody has come off it on the other bank. */
@@ -158,8 +162,8 @@ const floods = (w: World, day: number): boolean => holds(w).floods && others.lif
 /** 2: it runs high today. 1: it rises, and will in the morning. */
 export const waters = (w: World): 0 | 1 | 2 => (thingsOf(w, HOME, 'river/high').length ? 2 : (hourOf(w.t) >= 18 || hourOf(w.t) < 6) && floods(w, dayOf(w.t) + 1) ? 1 : 0);
 function dawn(w: World, land: LandId): Effect[] {
-  if (land !== HOME) return []; const out: Effect[] = thingsOf(w, land, 'river/high').map((x) => ({ do: 'gone', id: x.id })); const at = w.lands[land].survey.places.shallows; const { ford } = riverOf(w, land); const day = dayOf(w.t); if (at === undefined || !ford.length || !floods(w, day)) return out;
-  const wet = new Set(ford); for (const p of peopleIn(w, land)) { const c = placeOf(w, p); if (wet.has(c)) out.push({ do: 'move', who: p.id, land, at: beach(w, land, c) }); }
+  if (land !== HOME) return []; const first = left(w, land); if (first.length) return first; const out: Effect[] = thingsOf(w, land, 'river/high').map((x) => ({ do: 'gone', id: x.id })); const at = w.lands[land].survey.places.shallows; const { ford } = riverOf(w, land); const day = dayOf(w.t); if (at === undefined || !ford.length || !floods(w, day)) return out;
+  const wet = new Set(ford); for (const p of peopleIn(w, land)) { const c = placeOf(w, p); const under = wet.has(c); if (!under && !(p.squad && ranked(w, p) && ford.some((x) => apart2(x, c) <= 36))) continue; const to = under ? beach(w, land, c) : c; if (under) out.push({ do: 'move', who: p.id, land, at: to }); if (p.squad && !p.by) out.push({ do: 'plan', who: p.id, plan: rest(to, 'too-high-now', HOUR) }); } // in the ranks they would be back at once in a place that may be over the river; so all of them close by stop where they are
   return [...out, { do: 'thing', kind: 'river/high', land, at, more: { shut: ford } }, { do: 'slice', value: { ...sliceOf(w), high: day } satisfies Slice }];
 }
 
@@ -183,21 +187,21 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
 
 /* ---- what can be done from here ---- */
 function offersFor(w: World, p: Person): Offer[] {
-  if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); const { landing, narrows } = w.lands[land].survey.places; const out: Offer[] = [];
+  if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); const { places } = w.lands[land].survey; const { landing, narrows } = places; const out: Offer[] = [];
   const add = (act: Omit<Act, 'kind'> & { kind: Kind }, rank: number, more: Partial<Offer> = {}): void => { out.push({ act, say: { key: act.kind }, ...more, rank: more.whyNot ? 9 : rank }); };
   if (riverOf(w, land).banks.has(c) && fills(p.load) < bears(w, p, 'withies')) add({ kind: 'river/withies', on: c, need: 100, own: 1 }, 7);
   if (land !== HOME) return out;
-  const raft = raftBy(w, p, c); if (raft) add({ kind: 'river/ride', on: raft.id, need: RIDE }, 2); if (!grown) return out;
+  const raft = raftBy(w, p, c); if (raft) add({ kind: 'river/ride', on: raft.id, need: RIDE }, 2, raft.n.grade === 'rough' ? { say: say('ride-rough') } : {}); if (!grown) return out;
 
+  if (drags(w, p, c)) { const has = sum(forDrag(w, c), 'wood'); add({ kind: 'river/drag', on: narrows!, need: 400, trade: 'builder' }, 2, { cost: { wood: DRAG }, ...(has < DRAG ? { whyNot: say('needs-wood', { has, need: DRAG }) } : {}) }); }
   if (byNarrows(w, p, c, 25)) {
     const way = wayOf(w, land); const tree = treeFor(w, p, c); const close = byNarrows(w, p, c, 11);
     if (tree) add({ kind: 'river/lay', on: narrows!, need: 160, data: tree[0], trade: 'builder' }, 2);
-    else if (!way && close && !tallLeft(w, land).length) { const has = sum(forDrag(w), 'wood'); add({ kind: 'river/drag', on: narrows!, need: 400, trade: 'builder' }, 2, { cost: { wood: DRAG }, ...(has < DRAG ? { whyNot: say('needs-wood', { has, need: DRAG }) } : {}) }); }
     if (way?.kind === 'river/trunk' && close) add({ kind: 'river/roll', on: way.id, need: 200 }, 9, onLine(w) ? { whyNot: say('on-it') } : {});
     if (way?.kind !== 'river/bridge') { const has = sum(forBridge(w), 'stone'); // a button of its own only once there is stone in the valley
       if (has || w.rules.crag) add({ kind: 'river/bridge', on: narrows!, need: BRIDGE, trade: 'builder' }, 3, { cost: { stone: STONE }, ...(has < STONE ? { whyNot: say('needs-stone', { has, need: STONE }) } : !others.jobs.makes(w, p.id, 'river/bridge') ? { whyNot: say('needs-master') } : {}) }); }
   }
-  if (landing !== undefined && apart2(c, landing) <= 16 && side === sideOf(w, land, landing) && thingsOf(w, land, 'river/raft').length < RAFTS) {
+  if (landing !== undefined && apart2(c, landing) <= 16 && places.over !== undefined && side === sideOf(w, land, landing) && thingsOf(w, land, 'river/raft').length < RAFTS) {
     const l = forRaft(w); const busy = atIt(w, land, 'river/tie', p) >= MOST_AT_IT;
     add({ kind: 'river/tie', on: landing, need: TIE, trade: 'builder' }, 2, { cost: RAFT, ...(!enough(l, RAFT) ? { whyNot: say('needs-raft', { wood: sum(l, 'wood'), woods: RAFT.wood!, withies: sum(l, 'withies'), rods: RAFT.withies! }) } : busy ? { whyNot: say('four-at-it') } : {}) });
   }
@@ -206,10 +210,10 @@ function offersFor(w: World, p: Person): Offer[] {
 function ready(w: World, p: Person, act: Act): boolean {
   if (p.land !== HOME) return true;
   switch (act.kind) {
-    case 'river/drag': return !!wayOf(w, HOME) || sum(forDrag(w), 'wood') >= DRAG;
+    case 'river/drag': return !!wayOf(w, HOME) || sum(forDrag(w, placeOf(w, p)), 'wood') >= DRAG;
     case 'river/roll': return !onLine(w);
     case 'river/tie': return enough(forRaft(w), RAFT);
-    case 'river/bridge': return sum(forBridge(w), 'stone') >= STONE;
+    case 'river/bridge': return sum(forBridge(w), 'stone') >= STONE && !!others.jobs.makes(w, p.id, 'river/bridge');
   }
   return true;
 }
@@ -218,10 +222,10 @@ function done(w: World, p: Person, act: Act): Effect[] {
   if (p.land !== HOME) return []; const { places } = w.lands[HOME].survey;
   switch (act.kind) {
     case 'river/lay': { const t = treeFor(w, p, c); return t ? [{ do: 'fell', land: HOME, tree: t[0] }, trunk(w, t[1])] : []; }
-    case 'river/drag': { const l = byNarrows(w, p, c, 11) && !wayOf(w, HOME) && !tallLeft(w, HOME).length ? forDrag(w) : []; return sum(l, 'wood') < DRAG ? [] : [...pay(l, { wood: DRAG }), trunk(w, places.narrows!)]; }
+    case 'river/drag': { const l = drags(w, p, c) ? forDrag(w, c) : []; return sum(l, 'wood') < DRAG ? [] : [...pay(l, { wood: DRAG }), trunk(w, places.narrows!)]; }
     case 'river/roll': { const x = w.things[act.on as ThingId]; return x?.kind === 'river/trunk' && !onLine(w) ? [{ do: 'gone', id: x.id }] : []; }
     case 'river/tie': {
-      if (places.landing === undefined || apart2(c, places.landing) > 16 || sideOf(w, HOME, c) !== sideOf(w, HOME, places.landing) || thingsOf(w, HOME, 'river/raft').length >= RAFTS) return []; const l = forRaft(w); if (!enough(l, RAFT)) return [];
+      if (places.landing === undefined || places.over === undefined || apart2(c, places.landing) > 16 || sideOf(w, HOME, c) !== sideOf(w, HOME, places.landing) || thingsOf(w, HOME, 'river/raft').length >= RAFTS) return []; const l = forRaft(w); if (!enough(l, RAFT)) return [];
       return [...pay(l, RAFT), { do: 'thing', kind: 'river/raft', land: HOME, at: places.landing, more: { n: { side: sideOf(w, HOME, places.landing), grade: others.jobs.makes(w, p.id, 'river/raft') ?? 'rough', made: w.t } } }];
     }
     case 'river/ride': {
@@ -237,14 +241,14 @@ function done(w: World, p: Person, act: Act): Effect[] {
   return [];
 }
 /** Whoever was taken along stays a while, or they would wade straight home. */
-const rest = (at: Cell): Plan => ({ from: 'river', why: say('landed'), steps: [{ do: 'wait', ticks: 2 * HOUR }], gone: 0, start: at });
+const rest = (at: Cell, why = 'landed', ticks = 2 * HOUR): Plan => ({ from: 'river', why: say(why), steps: [{ do: 'wait', ticks }], gone: 0, start: at });
 
 /* ---- for people nobody steers: only what somebody has begun ---- */
 function tasks(w: World, town: Town): Task[] {
   if (town.land !== HOME || !w.lands[HOME] || !holds(w).builds) return []; const { landing, narrows } = w.lands[HOME].survey.places; const out: Task[] = []; const begun = (kind: Kind, at: Cell): boolean => (w.done[`${HOME}|${kind}|${at}`] ?? 0) > 0; const near = (at: Cell): boolean => sideOf(w, HOME, town.at) === sideOf(w, HOME, at);
   const task = (what: string, at: Cell, key: string, need: number): Task => ({ id: `river/${what}-${HOME}`, town: town.id, why: say(key), steps: [{ do: 'go', to: at }, { do: 'act', act: { kind: `river/${what}`, on: at, need, trade: 'builder' } }], hands: 2, rank: 5, trade: 'builder' });
-  if (landing !== undefined && near(landing) && begun('river/tie', landing) && thingsOf(w, HOME, 'river/raft').length < RAFTS && enough(forRaft(w), RAFT)) out.push(task('tie', landing, 'tying', TIE));
-  if (narrows !== undefined && near(narrows) && begun('river/bridge', narrows) && !thingsOf(w, HOME, 'river/bridge').length && sum(forBridge(w), 'stone') >= STONE) out.push(task('bridge', narrows, 'building', BRIDGE));
+  if (landing !== undefined && w.lands[HOME].survey.places.over !== undefined && near(landing) && begun('river/tie', landing) && thingsOf(w, HOME, 'river/raft').length < RAFTS && enough(forRaft(w), RAFT)) out.push(task('tie', landing, 'tying', TIE));
+  if (narrows !== undefined && near(narrows) && begun('river/bridge', narrows) && !thingsOf(w, HOME, 'river/bridge').length && sum(forBridge(w), 'stone') >= STONE && peopleIn(w, HOME).some((p) => p.town === town.id && isGrown(w, p) && others.jobs.makes(w, p.id, 'river/bridge'))) out.push(task('bridge', narrows, 'building', BRIDGE));
   return out;
 }
 
@@ -261,7 +265,7 @@ function treeStand(w: World): Cell | null {
 function goal(w: World): Goal | null {
   const l = w.lands[HOME]; if (!l || sliceOf(w).over || !others.life.met(w)) return null; const { landing, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford } = riverOf(w, HOME);
   const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const at = way ? way.at : raft ? raft.at : treeStand(w) ?? landing; if (at === undefined) return null;
-  if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (waters(w) === 2) return { say: say('too-high'), land: HOME, at }; if (loads(me.load) > 1 && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
+  if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (waters(w) === 2) { const { far } = riverOf(w, HOME); return { say: say('too-high'), land: HOME, at: !way && !raft && far !== null && sideOf(w, HOME, c) === sideOf(w, HOME, far) ? far : at }; } if (loads(me.load) > 1 && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
   return { say: say('way-over'), land: HOME, at };
 }
 
