@@ -54,7 +54,7 @@ const byBridge = (n) => (seed) => {
   p.run(6); return over(p) ? { on } : { bad: 'it is not behind them' };
 };
 const wade = (n) => (seed) => {
-  const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.landing); for (const i of ids) { p.be(i); p.p(i).load = { food: 1 }; if (p.go(s.over) < 0) return { bad: 'not over' }; if (p.p(i).load.food !== 1) return { bad: 'the one load is gone' }; if (p.p(i).wetTo <= p.w.t) return { bad: 'dry' }; }
+  const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.landing); for (const i of ids) { p.be(i); p.p(i).load = { food: 1 }; const to = G.stand(p.w, L, s.over); p.give('world/go', to).run(1); let wet = false; for (let k = 0; k < 6000 && p.me?.plan; k++) { p.run(1); wet ||= p.p(i).wetTo > p.w.t; } if (p.at(i) !== to) return { bad: 'not over' }; if (p.p(i).load.food !== 1) return { bad: 'the one load is gone' }; if (!wet) return { bad: 'dry' }; } // at some moment on the way: by a camp fire over there they dry within seconds
   p.run(HOUR + 1); return over(p) ? { bad: 'wading ended it' } : {};
 };
 const shut = (seed) => { const p = met(seed); const s = surveyFor(seed).places; const g = lettersOf(seed); const cells = []; for (let c = 0; c < g.length; c++) if (g[c] === ':') cells.push(c); if (!G.reach(p.w, L, s.home, s.over)) return { bad: 'nobody can wade' }; p.put(['river', { do: 'thing', kind: 'river/high', land: L, at: s.shallows, more: { shut: cells } }]); if (G.reach(p.w, L, s.home, s.over)) return { bad: 'there is another way over' };

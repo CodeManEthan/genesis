@@ -14,7 +14,7 @@ const start = (seed) => {
     if (g?.say.key !== 'life/meet' || g.at !== p.at(you) || g.land !== L) return { bad: 'no line or no place before they met' };
     p.give('world/be', you, 'u2').run(1).give('world/go', p.at(you)); let over = false; let t = 0; for (; t < 400 && !G.offers.life.met(p.w); t++) { p.run(1); over ||= gap.has(p.at(me)); }
     if (t > 300) return { bad: `${sec(t)} s from ${who ? 'the camp' : 'home'}` }; if (!over) { while (p.me.plan) { p.run(1); over ||= gap.has(p.at(me)); } if (!over) return { bad: 'the way does not lead through it' }; }
-    if (G.goalOf(p.w, G.parts)) return { bad: 'the line is still there' }; if (!p.w.news.some((n) => n.weight === 3 && n.say.key === 'life/met')) return { bad: 'nobody was told' }; if (Object.keys(p.w.things).length !== things) return { bad: 'something was built' };
+    if (G.goalOf(p.w, G.parts)?.say.key === 'life/meet') return { bad: 'the line is still there' }; if (!p.w.news.some((n) => n.weight === 3 && n.say.key === 'life/met')) return { bad: 'nobody was told' }; if (Object.keys(p.w.things).length !== things) return { bad: 'something was built' };
     if (p.w.people[me].trait !== 'hardy' || p.w.people[you].trait === 'hardy') return { bad: 'the wrong trait' }; out.ticks = Math.max(out.ticks, t);
   }
   return out;
@@ -38,7 +38,7 @@ const afar = (seed) => {
 };
 const missed = (trait) => (seed) => {
   const p = new Play(seed, { trait }).alone(); bare(p); const pace = []; let down = 0; let dead = 0;
-  for (let d = 1; d < 9 && !dead; d++) { p.to(6); p.run(1); const q = p.w.people[p.a]; if (!q) { dead = d; break; } if (q.down !== null && !down) down = d; if (d > 1 && d < 6) pace.push(G.paceOf(p.w, { ...q, down: null, health: 10 }, 'work', true)); }
+  for (let d = 1; d < 9 && !dead; d++) { p.to(6); p.run(1); const q = p.w.people[p.a]; if (!q) { dead = d; break; } if (q.down !== null && !down) down = d; if (d > 1 && d < 6) pace.push(G.paceOf(p.w, { ...q, down: null, health: 10, worn: false }, 'work', true)); }
   const want = trait === 'hardy' ? '95,85,70,55' : '85,70,55,40'; const soon = trait === 'adventurous' ? 1 : 0; // dawn 1 ends the day they begin on, with a meal behind them: the first without food is dawn 2
   if (pace.slice(0, 4).join() !== want) return { bad: `pace ${pace}` }; return down !== 6 - soon || dead !== 7 - soon ? { bad: `down at dawn ${down - 1} without food, dead at ${dead - 1}` } : { down: down - 1, dead: dead - 1 };
 };

@@ -264,16 +264,16 @@ function busy(w: World, p: Person): Plan | null {
   for (const k of tasks(w, t, eats)) if (!enough(w, t, k.id, k.hands)) return { from: 'homes', why: k.why, steps: k.steps, gone: 0, start: c, slot: k.id, ...(k.trade ? { trade: k.trade } : {}) };
   return null;
 }
-/** Until `night` sees to the fires, whoever has their arms do it feeds the one by the store before bed: `hands` is asked after this part. */
+/** Whoever has free arms feeds the fire by the store before bed, unless `night` has somebody sitting up by it: `hands` is asked after this part. */
 function tends(w: World, p: Person): boolean {
   const s = w.things[others.life.storeOf(w, p.id)]; if (!s || s.land !== p.land || !wood(s) || !isGrown(w, p) || p.pulls || sideOf(w, p.land, s.at) !== sideOf(w, p.land, placeOf(w, p))) return false; let f: Thing | null = null;
   for (const x of thingsOf(w, p.land, 'hands/fire')) if (apart2(x.at, s.at) <= 36 && sideOf(w, p.land, x.at) === sideOf(w, p.land, s.at) && (!f || apart2(x.at, s.at) < apart2(f.at, s.at))) f = x;
-  return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !peopleIn(w, p.land).some((q) => q.plan?.slot === `hands/tend-${f!.id}`);
+  return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !peopleIn(w, p.land).some((q) => q.plan?.slot === `hands/tend-${f!.id}` || (q.plan?.slot?.startsWith('night/') && homeOf(q) === homeOf(p)));
 }
 function next(w: World, p: Person): Plan | null {
   if (p.trip) return null; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;
   if (dark && w.rules.work && p.trait === 'hardy' && !p.worn) { const past = w.t % (24 * HOUR) - 12 * HOUR; if (past >= 0 && past < [500, 800, 1100][others.traits.level(w, p.id) - 1]) return null; } // up a little longer, if there is work to have
-  if (dark && !w.rules.night && tends(w, p)) return null;
+  if (dark && tends(w, p)) return null;
   if (dark ? awake >= RESTED || !w.rules.work : p.worn && awake >= TIRED) return toBed(w, p);
   return dark || w.rules.work || !isGrown(w, p) || !others.life.met(w) || (hourOf(w.t) === 6 && w.t % HOUR < 10) ? null : busy(w, p); // in the first moments of the morning they get up one after another
 }

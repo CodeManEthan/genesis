@@ -516,7 +516,7 @@ export function advance(w: World, p: Person, ticks: number, bag: Bag): void {
     if (!p.plan || !p.plan.steps.length) {
       if (p.by) { p.plan = null; return; }
       p.plan = null; if (p.squad) { const q = w.squads[p.squad]; if (q.order.do !== 'camp' && (!leads(w, p) || !led(w, q))) { p.plan = back(w, q, p); if (!p.plan) return; if (left < ticks) { p.plan.gone = 0; } } }
-      if (!p.plan) for (const n of NEXT) { const q = partOf(bag, n)?.next?.(w, p); if (q) { p.plan = { ...q, steps: [...q.steps], gone: 0, start: cellOf(p.u, p.v) }; break; } }
+      if (!p.plan) for (const n of NEXT) { const q = partOf(bag, n)?.next?.(w, p); if (q?.steps.length) { p.plan = { ...q, steps: [...q.steps], gone: 0, start: cellOf(p.u, p.v) }; break; } }
       if (!p.plan) { p.plan = { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 100 }], gone: 0, start: cellOf(p.u, p.v) }; }
     }
     const plan = p.plan; const s = plan.steps[0]; trade = plan.trade ?? (s.do === 'act' ? s.act.trade : undefined); const at = cellOf(p.u, p.v);

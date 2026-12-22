@@ -280,7 +280,7 @@ function watch(w: World, p: Person, t: Town): Plan | null {
   }
   if (f.light!.to < 0 || !reach(w, land, c, f.at)) return null; const at = beside(w, p, f); const steps: Step[] = apart2(at, c) > 2 ? [{ do: 'go', to: at }] : []; let now = w.t + Math.ceil(cost(w, land, c, at) / 80);
   for (let to = f.light!.to; to < end && steps.length < 12;) { const wait = to - 300 - now; if (wait > 0) { steps.push({ do: 'wait', ticks: wait }); now += wait; } steps.push({ do: 'act', act: { kind: 'night/feed', on: f.id, need: 20, data: 0 } }); now += 25; to = Math.max(to, now) + FED.wood; }
-  if (end - now > 0) steps.push({ do: 'wait', ticks: end - now }); return plan(w, p, 'night/watch', steps, slotOfWatch(t));
+  if (end - now > 0) steps.push({ do: 'wait', ticks: end - now }); if (!steps.length) return null; /* it is all but morning */ return plan(w, p, 'night/watch', steps, slotOfWatch(t));
 }
 /** Those of a town who could, in the order they are asked: not last night's, whoever is best known last, then by number. */
 function sitters(w: World, t: Town, last: PersonId | null, tired: boolean): Person[] {

@@ -15,11 +15,12 @@ const SCENES = {
   cart: (p, s) => { const c = clear(p, s); p.put(['life', { do: 'move', who: p.a, land: L, at: c }], thing('hands/cart', c, { town: 't2', room: 8, pull: 1, puller: null, holds: { wood: 3 } }), thing('hands/fire', c + 2, { town: 't2', light: { r: 7, to: p.w.t + 300 } }), load(p.a, 'wood', 2)); },
   shaft: (p, s) => { SCENES.cart(p, s); p.press('hands/hitch'); },
   dark: (p, s) => { p.to(20); const c = clear(p, s); p.put(['life', { do: 'move', who: p.a, land: L, at: c }], thing('hands/fire', c + 1, { town: 't2', light: { r: 7, to: -1 } })); },
+  'dark, in a world from before `homes`': (p, s) => { SCENES.dark(p, s); delete p.w.rules.homes; }, // the only place where `hands` itself offers a rest
   'dark and far off': (p, s) => { p.to(20); p.put(['life', { do: 'move', who: p.a, land: L, at: clear(p, s) }], load(p.a, 'wood', 1)); },
   gap: (p, s) => { const { gap } = surveyFor(p.w.seed); p.put(['life', { do: 'move', who: p.a, land: L, at: G.stand(p.w, L, gap.cells[gap.cells.length >> 1]) }]); },
   fallen: (p, s) => { const c = clear(p, s); p.put(['life', { do: 'move', who: p.a, land: L, at: c }], ['life', { do: 'move', who: p.b, land: L, at: c + 1 }], ['life', { do: 'hurt', who: p.b, n: 9, how: { key: 'life/lay-out' } }]); },
 };
-const clear = (p, s) => p.near(s.home, (i) => G.apart2(i, s.home) > 144 && G.apart2(i, s.camp) > 144 && [-2, -1, 0, 1, 2].every((d) => [0, WIDE, -WIDE].every((e) => letter(p, i + d + e) === '.' && G.openAt(p.w, L, i + d + e, 'cart'))));
+const clear = (p, s) => p.near(s.home, (i) => G.apart2(i, s.home) > 144 && G.apart2(i, s.camp) > 144 && (s.narrows === undefined || G.apart2(i, s.narrows) > 36) && [-2, -1, 0, 1, 2].every((d) => [0, WIDE, -WIDE].every((e) => letter(p, i + d + e) === '.' && G.openAt(p.w, L, i + d + e, 'cart'))));
 /** What must have come of each. `o` is the offer, `was` the world before. */
 const CAME = {
   'hands/fell': (p, o, was) => p.w.lands[L].felled.length === was.lands[L].felled.length + 1 && count(p, 'hands/heap') > 0,
@@ -32,6 +33,8 @@ const CAME = {
   'hands/rest': (p, o) => p.p(p.a).plan?.steps[0].do === 'sleep' && p.p(p.a).plan.steps[0].at === o.give.d.at, 'hands/take-up': (p, o, was) => p.p(p.a).hand === was.things[o.act.on].n.what && !p.w.things[o.act.on],
   'life/carry': (p) => G.apart2(p.at(p.b), p.at(p.a)) === 0 && p.at(p.b) !== undefined && p.p(p.a).rep === 1 && G.thingsOf(p.w, L).some((x) => (x.beds || x.light) && G.apart2(x.at, p.at(p.b)) <= 11),
 };
+/** The buttons of these two parts have to do exactly what `CAME` says. What a button of any other part does is told by that part's own check; here it has to do something, and nothing that is refused. */
+const OURS = /^(hands|life)\//;
 const buttons = (seed) => {
   const s = surveyFor(seed).places; const seen = new Set(); let n = 0;
   for (const [name, lay] of Object.entries(SCENES)) {
@@ -39,6 +42,7 @@ const buttons = (seed) => {
     for (const [i, o] of list.entries()) {
       if (o.whyNot) { seen.add(o.whyNot.key); continue; } p.w = G.worldFrom(from); p.log = []; p.bag = { parts: G.parts, refused: [], flow: {} }; const was = structuredClone(p.w); const other = JSON.stringify([p.p(p.b).load, p.p(p.b).hand, p.p(p.b).plan]); const label = `${name}: ${o.act.kind} ${o.give ? JSON.stringify(o.give.d) : ''}`;
       if (o.give) p.give(o.give.k, o.give.d); else p.give('world/act', o.act); p.run(1); if (o.act.kind === 'hands/rest') p.run(1); else for (let k = 0; k < 14_400 && p.me?.plan; k++) p.run(1);
+      if (!OURS.test(o.act.kind)) { if (p.bag.refused.length) return { bad: `${label}: ${p.bag.refused[0].why}` }; const idle = G.worldFrom(from); G.live(idle, [], p.w.t, G.parts); if (G.worldText(idle) === G.worldText(p.w)) return { bad: `${label} does nothing` }; n++; continue; }
       if (!CAME[o.act.kind]) return { bad: `${label}: nobody has said what comes of it` }; if (!CAME[o.act.kind](p, o, was)) return { bad: `${label} does nothing, or something else` }; if (p.bag.refused.length) return { bad: `${label}: ${p.bag.refused[0].why}` };
       if (o.act.kind !== 'life/carry' && other !== JSON.stringify([p.p(p.b).load, p.p(p.b).hand, p.p(p.b).plan])) return { bad: `${label} changed the other` }; seen.add(o.act.kind); n++; void i;
     }
@@ -88,8 +92,8 @@ const spill = (seed) => {
 /** A cart by one and by three, with the wood on the ground; and what is there without enough of it. */
 const cart = (seed) => {
   const time = (many, wood) => { const p = new Play(seed); const c = clear(p, surveyFor(seed).places); p.alone(); for (let i = 1; i < many; i++) p.put(['life', { do: 'join', name: 'Reed', born: -400, look: i, trait: 'hardy', land: L, at: c, town: 't2' }]); const l = [p.a, ...G.peopleOf(p.w).slice(2).map((q) => q.id)]; const act = { kind: 'hands/build-cart', on: c, need: 3200, trade: 'builder' };
-    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: wood - 1 }, c + 1)); p.press(p.offer('hands/build-cart') ?? { act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
-    const from = p.w.t; while (!count(p, 'hands/cart') && p.w.t - from < 4000) p.run(1); return [p.w.t - from, count(p, 'hands/cart'), all(p, 'wood') - 4 + (count(p, 'hands/cart') ? 16 : 0) === wood, p.w.done[`${L}|hands/build-cart|${c}`]]; };
+    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: wood - 1 }, c + 1)); const had = all(p, 'wood'); p.press(p.offer('hands/build-cart') ?? { act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
+    const from = p.w.t; while (!count(p, 'hands/cart') && p.w.t - from < 4000) p.run(1); return [p.w.t - from, count(p, 'hands/cart'), had - all(p, 'wood') === (count(p, 'hands/cart') ? 16 : 0), p.w.done[`${L}|hands/build-cart|${c}`]]; };
   const [one, , ok1] = time(1, 16); const [three, , ok3] = time(3, 16); const short = time(3, 15); if (!ok1 || !ok3 || !short[2]) return { bad: `the wood does not add up: ${ok1} ${ok3} ${short[2]}` }; if (Math.abs(one - 3200) > 32 || one / three < 2.9) return { bad: `${one} and ${three} ticks` }; return short[1] ? { bad: 'a cart from 15 wood' } : { one, three };
 };
 
@@ -120,7 +124,7 @@ const home = (seed) => {
 };
 const rest = (seed) => {
   const p = new Play(seed).alone(); const s = surveyFor(seed).places; const house = G.thingsOf(p.w, L, 'homes/house')[0]; const got = []; const c = clear(p, s);
-  for (const [at, on, hunger, want] of [[house.door, house.id, 0, 7], [c, 'fire', 0, 6], [c, null, 0, 5], [house.door, house.id, 1, 5]]) { p.to(20); if (on === 'fire') p.put(thing('hands/fire', c + 1, { town: 't2', light: { r: 7, to: p.w.t + 11 * HOUR } })); p.set(p.a, { health: 5, hunger, ate: G.dayOf(p.w.t) }).put(['life', { do: 'move', who: p.a, land: L, at }]); if (!p.press('hands/rest', undefined, 0)) return { bad: 'nowhere to lie down' }; p.to(6).run(1); got.push([p.p(p.a).health, want]); p.w.people[p.a].ate = G.dayOf(p.w.t); for (const x of G.thingsOf(p.w, L, 'hands/fire')) if (on === 'fire' && x.at === c + 1) x.light.to = 0; }
+  for (const [at, on, hunger, want] of [[house.door, house.id, 0, 7], [c, 'fire', 0, 6], [c, null, 0, 4], [house.door, house.id, 1, 5]]) { p.to(20); if (on === 'fire') p.put(thing('hands/fire', c + 1, { town: 't2', light: { r: 7, to: p.w.t + 11 * HOUR } })); p.set(p.a, { health: 5, hunger, ate: G.dayOf(p.w.t) }).put(['life', { do: 'move', who: p.a, land: L, at }]); if (!p.press('homes/lie', undefined, 0)) return { bad: 'nowhere to lie down' }; p.to(6).run(1); got.push([p.p(p.a).health, want]); p.w.people[p.a].ate = G.dayOf(p.w.t); for (const x of G.thingsOf(p.w, L, 'hands/fire')) if (on === 'fire' && x.at === c + 1) x.light.to = 0; }
   return got.every(([a, b]) => a === b) ? {} : { bad: `health and what it should be: ${got.join('; ')}` };
 };
 /** The way through the belt: a cart gets from the camp to the store, and three clear it three times as fast. */
