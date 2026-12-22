@@ -12,15 +12,15 @@ export const LIKE: Record<Trait, readonly [string, string, string]> = {
   hardy: ['Hardy', 'Very hardy', 'As hardy as they come'],
   charismatic: ['Charismatic', 'Very charismatic', 'As charismatic as they come'],
 };
-/** What shows it on the body, what it costs, and what makes it grow. */
-export const ABOUT: Record<Trait, { sign: string; price: string; grows: string }> = {
-  adventurous: { sign: 'a feather', price: 'Every hurt goes deeper', grows: 'by work far from home' },
-  hardy: { sign: 'bare arms', price: 'Eats a second meal every few days', grows: 'by full days, more by work after dark' },
-  charismatic: { sign: 'a sash', price: 'Slower at work with nobody beside them', grows: 'by work beside others' },
+/** What it costs, and what makes it grow. */
+export const ABOUT: Record<Trait, { price: string; grows: string }> = {
+  adventurous: { price: 'Every hurt goes deeper', grows: 'by work far from home' },
+  hardy: { price: 'A second meal every few days', grows: 'by full days and work after dark' },
+  charismatic: { price: 'A little slower at work alone', grows: 'by work beside others' },
 };
 /** What it is good for at a level. What only comes with another part is said once that part is there. */
 export function goodAt(t: Trait, level: 1 | 2 | 3, rules: World['rules']): string[] {
   if (t === 'adventurous') return ['Walks faster'];
-  if (t === 'charismatic') return ['Whoever works beside them is quicker', ...(rules.lead ? ['More people come along when asked'] : [])];
-  return ['Hunger slows them less', ...(rules.work ? ['Works on past dusk'] : []), ...(level === 3 && rules.homes ? ['A night in the open does them no harm'] : level > 1 && rules.homes ? ['One bad night does not wear them out'] : [])];
+  if (t === 'charismatic') return ['Those beside them work quicker', ...(rules.lead ? ['More come along when asked'] : [])];
+  return ['Hunger slows them less', ...(rules.work ? ['Works on past dusk'] : []), ...(level > 1 && rules.homes ? [level > 2 ? 'A night outside does no harm' : 'One bad night is nothing to them'] : [])];
 }

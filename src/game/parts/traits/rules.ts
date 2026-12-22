@@ -1,7 +1,7 @@
 /* What somebody is like: how it grows by being used, how it shrinks when it is not, and what it does for others. `Person.trait` itself is set when they join and never changes.
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
 import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type ThingId, type Trait, type World } from '../../types.ts';
-import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, still, tables, thingsOf, traitLevel } from '../../core.ts';
+import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, steered, still, tables, thingsOf, traitLevel } from '../../core.ts';
 import { text } from './words.ts';
 
 /** `hours`: hours that count today; `dusk`: of the hardy, hours at work after dark; `lift`: how well somebody works until the next hour, where it is not 100.
@@ -66,13 +66,17 @@ function worth(s: Slice, p: Person): number {
 }
 function dawn(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); const here = peopleIn(w, land); if (!here.length) return []; const now = holds(w); const out: Effect[] = []; const today = dayOf(w.t); const told = { ...s.told };
-  /* whoever is gone is left out; whoever is in another land keeps theirs until its morning */
-  const rest = (r: Record<PersonId, number>): Record<PersonId, number> => { const o: Record<PersonId, number> = {}; for (const i in r) { const p = w.people[i as PersonId]; if (p && p.land !== land) o[p.id] = r[p.id]; } return o; };
+  /* whoever is gone is left out; whoever is in another land, or stands still, keeps theirs until their next morning */
+  const rest = (r: Record<PersonId, number>): Record<PersonId, number> => { const o: Record<PersonId, number> = {}; for (const i in r) { const p = w.people[i as PersonId]; if (p && (p.land !== land || still(w, p))) o[p.id] = r[p.id]; } return o; };
+  /* The page shows the newest line of weight 2 or more. So in a town that is being played one is said a morning, and only when that morning has nothing else to say; the others wait for theirs. Of everybody else it is only noted. */
+  const played = steered(w).map((p) => p.stays ?? p.town); let said = w.news.some((n) => n.t === w.t && n.weight > 1);
   const hungry: Person[] = [];
   for (const p of here) {
     if (still(w, p)) continue; const n = worth(s, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0)));
     if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } });
-    const level = traitLevel({ ...p, traitPoints: points }); if (level > traitLevel(p) && level > (told[p.id] ?? 1)) { told[p.id] = level; out.push({ do: 'news', weight: 1, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); } // said once: it may go down and up again
+    const level = traitLevel({ ...p, traitPoints: points }); if (level > (told[p.id] ?? 1)) { // once for each level: it may go down and up again
+      const own = played.includes(p.stays ?? p.town); if (w.away === null && !(own && said)) { told[p.id] = level; said ||= own; out.push({ do: 'news', weight: own ? 2 : 1, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); }
+    }
     if (p.trait === 'hardy' && now.eats && (today + num(p.id)) % EVERY === 0) hungry.push(p);
   }
   const over = second(w, land, hungry, s.over, out); for (const m of [told, over]) for (const i in m) if (!w.people[i as PersonId]) delete m[i as PersonId];

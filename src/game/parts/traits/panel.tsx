@@ -8,9 +8,9 @@ function Nature({ v, picked }: PanelProps) {
   const p = v.w.people[picked as PersonId]; if (!p) return null; const level = offers.traits.level(v.w, p.id); const a = ABOUT[p.trait];
   return (
     <dl className="gl">
-      <div><dt>Nature</dt><dd>{LIKE[p.trait][level - 1]}, with {a.sign}. Grows {a.grows}</dd></div>
-      <div><dt>Good at</dt><dd>{goodAt(p.trait, level, v.w.rules).join('. ')}</dd></div>
+      <div><dt>Nature</dt><dd>{[LIKE[p.trait][level - 1], ...goodAt(p.trait, level, v.w.rules)].join('. ')}</dd></div>
       <div><dt>Price</dt><dd>{a.price}</dd></div>
+      <div><dt>Grows</dt><dd>{a.grows}</dd></div>
     </dl>
   );
 }

@@ -1,6 +1,7 @@
 // The three traits by their own rules: how they grow and shrink, what they do for others and what they cost.
 //   node scripts/game/traits.check.mjs             every row
 //   node scripts/game/traits.check.mjs "beside"    the rows with this in their name
+//   node scripts/game/traits.check.mjs touch 1 30 [--pictures <folder>]     on the page, by one thumb; `keys 1 3` by the keys
 import { DAY, G, HOUR, L, Play, middle, rows } from './play.mjs';
 
 const TRAITS = G.TRAITS; const part = G.PARTS.traits.part; const lvl = (p) => (p >= 60 ? 3 : p >= 24 ? 2 : 1);
@@ -97,7 +98,9 @@ const bare = (seed) => { // with nothing to eat there is no second meal, and not
 /** A day as the slice has it, and what the morning makes of it. */
 const day = (seed) => {
   const p = new Play(seed).met(); const tries = [['adventurous', 0, 0, 10, 9], ['adventurous', 1, 0, 10, 11], ['adventurous', 14, 0, 10, 11], ['hardy', 7, 0, 10, 9], ['hardy', 8, 0, 10, 11], ['hardy', 8, 1, 10, 12], ['hardy', 14, 9, 10, 13], ['hardy', 2, 1, 10, 11], ['charismatic', 2, 0, 10, 9], ['charismatic', 3, 0, 10, 11], ['hardy', 0, 0, 0, 0], ['hardy', 14, 9, 99, 100], ['charismatic', 5, 0, 23, 24], ['charismatic', 0, 0, 24, 23]];
-  for (const [trait, h, d, was, want] of tries) { p.set(p.a, { trait, traitPoints: was }); p.w.slices.traits = { hours: { [p.a]: h }, dusk: { [p.a]: d }, lift: {} }; const said = p.w.news.length; p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); const n = p.p(p.a).traitPoints; if (n !== want) return { bad: `${trait}, ${h} hours and ${d} after dark: ${was} to ${n}, not ${want}` }; const news = p.w.news.slice(said).filter((x) => x.say.key.startsWith('traits/') && x.who[0] === p.a); if (news.length !== (lvl(want) > lvl(was) ? 1 : 0)) return { bad: `${news.length} lines at ${want}` }; if (Object.keys(slice(p.w).hours).length) return { bad: 'the day before is still counted' }; }
+  for (const [trait, h, d, was, want] of tries) { p.set(p.a, { trait, traitPoints: was }); p.w.slices.traits = { hours: { [p.a]: h }, dusk: { [p.a]: d }, lift: {}, told: { [p.a]: lvl(was) } }; const said = p.w.news.length; p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); const n = p.p(p.a).traitPoints; if (n !== want) return { bad: `${trait}, ${h} hours and ${d} after dark: ${was} to ${n}, not ${want}` }; const news = p.w.news.slice(said).filter((x) => x.say.key.startsWith('traits/') && x.who[0] === p.a); if (news.length !== (lvl(want) > lvl(was) ? 1 : 0)) return { bad: `${news.length} lines at ${want}` }; if (Object.keys(slice(p.w).hours).length) return { bad: 'the day before is still counted' }; }
+  /* where somebody is steered it waits for a morning with nothing else to say, and only one is said a morning */
+  { const q = new Play(seed).met(); q.be(q.a); const go = (more) => { for (const i of [q.a, q.b]) q.set(i, { trait: 'charismatic', traitPoints: 30 }); q.w.t += 1; if (more) q.put(['life', { do: 'news', weight: 2, who: [], at: null, land: L, say: { key: 'life/met' } }]); const n = q.w.news.length; q.put(...part.dawn(q.w, L).map((e) => ['traits', e])); return q.w.news.slice(n).filter((x) => x.say.key.startsWith('traits/')).map((x) => x.weight).join(); }; const got = [go(true), go(false), go(false), go(false)].join('|'); if (got !== '|2|2|') return { bad: `lines morning by morning: ${got}` }; }
   /* a level is said once, though it goes down and up again */
   p.set(p.a, { trait: 'charismatic', traitPoints: 23 }); p.w.slices.traits = {}; const from = p.w.news.length; for (let k = 0; k < 6; k++) { p.w.slices.traits = { ...slice(p.w), hours: { [p.a]: k % 2 ? 0 : 9 }, dusk: {}, lift: {} }; p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); } const n = p.w.news.slice(from).filter((x) => x.say.key === 'traits/charismatic-2' && x.who[0] === p.a).length; return n === 1 ? { n: tries.length } : { bad: `said ${n} times` };
 };
@@ -113,8 +116,55 @@ const quick = (seed) => {
   const bag = { parts: G.parts, refused: [], flow: {} }; for (let k = 0; k < 300; k++) { const t = performance.now(); G.apply(w, 'traits', part.hour(w, L, true), bag); for (const q of G.peopleOf(w)) part.helps(w, q, ''); l.push(performance.now() - t); }
   const ms = middle(l.slice(100)); return ms > 0.5 ? { bad: `${ms.toFixed(2)} ms`, ms } : { ms };
 };
+/* ---- on the page: by touch at 390 x 844, and by keys. `touch 1 30`, `keys 1 3`, and `--pictures <folder>` ---- */
+const args = process.argv.slice(2); const hand = args[0] === 'touch' || args[0] === 'keys' ? args[0] : null;
+const NAMED = { adventurous: ['Adventurous', 'Walks faster', 'Every hurt', 'far from home'], hardy: ['Hardy', 'Hunger slows them less', 'second meal', 'full days'], charismatic: ['Charismatic', 'beside them work quicker', 'slower at work alone', 'work beside others'] };
+const HIGHER = { adventurous: ['Very adventurous', 'known for going far'], hardy: ['Very hardy', 'known for keeping on'], charismatic: ['Very charismatic', 'like to work beside'] };
+/** One valley: a trait is chosen, both of the first two are looked at, one of them comes to a new level at dawn and is looked at again, the other is taken over, and it is looked at from farther off. */
+async function look(b, url, seed, keys, pictures) {
+  const c = await b.createBrowserContext(); const p = await c.newPage(); const faults = []; let presses = 0; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); p.on('pageerror', (e) => faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });
+  await p.setViewport(keys ? { width: 1280, height: 800, deviceScaleFactor: 1 } : { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const shot = async (n) => { if (pictures) await p.screenshot({ path: `${pictures}/${seed}-${n}.png` }); };
+  const place = (t) => p.evaluate((t) => { for (const e of document.querySelectorAll('.gw button')) { if (!`${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t)) continue; const r = e.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width && e.contains(document.elementFromPoint(x, y))) return { x, y, h: r.height, w: r.width }; } return null; }, t);
+  const until = async (f, what, s = 15, ...a) => { for (let i = 0; i < s * 20; i++) { if (await p.evaluate(f, ...a)) return; await sleep(50); } throw new Error(`no ${what}. ${(await p.evaluate(() => document.querySelector('.gw')?.innerText.replace(/\n+/g, ' | ') ?? '')).slice(0, 300)}`); };
+  const press = async (t) => { for (let i = 0; i < 100; i++) { const at = await place(t); if (at) { presses++; if (!keys) { await p.touchscreen.tap(at.x, at.y); await sleep(150); return; } for (let k = 0; k < 40; k++) { if (await p.evaluate((t) => { const e = document.activeElement?.closest('button'); return !!e && `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t); }, t)) { await p.keyboard.press('Enter'); await sleep(150); return; } await p.keyboard.press('Tab'); } } await sleep(60); } throw new Error(`"${t}" cannot be pressed`); };
+  const who = () => p.evaluate(() => { const l = Object.values(__genesis.world().people); return { me: __genesis.steered()?.id, all: l.map((q) => ({ id: q.id, name: q.name, trait: q.trait })) }; });
+  const card = () => p.evaluate(() => { const e = document.querySelector('.gw-card'); if (!e) return null; const r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\n+/g, ' | '), in: r.x >= 0 && r.y >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5, whole: e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1 }; });
+  /** A finger on them in the valley, and what their card says. By keys Tab goes to the next one; whoever is steered has no key of their own, so there the page opens it. */
+  const open = async (q) => {
+    for (let i = 0; i < 12; i++) {
+      if (await p.$('.gw-card')) await close(); const at = await p.evaluate((id) => { const e = __genesis.engine, c = e.cam(), a = e.framer.at(__genesis.world().people[id]); return a && [(a[0] - c.cx) * c.zoom, (a[1] - 9 - c.cy) * c.zoom]; }, q.id);
+      if (keys && await p.evaluate((id) => __genesis.steered()?.id === id, q.id)) await p.evaluate((id) => __genesis.engine.pick(id), q.id); else if (keys) { presses++; await p.keyboard.press('Tab'); } else if (at) { presses++; await p.touchscreen.tap(...at); } await sleep(260); const s = await card(); if (s?.text.startsWith(q.name)) return s;
+    } throw new Error(`the card of ${q.name} does not open`);
+  };
+  const close = async () => { if (keys) await p.keyboard.press('Escape'); else { const x = await place('Close'); if (!x) return; if (Math.min(x.h, x.w) < 44) throw new Error(`the button to close is ${x.w} x ${x.h}`); await p.touchscreen.tap(x.x, x.y); } await sleep(200); };
+  const says = (s, words, q) => { for (const t of words) if (!s.text.includes(t)) throw new Error(`the card of ${q.name}, ${q.trait}, does not say "${t}": ${s.text.slice(0, 400)}`); if (!s.in) throw new Error(`the card of ${q.name} is cut off`); const own = s.text.slice(s.text.indexOf('Nature')); if (/\bpoints?\b/i.test(own)) throw new Error('the card counts it out'); };
+  try {
+    const pick = TRAITS[seed % 3]; await p.goto(`${url}?check=1&seed=${seed}`); await until(() => document.querySelectorAll('.gw-two button span').length === 2, 'first two', 25); await press(await p.evaluate(() => document.querySelector('.gw-two button span').innerText)); await press(NAMED[pick][0]); await until(() => !!window.__genesis?.steered() && __genesis.engine.cam().zoom >= 2, 'coming down', 20); await sleep(400);
+    let l = await who(); const me = l.all.find((q) => q.id === l.me); if (me.trait !== pick) throw new Error(`${me.trait} came of ${pick}`); const other = l.all.find((q) => q.id !== l.me); await shot('begin');
+    /* they have met on an earlier day: beside one another */ await p.evaluate(([a, o]) => { const w = __genesis.world(); const x = w.people[a], y = w.people[o]; w.slices.life.met = 1; y.plan = null; y.u = x.u + 3 * 4096; y.v = x.v; __genesis.session().run(2); }, [me.id, other.id]); await sleep(500);
+    for (const q of [other, me]) { says(await open(q), NAMED[q.trait], q); await shot(`card-${q.trait}`); await close(); }
+    /* one more day of the kind that counts, to bed by the button, and it is morning */
+    await p.evaluate((id) => { const w = __genesis.world(); w.people[id].traitPoints = 23; for (const x of Object.values(w.things)) if (x.kind === 'life/store') x.holds = { ...x.holds, food: 30, wood: 20 }; const h = (7 + w.t / 600) % 24; __genesis.session().run(Math.ceil((19.3 - h) * 600)); const s = w.slices.traits; w.slices.traits = { ...s, hours: { ...s.hours, [id]: 12 } }; }, me.id); await sleep(500);
+    if (keys) { await until(() => [...document.querySelectorAll('.gw-acts button')].some((e) => e.innerText.includes('Lie down')), 'way to lie down', 8); presses++; await p.keyboard.press(await p.evaluate(() => [...document.querySelectorAll('.gw-acts button')].findIndex((e) => e.innerText.includes('Lie down')) ? 'KeyQ' : 'KeyE')); } else await press('Lie down'); await until(() => { const h = (7 + __genesis.world().t / 600) % 24; return h >= 6 && h < 12; }, 'morning', 40); await sleep(300);
+    const news = await p.evaluate((id) => __genesis.world().news.filter((n) => n.say.key.startsWith('traits/') && n.who[0] === id).length, me.id); if (news !== 1) throw new Error(`${news} lines about the new level`); await until((t) => document.querySelector('.gw')?.innerText.includes(t), `line that they are ${HIGHER[me.trait][1]}`, 6, HIGHER[me.trait][1]); await shot('line');
+    if (await p.$('.gw-over')) await close(); says(await open(me), [HIGHER[me.trait][0]], me); await shot('level'); await close();
+    says(await open(other), [], other); if (keys) { presses++; await p.keyboard.press('KeyB'); } else await press(`Be ${other.name}`); await until((id) => __genesis.steered()?.id === id, `being ${other.name}`, 6, other.id); if (await p.$('.gw-card')) await close();
+    /* from farther off, and in the dark */ for (const h of [0, 1]) { if (h) await p.evaluate(() => { const w = __genesis.world(); const at = (7 + w.t / 600) % 24; __genesis.session().run(Math.ceil(((44.5 - at) % 24) * 600)); }); await p.evaluate(() => { const e = __genesis.engine; e.zoom?.(-1); }); await sleep(700); await shot(h ? 'night' : 'off'); }
+    if (faults.length) throw new Error(`the page complains: ${faults[0]}`); return { presses, traits: [me.trait, other.trait] };
+  } catch (e) { await shot('fault').catch(() => {}); return { bad: `${e.message}${faults.length ? `; ${faults[0]}` : ''}` }; } finally { await c.close(); }
+}
+async function onPage(keys, from, to, pictures) {
+  const [{ createRequire }, { pathToFileURL }, fs, os, { join }, { onePage }] = await Promise.all([import('node:module'), import('node:url'), import('node:fs'), import('node:os'), import('node:path'), import('./one-page.mjs')]);
+  const chrome = process.env.CHROME ?? '/usr/bin/google-chrome'; let puppeteer; try { puppeteer = (await import(pathToFileURL(createRequire(new URL('../../site/package.json', import.meta.url)).resolve('puppeteer-core')))).default; } catch { /* said below */ } if (!puppeteer || !fs.existsSync(chrome)) { console.log('FAIL the page: not run, it needs npm install in site/ and Chromium'); process.exitCode = 1; return; }
+  if (pictures) fs.mkdirSync(pictures, { recursive: true }); const dir = fs.mkdtempSync(join(os.tmpdir(), 'genesis-traits-')); const file = join(dir, 'game.html'); fs.writeFileSync(file, await onePage({ big: true })); const url = pathToFileURL(file).href; const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+  const seeds = Array.from({ length: to - from + 1 }, (_, i) => from + i); const out = []; try { await Promise.all([0, 1, 2].map(async () => { for (let s = seeds.shift(); s !== undefined; s = seeds.shift()) out.push({ s, ...await look(b, url, s, keys, pictures) }); })); } finally { await b.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  const bad = out.filter((x) => x.bad); console.log(`${bad.length ? 'FAIL' : 'ok  '} chosen, read, grown and taken over by ${keys ? 'the keys, 1280 x 800' : 'touch alone, 390 x 844'}: ${out.length - bad.length} of ${out.length} valleys${bad.length ? `. First: ${bad.slice(0, 3).map((x) => `${x.s}: ${x.bad}`).join('; ')}` : ''}`); if (bad.length) process.exitCode = 1;
+}
+
 const each = (l, t) => pct(l.map((x) => x[t]));
-await rows(import.meta.url, [
+const main = await import('node:worker_threads').then((m) => m.isMainThread); const cut = args.indexOf('--pictures'); const [from, to] = [1, 2].map((i) => Number(args[i]));
+if (main && hand) await onPage(hand === 'keys', from || 1, to || (hand === 'keys' ? 3 : 30), cut < 0 ? null : args[cut + 1]);
+else { await rows(import.meta.url, [
   [`points, ${POINTS} days, nobody steering`, 40, points, (l) => `From 0 to 100, whole, only at 6, 3 up or 1 down at most, and the trait stays; ${middle(l.map((x) => x.changes))} changes a town`],
   ['the same town near and far, 10 days', 40, both, (l) => `At most ${Math.max(...l.map((x) => x.off))} points apart, limit 4; ${range(l.map((x) => x.most))} points in the ten days`],
   ['thirty people, 64 days', 40, one, (l) => `A mixed town is 100. All of one trait: ${TRAITS.map((t) => `${t} ${each(l, t)}`).join('; ')}. One in a mixed town: ${TRAITS.map((t) => `${t} ${each(l, `${t} in`)}`).join('; ')}. Past level 1, in 100: ${TRAITS.map((t) => `${t} ${middle(l.map((x) => x.grown[t]))}`).join(', ')}`],
@@ -128,4 +178,4 @@ await rows(import.meta.url, [
   ['a day, and what the morning makes of it', 40, day, (l) => `${l[0].n} days, and a level is said once`],
   ['on a trip while closed', 40, trip, (l) => `Standing still ${Math.max(...l.map((x) => x.out[0]))} at most, going on ${Math.min(...l.map((x) => x.out[1]))} at least`],
   ['an hour of 120 people near', 6, quick, (l) => `${middle(l.map((x) => x.ms)).toFixed(3)} ms, limit 0.5`],
-]);
+]); if (main && !args[0]) { await onPage(false, 1, 3, null); await onPage(true, 1, 1, null); } }
