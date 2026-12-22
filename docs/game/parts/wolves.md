@@ -46,7 +46,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 2. **The range.** `state` 0 and 2: the far bank by `sideOf`. `state` 1: only within 14 cells of `den`. `state` 2: only on nights when `pickOf(seed, 'wolves', land, day, 3)` is not 0.
    **Over a dry crossing.** While a thing with `way.beast` 1 stands, also the home bank within 11.3 cells (128 squared) of `narrows`, never within 8.5 cells (72 squared) of a town's `at`, on nights when `pickOf(seed, 'wolves/over', land, day, 3)` is 0, while `narrows` is not lit. The next dawn has `wolves/prints`. The first such night gives only those: `prints` becomes 1, and from the next one on they bite there too. A raft or the shallows never lets them over. Only prints that somebody could see count as the warning, with a line of words: the land near, the game open.
 3. **The count.** Whoever is in reach has `who` one more each second. Whoever is not is taken out: one step into light ends it.
-4. **What comes.** The wolves stay with whoever they are after, as long as that one is in reach. Else they turn to the person with the highest count; of equal ones the healthiest, then the lowest number. Only that one is hurt.
+4. **What comes.** The wolves stay with whoever they are after, as long as that one is in reach. When that one gets into light they step back and look for 4 seconds, and nobody is hunted meanwhile. Else they turn to the person with the highest count; of equal ones the healthiest, then the lowest number. Only that one is hurt.
 
    | Seconds | What happens |
    | --- | --- |

@@ -22,6 +22,7 @@ const SECOND = 20; // ticks
 const EYES = 8; const CLOSE = 5; // cells off, with eyes only and after the growl
 const SIDE = 3; // but no further than this to the left or the right: a phone shows four, and nobody is warned by what they can't see
 const RESTS = HOUR; // after somebody went down
+const LOOKS = 80; // ticks they look at whoever got into light, before they turn to somebody else
 const LINGER = 160; // ticks they stay and watch the edge of a light
 
 /* ---- the sizes of things ---- */
@@ -221,10 +222,10 @@ function shade(w: World, land: LandId, c: Cell, not: Cell | null = null): Cell |
 /** Nobody is in reach. They watch the edge of a light for a while, then walk between the den, the landing over there and the narrows. */
 function wander(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
   const [a, b] = wolvesOf(w, land); if (!a) return []; const out: Effect[] = []; const watching = (x: Thing): boolean => x.n.is === 'watch' && w.t - Number(x.n.t0) < LINGER && !litAt(w, land, x.at);
-  if (watching(a) && (!b || watching(b))) return [a, b].flatMap((x) => (x && x.n.who ? put(w, x, x.at, 'watch') : []));
-  if (a.n.who || a.n.is === 'bite') { // whoever they were after is in the light: a step back, and they look, from where a phone shows them if there is such a place
-    const p = w.people[a.n.who as PersonId]; const c = p && p.land === land && p.down === null ? placeOf(w, p) : null; const l = c !== null && sideOf(w, land, c) === sideOf(w, land, a.at) && apart2(c, a.at) <= 144 ? round(w, land, p.id, c, EYES, 2) : []; return [a, b].flatMap((x, i) => (x ? put(w, x, l[i] ?? shade(w, land, x.at, i ? l[0] ?? a.at : null) ?? wood.den, 'watch') : []));
+  if (a.n.who || a.n.is === 'bite') { // whoever they were after is in the light: a step back, and they look, from where a phone shows them if there is such a place: below rather than above, where the words are
+    const p = w.people[a.n.who as PersonId]; const c = p && p.land === land && p.down === null ? placeOf(w, p) : null; const l = c !== null && sideOf(w, land, c) === sideOf(w, land, a.at) && apart2(c, a.at) <= 144 ? round(w, land, p.id, c, EYES, 8).sort((x, y) => Math.floor(y / WIDE) - Math.floor(x / WIDE)).slice(0, 2) : []; return [a, b].flatMap((x, i) => (x ? put(w, x, l[i] ?? shade(w, land, x.at, i ? l[0] ?? a.at : null) ?? wood.den, 'watch') : []));
   }
+  if (watching(a) && (!b || watching(b))) return [];
   const may = (c: Cell): boolean => !litAt(w, land, c) && (r.state !== 1 || !wood.bank.has(a.at) || apart2(c, wood.den) <= EDGE || apart2(c, wood.den) < apart2(a.at, wood.den)); const leg = Number(a.n.leg ?? 0) % wood.legs.length; let to = a.at; let next = leg;
   if (a.at === stand(w, land, wood.legs[leg], 'beast')) next = (leg + 1) % wood.legs.length; const c = along(w, land, a.at, wood.legs[next], STEP, 'beast'); if (may(c)) to = c; else next = (next + 1) % wood.legs.length;
   if (litAt(w, land, to)) to = shade(w, land, to) ?? wood.den; out.push(...put(w, a, to, to === a.at ? 'stand' : 'walk', '', next));
@@ -235,6 +236,7 @@ function prowl(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
   if (!prowls(w, land, r, tonight(w))) return home(w, land, r, wood); const l = within(w, land, r, wood); const pack = wolvesOf(w, land);
   if (!l.length) return [...(Object.keys(r.who).length ? [keep(w, land, { who: {} })] : []), ...wander(w, land, r, wood)];
   const n = new Map(l.map(([p]) => [p.id, r.who[p.id] === undefined ? 0 : r.who[p.id] + 1])); const now = pack[0]?.n.who; // they stay with whoever they are after
+  const lead = pack[0]; if (lead && (now ? !l.some(([q]) => q.id === now) : lead.n.is === 'watch' && w.t - Number(lead.n.t0) < LOOKS && !litAt(w, land, lead.at))) return [keep(w, land, { who: Object.fromEntries([...n].map(([i, k]): [PersonId, number] => [i, Math.min(k, GROWL - 1)]).sort((a, b) => no(a[0]) - no(b[0]))) }), ...wander(w, land, r, wood)]; // that one is in the light now: a step back, and a long look, before they turn to anybody else
   const [p, c] = l.find(([q]) => q.id === now) ?? l.reduce((a, b) => { const x = n.get(a[0].id)!; const y = n.get(b[0].id)!; return y > x || (y === x && (b[0].health > a[0].health || (b[0].health === a[0].health && no(b[0].id) < no(a[0].id)))) ? b : a; });
   if (now !== p.id) n.set(p.id, Math.min(n.get(p.id)!, GROWL)); // they have turned to somebody else, who hears it first
   for (const [q, x] of l) if (q !== p && apart2(x, c) > EYES * EYES) n.set(q.id, 0); // the wolves are not there
