@@ -17,6 +17,8 @@ const knows = (p, who, job, points) => p.give('jobs/knows', { who, job, points }
 
 /* ---- a stand-in for `work`, until it is there: everybody does their own job by day, and learns beside whoever is better if that is no detour ---- */
 const need = { forager: 1800, fisher: 2200, hunter: 3000 };
+/** How many the yard takes: two, as in the brief of `work`. The rows about the next master give every builder work, so that they measure learning and not who gets the place. */
+let yard = 2;
 const placesOf = new WeakMap();
 function berries(w, S) { let l = placesOf.get(S); if (l) return l; const g = G.gridOf(w, S.land).ground; l = []; for (let c = 0; c < g.length; c++) if (g[c] === 'w' && G.apart2(c, S.at) <= 500 && G.sideOf(w, S.land, c) === G.sideOf(w, S.land, S.at) && G.reach(w, S.land, c, S.at)) l.push(c); l.sort((a, b) => G.apart2(a, S.at) - G.apart2(b, S.at) || a - b); placesOf.set(S, l = l.filter((_, i) => i % 5 === 0).slice(0, 24)); return l; }
 function workNext(w, p) {
@@ -25,7 +27,8 @@ function workNext(w, p) {
   if (G.feeds(has) < 4 * n && job === 'builder') job = 'forager';
   if (job === 'builder') {
     if (level(p, 'builder')) for (const x of G.thingsOf(w, L, 'homes/house')) if (x.n.grade === 'rough' && !G.peopleIn(w, L).some((q) => q.plan?.slot === `mend/${x.id}`)) return plan('jobs/mending', [{ do: 'go', to: x.at }, { do: 'act', act: { kind: 'jobs/mend', on: x.id, need: 3200, trade: 'builder' } }], `mend/${x.id}`);
-    if ((has.wood ?? 0) < 60) return null; // `hands` fells, below twelve
+    if ((has.wood ?? 0) < 12) return null; // `hands` fells, below twelve
+    if (G.peopleIn(w, L).filter((q) => q !== p && q.plan?.slot === 'yard').length >= yard) return null;
     return plan('hands/idle', [...(near(G.placeOf(w, p), S.at, 9) ? [] : [{ do: 'go', to: S.at }]), { do: 'act', act: { kind: 'work/yard', on: S.at, need: 900, own: 1, trade: 'builder' } }], 'yard');
   }
   if (G.feeds(has) >= 32 * n) return null; const kind = { fisher: 'jobs/reach', hunter: 'jobs/run' }[job]; const spots = kind ? G.thingsOf(w, L, kind).map((x) => [x.at, x.id, kind === 'jobs/reach' ? x.n.left : Math.floor(x.n.left / 3)]) : berries(w, S).map((c) => [c, c, 9]);
@@ -66,10 +69,11 @@ const fading = (seed) => { const p = new Play(seed).met(); const [a, b, c] = mor
 
 /* ---- teaching ---- */
 /** Builders only: how long until there is another master. */
-const next = (alive) => (seed) => withWork(() => {
+const next = (alive) => (seed) => withWork(() => { yard = 99; try { return nextOf(alive, seed); } finally { yard = 2; } });
+const nextOf = (alive, seed) => {
   const p = thirty(seed); const [b] = more(p, 1); p.run(1); knows(p, b, 'builder', 330); p.run(1); const others = new Set([b]); if (!alive) { p.run(4 * DAY); p.put(['life', { do: 'die', who: b, how: { key: 'jobs/drank' } }]); p.run(2 * HOUR); if (!p.w.news.some((n) => n.say.key === 'jobs/lost-builder')) return { bad: 'nobody was told' }; }
   for (let d = 0; d < 160; d++) { p.store().holds.wood = Math.max(p.store().holds.wood ?? 0, 60); p.run(DAY); if (G.peopleOf(p.w).some((q) => !others.has(q.id) && level(q, 'builder') === 2)) return { day: Math.floor(p.w.t / DAY) }; } return { bad: 'none within 160 days' };
-});
+};
 
 /* ---- rough and sound ---- */
 const site = (p, at, wood) => { const id = `x${p.w.next}`; p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at, more: { town: T, holds: { wood }, room: 12, n: { built: 12 - wood }, shut: [at, at + 1, at - 1, at + WIDE, at - WIDE], door: at + WIDE - 1 } }]); return id; };

@@ -539,7 +539,10 @@ dark for 375 to 450 of 600 ticks.
 | | What came out |
 | --- | --- |
 | Game that fills up as fast as fish | 5.9 hunters among thirty after 64 days. No trade is empty in any of 40 towns |
-| The next master builder beside the first | Day 31 |
+| Thirty people, 64 days, two of them at the yard | 0 of 556 houses are rough at the end, 27 or 28 are good at something, nobody is a master yet |
+| The next master builder beside the first, when all builders have work | Day 24. When the only master dies on day 4, the next one on day 62 (61 to 64) |
+| The same with two places at the yard, whoever asks first | Day 104 (99 to 105): the master hardly ever gets a place. With one of the two kept for somebody better it is day 58 (45 to 59). `work` should put the best builder there, and the same learner day after day |
+| No yard while there is less than 60 wood | 112 of 585 houses stay rough: in some towns nobody ever gets good at building |
 | Somebody at the same trade for ten days, near and far | 0 points apart when they are kept at it. Left to choose, a town learns 1 in 100 apart, and one person up to 78 points: they choose other work |
 | Learning in a yard far from the teacher | The next master on day 65. The yard has to be by the store |
 | A long house only on bare ground | Hardly any place in a valley. Trees may stand in the ring now, not under the walls |
