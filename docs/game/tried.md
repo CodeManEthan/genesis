@@ -497,7 +497,7 @@ No rule set changed its number: none of the three had been played outside these 
 | Heaps fetched from over 20 cells away, with full arms or all there was | 8 of 8. Few lie that far: they fell and gather near the store |
 | Long walks with nothing in the arms on the way home | 0 of 181 |
 | Idle by day while the town lacks wood or meals | 7 hours of 94,843 |
-| From the first lack to somebody on the way | 4 times nobody was, for two hours at most, seen hour by hour. Everybody was at something else, nobody sat. The table asks for one hour: this line does not hold everywhere |
+| From the first lack to somebody on the way | 4 times nobody was, for two hours at most, seen hour by hour. The three looked at were on the first day: meals at two thirds of their number, and everybody building the house they had no beds without. A bed goes before a number that is over half full. The table asks for one hour: this line does not hold everywhere |
 | Went for a load that was not there when they set out | 0 of 4,792 |
 | Set out by day for a walk that ends in the dark, reckoned by the length of the way | 3 |
 | Wood under half its number at 18, after day 6 | 0. Over twice its number and 5 more: 2 evenings of 600 |
