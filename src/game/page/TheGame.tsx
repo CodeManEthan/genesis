@@ -90,14 +90,14 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   const toDo = !!ui && ui.reach !== 'wide' && !ui.away && ui.me?.down === null; const free = toDo && !ui.doing;
   const { own: shown, rest } = useMemo(() => { const r = steady.show(free ? ui.offers : [], performance.now(), pressing.current, !free || hidden.current); hidden.current = !free; return r; }, [ui]);
   /** A press means what the button said when it was pressed. What is no longer in reach is said, not done. */
-  const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = ui?.offers.find((q) => words(q.say) === words(o.say)); if (l) e.act(l); else e.say('That is out of reach from here.', 3); };
+  const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = still(ui?.offers ?? [], o); if (l) e.act(l); else e.say('That is out of reach from here.', 3); };
   const meant = useRef<Offer | undefined>(undefined);
-  useEffect(() => { const up = (): void => { setTimeout(() => { pressing.current = false; meant.current = undefined; }, 60); }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); return () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }; }, []);
+  useEffect(() => { const down = (): void => { meant.current = undefined; }, up = (): void => { setTimeout(() => { pressing.current = false; }, 60); }; window.addEventListener('pointerdown', down, true); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }; }, []);
   useEffect(() => { const o = free && !over && shown[0] && !shown[0].whyNot && shown[0].say.key !== 'hands/lay' ? shown[0] : null; engine.current?.point(o && !(o.act.own && !['hands/forage', 'hands/fire', 'life/carry'].includes(o.act.kind)) ? o.act.on : null); }, [ui]);
   const tip = touch && stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || ui.asleep || ui.hint || ui.news)) : null;
   const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
   const press = (k: string, shift: boolean): boolean => {
-    const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => doIt(steady.meant(i, performance.now()));
+    const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => doIt(shown[i]);
     if (k === 'escape') { if (depth) top.current(); else setOver('menu'); return true; } if (over || passed || speed) return false;
     if (e.key(k, true)) return true; const busy = !!ui.doing;
     switch (k) {
@@ -154,7 +154,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           {ui.me && ui.me.down !== null && nobody !== 'stands' && <><p className="gw-line">{ui.me.name} cannot walk.</p>{helper && <button className="main" onClick={() => engine.current?.be(helper.id)}><span>Be {helper.name}</span>{byKeys && <kbd>B</kbd>}</button>}</>}
           {ui.away && ui.me && <button className="main" onClick={() => engine.current?.home()}><span>Back to {ui.me.name}</span>{byKeys && <kbd>H</kbd>}</button>}
           {toDo && (ui.doing ? <div className="gw-doing"><span>{ui.doing.text}{ui.doing.k !== null && <em>{Math.floor(ui.doing.k * 100)}% done</em>}{ui.doing.k !== null && <i><u style={{ width: `${Math.round(ui.doing.k * 100)}%` }} /></i>}</span><button onClick={() => engine.current?.give('world/stop', 0)}>{ui.doing.text === 'Asleep' ? 'Get up' : 'Stop'}{byKeys && <kbd>Q</kbd>}</button></div>
-            : <>{shown.map((o, i) => <Act key={i} o={o} main={i === 0} hint={byKeys ? 'EQ'[i] : ''} begun={begun(ui, o)} hold={() => { pressing.current = true; meant.current = steady.meant(i, performance.now()); }} act={() => { doIt(meant.current ?? steady.meant(i, performance.now())); meant.current = undefined; }} />)}{rest.length > 0 && <button className="quiet" onClick={() => setOver('more')}><span>More</span>{byKeys && <kbd>F</kbd>}</button>}</>)}
+            : <>{shown.map((o, i) => <Act key={i} o={o} main={i === 0} hint={byKeys ? 'EQ'[i] : ''} begun={begun(ui, o)} hold={() => { pressing.current = true; meant.current = o; }} act={(finger) => { doIt((finger && meant.current) || o); meant.current = undefined; }} />)}{rest.length > 0 && <button className="quiet" onClick={() => setOver('more')}><span>More</span>{byKeys && <kbd>F</kbd>}</button>}</>)}
         </div>
         {picked && ui.v && engine.current?.world() && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} />}
         {nobody === 'left' && <Again e={engine.current!} s={session.current!} />}
@@ -188,9 +188,14 @@ function nearest(ui: Ui, me: Person): Person | null {
 }
 /** How much of a piece of work that was left has been done already. */
 const begun = (ui: Ui, o: Offer): number => { const w = ui.v?.w; return w && ui.me && o.act.need ? Math.floor((w.done[doneKey(ui.me, o.act)] ?? 0) / o.act.need) : 0; };
-function Act({ o, main, hint, begun = 0, hold, act }: { o: Offer; main?: boolean; hint?: string; begun?: number; hold?(): void; act(): void }) {
+/** The same thing to do among what can be done now: with the same words, at the same place if there are two, or the very same act whose words have changed meanwhile, as when a fire has burnt low. */
+function still(now: readonly Offer[], o: Offer): Offer | undefined {
+  const what = (q: Offer): unknown => (q.give?.d as { what?: string } | null | undefined)?.what; const act = (q: Offer): boolean => q.act.kind === o.act.kind && q.act.on === o.act.on && q.act.data === o.act.data && q.give?.k === o.give?.k && what(q) === what(o);
+  const same = now.filter((q) => words(q.say) === words(o.say)); return same.find(act) ?? now.find(act) ?? same[0];
+}
+function Act({ o, main, hint, begun = 0, hold, act }: { o: Offer; main?: boolean; hint?: string; begun?: number; hold?(): void; act(finger: boolean): void }) { // finger: a thumb or a mouse, and not a key on the button
   const cost = o.cost && Object.entries(o.cost).filter(([, n]) => n).map(([g, n]) => `${n} ${g}`).join(', '); const no = o.whyNot && words(o.whyNot);
-  return <button className={no ? 'no' : main ? 'main' : 'quiet'} aria-disabled={!!no} onPointerDown={hold} onClick={act}><span>{words(o.say)}{(no || cost || begun > 0) && <small>{no || [begun > 0 && `${begun}% done`, cost && `takes ${cost}`].filter(Boolean).join(', ')}</small>}</span>{hint && <kbd>{hint}</kbd>}</button>;
+  return <button className={no ? 'no' : main ? 'main' : 'quiet'} aria-disabled={!!no} onPointerDown={hold} onClick={(e) => act(e.detail > 0)}><span>{words(o.say)}{(no || cost || begun > 0) && <small>{no || [begun > 0 && `${begun}% done`, cost && `takes ${cost}`].filter(Boolean).join(', ')}</small>}</span>{hint && <kbd>{hint}</kbd>}</button>;
 }
 const NewsList = ({ news }: { news: News[] }): ReactNode => (news.length ? <ul className="gw-news">{news.map((n, i) => <li key={i}><small>Day {Math.floor((n.t + 1200) / 14400) + 1}</small>{told(n)}</li>)}</ul> : <p className="gw-none">Nothing out of the ordinary.</p>);
 

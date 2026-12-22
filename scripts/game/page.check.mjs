@@ -107,6 +107,15 @@ const ROWS = {
       await z.press('The whole valley'); await sleep(900); await z.p.touchscreen.tap(330, 520); await z.has('Back to', 5); must(await z.p.evaluate(() => document.querySelectorAll('.gw-acts button').length) === 1, 'something can be done for somebody who is not to be seen'); await z.press('Back to'); await z.until(() => !document.querySelector('.gw').innerText.includes('Back to'), 'being back', 4); await z.has(next, 4);
       await z.press('Get the two'); await sleep(900); const [gx, gy] = await onScreen(z, (await z.now()).others[0]); must(Math.abs(gx - 195) < 120 && Math.abs(gy - 422) < 200, 'the line at the top does not show its place'); await z.done(); return [`"${was}" held, then "${next}"; hidden while away, and back; the goal is looked at`, z];
     } finally { await z.b.close(); } },
+  'a press does what is written on the button, however lately it changed': async () => {
+    const z = await fresh('phone'); try {
+      await z.press(await named(z, 0)); await z.press('Hardy'); await z.until(() => __genesis.engine.cam().zoom >= 2, 'coming down', 15); await z.has('Pick up food', 5); await sleep(500);
+      const l = await z.p.evaluate(async () => { // the page itself presses, in the same moment as the words change: no hand could be quicker
+        const e = __genesis.engine; const got = []; let did = null; const { act } = e; e.act = (o) => { did = o.say; }; const main = () => document.querySelector('.gw-acts button.main'); let was = main().innerText;
+        const see = new MutationObserver(() => { const b = main(); const says = b?.innerText; if (!says || says === was) return; was = says; did = null; const at = { bubbles: true, pointerId: 5 }; b.dispatchEvent(new PointerEvent('pointerdown', at)); b.dispatchEvent(new PointerEvent('pointerup', at)); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); got.push([says, did && `${did.key} ${did.with?.what ?? ''}`]); });
+        see.observe(document.querySelector('.gw'), { subtree: true, childList: true, characterData: true }); for (let i = 0; i < 12; i++) { __genesis.steered().load = i % 2 ? { food: 1 } : { wood: 1 }; await new Promise((r) => setTimeout(r, 900)); } see.disconnect(); e.act = act; return got; });
+      must(l.length >= 8, `the button changed only ${l.length} times`); const no = l.find(([says, did]) => { const what = /food|wood/.exec(says)?.[0]; return !did || !what || !did.endsWith(what); }); must(!no, `"${no?.[0]}" was pressed, and ${no?.[1]} came of it`); await z.done(); return [`${l.length} presses in the moment of the change`, z];
+    } finally { await z.b.close(); } },
   'the one-page file in an app': async () => {
     const z = await fresh('phone', '?check=1', APP); try {
       await z.until(() => window.__asked.includes('started'), '"started"', 20); await z.press('Adventurous'); await z.press(await named(z, 0)); await z.has('Day 1'); await z.until(() => Object.keys(localStorage).some((k) => k === 'app-worlds'), 'the list of worlds', 10); await sleep(1500); await z.p.evaluate(() => __genesis.session().store(true)); const was = await z.now();

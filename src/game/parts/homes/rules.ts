@@ -164,7 +164,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const give = (k: Kind, on: Act['on'], d: unknown, rank: number, s: Say = say(k)): void => { out.push({ act: { kind: k, on, need: 0 }, say: s, give: { k, d }, rank }); };
   /* to bed */
   const dark = isDark(w.t); if (!offers.asleep(w, p.id) && (dark ? w.t - p.woke >= RESTED : p.worn)) {
-    const full = taken(w, p); const near = by.filter((x) => apart2(x.at, c) <= 9 && (x.beds || bedded(w, land, c) === c) && (x.beds ? x.beds > (full.get(x.id) ?? 0) : burns(w, x))).sort((a, b) => Number(!!b.beds) - Number(!!a.beds) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id))[0];
+    const full = taken(w, p); const near = thingsOf(w, land).filter((x) => reachable(w, land, x.at, c, x.beds ? 16 : 9) && (x.beds || bedded(w, land, c) === c) && (x.beds ? x.beds > (full.get(x.id) ?? 0) : burns(w, x))).sort((a, b) => Number(!!b.beds) - Number(!!a.beds) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id))[0];
     if (near) { const left = dawnAfter(w.t); give('homes/lie', near.id, { at: near.id }, 4, say(near.beds ? 'homes/lie' : dark && near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire')); }
     else if (dark && bedded(w, land, c) === c) give('homes/lie', c, { at: null }, 8, say('homes/lie-out')); // not on a trunk over the river
   }

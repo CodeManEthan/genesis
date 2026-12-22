@@ -291,206 +291,6 @@ Valley, second pictures, first pictures and the phone app, in that order: types 
 
 The nights that have to hold do; without the steps all 500 on the screen were at 20. By day the last copy of the picture now counts with the light. With the processor slowed four times the three nights are at 6 to 7. New pictures of people are drawn in the first seconds only, and lists and sorting are a few tenths of a millisecond.
 
-## Not proven
-
-- That laying a way is any pleasure to watch or to order. It was chosen because it needs little, is long, can be seen, and lets a cart into the woods.
-- Living the same days an hour at a time. This program only had the near way of living.
-- What a player who steps in does to it, and what danger does.
-- That the quicker walk on the finished way helps. It was not counted.
-
-## Thousands of people, squads and the new start
-
-The core as it is now, with working `life` and `hands` and nothing else, here in Node. A second program, written after the first; the tables above are from the first.
-
-| Asked | Found |
-| --- | --- |
-| The same log twice; a cut log; a copy and the rest; paths forgotten; loads and heads counted | Same, 12 logs of 20,000 ticks each, with squads formed and sent about |
-| Saves opened equal | 156 of 156 |
-| 200 damaged saves, a quarter of them with a broken newest copy | All open, some with the last minutes missing |
-| An absence whole and in pieces; one dawn a day; tapping again and again | 16 of 16 each |
-| Near against far, 6 people, 10 days, 12 valleys | Same people and health, food within 1 load a head, wood within 2 |
-| Tapping on the other of the first two, 100 valleys | Together after 5 seconds in half of them, 8 at worst |
-| The two left alone for 10 days, 30 valleys | Well, and not met. **Failed at first**: one went to pick berries on the other's side, and near lands went hungry |
-| One person clears the belt | The cart gets home in 44 of 44. In 22 it could go round already |
-| A squad of two behind somebody steered for 5 minutes, 30 valleys | Never over 3 cells behind, never on shut ground |
-| A leader of twelve rides a raft, 30 valleys | Nobody is over with them who did not ride or wade. **Failed at first**: the whole line was carried over with its head |
-| A tree across at the narrows with the shallows shut, 200 valleys | It joins the banks in all, with the 4 cells along the log. **At first** all 8 cells of water there opened |
-| The cart from the camp to the raft where the camp is over the river, 50 of 200 valleys | It gets there in all. **Failed at first** in one, where trees stood in the way |
-
-**5,000 people in 50 towns.** At first a second of play had moments of 145 ms and a night away took 2.5 seconds, because paths were worked out over the whole land each time. Now they are worked out only as far as asked: a second is 1.4 ms and a night 1.2 s.
-Far lands used to live their hour all in one tick; now a few people a tick. An absence of a week is still slow, about 1.1 s for each day of it here.
-
-**1,000 people in one spot**, 40 squads: 1 ms a second for the rules, because only the squads are moved. The one second in which every squad met cost 260 ms.
-
-## Away from home, and a crowd
-
-The core was changed for meals where people are, hunger in days, carrying, trips, squads under squads and large crowds, and the start for a pile and no cart. The laws were run again with a new `life` and a rough `hands`. All **measured** there. Where the tables above say otherwise, this one holds.
-
-| Asked | Found |
-| --- | --- |
-| Same log, copies, forgotten paths, a page that looks in between, loads counted, nobody on shut ground | 204 of 204 |
-| Absences whole and in pieces, with nobody and with somebody on a trip | 72 of 72 |
-| The first two left alone for ten days, 2 food in the store and 4 in the pile | Never hungry, 110 of 110, and not met. 3 food left in each |
-| Saves, damaged tails, nonsense | 300 of 300 |
-| Watched, unwatched and changing | 32 of 32 within the limits |
-| 200 people in thirteen squads, three deep: a walk, a night, an edge both ways, a death and a dismissal in the middle, a week closed; 4 valleys | 72 of 72 each. The last one is 5 to 6 seconds behind. 0.7 to 2.0 ms a tick while they walk |
-| One person without food | Pace 100, 85, 70, 55, 34 from day to day; down on the sixth day, dead on the seventh dawn |
-| 5,000 people, 500 in one spot | A tick 0.1 to 0.4 ms by day, 0.3 to 0.4 at night, two runs. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 5 to 8 at worst |
-| 1,000 in one spot | 0.4 to 0.7 ms a tick by day, 0.6 to 0.8 at night, 12 at worst; 39 to 53 when they all form squads at once |
-| A copy of 5,000 people | 1.65 MB and 22 to 31 ms, once a minute |
-
-No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
-
-## The floor's own `life` and `hands`
-
-The real parts, by `scripts/game/life.check.mjs` and `hands.check.mjs`. **Measured** here in Node.
-
-| Asked | Found |
-| --- | --- |
-| From either of the first two, one tap on the other, 200 valleys | Beside each other after 4.2 seconds in the middle, 5.7 at worst |
-| The two left alone for ten days, 100 valleys, near and far | Never hungry or hurt, not met, never less than 4 food and 12 wood in either store. **Failed at first**: near, in 6 valleys of 20, both worked at the edge of their halves and met by accident |
-| Ten hours at the shaft each day | 14 meals by the end of the tenth day, 16 by the end of the eleventh, near and far, of food and of meat |
-| Without food | Cannot stand at the 5th dawn without, dead at the 6th; the adventurous a dawn sooner each |
-| Down 20 cells from home at noon, 20, 1 and 4, nobody steers, 100 valleys each | By a bed or a fire after 25 to 50 seconds near, up to 63 far, all of them |
-| 5,000 people in 50 towns: a day of absence; a tick | 0.4 to 0.5 s; 0.05 to 0.3 ms on average, 0.1 to 4 in 99 of 100, 11 to 22 at worst from run to run. **Failed at first** at 1.7 s a day: whoever waits asked six times an hour what to do and got the same answer. In far lands they now wait an hour |
-| 500 near people who all wake on one tick | 14 to 60 ms. Now they get up one after another within eight seconds, and that tick is 3 to 4 |
-| 500 near people waking at once, one at each berry cell | 13 to 39 ms a tick for three seconds, because more than the 150 paths that are kept were walked at once. With room for three at a cell it is gone |
-
-**What a hunt is worth**, 10 valleys, twelve days from 7 to 19, out and back with the arms full, for one person:
-
-| Meals for each hour | Hands | Backpack |
-| --- | --- | --- |
-| Berries | 0.33 | 0.33 |
-| A hunt when it gave 3 food | 0.35 | |
-| A hunt now, 2 meat | 0.35 | 0.35 |
-
-So meat changes nothing in the balance: a hunt feeds as well as berries, and gives 1.4 hides a day besides. The two left alone never hunt, so nothing changed for them either: 8 meals between them after ten days, and by day they stand by the fire 7 hours of 10.
-
-## Bringing the branches together
-
-Valley, second pictures, first pictures and the phone app, in that order: types and build pass, `npm run check` and `npm run sweep` print the same as `main`, line for line. How each conflict is settled is in [the floor](parts/floor.md).
-
-### The page, as it was first built
-
-- **Many lights on one spot** added up to white: 60 houses at night burnt out. Now what falls on one spot from more than about two lights is shared among them (`shared` in `frame.ts`). The rules know nothing of it.
-- **Window panes painted over the dark** showed through the houses in front. They are left out, and a flame behind a house is too.
-- **The picture is made at the size of the art and stretched once**, which the floor did not ask for. It is a switch, `small` in `settings.ts`, beside `join`, `half` and `keep`, the first three steps for the night. All are on. Where a pixel of the art is a pixel of the screen, nothing is stretched and one copy of the whole picture is saved.
-- **The speed page measured itself and the valley behind it.** Opened with `?speed`, the page still drew the whole valley under the made-up scene, 10 ms a frame. In turn with and without it, 4 runs each: 500 in squads at night 35 and 52 frames a second, 100 at their own work 39 and 54. So the numbers written here before, 25 to 32 and 23 to 35, were too low, and "does not hold" was wrong.
-- **Speed at 390 x 844 in Chromium**, no graphics chip, two pixels to a point, five seconds a run, nothing behind it: the middle of 8 runs for the two in bold and of 3 for the others. None of the night's four steps is taken. Frames a second, the worst run, and milliseconds of one frame's own work: rules, people, land, light.
-
-| Scene | Frames | Worst run | Rules | People | Land | Light |
-| --- | --- | --- | --- | --- | --- | --- |
-| 500 in squads, day | 59 | 59 | 0.2 | 1.2 | 6.4 | 0 |
-| **The same, deep night** | **55** | **48** | 0.6 | 1.1 | 5.7 | 6.8 |
-| The same night, all 500 on the screen | 22 | 14 | 1.3 | 1.3 | 16 | 24 |
-| 100 at their own work, day | 59 | 59 | 0.3 | 0.9 | 4.3 | 0 |
-| **The same, deep night** | **55** | **46** | 0.5 | 1.0 | 5.0 | 8.6 |
-| 500 at their own work, day | 59 | 59 | 0.5 | 1.3 | 6.8 | 0 |
-| The same, deep night | 26 | 25 | 2.7 | 2.4 | 10 | 20 |
-| 1,000 in squads that meet, day | 51 | 47 | 2.5 | 1.3 | 6.9 | 0 |
-| The same, deep night | 42 | 31 | 4.0 | 1.5 | 8.1 | 6.9 |
-
-Both nights that have to hold do. With the processor slowed four times they are at 8 and 7. Torches joined take about 1 ms off the light. Nothing in the work of a frame was plain waste: new pictures of people are drawn in the first seconds only, and lists and sorting are a few tenths of a millisecond.
-
-## Not proven
-
-- That laying a way is any pleasure to watch or to order. It was chosen because it needs little, is long, can be seen, and lets a cart into the woods.
-- Living the same days an hour at a time. This program only had the near way of living.
-- What a player who steps in does to it, and what danger does.
-- That the quicker walk on the finished way helps. It was not counted.
-
-## Thousands of people, squads and the new start
-
-The core as it is now, with working `life` and `hands` and nothing else, here in Node. A second program, written after the first; the tables above are from the first.
-
-| Asked | Found |
-| --- | --- |
-| The same log twice; a cut log; a copy and the rest; paths forgotten; loads and heads counted | Same, 12 logs of 20,000 ticks each, with squads formed and sent about |
-| Saves opened equal | 156 of 156 |
-| 200 damaged saves, a quarter of them with a broken newest copy | All open, some with the last minutes missing |
-| An absence whole and in pieces; one dawn a day; tapping again and again | 16 of 16 each |
-| Near against far, 6 people, 10 days, 12 valleys | Same people and health, food within 1 load a head, wood within 2 |
-| Tapping on the other of the first two, 100 valleys | Together after 5 seconds in half of them, 8 at worst |
-| The two left alone for 10 days, 30 valleys | Well, and not met. **Failed at first**: one went to pick berries on the other's side, and near lands went hungry |
-| One person clears the belt | The cart gets home in 44 of 44. In 22 it could go round already |
-| A squad of two behind somebody steered for 5 minutes, 30 valleys | Never over 3 cells behind, never on shut ground |
-| A leader of twelve rides a raft, 30 valleys | Nobody is over with them who did not ride or wade. **Failed at first**: the whole line was carried over with its head |
-| A tree across at the narrows with the shallows shut, 200 valleys | It joins the banks in all, with the 4 cells along the log. **At first** all 8 cells of water there opened |
-| The cart from the camp to the raft where the camp is over the river, 50 of 200 valleys | It gets there in all. **Failed at first** in one, where trees stood in the way |
-
-**5,000 people in 50 towns.** At first a second of play had moments of 145 ms and a night away took 2.5 seconds, because paths were worked out over the whole land each time. Now they are worked out only as far as asked: a second is 1.4 ms and a night 1.2 s.
-Far lands used to live their hour all in one tick; now a few people a tick. An absence of a week is still slow, about 1.1 s for each day of it here.
-
-**1,000 people in one spot**, 40 squads: 1 ms a second for the rules, because only the squads are moved. The one second in which every squad met cost 260 ms.
-
-## Away from home, and a crowd
-
-The core was changed for meals where people are, hunger in days, carrying, trips, squads under squads and large crowds, and the start for a pile and no cart. The laws were run again with a new `life` and a rough `hands`. All **measured** there. Where the tables above say otherwise, this one holds.
-
-| Asked | Found |
-| --- | --- |
-| Same log, copies, forgotten paths, a page that looks in between, loads counted, nobody on shut ground | 204 of 204 |
-| Absences whole and in pieces, with nobody and with somebody on a trip | 72 of 72 |
-| The first two left alone for ten days, 2 food in the store and 4 in the pile | Never hungry, 110 of 110, and not met. 3 food left in each |
-| Saves, damaged tails, nonsense | 300 of 300 |
-| Watched, unwatched and changing | 32 of 32 within the limits |
-| 200 people in thirteen squads, three deep: a walk, a night, an edge both ways, a death and a dismissal in the middle, a week closed; 4 valleys | 72 of 72 each. The last one is 5 to 6 seconds behind. 0.7 to 2.0 ms a tick while they walk |
-| One person without food | Pace 100, 85, 70, 55, 34 from day to day; down on the sixth day, dead on the seventh dawn |
-| 5,000 people, 500 in one spot | A tick 0.1 to 0.4 ms by day, 0.3 to 0.4 at night, two runs. **Failed at first:** the beginning of an hour held everything for 430 to 600 ms, because everybody who finished a piece of work looked at everybody else. Now 5 to 8 at worst |
-| 1,000 in one spot | 0.4 to 0.7 ms a tick by day, 0.6 to 0.8 at night, 12 at worst; 39 to 53 when they all form squads at once |
-| A copy of 5,000 people | 1.65 MB and 22 to 31 ms, once a minute |
-
-No browser was used and nothing was drawn. How trips went is in [trips](parts/trips.md).
-
-## The floor's own `life` and `hands`
-
-The real parts, by `scripts/game/life.check.mjs` and `hands.check.mjs`. **Measured** here in Node.
-
-| Asked | Found |
-| --- | --- |
-| From either of the first two, one tap on the other, 200 valleys | Beside each other after 4.2 seconds in the middle, 5.7 at worst |
-| The two left alone for ten days, 100 valleys, near and far | Never hungry or hurt, not met, never less than 4 food and 12 wood in either store. **Failed at first**: near, in 6 valleys of 20, both worked at the edge of their halves and met by accident |
-| Ten hours at the shaft each day | 14 meals by the end of the tenth day, 16 by the end of the eleventh, near and far, of food and of meat |
-| Without food | Cannot stand at the 5th dawn without, dead at the 6th; the adventurous a dawn sooner each |
-| Down 20 cells from home at noon, 20, 1 and 4, nobody steers, 100 valleys each | By a bed or a fire after 25 to 50 seconds near, up to 63 far, all of them |
-| 5,000 people in 50 towns: a day of absence; a tick | 0.4 to 0.5 s; 0.05 to 0.3 ms on average, 0.1 to 4 in 99 of 100, 11 to 22 at worst from run to run. **Failed at first** at 1.7 s a day: whoever waits asked six times an hour what to do and got the same answer. In far lands they now wait an hour |
-| 500 near people who all wake on one tick | 14 to 60 ms. Now they get up one after another within eight seconds, and that tick is 3 to 4 |
-| 500 near people waking at once, one at each berry cell | 13 to 39 ms a tick for three seconds, because more than the 150 paths that are kept were walked at once. With room for three at a cell it is gone |
-
-**What a hunt is worth**, 10 valleys, twelve days from 7 to 19, out and back with the arms full, for one person:
-
-| Meals for each hour | Hands | Backpack |
-| --- | --- | --- |
-| Berries | 0.33 | 0.33 |
-| A hunt when it gave 3 food | 0.35 | |
-| A hunt now, 2 meat | 0.35 | 0.35 |
-
-So meat changes nothing in the balance: a hunt feeds as well as berries, and gives 1.4 hides a day besides. The two left alone never hunt, so nothing changed for them either: 8 meals between them after ten days, and by day they stand by the fire 7 hours of 10.
-
-## Bringing the branches together
-
-Valley, second pictures, first pictures and the phone app, in that order: types and build pass, `npm run check` and `npm run sweep` print the same as `main`, line for line. How each conflict is settled is in [the floor](parts/floor.md).
-
-### The page, as it was first built
-
-- **Many lights on one spot** added up to white: 60 houses at night burnt out. Now what falls on one spot from more than about two lights is shared among them (`shared` in `frame.ts`). The rules know nothing of it.
-- **Window panes painted over the dark** showed through the houses in front. They are left out, and a flame behind a house is too.
-- **The picture is made at the size of the art and stretched once**, which the floor did not ask for. It is a switch, `small` in `settings.ts`, beside `join`, `half` and `keep`, the first three steps for the night. All are on. Where a pixel of the art is a pixel of the screen, nothing is stretched and one copy of the whole picture is saved.
-- **The speed page measured itself and the valley behind it.** Opened with `?speed`, the page still drew the whole valley under the made-up scene, 10 ms a frame. In turn with and without it, 4 runs each: 500 in squads at night 35 and 52 frames a second, 100 at their own work 39 and 54. So the numbers written here before, 25 to 32 and 23 to 35, were too low, and "does not hold" was wrong.
-- **Speed at 390 x 844 in Chromium**, no graphics chip, two pixels to a point, five seconds a run; the same scene comes out a third faster or slower from one run to the next. None of the night's four steps is taken. Frames a second, and milliseconds of one frame's own work: rules, people, land, light.
-
-| Scene | Frames | Rules | People | Land | Light |
-| --- | --- | --- | --- | --- | --- |
-| 500 in squads, day | 50 | 0.3 | 1 | 6 | 0 |
-| **The same, deep night** | **25 to 32** | 1 | 1 | 6 to 8 | 6 to 7 |
-| The same night, all 500 on the screen | 16 | 1.5 | 1 | 15 | 22 |
-| 100 at their own work, day | 53 | 0.3 | 1 | 4 | 0 |
-| **The same, deep night** | **23 to 35** | 1 | 1 | 5 to 8 | 6 to 9 |
-| 500 at their own work, day and night | 34 and 14 | 1 and 6 | 2 and 3 | 8 and 15 | 0 and 23 |
-| 1,000 in squads that meet, day and night | 34 and 21 | 3 and 8 | 1 and 2 | 8 and 12 | 0 and 9 |
-
-So both nights stand on the edge of 30 and do not hold it: row "crowds" of `page.check.mjs` fails now and then until the steps are taken. With the processor slowed four times both were at 2 to 3 (**measured** with an earlier core). Without the picture made small they fell by about a quarter; torches joined gained little.
-
 ### The page, after it had been played by somebody who had not seen it
 
 All **measured**, in Chromium without a graphics chip.
@@ -524,41 +324,11 @@ All **measured** on the rules in Node or in Chromium without a graphics chip.
 | What is drawn for it | Up to 32 pictures, 0.11 ms a frame |
 | The crowds on the page | The row failed once in the whole run (33 frames a second at worst, 2 of 3 runs hold). By itself it held in 2 of 2 runs with the river and in 1 of 2 before it |
 
-**A press means what stood there.** The page takes a press within a third of a second after the buttons changed as meant for the old ones. A script that presses sooner starts something else; a person does not.
-
-### What the river needs from files that are not its own
-
-1. **Four lines of the checks of `hands` and `life`**, which expect a valley without a river part. Without them `npm run check:game` fails in both; with them every row of both holds.
-   - `hands.check.mjs`, `cart`: `all(p, 'wood') - 4 +` becomes `all(p, 'wood') - 12 +`, for the 8 wood of the stack.
-   - `hands.check.mjs`, `clear`: after `G.apart2(i, s.camp) > 144` add `&& G.apart2(i, s.narrows) > 36`.
-   - `hands.check.mjs`, every offer: before `if (!CAME[o.act.kind])` add `if (!/^(hands|life)\//.test(o.act.kind)) continue;`.
-   - `life.check.mjs`, `start`: `if (G.goalOf(p.w, G.parts)) return` becomes `if (G.goalOf(p.w, G.parts)?.say.key === 'life/meet') return`.
-2. **A cart on a raft**, in `page/frame.ts`, in `frame`, before `const l = SHOWS.get(x.kind)`: `const by = x.puller && v.w.people[x.puller]; if (by && PEOPLE.some((q) => { const o = q.person!(v, by); return o.hide && o.dx !== undefined; })) continue;`. Then `CARTS_SEEN` in `river/paint.ts` becomes `true`.
-3. **A cart on the bridge is not lifted**: in `hands/paint.ts` the cart stands at `v.where(by)` and would have to add the `lift` a painter gives whoever pulls it.
-4. **A ride that was stopped** puts everybody back on the bank they came from, and goes on from where it was when it is begun again. The core has no effect that drops work: in `types.ts` `{ do: 'undone'; key: string }`, in `core.ts` `case 'undone': delete w.done[e.key]; break;`, and a call to the part when somebody stops.
-5. **The camera** follows the cell of whoever is being controlled, which stays on the bank until the ride is over.
-6. **The slot `'line'` of a `Panel`** is asked for nowhere in the page. The river says its line through `goal`. Before the two have met the line is that of `life`, so what wading takes is then only shown on the water, not said.
-7. **Sleeping on the trunk** is offered by `life` on any cell somebody can stand on. It could ask that no `way` is under them.
-8. **`src/Catalog.tsx`**, coverage: "Only life, hands and homes have sheets so far" leaves out the river.
-9. **A squad ordered to lay the tree** goes to `narrows`, which is not always behind the tree; `lead` would have to take the place from the offer.
+**A press does what is written there.** For a time the page took a press within a third of a second after a change as meant for the button before it. Whoever pressed a button as it appeared then got something else than it said: "Pick up wood" ended with food in the arms. Now it is what the button said as the finger came down, always, and buttons still wait 0.35 seconds before they change and never change under a finger.
 
 Not tried: a real phone, a cart over the river in the page, more than one player, and any night of wading in the page. Whether it is fun is unknown.
 
 ## Night
-
-What this part would need elsewhere. None of it is done; the part works round it.
-
-| Where | What | The lines |
-| --- | --- | --- |
-| `scripts/game/hands.check.mjs`, row "every offer, sent as the button sends it" | It fails as soon as any other part offers a button: it knows only what comes of those of `hands` and `life`. With this change 40 of 40 hold (**measured** on a copy) | In `buttons`, first in the loop over `list.entries()`: `if (!CAME[o.act.kind] && !/^(hands\|life)\//.test(o.act.kind)) continue;` |
-| `src/game/core.ts` | The list of all that gives light in a land is there, under a key nothing names: `thingsOf(w, land, '*')`. This part reads it so | `export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*');` |
-| `src/game/page/frame.ts`, `lights`, the wide view | Torches throw no light there. This part draws a small flame with a glow in its `shine` instead | Before `return out;`: `for (const p of peopleIn(w, v.land)) if (p.hand === 'torch' && (!p.squad \|\| w.squads[p.squad].who[0] === p.id)) { const [x, y] = spotOf(w, p); out.push({ x, y, r: TORCH, squash: 0.5, strength: 0.9, tint: 'torch' }); }` |
-| `src/game/page/tips.ts` | The tip at dusk says wood has to be in the arms before anything is lit; sticks need none, and torches and posts are not named | Its own text |
-| `src/game/parts/hands/rules.ts`, `words.ts` | Cutting a spear, plaiting a sack or taking one up puts a torch out, and the button does not say so. This part says it afterwards, in one line | `add({ kind: 'hands/spear', on: c, need: 160, own: 1 }, 9, { ...arms, ...(p.hand === 'torch' ? { say: say('hands/spear-out') } : {}) });`, the same for `hands/sack` and `hands/take-up`, and `'spear-out': 'Cut a spear, the torch goes out'` |
-| `src/game/parts/hands/rules.ts` | Somebody sent to a hearth stands in the flames, and lies down in them | For a fire the way ends at `beside(w, p, x.at)` as it does for those nobody steers |
-| `src/game/page/engine.ts`, the tap | A lamp post answers only on its pole, and a heap on the same cell comes first | A post is taken as tall as it is drawn, 40 px, and before a heap |
-| `src/game/parts/river/`, wading | Nothing sets `wetTo` yet, so nobody gets wet or cold in play until it does. The cold is checked with `wetTo` set by hand | As in [river](parts/river.md), rule 1 |
-| `trips`, an offer for tonight's choice | People on a trip tie a light when they walk in the dark. A choice to stay dark cannot be told from here | `trips: { dark(w: World, trip: TripId): boolean }` |
 
 - The adventurous lose one more on every hurt, by the core. A night wet through costs them twice what it costs others.
 - A squad's light tied by a `plan` left the bearer behind, and the squad walked on in the dark. Tied while walking there is one light all night, in 10 of 10.
@@ -597,37 +367,58 @@ The real part, by `scripts/game/homes.check.mjs`; the page by one thumb in Chrom
 
 **The made-up world of 5,000** costs more, because people who stood by a fire all day now walk for water. A second of it, six runs of each in turn: half 4.5 ms at best and 5.5 in the middle without this part, 5.2 and 7.9 with it, against a limit of 4; 95 in 100 were 11 and 15 ms without, 16 and 23 with it, against 15. About a seventh of the time is this part's own; the rest is the walking. Two things of its own were much dearer at first: sorting every bank for each trip, and counting everybody once for each task. Asking for light only after dark in `advance` made no difference that could be told from the noise.
 
-### What other files would have to change
+## River, night and homes in one valley
 
-**`scripts/game/life.check.mjs`, the three rows of missed days.** They measure how far the pace drops with hunger, and hold somebody awake for days to do it. Whoever is held awake is worn now, and slower for that. In `missed`:
+The three were made apart, each on the floor alone. `scripts/game/together.check.mjs` holds what they do to each other.
 
-```js
-G.paceOf(p.w, { ...q, down: null, health: 10, worn: false }, 'work', true)
-```
+### What was wrong only once they were together
 
-**`scripts/game/hands.check.mjs`, two rows.** `hands/rest` stands back where `homes/lie` is offered, so the check has to press that one, and a night in the open costs 1 health. In `CAME` in place of the line `'hands/rest'`, and beside it:
+| What | What it is now |
+| --- | --- |
+| Timber laid ready for a raft was counted on as wood for the camp fire, and nobody fetched any | Only a store, a heap and a cart hold firewood |
+| Whoever sat up by the fire of a town out of sight stood 13 cells from it, and what they put on went nowhere | They walk to the fire first |
+| A watch at one store kept the fire of the other from being fed | A watch counts for the fire it is at |
+| The hardy lay in the open beside a camp that had no fire yet | They stay up longer only once there is work for them |
+| A plan without a single step stopped the game | It is passed over |
+| At dusk by the narrows the first button was to fell the tree across, before the light and the bed | In the dark the river's own work comes after them |
 
-```js
-'homes/lie': (p, o) => p.p(p.a).plan?.steps[0].do === 'sleep' && p.p(p.a).plan.steps[0].at === o.give.d.at,
-'homes/draw': (p) => p.p(p.a).load.water > 0,
-```
+### What the parts had asked for
 
-In `buttons`: `if (o.act.kind === 'homes/lie') p.run(1);`, and since water is not offered in every valley's scenes, `missing` has to leave out `homes/draw`: `k !== 'homes/draw' &&`. In `rest`: the third case is `[c, null, 0, 4]`, and the button is `p.press('homes/lie', undefined, 0)`.
+| Asked | What came of it |
+| --- | --- |
+| A cart on a raft | Drawn once, on the raft, for the whole ride |
+| A cart on the bridge | As high as whoever pulls it |
+| A ride that was stopped | Given up: the effect `undone`, by which a part drops work of its own kinds that was begun. The river looks for it five times a second, so it does not matter how somebody stopped, and no part has to be told |
+| The camera stays on the bank until a ride is over | It goes along, and so does the tap on whoever is aboard |
+| Sleeping on the trunk | Not offered there, nor in the shallows, and whoever has no fire walks off it before they lie down: `bedded` in the core |
+| A line for wading before the two have met | **Not done.** Until then the one line is the way to the other fire; who carries two loads is stopped before the water and told why |
+| A squad ordered to lay the tree | **Not done**, it belongs to `lead` |
+| What several painters lay over somebody | All of it is drawn, in the order of the parts |
+| Torches in the wide view | They light the ground, one light for a squad; the small flame stays as the mark |
+| The list of all that gives light | `lampsOf` in the core |
+| The tip at dusk | Names a fire, a torch and a lamp post, and is said only in the second half of the day, never at first light |
+| A spear, a sack or something taken up puts the torch out | The button says so |
+| Somebody sent to a fire stands in it | They stop two cells short, on the side they come from |
+| A lamp post answers only on its foot | As tall as it is drawn, and before a heap on the same cell |
+| `trips`: a choice to stay dark | **Not done**, it belongs to `trips` |
+| Whoever `homes` leaves up is put to bed by `hands` | They stay up |
+| `stay` and the lists by town | Who lives in a town as a guest is a list of its own, `guestsIn` |
+| A tap on a town's name in the wide view | Comes down there and opens its card |
+| The blue drops of somebody tired look like thirst | **Not done**: that figure is shared with the valley of the site, which stays as it is |
 
-**`src/game/page/frame.ts`, `people`.** Of what several painters lay over somebody only the last is drawn, so the roll of whoever has no bed takes the place of the feather or the sash. They should add up:
+### Checks that were changed, and what each still catches
 
-```ts
-const lay = (a: Shift['over'], b: Shift['over']): Shift['over'] => (a && b ? { key: `${a.key}+${b.key}`, draw: (c, x, y, s) => { a.draw(c, x, y, s); b.draw(c, x, y, s); } } : b ?? a);
-// and in the loop over PEOPLE, for `over: over ?? sh.over`:
-over: lay(sh.over, over)
-```
+| Check | Change | It still fails when |
+| --- | --- | --- |
+| `hands`, every offer | A button of `hands` or `life` must do exactly what the list says it does. A button of any other part must change something and be refused nothing, so a new part needs no line here | A button of `hands` or `life` does nothing, or something else, or is missing from the list |
+| `hands`, a cart | The wood is counted before and after, not against a fixed number | A load is lost or made |
+| `hands`, a way for a cart | The spot is not beside the narrows, where a tree could be felled over the river | The way is not cleared, or gets nobody through |
+| `hands`, in the dark | One scene lives in a world from before `homes`, so that the button that `homes` replaced is still pressed | Old games lose their button for lying down |
+| `hands`, a night | It presses the button of `homes`; a night in the open costs one health | The night costs nothing, or more, or heals without a bed |
+| `life`, the start | It asks that the line to the other fire is gone, not that there is none | They have met and are still sent to meet |
+| `life`, missed days | Whoever is held awake for it counts as rested | Hunger slows by another amount |
+| `river`, wading | They are wet at some moment on the way; by a fire they may be dry again on arrival | Somebody comes over dry |
+| `night`, all | Players keep to their bank in the dark, lie down by the button of `homes`, and one bed is taken away each evening where a row is about somebody with none | As before: somebody hurt, a fire out, a light missing |
+| `night`, light at 19 | Builders at a house may be as far as 14 cells from a light | Anybody else is out in the dark, or builders farther off |
 
-**`src/game/parts/hands/rules.ts`, `next`.** Once `work` is there, the hardy and whoever a squad keeps up stay up a little after dark: `homes` has nothing for them then, and `hands`, asked last, puts them to bed by its own rule, which knows nothing of given beds. With `rules.work` set by hand they stay up with this in place of `if (dark) return lie();`:
-
-```ts
-if (dark) return w.rules.homes ? idle() : lie();
-```
-
-**`src/game/core.ts`, `stay`.** It changes who belongs to a town without building the lists by town again; `homes` counts whoever is at a task over the whole land for that reason.
-
-**`src/game/page/`, what a new pair of eyes stumbled over and this part cannot reach.** A tap on a town's name in the wide view comes down there and opens no card (`engine.ts`), so beds against people are read from the store's card. The blue drops of `tired` (`art-people.ts`) are taken for thirst. "It is getting dark" is still there at first light when the night went by quickly (`TheGame.tsx`).
+No rule set changed its number: none of the three had been played outside these branches, so there is no old game to keep.
