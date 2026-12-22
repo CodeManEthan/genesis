@@ -6,13 +6,14 @@ They need food before winter, a roof over their heads, and more people than
 two. Each season you choose one big thing: break a field, build a house, have a
 child, or send everybody into the woods. You choose it by walking to the place
 where it happens. Every choice costs something you wanted for something else. A
-field feeds nobody until autumn. A child eats for two years before it works. A
-house takes the same hands that would have cut the corn.
+field feeds nobody until autumn. A child eats for more than a year before it is
+any help. A house takes food and hands you wanted for the fields.
 
 People are not helpless without you. Once somebody has learned a job, they do it
 without being asked. Fields get sown, roofs get mended, spare hands go out for
-food. Left alone, a valley holds on to what it has and takes no risks. Growing,
-moving and facing danger wait for you.
+food. While there are only a few of them, anything new waits for you. Once a town
+is established it has its own children and looks after itself. It still will not
+leave home, or go to meet danger, unless you say so.
 
 If it goes well, two people become a town. The town sends some of its people out
 to start another. New towns stand on open ground and have to earn their fences
@@ -46,7 +47,9 @@ until something tests it.
 1. **About one big choice a season.** That is true with two people and with two
    hundred. What grows is the size of the choice, never the number of them.
 2. **Learned work is done unasked.** You ask for something new, risky or
-   permanent. Nobody should ever have to ask for the harvest.
+   permanent. Nobody should ever have to ask for the harvest. In a camp of a few
+   people a child is a risk, so it is your choice. In an established town, with
+   food and beds to spare, children simply come.
 3. **Choices are made in the place.** You walk to the meadow, the tree line, the
    road, the ridge. The signs are in the valley. No list covers it up.
 4. **Nothing is hidden that people there would know.** If a choice leaves nobody
@@ -62,7 +65,7 @@ until something tests it.
 | Stage | About how many people | What one season's choice is about | What can go wrong |
 | --- | --- | --- | --- |
 | 1. The camp | 2 to 8 | A field, a house, a child, the woods | Hunger, cold |
-| 2. The town | 8 to 25 | A trade, a wall, tools or weapons, who learns what | Hunger, sickness, a first raid |
+| 2. The town | 8 to 25 | A trade, a wall, tools or weapons, who learns what | Hunger, sickness, a wolf pack |
 | 3. Two towns | 25 to 60 | Who leaves, where they go, which town gets the iron | A young town overrun, an old one drained |
 | 4. The valley | 60 to 150 | Which town to strengthen, which road to open, when to send help | Several troubles at once |
 | 5. The great thing | 150 and up | Where to stand, which towns to empty, what to give up | Losing towns for good |
@@ -75,16 +78,19 @@ This is the playable version. What each choice does there:
 
 | Choice | Where | It costs | It gives | What goes wrong |
 | --- | --- | --- | --- | --- |
-| Break a field | The meadow | Two people for a season | 6, 9 or 12 sacks every autumn, by the soil | Nobody free to cut it, and it rots |
-| Build a house | The tree line | Two people for a season, and mending every spring | Beds for four, and a dry place for ten sacks | Too early, it feeds nobody. Unmended, it sleeps two |
+| Break a field | The meadow | Two people for a season | 6, 9 or 12 sacks every autumn, by the soil. Half that the first year if broken in summer, and none that year if later | Nobody free to cut it, and it rots |
+| Build a house | The tree line | Two sacks, two people for a season, and mending every spring | Beds for four, and a dry place for ten sacks | Too early, it feeds nobody. Unmended, it sleeps two |
 | Have a child | The fire | Half a person for two seasons, then a sack a season | Somebody who helps after five seasons and is grown after eight | A mouth in a bad winter |
-| Push into the woods | The berry wood | Two people for a season | 4 to 10 sacks now | The woods give less for the next two seasons |
+| Push into the woods | The berry wood | Two people for a season | 4 to 15 sacks now, by the season, the woods and who goes | The woods give half for the next two seasons |
 | Take in a stranger | The road | Two sacks a season from today | A grown person today | One more to feed in the season you could least afford it |
 | Usual work | The fire | Nothing new gets done | Everybody does what they know | Two people get older |
 
 **Unasked:** they sow and cut the fields they have broken, mend the roofs they
 have raised, feed the children first and then whoever went short last time, and
 gather food with any hands left over.
+
+Timber is not something you store in this version. Cutting it is part of
+building. A timber pile could come in with fences, which need it too.
 
 ### Stage 2. The town
 
@@ -94,7 +100,7 @@ The town is big enough for people to be different from one another.
   and iron is only on high ground. *Costs:* a party away for a season. *Goes
   wrong:* they come back short, or not at all.
 - **The axe is also the weapon.** Whoever stands guard takes a tool out of the
-  harvest. A town with six good axes and a raid in autumn must choose.
+  harvest. A town with six good axes and wolves about in autumn must choose.
 - **A trade.** One person stops gathering and becomes a smith, a baker or a
   healer. *Costs:* their food, for good. *Goes wrong:* the only person who knows
   a trade dies, so somebody should be learning from them.
@@ -102,7 +108,16 @@ The town is big enough for people to be different from one another.
   wrong:* the town grows past it.
 
 **Unasked:** the learned trades go on, children learn from the people they live
-with, families move to a spare bed, and a town with a guard keeps one.
+with, families move to a spare bed, and a town with a guard keeps one. Once a
+town is established, meaning fed through a winter with beds to spare, children
+are born without being asked for.
+
+**What holds the numbers down.** Food first, then beds: with neither to spare, no
+children come. People grow old, work less, and die, from about sixty seasons on.
+A town packed tighter than its beds gets sick, and sickness goes through the
+crowded houses first. So a town grows to what its fields and roofs can carry and
+stops there, and getting past that is a choice: more land, more roofs, or sending
+people away.
 
 ### Stage 3. Two towns
 
@@ -122,8 +137,18 @@ wall, which road to open, and whose people go to help. You can still walk into
 any town and be one person in it. Doing that everywhere at once is not possible,
 and the towns do not need it.
 
+- **Strengthen one town.** *Costs:* the season's timber, stone and spare hands of
+  all of them. *Goes wrong:* trouble comes to a different one.
+- **Open a road.** Food, people and warnings travel faster along it. *Costs:* a
+  season's work from the towns at both ends. *Goes wrong:* raiders use it too.
+- **Send help.** *Costs:* a thinner harvest and wall at home. *Goes wrong:* it
+  arrives too late, or home is attacked while they are gone.
+- **Found another town.** *Costs:* people, food and tools from an old one. *Goes
+  wrong:* it is one more place that needs help.
+
 **Unasked:** everything from the earlier stages, plus towns trading, sending a
-small amount of help by themselves, and settling their own spare people nearby.
+small amount of help by themselves, and moving their own spare people to another
+town that has beds. A brand new town is always your choice.
 
 ### Stage 5. The great thing
 
@@ -143,8 +168,15 @@ look after themselves while you were busy with something else? A first guess is
 150 people, four established towns, and enough food for all of them to stand for
 two seasons.
 
+**The choices.** Where to hold it, which towns to empty on its road, whose people
+stand and whose stay on the harvest, and when to stop mining and let it sleep a
+little longer.
+
 *What it costs:* every person standing there is missing from a harvest. *What
 goes wrong:* a town is lost, and its people arrive hungry at the next one.
+
+**Unasked:** towns in its path send their children away first, towns out of its
+path send food, and everybody who has a beacon keeps it lit.
 
 Afterwards the hill stays down, and the valley can go on for as long as you like.
 
@@ -178,7 +210,8 @@ much more likely to live, and is a hole in the town they left. New people learn
 faster in an old town beside somebody who knows the job.
 
 **Who you play as.** You are one person at a time, and you can become any other
-grown person by walking up to them. Playing somebody does not make them stronger
+grown person by walking up to them. (The playable version has no switching. You
+are the first of the two, and somebody else if that person dies.) Playing somebody does not make them stronger
 or safer. It is where you are standing and whose hands you can see working.
 
 **What a death does.** The person is gone, with what they had learned, and a cairn
@@ -202,24 +235,26 @@ news in any season you can feed one.
 | A fence | A season, two or three people, timber | Foxes, wolves in ones and twos |
 | Stakes and a gate | A season, five people, a guard who eats | A wolf pack, a small raid |
 | A wall | Two seasons, ten people, stone | A large raid, for a season |
-| A wall and a tower | Another season | Buys a warning a season ahead |
+| A wall and a tower | Another season | Shows where the next raid is headed and how big it is |
 
 A town that outgrows its wall has houses outside it, and those are open ground.
 
-**The place decides how hard it is attacked.** This is worked out from the land
-and never from how well you are doing:
+**The place decides how hard it is attacked.** The land sets how often raids come
+and who sends them:
 
 - distance from high ground, where the danger lives
 - how much thick wood stands close by
 - whether water guards a side
 - whether there is another town between it and the danger
-- what is worth taking, which means iron first and full stores second
+- whether there is iron in the ground
 
 You can read all of it by standing there. Before a town is founded, the spot says
 in one line what it will be like: rich ground and quiet, or iron and trouble.
 
-Raids grow with the size of a town. A family of six is never sent something that
-could finish it in one night.
+How many come is set by what there is to take: the size of the town and how full
+its stores are. So a big rich town in a quiet place sees few raids but large ones,
+and a mining camp sees many small ones. A family of six is never sent something
+that could finish it in one night.
 
 **How a town learns that a neighbour is in trouble.** Smoke by day and a beacon by
 night. It carries as far as the next town if there is a clear line, or along a
@@ -270,8 +305,8 @@ Grass over the path between two towns.
 ## 6. Playing together
 
 The first version is for one person and is ready for more in one way only: every
-choice in the log already says who made it. The log is the whole save, so two
-people with the same log have the same valley.
+choice in the log can say who made it. The seed and the log are the whole save, so
+two people with the same two have the same valley.
 
 What it would take to go further:
 
@@ -282,8 +317,8 @@ What it would take to go further:
    about 40 characters (**measured**).
 3. **Whose choice is it?** With one town, players share its one choice a season,
    and the season waits until it is made or time runs out. With several towns,
-   each player speaks for one or more, and each town has its own choice. The
-   second is far better, so playing together belongs after stage 3.
+   each player speaks for some of them and has one choice a season of their own.
+   The second is far better, so playing together belongs after stage 3.
 4. **Seeing each other.** Where people are walking is sent around for show. It is
    never in the log and never changes the valley.
 5. **Somebody leaving.** Their towns go back to looking after themselves, which
@@ -308,7 +343,7 @@ hands the renderer a picture of the result.
 to the byte. A valley is a pure function of its seed and its log. No clock and no
 loose randomness in the rules. A shorter log is always the start of a longer one.
 Replaying three years takes well under a millisecond (**measured**), so nothing
-but the log ever needs saving.
+but the seed and the log ever needs saving.
 
 **The stages of building.** Each ends in something to play and something to check.
 
@@ -330,7 +365,9 @@ land can start any time after B. I can be built beside F and G. The ground for a
 second town can start early too: choosing a place and saying in one line how
 dangerous it is needs only the land.
 
-**What E needs that is not there yet.** The rules hold one town now. They would
+**What E needs that is not there yet.** The land has no high ground, no iron and
+no hill in it, and nobody can be switched to. Those have to be added to the
+ground and the page first. The rules hold one town now. They would
 hold a list of them, with chance keyed to each town's own place. The renderer
 already draws several towns from one map, but it lays out trees, stumps and
 dressing when it first paints the ground, so a new town means painting again.
@@ -344,80 +381,98 @@ of the rules have to be kept or old valleys declared finished.
 
 The test script plays 300 valleys with each of ten styles. It prints the same
 numbers every time. All of these are **measured** on scripted players, which can
-show that the choices matter but not that they are fun.
+show that the choices matter but not that they are fun. "Makes it" means five
+people, fed and housed, after the third winter.
 
-- **Careless play fails.** Choosing at random makes it in 10% of valleys. Having
-  children first, building houses first, only gathering, or never choosing makes
-  it in 0 to 2%.
-- **Two sensible styles do well.** Fields first makes it in 66%, children early
-  in 76%. Keeping a spare bed for strangers makes it in 37%, and living off the
-  woods in 18%. The last two are weak nearly everywhere, and only come close
-  where the woods are full.
-- **A single choice matters.** Changing one season to its worst alternative costs
-  25% of the people living there at the end. An average change costs 11%. In a
-  valley that would have made it, changing one season at random loses it 30% of
-  the time.
+- **Careless play fails.** Choosing at random makes it in 11% of valleys. Only
+  ever breaking fields makes it in 7%. Only children, only houses, only gathering
+  and never choosing make it in none.
+- **Two sensible styles do well.** A field, a house, then people makes it in 64%.
+  Children early makes it in 70%. Keeping a spare bed for strangers makes it in
+  36%, and works best on rich soil. Living off the woods makes it in 23%, and
+  only where the woods are full.
+- **One bad choice hurts.** Changing one season to its worst alternative costs 26%
+  of the people living there at the end. In a valley that would have made it,
+  changing one season at random loses it 29% of the time. (120 valleys, four
+  styles.)
 - **The first morning is open.** Whatever the first spring is spent on, a way
-  through was still found in at least 97% of valleys.
+  through was still found in at least 97% of 150 valleys.
 - **Every valley tried could be won**: 150 out of 150.
+- **The ending tells the truth.** In 72 losses out of 72, making exactly the
+  change it names left a way through. A wider search sometimes finds a later one:
+  1 time in 15.
 
 What is weak:
 
-- About 41% of single changes make no difference to how many are living at the
-  end. Later seasons matter least.
-- Field in spring, house in summer, harvest in autumn is good nearly everywhere.
-  Other first years can work, but a new player is not given much reason to try.
-- Thin soil is much harder than rich soil: 33% against 96% for the same style.
-- Once the choice is made, there is nothing to do until the season ends.
+- An average change of one season costs only 9% of the people, and 39% of single
+  changes make no difference at all to the ending.
+- In 26% of valleys none of the four styles makes it, though a way through exists.
+  On thin soil with fair woods the two best styles
+  make it about 30% of the time. On rich soil it is 75% to 97%.
+- Field in spring, house in summer, usual work in autumn is good nearly
+  everywhere, so first years come out much alike.
+- Once the choice is made there is nothing to do until the season ends. Somebody
+  playing it cold liked the first year best and found the middle seasons dull.
 
 ## 9. Questions
 
-In order of how much they change. Each has a pick, and the work goes ahead on the
-pick, so nothing is waiting unless it says so.
+In order of how much they change. Each has a pick, and says what cannot be built
+without an answer.
 
-1. **After you have picked what a season is for, should there be something to do
+1. **When there are several towns, does the whole valley get one big choice a
+   season, or does each town get its own?** *Pick: one for the whole valley.*
+   One each means a season with five towns has five choices, so towns feel more
+   like yours and the game gets slower as you do better. Needed before step E.
+2. **After you have picked what a season is for, should there be something to do
    with your own hands until it ends, or should the season just hurry past?**
    *Pick: hurry past, for now.* If you want something to do, walking and working
-   yourself become a real part of the game, and it slows right down.
-   *Waiting on it:* step B.
-2. **Should one lost valley really be lost, or should you be able to go back a
+   yourself become a real part of the game, and it slows right down. Needed
+   before step B.
+3. **How early should two people be able to play together: from the first two
+   settlers, or only once there are two towns?** *Pick: once there are two
+   towns.* From the start means two people sharing one choice a season, or
+   having half of one each, and the three-year version would have to be balanced
+   again. Needed before step C, because playing together would then be built
+   first.
+4. **Should one lost valley really be lost, or should you be able to go back a
    season and try again?** *Pick: really lost, and quick to restart.* Going back
-   makes every choice softer, though it is kinder in a long game with many towns.
-   *Waiting:* nothing until there are two towns.
-3. **When you play somebody and they die, do you carry on as somebody else?**
-   *Pick: yes, their child or the nearest grown person.* The other answer is a
-   leader who cannot die, which is simpler and takes most of the fear out of
-   danger. *Waiting:* step D.
-4. **Can you switch to being any grown person whenever you like?** *Pick: yes, by
-   walking up to them.* If not, you live one life at a time and see much less of
-   the valley. *Waiting:* step E.
-5. **How much should you be able to decide for one person: only where they live,
+   makes every choice softer, though it is kinder in a long game with many
+   towns. Needed before step E.
+5. **Should you keep one valley for months, or play a fresh one each time?**
+   *Pick: short valleys now, and one you keep once there are two towns.* Keeping
+   one from the start means old saves have to survive every change to the rules.
+   Needed before step E.
+6. **Should towns go on living while you are away from the game?** *Pick: no,
+   the valley waits for you.* If they do go on, coming back is a surprise, and
+   sometimes a bad one that you had no say in. Needed before step G.
+7. **When you play somebody and they die, do you carry on as somebody else?**
+   *Pick: yes, as their child or the nearest grown person.* The other answer is
+   a leader who cannot die, which is simpler and takes most of the fear out of
+   danger. Needed before step D.
+8. **Can you switch to being any grown person whenever you like?** *Pick: yes,
+   by walking up to them.* If not, you live one life at a time and see much less
+   of the valley. Needed before step E.
+9. **How much should you be able to decide for one person: only where they live,
    their job and one good tool, or their food and belongings as well?** *Pick:
    only the three.* The other answer makes people feel more like yours, and it
-   becomes a lot of sorting once there are thirty. *Waiting:* step C.
-6. **Is the great thing at the end a creature you can see sleeping from the first
-   day?** *Pick: yes, a hill that gets up.* It could be a terrible winter or an
-   army instead. A winter would need strong stores more than strong towns, and an
-   army would make the whole game more about fighting. *Waiting:* step H, and the
-   drawing for it.
-7. **When a town is attacked, do you only choose who stands and where, or do you
-   fight as your own person too?** *Pick: only choose.* Fighting yourself is more
-   exciting for one person in one town, and matters less and less as the valley
-   grows. *Waiting:* step D.
-8. **How hard should the first three years be? Should somebody sensible make it
-   on their first go, or lose once or twice first?** *Pick: lose once or twice.*
-   Easier means more people see the second town. Harder makes surviving mean
-   more. *Waiting:* step B.
-9. **Should towns go on living while you are away from the game?** *Pick: no, the
-   valley waits for you.* If they do go on, coming back is a surprise, and
-   sometimes a bad one that you had no say in. *Waiting:* step G.
-10. **When two people play together, should each look after their own town?**
+   becomes a lot of sorting once there are thirty. Needed before step C.
+10. **When a town is attacked, do you only choose who stands and where, or do
+    you fight as your own person too?** *Pick: only choose.* Fighting yourself
+    is more exciting for one person in one town, and matters less and less as
+    the valley grows. Needed before step D.
+11. **Is the great thing at the end a creature you can see sleeping from the
+    first day?** *Pick: yes, a hill that gets up.* It could be a terrible winter
+    or an army instead. A winter would need full stores more than strong towns,
+    and an army would make the whole game more about fighting. Needed before
+    step H, and before anybody draws it.
+12. **How hard should the first three years be? Should somebody sensible make it
+    on their first go, or lose once or twice first?** *Pick: lose once or
+    twice.* Easier means more people see the second town. Harder makes surviving
+    mean more. Needed before step B.
+13. **When two people play together, should each look after their own town?**
     *Pick: yes.* Sharing one town means agreeing on one choice every season,
-    which is slower and more talkative. *Waiting:* step I.
-11. **Should you keep one valley for months, or play a fresh one each time?**
-    *Pick: short valleys now, one you keep once there are two towns.* Keeping one
-    from the start would mean old saves have to survive every change to the
-    rules. *Waiting:* step E.
-12. **Is five people after three years the right thing to aim for?** *Pick: yes.*
-    Six makes it clearly harder, because a careful player then runs out of
-    seasons. *Waiting:* nothing.
+    which is slower and more talkative. Needed before step I.
+14. **Is five people after three years the right thing to aim for?** *Pick:
+    yes.* Six means the two best styles make it 36% and 45% of the time instead
+    of 64% and 70%, because a careful player starts to run out of seasons.
+    Nothing needs it.
