@@ -29,7 +29,7 @@ const no = (id: string): number => Number(id.slice(1));
 const across = (s: Bank): Bank => (s === 'h' ? 'f' : 'h');
 
 /* ---- what the land has, worked out once for each survey ---- */
-interface Kept { line: Cell[]; far: Cell | null; tall: Survey['trees']; wet: Cell[]; ford: Cell[]; box: [u0: number, v0: number, u1: number, v1: number] | null; banks: Set<Cell>; ends: Map<Cell, Bank>; edge: Set<Cell> }
+interface Kept { line: Cell[]; road: Cell[]; far: Cell | null; tall: Survey['trees']; wet: Cell[]; ford: Cell[]; box: [u0: number, v0: number, u1: number, v1: number] | null; banks: Set<Cell>; ends: Map<Cell, Bank>; edge: Set<Cell> }
 const kept = new WeakMap<Survey, Kept>();
 export function riverOf(w: Readonly<World>, land: LandId): Kept {
   const s = w.lands[land].survey; const had = kept.get(s); if (had) return had; const g = gridOf(w, land).ground; const na = s.places.narrows; const wet: Cell[] = []; const ford: Cell[] = []; const banks = new Set<Cell>();
@@ -44,9 +44,12 @@ export function riverOf(w: Readonly<World>, land: LandId): Kept {
     tall = s.trees.filter(([, at, t]) => t && apart2(at, na) <= 11 && sideOf(w, land, at) === side);
   }
   const us = ford.map((c) => c % WIDE); const box: Kept['box'] = ford.length ? [Math.min(...us), Math.floor(ford[0] / WIDE), Math.max(...us), Math.floor(ford[ford.length - 1] / WIDE)] : null;
+  const road = [...line]; if (far !== null && na !== undefined) { // for a cart: through the wood at the far end, to the nearest open ground
+    const nu = na % WIDE; const nv = Math.floor(na / WIDE); const du = (far % WIDE) - nu; const dv = Math.floor(far / WIDE) - nv; for (let c = 0; c < g.length; c++) if (g[c] === 'w') { const pu = (c % WIDE) - nu; const pv = Math.floor(c / WIDE) - nv; const k = pu * dv - pv * du; const on = pu * du + pv * dv; if (k * k <= du * du + dv * dv && on >= 0 && on <= du * du + dv * dv) road.push(c); } // and what grows in the line of it
+    road.push(na); const via = new Map<Cell, Cell>([[far, far]]); const q = [far]; for (let i = 0; i < q.length; i++) { const c = q[i]; if (g[c] === '.') { for (let x = c; ; x = via.get(x)!) { road.push(x); if (via.get(x) === x) break; } break; } for (const d of [1, -1, WIDE, -WIDE]) if ('.w'.includes(g[c + d] ?? '#') && !via.has(c + d)) { via.set(c + d, c); q.push(c + d); } } }
   const ends = new Map<Cell, Bank>(); for (const c of wet) { let a = 1e9; let b = 1e9; for (let dv = -6; dv <= 6; dv++) for (let du = -6; du <= 6; du++) { const x = c + dv * WIDE + du; if (!'.w;'.includes(g[x] ?? '#')) continue; const d = du * du + dv * dv; if (sideOf(w, land, x) === 'h') a = Math.min(a, d); else b = Math.min(b, d); } ends.set(c, a <= b ? 'h' : 'f'); } // by the dry ground they touch: the water there may be two cells wide
   const edge = new Set<Cell>(); for (const c of line) for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) if (du * du + dv * dv <= 5 && '.w;'.includes(g[c + dv * WIDE + du] ?? '#')) edge.add(c + dv * WIDE + du);
-  const out = { line, far, tall, wet, ford, box, banks, ends, edge }; kept.set(s, out); return out;
+  const out = { line, road, far, tall, wet, ford, box, banks, ends, edge }; kept.set(s, out); return out;
 }
 const letter = (w: Readonly<World>, land: LandId, c: Cell): string => gridOf(w, land).ground[c];
 const toWater = (k: Kept, c: Cell): number => k.wet.reduce((n, x) => Math.min(n, apart2(x, c)), 1e9);
@@ -136,13 +139,13 @@ function beach(w: World, land: LandId, c: Cell): Cell {
   return stand(w, land, c);
 }
 const soaked = (w: World): number => w.t + (isDark(w.t) ? 1600 : 800);
-/** Once a second for each, a twentieth of them on each tick. */
+/** Each is looked at every fifth tick, a fifth of them on each: where the pale water is narrow, a second would be long enough to get through. */
 function wading(w: World, land: LandId): Effect[] {
   const { box } = riverOf(w, land); if (!box) return []; const l = peopleIn(w, land); const out: Effect[] = [];
-  for (let i = w.t % 20; i < l.length; i += 20) {
+  for (let i = w.t % 5; i < l.length; i += 5) {
     const p = l[i]; const s = p.plan?.steps[0]; const go = s?.do === 'go' && !p.mask; if (p.down !== null || (!p.by && !go && !(p.squad && ranked(w, p)))) continue;
     if (go && p.plan) { const far = Math.floor(Math.max(0, p.plan.gone) / 400) + 2; const u = p.plan.start % WIDE; const v = Math.floor(p.plan.start / WIDE); if (u < box[0] - far || u > box[2] + far || v < box[1] - far || v > box[3] + far) continue; } // they cannot have come that far
-    const c = placeOf(w, p); if (letter(w, land, c) !== ':') continue; out.push({ do: 'person', who: p.id, set: { wetTo: soaked(w) } }); if (loads(p.load) < 2) continue;
+    const c = placeOf(w, p); if (letter(w, land, c) !== ':') continue; if (p.wetTo <= soaked(w) - 20) out.push({ do: 'person', who: p.id, set: { wetTo: soaked(w) } }); if (loads(p.load) < 2) continue;
     const g = sweeps(p.load); for (const what of GOODS) if (g[what]) out.push({ do: 'goods', at: p.id, what, n: -g[what]! });
     out.push({ do: 'thing', kind: 'river/afloat', land, at: ashore(w, land, c), more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: g, n: { from: c, t: w.t } } });
   }
@@ -222,7 +225,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     }
     case 'river/bridge': {
       if (!byNarrows(w, p, c, 25) || thingsOf(w, HOME, 'river/bridge').length || !others.jobs.makes(w, p.id, 'river/bridge')) return []; const l = forBridge(w); if (sum(l, 'stone') < STONE) return [];
-      return [...pay(l, { stone: STONE }), { do: 'thing', kind: 'river/bridge', land: HOME, at: places.narrows!, more: { way: { cells: riverOf(w, HOME).line, pace: 100, cart: 1, beast: 1 }, n: { made: w.t } } }, ...thingsOf(w, HOME, 'river/trunk').map((x): Effect => ({ do: 'gone', id: x.id }))]; // the new way first, so that nobody on the old one is moved
+      return [...pay(l, { stone: STONE }), { do: 'thing', kind: 'river/bridge', land: HOME, at: places.narrows!, more: { way: { cells: riverOf(w, HOME).road, pace: 100, cart: 1, beast: 1 }, n: { made: w.t } } }, ...thingsOf(w, HOME, 'river/trunk').map((x): Effect => ({ do: 'gone', id: x.id }))]; // the new way first, so that nobody on the old one is moved
     }
   }
   return [];

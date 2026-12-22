@@ -1,7 +1,12 @@
 // The rules of `river`: three ways over and a bridge, wading, high water, and that nothing about it waits. `node scripts/game/river.check.mjs [part of a row's name]`, after a build.
-import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor as measured } from './play.mjs';
 import { headTo } from './lib.mjs';
 
+/** Measured once for all who ask, in the folder `run.mjs` names. */
+const surveys = new Map(); const dir = process.env.GENESIS_SURVEYS;
+const surveyFor = (seed) => { let s = surveys.get(seed); if (s) return s; const f = `${dir}/${seed}.json`; if (dir && existsSync(f)) s = JSON.parse(readFileSync(f, 'utf8')); else { s = measured(seed); if (dir) { const half = `${f}.${process.pid}.${seed}.${performance.now()}`; writeFileSync(half, JSON.stringify(s)); renameSync(half, f); } } surveys.set(seed, s); return s; };
+class Play extends Plain { constructor(seed, more = {}) { super(seed, { survey: surveyFor(seed), ...more }); } }
 const { apart2, sideOf, openAt, thingsOf } = G; const ground = new Map();
 const lettersOf = (seed) => { let g = ground.get(seed); if (!g) ground.set(seed, g = G.unrun(surveyFor(seed).ground)); return g; };
 const slice = (p) => p.w.slices.river ?? { over: 0, high: -1, on: {} }; const over = (p) => slice(p).over === 1;
@@ -42,8 +47,8 @@ const byRaft = (n) => (seed) => {
 const byBridge = (n) => (seed) => {
   const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.narrows); if (p.offers().some((o) => o.act.kind === 'river/bridge')) return { bad: 'offered where there is no stone' }; p.put(heap({ stone: 10 }, s.narrows)); p.run(1);
   if (p.offer('river/bridge') || !p.offers().some((o) => o.act.kind === 'river/bridge' && o.whyNot)) return { bad: 'what is missing is not said' }; p.put(heap({ stone: 8 }, s.narrows)); p.run(1); const o = p.offer('river/bridge'); if (!o) return { bad: 'not offered' };
-  all(p, ids, o.act); for (const i of ids) p.set(i, { ate: 1e6 }); p.press(o); if (kinds(p, 'bridge').length !== 1) return { bad: 'no bridge' }; const to = farEnd(p); if (!G.reach(p.w, L, s.narrows, to, 'cart')) return { bad: 'a cart does not get over it' }; for (const i of ids) { p.be(i); p.p(i).load = { stone: 2 }; if (p.go(to) < 0 || G.loads(p.p(i).load) !== 2) return { bad: `${i} is not over` }; }
-  p.run(6); return over(p) ? {} : { bad: 'it is not behind them' };
+  all(p, ids, o.act); for (const i of ids) p.set(i, { ate: 1e6 }); p.press(o); if (kinds(p, 'bridge').length !== 1) return { bad: 'no bridge' }; const to = farEnd(p); if (!kinds(p, 'bridge')[0].way.cells.some((c) => sideOf(p.w, L, c) === 'f' && lettersOf(seed)[c] === '.' && G.reach(p.w, L, s.narrows, c, 'cart'))) return { bad: 'a cart does not get over it' }; const on = G.reach(p.w, L, s.narrows, s.over, 'cart') ? 1 : 0; for (const i of ids) { p.be(i); p.p(i).load = { stone: 2 }; if (p.go(to) < 0 || G.loads(p.p(i).load) !== 2) return { bad: `${i} is not over` }; }
+  p.run(6); return over(p) ? { on } : { bad: 'it is not behind them' };
 };
 const wade = (n) => (seed) => {
   const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.landing); for (const i of ids) { p.be(i); p.p(i).load = { food: 1 }; if (p.go(s.over) < 0) return { bad: 'not over' }; if (p.p(i).load.food !== 1) return { bad: 'the one load is gone' }; if (p.p(i).wetTo <= p.w.t) return { bad: 'dry' }; }
@@ -76,12 +81,14 @@ const swept = (seed) => {
   }
   const heaps = thingsOf(p.w, L, 'hands/heap').filter((x) => x.town); if (!heaps.length) return { bad: 'nothing came ashore' }; for (const x of heaps) if (!openAt(p.w, L, x.at) || ':='.includes(lettersOf(seed)[x.at])) return { bad: 'it lies in the water' }; return {};
 };
-const highWater = (seed) => {
+/** `closed`: the same hours with the game closed, which is quicker to live. */
+const highWater = (closed) => (seed) => {
+  const to = (h) => { if (!closed) { p.to(h); return; } let n = 1; while (G.hourOf(p.w.begun + n * HOUR) !== h) n++; p.away(n); };
   const p = new Play(seed); p.met(); const s = surveyFor(seed).places; const g = lettersOf(seed); const ford = []; for (let c = 0; c < g.length; c++) if (g[c] === ':') ford.push(c); let days = 0; let last = -9; let rising = -9;
   for (let d = 1; d <= 100; d++) {
-    p.to(5); p.run(HOUR - 10); for (const i of [p.a, p.b]) if (p.p(i)) { p.set(i, { ate: 1e6, plan: null }); move(p, i, ford[(d * 7 + (i === p.a ? 0 : 3)) % ford.length]); p.set(i, { plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 60 }], gone: 0, start: p.at(i) } }); } p.run(12); const high = kinds(p, 'high').length; const day = G.dayOf(p.w.t);
+    to(5); for (const i of [p.a, p.b]) if (p.p(i)) { p.set(i, { ate: 1e6, plan: null }); move(p, i, ford[(d * 7 + (i === p.a ? 0 : 3)) % ford.length]); p.set(i, { plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 900 }], gone: 0, start: p.at(i) } }); } to(6); p.run(2); const high = kinds(p, 'high').length; const day = G.dayOf(p.w.t);
     if (high > 1) return { bad: 'twice at once' }; if (high) { days++; if (last === day - 1) return { bad: `two days running, ${day}` }; if (day > 1 && rising !== day - 1) return { bad: `not seen coming, ${day}` }; last = day; for (const i of [p.a, p.b]) if (':=~'.includes(g[p.at(i)])) return { bad: `${i} is left in the river on day ${day}` }; if (G.reach(p.w, L, s.landing, s.over)) return { bad: 'it can be waded' }; } else if (!G.reach(p.w, L, s.landing, s.over)) return { bad: 'shut on a plain day' };
-    p.to(18); p.run(2); if (p.w.news.some((n) => n.say.key === 'river/rising' && n.t > p.w.t - 10)) rising = day;
+    to(18); p.run(2); if (p.w.news.some((n) => n.say.key === 'river/rising' && n.t > p.w.t - 10)) rising = day;
   }
   return { days };
 };
@@ -103,7 +110,7 @@ const starts = (seed) => {
 const twelve = (trunk) => (seed) => {
   const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, 13, trunk ? s.narrows : s.landing).slice(1); p.watch(); if (trunk) { p.put(['river', { do: 'thing', kind: 'river/trunk', land: L, at: s.narrows, more: { n: { from: s.narrows, made: 0 }, way: { cells: lineOf(p), pace: 80, cart: 0, beast: 1 } } }]); }
   for (const i of ids) { p.p(i).load = {}; p.put(['hands', { do: 'goods', at: i, what: 'wood', n: 2 }]); } const to = trunk ? farEnd(p) : s.over; p.put(['lead', { do: 'muster', leader: ids[0], who: ids.slice(1), order: { do: 'go', to }, wide: 3 }]); let t = 0; const there = () => ids.every((i) => side(p, i) === 'f' && !':='.includes(lettersOf(seed)[p.at(i)]));
-  for (; t < 6000 && !there(); t += 20) { p.run(20); const e = stray(p); if (e) return { bad: e }; if (t === 2000) p.put(['lead', { do: 'squad', id: p.p(ids[0]).squad, order: { do: 'go', to: p.near(to, (c) => openAt(p.w, L, c) && apart2(c, to) >= 36) } }]); }
+  for (; t < 6000 && !there(); t += 20) { p.run(20); const e = stray(p); if (e) return { bad: e }; if (t === 2000) p.put(['lead', { do: 'squad', id: p.p(ids[0]).squad, order: { do: 'go', to: p.near(to, (c) => openAt(p.w, L, c) && apart2(c, to) >= 100) } }]); }
   if (!there()) return { bad: `${ids.filter((i) => side(p, i) !== 'f').length} left behind` }; const most = Math.max(...ids.map((i) => G.loads(p.p(i).load))); p.run(80); if (p.sums().length) return { bad: `lost: ${p.sums()}` }; return trunk ? (most === 2 && over(p) ? { t } : { bad: 'the trunk took something, or it is not over' }) : most <= 1 ? (over(p) ? { bad: 'wading ended it' } : { t }) : { bad: 'somebody carries more than one load' };
 };
 const lineOf = (p) => { const q = met(p.w.seed); const s = surveyFor(p.w.seed).places; const at = treeSpot(q); if (at !== null) { move(q, q.a, at); q.press('river/lay'); } else { for (const [tree, c, t] of surveyFor(p.w.seed).trees) if (t && apart2(c, s.narrows) <= 11) q.put(['hands', { do: 'fell', land: L, tree }]); q.put(heap({ wood: 4 }, s.narrows)); move(q, q.a, s.narrows); q.press('river/drag'); } return kinds(q, 'trunk')[0].way.cells; };
@@ -119,10 +126,10 @@ const rolled = (seed) => { const p = met(seed); const s = surveyFor(seed).places
 
 /* ---- somebody who holds a heading towards the place of the line and presses the first button of this part ---- */
 const walker = (seed) => {
-  const p = met(seed); const s = surveyFor(seed).places; let tries = 0; let still = 0; let last = null; const t0 = p.w.t;
+  const p = met(seed); const s = surveyFor(seed).places; let tries = 0; let onto = false; let still = 0; let last = null; const t0 = p.w.t;
   while (p.w.t - t0 < 12_000 && !over(p)) {
     const me = p.me; if (me.plan?.steps[0]?.do === 'act') { p.run(10); continue; } const g = G.goalOf(p.w, G.parts); if (!g) break; const o = p.offers().find((x) => x.act.kind.startsWith('river/') && !x.whyNot && !['river/withies', 'river/roll'].includes(x.act.kind)); if (o) { p.give('world/act', o.act).run(2); continue; }
-    const way = [...kinds(p, 'trunk')][0]; const c = p.at(me.id); const aim = way ? (apart2(c, s.narrows) <= 2 || lettersOf(seed)[c] === '=' ? farEnd(p) : s.narrows) : g.at; const at = way ? aim : (apart2(c, aim) <= 3 && treeSpot(p)) || aim; const h = headTo(G.uOf(at) - me.u, G.vOf(at) - me.v); if (last !== null && apart2(last, c) < 1) still++; else still = Math.max(0, still - 1); last = c; if (still > 3) { still = 0; tries++; const by = [4, -4, 6, -6, 8][tries % 5]; p.give('world/walk', ((h - 1 + by + 16) % 16) + 1).run(20 + 15 * (tries % 7)); } else p.give('world/walk', h).run(10);
+    const way = [...kinds(p, 'trunk')][0]; const c = p.at(me.id); if (way && apart2(c, s.narrows) <= 2) onto = true; const aim = way ? (onto ? farEnd(p) : s.narrows) : g.at; const at = way ? aim : (apart2(c, aim) <= 3 && treeSpot(p)) || aim; const h = headTo(G.uOf(at) - me.u, G.vOf(at) - me.v); if (last !== null && apart2(last, c) < 1) still++; else still = Math.max(0, still - 1); last = c; if (still > 3) { still = 0; tries++; if (tries % 4 === 0) onto = false; const by = [4, -4, 6, -6, 8][tries % 5]; p.give('world/walk', ((h - 1 + by + 16) % 16) + 1).run(20 + 15 * (tries % 7)); } else p.give('world/walk', h).run(10);
   }
   return { ticks: over(p) ? p.w.t - t0 : -1 };
 };
@@ -131,9 +138,9 @@ const walker = (seed) => {
 const whole = (bad, line) => { if (bad) process.exitCode = 1; return `${bad ? 'FAIL: ' : ''}${line}`; };
 const quick = (l) => `${l.length} valleys, middle ${sec(middle(l.map((x) => x.ticks)))} s, longest ${sec(Math.max(...l.map((x) => x.ticks)))} s`;
 await rows(import.meta.url, [
-  ['a tree across, one', 200, byTree(1), (l) => `${quick(l)}; a tall tree in ${l.filter((x) => x.felled).length}`], ['a tree across, four', 200, byTree(4), quick], ['the raft, two', 200, byRaft(2), quick], ['the raft, four', 200, byRaft(4), quick], ['a bridge, one', 200, byBridge(1)], ['a bridge, four', 200, byBridge(4)], ['wading, one, and it does not end', 200, wade(1)], ['wading, four, and it does not end', 200, wade(4)],
+  ['a tree across, one', 200, byTree(1), (l) => `${quick(l)}; a tall tree in ${l.filter((x) => x.felled).length}`], ['a tree across, four', 200, byTree(4), quick], ['the raft, two', 200, byRaft(2), quick], ['the raft, four', 200, byRaft(4), quick], ['a bridge, one', 200, byBridge(1), (l) => `from ${l.filter((x) => x.on).length} a cart gets on to the landing over there without a road being cut`], ['a bridge, four', 200, byBridge(4)], ['wading, one, and it does not end', 200, wade(1)], ['wading, four, and it does not end', 200, wade(4)],
   ['nothing built and the shallows shut', 200, shut], ['a cart', 200, cart], ['the wrong side of the tree', 200, wrongSide, (l) => `${l.reduce((n, x) => n + x.tried, 0)} spots tried`], ['what is swept off', 200, swept],
-  ['high water, 100 days', 200, highWater, (l) => { const n = l.reduce((a, x) => a + x.days, 0); return whole(n * 10 > l.length * 100, `${n} of ${l.length * 100} days, the most in one valley ${Math.max(...l.map((x) => x.days))}`); }],
+  ['high water, 100 days, open', 30, highWater(false)], ['high water, 100 days, closed', 200, highWater(true), (l) => { const n = l.reduce((a, x) => a + x.days, 0); return whole(n * 10 > l.length * 100, `${n} of ${l.length * 100} days, the most in one valley ${Math.max(...l.map((x) => x.days))}`); }],
   ['30 days and nobody touches it, open', 200, nobody(false)], ['30 days and nobody touches it, closed', 200, nobody(true)], ['both starts, by either, by three ways', 200, starts, (l) => `${l.filter((x) => x.kind).length} begin on two banks`],
   ['twelve over the trunk', 200, twelve(true), (l) => `the longest ${sec(Math.max(...l.map((x) => x.t)))} s`], ['twelve through the shallows', 200, twelve(false), (l) => `the longest ${sec(Math.max(...l.map((x) => x.t)))} s`], ['the line of the story', 200, story], ['what was begun, how many at it, how many rafts', 200, begun], ['rolling the trunk away', 200, rolled],
   ['a walker who follows the line, 10 minutes', 100, walker, (l) => { const on = l.filter((x) => x.ticks >= 0); return whole(on.length * 100 < l.length * 97, `${on.length} of ${l.length} over, middle ${sec(middle(on.map((x) => x.ticks)))} s, not in ${l.filter((x) => x.ticks < 0).map((x) => x.seed).join(', ') || 'none'}`); }],
