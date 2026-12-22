@@ -89,6 +89,10 @@ export function comes(w: World, me: Person, p: Person): Say | null {
 function raised(w: World, leader: Person, town: TownId, n: number): PersonId[] {
   const c = placeOf(w, leader); return peopleIn(w, leader.land).filter((p) => p !== leader && (p.stays ?? p.town) === town && !unfit(w, p, leader.trip)).map((p) => ({ i: p.id, s: p.plan?.slot ? 1 : 0, d: apart2(placeOf(w, p), c) })).sort((a, b) => a.s - b.s || a.d - b.d || num(a.i) - num(b.i)).slice(0, n).map((x) => x.i);
 }
+/** How many of their town would come to somebody who may lead, for the card. */
+export const free = (w: World, p: Person): number => raised(w, p, p.stays ?? p.town, MOST_SQUAD - 1).length;
+/** Is somebody close enough to be spoken to, on the same bank? */
+export const asked = (w: World, me: Person, p: Person): boolean => me.land === p.land && apart2(placeOf(w, me), placeOf(w, p)) <= CALL && same(w, me.land, placeOf(w, me), placeOf(w, p));
 /** Whom a town sends: its own leader if they may lead, else whoever may and is best known. */
 export function headOf(w: World, t: Town): Person | null {
   let best: Person | null = null; for (const i of sliceOf(w).leaders) { const p = w.people[i]; if (!p || (p.stays ?? p.town) !== t.id || p.land !== t.land || p.by || p.squad || p.trip || p.down !== null) continue; if (p.id === t.leader) return p; if (!best || p.rep > best.rep || (p.rep === best.rep && num(p.id) < num(best.id))) best = p; }
@@ -378,6 +382,7 @@ type Told = { do: (typeof TOLD)[number]; at: Cell | null; night: 0 | 1 };
 const goodTold = (d: any): boolean => TOLD.includes(d.do) && (d.night === 0 || d.night === 1) && (isCell(d.at) || ((d.do === 'on' || d.do === 'none' || d.do === 'hold') && (d.at === null || d.at === undefined)));
 /** The spot meant by a tap: where the head can get to. Null: nowhere near there. */
 const meant = (w: World, p: Person, at: Cell | null | undefined): Cell | null => { const c = placeOf(w, p); if (at === null || at === undefined) return c; if (!openAt(w, p.land, at) && !openAt(w, p.land, stand(w, p.land, at))) return null; const to = stand(w, p.land, at); return reach(w, p.land, c, to) ? to : null; };
+export const reached = (w: World, p: Person, at: Cell): boolean => meant(w, p, at) !== null;
 /** What becomes of an order that was given. Null when it cannot be. */
 function told(w: World, lead: Person, st: Stand, e: Told): Stand | null {
   const base: Stand = { who: st.who, do: 'none', at: st.at, night: e.night, rests: st.rests, well: wellOf(w, st.who), ...(st.with ? { with: st.with } : {}), ...(st.had ? { had: st.had } : {}) };
