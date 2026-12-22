@@ -8,7 +8,7 @@ import { emptySnapshot } from '../../timeline.ts';
 import type { GenesisMap, WorldSnapshot } from '../../types.ts';
 import type { LandId } from '../types.ts';
 import { STEPS, type Steps } from './settings.ts';
-import type { Frame, Pic, Stage, Stamp } from './types.ts';
+import type { Pic, Stage, Stamp } from './types.ts';
 
 /* ---- pictures drawn once ---- */
 interface Kept { c: HTMLCanvasElement; sx: number; sy: number; w: number; h: number; ox: number; oy: number } // ox, oy: from the foot to its top left corner

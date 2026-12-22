@@ -1,5 +1,5 @@
 // npm run check:game, after npm run build. Every check of the game, one line each with its number; fails when one of them does.
-//   node scripts/game/run.mjs                 all: the laws and every *.check.mjs and tidy side by side, then big.mjs alone, because it measures time
+//   node scripts/game/run.mjs                 all: the laws and every *.check.mjs and tidy side by side, then the page and big.mjs, each alone, because they measure time
 //   node scripts/game/run.mjs tidy land       only these files
 //   node scripts/game/run.mjs laws:squads     only the laws, or the lines of another file, with this word in their name
 //   JOBS=2                                    how many processors to use at most
@@ -22,9 +22,10 @@ const run = (name, jobs) => new Promise((done) => {
   p.on('close', (code) => { running.delete(p); if (code) bad.push(name); console.log(`${files[name]}  ${((performance.now() - t) / 1000).toFixed(0)} s${code ? '  FAILS' : ''}\n${out.trimEnd().replace(/^/gm, '  ')}`); done(); });
 });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of running) p.kill(); rmSync(shared, { recursive: true, force: true }); process.exit(1); });
-const wide = names.filter((n) => n === 'land' || n === 'laws').reverse(); const rest = names.filter((n) => !wide.includes(n) && n !== 'big'); // these two share themselves out among workers
+const wide = names.filter((n) => n === 'land' || n === 'laws').reverse(); const rest = names.filter((n) => !wide.includes(n) && n !== 'page' && n !== 'big'); // these two share themselves out among workers
 const lane = async (l, jobs) => { for (const n of l) await run(n, jobs); };
 await Promise.all([lane(wide, rest.length ? Math.max(1, cores - 1) : cores), lane(rest, Math.max(1, Math.min(2, cores - 1)))]);
+if (names.includes('page')) await run('page', cores); // these two measure time, so each has the machine to itself
 if (names.includes('big')) await run('big', cores);
 rmSync(shared, { recursive: true, force: true });
 console.log(`${bad.length ? `FAILS: ${bad.join(', ')}` : 'All hold'}, ${((performance.now() - began) / 1000).toFixed(0)} s`); if (bad.length) process.exitCode = 1;

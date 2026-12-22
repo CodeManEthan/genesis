@@ -271,19 +271,19 @@ Valley, second pictures, first pictures and the phone app, in that order: types 
 - **Many lights on one spot** added up to white: 60 houses at night burnt out. Now what falls on one spot from more than about two lights is shared among them (`shared` in `frame.ts`). The rules know nothing of it.
 - **Window panes painted over the dark** showed through the houses in front. They are left out, and a flame behind a house is too.
 - **The picture is made at the size of the art and stretched once**, which the floor did not ask for. It is a switch, `small` in `settings.ts`, beside the ones for joined torches, half-size night and kept land. Only `join` has code behind it; the other two are names for now. All three are off.
-- **Speed at 390 x 844 in Chromium**, no graphics chip, two pixels to a point, and other work taking the machine's four processors meanwhile, so these are the low end. The night still has none of its four steps. Frames a second, and milliseconds of one frame's own work: rules, people, land, light.
+- **Speed at 390 x 844 in Chromium**, no graphics chip, two pixels to a point, five seconds a run; the same scene comes out a third faster or slower from one run to the next. None of the night's four steps is taken. Frames a second, and milliseconds of one frame's own work: rules, people, land, light.
 
 | Scene | Frames | Rules | People | Land | Light |
 | --- | --- | --- | --- | --- | --- |
-| 500 in squads, day | 28 to 44 | 1 to 3 | 2 to 3 | 5 to 8 | 0 |
-| The same, deep night | 19 to 27; 41 once, with the machine quiet | 3 to 6 | 3 to 4 | 7 to 10 | 6 to 9 |
-| The same night, all 500 on the screen | 12 to 15 | 5 to 9 | 3 to 5 | 15 to 18 | 23 to 26 |
-| 100 at their own work, day | 37 | 1 | 1 | 6 | 0 |
-| The same, deep night | 26 to 32; 57 once, quiet and before the rules had landed | 1 | 1 | 5 to 7 | 7 to 8 |
-| 500 at their own work, day and night | 11 and 3 | 53 and 200 | 14 and 47 | 11 and 20 | 0 and 19 |
-| 1,000 in squads that meet, day and night | 9 and 6 | 59 and 100 | 12 and 15 | 17 and 22 | 0 and 13 |
+| 500 in squads, day | 50 | 0.3 | 1 | 6 | 0 |
+| **The same, deep night** | **25 to 32** | 1 | 1 | 6 to 8 | 6 to 7 |
+| The same night, all 500 on the screen | 16 | 1.5 | 1 | 15 | 22 |
+| 100 at their own work, day | 53 | 0.3 | 1 | 4 | 0 |
+| **The same, deep night** | **23 to 35** | 1 | 1 | 5 to 8 | 6 to 9 |
+| 500 at their own work, day and night | 34 and 14 | 1 and 6 | 2 and 3 | 8 and 15 | 0 and 23 |
+| 1,000 in squads that meet, day and night | 34 and 21 | 3 and 8 | 1 and 2 | 8 and 12 | 0 and 9 |
 
-Without the picture made small, 500 in squads at night went from 27 to 21 and 100 at work from 32 to 23. With torches joined as well: 27 and 35.
+So both nights stand on the edge of 30 and do not hold it: row "crowds" of `page.check.mjs` fails now and then until the steps are taken. With the processor slowed four times both were at 2 to 3 (**measured** with an earlier core). Without the picture made small they fell by about a quarter; torches joined gained little.
 
 ## Not proven
 

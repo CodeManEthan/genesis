@@ -3,12 +3,12 @@ import { PAL, diamond, poly, rect, shade, type Ctx } from '../../../art.ts';
 import { MARKER } from '../../../marker.ts';
 import { drawPennant } from '../../../art-people.ts';
 import { FEEDS, GOODS, type Good, type Goods } from '../../types.ts';
+import { drawGood } from '../../page/goods.ts';
 import type { Pic } from '../../page/types.ts';
-import { drawGood } from '../hands/art.ts';
 
 /** How much of a good is to be seen: every load up to four, then slower, and never more than fits. */
 const seen = (n: number): number => (n <= 4 ? n : Math.min(9, 4 + Math.ceil((n - 4) / 6)));
-const ORDER: readonly Good[] = ['stone', 'iron', 'wood', 'peat', 'withies', 'hide', 'oil', 'water', 'food', 'meat'];
+const ORDER: readonly Good[] = ['stone', 'iron', 'wood', 'peat', 'withies', 'hide', 'oil', 'water', ...GOODS.filter((g) => FEEDS[g])];
 /** A floor of split logs, off the wet, with four corner posts, and on it what there is: what does not feed anybody at the back, and food in front.
  * It fits between a house three cells above it and a fire two cells beside it. */
 export function drawStore(c: Ctx, x: number, y: number, holds: Goods): void {
