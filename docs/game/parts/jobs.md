@@ -43,7 +43,7 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
    whoever has been good stays good, and a master who leaves the trade is one for about a month more.
 5. **Taking up a job.** At dawn, by number: somebody with no `aim` who is not good at anything gets the job the town is most short of, against 3 foragers, 2 hunters, 2 fishers and 3 builders
    in ten, as their `aim`, and is noted in `self`. When they are good at it, an aim they took themselves goes again. An aim from the player stays until the player takes it away.
-6. **Entry** `jobs/aim`, `d: { who, job }`, `job` null to take it away. Only for somebody of the player's own towns. Anything else gives `[]`.
+6. **Entry** `jobs/aim`, `d: { who, job }`, `job` null to take it away. Only for somebody of the town of whoever the player steers, and nobody whom somebody else steers. Anything else gives `[]`.
    **Entry** `jobs/knows`, `d: { who, job, points }`, from `u0` only: practice somebody already has when they come. The water's fisher, the tower's traveller and newcomers get theirs by it. It only adds, to 384 at most.
 7. **`helps`,** by the kind's row in `table.ts` and the level in its trade:
 
@@ -61,7 +61,7 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
     asks the owner with an `ask` of `<part>/sound`, `d` the thing, and the owner sets the grade and what goes with it. **When** they do this by themselves is one line in the list in
     [work](work.md).
 11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Only a master builder can."* They can bring what it needs. What is done stays done when the master leaves,
-    and waits for another.
+    and waits for another, who goes on with it from anywhere within reach of the hands. When something stands in the way at the end it waits too.
 12. **Closed**, by this part's own rule: the same. Nobody forgets faster and nobody learns faster.
 
 ## What each can make

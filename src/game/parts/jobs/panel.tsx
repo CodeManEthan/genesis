@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { isGrown, peopleOf } from '../../core.ts';
-import { offers } from '../../offers.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { JOBS, type Job, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
 import { best, muchOf, standing } from './paint.ts';
+import { siteGrade } from './rules.ts';
 
 const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
 const LEARNS: Record<Job, string> = { forager: 'learning to forage', hunter: 'learning to hunt', fisher: 'learning to fish', builder: 'learning to build' };
@@ -17,7 +17,7 @@ const names = (l: readonly Person[]): string => (l.length > 4 ? `${l.slice(0, 3)
 /** The page's own keys step from person to person, so this choice has keys of its own: J, then a number. */
 const hasKeys = (): boolean => !matchMedia('(hover: none) and (pointer: coarse)').matches;
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
-  const [open, setOpen] = useState(false); const w = v.w as World; const grown = isGrown(w, p); const may = grown && !!w.rules.work; const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); };
+  const [open, setOpen] = useState(false); const w = v.w as World; const grown = isGrown(w, p); const may = grown && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); };
   const onKey = useRef<(k: string) => void>(() => {}); onKey.current = (k) => { if (!may) return; if (k === 'j') setOpen(!open); else if (open && k >= '1' && k <= '5') ask(JOBS[Number(k) - 1] ?? null); };
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   if (!grown) return null; const { is, learns } = standing(w, p); const b = best(p); const keys = hasKeys();
@@ -28,7 +28,7 @@ function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps
 }
 function Card(o: PanelProps) {
   const w = o.v.w as World; const p = w.people[o.picked as PersonId]; if (p) return <Trade key={p.id} v={o.v} p={p} give={o.give} />; const x = w.things[o.picked as ThingId]; const { me } = o.v; if (!x) return null;
-  if (x.kind === 'homes/site') { const g = me && offers.jobs.makes(w, me.id, 'homes/build'); return <dl className="gl">{g && <Row is="As it goes">{g === 'rough' ? 'it turns out rough, with beds for two. With somebody good at building there for a fourth of the work it is sound, with beds for three' : 'it turns out sound, with beds for three'}</Row>}</dl>; }
+  if (x.kind === 'homes/site') { const g = siteGrade(w, x, me ? (w.people[me.id] ?? null) : null); return <dl className="gl">{g && <Row is="As it goes">{g === 'rough' ? 'it turns out rough, with beds for two. With somebody good at building there for a fourth of the work it is sound, with beds for three' : 'it turns out sound, with beds for three'}</Row>}</dl>; }
   if (x.kind === 'homes/house' && x.n.grade === 'rough') return <dl className="gl"><Row is="Made">roughly, by somebody new to it. A good builder can make it sound with no more wood</Row></dl>;
   if (x.kind === 'jobs/reach') return <dl className="gl"><Row is="Fish">{{ none: 'none. Some come back every morning', few: 'a few', many: 'plenty' }[muchOf(x)]}</Row></dl>;
   if (x.kind === 'jobs/run') return <dl className="gl"><Row is="Game">{{ none: 'none. Some comes back every morning', few: 'a little', many: 'plenty' }[muchOf(x)]}</Row></dl>;

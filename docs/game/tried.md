@@ -485,7 +485,7 @@ if (made) apply(w, q!.name, made, bag); }
 
 ### Checks whose builders have to be good at it
 
-A beginner builds at 67 in 100 and a house alone comes out rough. Rows about how long something takes, or that ask for three beds, need people who can build. On the copy all four rows hold with these lines.
+A beginner builds at 67 in 100 and a house alone comes out rough. Rows about how long something takes, or that ask for three beds, need people who can build; and a stone bridge is only for a master. On the copy all of these rows hold with these lines.
 
 `hands.check.mjs`, *a cart, by one and by three*, before `const act = { kind: 'hands/build-cart', …`: 10 of 10, 3199 and 1067 ticks.
 
@@ -500,6 +500,23 @@ for (const i of l) p.p(i).practice = { builder: 60 };
 const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 60 }; };
 ```
 
+`river.check.mjs`, *the raft, four*, *a bridge, one*, *a bridge, four* and *both starts, by either, by three ways*, 200 of 200 each: a rough raft takes two and not three, and `river` itself says that a bridge needs a master. In `byRaft` and in `byBridge` after
+`const ids = people(…);` the first line, in `starts` the second in place of the `p.set` that is there:
+
+```js
+for (const i of ids) p.p(i).practice = { builder: 300 };
+p.set(me, { load: {}, ate: 1e6, practice: { builder: 300 } });
+```
+
+`night.check.mjs`, *a trip in the dark, alone and in a squad*, after `more(p, 7, at);` in `trip`. Over 60 valleys, and not 10, the row fails in 1 without `jobs`, in 4 with it and in 1 with this line:
+
+```js
+for (const k of G.peopleOf(p.w)) k.practice = { builder: 60 };
+```
+
+What is behind it belongs to `night`: slower builders are still at it at dusk, one of them has a torch in the hand, lies down with it, and is then the head of a squad. The torch of somebody asleep counts as the squad's light, so nobody else lights one, and the squad walks in the
+dark for 375 to 450 of 600 ticks.
+
 `tidy.mjs`, *food by name only*: fish is food as berries are, and the draught is brewed from them. Two rows for `FOOD`:
 
 ```js
@@ -513,8 +530,9 @@ const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 6
 | `hands` | A hunt takes only a spear in the hand. A bow should do as well: `p.hand === 'spear'` in the offer, in `ready` and in `done` of `hands/hunt`. Until then a bow is only quicker at snares. `hands/build-cart` never asks `makes`, so a cart is never rough |
 | `homes` | It could say on the button, and not only on the card of the site, that a house comes out rough; and draw water at a `jobs/well` as at a barrel |
 | `river` | There is no `river/sound`, so a rough raft stays rough |
+| `lead` | An order to work hands out a master's act to anybody in the ranks: they get practice and it moves on, though only a master can end it. Only those for whom `makes` is not null should get it |
 | `work` | Nobody goes fishing, sets snares, mends or does a master's work by themselves until its list has them. The choice of a trade on somebody's card is there from the day `work` is on, because until then it would change nothing |
-| The page | Tab goes to the next person, so a part's button in a card cannot be reached by it: `jobs` has keys of its own (J, then a number). The outline round whoever is steered, and the mark over them, cover most of a hat. A panel in the slot `line` is drawn nowhere |
+| The page | Tab goes to the next person, so a part's button in a card cannot be reached by it: `jobs` has keys of its own (J, then a number). The outline round whoever is steered, and the mark over them, cover most of a hat. A panel in the slot `line` is drawn nowhere. A card stays while the speed test is open, and with it the keys of `jobs` |
 
 ### What was tried
 

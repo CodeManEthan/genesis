@@ -1,7 +1,7 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* acts */
-  line: 'Fish with a line', snare: 'Set snares', mend: 'Make it sound', draught: 'Give {name} the waking draught', bow: 'Make a bow', 'bow-out': 'Make a bow, the torch goes out', boat: 'Build a boat', net: 'Knot the great net', well: 'Dig a well', longhouse: 'Build a long house',
+  line: 'Fish with a line', snare: 'Set snares', mend: 'Make it sound', draught: 'Give {name} the waking draught', bow: 'Make a bow', 'bow-out': 'Make a bow, the torch goes out', 'bow-spear': 'Make a bow, the spear is laid down', boat: 'Build a boat', net: 'Knot the great net', well: 'Dig a well', longhouse: 'Build a long house',
   row: 'Row over', 'row-with': 'Row over with {name}', stow: 'Put {what} in the boat',
   /* why not */
   'arms-full': 'Both arms are full.', 'fished-out': 'The fish are gone here until morning.', 'no-game': 'No game here until morning.',

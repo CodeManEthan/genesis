@@ -46,6 +46,8 @@ function makes(w: World, p: Person, kind: Kind): Grade | null {
   }
   return TURNS_OUT[tier][level];
 }
+/** How a house that is being built turns out as things are: by whoever has been at it so far, else by `who`, if they build it. */
+export function siteGrade(w: World, site: Thing, who: Person | null): Grade | null { const n = sliceOf(w).hands[`${site.land}|homes/build|${site.id}`]; return n ? (n[0] * 4 >= n[1] ? 'sound' : 'rough') : who ? TURNS_OUT.middle[levelOf(who, 'builder')] : null; }
 const cellIn = (w: World, on: string): Cell | null => { if (on[0] !== 'x') return Number(on); const x = w.things[on as ThingId]; return x ? whereIs(w, x) : null; };
 
 /* ---- once a day ---- */
@@ -82,17 +84,23 @@ function dawn(w: World, land: LandId): Effect[] {
   }
   for (const i of self) if (!w.people[i]) { self.delete(i); news = true; } for (const i in beside) if (!w.people[i as PersonId]) { delete beside[i as PersonId]; news = true; }
   /* the masters of each town of this land, so that it is noticed when the last one goes */
-  const top = { ...s.top }; for (const t of Object.values(w.towns)) { if (t.land !== land) continue; const m: Slice['top'][TownId] = {}; for (const p of peopleOf(w, t.id)) { const a = after(p); for (const j of JOBS) if ((a[j] ?? 0) >= MASTER) (m[j] ??= []).push([p.id, p.name]); } if (JSON.stringify(m) !== JSON.stringify(top[t.id] ?? {})) { top[t.id] = m; news = true; } }
+  const top = { ...missed(w, land, s.top, out) }; if (Object.keys(top).some((i) => top[i as TownId] !== s.top[i as TownId])) news = true; for (const t of Object.values(w.towns)) { if (t.land !== land) continue; const m: Slice['top'][TownId] = {}; for (const p of peopleOf(w, t.id)) { const a = after(p); for (const j of JOBS) if ((a[j] ?? 0) >= MASTER) (m[j] ??= []).push([p.id, p.name]); } if (JSON.stringify(m) !== JSON.stringify(top[t.id] ?? {})) { top[t.id] = m; news = true; } }
   const brewed = { ...s.brewed }; for (const i in brewed) if (!w.people[i as PersonId] || brewed[i as PersonId] < dayOf(w.t)) { delete brewed[i as PersonId]; news = true; }
   if (news) out.push({ do: 'slice', value: { ...s, beside, self: [...self], top, brewed } satisfies Slice });
   /* the water and the woods fill up again, and the net is full */
   for (const x of thingsOf(w, land, 'jobs/reach')) if (Number(x.n.left) < LINE.holds) out.push({ do: 'set', id: x.id, set: { n: { left: Math.min(LINE.holds, Number(x.n.left) + LINE.back) } } });
   for (const x of thingsOf(w, land, 'jobs/run')) if (Number(x.n.left) < SNARE.holds) out.push({ do: 'set', id: x.id, set: { n: { left: Math.min(SNARE.holds, Number(x.n.left) + SNARE.back) } } });
-  for (const x of thingsOf(w, land, 'jobs/net')) { const old = thingsOf(w, land, 'hands/heap').find((y) => y.at === x.at && y.town === x.town && !y.trip); const n = HAUL - (old ? loads(old.holds ?? {}) : 0); if (n > 0) out.push(old ? { do: 'goods', at: old.id, what: 'food', n } : { do: 'thing', kind: 'hands/heap', land, at: x.at, more: { town: x.town, holds: { food: n } } }); }
+  for (const x of thingsOf(w, land, 'jobs/net')) { const old = thingsOf(w, land, 'hands/heap').find((y) => y.at === x.at && y.town === x.town && !y.trip); const n = HAUL - (old?.holds?.food ?? 0); if (n > 0) out.push(old ? { do: 'goods', at: old.id, what: 'food', n } : { do: 'thing', kind: 'hands/heap', land, at: x.at, more: { town: x.town, holds: { food: n } } }); }
   return out;
 }
 
 /* ---- every hour ---- */
+/** Has the last master of something gone since `top` was written down? Asked every hour, and at dawn before it is written anew: whoever has starved is gone by then. */
+function missed(w: World, land: LandId, was: Slice['top'], out: Effect[]): Slice['top'] {
+  let top = was; for (const i in was) { const t = w.towns[i as TownId]; if (t?.land !== land) continue; for (const j of JOBS) { const had = was[i as TownId][j]; if (!had?.length) continue; const here = had.filter(([id]) => w.people[id]?.town === t.id); if (here.length === had.length) continue;
+    if (top === was) top = { ...was }; top[t.id] = { ...top[t.id], [j]: here }; const last = had.find((x) => !here.includes(x))!; if (!here.length) out.push({ do: 'news', weight: 2, who: w.people[last[0]] ? [last[0]] : [], at: t.at, land, say: { key: `jobs/lost-${j}`, with: { name: last[1], town: t.name } } }); } }
+  return top;
+}
 /** Everybody is looked at once. Whoever is better at a trade is a short list, and only they are looked for. */
 function hour(w: World, land: LandId): Effect[] {
   const first = layOut(w, land); if (first.length) return first; const s = sliceOf(w); const out: Effect[] = []; let { beside, hands, top } = s; const at: [p: Person, job: Job, level: Level, c: Cell][] = []; const better = new Map<Job, [level: Level, c: Cell][]>(); const now = new Map<string, [number, number]>();
@@ -104,9 +112,7 @@ function hour(w: World, land: LandId): Effect[] {
   if (better.size) for (const [p, job, level, c] of at) if (level < 2 && better.get(job)?.some(([l, x]) => l > level && apart2(x, c) <= TEACH)) { if (beside === s.beside) beside = { ...beside }; beside[p.id] = { ...beside[p.id], [job]: (beside[p.id]?.[job] ?? 0) + 1 }; }
   for (const k in hands) { if (!k.startsWith(land + '|') || now.has(k)) continue; const on = k.split('|')[2]; if (on[0] === 'x' ? w.things[on as ThingId] : w.done[k]) continue; if (hands === s.hands) hands = { ...hands }; delete hands[k]; } // it is finished, or given up
   for (const [k, [good, all]] of now) { if (hands === s.hands) hands = { ...hands }; const old = hands[k] ?? [0, 0]; hands[k] = [old[0] + good, old[1] + all]; }
-  /* has the last master of something gone? */
-  for (const i in top) { const t = w.towns[i as TownId]; if (t?.land !== land) continue; for (const j of JOBS) { const had = top[i as TownId][j]; if (!had?.length) continue; const here = had.filter(([id]) => w.people[id]?.town === t.id); if (here.length === had.length) continue;
-    if (top === s.top) top = { ...top }; top[t.id] = { ...top[t.id], [j]: here }; const last = had.find((x) => !here.includes(x))!; if (!here.length) out.push({ do: 'news', weight: 2, who: w.people[last[0]] ? [last[0]] : [], at: t.at, land, say: { key: `jobs/lost-${j}`, with: { name: last[1], town: t.name } } }); } }
+  top = missed(w, land, top, out);
   if (beside !== s.beside || hands !== s.hands || top !== s.top) out.push({ do: 'slice', value: { ...s, beside, hands, top } satisfies Slice }); return out;
 }
 
@@ -151,10 +157,17 @@ function fitsLong(w: World, land: LandId, c: Cell): boolean {
 }
 /** Where a well goes: a step away, on dry ground where nothing stands. */
 function wellSpot(w: World, land: LandId, c: Cell): Cell | null { const g = gridOf(w, land).ground; const full = thingsOf(w, land).filter((x) => apart2(x.at, c) <= 9); for (const [du, dv] of [[1, 1], [-1, 1], [1, 0], [-1, 0], [0, 1], [0, 0]]) { const x = c + dv * WIDE + du; if ('.w'.includes(g[x] ?? '#') && openAt(w, land, x) && sideOf(w, land, x) === sideOf(w, land, c) && !full.some((y) => y.at === x || y.door === x)) return x; } return null; }
-/** Where a boat lands that is rowed over from here: the nearest cell by the water on the other bank. */
-function over(w: World, land: LandId, c: Cell): Cell | null { const side = sideOf(w, land, c); let best: Cell | null = null; let bd = WIDEST + 1; for (const x of shoreOf(w, land)) { const d = apart2(x, c); if (d < bd && sideOf(w, land, x) !== side && openAt(w, land, x)) { bd = d; best = x; } } return best; }
+/** Is it mostly water between two cells? A shore on the other side may belong to other water. */
+function wetWay(w: World, land: LandId, a: Cell, b: Cell): boolean { const g = gridOf(w, land).ground; const u = a % WIDE; const v = Math.floor(a / WIDE); const du = (b % WIDE) - u; const dv = Math.floor(b / WIDE) - v; const n = Math.max(Math.abs(du), Math.abs(dv)); let dry = 0; for (let i = 1; i < n; i++) if (!WATER.includes(g[(v + Math.trunc((dv * i) / n)) * WIDE + u + Math.trunc((du * i) / n)])) dry++; return dry * 2 < n; }
+/** Where a boat lands that is rowed over from here: the nearest cell by the same water on the other bank. */
+function over(w: World, land: LandId, c: Cell): Cell | null { const side = sideOf(w, land, c); let best: Cell | null = null; let bd = WIDEST + 1; for (const x of shoreOf(w, land)) { const d = apart2(x, c); if (d < bd && sideOf(w, land, x) !== side && openAt(w, land, x) && wetWay(w, land, c, x)) { bd = d; best = x; } } return best; }
 /** Who comes along: somebody who cannot walk, else one of the same squad. Nobody when there are goods in the boat. */
 function mate(w: World, p: Person, boat: Thing): Person | null { if (loads(boat.holds ?? {})) return null; const c = placeOf(w, p); let best: Person | null = null; for (const q of peopleIn(w, p.land)) if (q !== p && !q.by && !q.pulls && (q.down !== null || (p.squad && q.squad === p.squad)) && near(w, p.land, placeOf(w, q), c, HAND) && (!best || (best.down === null && q.down !== null))) best = q; return best; }
+
+/** Where a piece of a master's work is begun already, within reach of the hands: it goes on there, by whoever is a master, and not a step beside it. */
+function begun(w: World, land: LandId, what: Fine, c: Cell): Cell | null {
+  let best: Cell | null = null; let bd = HAND + 1; for (let dv = -3; dv <= 3; dv++) for (let du = -3; du <= 3; du++) { const d = du * du + dv * dv; const x = c + dv * WIDE + du; if (d < bd && w.done[`${land}|jobs/${what}|${x}`] && near(w, land, x, c, HAND)) { bd = d; best = x; } } return best;
+}
 
 /* ---- what can be done from here ---- */
 const making = (what: Fine, on: Act['on'], more: Partial<Act> = {}): Act => ({ kind: `jobs/${what}`, on, need: FINE[what].need, trade: FINE[what].trade, ...more });
@@ -173,11 +186,11 @@ function offersFor(w: World, p: Person): Offer[] {
     add(act, rank, !master ? say(`jobs/only-${trade}`) : no ?? (has ? null : say('jobs/short', { has: listed(cost, l), need: listed(cost) })), { cost, ...more });
   };
   for (const q of peopleIn(w, land)) if (q.down !== null && q !== p && near(w, land, placeOf(w, q), c, BY)) { fine('draught', 1, making('draught', placeOf(w, q), { data: num(q.id) }), { say: say('jobs/draught', { name: q.name }) }, sliceOf(w).brewed[p.id] === dayOf(w.t) ? say('jobs/one-a-day') : null); break; }
-  if (p.hand !== 'bow' && !p.pulls) fine('bow', 8, making('bow', c, { own: 1 }), p.hand === 'torch' ? { say: say('jobs/bow-out') } : {});
-  const water = shoreOf(w, land).has(c); if (water && !by.some((x) => x.kind === 'jobs/boat')) fine('boat', 8, making('boat', c), {}, over(w, land, c) === null ? say('jobs/no-shore') : null);
+  if (p.hand !== 'bow' && !p.pulls) fine('bow', 8, making('bow', c, { own: 1 }), p.hand === 'torch' ? { say: say('jobs/bow-out') } : p.hand === 'spear' ? { say: say('jobs/bow-spear') } : {});
+  const hull = begun(w, land, 'boat', c) ?? (shoreOf(w, land).has(c) ? c : null); if (hull !== null && !by.some((x) => x.kind === 'jobs/boat')) fine('boat', 8, making('boat', hull), {}, over(w, land, hull) === null ? say('jobs/no-shore') : null);
   for (const x of by) if (x.kind === 'jobs/reach' && apart2(x.at, c) <= BY) fine('net', 8, making('net', x.id), {}, by.some((y) => y.kind === 'jobs/net' && y.at === x.at) ? say('jobs/has-net') : null);
-  if (sum(l, 'stone') || w.rules.crag) { if (g[c] === '.' && !by.some((x) => x.kind === 'jobs/well')) fine('well', 8, making('well', c), {}, wellSpot(w, land, c) === null ? say('jobs/no-room') : null); }
-  if (g[c] === '.' && !p.pulls) { const { trade, cost } = FINE.longhouse; if (levelOf(p, trade) === 2 || covers(l, cost)) fine('longhouse', 8, making('longhouse', c), {}, fitsLong(w, land, c) ? null : say('jobs/no-room')); }
+  if (sum(l, 'stone') || w.rules.crag) { const pit = begun(w, land, 'well', c) ?? (g[c] === '.' ? c : null); if (pit !== null && !by.some((x) => x.kind === 'jobs/well')) fine('well', 8, making('well', pit), {}, wellSpot(w, land, pit) === null ? say('jobs/no-room') : null); }
+  const walls = begun(w, land, 'longhouse', c) ?? (g[c] === '.' ? c : null); if (walls !== null && !p.pulls) { const { trade, cost } = FINE.longhouse; if (levelOf(p, trade) === 2 || covers(l, cost)) fine('longhouse', 8, making('longhouse', walls), {}, fitsLong(w, land, walls) ? null : say('jobs/no-room')); }
   /* a boat that is there: anybody rows it */
   for (const x of by) if (x.kind === 'jobs/boat' && apart2(x.at, c) <= BY) {
     const q = mate(w, p, x); add({ kind: 'jobs/row', on: x.id, need: ROW, own: 1 }, 3, p.pulls ? say('jobs/no-cart') : over(w, land, x.at) === null ? say('jobs/no-shore') : null, q ? { say: say('jobs/row-with', { name: q.name }) } : {});
@@ -194,7 +207,9 @@ function ready(w: World, p: Person, act: Act): boolean {
   if (act.kind === 'jobs/line') return left(at(w, p, act, 'jobs/reach', HAND)) > 0 && roomy(w, p, 'food') > 0;
   if (act.kind === 'jobs/snare') return left(at(w, p, act, 'jobs/run', HAND)) >= SNARE.load && roomy(w, p, 'meat') > 0;
   if (act.kind === 'jobs/mend') { const x = rough(w, p, act); return !!x && levelOf(p, MENDS[x.kind]!.trade) > 0; }
-  const f = FINE[act.kind.slice(5) as Fine]; return !f || (levelOf(p, f.trade) === 2 && covers(toHand(w, p, placeOf(w, p)), f.cost));
+  const what = act.kind.slice(5) as Fine; const f = FINE[what]; if (!f) return true; if (levelOf(p, f.trade) !== 2 || !covers(toHand(w, p, placeOf(w, p)), f.cost)) return false;
+  if (what !== 'well' && what !== 'longhouse' && what !== 'boat') return true; const on = act.on as Cell; // with something in the way it waits, all but done
+  return near(w, p.land, on, placeOf(w, p), HAND) && (what === 'well' ? wellSpot(w, p.land, on) !== null : what === 'longhouse' ? fitsLong(w, p.land, on) : shoreOf(w, p.land).has(on) && over(w, p.land, on) !== null);
 }
 /** So much of one good into their arms, and what does not fit on the ground. */
 function gives(w: World, p: Person, got: readonly (readonly [Good, number])[]): Effect[] {
@@ -240,7 +255,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   }
   const p = typeof d.who === 'string' && Object.hasOwn(w.people, d.who) ? w.people[d.who] : null; const job = JOBS.find((j) => j === d.job); if (!p) return [];
   if (e.k === 'jobs/aim') {
-    if ((!job && d.job !== null) || !isGrown(w, p) || (e.by !== 'u0' && !steered(w).some((q) => q.by === e.by))) return []; const s = sliceOf(w); const own = s.self.includes(p.id); if (p.aim === (job ?? null) && !own) return []; // asked for what they do anyway: now it holds
+    if ((!job && d.job !== null) || !isGrown(w, p) || (e.by !== 'u0' && ((p.by && p.by !== e.by) || !steered(w).some((q) => q.by === e.by && q.town === p.town)))) return []; const s = sliceOf(w); const own = s.self.includes(p.id); if (p.aim === (job ?? null) && !own) return []; // asked for what they do anyway: now it holds
     return [{ do: 'person', who: p.id, set: { aim: job ?? null } }, ...(own ? [{ do: 'slice', value: { ...s, self: s.self.filter((i) => i !== p.id) } satisfies Slice } as const] : [])];
   }
   if (e.k === 'jobs/knows') { const n = d.points; if (e.by !== 'u0' || !job || !Number.isInteger(n) || n! < 1 || pts(p, job) >= MOST) return []; return [{ do: 'person', who: p.id, set: { practice: { ...p.practice, [job]: Math.min(MOST, pts(p, job) + n!) } } }]; }
