@@ -73,7 +73,7 @@ function fireFor(w: World, p: Person): Thing | null {
   return null;
 }
 /** Lying down: by night until morning, by day for a good while. */
-const sleeps = (w: World, p: Person, at: Thing | null): Step[] => (isDark(w.t) || !at ? [{ do: 'sleep', at: at?.id ?? null }] : [{ do: 'act', act: { kind: 'homes/rested', on: at.id, need: Math.max(1, Math.floor((LIE_IN * paceOf(w, p, 'work', true)) / 100)), own: 1, data: dayOf(w.t) } }]); // as long for everybody, however slowly they work
+const sleeps = (w: World, p: Person, at: Thing | null): Step[] => (isDark(w.t) || !at ? [{ do: 'sleep', at: at?.id ?? null }] : [{ do: 'act', act: { kind: 'homes/rested', on: at.id, need: Math.max(1, Math.floor((LIE_IN * paceOf(w, p, 'work', true)) / 100)), own: 1, data: dayOf(w.t) * 1_000_000 + num(at.id) } }]); // as long for everybody, however slowly they work; what was slept at one place, or yesterday, does not count at another
 function toBed(w: World, p: Person): Plan | null {
   const c = placeOf(w, p); const day = !isDark(w.t); const x = bedFor(w, p) ?? fireFor(w, p); if (day && !x) return null;
   let to = c; if (x) to = x.beds ? stand(w, p.land, x.at) : beside(w, p, x.at); else { const s = w.things[others.life.storeOf(w, p.id)]; if (s && s.land === p.land && sideOf(w, p.land, s.at) === sideOf(w, p.land, c) && cost(w, p.land, c, s.at) <= NEAR_BED) to = beside(w, p, s.at); }
@@ -86,20 +86,22 @@ function night(w: World, p: Person, at: ThingId | null): { worn: boolean; health
   const x = at ? w.things[at] : null; if (x && x.land === p.land && x.beds) return { worn: false, health: 2 };
   const trip = p.trip ? others.trips.slept(w, p.id) : null; if (trip) return trip;
   if (x && x.land === p.land && burns(w, x, HOUR)) return { worn: false, health: 1 }; if (x && x.land === p.land && x.light) return { worn: true, health: 0 };
-  return { worn: true, health: p.trait === 'hardy' && others.traits.level(w, p.id) >= 3 ? 0 : -(w.away === null ? OPEN_NIGHT.open : OPEN_NIGHT.closed) };
+  return { worn: true, health: -chill(w, p) };
 }
+/** What a night on the bare ground takes. */
+const chill = (w: World, p: Person): number => (p.trait === 'hardy' && others.traits.level(w, p.id) >= 3 ? 0 : w.away === null ? OPEN_NIGHT.open : OPEN_NIGHT.closed);
 const health = (p: Person, n: number): Effect[] => (n > 0 && p.hunger === 0 && p.health < 10 ? [{ do: 'heal', who: p.id, n, how: say('homes/mended') }] : n < 0 ? [{ do: 'hurt', who: p.id, n: -n, how: say('homes/cold-night') }] : []);
 function dawn(w: World, land: LandId): Effect[] {
   const out: Effect[] = []; const s = sliceOf(w); const dry = { ...s.dry }; const thirsty = { ...s.thirsty }; const bad = { ...s.bad }; let news = false;
   for (const p of peopleIn(w, land)) {
     if (still(w, p)) continue; const parched = !!dry[p.id]; if (parched) { delete dry[p.id]; thirsty[p.id] = 1; news = true; } if (p.down !== null) continue;
-    const step = p.plan?.steps[0]; let { woke, worn } = p; let n = 0;
-    if (step?.do === 'sleep' && !p.mask && p.plan!.gone >= FULL_NIGHT * 100) {
+    const step = p.plan?.steps[0]; let { woke, worn } = p; let n = 0; const slept = step?.do === 'sleep' && !p.mask && p.plan!.gone >= FULL_NIGHT * 100;
+    if (slept) {
       const r = night(w, p, step.at); woke = w.t; worn = r.worn; n = r.health; const tough = p.trait === 'hardy' && others.traits.level(w, p.id) >= 2;
       if (worn && tough && !bad[p.id]) { bad[p.id] = 1; news = true; worn = false; } else if (!worn && bad[p.id]) { delete bad[p.id]; news = true; }
     }
     if (w.t - woke >= TIRED || parched) worn = true;
-    if (worn && p.by) { const x = step?.do === 'sleep' && step.at ? w.things[step.at] : null; const why: Kind = parched ? 'homes/woke-dry' : step?.do !== 'sleep' ? 'homes/woke-up' : x ? 'homes/woke-cold' : 'homes/woke-out'; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: say(why, { name: p.name }) }); }
+    if (worn && p.by) { const x = step?.do === 'sleep' && step.at ? w.things[step.at] : null; const why: Kind = parched ? 'homes/woke-dry' : !slept ? 'homes/woke-up' : x ? 'homes/woke-cold' : 'homes/woke-out'; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: say(why, { name: p.name }) }); }
     if (woke !== p.woke || worn !== p.worn) out.push({ do: 'person', who: p.id, set: { woke, worn } }); if (n) out.push(...health(p, n));
   }
   for (const i of [...Object.keys(dry), ...Object.keys(thirsty), ...Object.keys(bad)] as PersonId[]) if (!w.people[i]) { delete dry[i]; delete thirsty[i]; delete bad[i]; news = true; }
@@ -165,8 +167,9 @@ function offersFor(w: World, p: Person): Offer[] {
   /* to bed */
   const dark = isDark(w.t); if (!offers.asleep(w, p.id) && (dark ? w.t - p.woke >= RESTED : p.worn)) {
     const full = taken(w, p); const near = by.filter((x) => apart2(x.at, c) <= 9 && (x.beds ? x.beds > (full.get(x.id) ?? 0) : burns(w, x))).sort((a, b) => Number(!!b.beds) - Number(!!a.beds) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id))[0];
-    if (near) { const left = dawnAfter(w.t); give('homes/lie', near.id, { at: near.id }, 4, say(near.beds ? 'homes/lie' : dark && near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire')); }
-    else if (dark) give('homes/lie', c, { at: null }, 8, say('homes/lie-out'));
+    const left = dawnAfter(w.t); const late = dark && left - w.t < FULL_NIGHT; const cold = chill(w, p); // what it is worth, or takes, is said before it is chosen
+    if (near) give('homes/lie', near.id, { at: near.id }, 4, say(!dark ? (near.beds ? 'homes/nap' : 'homes/nap-fire') : late ? 'homes/lie-late' : near.beds ? 'homes/lie' : near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire'));
+    else if (dark) give('homes/lie', c, { at: null }, 8, late ? say('homes/lie-late') : cold ? say('homes/lie-out', { n: cold + Number(p.trait === 'adventurous') }) : say('homes/lie-bare'));
   }
   /* water */
   if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? BARREL)) give('homes/pour', x.id, { at: x.id }, 1);
@@ -176,7 +179,7 @@ function offersFor(w: World, p: Person): Offer[] {
   for (const x of by) {
     if (x.kind !== 'homes/site') continue; if (has && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2);
     if (!isGrown(w, p)) continue; const why = !wood(x) ? say('homes/needs-timber') : builders(w, x, p).length >= ELBOWS ? say('homes/elbows') : null;
-    out.push({ act: piece(x), say: say('homes/build'), cost: { wood: 1 }, ...(why ? { whyNot: why } : {}), give: { k: 'homes/build', d: { at: x.id } }, rank: why ? 7 : 2 });
+    out.push({ act: piece(x), say: say('homes/build'), ...(why ? { whyNot: why } : {}), give: { k: 'homes/build', d: { at: x.id } }, rank: why ? 7 : 2 });
     if (!built(x)) out.push({ act: { kind: 'homes/clear', on: x.id, need: 20 }, say: say('homes/clear'), rank: 9 });
   }
   if (isGrown(w, p) && !p.pulls) {
@@ -237,7 +240,7 @@ function tasks(w: World, t: Town, eats = lives(w, t.id)): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const out: Task[] = []; const store = w.things[t.store]; const sites = sitesOf(w, t.land, t.id); const h = hourOf(w.t);
   for (const x of sites) {
     /* whoever is steered, or was when they began, stands wherever they like and takes up a place */
-    const free = [...ELBOW.keys()]; for (const q of builders(w, x)) if (!q.plan!.slot?.startsWith(`homes/build-${x.id}-`)) free.pop(); const here = Math.min(wood(x), PIECES - built(x)); const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); const pieces = Math.min(h < 15 ? 3 : 1, here);
+    const all = [...ELBOW.keys()]; const held = new Set<string>(); let loose = 0; for (const q of builders(w, x)) { const slot = q.plan!.slot; if (slot?.startsWith(`homes/build-${x.id}-`)) held.add(slot); else loose++; } const open = all.filter((k) => !held.has(`homes/build-${x.id}-${k}`)); open.length = Math.max(0, open.length - loose); const free = all.filter((k) => open.includes(k) || held.has(`homes/build-${x.id}-${k}`)); const here = Math.min(wood(x), PIECES - built(x)); const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); const pieces = Math.min(h < 15 ? 3 : 1, here);
     if (here > 0) for (const k of free) out.push({ id: `homes/build-${x.id}-${k}`, town: t.id, why: say('homes/building'), steps: [{ do: 'go', to: stand(w, t.land, (v + ELBOW[k][1]) * WIDE + u + ELBOW[k][0]) }, ...Array.from({ length: pieces }, () => ({ do: 'act', act: piece(x) }) as const)], hands: 1, rank: 3, trade: 'builder' });
     const short = (x.room ?? 0) - wood(x); const spare = store ? wood(store) - KEEP : 0;
     if (short > 0 && spare > 0) out.push({ id: `homes/timber-${x.id}`, town: t.id, why: say('homes/timber'), steps: [{ do: 'go', to: store.at }, { do: 'take', at: store.id, what: 'wood', n: Math.min(2, spare, short) }, { do: 'go', to: x.at }, { do: 'put', at: x.id, what: 'wood', n: PIECES }], hands: Math.min(3, Math.ceil(short / 2), Math.max(1, Math.floor(spare / 2))), rank: 3 });
@@ -288,7 +291,7 @@ function hour(w: World, land: LandId): Effect[] {
     for (const t of towns) if (count.get(t.id)! > 0 && apart2(t.at, x.at) <= Math.min(196, own) && (!to || apart2(t.at, x.at) < apart2(to.at, x.at))) to = t; if (to) out.push({ do: 'set', id: x.id, set: { town: to.id } });
   }
   if (h === 18) next.beds = give(w, land, towns, s);
-  if (h === 19) for (const p of people) if (!p.by && !p.trip && !p.mask) { const x = p.plan?.steps[0]; if (x?.do === 'act' && x.act.kind === 'homes/build') out.push({ do: 'plan', who: p.id, plan: null }); } // at dusk they put their tools down, and what is begun of a piece stays begun
+  if (isDark(w.t)) for (const p of people) if (!p.by && !p.trip && !p.mask) { const x = p.plan?.steps[0]; if (x?.do === 'act' && x.act.kind === 'homes/build') out.push({ do: 'plan', who: p.id, plan: null }); } // in the dark they put their tools down, also when whoever steered them has left; what is begun of a piece stays begun
   if (h === 19) { const l = people.filter((p) => next.thirsty[p.id]); if (l.length) { next.thirsty = { ...next.thirsty }; for (const p of l) delete next.thirsty[p.id]; } }
   for (const t of towns) {
     const n = count.get(t.id)!; if (!n) continue; const barrels = thingsOf(w, land, 'homes/barrel').filter((x) => x.town === t.id);

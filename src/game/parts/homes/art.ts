@@ -88,6 +88,9 @@ export const PAIL: Over = { key: 'pail', draw: (c, x, y, s) => {
   const r = turned(x, s); const low = s.act === 'sleep' || s.act === 'sit'; if (low) { r(c, 20, y - 6, 7, 6, PAL.wood); r(c, 20, y - 6, 7, 1, PAL.woodLight); r(c, 26, y - 5, 2, 4, '#3b2c33'); return; } // on its side by their head
   r(c, 6, y - 9, 1, 3, PAL.woodDark); r(c, 4, y - 7, 6, 6, PAL.wood); r(c, 3, y - 2, 8, 1, PAL.woodLight); r(c, 4, y - 7, 6, 1, shade(PAL.woodLight, 0.2)); r(c, 4, y - 4, 6, 1, PAL.woodDark);
 } };
+/** The roll on top of a backpack, and the pail hung from the belt while the arms hold something. */
+export const ROLL_HIGH: Over = { key: 'roll-high', draw: (c, x, y, s) => ROLL.draw(c, x, y - (bent(s) ? 8 : 9), s) };
+export const PAIL_HUNG: Over = { key: 'pail-hung', draw: (c, x, y, s) => PAIL.draw(c, x, y - 2, { ...s, faceRight: !(s.faceRight ?? true) }) };
 /** What a tired back is bent under: the page's own loads are for a straight one. */
 export const burden = (what: 'wood' | 'pack', n: number): Over => ({ key: `bent:${what}${Math.min(2, n)}`, draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; if (what === 'pack') { const r = turned(x, s); r(c, -9, y - 19, 8, 9, '#8a5f3f'); r(c, -9, y - 19, 8, 1, '#c99f74'); r(c, -9, y - 15, 8, 1, '#6d4a30'); return; } for (let i = 0; i < Math.min(2, n); i++) drawBeam(c, x - way * 14, y - 13 - i * 4, x + way * 8, y - 19 - i * 4, 4); } });
 /** Two pails at the water's edge, one going under and coming up full. */

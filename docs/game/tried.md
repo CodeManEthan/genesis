@@ -559,6 +559,8 @@ const lay = (a: Shift['over'], b: Shift['over']): Shift['over'] => (a && b ? { k
 over: lay(sh.over, over)
 ```
 
+**`src/game/parts/hands/art.ts` and `paint.ts`, the cart.** Whoever pulls one is drawn inside `cartPic`, and `person` of another part can lay nothing over them: worn, dry or without a bed cannot be told there. `cartPic` would take `over` with the puller's look and call it after drawing them, with its key in the picture's; and `things` would give it what the painters laid over that person, which `frame.ts` would have to keep with `how`.
+
 **`src/game/parts/hands/rules.ts`, `next`.** Once `work` is there, the hardy and whoever a squad keeps up stay up a little after dark: `homes` has nothing for them then, and `hands`, asked last, puts them to bed by its own rule, which knows nothing of given beds. With `rules.work` set by hand they stay up with this in place of `if (dark) return lie();`:
 
 ```ts
