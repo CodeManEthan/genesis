@@ -79,7 +79,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** To the place the story means, to look at it. */
   function look(g: Goal): void { if (g.land !== land) return; if (picked) { shifted = false; pick(null); } showAt(...cellPx(g.at)); touch(); }
   /** Whoever is being controlled is out of the picture: what can be done there is not to be pressed blindly. */
-  const away = (): boolean => { const p = me(); if (!p || !lens || glide || isWide() || p.land !== land) return false; const [x, y] = feet(p); const X = (x - cam.cx) * cam.zoom, Y = (y - cam.cy) * cam.zoom; return X < -8 || X > lens.vw + 8 || Y < 0 || Y > lens.vh + 40; };
+  const away = (): boolean => { const p = me(); if (!p || !lens || glide || isWide() || p.land !== land) return false; const [x, y] = feet(p); const X = (x - cam.cx) * cam.zoom, Y = (y - cam.cy) * cam.zoom; return X < -8 || X > lens.vw + 8 || Y < 0 || Y > lens.vh + 40 || (!follows && Y > lens.vh - 190 && (lens.vw < 900 || X > lens.vw - 340)); }; // or under the buttons themselves
   /** A card lies over this much of the screen. Whoever or whatever it is about moves out from under it. */
   function clear(r: DOMRect | null): void {
     covers = r; if (!r || !picked || !lens || !w || isWide() || glide) return; const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as TownId]; const at = p ? feet(p) : x ? cellPx(whereIs(w, x)) : t ? cellPx(t.at) : null; if (!at) return;
@@ -96,7 +96,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (picked) { pick(null); return; } const p = me(); if (!p || p.land !== land || p.down !== null) return; walkTo(cellAt(x, y));
   }
   function walkTo(c: Cell): void {
-    const p = me(); if (!w || !p) return; const go = tapGo(w, p, c); if (picked) pick(null); const here = go.to === placeOf(w, p); if (go.why) say(WHY[go.why], 5); else if (here) say('Already there.', 2);
+    const p = me(); if (!w || !p) return; const go = tapGo(w, p, c); if (picked) pick(null); const here = go.to === placeOf(w, p); hint = null; if (go.why) say(WHY[go.why], 5); else if (here) say('Already there.', 2);
     if (!here) { give('world/go', go.to as Cell); bound = { to: go.to, plan: null }; } spot = { x: cellPx(go.to)[0], y: cellPx(go.to)[1], till: now() + 700 };
   }
   /** Before the game has begun a tap can only choose one of the two. */
