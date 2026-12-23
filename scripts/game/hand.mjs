@@ -83,10 +83,11 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   };
   /** Along the way there, a stretch at a time: a tap where the ground can be seen, and the heading held for the last steps. By keys all of it is held. True within `near` cells, or once `till` says so. */
   const goTo = async (cell, near = 1.5, till = null) => {
-    let was = -1; let stuck = 0; h.last = []; for (let i = 0; i < (keys ? 260 : 80); i++) {
+    let was = -1; let stuck = 0; const been = {}; h.last = []; for (let i = 0; i < (keys ? 260 : 80); i++) {
       await shut(); await answer(); if (await place('Back to')) { await press('Back to'); await sleep(450); } const { at } = await see(); if (apart2(at, cell) <= near * near + 0.01 || (till && await till())) return true; const end = G.stand(h.w, L, cell); if (at === end) return near >= 1; if (!G.reach(h.w, L, at, end)) return false; stuck = at === was ? stuck + 1 : 0; was = at; if (stuck > 10) return false;
+      if (!keys && (been[at] = (been[at] ?? 0) + 1) % 3 === 0 && !stuck) { /* past it and back again: some steps away, and then a tap on the very spot */ const away = around(cell, 100).filter((q) => apart2(q, cell) >= 49 && G.openAt(h.w, L, q) && !G.offers.boar.minds(h.w, L, q) && reaches(at, q) && G.sideOf(h.w, L, q) === G.sideOf(h.w, L, at)); const { spots } = await onScreen(away); const to = await free(spots); if (to) { await tap(...to); await sleep(90); await shut(); await over(400); await sleep(120); continue; } }
       const way = []; for (let g = 0; g < 60_000 && way.at(-1) !== end; g += 400) { const q = G.along(h.w, L, at, end, g); if (q !== way.at(-1)) way.push(q); }
-      const { spots, me } = await onScreen(way); const ahead = spots[Math.min(stuck > 3 ? 1 + (stuck % 2) : 3, spots.length - 1)]; const dx = ahead[0] - me[0], dy = ahead[1] - me[1]; const held = Math.min(10, 1 + Math.floor(way.length / 2)) + (stuck % 4); if (keys) { await lean(dx, dy, held, me); continue; }
+      const { spots, me } = await onScreen(way); const ahead = spots[Math.min(stuck > 3 ? 1 + (stuck % 2) : 3, spots.length - 1)]; /* on a log they are drawn a little beside the cell they are on: after some tries it goes by the cell */ const by = stuck > 3 ? (await onScreen([at])).spots[0] : me; const dx = ahead[0] - by[0], dy = ahead[1] - by[1]; const held = Math.min(10, 1 + Math.floor(way.length / 2)) + (stuck % 4); if (keys) { await lean(dx, dy, held, me); continue; }
       const spot = await free(spots.slice(0, Math.max(1, spots.length - (stuck > 1 ? stuck : 0)))); if (!spot || stuck > 2 || Math.hypot(spot[0] - me[0], spot[1] - me[1]) < 44) { h.last.push(`${at} held ${Math.round(dx)} ${Math.round(dy)}`); await lean(dx, dy, Math.min(5, held), me); continue; }
       h.last.push(`${at} tapped ${spot.map(Math.round)}`); await tap(...spot); await sleep(90); if (await p.$('.gw-card')) { await shut(); stuck++; continue; } await over(400); await sleep(120);
     } return false;
@@ -98,14 +99,14 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   /** The card of somebody: by a tap on them, or by keys with Tab, and C for whoever is steered. The view is drawn along until they are in the clear part of it. */
   const card = async (id) => {
     const { name } = h.w.people[id]; await shut(); if (keys && id === await p.evaluate(() => __genesis.steered()?.id)) { await key('KeyC'); await sleep(300); if (await title() === name) return; }
-    for (let i = 0; i < 24; i++) {
+    h.last = []; for (let i = 0; i < 24; i++) {
       if (keys) await key('Tab'); else {
-        const at = await spotOf(id); if (!at) { await run(20); continue; } const [x, y] = at; const top = Math.max(120, 20 + await p.evaluate(() => document.querySelector('.gw-lines')?.getBoundingClientRect().bottom ?? 0));
-        if (x < 30 || x > 360 || y < top || y > 600) { const cut = (d, most) => Math.max(-most, Math.min(most, d)); const mx = cut(195 - x, 150), my = cut((top + 600) / 2 - y, 90); h.presses++; const f = await p.touchscreen.touchStart(195 - mx / 2, 320 - my / 2); for (let k = 1; k <= 5; k++) await f.move(195 - mx / 2 + (mx * k) / 5, 320 - my / 2 + (my * k) / 5); await f.end(); await sleep(100); continue; }
+        const at = await spotOf(id); if (!at) { await run(20); continue; } const [x, y] = at; h.last.push(at.map(Math.round).join()); const top = Math.max(120, 20 + await p.evaluate(() => document.querySelector('.gw-lines')?.getBoundingClientRect().bottom ?? 0));
+        if (x < 30 || x > 360 || y < top || y > 600) { const cut = (d, most) => Math.max(-most, Math.min(most, d)); const mx = cut(195 - x, 150), my = cut((top + 600) / 2 - y, 90); h.presses++; /* one finger pulls the view only with the ring in its corner: in the other two ways it walks, and two fingers pull */ const f = []; for (const d of h.walk === 'ring' ? [0] : [-35, 35]) f.push([d, await p.touchscreen.touchStart(195 + d - mx / 2, 320 - my / 2)]); for (let k = 1; k <= 8; k++) for (const [d, one] of f) await one.move(195 + d - mx / 2 + (mx * k) / 8, 320 - my / 2 + (my * k) / 8); for (const [, one] of f) await one.end(); await sleep(100); continue; }
         const [a, b] = [[0, 0], [0, -5], [7, 0], [-7, 0], [0, 6]][i % 5]; if (await free([[x + a, y + b]])) await tap(x + a, y + b); else await shut();
       }
-      await sleep(keys ? 120 : 260); if (await title() === name) { await sleep(320); return; } if (!keys) await shut(); if (i % 6 === 5) await run(40);
-    } await stop(`the card of ${name} never opens`);
+      await sleep(keys ? 120 : 260); if (await title() === name) { await sleep(320); return; } if (!keys) await shut(); if (i % 6 === 5) { /* whoever has work goes on with it, and is followed */ const { at } = await see(); const c = G.placeOf(h.w, h.w.people[id]); if (apart2(at, c) > 25 && reaches(at, c)) await goTo(c, 3); else await run(40); }
+    } await stop(`the card of ${name} never opens; seen at ${h.last.join(' ')}`);
   };
   /** "Tap where": one of these cells, seen, with nobody on it; by keys the arrows from the middle of the picture. The cell it was. */
   const aim = async (cells) => {
