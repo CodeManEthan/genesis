@@ -1,17 +1,16 @@
 /* Meals, hunger, being down, death, and the first step of the story: getting the two together. */
 import {
-  WIDE, DAY, FEEDS, HOUR, MEAL, TRAITS, YEAR,
+  WIDE, FEEDS, HOUR, MEAL, NO_STORE, TRAITS, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
-import { doorOf, houseSpot, wallsOf } from '../../land/house.ts';
 import { firstLooks, nameFor, text } from './words.ts';
 
 /** `comes`: the day somebody joins whoever is left, -1 for none. `first`: the two of the beginning, home and camp; `pile`: the second one's store.
  * `down`: who cannot walk, as last looked at: nobody has to go through everybody to know. */
 interface Slice { comes: number; met: 0 | 1; first: PersonId[]; pile: ThingId | null; down: PersonId[] }
-export interface Begin { town: string; names: [string, string]; who: 0 | 1; trait: Trait }
+export interface Begin { names: [string, string]; who: 0 | 1; trait: Trait }
 const NEW: Slice = { comes: -1, met: 1, first: [], pile: null, down: [] };
 const sliceOf = (w: World): Slice => (w.slices.life as Slice | undefined) ?? NEW;
 
@@ -32,31 +31,25 @@ const met = (w: World): boolean => { const s = sliceOf(w); return s.met === 1 ||
 const storeOf = (w: World, who: PersonId): ThingId => {
   const p = w.people[who]; const s = sliceOf(w); if (s.pile && s.first[1] === who && w.things[s.pile] && !met(w)) return s.pile; return w.towns[p.stays ?? p.town].store;
 };
-const dusk = (t: number): number => { let to = Math.floor(t / DAY) * DAY + 12 * HOUR; if (to - t < 4 * HOUR) to += DAY; return to; }; // the next 19 o'clock worth waiting for
 const goodBegin = (d: any): d is Begin => {
   const name = (s: unknown) => typeof s === 'string' && s.length > 0 && s.length <= 40;
-  return !!d && typeof d === 'object' && name(d.town) && Array.isArray(d.names) && d.names.length === 2 && d.names.every(name) && (d.who === 0 || d.who === 1) && TRAITS.includes(d.trait);
+  return !!d && typeof d === 'object' && Array.isArray(d.names) && d.names.length === 2 && d.names.every(name) && (d.who === 0 || d.who === 1) && TRAITS.includes(d.trait);
 };
-/** Store, town, house and fire at home; a pile and a fire at the camp; two people. In this order, so that the names of new things are known. */
+/** Two people a short walk apart, and nothing made. They belong together from the start: a camp without a name and without a store. */
 function begin(w: World, d: Begin): Effect[] {
   const land = 'l0_0' as LandId; const l = w.lands[land]; if (!l) return []; const { home, camp } = l.survey.places as { home: Cell; camp: Cell };
-  const out: Effect[] = []; let n = w.next; const store: ThingId = `x${n++}`; const town: TownId = `t${n++}`; const day = dayOf(w.t); const at = (c: Cell) => stand(w, land, c);
-  const fire = (c: Cell) => {
-    const old = thingsOf(w, land, 'hands/fire').find((x) => apart2(x.at, c) <= 9);
-    if (old) out.push({ do: 'burn', id: old.id, ticks: dusk(w.t) - w.t }); else { n++; out.push({ do: 'thing', kind: 'hands/fire', land, at: c, more: { town, light: { r: 7, to: dusk(w.t) } } }); }
-  };
-  out.push({ do: 'thing', kind: 'life/store', land, at: at(home), more: { holds: { food: 2 } } }, { do: 'found', name: d.town, land, at: at(home), store });
-  if (!thingsOf(w, land, 'homes/house').some((x) => apart2(x.at, home) <= 100)) { n++; const c = houseSpot(w, land); out.push({ do: 'thing', kind: 'homes/house', land, at: c ?? at(home - 3 * 80), more: { town, beds: 3, light: { r: 3, to: -1 }, ...(c === null ? {} : { shut: wallsOf(c), door: doorOf(c) }) } }); } // walls only where they are in nobody's way
-  fire(at(home + 2)); const pile: ThingId = `x${n++}`; out.push({ do: 'thing', kind: 'life/store', land, at: at(camp), more: { town, holds: { food: 4, wood: 4 } } }); fire(at(camp + 2));
+  const out: Effect[] = []; const n = w.next; const town: TownId = `t${n}`; const day = dayOf(w.t); const at = (c: Cell) => stand(w, land, c);
+  out.push({ do: 'found', name: '', land, at: at(home), store: NO_STORE });
   const other = TRAITS.filter((t) => t !== d.trait)[pickOf(w.seed, 'life/trait', 'other', day, 2)];
   const looks = firstLooks(w.seed, day); ([[home, 0], [camp, 1]] as const).forEach(([c, i]) => out.push({ do: 'join', name: d.names[i], born: day - 400, look: looks[i], trait: d.who === i ? d.trait : other, land, at: at(c), town }));
-  out.push({ do: 'slice', value: { comes: -1, met: w.slices.life ? sliceOf(w).met : 0, first: [`p${n}`, `p${n + 1}`], pile, down: [] } satisfies Slice }); return out;
+  out.push({ do: 'slice', value: { comes: -1, met: 0, first: [`p${n + 1}`, `p${n + 2}`], pile: null, down: [] } satisfies Slice }); return out;
 }
 /** Have they stood within 3 cells of each other by now? */
 function meeting(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); if (s.met) return []; const [a, b] = s.first.map((i) => w.people[i]); const done: Effect = { do: 'slice', value: { ...s, met: 1 } };
   if (!a || !b) return [done]; if (a.land !== land || b.land !== land || apart2(placeOf(w, a), placeOf(w, b)) > 9) return [];
-  return [done, { do: 'news', weight: 3, who: [a.id, b.id], at: placeOf(w, a), land, say: { key: 'life/met', with: { a: a.name, b: b.name } } }];
+  const t = w.towns[a.town]; const at = t && t.store === NO_STORE ? [{ do: 'town', id: t.id, set: { at: placeOf(w, a) } } as const] : []; // the camp is where they met
+  return [done, ...at, { do: 'news', weight: 3, who: [a.id, b.id], at: placeOf(w, a), land, say: { key: 'life/met', with: { a: a.name, b: b.name } } }];
 }
 
 /* ---- meals ---- */
@@ -167,7 +160,7 @@ function hour(w: World, land: LandId): Effect[] {
   if (all === 1 && s.comes < 0) slice.comes = today + 2 + pickOf(w.seed, 'life/comes', 'day', today, 2); else if (all !== 1) slice.comes = -1; // the next dawn but one, or but two
   const pile = s.pile ? w.things[s.pile] : null; if (s.pile && slice.met && (!pile || (pile.land === land && !loads(pile.holds ?? {})))) { slice.pile = null; if (pile) out.push({ do: 'gone', id: pile.id }); }
   if (s !== NEW || slice.comes >= 0 || slice.down.length) if (JSON.stringify(slice) !== JSON.stringify(s)) out.push({ do: 'slice', value: slice });
-  out.push(...m.filter((e) => e.do === 'news')); if (slice.down.length) out.push(...sendFor(w, land)); return out;
+  out.push(...m.filter((e) => e.do !== 'slice')); if (slice.down.length) out.push(...sendFor(w, land)); return out;
 }
 
 export const part: Part = {

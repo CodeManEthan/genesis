@@ -2,11 +2,11 @@
  * The parts import this file, so it looks them up when it is asked and never while loading. */
 import type { Cell, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Thing, ThingId, Tick, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
-import { apart2, feeds, peopleOf, sideOf, thingsOf, traitLevel } from './core.ts';
+import { apart2, feeds, peopleOf, sideOf, stock, thingsOf, traitLevel } from './core.ts';
 import { PARTS } from './parts/all.ts';
 
 export interface Offers {
-  /** Meals a day; have the first two met; where somebody carries to, of the town they stay in. */
+  /** Meals a day; have the first two met; the first store of the town they stay in, `NO_STORE` while it has none. What a town has is in all of its stores: `stock`, `storeBy` in the core. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
@@ -29,7 +29,7 @@ const lit = (w: World, x: Thing) => !!x.light && (x.light.to < 0 || x.light.to >
 const meals = (g: Goods) => Math.floor(feeds(g) / MEAL);
 /** A town's wishes against its store: `sign` 1 for what is over, -1 for what is short. Anything to eat counts for `food`, in meals. */
 function against(w: World, town: TownId, sign: 1 | -1): Goods {
-  const t = w.towns[town]; const has = (t && w.things[t.store]?.holds) || {}; const out: Goods = {}; if (!t) return out;
+  const t = w.towns[town]; const has = stock(w, town); const out: Goods = {}; if (!t) return out;
   for (const g of GOODS) {
     if (FEEDS[g] && g !== 'food') continue;
     const keep = t.keeps.find((k) => k.what === g)?.n ?? 0; const n = sign * ((g === 'food' ? meals(has) : has[g] ?? 0) - keep);
