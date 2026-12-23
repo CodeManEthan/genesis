@@ -274,6 +274,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     /** Which of the three ways to walk. It counts from the next finger on. */
     walkBy(k: Walk): void { letGo(); walk = k; },
     /** A place on the ground that a line speaks of: the same mark. Nothing where they stand already. */
+    marked: (): boolean => hinting !== null,
     mark(c: Cell | null): void { const p = me(); hinting = c === null || !p || !w || apart2(placeOf(w, p), c) <= 2 ? null : cellPx(c); },
     /** A spot in the open, on the way to what comes next, that blinks to show that the ground can be tapped. */
     hintTap(on: boolean): void {
