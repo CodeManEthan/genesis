@@ -1,7 +1,7 @@
 // How a check finds a button on the page: by what it does and not by its words, which may change. Every check that presses buttons takes it from here.
 //   'hands/lift wood'   what it does, and with what: `data-do` or the line it says (`data-line`), and `data-what`; 'homes/lie' is also 'homes/lie-fire'
 //   'homes/lie|hands/rest'   one of these, the first one there is
-//   'more', 'make', 'here', 'stop', 'flip'   the buttons of the page itself
+//   'more', 'make', 'here', 'stop', 'flip', 'and-more'   the buttons of the page itself
 //   'Close', 'Be Ada'   anything else is its words or its label
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,12 +16,13 @@ export const meant = (p) => p.evaluateOnNewDocument(() => {
   window.__find = (t, ready = false) => {
     for (const x of t.split('|')) for (const e of document.querySelectorAll('.gw button')) {
       if (!one(e, x) || (ready && e.getAttribute('aria-disabled') === 'true')) continue; let r = e.getBoundingClientRect(); const got = () => r.width > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-      if (r.width && !got()) { e.scrollIntoView({ block: 'center' }); r = e.getBoundingClientRect(); } if (got()) return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, no: e.getAttribute('aria-disabled') === 'true', key: e.dataset.key ?? null };
+      if (r.width && !got()) { e.scrollIntoView({ block: 'center' }); r = e.getBoundingClientRect(); } if (got()) return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, no: e.getAttribute('aria-disabled') === 'true', key: e.dataset.key ?? null, young: 'young' in e.dataset };
     }
     return null;
   };
 });
-export const find = (p, t, ready = false) => p.evaluate((t, ready) => __find(t, ready), t, ready);
+/** The same from outside the page. One that has just taken its place does nothing yet: a moment is waited for it, as a hand would. */
+export async function find(p, t, ready = false) { let at = null; for (let i = 0; i < 12; i++) { at = await p.evaluate((t, ready) => __find(t, ready), t, ready); if (!at?.young) break; await sleep(90); } return at; }
 const push = async (p, at, keys) => { if (keys) await p.keyboard.press(at.key); else await p.touchscreen.tap(at.x, at.y); };
 
 /** When a button is not to be seen it may be behind More or behind Make: opens the one where it is. False, and nothing left open, when it is in neither. */

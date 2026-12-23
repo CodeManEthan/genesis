@@ -714,7 +714,7 @@ The app sees to new versions of the game; the page does not look for any. The on
 export interface Offers { // src/game/offers.ts                                        // plain answer
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId }; // meals a day; have the first two met; where somebody carries to, of the town they stay in // one for each person there; true; that town's store
   river: { crossings(w: World, land: LandId): Thing[] }; // ways over that stand       // none
-  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by // the nearest light of 7 cells or more within 40
+  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near // the nearest light of 7 cells or more within 40
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods }; // read off Town.keeps and the store
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // false; false. keepsUp: do not send them to bed. Who follows whom is in World.squads

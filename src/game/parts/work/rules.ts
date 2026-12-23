@@ -67,7 +67,7 @@ const wet = (g: string, c: Cell): boolean => { const u = c % WIDE; for (let dv =
 interface About { trees: Survey['trees']; cells: Cell[]; banks: Cell[]; grass: Cell[] }
 const abouts = new WeakMap<Survey, Map<Cell, About>>();
 const apart = (l: readonly Cell[], gap: number, n: number): Cell[] => { // whatever is too close to one that was taken is marked, so that nobody asks each of them
-  const out: Cell[] = []; const shut = new Uint8Array(WIDE * HIGH); const r = Math.ceil(Math.sqrt(gap)); for (const c of l) if (!shut[c]) { out.push(c); if (out.length === n) break; const u = c % WIDE; const v = Math.floor(c / WIDE); for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv < gap && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) shut[c + dv * WIDE + du] = 1; } return out;
+  const out: Cell[] = []; const shut = new Uint8Array(WIDE * HIGH); let r = 0; while (r * r < gap) r++; for (const c of l) if (!shut[c]) { out.push(c); if (out.length === n) break; const u = c % WIDE; const v = Math.floor(c / WIDE); for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv < gap && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) shut[c + dv * WIDE + du] = 1; } return out;
 };
 /** The same of a whole bank, in no order: a town after another begins from it. */
 interface Bank { trees: Survey['trees']; wood: Cell[]; banks: Cell[]; grass: Cell[] }
@@ -76,7 +76,7 @@ function bankOf(w: World, land: LandId, side: 'h' | 'f'): Bank {
   const s = w.lands[land].survey; let m = sides.get(s); if (!m) sides.set(s, m = new Map()); let k = m.get(side); if (k) return k; const na = s.places.narrows; const g = gridOf(w, land).ground; k = { wood: [], banks: [], grass: [], trees: s.trees.filter(([, c, tall]) => sideOf(w, land, c) === side && !(tall && na !== undefined && apart2(c, na) <= 11)) }; m.set(side, k);
   for (let c = 0; c < g.length; c++) { if ((g[c] !== '.' && g[c] !== 'w') || sideOf(w, land, c) !== side) continue; (g[c] === 'w' ? k.wood : k.grass).push(c); if (wet(g, c)) k.banks.push(c); } return k;
 }
-/** The nearest first, and of two as near the one with the smaller number: the distance goes in front of the number and they are sorted as numbers, which takes a tenth of the time. */
+/** The nearest first, and of two as near the one with the smaller number: the distance goes in front of the number and they are sorted as numbers, which takes half of the time. */
 const nearFirst = (l: readonly Cell[], at: Cell): Cell[] => { const N = WIDE * HIGH; return Array.from(Float64Array.from(l, (c) => apart2(c, at) * N + c).sort(), (n) => n % N); };
 function aboutOf(w: World, land: LandId, at: Cell): About {
   const s = w.lands[land].survey; let m = abouts.get(s); if (!m) abouts.set(s, m = new Map()); const old = m.get(at); if (old) return old; const all = bankOf(w, land, sideOf(w, land, at));

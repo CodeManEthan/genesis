@@ -1,12 +1,12 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it */
-  line: 'Catch fish', snare: 'Set traps', mend: 'Fix this house', 'mend+': 'Then it has one more bed', draught: 'Give {name} medicine', 'draught+': 'Then they can walk again', bow: 'Make a bow', 'well-on': 'Finish the well', 'longhouse-on': 'Finish the long house', boat: 'Build a boat', net: 'Make a big net', well: 'Dig a well', longhouse: 'Build a long house',
+  line: 'Catch fish', snare: 'Set traps', mend: 'Fix this house', 'mend+': 'Gives one more bed', draught: 'Give {name} medicine', 'draught+': 'To walk again', bow: 'Make a bow', 'well-on': 'Finish the well', 'longhouse-on': 'Finish the long house', boat: 'Build a boat', net: 'Make a big net', well: 'Dig a well', longhouse: 'Build a long house',
   row: 'Row over river', 'row-with': 'Row with {name}', 'row-with+': 'Over the river', stow: 'Put {what} in boat',
   /* why not */
-  'fished-out': 'No fish left until morning', 'no-game': 'No animals left until morning',
-  'only-forager': 'Needs a master gatherer', 'only-hunter': 'Needs a master hunter', 'only-fisher': 'Needs a master fisher', 'only-builder': 'Needs a master builder', 'only-good': 'Needs a good builder',
-  'has-well': 'A well is near', 'one-a-day': 'Already made one today', 'no-room': 'No room here', 'no-cart': 'No carts in the boat', 'no-shore': 'Nowhere to land over there', 'has-net': 'There is a net already',
+  'fished-out': 'No more fish today', 'no-game': 'No animals left today',
+  'only-forager': 'For master gatherers', 'only-hunter': 'For master hunters', 'only-fisher': 'For master fishers', 'only-builder': 'For master builders', 'only-good': 'For good builders',
+  'has-well': 'A well is near', 'one-a-day': 'Already made one today', 'no-room': 'No room here', 'no-cart': 'No carts in the boat', 'no-shore': 'Nowhere to land', 'has-net': 'There is a net already',
   /* what somebody is doing */
   fishing: 'Out fishing', snaring: 'Checking the traps', mending: 'Fixing a rough house', brewing: 'Bringing medicine', making: 'Doing master work', emptying: 'Emptying the big net',
   /* what has happened */
