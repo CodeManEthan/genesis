@@ -14,7 +14,7 @@ function Card({ v, picked, words }: PanelProps) {
 }
 /** As far as they do not hear anybody, and no further. */
 const go: Panel['go'] = (v, picked) => {
-  const w = v.w as World; const x = deerOf(w, picked); if (!x) return undefined; const me = steered(w)[0]; if (!me || me.down !== null || me.land !== x.land || !isGrown(w, me)) return null; const at = placeOf(w, me); const c = stand(w, x.land, whereAt(w, x).c);
-  if (x.n.t1 || apart2(at, c) <= 196 || sideOf(w, x.land, at) !== sideOf(w, x.land, c) || !reach(w, x.land, at, c)) return null; const to = pathOf(w, x.land, at, c, 'foot').cells.find((q) => apart2(q, c) <= 182); return to === undefined || to === at ? null : { to, say: text['go-near'] };
+  const w = v.w as World; const x = deerOf(w, picked); if (!x) return undefined; const me = steered(w)[0]; if (!me || me.down !== null || me.land !== x.land || !isGrown(w, me)) return null; const at = placeOf(w, me); const { c: spot, pose } = whereAt(w, x); const c = stand(w, x.land, spot);
+  if (pose === 'run' || apart2(at, c) <= 196 || sideOf(w, x.land, at) !== sideOf(w, x.land, c) || !reach(w, x.land, at, c)) return null; const to = pathOf(w, x.land, at, c, 'foot').cells.find((q) => apart2(q, c) <= 182); return to === undefined || to === at ? null : { to, say: text['go-near'] };
 };
 export const panels: Panel[] = [{ slot: 'card', Show: Card, go, css: '.deer-ways { gap: 5px; margin-top: 6px; } .deer-ways > div { display: block; line-height: 1.3; } .deer-ways dt { display: inline; font-weight: 700; margin-right: 6px; } .deer-ways dd { display: inline; margin: 0; font-size: 15px; }' }];

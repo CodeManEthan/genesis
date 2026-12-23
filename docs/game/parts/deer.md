@@ -16,7 +16,7 @@ Owns `src/game/parts/deer/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `icon
 | `game(w, land, side)` | Every deer of one bank that is alive, for whoever hands out the work | None |
 | `hunt(w, who, act)` | What comes of a hunt that nobody saw: the end of `hands/hunt` | Nothing |
 
-**Thing:** `deer/deer`, `n: { g, from, to, t0, t1, down }`: its group; while it runs, from where to where and when; since when it lies there.
+**Thing:** `deer/deer`, `n: { g, from, to, t0, t1, down }`: its group; while it runs, from where to where and when; since when it lies there. From the first step of a run its place is the end of it, and nothing is written when it gets there.
 **Slice:** `{ [land]: { h: { [group]: [alarm, tick] }, seen } }`. A land that is not in it has none yet: its deer are made with the first tick, hour or dawn lived there, and not by `land`, so who and what a game begins with keep their numbers.
 
 ## Rules
