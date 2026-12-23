@@ -97,7 +97,7 @@ The painter draws him along `way` by `t0` and `t1`. Everything is given as a `St
 | A walker on grass round his ground for five minutes | He charges |
 | Food at one edge, picking at the far bush | Anybody is hurt |
 | Two people nobody touches, 30 days, near, 24 valleys | He scrapes at anybody |
-| Closed for a year, fields beside him, `dug` 0 and 1, 40 valleys | Any hole with 0; more than one with 1 |
+| Closed for a year, fields beside him near home, `dug` 0 and 1, 40 valleys | Any hole |
 | The sum of food, meat, wood and withies | One load does not meet |
 | `touch 1 30`: 30 valleys in a browser, phone size, by touch alone | He is not said to be there, a price is not what it costs, he cannot be fed, or neither fence nor spear ends it |
 | In a browser, phone size, by eye | Somebody shown the thicket cannot say that he is dangerous, or where his ground ends |
