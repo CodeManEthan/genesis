@@ -75,10 +75,15 @@ function fireFor(w: World, p: Person): Thing | null {
 }
 /** Lying down: by night until morning, by day for a good while. */
 const sleeps = (w: World, p: Person, at: Thing | null): Step[] => (isDark(w.t) || !at ? [{ do: 'sleep', at: at?.id ?? null }] : [{ do: 'act', act: { kind: 'homes/rested', on: at.id, need: Math.max(1, Math.floor((LIE_IN * paceOf(w, p, 'work', true)) / 100)), own: 1, data: dayOf(w.t) * 1_000_000 + num(at.id) } }]); // as long for everybody, however slowly they work; what was slept at one place, or yesterday, does not count at another
+/** Whoever comes home after the meal to a bed too far from the store to eat there goes by the store first, and stays until the hour is full: then they are given their meal. */
+function supper(w: World, p: Person, bed: Cell): Step[] {
+  const s = w.things[others.life.storeOf(w, p.id)]; if (p.by || hourOf(w.t) < 19 || p.ate >= dayOf(w.t) || !s || s.land !== p.land || apart2(bed, s.at) <= 196 || !feeds(s.holds ?? {}) || cost(w, p.land, placeOf(w, p), s.at) > NEAR_BED) return [];
+  return [{ do: 'go', to: beside(w, p, s.at) }, { do: 'wait', ticks: HOUR }];
+}
 function toBed(w: World, p: Person): Plan | null {
   const c = placeOf(w, p); const day = !isDark(w.t); const x = bedFor(w, p) ?? fireFor(w, p); if (day && !x) return null;
   let to = c; if (x) to = x.beds ? stand(w, p.land, x.at) : beside(w, p, x.at); else { const s = w.things[others.life.storeOf(w, p.id)]; if (s && s.land === p.land && sideOf(w, p.land, s.at) === sideOf(w, p.land, c) && cost(w, p.land, c, s.at) <= NEAR_BED) to = beside(w, p, s.at); else to = bedded(w, p.land, c); }
-  return { from: 'homes', why: say(day ? 'homes/rested' : !x ? 'homes/out' : x.beds ? 'homes/sleep' : 'homes/by-fire'), steps: [...(p.pulls ? [{ do: 'unhitch' } as const] : []), ...(to === c ? [] : [{ do: 'go', to } as const]), ...sleeps(w, p, x)], gone: 0, start: c };
+  return { from: 'homes', why: say(day ? 'homes/rested' : !x ? 'homes/out' : x.beds ? 'homes/sleep' : 'homes/by-fire'), steps: [...(p.pulls ? [{ do: 'unhitch' } as const] : []), ...(day || !x?.beds ? [] : supper(w, p, to)), ...(to === c ? [] : [{ do: 'go', to } as const]), ...sleeps(w, p, x)], gone: 0, start: c };
 }
 
 /* ---- what sleep is worth ---- */
