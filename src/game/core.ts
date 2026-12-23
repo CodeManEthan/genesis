@@ -28,7 +28,7 @@ export const near = (w: World): LandId[] => {
 export const isNear = (w: World, land: LandId): boolean => { if (w.away !== null) return false; for (const p of steered(w)) if (p.land === land) return true; for (const k in w.looks) if (w.looks[k as keyof World['looks']] === land) return true; return false; };
 
 /* ---- lists, always in order of number. They are kept beside the world, never in it, and brought up to date by `apply` alone ---- */
-type Asker = 'work' | 'homes' | 'core'; // who keeps count of the plans, each at their own pace
+type Asker = 'work' | 'homes' | 'hands' | 'core'; // who keeps count of the plans, each at their own pace
 interface Lists { people: Person[]; land: Map<string, Person[]>; town: Map<string, Person[]>; steered: Person[] | null; things: Map<string, Map<string, Thing[]>>; torches: Map<string, [t: Tick, cells: Cell[]]>; guests: Map<string, Person[]> | null; heads: Map<string, number>; stirred: Record<Asker, Map<string, Person[]>>; beats: Map<string, (Beat | undefined)[]> }
 const lists = new WeakMap<World, Lists>(); const NONE: never[] = [];
 const byNo = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
@@ -38,7 +38,7 @@ const kindsOf = (l: Lists, land: LandId): Map<string, Thing[]> => { let m = l.th
 function listsOf(w: World): Lists {
   let l = lists.get(w); if (l) return l;
   const people = (Object.keys(w.people) as PersonId[]).sort(byNo).map((i) => w.people[i]);
-  l = { people, land: new Map(), town: new Map(), steered: null, things: new Map(), torches: new Map(), guests: null, heads: new Map(), stirred: { work: new Map(), homes: new Map(), core: new Map() }, beats: new Map() };
+  l = { people, land: new Map(), town: new Map(), steered: null, things: new Map(), torches: new Map(), guests: null, heads: new Map(), stirred: { work: new Map(), homes: new Map(), hands: new Map(), core: new Map() }, beats: new Map() };
   for (const p of people) { into(l.land, p.land, p); into(l.town, p.town, p); }
   for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) into(m, '*', x); }
   lists.set(w, l); return l;
@@ -65,10 +65,10 @@ export const guestsIn = (w: World, land: LandId): readonly Person[] => { const l
 /** How many live in a town for now: its own who stay nowhere else, and whoever stays there. Counted once, until somebody comes, goes, moves house or stays elsewhere. */
 export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w); let n = l.heads.get(town); if (n !== undefined) return n; n = 0; const t = w.towns[town]; if (t) { for (const p of peopleOf(w, town)) if (p.stays === null || p.stays === town) n++; for (const p of guestsIn(w, t.land)) if (p.stays === town && p.town !== town) n++; } l.heads.set(town, n); return n; };
 /* Whose plan may have become another, or be a step further, since somebody last asked: so that whoever keeps count of the plans need not look at everybody each time.
- * `stir` names one of them. `shuffled` says it may be anybody, and that is always safe. Whatever changes `plan`, `steps`, `by`, `stays` or `down` calls one of the two. */
-const stir = (w: World, p: Person): void => { const s = listsOf(w).stirred; stirs(s.work, p); stirs(s.homes, p); stirs(s.core, p); };
+ * `stir` names one of them. `shuffled` says it may be anybody, and that is always safe. Whatever changes `plan`, `steps`, `by`, `stays`, `down` or `load` calls one of the two. */
+const stir = (w: World, p: Person): void => { const s = listsOf(w).stirred; stirs(s.work, p); stirs(s.homes, p); stirs(s.hands, p); stirs(s.core, p); };
 const stirs = (m: Map<string, Person[]>, p: Person): void => { const l = m.get(p.land); if (!l) return; if (l.length < 999) { if (l[l.length - 1] !== p) l.push(p); } else m.delete(p.land); };
-const shuffled = (w: World): void => { moves.folk++; const s = listsOf(w).stirred; s.work.clear(); s.homes.clear(); s.core.clear(); };
+const shuffled = (w: World): void => { moves.folk++; const s = listsOf(w).stirred; s.work.clear(); s.homes.clear(); s.hands.clear(); s.core.clear(); };
 /** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
 export const touched = (w: World): void => { shuffled(w); listsOf(w).heads.clear(); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
@@ -415,9 +415,9 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         break;
       }
       case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; break; }
-      case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } count(bag, e.what, shift(g, e.what, e.n)); break; }
+      case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); count(bag, e.what, shift(g, e.what, e.n)); break; }
       case 'pay': {
-        const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; }
+        const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]);
         for (const k of GOODS) if (e.cost[k]) count(bag, k, shift(g, k, -e.cost[k]!)); apply(w, part, e.then, bag); break;
       }
       case 'fell': { const l = w.lands[e.land]; if (l.felled.includes(e.tree)) { no('already down'); break; } l.felled.push(e.tree); break; }
@@ -514,7 +514,7 @@ const offCentre = (p: Person): number => { const c = cellOf(p.u, p.v); return Ma
 export function drop(w: World, p: Person): void {
   unhitch(w, p);
   if (!loads(p.load)) return;
-  laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: null, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }); p.load = {};
+  laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: null, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }); p.load = {}; stir(w, p);
 }
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of steered(w)) if (q.by === by) letGo(w, q); // what they were told to do they finish, then they think for themselves

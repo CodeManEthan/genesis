@@ -1,9 +1,9 @@
 /* What anybody can do with their arms, and what people do with them when nobody says. */
 import {
   FEEDS, GOODS, HIGH, HOUR, MEAL, WIDE, YEAR,
-  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
+  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, stirredIn, thingsOf, waiting, whereIs } from '../../core.ts';
 import { FULL, armed, frees, full, goAnd, has, isCell, lack, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -232,15 +232,28 @@ function beside(w: World, p: Person, at: Cell): Cell { const [du, dv] = RING[no(
 const usable = (w: World, land: LandId, from: Cell, to: Cell): boolean => sideOf(w, land, from) === sideOf(w, land, to) && reach(w, land, from, to);
 /** Has their town, with what the others already have in the arms or are out for, as much as it wants of wood in loads or of food in portions? Two people never go for the same. It stops counting where that is reached. */
 function covered(w: World, p: Person, what: 'wood' | 'meals', want: number): boolean {
-  if (want <= 0) return true; let n = 0;
-  for (const q of peopleOf(w, mineOf(p))) {
-    if (q === p || q.by || q.down !== null || q.land !== p.land) continue;
-    if (what === 'wood') { n += q.load.wood ?? 0; if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === 'hands/fell') n += 2; } else if (s.do === 'take' && s.what === 'wood' && w.things[s.at]?.kind !== 'life/store') n += s.n; }
-    else { for (const k in q.load) n += q.load[k as Good]! * (FEEDS[k as Good] ?? 0); if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === 'hands/forage') n += MEAL; } else if (s.do === 'take' && FEEDS[s.what] && w.things[s.at]?.kind !== 'life/store') n += s.n * FEEDS[s.what]!; }
-    if (n >= want) return true;
-  }
-  return false;
+  if (want <= 0) return true; const c = carriedIn(w, p.land); const me = c.at.get(p)!; return (c.sum.get(mineOf(p))?.[what] ?? 0) - (me.town === mineOf(p) ? me[what] : 0) >= want;
 }
+interface Bringing { p: Person; town: TownId; wood: number; meals: number }
+interface Carried { of: readonly Person[]; at: Map<Person, Bringing>; sum: Map<TownId, { wood: number; meals: number }> }
+const carried = new WeakMap<World, Map<LandId, Carried>>();
+/** What the people of each town in a land have in their arms or are out for. Counted once, and then only those are looked at whose plan or load may be another. */
+function carriedIn(w: World, land: LandId): Carried {
+  let m = carried.get(w); if (!m) carried.set(w, m = new Map()); const of = peopleIn(w, land); const some = stirredIn(w, land, 'hands'); let k = m.get(land); let l = some;
+  if (!k || k.of !== of) { m.set(land, k = { of, at: new Map(of.map((p) => [p, { p, town: p.town, wood: 0, meals: 0 }])), sum: new Map() }); l = null; }
+  for (const p of l ?? of) {
+    const o = k.at.get(p)!; const { wood, meals } = brings(w, p); if (o.town === p.town && o.wood === wood && o.meals === meals) continue;
+    const old = k.sum.get(o.town); if (old) { old.wood -= o.wood; old.meals -= o.meals; } let now = k.sum.get(p.town); if (!now) k.sum.set(p.town, now = { wood: 0, meals: 0 }); now.wood += wood; now.meals += meals; o.town = p.town; o.wood = wood; o.meals = meals;
+  }
+  return k;
+}
+function brings(w: World, q: Person): { wood: number; meals: number } {
+  let wood = 0; let meals = 0; if (q.by || q.down !== null) return { wood, meals }; wood = q.load.wood ?? 0; for (const k in q.load) meals += q.load[k as Good]! * (FEEDS[k as Good] ?? 0);
+  if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === 'hands/fell') wood += 2; else if (s.act.kind === 'hands/forage') meals += MEAL; } else if (s.do === 'take' && (s.what === 'wood' || FEEDS[s.what]) && w.things[s.at]?.kind !== 'life/store') { if (s.what === 'wood') wood += s.n; else meals += s.n * FEEDS[s.what]!; }
+  return { wood, meals };
+}
+/** For the checks: whoever brings something else than was counted, and nobody said so. */
+export function uncounted(w: World): string | null { for (const [land, k] of carried.get(w) ?? []) { const some = waiting(w, land, 'hands'); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) { const b = brings(w, o.p); if ((b.wood !== o.wood || b.meals !== o.meals || o.p.town !== o.town) && !some.includes(o.p)) return `${o.p.id} brings something else, and nobody told hands`; } } return null; }
 /** The fire beside a store. */
 function fireOf(w: World, p: Person, at: Cell): Thing | null { let best: Thing | null = null; for (const x of thingsOf(w, p.land, 'hands/fire')) if (apart2(x.at, at) <= 36 && sideOf(w, p.land, x.at) === sideOf(w, p.land, at) && (!best || apart2(x.at, at) < apart2(best.at, at))) best = x; return best; }
 
