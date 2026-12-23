@@ -161,6 +161,8 @@ const laid = (w: World, land: LandId, at: Cell, town: TownId | null): boolean =>
 /** Who is at it or on the way to it. */
 const builders = (w: World, x: Thing, but?: Person): Person[] => peopleIn(w, x.land).filter((q) => q !== but && !!q.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'homes/build' && s.act.on === x.id));
 /** There is nothing left to do at it. Whoever is steered notices when `ready` says so. */
+/** What somebody builds at and by which slot, for whoever counts them. */
+const buildsAt = (p: Person): string | undefined => { if (p.plan) for (const s of p.plan.steps) if (s.do === 'act' && s.act.kind === 'homes/build') return `${s.act.on}|${p.plan.slot ?? ''}`; return undefined; };
 const downTools = (w: World, x: Thing, but: Person): Effect[] => builders(w, x, but).filter((q) => !q.by).map((q) => ({ do: 'plan', who: q.id, plan: null }) as const);
 const piece = (x: Thing): Act => ({ kind: 'homes/build', on: x.id, need: PIECE, trade: 'builder' });
 /** Where four stand to it: two in front, where they are seen, and one at each side, two cells apart. */
@@ -261,7 +263,7 @@ function tasks(w: World, t: Town, eats = lives(w, t.id)): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const out: Task[] = []; const store = w.things[t.store]; const sites = sitesOf(w, t.land, t.id); const h = hourOf(w.t);
   for (const x of sites) {
     /* whoever is steered, or was when they began, stands wherever they like and takes up a place */
-    const all = [...ELBOW.keys()]; const held = new Set<string>(); let loose = 0; for (const q of builders(w, x)) { const slot = q.plan!.slot; if (slot?.startsWith(`homes/build-${x.id}-`)) held.add(slot); else loose++; } const open = all.filter((k) => !held.has(`homes/build-${x.id}-${k}`)); open.length = Math.max(0, open.length - loose); const free = all.filter((k) => open.includes(k) || held.has(`homes/build-${x.id}-${k}`)); const here = Math.min(wood(x), PIECES - built(x)); const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); const pieces = Math.min(h < 15 ? 3 : 1, here);
+    const all = [...ELBOW.keys()]; const held = new Set<string>(); let loose = 0; for (const [at, n] of tally(w, t.land, 'sites', buildsAt)) if (at.startsWith(`${x.id}|`)) { const slot = at.slice(x.id.length + 1); if (slot.startsWith(`homes/build-${x.id}-`)) held.add(slot); else loose += n; } const open = all.filter((k) => !held.has(`homes/build-${x.id}-${k}`)); open.length = Math.max(0, open.length - loose); const free = all.filter((k) => open.includes(k) || held.has(`homes/build-${x.id}-${k}`)); const here = Math.min(wood(x), PIECES - built(x)); const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); const pieces = Math.min(h < 15 ? 3 : 1, here);
     if (here > 0) for (const k of free) out.push({ id: `homes/build-${x.id}-${k}`, town: t.id, why: say('homes/building'), steps: [{ do: 'go', to: stand(w, t.land, (v + ELBOW[k][1]) * WIDE + u + ELBOW[k][0]) }, ...Array.from({ length: pieces }, () => ({ do: 'act', act: piece(x) }) as const)], hands: 1, rank: 3, trade: 'builder' });
     const short = (x.room ?? 0) - wood(x); const spare = store ? wood(store) - KEEP : 0;
     if (short > 0 && spare > 0) out.push({ id: `homes/timber-${x.id}`, town: t.id, why: say('homes/timber'), steps: [{ do: 'go', to: store.at }, { do: 'take', at: store.id, what: 'wood', n: Math.min(2, spare, short) }, { do: 'go', to: x.at }, { do: 'put', at: x.id, what: 'wood', n: PIECES }], hands: Math.min(3, Math.ceil(short / 2), Math.max(1, Math.floor(spare / 2))), rank: 3 });
