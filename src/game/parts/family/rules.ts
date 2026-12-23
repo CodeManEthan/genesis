@@ -16,7 +16,7 @@ export const TOGETHER = 6; // looks, two a day: three days and nights at one pla
 export const STORED = 3; // portions in the store for each of them and for the child, before the meal of the morning: that meal, and half of the next. With one meal two people had more children than they could feed, and with two they stopped at four people
 export const MOUTHS = 3; // children at most for each grown person of a town: what is in the store one morning does not say who fills it, and with nine mouths two people went hungry
 export const APART = 4; // days at least from one child of a couple to their next
-const FIRE = 7; // how far the fire of whoever waits to be found lights: as any other, so somebody can spend the night beside it. With three cells it was light there and not warm
+const FIRE = 3; // how far the fire of whoever waits to be found lights: a small one, that warms nobody else
 const LOOKS: readonly number[] = [6, 21]; // the hours at which it is seen who is near whom: by day everybody is out at something, and where exactly is only known of a land that somebody looks at
 const BESIDE = 144; const SEARCH = 12; // squares of cells; how many of a crowd somebody looks at
 const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what grows in the woods

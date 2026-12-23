@@ -16,7 +16,7 @@ Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `ic
 
 | Kind | What it is |
 | --- | --- |
-| `family/loner` | Somebody alone by a small fire, `light: { r: 7, to: -1 }`, a fire like any other: whoever is out there can sleep beside it. `n: { trade, wants, name, look, born, trait, points, asked }`, and for whoever is on the move `a`, `b`, `c`, `from`, `t0`. Not a person yet: they eat nothing, nothing happens to them, and they wait for as long as it takes |
+| `family/loner` | Somebody alone by a small fire, `light: { r: 3, to: -1 }`, a small fire that warms nobody else. `n: { trade, wants, name, look, born, trait, points, asked }`, and for whoever is on the move `a`, `b`, `c`, `from`, `t0`. Not a person yet: they eat nothing, nothing happens to them, and they wait for as long as it takes |
 
 1. **Where.** Laid down in the first moment that is lived in the home land, so that whoever and whatever a game begins with keep their numbers. Four to six, all four trades among them: one near on the bank of `home` (12 to 26 cells from it), one further off, one over the river near and one far, and up to two more, one on each side. On open grass with room round it that can be reached, 12 cells from the first camps, the thicket and the den, 10 from each other, off the boar's ground. Farmers and hunters by the woods, fishers by the water. Of these the fourth and the sixth are on the move: three spots, 6 to 12 cells apart. By day they go on to the next every third hour, unless somebody is within 14 cells or they have been asked. At night they have a fire like the others.
 2. **What they want**, and the way to get it alone:
