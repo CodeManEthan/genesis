@@ -165,7 +165,7 @@ const ROWS = {
     const z = await fresh('phone'); const at = { shallows: 'shallows', bog: 'bog', crag: 'crag', meadow: 'meadow', den: 'den' }; try {
       await z.press(await named(z, 0)); await z.press('Hardy'); await z.until(() => __genesis.engine.cam().zoom >= 2, 'coming down', 15); let n = 0;
       for (const [text, key] of Object.entries(at)) { await z.press('The whole valley'); await sleep(1100); const c = await z.p.evaluate((t) => { const e = [...document.querySelectorAll('.gw-tag.place')].find((q) => q.dataset.place === t && q.style.visibility !== 'hidden'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, text);
-        if (!c) { await z.press('The whole valley').catch(() => z.press('close')); await sleep(900); continue; } await z.p.touchscreen.tap(...c); await sleep(1200);
+        if (!c) { await z.press('Back down'); await sleep(900); continue; } await z.p.touchscreen.tap(...c); await sleep(1200);
         const far = await z.p.evaluate((key) => { const q = __genesis.world().lands.l0_0.survey.places[key]; if (q === undefined) return 0; const e = __genesis.engine, m = e.cam(); if (e.isWide()) return 999; return Math.hypot(((q % 80) - 40 + 0.5) * 16 - m.cx - 195 / m.zoom, (Math.floor(q / 80) - 46 + 0.5) * 8 - m.cy - 422 / m.zoom); }, key); must(far < 130, `"${text}" goes ${Math.round(far)} pixels past its place`); n++; if (await z.place('Back to')) await z.press('Back to'); await sleep(700); }
       must(n > 1, 'no names to tap'); await z.done(); return [`${n} names`, z];
     } finally { await z.b.close(); } },
