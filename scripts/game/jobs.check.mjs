@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isMainThread } from 'node:worker_threads';
 import { onePage } from './one-page.mjs';
 import { bring, find, meant, settle } from './press.mjs';
-import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows } from './play.mjs';
+import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
 
 const T = 't2'; const JOBS = G.JOBS; const J = G.offers.jobs; const of = (p, kind) => G.thingsOf(p.w, L, kind); const pts = (q, j) => q.practice[j] ?? 0; const level = (q, j) => (pts(q, j) >= 288 ? 2 : pts(q, j) >= 48 ? 1 : 0);
 const put = (who, at) => ['life', { do: 'move', who, land: L, at }]; const near = (a, b, d) => G.apart2(a, b) <= d;
@@ -133,7 +133,14 @@ const asks = (seed) => {
   for (const n of [4, 0]) { const p = new Play(seed).met(); const S = p.store(); p.be(p.a); p.to(9); for (const x of G.thingsOf(p.w, L)) if (x.holds) for (const g of G.EDIBLE) delete x.holds[g]; if (n) p.put(['life', { do: 'goods', at: S.id, what: 'food', n }]); const c = p.near(S.at, (x) => G.openAt(p.w, L, x) && G.apart2(x, S.at) > 60 && G.apart2(x, S.at) < 200 && [2, -2, 2 * WIDE].every((d) => G.openAt(p.w, L, x + d))); site(p, c, 9); p.put(put(p.b, S.at)); p.set(p.b, { plan: null, load: {}, trait: 'hardy' }); G.forget(p.w); p.run(5); const was = p.p(p.b).plan?.why.key; if (n && was === 'homes/building') { p.set(p.b, { plan: null }); }
     p.give('jobs/aim', { who: p.b, job: 'builder' }).run(30); const now = p.p(p.b).plan?.why.key; if (n ? now !== 'homes/building' : now === 'homes/building') return { bad: `with ${n} food ${was}, then ${now}` }; if (n && was !== 'homes/building') return { other: 1 }; } return {};
 };
+/** One load of wood in a house begun by the camp, a little food, and somebody asked to build it: they get what is missing for the morning, fetch the wood, and build, and are not at the water all day. */
+const goesOnBuilding = (seed) => {
+  const p = new Play(seed).met(); p.be(p.a).watch(); p.to(8); const { camp } = surveyFor(seed).places; const S = p.w.things[p.w.towns[p.p(p.b).town].store]; for (const x of G.thingsOf(p.w, L)) if (x.holds) for (const g of G.EDIBLE) delete x.holds[g]; p.put(['life', { do: 'goods', at: S.id, what: 'food', n: 1 + (seed % 3) }]);
+  const c = p.near(camp, (i) => G.openAt(p.w, L, i) && G.apart2(i, camp) >= 9); if (G.sideOf(p.w, L, c) !== G.sideOf(p.w, L, S.at)) return { skip: 1 }; const was = new Set(Object.keys(p.w.things)); p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at: c, more: { town: p.p(p.b).town, holds: { wood: 1 }, room: 12, n: { built: 0 } } }]); const id = Object.keys(p.w.things).find((x) => !was.has(x));
+  p.give('jobs/aim', { who: p.b, job: 'builder' }).run(1); p.to(19); const { built } = p.w.things[id].n; return built < 2 ? { bad: `${built} pieces by dusk` } : { built };
+};
 if (word !== 'touch' && word !== 'by the keys') await rows(import.meta.url, [
+  ['asked to build, the house grows by dusk', 40, goesOnBuilding, (l) => `${Math.min(...l.map((x) => x.built ?? 99))} to ${Math.max(...l.map((x) => x.built ?? 0))} pieces.`],
   ['asked to build, they build', 30, asks, (l) => `${l.filter((x) => x.other).length} were at something else before`],
   ['fish and game are laid out', 100, spots, (l) => `${Math.min(...l.map((x) => x.r ?? 0))} to ${Math.max(...l.map((x) => x.r ?? 0))} by the water, ${Math.min(...l.map((x) => x.m ?? 0))} to ${Math.max(...l.map((x) => x.m ?? 0))} with game, the nearest water ${middle(l.map((x) => x.near ?? 0)).toFixed(0)} cells from home`],
   ['fished and snared empty, and back by morning', 6, fill], ['one job all day, alone', 3, days, (l) => `good after ${l[0].good} days, master after ${l[0].master}`], ['a day beside somebody better', 6, beside, (l) => `${l[0].q} points, ${l[0].r} alone`], ['fading', 2, fading], ['asked to take something up, and nonsense', 6, asked],
