@@ -92,9 +92,10 @@ function fireFor(w: World, p: Person): Thing | null {
 const evening = (t: number): boolean => isDark(t) || hourOf(t) === 18;
 /** Lying down: by night until morning, by day for a good while. */
 const sleeps = (w: World, p: Person, at: Thing | null): Step[] => (isDark(w.t) || !at ? [{ do: 'sleep', at: at?.id ?? null }] : p.by && evening(w.t) ? [{ do: 'wait', ticks: HOUR - (w.t % HOUR) }, { do: 'sleep', at: at.id }] : [{ do: 'act', act: { kind: 'homes/rested', on: at.id, need: Math.max(1, Math.floor((LIE_IN * paceOf(w, p, 'work', true)) / 100)), own: 1, data: dayOf(w.t) * 1_000_000 + num(at.id) } }]); // as long for everybody, however slowly they work; what was slept at one place, or yesterday, does not count at another
-/** Whoever comes home after the meal to a bed too far from the store to eat there goes by the store first, and stays until the hour is full: then they are given their meal. */
+/** Whoever comes home after the meal to a bed too far from any food to eat there goes by the nearest store that has some first, and stays until the hour is full: then they are given their meal. */
 function supper(w: World, p: Person, bed: Cell): Step[] {
-  const s = w.things[others.life.storeOf(w, p.id)]; if (p.by || hourOf(w.t) < 19 || p.ate >= dayOf(w.t) || !s || s.land !== p.land || apart2(bed, s.at) <= 196 || !feeds(s.holds ?? {}) || cost(w, p.land, placeOf(w, p), s.at) > NEAR_BED) return [];
+  if (p.by || hourOf(w.t) < 19 || p.ate >= dayOf(w.t)) return []; const c = placeOf(w, p); const l = storesOf(w, homeOf(p)).filter((x) => x.land === p.land && feeds(x.holds ?? {}) > 0); if (l.some((x) => apart2(bed, x.at) <= 196)) return [];
+  let s: Thing | null = null; for (const x of l) if (cost(w, p.land, c, x.at) <= NEAR_BED && (!s || cost(w, p.land, c, x.at) < cost(w, p.land, c, s.at))) s = x; if (!s) return [];
   return [{ do: 'go', to: beside(w, p, s.at) }, { do: 'wait', ticks: HOUR }];
 }
 const asleepAt = (day: boolean, x: Thing | null): Kind => (day ? 'homes/rested' : !x ? 'homes/out' : x.beds ? 'homes/sleep' : x.kind === 'homes/shelter' ? 'homes/sheltered' : 'homes/by-fire');

@@ -1,9 +1,5 @@
 /* A town is told what to keep, and its people see to it. Nobody is sent by name: everybody goes down the same list by themselves.
- * What it has is in all of its baskets and stores together, and each of them goes to the nearest that has something or has room for it. What fits nowhere is not gathered. A camp without a store only builds here what somebody has marked: what each needs for the day `hands` sees to.
- *
- * ---- while the game is closed ----
- * A choice of this part's own, and it may change: all of it goes on by the hour, whether anybody is there or not. */
-const CLOSED = { goes: true };
+ * What it has is in all of its baskets and stores together, and each of them goes to the nearest that has something or has room for it. What fits nowhere is not gathered. A camp without a store only builds here what somebody has marked: what each needs for the day `hands` sees to. */
 
 import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, PART_NAMES, ROOM, SIZE, WIDE,
@@ -117,7 +113,7 @@ function treesBy(w: World, land: LandId, at: Cell): Survey['trees'] {
 }
 
 /* ---- somebody who asks ---- */
-interface Ask { w: World; p: Person; t: Town; at: Cell; stores: readonly Thing[]; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; by: boolean; sought: number[]; tops: number; asks: Task[] | null; lies: Thing[] | null; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; told: boolean; have: Partial<Record<Good, number>>; space: Partial<Record<Good, number>>; open: number[] | null; sites: readonly Thing[] | null; much: number; lie: number } // `at`: the middle of the town; `stores`: those on this bank; `much`: the room of all of those; `lie`: the room of what lies about and is to be brought in, -1 until somebody asks
+interface Ask { w: World; p: Person; t: Town; at: Cell; stores: readonly Thing[]; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; by: boolean; sought: number[]; tops: number; mark: number; kept: boolean; asks: Task[] | null; lies: Thing[] | null; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; told: boolean; have: Partial<Record<Good, number>>; space: Partial<Record<Good, number>>; open: number[] | null; lines: readonly Keep[] | null; sites: readonly Thing[] | null; much: number; lie: number } // `at`: the middle of the town; `stores`: those on this bank; `much`: the room of all of those; `lie`: the room of what lies about and is to be brought in, -1 until somebody asks
 /** `load`: what they have in the arms at the end of it, by `end`. The way to the stores with that is only looked for once this is what they do. */
 interface Source { key: string; score: number; steps: Step[]; ticks: number; why: Kind; slot: string; trade?: Job; load?: Goods; end: Cell }
 const STRAIGHT = 643; const SLANT = 266; // hundredths of a tick over one cell, and what a slant is more
@@ -125,6 +121,7 @@ const bird = (a: Cell, b: Cell): number => { const du = Math.abs((a % WIDE) - (b
 const home = (a: Ask, c: Cell): number => a.home(c); const NONE = 1e9; // no way there
 /** From one cell to another, near enough: walks are only ever looked up from the middle of the town. Never less than as the crow flies, never more than by way of that. */
 const walk = (a: Ask, from: Cell, to: Cell): number => { if (apart2(from, a.at) <= 4) return home(a, to); if (apart2(to, a.at) <= 4) return home(a, from); const x = home(a, from); const y = home(a, to); return Math.min(x + y, Math.max(Math.abs(x - y), Math.floor((bird(from, to) * 11) / 10))); };
+const pegs = (a: Ask): readonly Keep[] => a.lines ??= linesOf(a.w, a.t); // asked once for each answer
 const at75 = (k: number): number => Math.floor(k / 75);
 const fits = (a: Ask, ticks: number): boolean => a.w.t + ticks <= a.end;
 const allowed = (a: Ask, c: Cell): boolean => (!a.weak || apart2(c, a.at) <= NEAR) && !a.minds(a.w, a.land, c);
@@ -232,7 +229,7 @@ function source(a: Ask, g: Good, want: number): Source | null {
   if (cap > 0 && g === 'stone') for (const c of others.hands.stonesOf(w, land)) if (sideOf(w, land, c) === a.side && home(a, c) < TOO_FAR) toil(c, { kind: 'hands/stone', on: c, need: 60, own: 1 }, cap, MEAL, 'work/stone', `stone/${a.t.id}`, (k) => ({ stone: k }));
   if (cap > 0 && w.rules.jobs && a.grown) {
     if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, MEALS) / 2))), MEAL, 'work/line', `line/${x.id}`, (n) => ({ [MEALS]: n, oil: 1 })); }
-    if (g === 'hide' || (g === MEALS && !hasty(a) && burning(a, a.at))) { // meat is no food before it was at a fire, and that takes too long for whoever is waited for
+    if (g === 'hide' || (g === MEALS && !hasty(a) && burning(a, a.at))) { // meat is no food before it was at a fire, and that takes too long for whoever is waited for.
       for (const x of thingsOf(w, land, 'jobs/run')) { const left = Math.floor(Number(x.n.left ?? 0) / 3) - count(ix, `jobs/snare|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/snare', on: x.id, need: 3000, own: 1, trade: 'hunter' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'meat') / 2))), 3, 'work/snare', `snare/${x.id}`, (n) => ({ meat: n, hide: 1 })); }
       if (a.job === 'hunter' && armed(p) && room(a, 'meat') >= 2 && wanted(a, 'meat') >= 2) { let n = 0; for (const c of cellsBy(w, land, a.at)) { if (a.minds(w, land, c)) continue; if (toil(c, { kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 1, 6, 'work/hunt', `hunt/${a.t.id}/${c}`, () => ({ meat: 2, ...(room(a, 'hide') > 2 ? { hide: 1 } : {}) })) || ++n === BESTS) break; } }
     }
@@ -373,9 +370,15 @@ function asked(a: Ask): Task[] {
   if (a.asks) return a.asks; const l: Task[] = []; for (const n of PART_NAMES) { const { part: q } = PARTS[n]; if (q.version > 0 && q.tasks) l.push(...q.tasks(a.w, a.t)); }
   return a.asks = l.filter((k) => k.town === a.t.id && k.steps.length).sort((x, y) => x.rank - y.rank || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
+/** Builders come first: a place at something that is being built is left to those whose job it is, as many as have their hands free for it. Whoever is out at other work comes to it next. */
+function forBuilders(a: Ask, k: Task): boolean {
+  const { w, p, t } = a; if (!w.rules.jobs || a.job === 'builder' || !k.id.startsWith('homes/build-')) return false; const x = k.id.slice(0, k.id.lastIndexOf('-') + 1); let open = 0; for (const q of asked(a)) if (q.id.startsWith(x) && !count(a.ix, `slot|${q.id}`)) open++;
+  for (const q of peopleOf(w, t.id)) { if (q === p || q.by || q.down !== null || q.squad || q.trip || q.worn || q.land !== a.land || q.health <= 6 || q.hunger > 1 || (q.plan && ((q.plan.from !== 'work' && q.plan.from !== 'hands') || q.plan.slot?.startsWith('homes/build-'))) || others.jobs.jobOf(w, q.id) !== 'builder' || !isGrown(w, q) || sideOf(w, a.land, placeOf(w, q)) !== a.side) continue; if (--open <= 0) return a.kept = true; }
+  return false;
+}
 /** The task as a plan, if a hand is free, it can be reached and there is time. Work that stays half done counts for an hour: `night` calls them home. */
 function takeOn(a: Ask, k: Task): Plan | null {
-  const { w, land, p } = a; if (!a.grown || count(a.ix, `slot|${k.id}`) >= k.hands || (w.rules.jobs && k.steps.some((s) => s.do === 'act' && others.jobs.makes(w, p.id, s.act.kind) === null))) return null; /* what only a master can end is for a master */ let c = a.o; let walks = 0; let own = 0; let shared = 0;
+  const { w, land, p } = a; if (!a.grown || (k.tool && !has(p, k.tool)) || count(a.ix, `slot|${k.id}`) >= k.hands || (w.rules.jobs && k.steps.some((s) => s.do === 'act' && others.jobs.makes(w, p.id, s.act.kind) === null)) || forBuilders(a, k)) return null; /* what only a master can end is for a master */ let c = a.o; let walks = 0; let own = 0; let shared = 0;
   for (const s of k.steps) if (s.do === 'go') { if (!allowed(a, s.to) && !k.id.startsWith('boar/')) return null; if (!reach(w, land, s.to, a.at)) return null; walks += walk(a, c, s.to); c = s.to; } else if (s.do === 'act') { if (s.act.own) own += s.act.need; else shared += s.act.need; } else if (s.do === 'take' && (room(a, s.what) < 1 || (w.things[s.at]?.holds?.[s.what] ?? 0) - taking(a.ix, s.at, s.what) <= 0)) return null;
   if (!fits(a, at75(walks + home(a, c)) + own + Math.min(HOUR, shared) + 20)) return null; return plan(a, k.why, k.steps, k.id, k.trade);
 }
@@ -417,7 +420,6 @@ function overWater(w: World, p: Person, heart: Cell): Plan | null {
 const FREE: readonly Good[] = ['water', 'wood', 'withies', 'stone', 'peat', 'iron']; // everybody's: no job goes with them
 const FETCHES: Readonly<Record<Job, readonly Good[]>> = { forager: [MEALS], hunter: [MEALS, 'hide'], fisher: [MEALS, 'oil'], builder: [] };
 function next(w: World, p: Person): Plan | null {
-  if (!CLOSED.goes && w.away !== null) return null;
   const trip = p.trip ? w.trips[p.trip] : null; if (trip && !(p.stays && (trip.stage === 'meet' || trip.stage === 'there'))) return null;
   const t = w.towns[homeOf(p)]; if (!t || p.land !== t.land || p.hunger >= 3 || p.pulls || p.down !== null || !others.life.met(w) || (p.squad && w.squads[p.squad]?.order.do !== 'camp')) return null;
   const at = heartOf(w, t); const stores = storesOf(w, t.id); if (!stores.length && !thingsOf(w, p.land, 'homes/site').length) return null; // nothing to keep and nothing to build
@@ -428,9 +430,9 @@ function next(w: World, p: Person): Plan | null {
   /* a far land lives its hour in one go, by the clock of its beginning: the hour in hand counts as gone, or what is begun last would end in the dark */
   const by = apart2(c, at) <= ABOUT && side === sideOf(w, land, at); // whoever is about the store is reckoned to stand at it: they all get the same answer
   const n = eatsOf(w, t.id); const weak = !grown || p.health <= 6; const sought = n < FEW ? [] : soughtIn(w, land);
-  const tops = n < FEW ? 0 : topsOf(w, p); const told = !!w.rules.jobs && grown && others.jobs.asked(w, p.id); const none = !told && nothingFor(w, p, sought, num(t.id), tops, grown, weak); if (none && !laden(p) && (apart2(c, at) <= 4 || !atHand(w, t, at, c))) return null; // the same answer as the one before them, and nothing at their feet
+  const tops = n < FEW ? 0 : topsOf(w, p); const mark = n < FEW ? 0 : stateOf(w, t); const told = !!w.rules.jobs && grown && others.jobs.asked(w, p.id); const none = !told && nothingFor(w, p, sought, num(t.id), tops, grown, weak, mark); if (none && !laden(p) && (apart2(c, at) <= 4 || !atHand(w, t, at, c))) return null; // the same answer as the one before them, and nothing at their feet
   const ix = claimsOf(w, land); const end = w.t - past + until - (here ? 0 : HOUR) - (by ? 85 : 0); const near = stores.length > 1 ? stores.filter((x) => sideOf(w, land, x.at) === side && reach(w, land, x.at, c)) : stores;
-  const a: Ask = { w, p, t, at, stores: near, c, o: by ? at : c, land, grown, weak, side, ix, by, sought, tops, asks: null, lies: null, end, n, job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, at), minds: others.boar.minds, have: {}, space: {}, open: null, sites: null, much: roomOf(near), lie: -1, told };
+  const a: Ask = { w, p, t, at, stores: near, c, o: by ? at : c, land, grown, weak, side, ix, by, sought, tops, mark, kept: false, asks: null, lies: null, end, n, job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, at), minds: others.boar.minds, have: {}, space: {}, open: null, lines: null, sites: null, much: roomOf(near), lie: -1, told };
   if (!laden(p) && grown) { const l = homeward(a, false); if (l) return l; } if (home(a, c) >= NONE) return null; if (sideOf(w, land, at) !== side) return grown && !laden(p) ? homeward(a, true) : null; if (!laden(p) && forHands(a)) return null; if (p.load.meat && burning(a, c)) return null; // `hands` cooks it
   return some(a, none) ?? (grown && !laden(p) ? homeward(a, true) : null);
 }
@@ -440,29 +442,33 @@ const atHand = (w: World, t: Town, at: Cell, c: Cell): boolean => { for (const x
 const FEW = 24; // people: in a small town each looks for themselves, since the next may find what this one has just made ready
 const PACKED = 18; const HAUL = 20; const SITE = 21; const SOON = 23; const FIRST = 24; const FOURTH = 25; const REST = 26; // the goods come before, by their place in GOODS
 const WOOD = GOODS.indexOf('wood');
-const noOf = (town: number, tops: number, q: number): number => -((town * 32 + tops) * 32 + q);
+const noOf = (town: number, tops: number, q: number, mark = 0): number => -(((mark * 65_536 + town) * 32 + tops) * 32 + q);
+/** How far everything is that is being built for a town, in one number: once a piece is brought or put on, it is another, and what there was nothing to do at is looked at again. 0: nothing is. */
+const stateOf = (w: World, t: Town): number => { let k = 0; for (const x of thingsOf(w, t.land, 'homes/site')) if (x.town === t.id) k = (k * 31 + num(x.id) * 7 + Number(x.n.built ?? 0) * 101 + Math.floor((x.room ?? 0) * 4) * 13 + 1) % 65_521; return k; };
 /** What others cannot do and they can: the jobs they are a master of, and whether they have an axe. Such a person looks for themselves at what is asked for, and what they find nothing of nobody else would. */
 const topsOf = (w: World, p: Person): number => { let k = 0; if (w.rules.jobs) for (const j of JOBS) if ((p.practice[j] ?? 0) > 0) k = k * 2 + (others.jobs.level(w, p.id, j) === 2 ? 1 : 0); else k *= 2; return k * 2 + (has(p, 'axe') ? 1 : 0); };
 const JOBS: readonly Job[] = ['forager', 'hunter', 'fisher', 'builder'];
-const lineNo = (a: Ask, q: number): number => noOf(num(a.t.id), q >= SITE && q <= FOURTH ? a.tops : q === WOOD ? a.tops % 2 : 0, q);
+const lineNo = (a: Ask, q: number): number => noOf(num(a.t.id), q >= SITE && q <= FOURTH ? a.tops : q === WOOD ? a.tops % 2 : 0, q, about(q) ? a.mark : 0);
+/** Is it about what is being built, or about the whole list? */
+const about = (q: number): boolean => q >= SITE || q === BOTH;
 const gone = (a: Ask, q: number): boolean => a.sought.includes(lineNo(a, q)) && (a.by || q !== 0); // further off there may be a tree by them
 /** Nothing found: for them, and for all who can do no more than they can. */
-const note = (a: Ask, q: number): void => { a.sought.push(noOf(num(a.t.id), a.tops, q)); if (a.tops) a.sought.push(noOf(num(a.t.id), 0, q)); if (a.tops > 1 && a.tops % 2) a.sought.push(noOf(num(a.t.id), 1, q)); };
+const note = (a: Ask, q: number): void => { const t = num(a.t.id); const m = about(q) ? a.mark : 0; a.sought.push(noOf(t, a.tops, q, m)); if (a.tops) a.sought.push(noOf(t, 0, q, m)); if (a.tops > 1 && a.tops % 2) a.sought.push(noOf(t, 1, q, m)); };
 /** Whether what they find nothing of nobody else would: grown and well, by the store, with free arms. */
 const like = (a: Ask): boolean => a.by && a.grown && !a.weak && !laden(a.p);
 /** One line of the list. */
-function line<T>(a: Ask, q: number, look: () => T | null): T | null { if (gone(a, q)) return null; const r = look(); if (r === null && like(a) && !(q >= SOON && q <= FOURTH && builds(a))) note(a, q); return r; }
-/** Where something is being built whoever has just done something may have made work ready for the next one: what is asked for there is looked at each time. */
+function line<T>(a: Ask, q: number, look: () => T | null): T | null { if (gone(a, q)) return null; const r = look(); if (r === null && like(a) && !(q >= SITE && a.kept)) note(a, q); return r; }
+/** Is anything being built for the town? */
 const builds = (a: Ask): boolean => thingsOf(a.w, a.land, 'homes/site').some((x) => x.town === a.t.id);
 /* Whoever has been down the whole list for nothing speaks for others: somebody who can mend for everybody, any other grown one in health for all who cannot, the weak for the weak and a child for children. Whoever carries more than two loads is choosier about hauling, and speaks for their like. */
 const MENDER = 27; const ANYBODY = 28; const WEAK = 29; const CHILD = 30; const LADEN = 31; const BOTH = 19; // a mender with a pack
 
 const speaksFor = (w: World, p: Person, grown: boolean, weak: boolean): number => (!grown ? CHILD : weak ? WEAK : w.rules.jobs && others.jobs.level(w, p.id, 'builder') > 0 ? (bears(w, p) > 2 ? BOTH : MENDER) : bears(w, p) > 2 ? LADEN : ANYBODY);
-const nothingFor = (w: World, p: Person, sought: readonly number[], town: number, tops: number, grown: boolean, weak: boolean): boolean => { const has = (q: number): boolean => sought.includes(noOf(town, tops, q)); if (has(MENDER)) return true; const me = speaksFor(w, p, grown, weak); return me !== MENDER && (has(me) || (me !== BOTH && has(ANYBODY)) || (me === CHILD && has(WEAK))); };
+const nothingFor = (w: World, p: Person, sought: readonly number[], town: number, tops: number, grown: boolean, weak: boolean, mark: number): boolean => { const has = (q: number): boolean => sought.includes(noOf(town, tops, q, mark)); if (has(MENDER)) return true; const me = speaksFor(w, p, grown, weak); return me !== MENDER && (has(me) || (me !== BOTH && has(ANYBODY)) || (me === CHILD && has(WEAK))); };
 /** The list, unless somebody has been down it and found nothing. */
 function some(a: Ask, none: boolean): Plan | null {
   if (loads(a.p.load)) { const l = bringing(a); if (l) return l; } if (!laden(a.p) && atHand(a.w, a.t, a.at, a.c)) { const l = atFeet(a, lying(a)); if (l) return l; } // what goes nowhere stays in the arms, and they go on with what is left of them
-  if (none) return null; const r = listed(a); if (!r && a.by && !laden(a.p) && !builds(a)) note(a, speaksFor(a.w, a.p, a.grown, a.weak)); return r;
+  if (none) return null; const r = listed(a); if (!r && a.by && !laden(a.p) && !a.kept) note(a, speaksFor(a.w, a.p, a.grown, a.weak)); return r;
 }
 let turn = 0;
 /** Has anything in a store, on the ground or among the promises become another since it was last looked at? */
@@ -472,7 +478,7 @@ function fresh(w: World, land: LandId, ix: Claims): boolean {
 }
 /** How much of a line is as much as anybody brings: twice its number, or what there is room for. Baskets are kept at the number itself, or one good would push out the others. */
 function upTo(a: Ask, g: Good): number {
-  const k = keepOf(a.w, a.t, g); if (g === 'water') return 2 * k; if (a.much < SMALL) return k; const R = Math.floor((a.much * 17) / 20); const T = Math.max(1, sumOf(linesOf(a.w, a.t))); const n = R >= 2 * T ? 2 * k : Math.max(k, Math.floor((k * R) / T)); return g === 'wood' ? Math.max(n, Math.min(TIMBER, Math.floor(R / 4))) : n;
+  const k = (pegs(a).find((k) => k.what === g)?.n ?? 0); if (g === 'water') return 2 * k; if (a.much < SMALL) return k; const R = Math.floor((a.much * 17) / 20); const T = Math.max(1, sumOf(pegs(a))); const n = R >= 2 * T ? 2 * k : Math.max(k, Math.floor((k * R) / T)); return g === 'wood' ? Math.max(n, Math.min(TIMBER, Math.floor(R / 4))) : n;
 }
 const sums = new WeakMap<readonly Keep[], number>(); // a list of numbers is never changed, only another put in its place
 const sumOf = (l: readonly Keep[]): number => { let n = sums.get(l); if (n === undefined) { n = 0; for (const k of l) if (k.what !== 'water') n += k.n * SIZE[k.what]; sums.set(l, n); } return n; };
@@ -496,11 +502,11 @@ function listed(a: Ask): Plan | null {
   const { w, t, grown } = a;
 
   /* what the town is short of */
-  const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ const lines = linesOf(w, t).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const none = new Set<Good>();
+  const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ const lines = pegs(a).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const none = new Set<Good>();
   const bring = (g: Good, to = upTo(a, g)): Plan | null => { if (none.has(g)) return null; const q = line(a, GOODS.indexOf(g), () => (g === 'water' ? (grown ? water(a) : null) : gather(a, g, to - have(a, g)))); if (!q) none.add(g); return q; }; // what there was none of is not looked for twice
-  const asks = (q: number, from: number, to: number): Plan | null => (grown ? line(a, q, () => { for (const k of asked(a)) if (k.rank >= from && k.rank < to) { const r = takeOn(a, k); if (r) return r; } return null; }) : null); const sites = (): Plan | null => (builds(a) ? forSites(a) : null);
+  const asks = (q: number, from: number, to: number): Plan | null => (grown ? line(a, q, () => { for (const k of asked(a)) if (k.rank >= from && k.rank < to) { const r = takeOn(a, k); if (r) return r; } return null; }) : null); const sites = (): Plan | null => (builds(a) ? line(a, SITE, () => forSites(a)) : null);
   if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites();
-  const up = (g: Good): Plan | null => (keepOf(w, t, g) > 0 && have(a, g) < upTo(a, g) ? bring(g) : null); const spear = (): Plan | null => (a.job === 'hunter' && !armed(a.p) && (have(a, MEALS) < upTo(a, MEALS) || have(a, 'hide') < upTo(a, 'hide')) ? arming(a, 'spear') : null);
+  const up = (g: Good): Plan | null => (pegs(a).some((k) => k.what === g && k.n > 0) && have(a, g) < upTo(a, g) ? bring(g) : null); const spear = (): Plan | null => (a.job === 'hunter' && !armed(a.p) && (have(a, MEALS) < upTo(a, MEALS) || have(a, 'hide') < upTo(a, 'hide')) ? arming(a, 'spear') : null);
   /* whoever was given a job begins with it as soon as there is work of that sort, and the next morning's food is there */
   if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? sites() ?? (lines.some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
   if (hasty(a) && !night) { const q = bring(MEALS, a.n); if (q) return q; } // too little for the morning: that first, no more of it than is missing, and then the house
@@ -558,10 +564,10 @@ function townsIn(w: World, land: LandId): readonly Town[] {
 /** The same, looked up again only when something new has come into the world. */
 const townsOf = (ix: Claims, w: World, land: LandId): readonly Town[] => { if (ix.towns && ix.next === w.next) return ix.towns; ix.next = w.next; return ix.towns = townsIn(w, land); };
 function hour(w: World, land: LandId): Effect[] {
-  if (!CLOSED.goes && w.away !== null) return []; const out: Effect[] = []; const s = sliceOf(w); const did: Slice['did'] = {}; const towns = townsIn(w, land).filter((t) => eatsOf(w, t.id) > 0); if (!towns.length) return out;
+  const out: Effect[] = []; const s = sliceOf(w); const did: Slice['did'] = {}; const towns = townsIn(w, land).filter((t) => eatsOf(w, t.id) > 0); if (!towns.length) return out;
   for (const p of peopleIn(w, land)) if (!p.by && p.plan?.from === 'work') { const n = did[homeOf(p)] ??= { ...s.did[homeOf(p)] }; n[p.plan.why.key] = (n[p.plan.why.key] ?? 0) + 1; }
   /* whoever was asked to build and went for food first lets it be once there is enough: their own work keeps what is done of it */
-  if (w.rules.jobs && !isDark(w.t) && hourOf(w.t) < 17) for (const t of towns) { if (heldOf(w, t.id, MEALS) < eatsOf(w, t.id) || !thingsOf(w, land, 'homes/site').some((x) => x.town === t.id && x.holds?.[BUILDS[builtOf(x)].of])) continue; for (const p of peopleIn(w, land)) if (!p.by && homeOf(p) === t.id && p.plan?.from === 'work' && p.plan.trade && p.plan.trade !== 'builder' && others.jobs.asked(w, p.id) && others.jobs.jobOf(w, p.id) === 'builder') { const s0 = p.plan.steps[0]; if (s0.do === 'go' || (s0.do === 'act' && s0.act.own)) out.push({ do: 'plan', who: p.id, plan: null }); } }
+  if (w.rules.jobs && !isDark(w.t) && hourOf(w.t) < 17) for (const t of towns) { if (heldOf(w, t.id, MEALS) < eatsOf(w, t.id) || !thingsOf(w, land, 'homes/site').some((x) => x.town === t.id && x.holds?.[BUILDS[builtOf(x)].of])) continue; for (const p of peopleIn(w, land)) if (!p.by && homeOf(p) === t.id && p.plan?.from === 'work' && p.plan.trade && p.plan.trade !== 'builder' && others.jobs.asked(w, p.id) && others.jobs.jobOf(w, p.id) === 'builder') { const s0 = p.plan.steps[0]; if (s0?.do === 'go' || (s0?.do === 'act' && s0.act.own)) out.push({ do: 'plan', who: p.id, plan: null }); } }
   /* at dusk they leave shared work half done, near the store as well: `night` only calls in who is far off. The torch it has them tie first stays in the plan */
   if (hourOf(w.t) === 19) for (const p of peopleIn(w, land)) { if (p.by || p.plan?.from !== 'work') continue; const k = p.plan.steps.findIndex((x) => x.do === 'act' && !x.act.own); if (k < 0) continue; const rest = p.plan.steps.slice(0, k); const t = w.towns[homeOf(p)]; const idle = rest.every((x) => x.do === 'act' && x.act.kind === 'night/sticks') && !!t && t.land === land && apart2(placeOf(w, p), heartOf(w, t)) <= NEAR; /* no torch for a few steps home */ out.push({ do: 'plan', who: p.id, plan: idle ? null : { ...p.plan, steps: rest } }); }
   /* the store was emptied before they came to it: nobody walks to another town to bring nothing */
@@ -573,7 +579,6 @@ function hour(w: World, land: LandId): Effect[] {
 const TOLD: Readonly<Record<string, string>> = { heap: 'heap', home: 'heap', fell: 'fell', gather: 'gather', line: 'line', snare: 'snare', hunt: 'hunt', cook: 'cook', water: 'water', withies: 'withies', stone: 'stone', haul: 'haul', 'haul-for': 'haul', back: 'haul', 'back-empty': 'haul', mend: 'mend' };
 const reason = (key: string): string => { const [q, k] = key.split('/'); return q === 'work' ? TOLD[k] ?? 'gear' : q === 'homes' ? 'build' : q === 'river' ? 'river' : 'other'; };
 function dawn(w: World, land: LandId): Effect[] {
-  if (!CLOSED.goes && w.away !== null) return [];
   const out: Effect[] = []; const s = sliceOf(w); const did = { ...s.did }; const line = { ...s.line }; let news = false;
   for (const t of townsIn(w, land)) {
     if (!eatsOf(w, t.id)) continue; const keeps = pegged(w, t, s.by[t.id]); if (!same(keeps, t.keeps)) out.push({ do: 'town', id: t.id, set: { keeps } });

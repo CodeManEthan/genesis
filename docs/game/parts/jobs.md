@@ -1,5 +1,7 @@
 # Jobs
 
+What is common to all parts, and goes first where the two differ, is in [the beginning](../beginning.md).
+
 What somebody is good at. It comes from doing it. Four jobs to begin with: forager, hunter, fisher, builder. Later ones are more rows in the same tables.
 
 ## What a player can do afterwards
@@ -36,7 +38,7 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
    - `extra = min(today, beside * 600)`, and twice that for somebody who is good.
    - Beginner: `floor((today + extra + 300) / 600)` points. Good or master: `floor((today + extra + 900) / 1800)`. So a point for each 30 seconds, then for each 90.
    - Then `beside` is emptied, and the result written with one `person` for each who changed.
-2. **What counts** is the core's work: ticks spent on an `Act` or a `Plan` with a `trade`, the walk there and back included. Water and the great way have no trade: they are everybody's.
+2. **What counts** is the core's work: ticks spent on an `Act` or a `Plan` with a `trade`, the walk there and back included. Water has no trade: it is everybody's.
 3. **Beside somebody better.** At every `hour` the part looks at whoever is at an `act` step with a trade. If somebody within 8.5 cells (`apart2 <= 72`) is at the same trade with a higher
    level, that hour is counted in `beside`. Near and far do this alike. Look people up by trade, not everybody against everybody.
 4. **Fading.** At the same dawn every job but the one worked most that day loses 3 points, never below 48. A beginner loses nothing, and nobody loses anything on a day without work. So
@@ -60,9 +62,9 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
 10. **Making a rough thing sound.** Act `jobs/mend` on a thing with `n.grade === 'rough'`, for somebody who is good at its trade: a third of the ticks it took to build, no material. `done`
     asks the owner with an `ask` of `<part>/sound`, `d` the thing, and the owner sets the grade and what goes with it: a house, a raft and a cart. **When** they do this by themselves is one line in the list in
     [work](work.md).
-11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Needs a master builder"* They can bring what it needs. A bow is `make: 'hands'`, the well and the long house are `make: 'spot'`, and one that is begun is a button for whoever stands by it, `jobs/well-on` and `jobs/longhouse-on`. The boat, the net and the draught are buttons where they can be made. What is done stays done when the master leaves,
+11. **Top work** is offered only to a master, and only a master who is steered begins it: nobody lays a well by themselves. What wears a tool out, and by how much, is in `hands`. Others see the offer with `whyNot`, *"Needs a master builder"* They can bring what it needs. A bow is `make: 'hands'`, the well and the long house are `make: 'spot'`, and one that is begun is a button for whoever stands by it, `jobs/well-on` and `jobs/longhouse-on`. The boat, the net and the draught are buttons where they can be made. What is done stays done when the master leaves,
     and waits for another, who goes on with it from anywhere within reach of the hands. When something stands in the way at the end it waits too.
-12. **Closed**, by this part's own rule: the same. Nobody forgets faster and nobody learns faster.
+12. **Closed**: the same. Nobody forgets faster and nobody learns faster.
 
 ## What each can make
 
@@ -109,10 +111,10 @@ three levels, every rough and sound pair, every top thing, with coverage.
 | Hunters, by most practice, on average | Fewer than 3 | 5.0. Before 0.5 |
 | Any of the four with nobody | In more than one town in ten | None in 80 |
 | One job | Over 60% of a town | 47% at most. Counted by what somebody is, not by what they did most |
-| Rough houses standing on day 64 | More than 1 in 10 | 0 of 6. Before 6 of 6 |
+| Rough houses standing on day 64 | Written down only: they build no more than is marked, and nobody gets good at it by that | 530 of 584 in 40 valleys |
 | A top thing | Somebody who is not a master starts it, or it moves with no master at it | |
-| With one master builder living, the next one | Before day 20 or after day 40 | Day 29. Without teaching day 59 |
-| The only master dies on day 4 | None within 160 days, or one within 24 | 52 days |
+| Two who build all day, one of them a master: the other | Before day 20 or after day 40 | Day 26 |
+| The same, and the master dies on day 4 | None within 160 days, or one within 24 | Day 77 |
 | The same town near and far, 10 days | Anybody's practice in any job differs by more than 6 | Not run |
 | Food and meat in and out | One load missing from the sum | |
 | One dawn with 400 people | Over 5 ms | Not run |
@@ -122,5 +124,4 @@ making the way there longer.
 
 ## Must not touch
 
-The foundation, other parts' things, traits. The list of what somebody does next is in [work](work.md). No unlocking by day, by size or by building. No number for practice on the screen. No
-tools that wear out.
+The foundation, other parts' things, traits. The list of what somebody does next is in [work](work.md). No unlocking by day, by size or by building. No number for practice on the screen.

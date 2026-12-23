@@ -481,7 +481,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         for (const m of x.tools ?? []) laid(w, { id: `x${w.next++}`, kind: 'hands/lying', land: x.land, at, town: x.town, tools: [m], n: { what: m.what } }); // and the tools that lay in it
         break;
       }
-      case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; break; }
+      case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; if (e.stays && x.n.night) x.n = { ...x.n, night: 0 }; break; }
       case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); count(bag, e.what, shift(g, e.what, e.n)); break; }
       case 'tool': { const x = w.things[e.at]; if (!x || (e.take !== undefined && !x.tools?.[e.take])) { no('no such store or tool'); break; } if (e.take !== undefined) x.tools!.splice(e.take, 1); if (e.put) (x.tools ??= []).push({ ...e.put }); if (!x.tools?.length) delete x.tools; break; }
       case 'pay': {

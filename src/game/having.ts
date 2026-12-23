@@ -2,7 +2,7 @@
  * Besides the load: one thing in the hand; axe, spear and bow at the belt, one of each; one thing on the back. Everything else is load, or lies somewhere. */
 import { GOODS, HIGH, WIDE, type Act, type Cell, type Effect, type Good, type Goods, type Person, type Say, type Step, type Tool, type World } from './types.ts';
 import { offers as ask } from './offers.ts';
-import { apart2, bears, borne, loads, modeOf, openAt, placeOf, reach, sideOf, thingsOf } from './core.ts';
+import { apart2, bears, borne, holdsYet, loads, modeOf, openAt, placeOf, reach, sideOf, thingsOf } from './core.ts';
 
 /** In the hand or on the belt: it is there when the work wants it, whatever else the hand holds. A torch only gives light in the hand, and a sack takes both. */
 export const has = (p: Person, what: Tool): boolean => p.hand === what || (p.belt !== undefined && p.belt.includes(what));
@@ -25,6 +25,14 @@ export function takes(p: Person, what: Tool, made?: { level: 1 | 2; left: number
 /** A tool they have with them no more: broken, or put away. */
 export function loses(p: Person, what: Tool): Effect {
   const kit = { ...p.kit }; delete kit[what]; return { do: 'person', who: p.id, set: { ...(p.hand === what ? { hand: null } : { belt: (p.belt ?? []).filter((x) => x !== what) }), ...(p.kit?.[what] ? { kit } : {}) } };
+}
+
+/** Why somebody cannot fell a tree here, one like any other or not: an axe they have with them, and the arms free for it. */
+export const noAxe = (w: World, p: Person): Say | null => (!has(p, 'axe') ? { key: 'hands/needs-axe' } : full(w, p) ? FULL : null);
+/** What comes of a tree besides its wood: a seed, into the pocket or on the ground for whoever is steered, and one use off the axe. */
+export function felled(w: World, p: Person): Effect[] {
+  const pocket = holdsYet(w, p, 'seed') > 0; const lies: Effect = { do: 'thing', kind: 'hands/heap', land: p.land, at: placeOf(w, p), more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: { seed: 1 } } };
+  return [...(pocket ? [{ do: 'goods', at: p.id, what: 'seed', n: 1 } as const] : p.by ? [lies] : []), ...ask.hands.wears(w, p, 'axe')];
 }
 
 /** What a fire takes, to light it or to feed it: sticks before wood. */

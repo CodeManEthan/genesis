@@ -18,9 +18,6 @@ const sliceOf = (w: World): Slice => ({ ...NEW, ...(w.slices.jobs as Slice | und
 const selves = new WeakMap<readonly PersonId[], Set<PersonId>>(); // a list of thousands that everybody is asked after. It is never changed, only replaced
 const bySelf = (w: World, who: PersonId): boolean => { const l = (w.slices.jobs as Slice | undefined)?.self; if (!l?.length) return false; let s = selves.get(l); if (!s) selves.set(l, s = new Set(l)); return s.has(who); };
 
-/* ---- while the game is closed ----
- * A choice of this part's own, and it may change: people learn and forget then as they always do. With `false` both stand still. */
-const LEARNS_CLOSED = true;
 
 const LINE = { need: 2200, holds: 6, back: 2 }; const SNARE = { need: 3000, holds: 12, back: 4, load: 3 }; // `load`: portions of game in a load of meat
 const TEACH = 72; const HAND = 11; const BY = 5; // squared cells: beside somebody, within reach, at this very spot
@@ -56,10 +53,10 @@ const cellIn = (w: World, on: string): Cell | null => { if (on[0] !== 'x') retur
 /** Points for a day's work at one trade. */
 function gained(level: Level, ticks: number, beside: number): number { const extra = Math.min(ticks, beside * HOUR) * (level ? 2 : 1); return level ? Math.floor((ticks + extra + 900) / 1800) : Math.floor((ticks + extra + 300) / 600); }
 function dawn(w: World, land: LandId): Effect[] {
-  const out: Effect[] = []; const s = sliceOf(w); const beside = { ...s.beside }; const self = new Set(s.self); const people = peopleIn(w, land); const learns = w.away === null || LEARNS_CLOSED; let news = false;
+  const out: Effect[] = []; const s = sliceOf(w); const beside = { ...s.beside }; const self = new Set(s.self); const people = peopleIn(w, land); let news = false;
   const now = new Map<PersonId, Person['practice']>(); const risen = new Map<string, Person[]>();
   for (const p of people) {
-    const had = beside[p.id]; if (had) { delete beside[p.id]; news = true; } if (!learns || still(w, p)) continue;
+    const had = beside[p.id]; if (had) { delete beside[p.id]; news = true; } if (still(w, p)) continue;
     let most: Job | null = null; for (const j of JOBS) if ((p.today[j] ?? 0) > (most ? p.today[most]! : 0)) most = j; if (!most) continue; // nobody loses anything on a day without work
     const practice = { ...p.practice }; let changed = false;
     for (const j of JOBS) {
@@ -78,7 +75,7 @@ function dawn(w: World, land: LandId): Effect[] {
   const counts = new Map<TownId, { n: number; of: Record<Job, number> }>();
   const count = (town: TownId) => { let c = counts.get(town); if (!c) { c = { n: 0, of: { forager: 0, hunter: 0, fisher: 0, builder: 0 } }; for (const q of peopleOf(w, town)) if (isGrown(w, q)) { c.n++; const j = jobOf(now.has(q.id) ? { ...q, practice: now.get(q.id)! } : q); if (j) c.of[j]++; } counts.set(town, c); } return c; };
   for (const p of people) {
-    if (!learns || !isGrown(w, p) || still(w, p)) continue; const good = JOBS.some((j) => (after(p)[j] ?? 0) >= GOOD);
+    if (!isGrown(w, p) || still(w, p)) continue; const good = JOBS.some((j) => (after(p)[j] ?? 0) >= GOOD);
     if (p.aim) { if (self.has(p.id) && (after(p)[p.aim] ?? 0) >= GOOD) { self.delete(p.id); news = true; out.push({ do: 'person', who: p.id, set: { aim: null } }); } continue; }
     if (good) continue; const c = count(p.town); const old = jobOf({ ...p, practice: after(p) }); if (old) c.of[old]--;
     let to: Job = JOBS[0]; for (const j of JOBS) if (WANTED[j] * c.n - 10 * c.of[j] > WANTED[to] * c.n - 10 * c.of[to]) to = j;

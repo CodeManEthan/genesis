@@ -55,7 +55,7 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 4. **Nobody works past dusk but the hardy.** The [work](work.md) part reads `level` for how long. The way home is included, so that they are in at the end of it.
 5. **What others ask for.** The `homes` part does not set `worn` for the hardy of level 2 after one bad night, only after the second in a row. The `night` part takes no health from the hardy
    of level 3 for a night outside. The `lead` part reads the level for how many may be asked along: that is an order to a squad, like any other. Until each of them asks, nothing breaks.
-6. **While the game is closed**, by this part's own rule, all of this goes on as it is and nothing is said, but for whoever is `still`: no points, none lost, no second meal.
+6. **While the game is closed**, all of this goes on as it is, and nothing is said (`seen` in `src/game/closed.ts`), but for whoever is `still`: no points, none lost, no second meal.
 7. **Entries:** none. Nobody can change a trait or give points.
 
 **In the core already:** the quicker walk and the 1 more by every hurt of the adventurous, and that hunger slows the hardy less.
