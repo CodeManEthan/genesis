@@ -5,6 +5,7 @@ export { wildMap } from './land/wild.ts';
 export { generateMap } from '../gen.ts';
 export * from './big.ts';
 export { SHEETS } from './parts/sheets.ts';
+export { makeSteady } from './page/steady.ts';
 export { tapGo } from './page/ground.ts';
 export { LINE, linesOf, plain, small, under, words } from './page/words.ts';
 export { ICONS } from './parts/icons.ts';

@@ -45,7 +45,7 @@ A keep is a standing order, `Town.keeps`: a peg on the pile itself. Every town h
 
 ## The list
 
-What somebody nobody is steering does next. Whoever has finished something goes down it from the top and does the first thing that fits: **needs first, then what they were asked, then what the town is short of, then their job, then anything left.** Whoever was given a job by the player (`offers.jobs.asked`) does tasks of that trade before all of it, as long as the store has the next morning's food; what they were at is dropped if their arms are empty. `NEXT` gives the order of the lines above; lines 3 to 5 are this part's.
+What somebody nobody is steering does next. Whoever has finished something goes down it from the top and does the first thing that fits: **needs first, then what they were asked, then what the town is short of, then their job, then anything left.** Whoever was given a job by the player (`offers.jobs.asked`) does tasks of that trade before all of it, as long as the store has the next morning's food; a builder with a house begun also carries timber to it and fetches wood for it, and when food is short gets only what is missing for the morning, and lets that be at the next hour if somebody else brought it (their card says what they wait for); what they were at is dropped if their arms are empty. `NEXT` gives the order of the lines above; lines 3 to 5 are this part's.
 
 | | If | Then | Who answers |
 | --- | --- | --- | --- |

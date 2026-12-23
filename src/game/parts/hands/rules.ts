@@ -104,6 +104,7 @@ function unfit(w: World, p: Person, k: Kind, at: Cell, here = false): Say | null
 /** How much of it the core's `take` will let them have. */
 const fits = (w: World, p: Person, what: Good, x: Thing): number => { const c = p.pulls ? w.things[p.pulls] : null; return Math.floor((carries(w, p, what) - fills(p.load) - (c === x ? x.room ?? 0 : loads(c?.holds ?? {}))) / (what === 'water' && !c ? 2 : 1)); };
 const roomy = (w: World, p: Person, what: Good): number => bears(w, p, what) - fills(p.load);
+const NEXT = 9; // squares of cells: so far off they reach a pile or a store, one step more than what stands right beside them
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const letter = gridOf(w, land).ground[c]; const grown = isGrown(w, p); const out: Offer[] = [];
   const by: [x: Thing, d: number][] = []; for (const x of thingsOf(w, land)) { const at = whereIs(w, x); const d = apart2(at, c); if (d <= 16 && sideOf(w, land, at) === side) by.push([x, d]); }
@@ -112,12 +113,12 @@ function offersFor(w: World, p: Person): Offer[] {
 
   /* with the hands alone */
   if (letter === 'w') add({ kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, 6, { is: 'pick', ...(roomy(w, p, 'food') > 0 ? {} : { whyNot: FULL }) });
-  for (const [x, d] of by) if (d <= 4 && x.holds && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind !== 'hands/heap' ? 7 : (g === 'food' || g === 'meat') && others.boar.eats(w, land, x.at) ? 9 : 3, say(x.kind === 'life/store' ? 'hands/lift-store' : x.pull ? 'hands/lift-cart' : 'hands/lift', g), { is: 'lift' }); }
+  for (const [x, d] of by) if (d <= NEXT && x.holds && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind !== 'hands/heap' ? 7 : !!FEEDS[g] && others.boar.eats(w, land, x.at) ? 9 : 3, x.kind === 'life/store' ? { key: 'hands/lift-store', with: { what: g, n, all: x.holds[g]! } } : say(x.pull ? 'hands/lift-cart' : 'hands/lift', g), { is: 'lift' }); }
   if (p.pulls) { const x = w.things[p.pulls]; if (x?.holds) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, 7, say('hands/lift-cart', g), { is: 'lift' }); } }
   const store = others.life.storeOf(w, p.id); const cart = p.pulls ? w.things[p.pulls] : null;
   for (const [x, d] of by) {
-    if (d > 4 || x.id === p.pulls || x.puller || !(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue; const free = (x.room ?? 1e9) - loads(x.holds ?? {});
-    for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), free); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 2, say(x.kind === 'life/store' ? 'hands/put-store' : x.pull ? 'hands/put-cart' : 'hands/put', g), { is: 'put', uses: g }); }
+    if (d > NEXT || x.id === p.pulls || x.puller || !(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue; const free = (x.room ?? 1e9) - loads(x.holds ?? {});
+    for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), free); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 3, say(x.kind === 'life/store' ? 'hands/put-store' : x.pull ? 'hands/put-cart' : 'hands/put', g), { is: 'put', uses: g }); }
   }
   for (const g of GOODS) if (p.load[g]) give('hands/put', c, { at: null, what: g, n: p.load[g] }, 10, say('hands/lay', g), { is: 'lay' });
   if (isDark(w.t) && !w.rules.homes) {

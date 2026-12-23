@@ -22,7 +22,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
   const c = placeOf(w, p); const full = arms(w, p); const dark = isDark(w.t); const blind = dark && p.hand !== 'torch' && !litAt(w, p.land, c); const growl = blind && ask.wolves.after(w, p.id); const lifted = last === 'lift'; const put = last === 'put' || last === 'lay';
   /* two with the same words, or the same thing from two places: one that can be pressed, what lies loose before what is put away, and then the nearest */
   const over = (a: Offer, b: Offer): number => Number(!!a.whyNot) - Number(!!b.whyNot) || (a.rank ?? 5) - (b.rank ?? 5) || far(w, c, a.act.on) - far(w, c, b.act.on);
-  const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${lifts(o) ? 'lift' : o.say.key}${JSON.stringify(o.say.with ?? 0)}`; const had = one.get(k); if (!had || over(o, had) < 0) one.set(k, o); }
+  const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${lifts(o) ? `lift${String(o.say.with?.what)}` : `${o.say.key}${JSON.stringify(o.say.with ?? 0)}`}`; const had = one.get(k); if (!had || over(o, had) < 0) one.set(k, o); }
   const bush = offers.some((o) => o.is === 'pick' && onThing(o) && !o.whyNot); // it gives more than the ground it stands on
   const all = [...one.values()].filter((o) => !bush || o.is !== 'pick' || onThing(o)); const down = all.find((o) => lays(o)); const busy = all.find((o) => o.whyNot?.key === 'hands/full' && !o.make);
   const deep = all.some((o) => sleeps(o) && !o.whyNot && (o.rank ?? 5) <= 1); const laden = all.some((o) => onThing(o) && !o.make && !o.whyNot && takes(p, o)); // only deep in the night does a bed come before what they have in the arms
@@ -31,9 +31,9 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
     const rank = o.rank ?? 5; if (o.whyNot) return o === busy ? 6 : o.whyNot.key === 'hands/in-arms' ? 90 : 91;
     if (lights(o)) { if (growl) return 0; if (blind) return 3; }
     if (last && !lifted && !put && !full && lifts(o) && (o.rank ?? 5) <= 3 && far(w, c, o.act.on) <= 1) return 3; // what the last piece of work left at their feet
-    if (laden && !deep && (dark || p.worn) && onThing(o) && takes(p, o)) return 3 / 2 + rank / 100; if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; } else if (rank <= 1 && !takes(p, o)) return 1;
-    if (o === down) return lifted ? 4 : full ? (busy ? 5 : 14) : 80; /* beside a tree it is what frees the hands for the axe */ if (lays(o)) return 81;
-    if (takes(p, o) && rank < 9 && (full || lifted || rank <= 1)) return 4 + rank / 100 + 1 / 1000;
+    if (laden && !deep && (dark || p.worn) && onThing(o) && takes(p, o)) return 3 / 2 + rank / 100; if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; if (dark && rank <= 3) return 9 + 1 / 2; /* late at night a bed further off comes before work */ } else if (rank <= 1 && !takes(p, o)) return 1;
+    if (o === down) return lifted ? 4 + 1 / 2 : full ? (busy ? 5 : 14) : 80; /* beside a tree it is what frees the hands for the axe */ if (lays(o)) return 81;
+    if (takes(p, o) && rank < 9 && (full || lifted || rank <= 1)) return 4 + rank / 100; // where it is needed, then where things are kept, then the ground
     if (lifts(o)) return put ? 70 + rank : 10 + Math.min(rank, o.say.with?.what === 'water' ? 9 : 5) + 1 / 2; return 10 + rank; // what was just laid down is not the next thing to pick up
   };
   const sorted = (l: Offer[]): [o: Offer, n: number][] => l.map((o): [Offer, number] => [o, level(o)]).sort((a, b) => a[1] - b[1]); // equal ones stay as they were given

@@ -12,7 +12,7 @@ export const text: Record<string, string> = {
   pack: 'Making a backpack for the walk', sack: 'Making a sack for the walk', yoke: 'Making a water pole', mend: 'Fixing it', yard: 'Working on the yard', way: 'Building the big road', 'way-load': 'Getting loads for the big road',
   haul: 'Taking {what} to {town}', 'haul-for': 'Going to {town} for {what}', back: 'Bringing {what} home', 'back-empty': 'Walking home', stay: 'Staying on this side until it is light',
   /* what a button says, and with a plus the small line below it */
-  'yoke-make': 'Make a water pole', 'yoke-make+': 'Twice the water', 'way-lay': 'Build the big road', 'way-lay+': 'Four wood or stone', 'yard-more': 'Make the yard nicer', 'yard-more+': 'Practice for a builder',
+  'yoke-make': 'Make a water pole', 'yoke-make+': 'Twice the water', 'way-lay': 'Build the big road', 'way-lay+': 'Four wood or stone', 'yard-more': 'Make the yard nicer', 'food-first': 'Food comes first', 'yard-more+': 'Practice for a builder',
   /* why not */
   'needs-loads': 'Needs 4 wood or stone', 'needs-loads++': 'Needs four wood or four stone, {n} here.', elbows: 'Enough people here',
 };
