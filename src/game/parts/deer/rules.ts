@@ -18,6 +18,7 @@ export const REACH = { spear: 25, bow: 64 } as const; const HEARS = 132; const N
 const LOUD = 3; export const UP = 3; const OFF = 7; const SHY = 6; const BEAT = 10; // how much one look at somebody walking adds, from where they look up, from where they run, what is left when they have run; one goes off every BEAT ticks
 const STAY = 400; const STEP = 14; const RUN = 3; export const LIES = 60; // ticks: on one spot, a cell at a walk, a cell at a run, how long one that was hit is seen
 /** Hits in a hundred, by how good somebody is. */
+const TEACHES = [4, 1, 1] as const; // practice for one throw, by level
 const HITS = { spear: [60, 80, 95], bow: [75, 90, 98] } as const;
 
 /** `h`: how alarmed a group was, and when. Left out while nobody has come near it. */
@@ -66,7 +67,7 @@ export function whereAt(w0: Readonly<World>, x: Thing, t: Tick = w0.t): Where {
   const w = w0 as World; if (x.n.down) return { c: x.at, from: x.at, to: x.at, f: 1, pose: 'down' };
   if (running(x)) { const { cells } = pathOf(w, x.land, Number(x.n.from), Number(x.n.to), 'beast'); const k = Math.max(0, Math.min(cells.length - 1, (t - Number(x.n.t0)) / RUN)); const i = Math.floor(k); return { c: cells[i], from: cells[i], to: cells[Math.min(cells.length - 1, i + 1)], f: k - i, pose: 'run' }; }
   const l = round(w, x); const at = t + no(x.id) * 137; const k = Math.floor(at / STAY); const r = at % STAY; const spot = (n: number): Cell => l[roll(w.seed, 'deer/spot', x.id, n) % l.length]; const a = spot(k - 1); const b = spot(k); const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const all = Math.max(Math.abs(du), Math.abs(dv)) * STEP; const up = alarm(w, x.land, String(x.n.g)) >= UP;
-  if (r < all) { const f = r / all; return { c: a + Math.round(dv * f) * WIDE + Math.round(du * f), from: a, to: b, f, pose: 'walk' }; }
+  if (r < all) { const part = (d: number): number => Math.floor((2 * d * r + all) / (2 * all)); return { c: a + part(dv) * WIDE + part(du), from: a, to: b, f: r / all, pose: 'walk' }; }
   return { c: b, from: a, to: b, f: 1, pose: up ? 'up' : pickOf(w.seed, 'deer/eat', x.id, Math.floor(at / 80), 4) ? 'eat' : 'calm' };
 }
 
@@ -142,7 +143,7 @@ const aims = (p: Person, x: Thing): Act => ({ kind: 'deer/throw', on: x.id, need
 /** What is on the buttons. In the dark they are not seen beyond the light. */
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p) || p.pulls) return NONE; const l = about(w, p, NOTICED).filter((q) => visible(w, p.land, q.c)); if (!l.length) return NONE; const [{ x, d }] = l; const how = arm(p); const why: Partial<Offer> = !armed(p) ? { whyNot: say('needs-spear'), rank: 9 } : full(w, p) ? { whyNot: FULL, rank: 9 } : {};
-  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 1, ...why }]; if (!armed(p) && d > HEARS) return NONE;
+  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 1, ...why }]; if (!armed(p)) return NONE; // the card of a deer says what is needed
   return [{ act: { kind: 'deer/sneak', on: x.id, need: 0 }, say: say('sneak'), give: { k: 'deer/sneak', d: { on: x.id } }, rank: 2, ...why }];
 }
 function entry(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[] {
@@ -157,10 +158,13 @@ function hit(w: World, p: Person, x: Thing): Effect[] {
   return [...(meat ? [{ do: 'goods', at: p.id, what: 'meat', n: meat } as const] : []), ...(hide ? [{ do: 'goods', at: p.id, what: 'hide', n: 1 } as const] : []), ...(loads(rest) ? [lies(rest)] : []), gone];
 }
 /** Does it hit? By how good they are, what they hold and the moment. */
-const strikes = (w: World, p: Person, x: Thing): boolean => pickOf(w.seed, 'deer/throw', `${p.id}|${x.id}`, w.t, 100) < HITS[arm(p)][w.rules.jobs ? others.jobs.level(w, p.id, 'hunter') : 0];
+const levelOf = (w: World, p: Person): 0 | 1 | 2 => (w.rules.jobs ? others.jobs.level(w, p.id, 'hunter') : 0);
+const strikes = (w: World, p: Person, x: Thing): boolean => pickOf(w.seed, 'deer/throw', `${p.id}|${x.id}`, w.t, 100) < HITS[arm(p)][levelOf(w, p)];
+/** A throw is over in a second, so what it teaches is given and not counted in ticks: as much as a few minutes of other work. */
+const learnt = (w: World, p: Person): Effect[] => (w.rules.jobs ? [{ do: 'ask', k: 'jobs/knows', d: { who: p.id, job: 'hunter', points: TEACHES[levelOf(w, p)] } }] : []);
 function done(w: World, p: Person, act: Act): Effect[] {
   const x = w.things[act.on as ThingId]; if (act.kind !== 'deer/throw' || !alive(x) || x.land !== p.land || !armed(p)) return []; const at = whereAt(w, x).c; const c = placeOf(w, p); if (running(x) || apart2(at, c) > REACH[arm(p)] + 20) return []; const got = strikes(w, p, x); const tell: Effect[] = p.by ? [{ do: 'news', weight: 1, who: [p.id], at, land: p.land, say: got ? say('hit', { name: p.name }) : say('miss') }] : [];
-  return [...(got ? hit(w, p, x) : []), ...flee(w, p.land, String(x.n.g), c, got ? x.id : undefined), ...tell];
+  return [...(got ? hit(w, p, x) : []), ...flee(w, p.land, String(x.n.g), c, got ? x.id : undefined), ...learnt(w, p), ...tell];
 }
 /** A hunt that nobody saw, for `hands/hunt`: one of those on that bank, the one they went for if it is still there. */
 function hunt(w: World, p: Person, act: Act): Effect[] { if (!armed(p)) return []; const c = placeOf(w, p); const side = sideOf(w, p.land, c); const x = w.things[act.on as ThingId]; const y = alive(x) && x.land === p.land && sideOf(w, p.land, x.at) === side ? x : game(w, p.land, side)[0]; return y ? hit(w, p, y) : []; }

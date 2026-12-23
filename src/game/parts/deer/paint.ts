@@ -32,7 +32,7 @@ export const painters: Painter[] = [{
   /** Through the trees before it, so that it can be seen; the mark when it has heard something; what is thrown, on its way. */
   shine: (v): Stamp[] => {
     if (v.reach === 'wide') return []; const out: Stamp[] = []; const mark = new Set<unknown>(); for (const x of v.things) {
-      if (x.kind !== 'deer/deer' || x.n.down) continue; const h = itOf(v, x); if (v.dark < 0.5) out.push({ pic: deerPic(h.pose, h.right, h.frame, stagOf(v, x)), x: h.px, y: h.py, fade: 0.4 }); if (h.pose !== 'run' && !mark.has(x.n.g) && v.dark < 0.5 && alarm(v.w, v.land, String(x.n.g)) >= UP) { mark.add(x.n.g); out.push({ pic: heardPic(Math.floor(v.clock * 4) % 2), x: h.px + (h.right ? 15 : -15), y: h.py - 44 }); }
+      if (x.kind !== 'deer/deer' || x.n.down) continue; const h = itOf(v, x); if (v.dark < 0.5) out.push({ pic: deerPic(h.pose, h.right, h.frame, stagOf(v, x)), x: h.px, y: h.py, fade: 0.4 }); if (h.pose !== 'run' && !mark.has(x.n.g) && v.dark < 0.5 && alarm(v.w, v.land, String(x.n.g)) >= UP) { mark.add(x.n.g); out.push({ pic: heardPic(Math.floor(v.clock * 4) % 2), x: h.px + (h.right ? 15 : -15), y: h.py - 38 }); }
     }
     for (const p of v.shown) { const s = p.plan?.steps[0]; if (s?.do !== 'act' || s.act.kind !== 'deer/throw' || p.mask) continue; const x = v.w.things[s.act.on as Thing['id']]; const k = (shareOf(v, p) - 0.6) / 0.4; if (!x || k <= 0) continue; const h = itOf(v, x); const [a, b] = cellPx(placeOf(v.w as World, p) as Cell); const dx = h.px - a; const dy = h.py - b; out.push({ pic: flyingPic(dx, dy, p.hand === 'bow' || !!p.belt?.includes('bow')), x: Math.round(a + dx * k), y: Math.round(b + dy * k - 20 - 14 * k * (1 - k)) }); }
     return out;

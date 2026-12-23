@@ -1,4 +1,5 @@
 import { apart2, isDark, isGrown, litAt, pathOf, placeOf, reach, sideOf, stand, steered } from '../../core.ts';
+import { armed } from '../../having.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import type { Thing, ThingId, World } from '../../types.ts';
 import { whereAt } from './rules.ts';
@@ -8,8 +9,8 @@ const deerOf = (w: World, picked: PanelProps['picked']): Thing | null => { const
 const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
 /** What it does now, and how to get near it. */
 function Card({ v, picked, words }: PanelProps) {
-  const w = v.w as World; const x = deerOf(w, picked); if (!x) return null; const say = (key: string): string => words({ key: `deer/${key}` }); const { pose, c } = whereAt(w, x); if (isDark(w.t) && !litAt(w, x.land, c)) return <p>{say('card-dark')}</p>;
-  return <><p>{say(`card-${pose}`)}</p><dl className="gl deer-ways"><Row is={say('way-near')}>{say('near-does')}</Row><Row is={say('way-fast')}>{say('fast-does')}</Row><Row is={say('way-get')}>{say('get-does')}</Row></dl></>;
+  const w = v.w as World; const x = deerOf(w, picked); if (!x) return null; const say = (key: string): string => words({ key: `deer/${key}` }); const { pose, c } = whereAt(w, x); const me = steered(w)[0]; if (isDark(w.t) && !litAt(w, x.land, c)) return <p>{say('card-dark')}</p>;
+  return <><p>{say(`card-${pose}`)}</p><dl className="gl deer-ways"><Row is={say('way-near')}>{say('near-does')}</Row><Row is={say('way-fast')}>{say('fast-does')}</Row><Row is={say('way-get')}>{say('get-does')}</Row></dl>{me && !armed(me) && <p>{say('needs-spear')}</p>}</>;
 }
 /** As far as they do not hear anybody, and no further. */
 const go: Panel['go'] = (v, picked) => {
