@@ -125,6 +125,7 @@ function barred(w: World, land: LandId, c: Cell, cleared: boolean): 'open' | 'tr
   for (const x of [...wallsOf(c), doorOf(c)]) if (g[x] !== '.' && !(cleared && g[x] === 'w')) return g[x] === 'w' ? 'trees' : 'open';
   for (const x of about(c, 2, 2, 2)) if (apart2(x, c) <= 4 && (!openAt(w, land, x) || '~:='.includes(g[x]))) return 'open'; for (const x of about(c, 1, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return 'trees';
   for (const x of thingsOf(w, land)) { const d = apart2(x.at, c); if (d <= 25 && (x.beds || x.kind === 'homes/site' || x.kind === 'food/field')) return 'near'; if (d <= 4 && (x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind === 'homes/barrel')) return 'near'; }
+  for (const x of thingsOf(w, land, 'work/road')) if (x.way && apart2(x.at, c) <= 900) { const walls = new Set([...wallsOf(c), doorOf(c)]); if (x.way.cells.some((q) => walls.has(q))) return 'way'; } // people have laid a way there
   return fitsHouse(w, land, c) ? null : 'way';
 }
 /** Every cell from 4 to 22 cells away, the nearest first; not right below, where a house would hide what stands there. */
@@ -173,6 +174,7 @@ function offersFor(w: World, p: Person): Offer[] {
     if (near) give('homes/lie', near.id, { at: near.id }, deep ? 1 : 4, say(!dark ? (near.beds ? 'homes/nap' : 'homes/nap-fire') : late ? 'homes/lie-late' : near.beds ? 'homes/lie' : near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire'));
     const there = near || !dark || late ? null : bedFor(w, p) ?? fireFor(w, p); if (there) give('homes/lie', there.id, { at: there.id }, deep ? 3 : 6, say(there.beds ? 'homes/to-bed' : 'homes/to-fire'));
     if (!near && dark && bedded(w, land, c) === c) give('homes/lie', c, { at: null }, 8, late ? say('homes/lie-bare') : cold ? say('homes/lie-out', { n: cold + Number(p.trait === 'adventurous') }) : say('homes/lie-bare')); // not on a trunk over the river
+    const o = out[out.length - 1]; if (!near && o?.act.on === c && others.wolves.after(w, p.id)) { o.whyNot = say('homes/growl'); o.rank = 9; } // they would bite whoever lies there
   }
   /* water */
   if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? BARREL)) give('homes/pour', x.id, { at: x.id }, 1);
@@ -187,7 +189,7 @@ function offersFor(w: World, p: Person): Offer[] {
   }
   if (isGrown(w, p) && !p.pulls) {
     const t = whose(w, land, c); const wants = t !== null && ((p.load.wood ?? 0) >= 2 || (t > 0 && bedless(w, `t${t}`) > 0)) && !laid(w, land, c, t ? `t${t}` : null); const no = wants ? barred(w, land, c, true) : null;
-    if (wants) out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say('homes/mark', { n: PIECES }), ...(no ? { whyNot: say(`homes/no-${no}`) } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
+    if (wants) out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say(others.jobs.makes(w, p.id, 'homes/build') === 'rough' ? 'homes/mark-rough' : 'homes/mark', { n: PIECES }), ...(no ? { whyNot: say(`homes/no-${no}`) } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
   }
   return out;
 }

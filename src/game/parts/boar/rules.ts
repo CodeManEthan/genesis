@@ -316,4 +316,6 @@ export const part: Part = {
   offers: offersFor, ready, done, tasks, hour, dawn, goal,
   tick(w, land) { const l = first(w, land); if (l.length) return l; const x = boarOf(w, land); return x ? lives(w, land, x) : NONE; },
 };
-export const offers = { minds };
+/** The same for the buttons of others, as a number: what a charge would take from them, 0 when none comes. */
+const priceOf = (w: World, who: PersonId, c: Cell, need: number): number => { const p = w.people[who]; if (!p) return 0; const k = price(w, p, c, need); return k.is === 'charge' || k.is === 'short' ? k.n : 0; };
+export const offers = { minds, price: priceOf };
