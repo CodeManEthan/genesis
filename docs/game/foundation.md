@@ -325,7 +325,7 @@ export interface Part {
   offers?(w: World, who: Person): Offer[];
   tasks?(w: World, town: Town): Task[];
   land?(w: World, land: LandId): Effect[]; // once: when a land is first measured, or this part is new to a world that has it
-  fits?(w: World, who: Person, k: Kind, at: Cell): Say | null; // may an offer with `make: 'spot'` go there? Null when it may, else why not
+  fits?(w: World, who: Person, k: Kind, at: Cell, d?: unknown): Say | null; // `d`: the offer's own `give.d`. May an offer with `make: 'spot'` go there? Null when it may, else why not
   ready?(w: World, who: Person, act: Act): boolean; // asked as the work ends. False keeps the work done and lets the person go
   done?(w: World, who: Person, act: Act): Effect[]; // the work an act needed is all there
   helps?(w: World, who: Person, kind: string): number; // how well they do this work, 100 is plain
