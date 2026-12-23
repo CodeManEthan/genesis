@@ -2,7 +2,7 @@ import { GOODS, type Goods } from '../../types.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Sheet } from '../../page/types.ts';
 import { edgePic } from '../../page/stage-canvas.ts';
-import { aimPic, bannerPic, barPic, basketPic, dotPic, goalPic, hearthPic, spotPic, storePic, wornPic } from './art.ts';
+import { aimPic, bannerPic, barPic, basketPic, dotPic, goalPic, hearthPic, offPic, spotPic, storePic, wornPic } from './art.ts';
 import { buttonsOf } from '../../page/Picture.tsx';
 import { icons } from './icons.ts';
 
@@ -11,7 +11,7 @@ const Stores = () => <Shelf of={STORES.map(([name, g]) => ({ name, pic: storePic
 const Baskets = () => <Shelf scale={3} of={([['empty', {}], ['a little food', { food: 2 }], ['sticks and food', { withies: 8, food: 3 }], ['full of food', { food: 10 }], ['full of all sorts', { withies: 12, food: 3, wood: 2, stone: 4 }]] as [string, Goods][]).map(([name, g]) => ({ name, pic: basketPic(g, name.startsWith('full')) }))} />;
 const Marks = () => <Shelf of={[
   ...[0, 1, 2, 3].map((k) => ({ name: `next step, beat ${k + 1}`, pic: goalPic(k) })), { name: 'next step, no arrow', pic: goalPic(0, false) },
-  { name: 'one of the first two', pic: dotPic(false, false) }, { name: 'the one being walked', pic: dotPic(true, true) }, { name: 'a squad, far off', pic: bannerPic(0) }, { name: 'ground worn by feet', pic: wornPic(1) }, { name: 'where a tap sent them', pic: spotPic() },
+  { name: 'one of the first two', pic: dotPic(false, false) }, { name: 'the one being walked', pic: dotPic(true, true) }, { name: 'a squad, far off', pic: bannerPic(0) }, { name: 'ground worn by feet', pic: wornPic(1) }, { name: 'where a tap sent them', pic: spotPic() }, ...[0, 1, 2, 7].map((k) => ({ name: 'a marked spot is that way, out of the picture', pic: offPic(k) })),
   { name: 'what the first button means, a tree', pic: aimPic() }, { name: 'the same, a store', pic: aimPic(26) }, ...[0, 0.4, 1].map((k) => ({ name: `work, ${Math.round(k * 100)} of 100`, pic: barPic(k) })), { name: 'a town at night, far off', pic: hearthPic() },
 ]} />;
 const Edge = () => <Shelf scale={1} of={(['spring', 'summer', 'autumn', 'winter'] as const).map((s) => ({ name: s, pic: edgePic(s) }))} />;

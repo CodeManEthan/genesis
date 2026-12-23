@@ -4,14 +4,14 @@ export const text: Record<string, string> = {
   'mark-shelter': 'Little shelter', 'mark-shelter+': 'Two can sleep in it', 'mark-basket': 'Basket', 'mark-basket+': 'A small store', 'mark-store': 'Wooden store', 'mark-store+': 'As big as eight baskets', 'mark-barrel': 'Water barrel', 'mark-barrel+': 'Holds water for twenty', 'mark-sign': 'Town sign', 'mark-sign+': 'Names this place',
   'mark-house': 'House', 'mark-house+': 'Three beds', 'mark-house-rough': 'House', 'mark-house-rough+': 'Only two beds', 'mark-cart': 'Cart', 'mark-cart+': 'Brings 24 wood at once', 'mark-cart-rough': 'Cart', 'mark-cart-rough+': 'Brings 16 wood at once',
   'build-shelter': 'Build the shelter', 'build-basket': 'Weave the basket', 'build-store': 'Build the store', 'build-barrel': 'Build the barrel', 'build-sign': 'Put up the sign', 'build-house': 'Build the house', 'build-cart': 'Build the cart',
-  draw: 'Get water', drink: 'Drink', 'drink+': 'Once a day', clear: 'Cancel this', stack: 'Add {what}', pour: 'Put water in barrel',
+  draw: 'Get water', drink: 'Drink', 'drink+': 'Once a day', clear: 'Take the mark away', stack: 'Add {what}', pour: 'Put water in barrel',
   'away-basket': 'Take basket away', 'away-basket+': 'What is in it stays here', 'away-shelter': 'Take shelter away', 'away-sign': 'Take sign away', 'away-barrel': 'Take barrel away', live: 'Live here', 'live+': 'With whoever follows',
   lie: 'Sleep in the house', 'lie-shelter': 'Sleep in the shelter', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'No rest if it goes out', 'lie-low-wolves': 'Sleep by the fire', 'lie-low-wolves+': 'If it goes out: wolves', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-out-wolves': 'Sleep outside', 'lie-out-wolves+': '{n} health, wolves near', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
   nap: 'Sleep in the house', 'nap+': 'Over five hours', 'nap-shelter': 'Sleep in the shelter', 'nap-shelter+': 'Over five hours', 'nap-fire': 'Sleep by the fire', 'nap-fire+': 'Over five hours',
   'to-bed': 'Go to bed', 'to-bed+': 'In the house', 'to-shelter': 'Go to shelter', 'to-shelter+': 'And sleep there', 'to-fire': 'Go sleep by fire',
   growl: 'Wolves too close. Go to a light first', 'name-it': 'Name it',
   /* why not */
-  'needs-first': 'Add {what} first', elbows: 'Enough people here',
+  'needs-first': 'Needs {what}', elbows: 'Enough people here',
   'no-open': 'Needs more open ground', 'no-trees': 'Trees in the way', 'no-near': 'No room here', 'no-way': 'Blocks the way',
   /* what somebody is doing by themselves */
   sleep: 'Asleep in a house', sheltered: 'Asleep in a shelter', 'by-fire': 'Asleep by the fire', out: 'Asleep outside', rested: 'Catching up on sleep', timber: 'Bringing {what} to build with', building: 'Building', marking: 'Marking the place', drinking: 'Going to drink',

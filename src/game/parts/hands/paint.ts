@@ -56,15 +56,15 @@ export function thinned(w: View['w'], land: LandId): number[] {
 }
 
 /* ---- people ---- */
-const POSE: Record<string, PersonAct> = { fell: 'chop', clear: 'chop', forage: 'gather', break: 'gather', stone: 'gather', plant: 'gather', fire: 'warm', relight: 'warm', cook: 'warm', 'fire-away': 'gather', axe: 'hammer', spear: 'hammer', sack: 'gather', pack: 'sit' };
-const CHORES: readonly PersonAct[] = ['gather', 'hammer', 'chop', 'gather'];
+const POSE: Record<string, PersonAct> = { fell: 'chop', clear: 'chop', forage: 'gather', break: 'gather', stone: 'warm', plant: 'warm', fire: 'warm', relight: 'warm', cook: 'warm', 'fire-away': 'warm', axe: 'hammer', spear: 'hammer', sack: 'gather', pack: 'sit' };
+const CHORES: readonly PersonAct[] = ['warm', 'hammer', 'chop', 'warm']; // 'gather' has a crate of red berries with it: only for picking them, or with `grass`, a sheaf in its place
 const SIGNS: Partial<Record<Person['trait'], Shift['over']>> = { adventurous: FEATHER, charismatic: SASH };
 /** What they are at: a pose, and which way they turn for it. */
 function busy(v: View, p: Person): Partial<PersonState> & Shift {
   const s = p.plan?.steps[0]; if (!s || p.mask) return {}; const [x] = pxOfTile(v.where(p).gx, v.where(p).gy); const to = (c: number): Partial<PersonState> => { const d = cellPx(c)[0] - x; return Math.abs(d) < 3 ? {} : { faceRight: d > 0 }; };
   if (s.do === 'act') {
     const [part, kind] = s.act.kind.split('/'); const on = typeof s.act.on === 'string' ? v.w.things[s.act.on]?.at : s.act.on; const turn = on === undefined ? {} : to(on);
-    if (s.act.kind === 'hands/hunt') return { spear: 'level', ...turn }; const act = part === 'hands' ? POSE[kind] : part === 'life' ? undefined : CHORES[Number(p.id.slice(1)) % 4]; return act ? { act, ...turn, ...(kind === 'pack' && part === 'hands' ? { over: SEWING } : {}), ...(kind === 'sack' && part === 'hands' ? { grass: 1 as const } : {}) } : turn;
+    if (s.act.kind === 'hands/hunt') return { spear: 'level', ...turn }; const act = part === 'hands' ? POSE[kind] : part === 'life' ? undefined : CHORES[Number(p.id.slice(1)) % 4]; return act ? { act, ...turn, ...(kind === 'pack' && part === 'hands' ? { over: SEWING } : {}), ...((kind === 'sack' || kind === 'break') && part === 'hands' ? { grass: 1 as const } : {}) } : turn;
   }
   if (s.do === 'sleep') return { act: 'sleep' }; if (s.do !== 'wait') return {};
   for (const f of v.things) if (f.kind === 'hands/fire' && f.light && (f.light.to < 0 || f.light.to > v.w.t) && apart2(f.at, Math.floor(p.v / 4096) * 80 + Math.floor(p.u / 4096)) <= 12) return { act: Number(p.id.slice(1)) % 3 ? 'warm' : 'sit', ...to(f.at) };

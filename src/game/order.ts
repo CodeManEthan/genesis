@@ -8,6 +8,8 @@ import { offers as ask } from './offers.ts';
 export interface Shown { near: Offer[]; make: Offer[] }
 /** So many are seen at once. More only when each of them is worth a button. */
 export const AT_ONCE = 6;
+/** From this rank on it is never a button of its own: only behind More. */
+export const LAST = 40;
 const GRAY = 2; // so many at most that cannot be pressed now
 
 const lifts = (o: Offer): boolean => o.is === 'lift'; const lays = (o: Offer): boolean => o.is === 'lay'; const sleeps = (o: Offer): boolean => o.is === 'sleep';
@@ -29,7 +31,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
   const deep = all.some((o) => sleeps(o) && !o.whyNot && (o.rank ?? 5) <= 1); const laden = all.some((o) => onThing(o) && !o.make && !o.whyNot && takes(p, o)); // only deep in the night does a bed come before what they have in the arms
   /** Danger, somebody in need, bed, light; then what follows from what they hold; then everything else as its part ranks it. */
   const level = (o: Offer): number => {
-    const rank = o.rank ?? 5; if (o.whyNot) return o === busy ? 6 : o.whyNot.key === 'hands/in-arms' ? 90 : 91;
+    const rank = o.rank ?? 5; if (o.whyNot) return o === busy ? 6 : o.whyNot.key === 'hands/in-arms' ? 90 : rank <= 2 ? 13 : 91; /* a house that lacks wood says so before the next tree is cut */
     if (lights(o)) { if (growl) return 0; if (blind) return 3; }
     if (last && !lifted && !put && !full && lifts(o) && (o.rank ?? 5) <= 3 && far(w, c, o.act.on) <= 1) return 3; // what the last piece of work left at their feet
     if (laden && !deep && (dark || p.worn) && onThing(o) && takes(p, o)) return 3 / 2 + rank / 100; if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; if (dark && rank <= 3) return 9 + 1 / 2; /* late at night a bed further off comes before work */ } else if (rank <= 1 && !takes(p, o)) return 1;
@@ -41,7 +43,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
   let gray = 0; const near = sorted(all.filter((o) => !o.make)).filter(([o]) => !o.whyNot || (o.whyNot.key !== 'hands/full' ? ++gray <= GRAY : o === busy));
   const make = sorted(all.filter((o) => o.make)).map(([o]) => o); const light = (o: Offer): boolean => blind && !o.whyNot && o.is === 'light';
   /* past the sixth only what matters stays, what can be picked up nowhere else, and letting go of what they have; a step to the side shows the rest */
-  const l = near.filter(([o, n], i) => i < AT_ONCE || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot) || o === down || (p.pulls !== null && o.act.on === p.pulls)).map(([o]) => o);
+  const l = near.filter(([o, n], i) => i < AT_ONCE || (o.rank ?? 5) >= LAST || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot) || o === down || (p.pulls !== null && o.act.on === p.pulls)).map(([o]) => o);
   if (l[0]?.hurts) { const safe = l.find((o) => !o.hurts && !o.whyNot && !lays(o)) ?? l.find((o) => !o.hurts && !o.whyNot); if (safe) l.unshift(...l.splice(l.indexOf(safe), 1)); } // what may cost health is never the first thing under the thumb
   return { near: l, make: [...make.filter(light), ...make.filter((o) => !light(o))] };
 }
