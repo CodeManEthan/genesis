@@ -53,14 +53,16 @@ const plenty = (good) => (seed) => {
   p.to(12).put(['life', { do: 'goods', at: p.store().id, what: good, n: 40 }]); const l = []; let had = food(p); for (let d = 0; d < 6; d++) { p.run(d ? DAY : 30); l.push(`${had - food(p)}:${p.p(p.a).hunger}`); had = food(p); }
   return l.join(' ') === '4:3 4:2 4:1 4:0 2:0 2:0' ? {} : { bad: `portions and hunger from day to day: ${l.join(' ')}` };
 };
-/** Ten hours at the shaft every day, between two spots by the door. What went off the store and is not in anybody's arms was eaten. */
+/** Ten hours at the shaft every day, between two spots by the door. What goes off the store and is not in anybody's arms was eaten. */
 const puller = (near, good) => (seed) => {
   const p = lived(seed); plain(p); if (near) p.watch(); const { w } = p; const at = p.at(p.a); bare(p); const id = `x${w.next}`; const got = [];
-  p.put(['life', { do: 'goods', at: p.store().id, what: good, n: 60 }], ['hands', { do: 'thing', kind: 'hands/cart', land: L, at, more: { town: T(p), room: 24, pull: 1, puller: null, holds: {} } }], ['life', { do: 'plan', who: p.a, plan: null }]);
-  const to = p.near(at, (i) => G.apart2(i, at) >= 16 && G.openAt(w, L, i, 'cart') && G.reach(w, L, i, at, 'cart')); const leg = Math.ceil(G.cost(w, L, at, to, 'cart') / 100); p.run(DAY - w.t); // 7 in the morning of the first whole day
-  for (let d = 1; d <= 11; d++) {
+  p.put(['life', { do: 'goods', at: p.store().id, what: good, n: 60 }], ['hands', { do: 'thing', kind: 'hands/cart', land: L, at, more: { town: T(p), room: 24, pull: 1, puller: null, holds: {} } }], ['life', { do: 'plan', who: p.a, plan: null }], ['life', { do: 'move', who: p.b, land: L, at }], ['life', { do: 'plan', who: p.b, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 40 * DAY }], gone: 0, start: at } }]); p.set(p.b, { ate: 1e6 }).set(p.a, { ate: G.dayOf(w.t), fed: 0, toil: 0 }); // the other one stands by and eats nothing: both have one store
+  /* all that can be eaten: a meal takes away from it, berries gathered in the evening add to it at another time */
+  const there = () => G.thingsOf(w, L).reduce((n, x) => n + G.feeds(x.holds ?? {}), 0) + G.peopleOf(w).reduce((n, q) => n + G.feeds(q.load) + q.fed, 0); let eaten = 0; const live = (hours) => { for (let h = 0; h < hours * 20; h++) { const had = there(); p.run(HOUR / 20); eaten += Math.max(0, had - there()); } };
+  const to = p.near(at, (i) => G.apart2(i, at) >= 16 && G.openAt(w, L, i, 'cart') && G.reach(w, L, i, at, 'cart')); const leg = Math.ceil(G.cost(w, L, at, to, 'cart') / 100); live((DAY - w.t) / HOUR); // 7 in the morning of the first whole day
+  for (let d = 1; d <= 11; d++) { p.set(p.b, { health: 10 });
     const steps = [{ do: 'go', to: w.things[id].at }, { do: 'hitch', at: id }]; for (let t = 0, i = 0; t < 6000; t += leg, i++) steps.push({ do: 'go', to: i % 2 ? at : to }); steps.push({ do: 'go', to: at }, { do: 'unhitch' });
-    p.put(['life', { do: 'plan', who: p.a, plan: { from: 'hands', why: { key: 'hands/cart' }, steps, gone: 0, start: p.at(p.a) } }]); p.run(DAY - 3 * HOUR); const q = w.people[p.a]; if (d > 9) got.push((60 * G.FEEDS[good] - G.feeds(p.store().holds) - G.feeds(q.load) - q.fed) / G.MEAL); p.run(3 * HOUR);
+    p.put(['life', { do: 'plan', who: p.a, plan: { from: 'hands', why: { key: 'hands/cart' }, steps, gone: 0, start: p.at(p.a) } }]); live(21); if (d > 9) got.push(eaten / G.MEAL); live(3);
   }
   return got.join() === '14,16' && !w.people[p.a].hunger ? {} : { bad: `${got.join(' and ')} meals, hunger ${w.people[p.a].hunger}` };
 };
@@ -142,7 +144,7 @@ const looks = (seed) => { const p = new Play(seed); const l = [p.a, p.b].map((i)
 const games = (seed) => { const a = new Play(seed).run(DAY); const b = new Play(seed).run(DAY); if (G.checksum(a.w) !== G.checksum(b.w)) return { bad: 'one seed, two worlds' }; const c = new Play(seed + 1); return G.run(surveyFor(seed).ground) === G.run(surveyFor(seed + 1).ground) || c.w.seed === a.w.seed ? { bad: 'two seeds, one valley' } : {}; };
 
 /** A town of ten, a leader among them, somewhere to lie by the store, and a spot out of sight of any light. */
-const town = (seed) => { const p = lived(seed).met(); p.watch(); const S = p.store(); for (let i = 0; i < 8; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: 'hardy', land: L, at: S.at, town: T(p) }]); for (const what of ['food', 'wood']) p.put(['life', { do: 'goods', at: S.id, what, n: 40 }]); const l = G.peopleOf(p.w).map((q) => q.id); p.give('lead/yes', { who: l[0] }, 'u0').run(1); const at = p.near(S.at, (c) => G.openAt(p.w, L, c) && G.sideOf(p.w, L, c) === G.sideOf(p.w, L, S.at) && G.apart2(c, S.at) >= 100 && G.apart2(c, S.at) <= 240); return { p, S, l, at }; };
+const town = (seed) => { const p = lived(seed).met(); p.watch(); const S = p.store(); for (let i = 0; i < 8; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: 'hardy', land: L, at: S.at, town: T(p) }]); p.put(['life', { do: 'goods', at: S.id, what: 'food', n: 40 }], ['life', { do: 'goods', at: S.id, what: 'wood', n: 20 }]); const l = G.peopleOf(p.w).map((q) => q.id); p.give('lead/yes', { who: l[0] }, 'u0').run(1); const at = p.near(S.at, (c) => G.openAt(p.w, L, c) && G.sideOf(p.w, L, c) === G.sideOf(p.w, L, S.at) && G.apart2(c, S.at) >= 100 && G.apart2(c, S.at) <= 240); return { p, S, l, at }; };
 const falls = (p, id, at) => p.put(['life', { do: 'move', who: id, land: L, at }], ['life', { do: 'hurt', who: id, n: 20, how: { key: 'life/starved' } }]);
 /** Everybody but one stands in a squad and was told to hold, and that one falls at 20: somebody comes out of the ranks, carries them and goes back. By day whoever is steered and up keeps the others. */
 const ranks = (seed) => {
@@ -162,7 +164,7 @@ const beds = (seed) => {
 };
 /** The meals that are said to be eaten at dawn are the ones that are: five mornings, a hardy one among them, near. */
 const count = (seed) => {
-  const p = lived(seed).met(); const S = p.store(); p.watch(); for (let d = 0; d < 5; d++) { p.to(5); p.run(HOUR - 5); S.holds; p.put(['life', { do: 'goods', at: p.store().id, what: 'food', n: 30 }]); if (d === 2) p.set(p.b, { hunger: 1 }); if (d === 3) p.set(p.b, { toil: 12_000 }); const id = p.store().id; const said = G.larderOf(p.w, id); const had = food(p); p.run(12); const gone = (had - food(p)) / 2; if (said.day !== gone) return { bad: `day ${d}: said ${said.day}, eaten ${gone}` }; } return {};
+  const p = lived(seed).met(); const S = p.store(); p.watch(); for (let d = 0; d < 5; d++) { p.to(5); p.run(HOUR - 5); S.holds; p.put(['life', { do: 'goods', at: p.store().id, what: 'food', n: 30 }]); if (d === 2) p.set(p.b, { hunger: 1 }); if (d === 3) p.set(p.b, { toil: 12_000 }); const said = G.larderOf(p.w, T(p)); const had = food(p); p.run(12); const gone = (had - food(p)) / 2; if (said.day !== gone) return { bad: `day ${d}: said ${said.day}, eaten ${gone}` }; } return {};
 };
 
 const t = (l) => `middle ${sec(middle(l.filter((x) => x.ticks).map((x) => x.ticks)))} s, worst ${sec(Math.max(...l.map((x) => x.ticks ?? 0)))} s`;
