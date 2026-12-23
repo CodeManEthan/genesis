@@ -170,6 +170,7 @@ export type Entry = { t: Tick; by: PlayerId } & (WorldEntry | PartEntry);
 export interface World {
   seed: number; t: Tick; away: Tick | null; // the tick somebody left, while the game is closed
   begun: Tick; // when the newest hour began, so that none is lived twice or left out
+  owed?: number; // what the far lands have cost beyond their share of the ticks so far: see `share`
   next: number; // the next number for a new person, thing, town, squad or trip
   rules: Partial<Record<PartName, number>>;
   lands: Record<LandId, Land>; towns: Record<TownId, Town>; people: Record<PersonId, Person>;

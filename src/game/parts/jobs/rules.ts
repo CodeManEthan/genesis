@@ -15,6 +15,8 @@ import { text } from './words.ts';
 interface Slice { beside: Record<PersonId, Partial<Record<Job, number>>>; hands: Record<string, [good: number, all: number]>; self: PersonId[]; top: Record<TownId, Partial<Record<Job, [id: PersonId, name: string][]>>>; laid: LandId[]; brewed: Record<PersonId, number> }
 const NEW: Slice = { beside: {}, hands: {}, self: [], top: {}, laid: [], brewed: {} };
 const sliceOf = (w: World): Slice => ({ ...NEW, ...(w.slices.jobs as Slice | undefined) });
+const selves = new WeakMap<readonly PersonId[], Set<PersonId>>(); // a list of thousands that everybody is asked after. It is never changed, only replaced
+const bySelf = (w: World, who: PersonId): boolean => { const l = (w.slices.jobs as Slice | undefined)?.self; if (!l?.length) return false; let s = selves.get(l); if (!s) selves.set(l, s = new Set(l)); return s.has(who); };
 
 /* ---- while the game is closed ----
  * A choice of this part's own, and it may change: people learn and forget then as they always do. With `false` both stand still. */
@@ -299,7 +301,7 @@ export const part: Part = {
 };
 export const offers = {
   level: (w: World, who: PersonId, job: Job): Level => { const p = w.people[who]; return p ? levelOf(p, job) : 0; },
-  asked: (w: World, who: PersonId): boolean => !!w.people[who]?.aim && !sliceOf(w).self.includes(who), // the player gave it to them
+  asked: (w: World, who: PersonId): boolean => !!w.people[who]?.aim && !bySelf(w, who), // the player gave it to them
   jobOf: (w: World, who: PersonId): Job | null => { const p = w.people[who]; return p ? jobOf(p) : null; },
   makes: (w: World, who: PersonId, kind: Kind): Grade | null => { const p = w.people[who]; return p ? makes(w, p, kind) : null; },
 };

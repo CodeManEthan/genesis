@@ -60,7 +60,7 @@ export function brought(w: Readonly<World>, t: Town, g: Good): boolean {
 }
 
 /* ---- the ground about a store ---- */
-interface Ground { stamp: number; felled: number; next: number; trees: Survey['trees'] | null; cells: Cell[] | null; banks: Cell[] | null }
+interface Ground { stamp: number; near: boolean; felled: number; next: number; trees: Survey['trees'] | null; cells: Cell[] | null; banks: Cell[] | null }
 const grounds = new WeakMap<Survey, Map<Cell, Ground>>();
 const wet = (g: string, c: Cell): boolean => { const u = c % WIDE; for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) if (du * du + dv * dv <= 4 && u + du >= 0 && u + du < WIDE && '~:='.includes(g[c + dv * WIDE + du] ?? ' ')) return true; return false; };
 /** What the land has about a cell, as the crow flies and whatever is built: looked up once. */
@@ -89,13 +89,15 @@ const downs = new WeakMap<readonly number[], Set<number>>(); const downOf = (l: 
 function grassBy(w: World, land: LandId, at: Cell): Cell | null { const walked = costTo(w, land, at); let best: Cell | null = null; let k = TOO_FAR; for (const c of aboutOf(w, land, at).grass) if (openAt(w, land, c) > 0) { const n = walked(c); if (n < k || (n === k && best !== null && c < best)) { best = c; k = n; } } return best; }
 const MANY = 160; // trees that are looked at again when something was built: the nearest that still stand
 /** Trees, berries and the bank on its own side of the river, the shortest walk first. It follows from the land and what has been felled and laid, and each of the three is looked for when somebody asks for it. */
-function groundOf(w: World, land: LandId, at: Cell): Ground { const { survey, stamp } = w.lands[land]; let m = grounds.get(survey); if (!m) grounds.set(survey, m = new Map()); let k = m.get(at); if (!k || k.stamp !== stamp) m.set(at, k = { stamp, felled: 0, next: 0, trees: null, cells: null, banks: null }); return k; }
+function groundOf(w: World, land: LandId, at: Cell): Ground { const { survey, stamp } = w.lands[land]; let m = grounds.get(survey); if (!m) grounds.set(survey, m = new Map()); let k = m.get(at); const near = isNear(w, land); if (!k || k.stamp !== stamp || k.near !== near) m.set(at, k = { stamp, near, felled: 0, next: 0, trees: null, cells: null, banks: null }); return k; }
+/** How far off something is, to put it in order: by the walk where somebody may look on. Far off as the crow flies, if it can be got to at all: what is chosen from is weighed by the walk either way, and no map of the whole land is made after every stretch that is laid. */
+const farOff = (w: World, land: LandId, at: Cell): ((c: Cell) => number) => (isNear(w, land) ? costTo(w, land, at) : (c) => (reach(w, land, at, c) ? apart2(at, c) : TOO_FAR));
 /** The nearest `n` of some places that can be got to. */
-function nearestOf(w: World, land: LandId, at: Cell, l: readonly Cell[], n: number): Cell[] { const walked = costTo(w, land, at); return l.filter((c) => openAt(w, land, c) > 0 && walked(c) < TOO_FAR).sort((x, y) => walked(x) - walked(y) || x - y).slice(0, n); }
+function nearestOf(w: World, land: LandId, at: Cell, l: readonly Cell[], n: number): Cell[] { const walked = farOff(w, land, at); return l.filter((c) => openAt(w, land, c) > 0 && walked(c) < TOO_FAR).sort((x, y) => walked(x) - walked(y) || x - y).slice(0, n); }
 const cellsBy = (w: World, land: LandId, at: Cell): readonly Cell[] => groundOf(w, land, at).cells ??= nearestOf(w, land, at, aboutOf(w, land, at).cells, 64);
 const banksBy = (w: World, land: LandId, at: Cell): readonly Cell[] => groundOf(w, land, at).banks ??= nearestOf(w, land, at, aboutOf(w, land, at).banks, 8);
 function treesBy(w: World, land: LandId, at: Cell): Survey['trees'] {
-  const k = groundOf(w, land, at); const { felled } = w.lands[land]; if (k.trees && k.felled === felled.length) return k.trees; const all = aboutOf(w, land, at).trees; const walked = costTo(w, land, at); const down = downOf(felled); const first = (x: Survey['trees'][number], y: Survey['trees'][number]): number => walked(x[1]) - walked(y[1]) || x[1] - y[1] || x[0] - y[0];
+  const k = groundOf(w, land, at); const { felled } = w.lands[land]; if (k.trees && k.felled === felled.length) return k.trees; const all = aboutOf(w, land, at).trees; const walked = farOff(w, land, at); const down = downOf(felled); const first = (x: Survey['trees'][number], y: Survey['trees'][number]): number => walked(x[1]) - walked(y[1]) || x[1] - y[1] || x[0] - y[0];
   const more = (into0: Survey['trees'], i: number): number => { for (; i < all.length && into0.length < MANY; i++) { const t = all[i]; if (!down.has(t[0]) && apart2(stand(w, land, t[1]), t[1]) <= 5 && walked(t[1]) < TOO_FAR) into0.push(t); } return i; };
   if (k.trees && k.felled < felled.length) { const { trees } = k; for (let i = k.felled; i < felled.length; i++) { const n = trees.findIndex((t) => t[0] === felled[i]); if (n >= 0) trees.splice(n, 1); } const had = trees.length; k.next = more(trees, k.next); for (const t of trees.splice(had)) { let i = trees.length; while (i > 0 && first(trees[i - 1], t) > 0) i--; trees.splice(i, 0, t); } } // only trees have fallen: they are out, and as many come in from further on
   else { k.trees = []; k.next = more(k.trees, 0); k.trees.sort(first); } k.felled = felled.length; return k.trees;
@@ -153,8 +155,10 @@ function fetch(a: Ask, x: Thing, g: Good, heaps: readonly Thing[] | null): Sourc
 const atLeast = (a: Ask, x: Thing, cap: number): number => Math.floor((Math.max(0, at75(walk(a, a.o, x.at)) + at75(home(a, x.at)) - 30) * 12) / (cap * RICHEST));
 const RICHEST = Math.max(MEAL, ...GOODS.map((g) => FEEDS[g] ?? 0));
 const least = (a: Source | null, b: Source | null): Source | null => (!a || (b && (b.score < a.score || (b.score === a.score && b.key < a.key))) ? b : a);
+/** How good anybody in this land is at a trade: where nobody is better there is nobody to look for. */
+function best(a: Ask, trade: Job): number { const { ix } = a; if (ix.skill !== moves.skill || ix.good === null) { ix.skill = moves.skill; ix.good = {}; } return ix.good[trade] ??= ix.of.reduce((n, q) => (n > 1 ? n : Math.max(n, others.jobs.level(a.w, q.id, trade))), 0); }
 /** Is somebody at work close by, or somebody at this trade who is better at it? */
-function company(a: Ask, c: Cell, trade?: Job, n = 0): boolean { return besides(a.ix, c, (q) => { if (q === a.p) return false; if (!trade) return true; const s = q.plan?.steps[0]; return s?.do === 'act' && (q.plan!.trade ?? s.act.trade) === trade && others.jobs.level(a.w, q.id, trade) > n; }); }
+function company(a: Ask, c: Cell, trade?: Job, n = 0): boolean { if (trade && best(a, trade) <= n) return false; return besides(a.ix, c, (q) => { if (q === a.p) return false; if (!trade) return true; const s = q.plan?.steps[0]; return s?.do === 'act' && (q.plan!.trade ?? s.act.trade) === trade && others.jobs.level(a.w, q.id, trade) > n; }); }
 /** The best source of a good for them: the walk there, the work and the walk back, by the load. */
 function source(a: Ask, g: Good): Source | null {
   const { w, p, land, ix } = a; let best: Source | null = null; const own = a.job ?? 'forager'; const mine = (trade: Job): number => (w.rules.jobs ? others.jobs.level(w, p.id, trade) : 0);
@@ -179,15 +183,16 @@ function source(a: Ask, g: Good): Source | null {
     if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, 2), MEAL, 'work/line', `line/${x.id}`, { oil: 1 }, MEALS); }
     if (g === MEALS || g === 'hide') for (const x of thingsOf(w, land, 'jobs/run')) { const left = Math.floor(Number(x.n.left ?? 0) / 3) - count(ix, `jobs/snare|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/snare', on: x.id, need: 3000, own: 1, trade: 'hunter' }, Math.min(cap, left, 2), 3, 'work/snare', `snare/${x.id}`, { hide: 1 }, ALL[MEALS][0]); }
   }
-  if (g === 'wood' && a.grown) for (const t of nearest(a)) { if (!allowed(a, t[1])) continue; const ticks = felling(a, t); const raw = Math.floor((ticks * 12) / (MEAL * 2)); if (past(raw)) break; if (fits(a, ticks) && beats(weigh(raw, t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t), t[1]); }
+  if (g === 'wood' && a.grown) for (const t of nearest(a)) { if (!allowed(a, t[1])) continue; const ticks = felling(a, t); const raw = Math.floor((ticks * 12) / (MEAL * 2)); if (past(raw)) break; if (fits(a, ticks) && beats(weigh(raw, t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t, true), t[1]); }
   if (g === 'withies' && a.grown && count(ix, `slot|withies/${a.t.id}`) < 2) { const c = spare(ix, 'river/withies', banksBy(w, land, a.S.at)); if (c !== null) toil(c, { kind: 'river/withies', on: c, need: 100, own: 1 }, cap, MEAL, 'work/withies', `withies/${a.t.id}`, {}); }
   const heaps = around(a); for (const x of heaps) if (ALL[g].some((k) => free(a, x, k) > 0)) { const b = best as Source | null; if ((!b || Math.floor((atLeast(a, x, cap) * like) / 10) <= b.score) && yields(a, x)) offer(fetch(a, x, g, heaps), x.at); }
   return best;
 }
 const felling = (a: Ask, t: Survey['trees'][number]): number => at75(walk(a, a.o, t[1])) + 140 + at75(home(a, t[1]));
-const fell = (a: Ask, t: Survey['trees'][number]): Source | null => { if (!allowed(a, t[1])) return null; const ticks = felling(a, t); return { key: `${10_000 + t[0]}`, score: Math.floor((ticks * 12) / (MEAL * 2)), steps: [go(t[1]), { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' } }], ticks, why: 'work/fell', slot: `tree/${t[0]}`, trade: 'builder' }; };
+const fell = (a: Ask, t: Survey['trees'][number], home0 = false): Source | null => { if (!allowed(a, t[1])) return null; const ticks = felling(a, t); return { key: `${10_000 + t[0]}`, score: Math.floor((ticks * 12) / (MEAL * 2)), steps: [go(t[1]), { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' } }, ...(home0 && !isNear(a.w, a.land) && !loads(a.p.load) && room(a, 'wood') >= 2 ? [go(a.S.at), ...puts(a.S.id, { wood: 2 })] : [])], ticks, why: 'work/fell', slot: `tree/${t[0]}`, trade: 'builder' }; };
+/* Far off they have it in their arms at once, and home with it is the same plan: near by they put it down, look round and take it up, which is what a player sees. */
 /** The trees nobody is out for: the first few from the store, and those about where they stand. */
-function nearest(a: Ask): Survey['trees'] { const out: Survey['trees'] = []; let n = 0; const far = apart2(a.o, a.S.at) > BESIDE; const hold = holds(a); for (const t of treesBy(a.w, a.land, a.S.at)) { if (hold.some((s) => apart2(t[1], s[0]) <= 16)) continue; /* what falls there is the great way's */ const by = far && apart2(t[1], a.o) <= BESIDE; if (n >= BESTS && !by) { if (!far) break; continue; } if (fellers(a.ix, t[0]) || a.minds(a.w, a.land, t[1])) continue; /* the boar's trees do not count: with eight of them nearest nobody felled at all */ out.push(t); if (!by) n++; } return out; }
+function nearest(a: Ask): Survey['trees'] { const out: Survey['trees'] = []; let n = 0; const far = apart2(a.o, a.S.at) > BESIDE; const hold = holds(a); for (const t of treesBy(a.w, a.land, a.S.at)) { if (fellers(a.ix, t[0])) continue; if (hold.some((s) => apart2(t[1], s[0]) <= 16)) continue; /* what falls there is the great way's */ const by = far && apart2(t[1], a.o) <= BESIDE; if (n >= BESTS && !by) { if (!far) break; continue; } if (a.minds(a.w, a.land, t[1])) continue; /* the boar's trees do not count: with eight of them nearest nobody felled at all */ out.push(t); if (!by) n++; } return out; }
 /** The first of some places at which nobody is, or else the one with the fewest. */
 function spare(ix: Claims, kind: Kind, l: readonly Cell[]): Cell | null { let best: Cell | null = null; let least0 = 0; for (const c of l) { const n = count(ix, `${kind}|${c}`); if (!n) return c; if (best === null || n < least0) { best = c; least0 = n; } } return best; }
 const give = (a: Ask, s: Source | null): Plan | null => (s ? plan(a, s.why, s.steps, s.slot, s.trade) : null);
@@ -199,10 +204,10 @@ function water(a: Ask): Plan | null {
   const spilt = Math.min(cap, (S.water ?? 0) - taking(ix, a.S.id, 'water')); if (spilt > 0) return plan(a, 'work/water', [go(a.S.at), { do: 'take', at: a.S.id, what: 'water', n: spilt }, go(x.at), { do: 'put', at: x.id, what: 'water', n: spilt }], `water/${t.id}`); // it was put there while the barrels were full
   const wells = w.rules.jobs ? thingsOf(w, land, 'jobs/well').filter((q) => sideOf(w, land, q.at) === a.side).map((q) => stand(w, land, q.at)) : []; let to = spare(ix, 'homes/draw', banksBy(w, land, a.S.at)); for (const c of wells) if (to === null || home(a, c) < home(a, to)) to = c;
   if (to === null || !allowed(a, to)) return null; const back = at75(home(a, to)); const once = at75(walk(a, a.o, to)) + 80 + back; if (!fits(a, once)) return null;
-  const left = Math.floor(((x.room ?? 0) - loads(x.holds ?? {}) - coming(ix, x.id, 'water')) / cap); let n = 1; while (n < TRIPS && n < left && fits(a, once + n * (2 * back + 80))) n++; // and again, while the barrel has room and there is time
+  const left = Math.floor(((x.room ?? 0) - loads(x.holds ?? {}) - coming(ix, x.id, 'water')) / cap); let n = 1; while (n < (isNear(w, land) ? TRIPS : 3 * TRIPS) && n < left && fits(a, once + n * (2 * back + 80))) n++; // and again, while the barrel has room and there is time
   return plan(a, 'work/water', Array.from({ length: n }, (): Step[] => [go(to), { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, go(x.at), { do: 'put', at: x.id, what: 'water', n: cap }]).flat(), `water/${t.id}`);
 }
-const TRIPS = 2; // walks for water in one go
+const TRIPS = 2; // walks for water in one go. Far off three times as many: nobody sees them turn round, and each asking costs as much as a walk
 const yokes = (a: Ask): number => { let n = count(a.ix, `slot|yoke/${a.t.id}`); for (const q of peopleOf(a.w, a.t.id)) if (q.back === 'yoke') n++; return n; };
 
 /* ---- hauling ---- */
