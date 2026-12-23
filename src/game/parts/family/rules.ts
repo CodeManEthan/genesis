@@ -15,7 +15,7 @@ export const CLOSED = { births: 1, couples: 1 } as const;
 const HOUSES: readonly string[] = ['homes/house', 'jobs/longhouse'];
 export const TOGETHER = 8; // looks, four a day: two full days side by side make two people a couple
 export const STORED = 2; // meals in the store for each of them, and for the child
-export const CHANCE = 4; // one dawn in so many, once there is a bed and enough to eat
+export const CHANCE = 4; // one dawn in so many for a town, once there is a bed and enough to eat
 const LOOKS: readonly number[] = [9, 13, 17, 21]; // the hours at which it is seen who is near whom
 const BESIDE = 36; const SEARCH = 12; // squares of cells; how many of a crowd somebody looks at
 const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what grows in the woods
@@ -113,7 +113,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const out: Offer[] = [];
   for (const y of thingsOf(w, p.land, 'family/loner')) {
     const x = reached(w, p, y.id); if (!x) continue; const l = lonerOf(x); const { name } = l;
-    if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: 2 }); continue; }
+    if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: loads(p.load) ? 5 : 2 }); continue; }
     const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: CALLED[l.trade], name };
     out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(bedFree(w, homeOf(p)) ? 'give' : 'give-no-bed', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: loads(p.load) ? needs(good, l.wants) : say('bring', at) }) });
   }
@@ -162,7 +162,8 @@ function dawn(w: World, land: LandId): Effect[] {
   if (w.away === null || CLOSED.births) {
     const by = new Map<TownId, Slice['pairs']>(); for (const x of pairs) { const { town } = w.people[x[0]]; if (w.towns[town]?.land !== land) continue; const l = by.get(town); if (l) l.push(x); else by.set(town, [x]); }
     for (const id of ([...by.keys()].sort((a, b) => no(a) - no(b)))) {
-      const t = w.towns[id]; const heads = headsOf(w, t); const x = by.get(id)!.find(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land && pickOf(w.seed, 'family', `${a}+${b}`, day, CHANCE) === 0); if (!x || bedsOf(w, t) <= heads || !enough(w, t, heads + 1)) continue;
+      if (pickOf(w.seed, 'family', id, day, CHANCE) !== 0) continue; const t = w.towns[id]; const heads = headsOf(w, t); if (bedsOf(w, t) <= heads || !enough(w, t, heads + 1)) continue;
+      const has = ([a, b]: Slice['pairs'][number]): number => Object.values(of).filter((q) => q[0] === a && q[1] === b).length; const x = by.get(id)!.filter(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land).map((q) => [q, has(q)] as const).sort((a, b) => a[1] - b[1])[0]?.[0]; if (!x) continue; // whoever has the fewest
       const [a, b] = [w.people[x[0]], w.people[x[1]]]; const n = newborn(w, t, a, b); const child: PersonId = `p${w.next + born.length}`; born.push({ do: 'join', ...n }); of = { ...of, [child]: x }; out.push({ do: 'news', weight: 2, who: [child, ...x], at: n.at, land, say: say('born', { name: n.name, a: a.name, b: b.name }) });
     }
   }
