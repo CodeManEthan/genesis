@@ -721,7 +721,7 @@ function hour(w: World, bag: Bag): void {
 }
 /** The far lands' share of a tick: so many people that all of them are done in half an hour. */
 function share(w: World, bag: Bag, alone: boolean): void {
-  let n = alone ? Math.ceil(peopleOf(w).length / HOUR) + 2 : Math.ceil(peopleOf(w).length / 330); const now = w.t; // with nobody near there is the whole hour for it, and no second need be fuller than another
+  let n = alone ? Math.ceil(peopleOf(w).length / HOUR) + 2 : Math.ceil(peopleOf(w).length / 300) + 1; const now = w.t; // with nobody near there is the whole hour for it, and no second need be fuller than another
   for (const l of landsOf(w)) { const d = w.lands[l]; while (d.due >= 0 && n > 0) { const p = peopleIn(w, l)[d.turn]; if (!p) { close(w, l, d.due, false, bag); n--; break; } d.turn++; n--; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; } if (n <= 0) return; }
 }
 export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
