@@ -40,5 +40,6 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: strin
   const sorted = (l: Offer[]): [o: Offer, n: number][] => l.map((o): [Offer, number] => [o, level(o)]).sort((a, b) => a[1] - b[1]); // equal ones stay as they were given
   let gray = 0; const near = sorted(all.filter((o) => !o.make)).filter(([o]) => !o.whyNot || (o.whyNot.key !== 'hands/full' ? ++gray <= GRAY : o === busy));
   const make = sorted(all.filter((o) => o.make)).map(([o]) => o); const light = (o: Offer): boolean => blind && !o.whyNot && o.act.kind.startsWith('night/');
-  return { near: near.filter(([o, n], i) => i < AT_ONCE || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot)).map(([o]) => o), make: [...make.filter(light), ...make.filter((o) => !light(o))] };
+  /* past the sixth only what matters stays, what can be picked up nowhere else, and letting go of what they have; a step to the side shows the rest */
+  return { near: near.filter(([o, n], i) => i < AT_ONCE || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot) || o === down || (p.pulls !== null && o.act.on === p.pulls)).map(([o]) => o), make: [...make.filter(light), ...make.filter((o) => !light(o))] };
 }

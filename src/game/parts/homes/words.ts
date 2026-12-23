@@ -5,7 +5,7 @@ export const text: Record<string, string> = {
   lie: 'Sleep in the house', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'It may go out: then no rest', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
   nap: 'Sleep in the house', 'nap+': 'Over five hours of daylight', 'nap-fire': 'Sleep by the fire', 'nap-fire+': 'Over five hours of daylight',
   'to-bed': 'Go to bed', 'to-bed+': 'In the house', 'to-fire': 'Go sleep by fire',
-  'mark-rough': 'Start a house', 'mark-rough+': '{n} wood, sixteen hours alone. Rough: 2 beds, not 3',
+  'mark-rough': 'Start a house', 'mark-rough+': '{n} wood, sixteen hours alone. Rough: two beds, not three',
   growl: 'Wolves too close. Go to a light first',
   /* why not */
   'needs-timber': 'Add wood to it first', elbows: 'Enough people here',

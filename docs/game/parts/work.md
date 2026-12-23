@@ -28,7 +28,7 @@ interface Work {
 | --- | --- | --- | --- |
 | `work/keep` `{ town, what, n }` | The town's panel; `chiefs`, by `ask` | A town, a good, a whole number from -1 to 2,000 | `town` with the new `keeps`. 0 takes the line out, -1 leaves it to the town again. A seventh line gives `[]`, a line for `meat` too, since the one for `food` counts it, and so does an entry of `u0` for a line the player has set |
 | `work/toward` `{ town, place }` | The town's panel | A place of its land that can be reached | The great way goes there first |
-| `work/yoke` | The same, 1 wood and 1 withies in the arms | 400 ticks, `own` | They go, `back: 'yoke'`: 2 loads of water, not 1 |
+| `work/yoke` | `make: 'hands'`, for whoever has nothing on the back; 1 wood and 1 withies in the arms | 400 ticks, `own` | They go, `back: 'yoke'`: 2 loads of water, not 1 |
 | `work/yard` | Within 8 cells of the store. Rank 9 | 900 ticks, `on` own cell, `own`, `trade: 'builder'` | One piece more on the thing `work/yard` |
 | `work/way` | Within 2.4 cells of a stretch in hand. Rank 6 | 9,600 ticks, up to 4 people, 4 stone or 4 wood in heaps within 3 cells. No trade | The stretch is laid |
 

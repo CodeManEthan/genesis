@@ -1007,3 +1007,28 @@ This part's own share, by a clock around each of its functions: in the world of 
 "Everybody far" is at its limit with or without him. The same build with his rules switched off and on, ten runs each in turn: off 23 to 61 ms, 43 on average, over 50 in 3; on 26 to 58 ms, 46 on average, over 50 in 4. What makes it is the hour's work of all parts, which falls into the seconds 39 to 42 of that row. The last run of all, on the rules as they are now: 44 ms. Whoever owns `core` could spread it over more ticks.
 
 By touch alone at 390 x 844, 30 valleys: 30 played through, 15 by the fence and 15 by the spear, all with the person on their feet at the end, health 6 to 10. In 10 of them the script came to the bush when he had already eaten too much for a whole picking, the button said so, and it did not press. On an earlier turn somebody worn out went down in valley 22: they fought in the open at 2 health a charge, as the button said.
+
+## Nine parts in one game
+
+Every part offers what can be done by its own rules, and nine of them in one place offered up to thirty things. What is shown is said once, in `src/game/order.ts`.
+
+- **What can be made anywhere is not a button.** Each offer says so itself: `make: 'hands'`, or `'spot'` where a place has to be picked, which the part judges in `Part.fits`. No list of names sorts them. They are there also when something is missing, with the reason.
+- **A rank in each part cannot say what comes first.** Two parts do not know each other. The order goes by what is the case: a wolf that growls, somebody down, the dark without a light, and then by what the last act did. After picking something up the arms hold it, so putting it down is first and then what takes it. After felling, what lies at their feet is first.
+- **The same thing from two places is one button.** Wood from the pile, the store and the cart made three. What lies loose goes first; the others are there once it is gone.
+- **Past the sixth** only some stay: goods that can be picked up, or something in a store could not be reached; what has a high rank; putting down, and letting go of the cart. The rest shows after a step to the side. In the scenes of the check it is six at most.
+- **A belt.** A torch in the hand and a spear for the hunt ruled each other out, and each change of the hand left something lying about. Now a spear and a bow stay with whoever has them. The field is left out when it is empty, so that a copy of many people does not grow.
+- **Tried and dropped:** cutting off everything past the sixth. It hid what a store held, and the shaft of a cart could not be let go of beside a full store.
+
+### Checks that were changed, and what each still catches
+
+| Check | What changed | What it still catches |
+| --- | --- | --- |
+| `hands`, every offer | A thing that goes on a spot is pressed on the nearest one that fits, and not on their own cell. Whether they have a spear is asked of hand and belt | An offer that is refused, does nothing, or leads nowhere |
+| `hands`, why not | The keys `hands/needs`, `hands/in-arms`, `hands/full` instead of one for each good; full arms at a tree are new | A button that works although something is missing, and a reason that is not the true one |
+| `hands`, a new fire | Sent without a spot where the ground has none | A fire on something else, in the water, or too near another |
+| `hands`, a cart by one and by three | Sent as the button sends it, with the cell, on ground without a tree | Wood that does not add up, three who are no faster than one |
+| `homes`, `together` | "May a house go here" is asked of `Part.fits` on their own cell | A house where there is no room, and one that is refused where there is |
+| `jobs`, what only a master makes | Pressed on a spot that fits; a valley with none tries the next place | Somebody who is no master making it, and a master who cannot |
+| `night`, every button | A spear no longer puts the torch out; a sack does | A light that goes out without a word |
+
+`buttons` is new: seven rows in thirty valleys, with a store, a bed, a fire, a cart, a barrel, a heap, a bush, a tree and a companion within reach.

@@ -125,6 +125,7 @@ export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export t
 export const JOBS = ['forager', 'hunter', 'fisher', 'builder'] as const; export type Job = (typeof JOBS)[number]; // add at the end only
 export type Level = 0 | 1 | 2; // at a job: beginner, good, master
 export type Grade = 'rough' | 'sound' | 'fine'; // how well a thing is made, in its `n.grade`. Fine: only a master makes these
+export type Tool = 'spear' | 'bow'; // what a belt holds
 export interface Person {
   id: PersonId; name: string; born: number; // the day, below zero for the first ones
   look: number; // a seed for `townLooks`; it never says anything about rank or who is being controlled
@@ -139,6 +140,7 @@ export interface Person {
   fed: number; // portions left over from the last load they ate, theirs for the next meal
   rep: number; deeds: { day: number; say: Say }[]; // the last eight
   hand: 'axe' | 'spear' | 'torch' | 'basket' | 'line' | 'mallet' | 'bow' | 'sack' | null; wear: 'hide' | 'pelt' | 'coat' | null; back: 'pack' | 'yoke' | null; // gear. A sack takes both hands
+  belt?: Tool[]; // the tools they have with them besides the one in the hand. Left out when there is none
   load: Goods; pulls: ThingId | null; // a cart or a sledge
   wetTo: Tick; woke: Tick; worn: boolean; // wet until; last woke rested; slept badly
   down: Tick | null; // since when they cannot walk
@@ -255,7 +257,7 @@ export type Effect =
   | { do: 'fell'; land: LandId; tree: number }
   | { do: 'undone'; key: string } // work of your own kinds that was begun and is given up: next time it starts from nothing. `doneKey` gives its name
   | { do: 'hurt' | 'heal'; who: PersonId; n: number; how: Say }
-  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'fed' | 'hand' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
+  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'fed' | 'hand' | 'wear' | 'back' | 'belt' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
   | { do: 'move'; who: PersonId; land: LandId; at: Cell } // carried, floated, swept
   | { do: 'live'; who: PersonId; town: TownId } // belong there from now on
   | { do: 'stay'; who: PersonId; town: TownId | null } // live there for now and still belong to their own
@@ -281,7 +283,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'], belt: ['hands', 'jobs'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['meadow'], keeps: ['work'], leader: ['chiefs'],
@@ -293,6 +295,7 @@ export interface Offer {
   act: Act; say: Say; cost?: Goods; whyNot?: Say;
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
   make?: 'hands' | 'spot'; // it can be made anywhere from what they have: it is behind "Make" and not among the buttons. 'spot': where it goes is picked first, and `give` is sent with that cell as `at`. Missing: it is for whoever stands next to something
+  uses?: Good; // it goes out of their arms, or off their cart, into something that stands there: a store, a barrel, a house that is being built
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */

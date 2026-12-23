@@ -132,7 +132,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/hunt-his+` | below |  | If the boar runs at them: {n} health |
 | `hands/build-cart-on` | line |  | Finish the cart |
 | `hands/build-cart-rough` | button |  | Build a cart |
-| `hands/build-cart-rough+` | below |  | Rough: room for {n}, not 8 |
+| `hands/build-cart-rough+` | below |  | Rough: room for {n}, not eight |
 | `hands/full` | why not |  | Hands full |
 | `hands/needs` | why not |  | Needs {n} {what} |
 | `hands/in-arms` | why not |  | Pick up {what} first |
@@ -270,7 +270,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/to-bed+` | below |  | In the house |
 | `homes/to-fire` | button | Go and lie down by the fire | Go sleep by fire |
 | `homes/mark-rough` | button |  | Start a house |
-| `homes/mark-rough+` | below |  | {n} wood, sixteen hours alone. Rough: 2 beds, not 3 |
+| `homes/mark-rough+` | below |  | {n} wood, sixteen hours alone. Rough: two beds, not three |
 | `homes/growl` | line |  | Wolves too close. Go to a light first |
 | `homes/needs-timber` | why not | It takes a load of wood on the stack. | Add wood to it first |
 | `homes/elbows` | why not | No elbow room just now. | Enough people here |

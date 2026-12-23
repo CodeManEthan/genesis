@@ -43,7 +43,7 @@ Those marked own are `own: 1`. The number after it is the offer's `rank`. Pickin
 | `boar/wear`, own, 3 | Within 2.4 cells of the hide | The hide | 40 | | `wear: 'hide'`, the hide `gone`. What was worn before is left there as a thing |
 | `boar/fill`, 3 | Within 2.4 cells of a hole | The hole | 60 | | `gone` |
 
-`boar/hurdle` without wood in the arms is offered with `whyNot: boar/needs-wood`, and with `boar/in-the-way` while anybody stands on that cell. With wood in the arms and within 12 cells it says `boar/at-the-ring` until they are close enough. Picking with full arms and striking without a spear, or before he is dazed, have their reasons too. In the dark, picking and the hurdle have rank 6, after a light and a bed; whatever cannot be done has 9. Children pick, cut withies and fill holes in. Its `ready` is false while whoever finishes it has no wood, or while anybody stands on that cell; the work is kept. Every `done` looks again.
+`boar/hurdle` without wood in the arms is offered with `whyNot: hands/needs`, and with `boar/in-the-way` while anybody stands on that cell. With wood in the arms and within 12 cells it says `boar/at-the-ring` until they are close enough. Picking and striking with full arms, `hands/full`, and striking without a spear or a bow with them, or before he is dazed, have their reasons too. In the dark, picking and the hurdle have rank 6, after a light and a bed; whatever cannot be done has 9. Children pick, cut withies and fill holes in. Its `ready` is false while whoever finishes it has no wood, or while anybody stands on that cell; the work is kept. Every `done` looks again.
 
 ## Rules
 

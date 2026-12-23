@@ -47,6 +47,12 @@ const need = (seed) => {
   for (const hour of ['day', 'dusk', 'night']) { const q = scene(seed, 'tree', hour, true); const c = q.at(q.a); q.put(...[...G.thingsOf(q.w, L)].filter((x) => (x.beds || x.kind === 'hands/fire') && G.apart2(x.at, c) <= 25).map((x) => [x.kind.split('/')[0], { do: 'gone', id: x.id }])); for (const x of G.thingsOf(q.w, L, 'hands/fire')) x.light.to = -1; /* where they lie is no place to lie */ q.put(['life', { do: 'hurt', who: q.b, n: 9, how: { key: 'life/lay-out' } }]); if (see(q).near[0]?.act.kind !== 'life/carry') return { bad: `somebody is down, ${hour}: ${list(q, see(q).near)}` }; } return {};
 };
 
+/** Beside a full store with a cart in the hand: everything in it can be had, and the cart can be let go of. */
+const plenty = (seed) => {
+  const p = scene(seed, 'tree', 'day', true); if (!p) return { bad: 'no place' }; const all = ['wood', 'food', 'meat', 'stone', 'hide', 'withies', 'oil', 'iron']; p.store().holds = Object.fromEntries(all.map((g) => [g, 3])); p.press('hands/hitch'); if (!p.me.pulls) return { bad: 'no cart in the hand' }; p.set(p.a, { load: { wood: 1 } });
+  const l = see(p).near; const no = all.filter((g) => !l.some((o) => o.act.kind === 'hands/lift' && o.give.d.what === g)); if (no.length) return { bad: `${no} cannot be had: ${list(p, l)}` }; for (const k of ['hands/unhitch', 'hands/put down']) if (!l.some((o) => name(o) === k)) return { bad: `no ${k}: ${list(p, l)}` }; return {};
+};
+
 /* ---- one act after another ---- */
 /** Out in the open, with nothing about but what a row lays there. */
 const bare = (p) => { const s = surveyFor(p.w.seed).places; return p.near(s.home, (i) => G.apart2(i, s.home) > 200 && G.apart2(i, s.camp) > 144 && (s.thicket === undefined || G.apart2(i, s.thicket) > 256) && open(p, i) && !treeBy(p, i, 9)); };
@@ -110,6 +116,7 @@ const belt = (seed) => {
 
 await rows(import.meta.url, [
   ['everything within reach at once, by day, at dusk, at night', 30, crowded, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} scenes, ${l.reduce((n, x) => n + (x.ring ?? 0), 0)} valleys with a hurdle, ${Math.max(...l.map((x) => x.most ?? 0))} buttons at most.`],
+  ['beside a full store with a cart in the hand', 30, plenty],
   ['danger, somebody down, the dark by a bed', 30, need], ['the first button after each act', 30, after],
   ['what can be made is made', 30, made, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} things, ${l.reduce((n, x) => n + (x.none ?? 0), 0)} times no ground for a house.`], ['on a spot that was picked', 30, spots, (l) => `${l.reduce((n, x) => n + (x.yes ?? 0), 0)} built, ${l.reduce((n, x) => n + (x.no ?? 0), 0)} refused.`],
   ['made anywhere, or only here', 30, sides], ['a tool on the belt, and full hands', 30, belt],
