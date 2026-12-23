@@ -516,7 +516,7 @@ Walks between two towns are in `work.check.mjs`: 762 long ones, 95 in 100 with f
 - Water put in the store while the barrels were full stayed there.
 - Seven rows of the check could not fail. Three were tried on builds broken on purpose: with nobody bringing anything home the two towns fail 12 of 24, with no promises of loads twelve people fail 16 of 16.
 
-**Not put right:** a store emptied by hand while somebody is on the way to it, to haul from it: they set out with nothing in their arms and turn round at the next full hour. The list of tasks of all parts is made again for each person who gets that far down the list, and not once for a town: kept for a tick it could be an old one after a tap, and a copy would go on differently. It costs little, see the speeds.
+**Not put right:** a store emptied by hand while somebody is on the way to it, to haul from it: they set out with nothing in their arms and turn round at the next full hour. The list of tasks of all parts is made again for each person who gets that far down the list, and not once for a town: kept for a tick it could be an old one after a tap, and a copy would go on differently. See the speeds.
 
 **Found by somebody who played it, 2 to 30 people in five valleys, one to six days, and put right.**
 
@@ -539,3 +539,28 @@ Walks between two towns are in `work.check.mjs`: 762 long ones, 95 in 100 with f
 - The page: Tab in the wide view begins its round again whenever somebody walks; Tab with a panel open closes it unless K was pressed first, and the list of keys does not name K; Escape in the wide view opens the menu on "A new valley"; a long name of a town breaks the card at the top; the camp has no name on the map; "takes 1 withies".
 
 **The art.** `hands/paint.ts` still draws the water in the arms of somebody with a yoke, and `yokeOn` paints over it; a charismatic carrier may lose part of the sash. In `drawnAs` it would have to leave the armful out when `p.back === 'yoke'` and the load is water. The last two stages of a stretch use the hammer even where it is stone. The painter takes 0.02 to 0.04 ms a frame.
+
+**Speed: over the limits, and not solved.** `big.mjs`, three runs each in turn on one machine, without this part and with it:
+
+| | limit | before | with it |
+| --- | --- | --- | --- |
+| a second near, half | 4 ms | 2.5, 3.1, 3.2 | 8.3, 12, 10 |
+| 95 in 100 | 15 ms | 11, 12, 12 | 43, 52, 47 |
+| the longest tick | 16 ms | 13, 12, 11 | 29, 17, 27 |
+| a minute to live again | 1000 ms | 269, 381, 323 | 1285, 1004, 1314 |
+| everybody far, the worst second | 50 ms | 38, 30, 41 | 111, 130, 241 |
+| closed, 36 hours | 2500 ms | 1423, 1742, 1544 | 6591, 6108, 5576 |
+| closed, a day more | 2000 ms | 1218, 1166, 1039 | 4492, 5847, 4702 |
+| 500 in squads by day, 99 in 100 | 4 ms | 2.9, 2.7, 2.3 | 9.8, 13, 9.5 |
+| 100 at their own work by day, 99 in 100 | 4 ms | 2.5, 3.1, 3.1 | 16, 9.3, 8.2 |
+| 200 walking in a line, the worst second | 4 ms | 1.7, 3.1, 2.5 | 9.3, 10, 8.1 |
+
+- It was 9.5 to 12.6 s for the closed night before the ground about a store was looked up once, the promises were counted on, and whoever finds nothing to do answered for the next like them. That last answer is exact: 29,908 of them searched for again, none different.
+- What is left, in the two busiest minutes of 5,000 people: 2.5 s, where it was 0.5. A good half is this part choosing. About a fifth is the core reckoning a map of walks for every single tree and berry patch somebody goes to, thrown away whenever a road or a house changes. With this part at nothing it would still be about twice what it was.
+- What might bring it under: in far lands one answer for several people of a town at once, an hour at a time; walks to a tree read from the map of the store; fewer than 18 far people in a tick after a full hour. None of it was tried.
+- A town alone is quick: a week away with 120 people 0.7 s, with 400 people 2.8 s; near 120 people 0.035 ms a tick.
+
+**Two more rows of others.**
+
+- `homes.check.mjs`, `elbows`: 16 of 20. Two are at the yard when the site appears, since every other site was taken away before. With `for (const i of l.slice(2)) p.w.people[i].plan = null;` before `p.be(l[9]); let most = 0;` it is 20 of 20.
+- `night.check.mjs`, `town` near: 4 of 5 with the line above. Two people come free at 19 on the dot, `hands/tend` and `night/watch` each put a load on the same fire, and the three loads are gone at 3. No line was found that puts it right; the two rules would have to know of each other.

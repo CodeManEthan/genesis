@@ -184,3 +184,6 @@ Where this says something else than the text above, this holds.
 - **Over the river** the great way goes as far as the crossing. The panel says so beside the price.
 - **The tasks of other parts** are asked for by each person who gets that far down the list, not once for a town.
 - **A town nobody lives in** keeps nothing back: whoever lacks it fetches it.
+- **A road far off** opens once, in the night, and near at the next full hour.
+- **Whoever is within ten cells of the store** is reckoned to stand at it, so that people alike get the same answer.
+- **Speed**: more than a tenth of a limit, and over seven of them with 5,000 people. The numbers are in `tried.md`.
