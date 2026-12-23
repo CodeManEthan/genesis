@@ -3,7 +3,7 @@ import {
   HIGH, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Ground, type Kind, type LandId, type Offer, type Part, type Person, type PartEntry, type PersonId, type PlayerId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tick, type Town, type World,
 } from '../../types.ts';
-import { EDIBLE, PACE, SLANT, STRAIGHT, apart2, bears, dayOf, feeds, field, fills, gridOf, isDark, isGrown, litAt, openAt, paceOf, peopleIn, pickOf, placeOf, pathOf, reach, sideOf, steered, thingsOf, type Mode } from '../../core.ts';
+import { EDIBLE, PACE, SLANT, STRAIGHT, apart2, dayOf, feeds, field, gridOf, holdsYet, isDark, isGrown, litAt, openAt, paceOf, peopleIn, pickOf, placeOf, pathOf, reach, sideOf, steered, thingsOf, type Mode } from '../../core.ts';
 import { FULL as BUSY, armed, frees, full, has, needs, wields } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -227,7 +227,7 @@ function dawn(w: World, land: LandId): Effect[] {
 }
 
 /* ---- what can be done from here ---- */
-const roomy = (w: World, p: Person, what: Good): number => bears(w, p, what) - fills(p.load);
+const roomy = (w: World, p: Person, what: Good): number => holdsYet(w, p, what);
 /** What work of this part, so long, costs on this cell just now: nothing off his ground or while somebody holds a bow on him; nothing while he eats, if there is enough before him for all of it; else what a charge costs. */
 function price(w: World, p: Person, c: Cell, need: number): { is: 'none' | 'eats' | 'short' | 'charge'; n: number } {
   const x = boarOf(w, p.land); if (!x || !minds(w, p.land, c) || near(w, p.land, x.at, 36, (q) => wields(w, q, 'bow')).length) return { is: 'none', n: 0 };

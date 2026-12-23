@@ -3,7 +3,7 @@ import {
   GOODS, HIGH, HOUR, JOBS, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { apart2, bears, cellOf, dayOf, fills, gridOf, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { apart2, cellOf, dayOf, gridOf, holdsYet, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
 import { FULL, goAnd, has as holds, isCell, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -34,7 +34,7 @@ const say = (key: Kind, w?: Say['with']): Say => (w ? { key, with: w } : { key }
 const homeOf = (p: Person): TownId => p.stays ?? p.town;
 const pts = (p: Person, job: Job): number => p.practice[job] ?? 0;
 const levelOf = (p: Person, job: Job): Level => levelAt(p.practice[job] ?? 0);
-const roomy = (w: World, p: Person, what: Good): number => bears(w, p, what) - fills(p.load);
+const roomy = (w: World, p: Person, what: Good): number => holdsYet(w, p, what);
 const near = (w: World, land: LandId, a: Cell, b: Cell, d: number): boolean => apart2(a, b) <= d && sideOf(w, land, a) === sideOf(w, land, b);
 /** The job they were asked to take up, else what they have done most. */
 function jobOf(p: Person): Job | null { if (p.aim) return p.aim; let best: Job | null = null; for (const j of JOBS) if (pts(p, j) > (best ? pts(p, best) : 0)) best = j; return best; }

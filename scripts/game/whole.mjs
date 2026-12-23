@@ -56,21 +56,21 @@ function steps(h, seed) {
     for (let i = 0; i < 6; i++) {
       await night(); const s = await see(); if (holds(s.me, what)) return; const x = nearest(things('life/store').filter((x) => x.tools?.some((m) => m.what === what) && reaches(s.at, x.at)), s.at)[0];
       if (x) { await mustGo(x.at, 1.5, `the ${what}`); await act(`hands/tool-take ${what}`); await over(200); continue; }
-      if (!load(s, 'withies')) { await fetch('withies', 1, undefined, ['stone']); continue; } if (!load(s, 'stone')) { await fetch('stone', 1, undefined, ['withies']); continue; }
+      if (!load(s, 'stone')) { if (load(s, 'withies') > 6) await empty(); await fetch('stone', 1, undefined, load(s, 'withies') > 6 ? [] : ['withies']); continue; } if (!load(s, 'withies')) { await fetch('withies', 1, undefined, ['stone']); continue; }
       if (await act(`hands/${what}`)) { await over(400); if (what === 'axe') did.axes++; }
     } await stop(`no ${what} after six tries`);
   };
   /** So much of something into the hands: from a basket, a store or a heap, or a tree is cut, or berries, sticks or a stone are found. `keep`: what may stay in the hands meanwhile. */
   const fetch = async (g = 'wood', n = 2, not = () => false, keep = []) => {
-    for (let i = 0; i < 14; i++) {
-      await night(); const s = await see(); if (load(s, g) >= n || (g === 'food' && load(s, g) && i > 5)) return; /* one load feeds him for hardly longer than a picking takes */ const other = Object.keys(s.me.load).find((x) => x !== g && x !== 'seed' && !keep.includes(x) && s.me.load[x]); if (other) { await act(`hands/put ${other}`); await over(200); continue; }
+    const trail = []; for (let i = 0; i < 14; i++) {
+      await night(); const s = await see(); if (load(s, g) >= n || (g === 'food' && load(s, g) && i > 5)) return; /* one load feeds him for hardly longer than a picking takes */ const other = Object.keys(s.me.load).find((x) => x !== g && x !== 'seed' && !keep.includes(x) && s.me.load[x]); if (other) { trail.push(`put ${other}`); await act(`hands/put ${other}`); await over(200); continue; }
       const x = nearest([...things('life/store'), ...things('hands/heap')].filter((x) => (x.holds?.[g] ?? 0) > 0 && !not(x.at) && !his(x.at) && side(x.at) === side(s.at) && reaches(s.at, x.at)), s.at)[0];
-      if (x) { await mustGo(x.at, 1.5, `the ${g}`); const said = await act(`hands/lift ${g}`); if (said) { await over(400); const now = await see(); if (load(now, g) <= load(s, g) && h.w.things[x.id]?.holds?.[g]) /* else somebody was quicker */ await stop(`"${said}" gave none, ${JSON.stringify([now.me.plan?.why, now.me.load, x.kind, x.holds, h.w.things[x.id]?.holds, h.w.news.slice(-2).map((n) => n.say)])}`); } continue; }
+      if (x) { await mustGo(x.at, 1.5, `the ${g}`); const said = await act(`hands/lift ${g}`); trail.push(`${said ?? 'no button'} at ${x.at}`); if (said) { await over(400); const now = await see(); if (load(now, g) <= load(s, g) && h.w.things[x.id]?.holds?.[g]) /* else somebody was quicker */ await stop(`"${said}" gave none, ${JSON.stringify([now.me.plan?.why, now.me.load, x.kind, x.holds, h.w.things[x.id]?.holds, h.w.news.slice(-2).map((n) => n.say)])}`); } continue; }
       const wild = { food: 'hands/forage', withies: 'hands/break', stone: 'hands/stone' }[g]; if (wild) { const q = g === 'stone' ? G.offers.hands.stonesOf(h.w, L).filter((c) => !his(c) && side(c) === side(s.at) && reaches(s.at, c)).sort((a, b) => apart2(a, s.at) - apart2(b, s.at))[i % 3] : spotFor(s, wild); if (q === undefined || !await goTo(q, 0) || !await act(wild)) if (load(s, g)) return; else { if (i < 3) continue; await stop(`no ${g} to be found`); } await over(2500, true); continue; }
       if (!holds(s.me, 'axe')) { await tool('axe'); await empty(); continue; }
       const T = places().thicket; const N = places().narrows; const tree = trees().filter(([, at]) => side(at) === side(s.at) && reaches(s.at, at) && (T === undefined || apart2(at, T) > 60) && (N === undefined || side(at) === 'f' || apart2(at, N) > 64)).sort((a, b) => apart2(a[1], s.at) - apart2(b[1], s.at))[0]; if (!tree) await stop('no tree left');
-      await goTo(tree[1], 1.6); if (!await act('hands/fell')) { await goTo(tree[1], 0.9); if (!await act('hands/fell')) await stop('a tree that cannot be felled'); } await over(1500);
-    } await stop(`no ${n} ${g} after so many tries`);
+      trail.push(`tree ${tree[0]} at ${tree[1]}`); await goTo(tree[1], 1.6); if (!await act('hands/fell')) { await goTo(tree[1], 0.9); if (!await act('hands/fell')) await stop('a tree that cannot be felled'); } await over(1500);
+    } await stop(`no ${n} ${g} after so many tries: ${trail.join('; ')}`);
   };
 
   /* ---- the first day ---- */
