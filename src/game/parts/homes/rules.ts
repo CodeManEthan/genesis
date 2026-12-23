@@ -184,7 +184,7 @@ function offersFor(w: World, p: Person): Offer[] {
     const deep = dark && (hourOf(w.t) >= 20 || hourOf(w.t) < 6); // by then it is the first thing to do
     if (near) give('homes/lie', near.id, { at: near.id }, deep ? 1 : 4, say(!dark ? (near.beds ? 'homes/nap' : 'homes/nap-fire') : late ? 'homes/lie-late' : near.beds ? 'homes/lie' : !others.night.lasts(w, p.id, near) ? `homes/lie-low${wild}` : 'homes/lie-fire'), { is: 'sleep' });
     const there = near || !dark || late ? null : bedFor(w, p) ?? fireFor(w, p); if (there) give('homes/lie', there.id, { at: there.id }, deep ? 3 : 6, say(there.beds ? 'homes/to-bed' : 'homes/to-fire'), { is: 'sleep' });
-    if (!near && dark && bedded(w, land, c) === c) give('homes/lie', c, { at: null }, 8, late ? say('homes/lie-bare') : cold ? say(`homes/lie-out${wild}`, { n: cold + Number(p.trait === 'adventurous') }) : say('homes/lie-bare')); // not on a trunk over the river
+    if (!near && dark && bedded(w, land, c) === c) give('homes/lie', c, { at: null }, 8, late ? say('homes/lie-bare') : cold ? say(`homes/lie-out${wild}`, { n: cold + Number(p.trait === 'adventurous') }) : say('homes/lie-bare'), !late && cold ? { hurts: 1 } : {}); // not on a trunk over the river
     const o = out[out.length - 1]; if (!near && o?.act.on === c && others.wolves.after(w, p.id)) { o.whyNot = say('homes/growl'); o.rank = 9; } // they would bite whoever lies there
   }
   /* water */

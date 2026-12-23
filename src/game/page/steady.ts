@@ -35,7 +35,7 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
       if (own.includes(o)) continue; let i = own.findIndex((q, i) => !q && !wrong(o, i)); if (i < 0 && top.includes(o)) i = own.reduce((b, q, i) => (q && !top.includes(q) && !wrong(o, i) && (b < 0 || l.indexOf(q) > l.indexOf(own[b]!)) ? i : b), -1); // what matters more goes before what matters least
       if (i >= 0) own[i] = o;
     }
-    const best = l.find((o) => !o.whyNot && !wrong(o, 0)), had = own[0]; const again = !!did && did.i === 0 && !!had && read(had) === read(did.o);
+    const ready = l.filter((o) => !o.whyNot && !wrong(o, 0)); const best = ready.find((o) => !o.hurts || o === l[0]) ?? ready[0], had = own[0]; const again = !!did && did.i === 0 && !!had && read(had) === read(did.o);
     if (best && best !== had && (!waits(best) || (first && !(again && !had!.whyNot)))) { const i = own.indexOf(best); own[0] = best; if (i > 0) own[i] = had && !wrong(had, i) ? had : null; else if (had && !own.includes(had)) { const j = own.findIndex((q, j) => j > 0 && !q); if (j > 0) own[j] = had; } }
     return { own, rest: l.filter((o) => !own.includes(o)) };
   }
