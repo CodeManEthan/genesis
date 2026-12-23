@@ -1105,7 +1105,7 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'Eleven animals, one predator, and nothing indoors',
     body:
-      'bird (flying and perched), deer, dog, sheep, horse, cattle, fox, duck, fish, firefly. The fox is the only thing that hunts and it hunts nothing — it crosses and is gone. Still missing from the backlog: owls or wolf-eyes at the treeline at night, rabbits at a warren, and cats on a finished windowsill. Nothing has young, and no animal is ever in or on a building except the birds on a ridge.',
+      'bird (flying and perched), deer, dog, sheep, horse, cattle, fox, duck, fish, firefly. In the game deer are drawn larger and can be hunted: src/game/parts/deer/art.ts, with every pose, the mark over one that has heard somebody and the spear in the air on their sheet; no fawn, and none lying asleep. The fox is the only thing that hunts and it hunts nothing — it crosses and is gone. Still missing from the backlog: owls or wolf-eyes at the treeline at night, rabbits at a warren, and cats on a finished windowsill. Nothing has young, and no animal is ever in or on a building except the birds on a ridge.',
   },
   {
     head: 'The eclipse is the only weather the animals read',
