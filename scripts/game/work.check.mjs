@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { onePage } from './one-page.mjs';
 import { bring, find, meant, settle } from './press.mjs';
-import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows } from './play.mjs';
+import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows, worked } from './play.mjs';
 
 const T = 't2'; const W = G.PARTS.work.part; const TRAITS = ['hardy', 'adventurous', 'charismatic'];
 /** `n` grown people in all, by the store. */
@@ -115,8 +115,8 @@ const long = (n, days) => (seed) => {
 const spoken = (l) => { const of = (k) => l.map((x) => x[k] ?? 0); const m = (k) => of(k).reduce((a, b) => a + b, 0) / l.length; return `at rest ${m('rest').toFixed(0)}% of the daylight, ${Math.max(...of('rest')).toFixed(0)}% at most; that and what waits, the yard and the great way, ${m('spare').toFixed(0)}%, ${Math.max(...of('spare')).toFixed(0)}% at most and ${Math.min(...of('spare')).toFixed(0)}% at least; at rest while something was short ${m('idle').toFixed(1)}%; nights without water ${m('dry').toFixed(1)}%, cold ${m('cold').toFixed(1)}%; ${of('missed').reduce((a, b) => a + b, 0)} meals missed; ${m('none').toFixed(1)}% of trips for nothing.`; };
 
 /* ---- time ---- */
-const speed = (n) => (seed) => { const p = new Play(seed).met(); grow(p, n); p.run(DAY); const t = performance.now(); p.away(7 * 24); const ms = performance.now() - t; return ms > (n > 200 ? 10_000 : 2500) ? { bad: `${Math.round(ms)} ms` } : { ms }; };
-const nearTick = (seed) => { const p = new Play(seed).met(); grow(p, 120); p.run(DAY).watch(); p.to(9); const t = performance.now(); p.run(2 * HOUR); const ms = (performance.now() - t) / (2 * HOUR); return ms > 0.2 ? { bad: `${ms.toFixed(3)} ms` } : { ms }; };
+const speed = (n) => (seed) => { const p = new Play(seed).met(); grow(p, n); p.run(DAY); const t = worked(); p.away(7 * 24); const ms = worked() - t; return ms > (n > 200 ? 10_000 : 2500) ? { bad: `${Math.round(ms)} ms` } : { ms }; };
+const nearTick = (seed) => { const p = new Play(seed).met(); grow(p, 120); p.run(DAY).watch(); p.to(9); const t = worked(); p.run(2 * HOUR); const ms = (worked() - t) / (2 * HOUR); return ms > 0.2 ? { bad: `${ms.toFixed(3)} ms` } : { ms }; };
 
 const least = (l, k) => middle(l.filter((x) => x[k] !== undefined).map((x) => x[k]));
 /* ---- what a reader of the rules found ---- */

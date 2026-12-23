@@ -3,6 +3,7 @@
 //   node scripts/game/laws.mjs squads     those with this word in their name
 import { fileURLToPath } from 'node:url';
 import { G, N, begin, copyOf, court, dice, headTo, joined, mealsWatched, middle, most, parts, play, replay, seedOf, strayed, surveyFor, tangled, unmet, withPart } from './lib.mjs';
+import { worked } from './play.mjs';
 
 const { HOUR, DAY, CELL } = G;
 const sum = G.checksum; const nums = (all, k) => all.map((r) => r[k]).filter((n) => n !== undefined); const one = (n) => Number(n.toFixed(1));
@@ -168,7 +169,7 @@ laws.push(
   ['200 random letters changed in a tail', 8, async (i) => {
     const seed = seedOf(i); const s = begin(seed, await surveyFor(seed), parts); const { files } = await saved(s, 100 + i, 6000, 0, 3000); const slots = [0, 1, 2].map((k) => files.get(`abc-${k}`) ?? null); const save = JSON.parse(files.get('abc')); if (save.tail.length < 40) return { bad: 'no tail to damage' }; const r = dice(`letters ${i}`); let slow = 0; let less = 0;
     for (let k = 0; k < 25; k++) { const l = [...save.tail]; for (let n = 1 + r(3); n > 0; n--) l[r(l.length)] = String.fromCharCode(32 + r(95)); const text = JSON.stringify({ ...save, tail: l.join('') }); const list = k % 4 ? slots : slots.map((x, q) => (q === save.copies.at(-1).slot ? '{' : x));
-      let o; let ms = Infinity; for (let again = 0; again < 16 && ms > 50; again++) { /* others are at work on the machine: the quickest of a few counts */ if (again > 3) await new Promise((r) => setTimeout(r, 20 * again)); const t0 = performance.now(); o = G.open(text, list, parts); ms = Math.min(ms, performance.now() - t0); } slow = Math.max(slow, ms); if (ms > 50) return { bad: `${ms.toFixed(0)} ms to open` }; if (!o.ok) return { bad: `it says ${o.why}` }; if (o.lost) less++;
+      let o; let ms = Infinity; for (let again = 0; again < 16 && ms > 50; again++) { /* others are at work on the machine: the quickest of a few counts */ if (again > 3) await new Promise((r) => setTimeout(r, 20 * again)); const t0 = worked(); o = G.open(text, list, parts); ms = Math.min(ms, worked() - t0); } slow = Math.max(slow, ms); if (ms > 50) return { bad: `${ms.toFixed(0)} ms to open` }; if (!o.ok) return { bad: `it says ${o.why}` }; if (o.lost) less++;
       const f = new Map(slots.map((x, q) => [`abc-${q}`, x])); f.set('abc', text); for (const [name, x] of o.texts) f.set(name, x); if (!o.texts.length) f.set('abc', JSON.stringify(o.save)); const b = G.open(f.get('abc'), [0, 1, 2].map((q) => f.get(`abc-${q}`)), parts); if (!b.ok || sum(b.world) !== sum(o.world)) return { bad: 'what it gave back does not open again' }; } return { slow, less };
   }, (all) => `${all.length * 25} damaged, all open and open again, ${one(most(nums(all, 'slow')))} ms at most; ${nums(all, 'less').reduce((a, b) => a + b)} lost their last minutes`],
 

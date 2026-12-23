@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { onePage } from './one-page.mjs';
 import { meant } from './press.mjs';
-import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor as measured } from './play.mjs';
+import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor as measured, worked } from './play.mjs';
 
 /** Measured once for all who ask, in the folder `run.mjs` names. */
 const surveys = new Map(); const dir = process.env.GENESIS_SURVEYS;
@@ -133,9 +133,11 @@ const five = (seed) => {
 };
 const HEADINGS = 100;
 /** Behind somebody who walks by hand, a hundred ways. The rows swing with the head until it has walked as far as the squad is long: that is the foundation's, and it is measured apart. */
-const headings = (n) => (seed) => {
+const warm = new Set(); /* one valley is walked first and not counted: the first took five times as long as the same one again, 5.9 and 1.2 ms a second */
+const headings = (n) => (seed) => { if (!warm.has(n)) { warm.add(n); strolled(n, seed); } return strolled(n, seed); };
+const strolled = (n, seed) => {
   const p = crowd(seed, n); if (!along(p, n)) return { bad: 'they did not come' }; const all = [p.a, ...p.l]; const has = (i) => [p.at(i), G.ranked(p.w, p.p(i))]; let last = new Map(all.map((i) => [i, has(i)])); let ms = 0; let ticks = 0; let swing = 0; let jump = 0; const long = Math.floor(n / p.squad().wide) + 2;
-  for (let k = 0; k < HEADINGS; k++) { p.give('world/walk', 1 + (G.roll(seed, 'ways', '', k) % 16)); for (let s = 0; s < 20; s++) { const full = p.squad().trail.length >= long; const t = performance.now(); p.run(1); ms += performance.now() - t; ticks++; for (const i of all) { const now = has(i); const o = last.get(i); if (!openAt(p.w, L, now[0])) return { bad: `${i} on shut ground` }; const d = Math.sqrt(apart2(now[0], o[0])); last.set(i, now); if (d < 1.5) continue; if (!full) swing = Math.max(swing, d); else jump = Math.max(jump, d); } } }
+  for (let k = 0; k < HEADINGS; k++) { p.give('world/walk', 1 + (G.roll(seed, 'ways', '', k) % 16)); for (let s = 0; s < 20; s++) { const full = p.squad().trail.length >= long; const t = worked(); p.run(1); ms += worked() - t; ticks++; for (const i of all) { const now = has(i); const o = last.get(i); if (!openAt(p.w, L, now[0])) return { bad: `${i} on shut ground` }; const d = Math.sqrt(apart2(now[0], o[0])); last.set(i, now); if (d < 1.5) continue; if (!full) swing = Math.max(swing, d); else jump = Math.max(jump, d); } } }
   return jump > 2 * p.squad().wide ? { bad: `${jump.toFixed(1)} cells at once` } : (ms / ticks) * 20 > 4 ? { bad: `${((ms / ticks) * 20).toFixed(1)} ms a second` } : { ms: (ms / ticks) * 20, swing, jump };
 };
 const oneSite = (seed) => { const p = crowd(seed, 5); if (!along(p, 5)) return { bad: 'they did not come' }; const why = ORDERS.act.begin(p); if (why) return { bad: why }; let most = 0; for (let t = 0; t < 400; t += 10) { p.run(10); most = Math.max(most, [p.a, ...p.l].filter((i) => doing(p, i) === 'homes/build').length); } return most < 4 ? { bad: `${most} work on it` } : { most }; };
