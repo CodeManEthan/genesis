@@ -38,6 +38,12 @@ const laws = [
     const s = await played(i); const w = replay(s.seed, s.survey, s.log, 1, s.parts); while (w.t < s.end) { go(w, s.log, Math.min(s.end, w.t + 3000), s.parts); G.forget(w); } return { bad: sum(w) === sum(s.world) ? '' : 'it differs' };
   }],
 
+  ['what is kept beside the world, after every tick', 6, async (i) => { // five played logs with orders and absences, and the world of 5,000 for an hour and more
+    let wrong = ''; let n = 0; const look = (w) => { if (wrong) return; n++; const x = G.forgotten(w) ?? G.miscounted(w); if (x) wrong = `tick ${w.t}: ${x}`; };
+    if (i < 5) { const s = await played(i, 9000 + 3000 * i, { each: look }); look(s.world); return { bad: wrong, n }; }
+    const s = G.bigWorld(G.ordered(parts), 17 * HOUR); for (let k = 0; k < 900 && !wrong; k++) { G.live(s.world, s.log, s.world.t + 1, s.parts, s.bag); look(s.world); } return { bad: wrong, n };
+  }, (all) => `the lists, the heads and the promises as worked out anew, ${nums(all, 'n').reduce((a, b) => a + b)} times`],
+
   ['every load and every head', LOGS, async (i) => {
     const m = mealsWatched(G.ordered(parts)); let wrong = ''; const s = await played(i, LONG, { parts: m.list, each: (w, bag) => { if (!wrong && w.t % 200 === 0) wrong = unmet(w, bag.flow) ?? tangled(w) ?? strayed(w) ?? ''; } });
     wrong ||= unmet(s.world, s.bag.flow) ?? ''; if (!wrong && m.sum.portions !== m.sum.meals * G.MEAL + m.sum.kept) wrong = `${m.sum.portions} portions taken for ${m.sum.meals} meals, ${m.sum.kept} kept`; return { bad: wrong, meals: m.sum.meals };

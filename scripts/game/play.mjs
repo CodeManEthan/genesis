@@ -15,7 +15,7 @@ export class Play {
     [this.a, this.b] = G.peopleOf(this.w).map((p) => p.id);
   }
   give(k, d, by = 'u1') { this.log.push({ t: this.w.t, by, k, d: structuredClone(d) }); return this; }
-  run(ticks = 1) { G.live(this.w, this.log.filter((e) => e.t >= this.w.t), this.w.t + ticks, G.parts, this.bag); return this; }
+  run(ticks = 1) { G.touched(this.w); G.live(this.w, this.log.filter((e) => e.t >= this.w.t), this.w.t + ticks, G.parts, this.bag); return this; }
   /** On to the next time the clock says `hour`. */
   to(hour) { let n = 1; while (G.hourOf(this.w.t + n) !== hour || (this.w.t + n) % HOUR) n++; return this.run(n); }
   away(hours) { return this.give('world/away', hours, 'u0').run(1); }
