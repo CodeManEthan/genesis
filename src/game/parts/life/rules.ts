@@ -6,6 +6,7 @@ import {
 import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, heartOf, holdsYet, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, stock, storeBy, tables, thingsOf } from '../../core.ts';
 import { isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
+import { canHurt, hungerTo, seen } from '../../closed.ts';
 import { firstLooks, nameFor, text } from './words.ts';
 
 /** `comes`: the day somebody joins whoever is left, -1 for none. `first`: the two of the beginning, home and camp; `pile`: the second one's store.
@@ -15,12 +16,7 @@ export interface Begin { names: [string, string]; who: 0 | 1; trait: Trait }
 const NEW: Slice = { comes: -1, met: 1, first: [], pile: null, down: [] };
 const sliceOf = (w: World): Slice => (w.slices.life as Slice | undefined) ?? NEW;
 
-/* ---- what life does while the game is closed ----
- * The foundation decides nothing about it. This is a choice, it stands here and nowhere else, and it may change. */
-const OPEN = { hunger: 4, hurts: true, decides: true, comes: true };
-/** Hunger stops at 2 and hurts nobody; whoever is down lies there until somebody is back; nobody dies and nobody comes. */
-const CLOSED: typeof OPEN = { hunger: 2, hurts: false, decides: false, comes: false };
-const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
+/* What closed hours change is said in closed.ts: near home hunger stops at 2, whoever is down lies there until somebody is back, nobody dies and nobody comes. Where an area threatens all of it is as when the game is open. */
 
 export const TOIL = 12_000; // ticks at the shaft that cost a meal
 const num = (id: string): number => Number(id.slice(1));
@@ -77,7 +73,7 @@ function meals(w: World, land: LandId, who: readonly Person[]): Effect[] {
       fed -= MEAL; return true;
     };
     if (!eat()) continue;
-    if (toil >= TOIL) { toil -= TOIL; if (!eat()) hunger = Math.max(hunger, Math.min(hunger + 1, holds(w).hunger)) as Person['hunger']; }
+    if (toil >= TOIL) { toil -= TOIL; if (!eat()) hunger = Math.max(hunger, Math.min(hunger + 1, hungerTo(w, p))) as Person['hunger']; }
     if (hunger > 0 && eat()) hunger = (hunger - 1) as Person['hunger']; // what was missed is eaten later: nothing is saved by going without
     out.push({ do: 'person', who: p.id, set: { ate: today, ...(fed !== p.fed ? { fed } : {}), ...(hunger !== p.hunger ? { hunger } : {}), ...(toil !== p.toil ? { toil } : {}) } });
   }
@@ -138,21 +134,21 @@ function sendFor(w: World, land: LandId): Effect[] {
 
 /* ---- dawn ---- */
 function dawn(w: World, land: LandId): Effect[] {
-  const out: Effect[] = []; const today = dayOf(w.t); const now = holds(w); let dead = false;
+  const out: Effect[] = []; const today = dayOf(w.t); let dead = false;
   for (const p of peopleIn(w, land)) {
-    if (still(w, p)) continue; const missed = p.ate < today - 1; const h = missed ? Math.max(p.hunger, Math.min(p.hunger + 1, now.hunger)) : p.hunger;
+    if (still(w, p)) continue; const missed = p.ate < today - 1; const h = missed ? Math.max(p.hunger, Math.min(p.hunger + 1, hungerTo(w, p))) : p.hunger;
     if (h !== p.hunger) { out.push({ do: 'person', who: p.id, set: { hunger: h as Person['hunger'] } }); if (h === 1 || h === 3) out.push({ do: 'news', weight: h === 3 ? 2 : 1, who: [p.id], at: placeOf(w, p), land, say: say('life/hungry', p) }); }
     if (p.down !== null && w.t - p.down > 6 * HOUR) {
-      if (!now.decides) continue; const c = placeOf(w, p); const starved = missed && h >= 3;
+      if (!canHurt(w, p)) continue; const c = placeOf(w, p); const starved = missed && h >= 3;
       if (!starved && warmBy(w, land, c)) out.push({ do: 'heal', who: p.id, n: 3 - p.health, how: say('life/mended', p) }, { do: 'news', weight: 2, who: [p.id], at: c, land, say: say('life/mended', p) });
       else { const how: Say = { key: starved ? 'life/starved' : 'life/lay-out' }; dead = true; out.push({ do: 'die', who: p.id, how }, { do: 'news', weight: 3, who: [p.id], at: c, land, say: say('life/died', p), why: how }); }
-    } else if (missed && h >= 3 && now.hurts) out.push({ do: 'hurt', who: p.id, n: p.hunger < 3 ? 3 : 4, how: { key: 'life/starved' } });
+    } else if (missed && h >= 3 && canHurt(w, p)) out.push({ do: 'hurt', who: p.id, n: p.hunger < 3 ? 3 : 4, how: { key: 'life/starved' } });
   }
   return dead ? out : [...out, ...company(w, land)];
 }
 /** Somebody comes to whoever is left alone. */
 function company(w: World, land: LandId): Effect[] {
-  const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (all.length !== 1 || s.comes < 0 || day < s.comes || !holds(w).comes) return [];
+  const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (all.length !== 1 || s.comes < 0 || day < s.comes || !seen(w)) return [];
   const p = all[0]; const t = w.towns[p.town]; const at = heartOf(w, t); if (t.land !== land) return [];
   const pick = (what: string, n: number) => pickOf(w.seed, 'life/comes', what, day, n); const name = nameFor(w.seed, 'comes', day, [p.name]);
   return [{ do: 'join', name, born: day - 5 * YEAR - pick('born', 5 * YEAR + 1), look: pick('look', 1_000_000), trait: TRAITS[pick('trait', TRAITS.length)], land, at: stand(w, land, at), town: t.id },
