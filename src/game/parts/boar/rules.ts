@@ -312,7 +312,7 @@ function goal(w: World): Goal | null {
 
 export const part: Part = {
   name: 'boar', version: 1, text,
-  things: { boar: { label: 'The boar' }, bush: { label: 'Berry bush' }, hurdle: { label: 'Hurdle' }, hide: { label: 'Something to wear' }, hole: { label: 'Hole in the field' } },
+  things: { boar: { label: 'Wild boar' }, bush: { label: 'Berry bush' }, hurdle: { label: 'Piece of fence' }, hide: { label: 'Something to wear' }, hole: { label: 'Hole in the field' } },
   offers: offersFor, ready, done, tasks, hour, dawn, goal,
   tick(w, land) { const l = first(w, land); if (l.length) return l; const x = boarOf(w, land); return x ? lives(w, land, x) : NONE; },
 };
