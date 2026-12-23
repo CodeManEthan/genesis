@@ -10,18 +10,23 @@ and walk out with twenty. Then be somebody else on the other side of the river, 
 ## Files
 
 Owns `src/game/parts/lead/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/lead.check.mjs`.
-**Reads:** the world, core, `offers.river.crossings`, `offers.night.fireBy`, `offers.homes.asleep`, `offers.boar.minds`, `offers.traits.level`, `offers.work.lacks` and `spare`. **Offers:** `mayLead(w, who)`: is in `leaders`. `keepsUp(w, who)`: not to be sent to bed or home at dusk, because the leader of their squad is steered and not asleep, or because its order has `night` 1. For the leader too.
+**Reads:** the world, core, `offers.river.crossings`, `offers.night.fireBy`, `offers.homes.asleep`, `offers.boar.minds`, `offers.traits.level`, `offers.work.lacks` and `spare`. `offers.river.dry`, `offers.life.storeOf`. **Offers:** `mayLead(w, who)`: is in `leaders`. `why`, `joins` and `question` are the reasons the cards show, asked by the entries as well. `keepsUp(w, who)`: not to be sent to bed or home at dusk, because the leader of their squad is steered and not asleep, or because its order has `night` 1. For the leader too.
 **Who follows whom is in `World.squads`**, and the foundation walks them: one path, one pace, a place in the ranks for each. This part decides who may be asked and how many, and what a squad does when it is not walking. It sends `muster`, `squad` and `dismiss`; besides it only [trips](trips.md) does, for people on a trip.
 **Slice:** `{ leaders: PersonId[]; asked: Record<PersonId, number>; stands: Record<PersonId, Stand> }`, all empty when it is missing. `asked` is the reputation at which the player said not yet. `stands`, by leader, is what a squad was told:
 
 ```ts
 interface Stand {
   who: PersonId[]; // all of them, the leader first
-  do: 'fell' | 'forage' | 'carry' | 'act' | 'go' | 'hold' | 'none'; at: Cell;
+  do: 'fell' | 'forage' | 'carry' | 'act' | 'go' | 'hold' | 'none';
+  land: LandId; at: Cell; // cells and things are of that land
   act?: Act; what?: Good; from?: ThingId; to?: ThingId;
   night: 0 | 1; rests: 0 | 1; // goes on through the dark; apart until it is called together again
   well: number; // the health of all of them together when it was last looked at
   put?: number; // for 'act': what `World.done` held for it when last looked at
+  said?: 1; // ordered, not read off: it holds however far off the leader is
+  had?: Goods; still?: 1; // what the leader had in the arms, and whether they stood there with nothing to do, when last looked at
+  with?: PersonId; // whose squad this one goes with, to find each other again in the morning
+  was?: …; // what it was at before it was told to stay
 }
 ```
 
@@ -33,13 +38,13 @@ interface Stand {
 | --- | --- | --- |
 | `lead/come` `{ who }` | Within 8 cells of me; grown, not down, unsteered, in no squad, `hunger` under 2, health over 6; I lead my squad or have none; there is room | `muster`, or `squad` with `add` |
 | `lead/raise` `{ leader, n }` | `leader` may lead, is not down, is in no squad or leads one; `n` from 1 to 59 | That many more of their town in their land, as in `lead/come` but from any distance: those whose plan has no `slot` first, then the nearest, then the lowest number. As many as there are and as there is room for |
-| `lead/part` `{ who }` | In a squad | `squad` with `drop`. They go back to what their town needs |
-| `lead/order` `{ squad, do, at, night }` | `do` is `go`, `hold`, `fell`, `forage`, `on` or `none`; `at` can be reached | The order, rule 4. `on` is go on with what the line shows. From the wide view as well as by the leader |
+| `lead/part` `{ who }` | In a squad | `squad` with `drop`. They go back to what their town needs. When it is the leader, the next one leads, by rule 9 |
+| `lead/order` `{ squad, do, at, night }` | `do` is `go`, `hold`, `fell`, `forage`, `on` or `none`; `at` can be reached | The order, rule 4. `on` is go on with what the line shows, or with what it was before `hold`; with no order it does nothing. From the wide view as well as by the leader |
 | `lead/send` `{ town, n, do, at, night }` | Somebody of the town may lead: `Town.leader`, else the highest reputation, unsteered, in no squad | `lead/raise` and `lead/order` in one |
 | `lead/with` `{ leader }` | I lead a squad or am alone and may lead; `leader` is within 8 cells and may lead; they do not go with me, however far down | My squad is `under` theirs, with `follow`. A squad is made for whoever has none, with `over`. Once more, or `leader` null: on our own again |
 | `lead/yes` `{ who }`, `lead/not-yet` `{ who }` | Grown, reputation 3 or more, not a leader, and more than `asked`, which is not looked at when it comes from `u0` | Into `leaders`, or `asked` is set to their reputation |
 | `lead/no-more` `{ who }` | Is a leader | Out of `leaders`, `asked` set. All but as many as rule 1 allows part, the last ones first |
-| `lead/over` `{ squad, land, at }`, from `u0` only | [Lands](lands.md) takes a squad over an edge | `cross` for it and for each squad under it whose leader is within 14 cells. Its `Stand` is kept |
+| `lead/over` `{ squad, land, at }`, from `u0` only | [Lands](lands.md) takes a squad over an edge | `cross` for it and for each squad under it whose leader is within 14 cells. What was begun in the old land is not gone on with in the new one: they stay where they came to until they are told something |
 | `lead/muster` `{ leader, who }`, from `u0` only | Another part has carried a squad apart | They are one squad again, `follow`, and its `Stand` is kept |
 
 Where a need is not met the card says which. Somebody alone sees nothing of this part. Whoever has a `trip` is not asked along by anybody outside it, and the rules 3 to 7 and 9 leave them to [trips](trips.md) but for the work beside a steered leader.
@@ -48,7 +53,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
 
 1. **How many.** A squad may go with another, and that one with a third, as deep as wanted: whoever leads leaders gives one order and all of them go. How many squads go with one is not limited. In one squad: anybody can have one person along; the charismatic 2, 3 or 4, by `traits.level`; whoever may lead 59, which makes a squad of 60. Three abreast up to twelve people, six above that.
 2. **Reputation** is `Person.rep`, from `deed` effects of other parts. At **3** the question can be put. The line shows it to whoever is steered in the same land, with the person's last three deeds: "Wren took us over the river and brought Ash home. Should Wren lead?" Not yet costs nothing, and it comes back only after another deed. One question at a time, the highest reputation first. Closed, nothing is asked.
-3. **With a leader who is steered**, the squad's order is `follow`. Near, every 10 ticks, for each such squad: whoever is in the ranks gets a plan by the first line that fits, and whoever has a plan of this part for something the leader has left off gets one `go` back to `slotOf`. Never `plan: null` for somebody in a squad: they would stand in the ranks at once. No other plan is broken off.
+3. **With a leader who is steered**, the squad's order is `follow`. When that leader's squad goes with another, their own people and the squads behind theirs do as they do, and nobody else. Near, every 10 ticks, for each such squad: whoever is in the ranks gets a plan by the first line that fits, and whoever has a plan of this part for something the leader has left off gets one `go` back to `slotOf`. Never `plan: null` for somebody in a squad: they would stand in the ranks at once. No other plan is broken off.
 
    | The leader | A follower |
    | --- | --- |
@@ -61,11 +66,12 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
    | None of these | Stays in the ranks |
 
    **Water.** When the head comes to the shallows and no trunk or bridge stands, whoever in the ranks has more than one load first puts the rest down on the bank, `hands/down` with `data` 1. The raft takes two of them along (`river`), and the others come after by whatever way is open.
-4. **What the order is.** While a leader is steered, every 20 ticks the order is read off what they do, and shown on the line: "Left alone, Wren's squad goes on felling by the narrows."
+4. **What the order is.** While a leader is steered, every 20 ticks the order is read off what they do, and shown on the line: "When nobody steers Wren, the squad goes on felling by the narrows. The wood is left lying there."
    - `hands/fell`: `fell`, `at` the tree. `hands/forage`: `forage`, `at` the cell.
    - Another act of 400 ticks or more that is not `own`: `act`. Never one whose kind begins with `boar/` or `wolves/`: those leave no order, and the one they had before stands.
    - Their load went up beside a thing that holds that good: that is `from`. It went down beside one: that is `to`. With both, for one good: `carry`. After `fell` or `forage`, `to` alone is kept with that order, and what is gathered is taken there.
-   - More than 14 cells from `at` for `fell`, `forage` and `act`: no order. What `lead/order` said holds until something else is done.
+   - While their own squad goes with another, no order is read: the first of the line has it.
+   - More than 14 cells from `at` for `fell`, `forage` and `act`: no order, unless they are only bringing home what they gathered. What `lead/order` said holds until something else is done.
    `night` is 0 unless it was chosen. `well` is added up again each time.
 5. **When nobody steers the leader** the order stands, near and far alike:
 
@@ -78,17 +84,17 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
    | `act` | Go there, do it, until it is done. Not while `World.done` under `doneKey` is full: then it lacks goods |
    | `none` | The squad is dismissed and each goes back to the town's list. It is kept in `stands` with `rests` 1 |
 
-   For the four in the middle the squad's order stays `follow`, and each of them has their own plan. The leader's comes from `next`, the others' from this part's `hour`, by effect, with as many rounds in it as fill 1,200 ticks. On each `hour` everybody with under 600 ticks left gets their steps again with more behind them: nothing is lost by it, because half-done work is in `World.done` and `plan` keeps how far they had walked. Near, every 20 ticks, whoever is in the ranks already gets the next plan at once.
+   For the four in the middle the squad's order stays `follow`, and each of them has their own plan. The leader's comes from `next`, the others' from this part's `hour`, by effect, with as many rounds in it as fill 1,200 ticks. On each `hour` everybody with under 600 ticks left gets their steps again with more behind them: nothing is lost by it, because half-done work is in `World.done` and `plan` keeps how far they had walked. Near, every 40 ticks, one half of the squads a second after the other half, whoever is in the ranks already gets the next plan at once. A fight they were led into is left off within 20.
    They never begin a fight, a place or a crossing that is not in the order.
 6. **When it ends**, asked at each `hour`, near and far, only for squads whose leader is not steered:
-   - *Done*: no tree left; `from` empty of it; for an act on a thing, the thing is gone; on a cell, `World.done` under `doneKey` is less than `put`. If it is full instead, goods are lacking, and that is the reason given. The order becomes `none`. For cells, `tick` looks every 20 ticks too.
-   - *Hurt*: one of them is down, or their health adds up to less than `well`. The order becomes `none`, and all who can walk go home. The one who is down is fetched as `life` says.
-   - *Dusk*: with `night` 0 they leave off by the reckoning of rule 7 in [night](night.md): `rests` 1, `dismiss`, and each a plan to the nearest house of theirs or burning fire. From there `night`, `life` and `homes` have them like anybody. At the `hour` that is 6, when everybody is awake, `muster` calls together those who are in that land, not down, unsteered and in no other squad, and the order goes on. With `night` 1 they go on, behind one torch at the head, and `night` is 0 again at 6. They are worn then.
-   Each end but dusk is `news` of weight 2, in one line with its reason: "Wren's squad came home. Ash was bitten." "Wren's squad took all the stone to the landing."
+   - *Done*: no tree left; `from` empty of it; for an act on a thing, the thing is gone; on a cell, `World.done` under `doneKey` is less than `put`. If it is full instead, goods are lacking, and that is the reason given. The order becomes `none`. Near, `tick` looks every 120 ticks too, and for cells every 40.
+   - *Hurt*: one of them is down or has died, or their health adds up to less than `well`. Any squad of a line counts. Whoever leaves or joins is taken off or added first, so that nobody is said to be hurt who only left. The order becomes `none`, and all who can walk go home. The one who is down is fetched as `life` says.
+   - *Dusk*: with `night` 0 they leave off by the reckoning of rule 7 in [night](night.md): `rests` 1, `dismiss`, and each a plan to the nearest house of theirs or burning fire. From there `night`, `life` and `homes` have them like anybody. At the `hour` that is 6, when everybody is awake, `muster` calls together those who are in that land, not down, unsteered and in no other squad, and the order goes on. Whoever cannot walk that morning is not of it any more. Whoever was still asleep when a leader called earlier comes at 6. With `night` 1 they go on, behind one torch at the head: a leader who stands in no light leaves off for as long as it takes to tie one, and `night` is 0 again at 6. They are worn then.
+   Each end but dusk is `news` of weight 2, in one line with its reason: "Wren's squad came home. Ash lost health." "Wren's squad took all the stone to the landing."
    Whoever may not lead: when the order ends, the squad is over and its `Stand` goes.
 7. **When a steered leader lies down**, `rests` 1 and `dismiss`, so that each finds a bed or the fire. They are called together at 6, or as soon as the leader is up, whoever of them is within 14 cells. The same when the player comes back to a leader whose squad is apart by day.
 8. **When the player comes back to the leader**, the squad follows from that tick: plans of rule 5 end in a `go` to their place. If the player steers a follower, the squad stays as it was, and they walk back to the ranks when control leaves.
-9. **A leader who dies, falls or leaves**: the next in line leads (the foundation does it). On the next `hour` the `Stand` passes to them. If they may not lead, the squad goes home and is over.
+9. **A leader who dies, falls or leaves**: the next in line leads (the foundation does it). On the next `hour` the `Stand` passes to them. If they may not lead, the squad goes home and is over. When other squads went with it, the first of those leaders has the order and the rest go with that one. A pair of whom one falls comes home, and it is said why.
 10. **Closed**, by this part's own rule: orders stand as for any leader left alone, with dusk each day. Nobody starts anything new.
 
 ## Art
@@ -96,7 +102,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
 **Used:** `PersonState.leader` and `drawPennant` in `src/art-people.ts` for whoever may lead, whether or not they are steered; the banner of a squad in the wide view is the page's; `drawLongLog` for two of a squad who carry wood the same way within 3 cells of each other; `view`, `act: 'sit'`.
 **A habit for each leader**, by `number % 3`, when they stand still for 100 ticks: 0 sits a little apart and whittles; 1 turns to look at the way ahead; 2 turns to each of the others in turn.
 **New, in `lead/art.ts`:** an arm lifted to call; somebody setting down a load at the water; whittling; a small mark on the ground where an order holds, seen close and in the middle view.
-**The panel:** slot `card` for a person with "Come along" or "Go home", and the need that is not met; for a squad picked by its banner or its leader, how many they are, their order, and "Go there", "Stay", "Fell there", "Gather there", "Enough", each followed by a tap on the ground where it needs one; slot `town` with "Send a squad", 5, 10, 20 or 59, and the same orders; slot `line` with the question, or with the order and three buttons: go on, stay here, through the night. Each 48 pixels or more. No list of people anywhere.
+**The panel:** slot `card` for a person with "Come along" or "Go home", and the need that is not met; for a squad picked by its banner or its leader, how many they are, their order, and "Send there" ("Go there" is the page's own button, for whoever is steered), "Fell there", "Gather there", "Stay here" or "Go on", "Enough", and under "And more" what is seldom wanted: "By night too" with its price, "Call more", "Go with" another, "leads no more"; each followed by a tap on the ground where it needs one, or by the arrows and Enter; slot `town` with the squads it has out, each a way to its leader's card, and "Send a squad": 5, 10, 20 or all who are free, and then the orders that need a place; slot `line` with the question, or with the order in one line, which opens three buttons: go on, stay here, through the night. The page does not draw the slot `line` yet: the lines it needs are in [what was tried](../tried.md). Each 48 pixels or more. No list of people anywhere.
 All of it goes on `sheet.tsx` with a line of coverage.
 
 ## Checks (`lead.check.mjs`)
@@ -114,6 +120,9 @@ All of it goes on `sheet.tsx` with a line of coverage.
 | One of them loses a health | The order still stands an hour later |
 | Four leaders with 40 each go with a fifth: walk, work, night, the third dies | Somebody is in no squad or two, a squad stands still while the first walks on, or the third's people have nobody |
 | An act of `boar` or `wolves`, then leaving | Anybody goes on with it |
+| Six squads far off at one spot, lived hour by hour, and a copy of them | Any difference |
+| What a review found: called again after "Enough"; somebody fell in the night; one night with a steered leader; the first of five dies; somebody hurt in a squad behind; one of a pair falls; somebody only left; another squad comes to nothing at 6; full arms beside a leader who picks; over an edge; stay and go on; a new order for a line; the leader goes home; one up before the others; the card and the entry | Each as its row says |
+| The page: by one thumb at 390 x 844 and by the keys at 1280 x 800 | A press does nothing, a button is under 48 pixels, cut off or off the screen |
 | Five, and 59, along a hundred headings, 100 valleys | One is on shut ground, is suddenly somewhere else, or it costs over 4 ms a second |
 | One site, built by a steered leader and five | Fewer than 4 of them work on it |
 | `lead/order` and `lead/send` to a far land, from the wide view | The squad does other than it was told |

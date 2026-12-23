@@ -785,3 +785,83 @@ export const figureOf = (w: World, p: Person, frame: 0 | 1): Pic => { const smal
 
 **For `work`:** a far land asks `next` with the time at which the hour began. Whoever stops at dusk has to be sent home by that, or they work an hour longer where nobody looks.
 
+
+## Leading
+
+### Lines that belong to somebody else
+
+`lead` works without them. With them the question and what a squad goes on with are on the first screen, and a banner opens a card. They were tried on a copy, by touch in one valley: the question is answered on the line, the line opens its three answers, and the order changes. Tapping a banner was tried in one valley by somebody who had never seen it, and did not open the card: the marker of the leader lay over the banner and took the tap.
+
+`src/game/page/TheGame.tsx`, `Fragment` among what comes from `react`, and after the button `gw-goal` of `ui.goal`:
+
+```tsx
+{ui.v && !passed && !picked && !over && PANELS.filter((q) => q.slot === 'line').map((q, i) => <Fragment key={i}><style>{q.css}</style><q.Show v={ui.v!} offers={ui.offers} goal={ui.goal} picked={null} give={engine.current!.give} pick={engine.current!.pick} words={words} Picture={Picture} /></Fragment>)}
+```
+
+`src/game/page/engine.ts`, at the end of the branch for the wide view in `tap`, and in `enter`:
+
+```ts
+} else { showAt(best?.x ?? x, best?.y ?? y); if (typeof best?.id === 'string' && best.id in w.squads) pick(w.squads[best.id as SquadId].who[0]); } return; }
+else { showAt(a.x, a.y); if (typeof a.id === 'string' && a.id in w!.squads) pick(w!.squads[a.id as SquadId].who[0]); } return true;
+```
+
+For that to be reached, a squad's banner has to win over the marker of whoever leads it.
+
+`src/Catalog.tsx`, in the note on the game's own sheets: "Life, hands, river, night, homes and lead have sheets so far".
+
+### What the page would need besides
+
+Found by somebody who played it without having read anything:
+
+| Found | Where |
+| --- | --- |
+| There is no key for the card of whoever is steered: Tab goes round everybody else. By touch, a tap on oneself in a crowd often opens somebody else | `engine.ts` |
+| The question bubble over somebody cannot be tapped | `engine.ts` |
+| A press on a squad in the card of a town opens the leader's card, and the view stays where it is | `engine.ts`, `pick` |
+| At 1280 x 800 the card covers the news | `TheGame.tsx` |
+| "Ash is over the river" is said of a deed when Ash is home again | the words of `river` |
+
+### What was wrong, and is not any more
+
+| Found | By | Now |
+| --- | --- | --- |
+| With 22 squads at work, half of all seconds cost 1.2 ms | measuring | What is spoken for is looked up once a tick, goods only when asked for, and a squad nobody steers every two seconds |
+| Sharing that in a far land gave a copy another world | a reader of the code | Shared only near. A row lives six squads far off beside a copy |
+| Squads broke up when the first of several leaders died, or the order was lost in the night | a reader of the code | The first of the others has it |
+| Harm in a squad behind was not noticed, and harm was told of where somebody had only left | a reader of the code | Every squad of a line counts, by who belongs to it |
+| A night with a steered leader lasted for ever | a reader of the code | Over at 6 |
+| An order went on in another land, by the same number of a cell | a reader of the code | The order knows its land |
+| A leader who went with another stood alone at work | a player | Their own people do as they do |
+| A squad picked all night without a light | a player | The head leaves off to tie a torch |
+| The card was so tall that "Be Ash" was out of sight | a player | What is seldom wanted is under "And more" |
+| An order given while the leader was still building was gone two seconds later | the page check, in one valley of 30 | Going on with older work is no new order |
+
+### In the core
+
+`slotOf` in `src/game/core.ts` lays the rows of a squad along the way its head is facing for as long as the squad has not stretched out. When the head turns, a row's place moves at once: 8.6 cells at most with fifty-nine along, 19.8 before the squad has stretched out, 3.2 and 3.0 with five. Nobody is on shut ground by it. A row that took its place from where the head has been would not swing; no such change was tried.
+
+### Not done
+
+- What is felled by an order is left lying unless the leader has carried some of it somewhere first. The line says so before anybody is left alone.
+- An order to a squad whose leader is steered begins when nobody steers them. The line says so.
+- The charismatic were only tried at the one level `traits` gives today.
+- People of a squad stand on each other where the ground is narrow: that is how the foundation places them.
+
+### Numbers of leading
+
+Each version in turn on one machine with nothing else running, in milliseconds.
+
+| | Before | After |
+| --- | --- | --- |
+| 5,000 by day, eight runs each: half of all seconds, limit 4 | 2.1 (1.8 to 3.5) | 2.3 (2.0 to 3.5) |
+| 95 in 100, limit 15 | 9.6 (8.6 to 14) | 9.7 (8.6 to 12) |
+| 100 at work in deep night, three runs: half of all ticks, limit 1 | 0.31 (0.27 to 0.31) | 0.26 (0.23 to 0.28) |
+| 200 in thirteen squads, walking, three runs: the worst second, limit 4 | 2.3 (2.1 to 2.5) | 2.3 (1.9 to 2.5) |
+
+In an earlier turn of three runs each, slower on both sides, one run before was over its limits (5.3 and 18, everybody far 60 of 50) and one after (4.3 of 4).
+
+What the part takes by itself, timed from inside, the least of four runs of the same two minutes: 0.02 a second with no squads out; with 22 squads of 13 at work by orders 0.33 for half of all seconds and 0.82 for 95 in 100, where a tenth of the limits is 0.4 and 1.5. **Over a tenth:** the one tick in which all 22 orders are given at once takes 3.2, and a tenth is 1.6. A player gives one at a time.
+
+Once more on another day, two runs each in turn: half of all seconds 3.0 and 2.2 before, 2.9 and 3.1 after; 95 in 100 9.9 and 9.4 before, 12 and 11 after. Every run was within its limits.
+
+The page by touch alone at 390 x 844: 30 of 30 valleys, 34 presses in the middle one. By the keys at 1280 x 800: 6 of 6, 45 presses. Every one of the five orders in each of 100 valleys, with one, five and fifty-nine along: 1,500 of 1,500, with `GENESIS_EACH=1`; without it each valley tries one of the five.
