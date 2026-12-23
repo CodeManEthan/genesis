@@ -1,4 +1,4 @@
-// Writes a stub for every part of PART_NAMES that has no folder yet, and the four lists that name them all.
+// Writes a stub for every part of PART_NAMES that has no folder yet, and the five lists that name them all.
 // Safe to run again: a file that is there is never written over, but for the lists.   node scripts/game/stubs.mjs
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,7 @@ for (const n of PART_NAMES) {
   once(`${n}/words.ts`, `/** The lines the \`Say\`s of this part point at. */\nexport const text: Record<string, string> = {};\n`);
   once(`${n}/rules.ts`, `import type { Part } from '../../types.ts';\nimport { text } from './words.ts';\n\n/** Not built yet: version 0 is what keeps a part out. */\nexport const part: Part = { name: '${n}', version: 0, things: {}, text };\nexport const offers = {};\n`);
   once(`${n}/paint.ts`, `import type { Painter } from '../../page/types.ts';\n\nexport const painters: Painter[] = [];\n`);
+  once(`${n}/icons.ts`, `import type { Icons } from '../../page/types.ts';\n\nexport const icons: Icons = {};\n`);
   once(`${n}/panel.tsx`, `import type { Panel } from '../../page/types.ts';\n\nexport const panels: Panel[] = [];\n`);
   once(`${n}/sheet.tsx`, `import type { Sheet } from '../../page/types.ts';\n\nexport const sheets: Sheet[] = [];\n`);
 }
@@ -24,5 +25,6 @@ export const PARTS: Record<PartName, { part: Part; offers: Partial<Offers[keyof 
 export const parts: readonly Part[] = [${PART_NAMES.map((n) => `${n}.part`).join(', ')}];
 `);
 writeFileSync(dir + 'painters.ts', `${head}import type { Painter } from '../page/types.ts';\n${all('paint.ts', 'painters')}\nexport const PAINTERS: readonly Painter[] = [${names}].flat();\n`);
+writeFileSync(dir + 'icons.ts', `${head}import type { Icons } from '../page/types.ts';\n${all('icons.ts', 'icons')}\nexport const ICONS: Readonly<Icons> = Object.assign({}, ${names});\n`);
 writeFileSync(dir + 'panels.ts', `${head}import type { Panel } from '../page/types.ts';\n${all('panel.tsx', 'panels')}\nexport const PANELS: readonly Panel[] = [${names}].flat();\n`);
 writeFileSync(dir + 'sheets.ts', `${head}import type { Sheet } from '../page/types.ts';\n${all('sheet.tsx', 'sheets')}\nexport const SHEETS: readonly Sheet[] = [${names}].flat();\n`);

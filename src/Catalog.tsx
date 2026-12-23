@@ -1016,7 +1016,7 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'The game has its own sheets and shares the rest',
     body:
-      'The section “The game” lists what the parts of /world draw themselves: goods in heaps and in the arms, meat among them, the store, fires and carts, the ground of the obstacles, the three signs of a trait, the marks on the land, the edge where the land ends. Its people, houses, trees and light are the ones shown above. Life, hands, river, night and homes have sheets so far; a part without one draws nothing yet. In a crowd past 200 people a plain figure stands in, and it has no tile here.',
+      'The section “The game” lists what the parts of /world draw themselves: goods in heaps and in the arms, meat among them, the store, fires and carts, the ground of the obstacles, the three signs of a trait, the marks on the land, the edge where the land ends. Its people, houses, trees and light are the ones shown above. Life, hands, river, night, homes, work, jobs, traits, lead, wolves and boar have sheets so far, each with the pictures of its buttons; a part without one draws nothing yet. In a crowd past 200 people a plain figure stands in, and it has no tile here.',
   },
   /* ---- people and stores on /valley (additive) ---- */
   {
@@ -1050,12 +1050,12 @@ const COVERAGE: { head: string; body: string }[] = [
   {
     head: 'The wolf is a picture of a wolf',
     body:
-      'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks, runs, lies, sleeps, bites and coughs (drawWolfRest, art-beasts.ts), and does not sit or howl. The boar (drawBoar) is seen from the side, except when he warns and turns his face to you; he is no more alive than the wolf is. The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
+      'drawWolf, drawEyes, drawDen, drawTracks and drawCliff (art-first.ts) have no animal, no lair and no hill behind them: the wildlife pass never asks for one, and the fox is still the only hunter in the valley. The wolf stands, walks, runs, lies, sleeps, bites and coughs (drawWolfRest, art-beasts.ts), and does not sit or howl. The boar (drawBoar) is seen from the side, except when he warns and turns his face to you; on the homepage he is no more alive than the wolf is, and in the game he stands, goes round, charges, eats and runs (parts/boar). The cliff is one drawing seen from the front; it has no side or back, and the land behind it does not rise.',
   },
   {
     head: 'The early places are drawn in every state, and nothing puts them in a valley',
     body:
-      'art-river, art-beasts, art-ground and art-homes hold the narrows and the falling tree, the boar and the wolves’ wood, the crag, the bog and the black water, and the old tower, the house in stages and the white oak. How far cut, laid, woven, cleared or roofed is a number from the caller. The house here is not buildStructure’s: its roof goes on before its walls and its door is a person’s height; and the tower is not the small stump buildRuinWall leaves about the land. Everything is seen from one side. Nothing is drawn wearing out, coming apart or snowed on.',
+      'art-river, art-beasts, art-ground and art-homes hold the narrows and the falling tree, the boar and the wolves’ wood, the crag, the bog and the black water, and the old tower, the house in stages and the white oak. In the game the boar’s thicket is lived in: six bushes, his ground, the hurdles (parts/boar). How far cut, laid, woven, cleared or roofed is a number from the caller. The house here is not buildStructure’s: its roof goes on before its walls and its door is a person’s height; and the tower is not the small stump buildRuinWall leaves about the land. Everything is seen from one side. Nothing is drawn wearing out, coming apart or snowed on.',
   },
   {
     head: 'shed is the last role with no art of its own',

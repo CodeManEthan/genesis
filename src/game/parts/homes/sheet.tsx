@@ -2,6 +2,8 @@ import { LOOKS, drawPerson, type PersonState } from '../../../art-people.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet, Shift } from '../../page/types.ts';
 import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, SITE_WORDS, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, planPic, sitePic, stackPic } from './art.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 const NIGHT = '#33405f'; const no = { lit: false, asleep: 0, smoke: -1 } as const;
 const Houses = () => <><Shelf of={[
@@ -28,4 +30,5 @@ export const sheets: Sheet[] = [
   { title: 'A house going up', kinds: ['homes/site'], note: 'While somebody stands where a house can be laid out, a broken line shows its walls. Then twelve pieces, each to be told from the one before it, and the timber as a beam for each load. When a piece drops into its place the whole gives a little and dust comes out at its foot, more for the last; chips fly while somebody is at work.', Show: Site },
   { title: 'The water barrel', kinds: ['homes/barrel'], note: 'Dry with its staves split and the dipper thrown down, low, half and full. Water in the arms is on the sheet of goods.', Show: Barrels },
   { title: 'Rested, worn, and without a bed', kinds: [], note: 'What can be told of somebody before anything is opened: worn is a bent back and a slow drag, no bed is a roll on the back, no water an empty pail. Somebody worn stops their work every few seconds to lean on their knees. Whoever sleeps in the open shivers. Not shown yet: any of it on whoever pulls a cart, who is one picture with it, or sews a backpack.', Show: People },
+  { title: 'On the buttons: homes', kinds: [], note: 'A house, the bed in it, and water.', Show: buttonsOf(icons) },
 ];
