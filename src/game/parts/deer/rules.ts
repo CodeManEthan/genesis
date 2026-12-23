@@ -46,9 +46,10 @@ function pasture(w: World, land: LandId): Cell[] {
   }
   pastures.set(s, out); return out;
 }
+const lived = new WeakMap<readonly Thing[], Cell[]>(); // by the list of things, which is another as soon as one is put down or gone
 /** Those of them on one bank that can be walked to and where nobody lives. `fits` is asked first: it costs less than the way there. */
 function free(w: World, land: LandId, side: 'h' | 'f', from: Cell, fits: (c: Cell) => boolean = () => true): Cell[] {
-  const homes = thingsOf(w, land).filter((x) => x.beds || x.kind === 'life/store' || x.kind === 'homes/site').map((x) => x.at); return pasture(w, land).filter((c) => fits(c) && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && !homes.some((h) => apart2(h, c) < 100) && reach(w, land, from, c));
+  const things = thingsOf(w, land); let homes = lived.get(things); if (!homes) lived.set(things, homes = things.filter((x) => x.beds || x.kind === 'life/store' || x.kind === 'homes/site').map((x) => x.at)); return pasture(w, land).filter((c) => fits(c) && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && !homes.some((h) => apart2(h, c) < 100) && reach(w, land, from, c));
 }
 /** A place for each of a group about one cell. */
 function beds(w: World, land: LandId, c: Cell, n: number): Cell[] {
@@ -123,11 +124,11 @@ const ran = (p: Person, land: LandId, at: Cell): Effect[] => (p.by ? [{ do: 'new
 /** A tenth of the people each tick, so that everybody is looked at twice a second. */
 function tick(w: World, land: LandId): Effect[] {
   const made = first(w, land); if (made.length) return made; const out: Effect[] = w.t % BEAT ? [] : [...settled(w, land, false)]; const people = peopleIn(w, land); if (w.t % BEAT >= people.length) return out;
-  const l = deerIn(w, land); const spots = new Map<Thing, Cell>(); /* where one is now is only asked when somebody is near its place */ const spot = (x: Thing): Cell => { let c = spots.get(x); if (c === undefined) spots.set(x, c = whereAt(w, x).c); return c; }; const h = plotOf(w, land)!; const heard = new Set<string>(); const off = new Set<string>(); const nowH: Plot['h'] = {};
+  const l = deerIn(w, land).filter((x) => alive(x) && !running(w, x)); let u0 = WIDE; let u1 = 0; let v0 = HIGH; let v1 = 0; for (const x of l) { const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); u0 = Math.min(u0, u - 15); u1 = Math.max(u1, u + 15); v0 = Math.min(v0, v - 15); v1 = Math.max(v1, v + 15); } /* whoever is farther than that from all of them is out of their hearing */ const spots = new Map<Thing, Cell>(); /* where one is now is only asked when somebody is near its place */ const spot = (x: Thing): Cell => { let c = spots.get(x); if (c === undefined) spots.set(x, c = whereAt(w, x).c); return c; }; const h = plotOf(w, land)!; const heard = new Set<string>(); const off = new Set<string>(); const nowH: Plot['h'] = {};
   for (let i = w.t % BEAT; i < people.length; i += BEAT) {
-    const p = people[i]; if (!p.by && p.plan?.slot?.startsWith('hunt/')) out.push(...hunts(w, p)); if (!l.length) continue; const c = placeOf(w, p); const noisy = loud(w, p);
+    const p = people[i]; if (!p.by && p.plan?.slot?.startsWith('hunt/')) out.push(...hunts(w, p)); if (!l.length) continue; const c = placeOf(w, p); const cu = c % WIDE; const cv = Math.floor(c / WIDE); if (cu < u0 || cu > u1 || cv < v0 || cv > v1) continue; let noisy: boolean | null = null;
     for (const x of l) {
-      if (apart2(x.at, c) > HEARS + 90 || !alive(x) || running(w, x)) continue; const at = spot(x); const d = apart2(at, c); if (d > HEARS || sideOf(w, land, c) !== sideOf(w, land, at)) continue; const g = String(x.n.g); if (off.has(g)) continue; if (!h.seen && p.by && p.plan?.steps[0]?.do !== 'sleep' && unsaid(w) && visible(w, land, at)) return [...out, keep(w, land, { seen: 1 }), { do: 'news', weight: 2, who: [p.id], at, land, say: say('seen') }];
+      if (apart2(x.at, c) > HEARS + 90) continue; noisy ??= loud(w, p); const at = spot(x); const d = apart2(at, c); if (d > HEARS || sideOf(w, land, c) !== sideOf(w, land, at)) continue; const g = String(x.n.g); if (off.has(g)) continue; if (!h.seen && p.by && p.plan?.steps[0]?.do !== 'sleep' && unsaid(w) && visible(w, land, at)) return [...out, keep(w, land, { seen: 1 }), { do: 'news', weight: 2, who: [p.id], at, land, say: say('seen') }];
       if (d <= (noisy ? TOO_NEAR : p.squad && !p.by && taken(w, p) ? 0 : TOUCHES)) { off.add(g); const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2, ...ran(p, land, at)]; continue; }
       if (!noisy || heard.has(g)) continue; const had = h.h[g]; if (had && w.t - had[1] < BEAT) continue; heard.add(g); const much = alarm(w, land, g) + LOUD; if (much >= OFF) { const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2, ...ran(p, land, at)]; } nowH[g] = [much, w.t];
     }

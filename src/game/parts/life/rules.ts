@@ -154,7 +154,7 @@ function dawn(w: World, land: LandId): Effect[] {
 }
 /** Somebody comes to whoever is left alone. */
 /** One grown person left at most, whatever children there are: children alone cannot do anything for years. */
-const few = (w: World, all: readonly Person[]): boolean => all.length > 0 && all.filter((p) => isGrown(w, p)).length <= 1;
+const few = (w: World, all: readonly Person[]): boolean => { let n = 0; for (const p of all) if (isGrown(w, p) && ++n > 1) return false; return all.length > 0; };
 function company(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (!few(w, all) || s.comes < 0 || day < s.comes || !holds(w).comes) return [];
   const p = all[0]; const t = w.towns[p.town]; const at = w.things[t.store]?.at ?? t.at; if (t.land !== land) return [];
