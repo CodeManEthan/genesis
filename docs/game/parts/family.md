@@ -91,6 +91,7 @@ They are a couple on the third day. A free bed waits three days for a child. Two
 | No child without a bed, 18, open, far and closed | More people than beds of houses by birth, or a roof for a night counts, or nobody is born though one is free |
 | Enough to eat, 6 | One is born with four loads for three, while somebody is hungry, or as the seventh of two; or none is with five |
 | Closed for a night, a week, a year | Somebody who waited joins or is gone, or more are born than beds |
+| Closed while something is given; a new partner; only children left | They join while it is closed; another child within four days; nobody grown is there after six days |
 | Grown at five; small ones; learning; nature; left alone | As each row says |
 | A morning with 500 people | Over 5 ms |
 | Two people, houses in time, 30 days, 12 | More people than beds, one dead, hungry past 1 |

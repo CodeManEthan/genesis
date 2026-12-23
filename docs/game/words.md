@@ -336,6 +336,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/day-line-short` | line | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. | Yesterday they mostly fished. Missing this morning: {n} of {of} {what}. |
 | `work/day-snare` | line | Yesterday they mostly set snares. Nothing was short this morning. | Yesterday they mostly set traps. Nothing was missing this morning. |
 | `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. Missing this morning: {n} of {of} {what}. |
+| `work/day-hunt` | line |  | Yesterday they mostly hunted. Nothing was missing this morning. |
+| `work/day-hunt-short` | line |  | Yesterday they mostly hunted. Missing this morning: {n} of {of} {what}. |
 | `work/day-water` | line | Yesterday they mostly fetched water. Nothing was short this morning. | Yesterday they mostly got water. Nothing was missing this morning. |
 | `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. Missing this morning: {n} of {of} {what}. |
 | `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly cut twigs. Nothing was missing this morning. |
@@ -361,6 +363,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/gather` | line | Gathering berries | Picking berries |
 | `work/line` | line | Fishing | Fishing |
 | `work/snare` | line | Looking to the snares | Checking the traps |
+| `work/hunt` | line |  | Hunting deer |
 | `work/water` | line | Fetching water | Getting water |
 | `work/withies` | line | Cutting withies | Cutting twigs |
 | `work/home` | line | Bringing it home | Bringing it home |
@@ -683,3 +686,62 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/well-ready` | line | There is water in the new well. | There is water in the new well. |
 | `jobs/longhouse-ready` | line | A long house stands in {town}. | A long house stands in {town}. |
 | `jobs/longhouse-alone` | line | A long house stands, and it is anybody’s. | A long house stands. Anybody can use it. |
+
+### family
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `family/ask` | button |  | Talk to {name} |
+| `family/give` | button |  | Give {n} {what} |
+| `family/give+` | below |  | {name} comes along |
+| `family/give-no-bed` | button |  | Give {n} {what} |
+| `family/give-no-bed+` | below |  | No bed for {name} yet |
+| `family/gather` | line |  | Help gather |
+| `family/bring` | line |  | Bring {n} {what} |
+| `family/wants-builder` | line |  | {name} is a builder and wants {n} wood. Then they come along. |
+| `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat. Then they come along. |
+| `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
+| `family/wants-forager` | line |  | {name} is a farmer and wants {n} berries. Then they come along. |
+| `family/to-camp` | line |  | Walking to the camp |
+| `family/along` | line |  | Going along with {name} |
+| `family/at-home` | line |  | Staying near home |
+| `family/moves` | line |  | Moving to {town} |
+| `family/joined` | line |  | {name} lives in {town} now. |
+| `family/found` | line |  | Found {name}. |
+| `family/couple` | line |  | {a} and {b} are a couple now. |
+| `family/born` | line |  | {name} is born. The parents are {a} and {b}. |
+| `family/grown` | line |  | {name} is grown up now. |
+| `family/grown-forager` | line |  | {name} is grown up now, and learned farming with {who}. |
+| `family/grown-hunter` | line |  | {name} is grown up now, and learned hunting with {who}. |
+| `family/grown-fisher` | line |  | {name} is grown up now, and learned fishing with {who}. |
+| `family/grown-builder` | line |  | {name} is grown up now, and learned building with {who}. |
+
+### deer
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `deer/sneak` | button |  | Sneak closer |
+| `deer/sneak+` | below |  | Quiet and slow |
+| `deer/throw` | button |  | Throw spear |
+| `deer/throw+` | below |  | It may miss |
+| `deer/shoot` | button |  | Shoot deer |
+| `deer/shoot+` | below |  | It may miss |
+| `deer/needs-spear` | line |  | Needs a spear or bow |
+| `deer/hunting` | line |  | Hunting deer |
+| `deer/waiting` | line |  | Waiting for the deer |
+| `deer/seen` | line |  | There are deer here. They run from anybody who comes fast. |
+| `deer/hit` | line |  | {name} got a deer. |
+| `deer/miss` | line |  | Missed. The deer ran off. |
+| `deer/card-eat` | line |  | It is eating. Now is the time to move. |
+| `deer/card-up` | line |  | It heard something. Stand still until it eats again. |
+| `deer/card-calm` | line |  | It is looking around. |
+| `deer/card-walk` | line |  | It is walking. |
+| `deer/card-run` | line |  | It is running away. Let it calm down. |
+| `deer/card-dark` | line |  | It is too dark to hunt here. |
+| `deer/way-near` | line |  | Get near |
+| `deer/near-does` | line |  | Walk a little, stop, walk again. Or press “Sneak closer”. |
+| `deer/way-fast` | line |  | Walk fast |
+| `deer/fast-does` | line |  | They all run away. |
+| `deer/way-get` | line |  | A deer gives |
+| `deer/get-does` | line |  | two meat and one leather |
+| `deer/go-near` | line |  | Go near them |

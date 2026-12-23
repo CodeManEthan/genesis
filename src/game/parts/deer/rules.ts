@@ -108,8 +108,12 @@ function flee(w: World, land: LandId, g: string, by: Cell, but?: ThingId): Effec
   const out = herd.map((x, i): Effect => { const from = whereAt(w, x).c; const { cells } = pathOf(w, land, from, to[i], 'beast'); const t1 = w.t + Math.max(1, (cells.length - 1) * RUN); last = Math.max(last, t1); return { do: 'set', id: x.id, set: { at: cells[cells.length - 1], n: { from, to: cells[cells.length - 1], t0: w.t, t1 } } }; });
   return [...out, keep(w, land, { h: { ...plotOf(w, land)!.h, [g]: [SHY, last] } })];
 }
+/** Does this one walk at the head of a squad that nobody steers? Those in the ranks have no plan to read it off. */
+const marches = (w: World, p: Person): boolean => { const q = p.squad && ranked(w, p) ? w.squads[p.squad] : null; return !!q && q.who[0] === p.id && (q.order.do === 'meet' || (q.order.do === 'go' && q.trail[0] !== stand(w, q.land, q.order.to))); };
+/** Whether somebody steered is at the head of all of them: then what the ranks do is that one's to say. */
+const taken = (w: World, p: Person): boolean => { let q = p.squad && w.squads[p.squad]; for (let i = 0; q && q.under && w.squads[q.under] && i < 9; i++) q = w.squads[q.under]; return !!q && !!w.people[q.who[0]]?.by; };
 /** Is somebody on their way so that it can be heard? Whoever sneaks is not, nor is anybody in the ranks: their leader is heard for them. */
-const loud = (w: World, p: Person): boolean => p.down === null && (p.mask > 0 || (p.plan?.steps[0]?.do === 'go' && !(p.plan.from === 'deer' && quiet(p)))) && !(p.squad && ranked(w, p) && w.squads[p.squad].who[0] !== p.id);
+const loud = (w: World, p: Person): boolean => p.down === null && (p.mask > 0 || marches(w, p) || (p.plan?.steps[0]?.do === 'go' && !(p.plan.from === 'deer' && quiet(p)))) && !(p.squad && ranked(w, p) && w.squads[p.squad].who[0] !== p.id);
 const quiet = (p: Person): boolean => !!p.plan!.slot?.startsWith('sneak/') || !!p.plan!.slot?.startsWith('hunt/');
 
 /** A tenth of the people each tick, so that everybody is looked at twice a second. */
@@ -120,7 +124,7 @@ function tick(w: World, land: LandId): Effect[] {
     const p = people[i]; if (!p.by && p.plan?.slot?.startsWith('hunt/')) out.push(...hunts(w, p)); if (!l.length) continue; const c = placeOf(w, p); const noisy = loud(w, p);
     for (const x of l) {
       if (apart2(x.at, c) > HEARS + 90 || !alive(x) || running(w, x)) continue; const at = spot(x); const d = apart2(at, c); if (d > HEARS || sideOf(w, land, c) !== sideOf(w, land, at)) continue; const g = String(x.n.g); if (off.has(g)) continue; if (!h.seen && p.by && visible(w, land, at)) return [...out, keep(w, land, { seen: 1 }), { do: 'news', weight: 1, who: [p.id], at, land, say: say('seen') }];
-      if (d <= (noisy ? TOO_NEAR : p.squad && !p.by ? 0 : TOUCHES)) { off.add(g); const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2]; continue; }
+      if (d <= (noisy ? TOO_NEAR : p.squad && !p.by && taken(w, p) ? 0 : TOUCHES)) { off.add(g); const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2]; continue; }
       if (!noisy || heard.has(g)) continue; const had = h.h[g]; if (had && w.t - had[1] < BEAT) continue; heard.add(g); const much = alarm(w, land, g) + LOUD; if (much >= OFF) { const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2]; } nowH[g] = [much, w.t];
     }
   }
@@ -165,7 +169,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
   return [...(got ? hit(w, p, x) : []), ...flee(w, p.land, String(x.n.g), c, got ? x.id : undefined), ...learnt(w, p), ...tell];
 }
 /** A hunt that nobody saw, for `hands/hunt`: one of those on that bank, the one they went for if it is still there. */
-function hunt(w: World, p: Person, act: Act): Effect[] { if (!armed(p)) return []; const c = placeOf(w, p); const side = sideOf(w, p.land, c); const x = w.things[act.on as ThingId]; const y = alive(x) && x.land === p.land && sideOf(w, p.land, x.at) === side ? x : game(w, p.land, side)[0]; return y ? hit(w, p, y) : []; }
+function hunt(w: World, p: Person, act: Act): Effect[] { if (!armed(p) || p.by) return []; /* whoever is steered hunts with their own eyes */ const c = placeOf(w, p); const side = sideOf(w, p.land, c); const x = w.things[act.on as ThingId]; const y = alive(x) && x.land === p.land && sideOf(w, p.land, x.at) === side ? x : [...game(w, p.land, side)].sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || no(a.id) - no(b.id))[0]; return y ? hit(w, p, y) : []; }
 
 /** Whoever nobody steers and is out for a deer, near: there by the shortest way, the last of it slowly, and a throw. The rest of their plan is what `work` would give them again: home with it. */
 function hunts(w: World, p: Person): Effect[] {
@@ -175,7 +179,7 @@ function hunts(w: World, p: Person): Effect[] {
   if (n.d <= REACH[arm(p)]) return give('hunting', [{ do: 'act', act: aims(p, n.x) }], n.x.id); if (n.d <= NOTICED) { if (own && p.plan!.steps.length > 1) return NONE; const l = creep(w, p, n.x); return l?.length ? give('hunting', [...l, { do: 'wait', ticks: 20 }], n.x.id) : stop; }
   if (own ? s?.do === 'go' : s?.do !== 'act') return NONE; if (!reach(w, p.land, c, n.c)) return stop; const { cells } = pathOf(w, p.land, c, stand(w, p.land, n.c), 'foot'); const to = cells.find((q) => apart2(q, n.c) <= 169); return to === undefined ? stop : give('hunting', [{ do: 'go', to }, { do: 'wait', ticks: 20 }], n.x.id);
 }
-/** What can be hunted on one bank, the nearest to where it is walked from first: for whoever hands out the work. */
+/** What can be hunted on one bank, by number: for whoever hands out the work. */
 const lists = new WeakMap<readonly Thing[], Record<string, readonly Thing[]>>();
 function game(w: World, land: LandId, side: 'h' | 'f'): readonly Thing[] { const all = deerIn(w, land); let m = lists.get(all); if (!m) lists.set(all, m = {}); return (m[side] ??= all.filter((x) => sideOf(w, land, x.at) === side)).filter(alive); }
 
