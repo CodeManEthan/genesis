@@ -5,8 +5,8 @@ import { hourOf } from '../core.ts';
 export type TipKey = 'walk' | 'be' | 'wide' | 'dark';
 interface Tip { key: TipKey; text: string; keys: string; when(u: Ui, s: number): boolean; done(u: Ui): boolean } // s: seconds since the game was opened
 const TIPS: readonly Tip[] = [
-  { key: 'walk', text: 'Hold the ring and lean the thumb to walk, or tap the ground.', keys: 'Arrows or WASD walk, or click the ground. E and Q do what the buttons say.', when: (u, s) => s > 3.5 && !!u.me && u.me.down === null, done: (u) => u.been.walked },
-  { key: 'be', text: 'Tap somebody to see how they are, and to go on as them.', keys: 'Tab picks the next person, and B goes on as them.', when: (u, s) => s > 12 && !!u.v?.shown.some((p) => p !== u.me && p.down === null), done: (u) => u.been.picked },
+  { key: 'walk', text: 'Hold the ring and push it to walk, or tap the ground.', keys: 'Arrows or WASD walk, or click the ground. E and Q do what the buttons say.', when: (u, s) => s > 3.5 && !!u.me && u.me.down === null, done: (u) => u.been.walked },
+  { key: 'be', text: 'Tap somebody to see how they are, or to play as them.', keys: 'Tab picks the next person, and B plays as them.', when: (u, s) => s > 12 && !!u.v?.shown.some((p) => p !== u.me && p.down === null), done: (u) => u.been.picked },
   { key: 'wide', text: 'The button with the four corners shows the whole valley.', keys: 'V shows the whole valley.', when: (_, s) => s > 40, done: (u) => u.been.wide },
   { key: 'dark', text: 'It is getting dark. A fire, a torch or a lamp post gives light, and a house has beds.', keys: 'It is getting dark. A fire, a torch or a lamp post gives light, and a house has beds.', when: (u) => u.dark > 0.15 && !!u.v && hourOf(u.v.w.t) >= 12, done: () => false },
 ];
@@ -24,13 +24,13 @@ export function makeTips(seen: Set<string>, keep: () => void) {
 }
 /** The same and a little more, in the menu, for as long as anybody wants to read it. */
 export const HOW: readonly [head: string, text: string, thumb?: 1][] = [ // thumb: only where there are no keys, whose own line says it
-  ['Walk', 'Hold the ring and lean the thumb, or tap a spot on the ground.', 1],
-  ['Do something', 'The buttons say what can be done from here. A small mark on the ground shows what the first one means. The rest is behind More.'],
-  ['Be somebody else', 'Tap them, then the button with Be and their name. Whoever is left goes on working alone.', 1],
+  ['Walk', 'Hold the ring and push it, or tap a spot on the ground.', 1],
+  ['Do something', 'The buttons say what can be done from here. A small mark on the ground shows what the first one is about. More shows the rest.'],
+  ['Be somebody else', 'Tap them, then the button with Be and their name. The one before goes on working alone.', 1],
   ['See everything', 'The button with the four corners shows the whole valley. A tap there goes down to that spot.', 1],
-  ['Carry and make', 'Two loads fit in the arms. Wood has to be in the arms before anything is lit or cut from it.'],
-  ['Food', 'Everybody eats once a day by themselves, from the store beside them or out of their arms.'],
-  ['Water', 'Everybody drinks once a day, at dusk, from a barrel in their town. Whoever gets none wakes worn. Water is drawn at the river or a pond, and poured in at the barrel.'],
-  ['Over the river', 'Through the pale water one load is safe. A tree felled across, a raft or a bridge carries more. The ring on the ground shows where one can be begun.'],
-  ['Night', 'A fire, a torch or a lamp post gives light, and a house has beds. A torch can be tied from sticks, with no wood in the arms. Once everybody lies down the night goes by quickly.'],
+  ['Carry and make', 'Two loads fit in the arms. To light or make something out of wood, somebody has to carry wood.'],
+  ['Food', 'Everybody eats once a day by themselves, from the store near them or from what they carry.'],
+  ['Water', 'Everybody drinks once a day, at dusk, from a barrel in their town. Whoever gets none wakes up tired. Get water at the river or a pond, and put it in the barrel.'],
+  ['Over the river', 'In the pale water one load is safe. A tree dropped over the river, a raft or a bridge carries more. The ring on the ground shows where to build one.'],
+  ['Night', 'A fire, a torch or a lamp post gives light, and a house has beds. A stick torch needs no wood. Once everybody sleeps the night goes by quickly.'],
 ];
