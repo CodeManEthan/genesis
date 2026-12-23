@@ -1,22 +1,25 @@
 /* What runs between two renders of the page: the ticks, the camera, taps, keys and the heading under the thumb. It hands the page a small `Ui` a few times a second. */
 import { centre, clampCam, fitCam, follow, ladder, pan, stepZoom, walkZoom, type Cam, type Hold, type Lens } from '../../camera.ts';
 import type { GenesisMap } from '../../types.ts';
-import { apart2, cellOf, dayOf, doneKey, openAt, sideOf, goalOf, isDark, isGrown, offersOf, peopleIn, peopleOf, placeOf, steered, thingsOf, whereIs } from '../core.ts';
+import { apart2, cellOf, dayOf, doneKey, openAt, sideOf, goalOf, heartOf, isDark, isGrown, offersOf, peopleIn, peopleOf, placeOf, steered, thingsOf, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
 import { shown } from '../order.ts';
 import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
 import { spotPic } from '../parts/life/art.ts';
-import { larderOf, pileOf, type Larder } from '../parts/life/larder.ts';
+import { larderBy, pileOf, type Larder } from '../parts/life/larder.ts';
 import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type LandId, type News, type Offer, type Person, type PersonId, type Say, type Sort, type SquadId, type ThingId, type TownId, type World } from '../types.ts';
 import { farGoal, makeFramer, seasonOf, type Seen } from './frame.ts';
 import { cellAt, cellPx, headToward, tapGo, type Px, type Why } from './ground.ts';
 import type { Session } from './session.ts';
 import { ghostOf } from './icon-of.ts';
+import { makes } from './making.ts';
+import { loudest } from './account.ts';
 import { makeLabels, type Box, type Label } from './labels.ts';
 import { placePic } from './placing.ts';
 import { COME_DOWN, FAST, FRAMES, FULL_PEOPLE, IDLE_AFTER, NEWS_FOR, SHARP_MOST, SPEAKS, TAP_PERSON } from './settings.ts';
 import { canvasStage } from './stage-canvas.ts';
+import { isThere, townName } from './towns.ts';
 import type { Reach } from './types.ts';
 import { PLACE, hourName, whyNot, words } from './words.ts';
 
@@ -78,7 +81,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   }
   function say(text: string, seconds = 4): void { hint = { text, till: now() + seconds * 1000 }; tried = null; lastUi = -1e9; }
   /** One thing to do among the others, however its words or its price change. */
-  const nameOf = (x: Offer): string => `${x.give?.k ?? x.act.kind}|${x.say.key}|${x.say.with?.what ?? ''}`;
+  const nameOf = (x: Offer): string => `${makes(x)}|${x.say.key}|${x.say.with?.what ?? ''}`;
   const goes = (p: Person): boolean => !!p.mask || p.plan?.steps[0]?.do === 'go';
   /** Where each thing could last be done, for a press that comes when they have gone by; what is to be done on arrival; whom they go to see. */
   const stood = new Map<string, Cell>(); const thing = (x: Offer): string => `${nameOf(x)}|${x.act.own ? '' : x.act.on}`; let after: { x: Offer; who: PersonId } | null = null; let meet: { id: PersonId; who: PersonId; at: number; tries: number } | null = null;
@@ -105,7 +108,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   function goSee(id: PersonId): void { const p = me(), q = w?.people[id]; if (!p || !q) return; walkTo(beside(q)); bound &&= { to: bound.to, plan: null }; meet = { id, who: p.id, at: now(), tries: 0 }; }
 
   /* ---- where something goes ---- */
-  const mayGo = (x: Offer, at: Cell): Say | null => { const p = me(); const k = x.give?.k ?? x.act.kind; return p && w ? parts.find((q) => k.startsWith(`${q.name}/`))?.fits?.(w, p, k as Parameters<NonNullable<(typeof parts)[number]['fits']>>[2], at) ?? null : null; };
+  const mayGo = (x: Offer, at: Cell): Say | null => { const p = me(); const k = x.give?.k ?? x.act.kind; return p && w ? parts.find((q) => k.startsWith(`${q.name}/`))?.fits?.(w, p, k as Parameters<NonNullable<(typeof parts)[number]['fits']>>[2], at, x.give?.d) ?? null : null; };
   /** Picking its place begins at the nearest spot that will do. */
   function place(x: Offer): void {
     const p = me(); if (!p || !w) return; if (x.whyNot) { act(x); return; } const c = placeOf(w, p); let at = c + 3; let found = false; for (let d = 2; d < 9 && !found; d++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const q = c + dx * d + dy * d * WIDE; if (openAt(w, land, q) && !mayGo(x, q)) { at = q; found = true; break; } }
@@ -120,7 +123,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   }
   function pick(id: Picked): void { if (id) been.picked = true; else if (shifted) { shifted = false; const p = me(); if (p && lens && !isWide()) { follows = true; hold.held = false; goTo(closeCam(...feet(p)), 350); } } picked = id; lastUi = -1e9; o.open(id); }
   function wide(): void { // out to the whole valley and back
-    if (!lens || !w) return; touch(); if (!isWide()) { been.wide = true; shifted = false; goTo(wideCam(), 600); return; } const p = me(); follows = true; const at = p ? feet(p) : cellPx(Object.values(w.towns)[0]?.at ?? w.lands[land].survey.places.home!); goTo(closeCam(...at), 600);
+    if (!lens || !w) return; touch(); if (!isWide()) { been.wide = true; shifted = false; goTo(wideCam(), 600); return; } const p = me(); follows = true; const at = p ? feet(p) : cellPx(Object.values(w.towns).filter((t) => t.land === land).map((t) => heartOf(w!, t))[0] ?? w.lands[land].survey.places.home!); goTo(closeCam(...at), 600);
   }
   function zoom(dir: 1 | -1, px = lens ? lens.vw / 2 : 0, py = lens ? lens.vh / 2 : 0): void {
     if (!lens || glide) return; touch(); const to = stepZoom(lens, cam, dir, px, py); if (to === cam) return; hold.held = false; if (to.zoom <= ladder(lens)[0] + 1e-3) { goTo(wideCam(), 250); return; } goTo(to, 160);
@@ -134,7 +137,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   const away = (): boolean => { const p = me(); if (!p || !lens || glide || isWide() || p.land !== land) return false; const [x, y] = feet(p); const X = (x - cam.cx) * cam.zoom, Y = (y - cam.cy) * cam.zoom; return X < -8 || X > lens.vw + 8 || Y < 0 || Y > lens.vh + 40 || (!follows && Y > lens.vh - 190 && (lens.vw < 900 || X > lens.vw - 340)); }; // or under the buttons themselves
   /** A card lies over this much of the screen. Whoever or whatever it is about moves out from under it. */
   function clear(r: DOMRect | null): void {
-    covers = r; if (!r || !picked || !lens || !w || isWide() || glide) return; const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as TownId]; const at = p ? feet(p) : x ? cellPx(whereIs(w, x)) : t ? cellPx(t.at) : null; if (!at) return; const m = me(); const under = (a: Px): boolean => { const X = (a[0] - cam.cx) * cam.zoom, Y = (a[1] - cam.cy) * cam.zoom; return X >= r.left - 30 && X <= r.right + 30 && Y >= r.top - 20 && Y - 40 * cam.zoom <= r.bottom; }; const mine = m && m.land === land && m.id !== picked ? feet(m) : null; const near = mine && Math.abs(mine[1] - at[1]) * cam.zoom < 150 && Math.abs(mine[0] - at[0]) * cam.zoom < 240 ? mine : null; // whoever is being controlled stays in the picture too, if they are near
+    covers = r; if (!r || !picked || !lens || !w || isWide() || glide) return; const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as TownId]; const at = p ? feet(p) : x ? cellPx(whereIs(w, x)) : t ? cellPx(heartOf(w, t)) : null; if (!at) return; const m = me(); const under = (a: Px): boolean => { const X = (a[0] - cam.cx) * cam.zoom, Y = (a[1] - cam.cy) * cam.zoom; return X >= r.left - 30 && X <= r.right + 30 && Y >= r.top - 20 && Y - 40 * cam.zoom <= r.bottom; }; const mine = m && m.land === land && m.id !== picked ? feet(m) : null; const near = mine && Math.abs(mine[1] - at[1]) * cam.zoom < 150 && Math.abs(mine[0] - at[0]) * cam.zoom < 240 ? mine : null; // whoever is being controlled stays in the picture too, if they are near
     if (!under(at) && !(near && under(near))) return; const mid: Px = near ? [(at[0] + near[0]) / 2, (at[1] + near[1]) / 2] : at; const below = r.width > lens.vw * 0.6; const mx = below ? lens.vw / 2 : r.left / 2, my = below ? (r.top + 110) / 2 + 20 : lens.vh / 2;
     const to: Cam = { zoom: cam.zoom, cx: mid[0] - mx / cam.zoom, cy: mid[1] - my / cam.zoom }; follows = false; shifted = true; hold.held = false; goTo(to, 300);
   }
@@ -151,7 +154,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** A squad's flag means whoever leads it, and opens their card. */
   function leader(id: Picked | undefined): void { if (typeof id === 'string' && id in w!.squads) pick(w!.squads[id as SquadId].who[0]); }
   /** Down to a town, with its card. */
-  function toTown(id: TownId): void { const [x, y] = cellPx(w!.towns[id].at); showAt(x, y); pick(id); }
+  function toTown(id: TownId): void { const [x, y] = cellPx(heartOf(w!, w!.towns[id])); showAt(x, y); pick(id); }
   /** A spot next to somebody, on their bank, so that nobody walks into them. */
   function beside(q: Person): Cell { const c = placeOf(w!, q); const p = me(); const side = p && feet(p)[0] < feet(q)[0] ? -2 : 2; for (const d of [side, -side, side / 2, -side / 2]) if (openAt(w!, q.land, c + d) && sideOf(w!, q.land, c + d) === sideOf(w!, q.land, c)) return c + d; return c; }
   function walkTo(c: Cell): void {
@@ -209,7 +212,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (p && !s.waiting()) { if (want !== sent) { sent = want; if (want) { been.walked = true; bound = null; shifted = false; } if (want || p.mask) { s.give('world/walk', want); if (want) { if (p.plan) under = null; follows = true; touch(); if (isWide() && !glide) wide(); } } } else if (want && !p.mask && !p.plan) s.give('world/walk', want); } // what they were told to do is done, and the thumb is still down
     owed += dt * (asleep ? FAST : HZ); let n = Math.min(Math.floor(owed), asleep ? 60 : 8); owed = Math.min(owed - n, 1); if (n < 1) return; const until = now() + 12; // a slow machine takes the night more slowly, and never stands still
     if (!asleep) s.run(n); else while (n > 0 && now() < until) { s.run(1); n--; if (!sleeping()) break; }
-    asleep = sleeping(); there(); arrived(); finished(me()); const l = w.news; for (let i = l.length - 1; i >= 0 && l[i].t >= heard; i--) if (l[i].weight >= 2) { news = { n: l[i], till: now() + NEWS_FOR * 1000 }; break; } heard = w.t;
+    asleep = sleeping(); there(); arrived(); finished(me()); const l = loudest(w.news, heard); if (l && (!news || news.till < now() || l.weight >= news.n.weight)) news = { n: l, till: now() + (l.weight === 3 ? 2 : 1) * NEWS_FOR * 1000 }; heard = w.t; // what weighs most is read to its end
   }
   /** A walk that was tapped and has ended anywhere else is said, never left silent. */
   function arrived(): void {
@@ -229,12 +232,12 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   function tell(): void {
     if (!w || !s) return; const p = me(); beat++; const at = p && p.land === land && p.down === null;
     if (told !== w.t) { told = w.t; list = at ? offersOf(w, p, parts) : []; if (at) { if (stood.size > 400) stood.clear(); const c = placeOf(w, p); for (const x of list) if (!x.whyNot) stood.set(thing(x), c); } goal = goalOf(w, parts); } const all = peopleOf(w); nobody = !all.length ? 'left' : all.every((x) => x.down !== null || !isGrown(w!, x)) ? 'stands' : null;
-    let food: Ui['food'] = null; const who = p ?? all[0]; if (who) food = larderOf(w, ask.life.storeOf(w, who.id));
+    let food: Ui['food'] = null; const who = p ?? all[0]; if (who) food = larderBy(w, who.id);
     const step = p?.plan?.steps[0]; let doing: Ui['doing'] = null; if (p?.plan && step) { if (step.do === 'act') doing = { text: words(p.plan.why), ...howFar(w, p, step.act) }; else if (step.do === 'sleep') doing = { text: 'Asleep', k: null }; }
     const offers = step?.do === 'act' ? list.filter((x) => x.act.kind !== step.act.kind) : list; const { near, make } = p && at ? shown(w, p, offers, doneLast) : { near: [], make: [] }; if (placing) { if (!at || isWide()) placing = null; else { const live = make.find((x) => nameOf(x) === nameOf(placing!.offer)); placing = { ...placing, offer: live ?? placing.offer, why: live?.whyNot ?? mayGo(placing.offer, placing.at) }; } }
     if (hint && (hint.till < now() || (tried && !offers.some((x) => x.whyNot && `${nameOf(x)}|${words(x.whyNot)}` === tried)))) { hint = null; tried = null; } /* a reason that no longer holds is not said */ if (news && news.till < now()) news = null;
     if (picked && !(picked in w.people) && !(picked in w.things) && !(picked in w.towns) && !(picked in w.squads)) pick(null);
-    o.ui({ beat, day: dayOf(w.t) + 1, hour: hourName((7 + w.t / HOUR) % 24), food, me: p, town: who ? w.towns[who.stays ?? who.town]?.name ?? '' : '', offers, near, make, placing, doing, goal, news: news?.n ?? null, hint: hint?.text ?? null, reach: isWide() ? 'wide' : reach(), held: follows, away: away(), been: { ...been }, did: acts, walks: !!p && goes(p), dark: seen?.dark ?? 0, danger: !!p && (w.sightings.some((x) => x.land === land && x.step > 0) || !!seen?.things.some((x) => x.kind === 'boar/boar' && apart2(whereIs(w!, x), placeOf(w!, p)) <= 144)), picked, asleep, nobody, trouble: s.trouble(), v: seen });
+    o.ui({ beat, day: dayOf(w.t) + 1, hour: hourName((7 + w.t / HOUR) % 24), food, me: p, town: who ? townName(w.towns[who.stays ?? who.town]) : '', offers, near, make, placing, doing, goal, news: news?.n ?? null, hint: hint?.text ?? null, reach: isWide() ? 'wide' : reach(), held: follows, away: away(), been: { ...been }, did: acts, walks: !!p && goes(p), dark: seen?.dark ?? 0, danger: !!p && (w.sightings.some((x) => x.land === land && x.step > 0) || !!seen?.things.some((x) => x.kind === 'boar/boar' && apart2(whereIs(w!, x), placeOf(w!, p)) <= 144)), picked, asleep, nobody, trouble: s.trouble(), v: seen });
   }
   /** Where a place is to be seen. Rules know the nearest cell somebody can stand on; a name goes to what is drawn. Null when nothing of it is drawn yet. */
   const drawnAs = (k: string, c: Cell): Px | null => {
@@ -246,8 +249,8 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     const l: Label[] = []; marks.length = 0; const solid: Box[] = [], bodies: Box[] = []; const block = (x: number, y: number, left: number, up: number, right: number, down: number): void => { const X = (x - cam.cx) * cam.zoom, Y = (y - cam.cy) * cam.zoom; solid.push([X - left * cam.zoom, Y - up * cam.zoom, X + right * cam.zoom, Y + down * cam.zoom]); };
     if (!w || !lens || glide || (!isWide() && s)) { tags.clear(); return; }
     for (const x of thingsOf(w, land)) if (x.beds) { const [px, py] = cellPx(whereIs(w, x)); block(px, py, 30, 56, 30, 8); } else if (x.kind === 'hands/fire' || x.kind === 'life/store') { const [px, py] = cellPx(whereIs(w, x)); block(px, py, 16, 16, 16, 8); }
-    for (const t of Object.values(w.towns)) if (t.land === land && framer.sizeOf(w, t.id)) { const [x, y] = cellPx(t.at); marks.push({ x, y, id: t.id }); if (s) l.push({ key: t.id, text: t.name, x, y: y - 82, kind: 'town', size: Math.min(20, 15 + Math.sqrt(framer.sizeOf(w, t.id)) / 2) }); }
-    if (s) for (const [k, c] of Object.entries(w.lands[land].survey.places)) { const text = PLACE[k as keyof typeof PLACE]; if (!text || (k === 'camp' && ask.life.met(w) && !pileOf(w))) continue; const at = drawnAs(k, c); const [x, y] = at ?? cellPx(c); marks.push({ x, y, place: k }); if (at) l.push({ key: k, text, x, y, kind: 'place' }); }
+    for (const t of Object.values(w.towns)) if (t.land === land && framer.sizeOf(w, t.id) && isThere(w, t)) { const [x, y] = cellPx(heartOf(w, t)); marks.push({ x, y, id: t.id }); if (s) l.push({ key: t.id, text: townName(t), x, y: y - 82, kind: 'town', size: Math.min(20, 15 + Math.sqrt(framer.sizeOf(w, t.id)) / 2) }); }
+    if (s) for (const [k, c] of Object.entries(w.lands[land].survey.places)) { const text = PLACE[k as keyof typeof PLACE]; if (!text || (k === 'camp' && !pileOf(w))) continue; const at = drawnAs(k, c); const [x, y] = at ?? cellPx(c); marks.push({ x, y, place: k }); if (at) l.push({ key: k, text, x, y, kind: 'place' }); }
     for (const q of Object.values(w.squads)) if (q.land === land) { const [x, y] = cellPx(q.trail[0]); marks.push({ x, y, id: q.id }); }
     const two = (w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []; const p = me(); const show = new Set([...(p ? [p.id] : []), ...two]); for (const i of show) { const q = w.people[i]; if (!q || q.land !== land) continue; const [x, y] = feet(q); marks.push({ x, y: y - 8, id: q.id }); const Y = y - 16 / cam.zoom; bodies.push([(x - cam.cx) * cam.zoom - 7, (Y - cam.cy) * cam.zoom, (x - cam.cx) * cam.zoom + 7, (y - cam.cy) * cam.zoom + 3]); l.push({ key: q.id, text: q.name, x, y: y - 8 / cam.zoom, kind: q === p ? 'me' : 'who' }); }
     tags.show(l, lens, cam, solid, bodies, s ? 72 : 8, lens.vh - (s ? 24 : lift + 4));
@@ -270,6 +273,8 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     point(on: Act['on'] | null): void { means = on; }, place, moveTo, here, unplace, placing: () => placing, last: () => doneLast,
     /** Which of the three ways to walk. It counts from the next finger on. */
     walkBy(k: Walk): void { letGo(); walk = k; },
+    /** A place on the ground that a line speaks of: the same mark. Nothing where they stand already. */
+    mark(c: Cell | null): void { const p = me(); hinting = c === null || !p || !w || apart2(placeOf(w, p), c) <= 2 ? null : cellPx(c); },
     /** A spot in the open, on the way to what comes next, that blinks to show that the ground can be tapped. */
     hintTap(on: boolean): void {
       if (!on) { hinting = null; return; } const p = me(); if (hinting || !p || !w || !lens) return; const c = placeOf(w, p); const [x, y] = cellPx(c); const g = goal && goal.land === land ? cellPx(goal.at) : ([x + 1, y - 1] as Px); const dir = Math.atan2(g[1] - y, g[0] - x);

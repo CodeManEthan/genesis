@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { GOODS, type Good, type PlaceName, type Town, type World } from '../../types.ts';
 import { offers as others0 } from '../../offers.ts';
@@ -8,7 +9,6 @@ import { brought, eatsOf, heldOf, lengthTo, linesOf, MEALS, overRiver, pegTop, p
 const STEP = 6; const LINES = 6; const LAID = ['', ', one side wider', ', both sides wider', ', as wide as it gets'] as const;
 const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Sticks', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Leather', water: 'Water', meat: 'Raw meat', seed: 'Tree seeds', roast: 'Cooked meat' };
 const PLACE: Partial<Record<PlaceName, string>> = { camp: 'The camp', shallows: 'The shallow water', crag: 'The rocks', bog: 'The swamp', water: 'The black water', tower: 'The old tower', meadow: 'The far meadow' };
-const townOf = (w: Readonly<World>, picked: PanelProps['picked']): Town | undefined => w.towns[picked as Town['id']] ?? Object.values(w.towns).find((t) => t.store === picked);
 
 /** What a town keeps: a line for each good, what is there against its number, and the number moved by six. */
 function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
@@ -55,7 +55,7 @@ function Great({ v, t, give }: PanelProps & { t: Town }) {
 }
 /** By the keys: the page takes Tab for the next person, so K steps into the panel, and from there Tab goes from button to button. */
 function Show(o: PanelProps) {
-  const t = townOf(o.v.w, o.picked); const box = useRef<HTMLDivElement>(null); const at = useRef(-1); const all = (): HTMLButtonElement[] => [...(box.current?.querySelectorAll('button') ?? [])];
+  const t = townAt(o.v.w, o.picked); const box = useRef<HTMLDivElement>(null); const at = useRef(-1); const all = (): HTMLButtonElement[] => [...(box.current?.querySelectorAll('button') ?? [])];
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (e.key.toLowerCase() !== 'k' || e.ctrlKey || e.metaKey || e.altKey || !box.current) return; all()[0]?.focus(); e.preventDefault(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   useLayoutEffect(() => { if (at.current < 0 || document.activeElement !== document.body) return; const l = all(); l[Math.min(at.current, l.length - 1)]?.focus(); }); // the button that had it is gone: the one in its place has it now
   if (!t || !eatsOf(o.v.w, t.id)) return null;
