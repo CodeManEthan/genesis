@@ -145,7 +145,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 | `hands/spear` | `make: 'hands'`, for whoever has none with them; 1 wood in the arms. Rank 9 | The cell, 160, own | `pay` 1 wood; it goes into a free hand, else on the belt, and a torch goes on burning |
 | `hands/hunt` | On a `w` cell, a spear or a bow in the hand or on the belt, and the arms not full. Rank 6 | The cell, 4,800, own, `trade: 'hunter'` | 2 meat and 1 hide into the arms, which is three meals; what does not fit is a heap of theirs |
 | `hands/sack` | `make: 'hands'`, for whoever has no sack and no backpack; not off a `.` cell and not with a cart, and it says so. Rank 9 | The cell, 300, own. From long grass, nothing to pay | `hand: 'sack'`; a spear or a bow goes from the hand on the belt, a torch is put out |
-| `hands/pack` | `make: 'hands'`, for whoever has no backpack; 2 hide to hand. Rank 6 | The cell, 600, own | The hides go, `back: 'pack'`; a yoke that was there is gone |
+| `hands/pack` | `make: 'hands'`, for whoever has no backpack; 2 hide to hand. Rank 6 | The cell, 600, own | The hides go, `back: 'pack'`; a yoke that was there is gone, and the button says so before |
 | `hands/build-cart` | Always, `make: 'spot'`; 16 wood to hand, no cart in the hand. Rank 8. One that is begun within 2 cells is a button, `hands/build-cart-on`, rank 4 | The cell that was picked: open to carts, no thing with `room` within 2 cells, and within reach of the wood. 3,200, up to 3, `trade: 'builder'` | The wood goes; a `hands/cart`, `room: 8`, `pull: 1`, the maker's town, and their trip's if they are on one |
 
 | Entry, through `Offer.give` | Offered | `d` | Answer |

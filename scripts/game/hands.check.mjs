@@ -79,6 +79,13 @@ const says = (seed) => {
   if (all.store[0] !== 'hands/put in' || !all.tree.includes('hands/fell') || !all.open.includes('hands/fire') || Object.values(all).flat().includes('hands/put')) return { bad: JSON.stringify(all) }; return {};
 };
 
+/** A backpack takes the place of a yoke: the button says so to whoever has one, and to nobody else. */
+const swap = (seed) => {
+  const s = surveyFor(seed).places; const p = new Play(seed).alone(); p.put(['life', { do: 'move', who: p.a, land: L, at: clear(p, s) }]); const got = [];
+  for (const back of [null, 'yoke']) { p.put(gear(p.a, { back }), load(p.a, 'hide', 2)); const o = p.press('hands/pack'); got.push(`${o?.say.key} ${p.p(p.a).back}`); }
+  return got.join() === 'hands/pack pack,hands/pack-yoke pack' ? {} : { bad: got.join() };
+};
+
 /* ---- carrying ---- */
 const spill = (seed) => {
   const p = new Play(seed).alone(); const s = surveyFor(seed).places; const c = clear(p, s); p.put(['life', { do: 'move', who: p.a, land: L, at: c }]); const me = p.a; const has = () => ({ ...p.p(me).load }); const got = [];
@@ -162,7 +169,7 @@ const numbers = () => { const l = Object.entries(G.PARTS).filter(([, x]) => x.pa
 await rows(import.meta.url, [
   ['every offer, sent as the button sends it', 40, buttons, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed`], ['nonsense from a button', 10, nonsense],
   ['a new fire, 26 spots', 40, lit, (l) => `${l.reduce((n, x) => n + (x.first ?? 0), 0)} of ${l.reduce((n, x) => n + (x.n ?? 0), 0)} below or level with whoever lit it`], ['why not, and what comes first with wood in the arms', 40, says],
-  ['full loads, then a torch or the shaft', 20, spill], ['a cart, by one and by three', 10, cart, (l) => `${l[0].one} and ${l[0].three} ticks`],
+  ['a backpack in place of a yoke', 10, swap], ['full loads, then a torch or the shaft', 20, spill], ['a cart, by one and by three', 10, cart, (l) => `${l[0].one} and ${l[0].three} ticks`],
   ['a squad of two led by hand for 5 minutes', 50, squad, (l) => `Longest over 3 cells behind: ${(Math.max(...l.map((x) => x.worst ?? 0)) / 20).toFixed(2)} s`],
   ['thirty people, room at a tree and a bush', 12, crowd, (l) => `At most ${Math.max(...l.map((x) => x.tree ?? 0))} at a tree and ${Math.max(...l.map((x) => x.bush ?? 0))} at a bush. Fewest meals left after 5 days: ${Math.min(...l.map((x) => x.meals ?? 1e9))}`],
   ['home over the river, a cart fetched, the pile emptied', 40, home], ['a night in a house, by a fire, in the open, hungry', 10, rest], ['a cart by three, whoever ends it', 10, together], ['the belt cleared', 40, path, (l) => `${l.filter((x) => x.n).length} belts, ${middle(l.filter((x) => x.ticks).map((x) => x.ticks))} ticks for one`],

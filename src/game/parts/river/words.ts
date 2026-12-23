@@ -7,7 +7,7 @@ export const text: Record<string, string> = {
   high: 'The river is high and brown. Nobody can walk through it. It goes down the next morning.', rises: 'The river is rising. In the morning nobody can walk through it.',
   /* what a button says, and with a plus the small line below it: how long for one pair of hands, and what cannot go over */
   lay: 'Drop tree over river', 'lay+': 'No carts on it', drag: 'Pull log over river', 'drag+': 'No carts on it', roll: 'Roll the log away', 'roll+': 'Then no way over', withies: 'Cut twigs', 'withies+': 'For tying a raft', 'lay-down': 'Put down extra loads', 'lay-down+': 'River: one load is safe',
-  tie: 'Build a raft', 'tie+': 'Seven hours alone', ride: 'Ride the raft', 'ride+': 'Three at most', 'ride-rough': 'Ride the raft', 'ride-rough+': 'Two at most', bridge: 'Build a bridge', 'bridge+': 'Twenty hours alone',
+  tie: 'Build a raft', 'tie+': 'Seven hours alone', 'tie-rough': 'Build a raft', 'tie-rough+': 'Ten hours alone', ride: 'Ride the raft', 'ride+': 'Three at most', 'ride-rough': 'Ride the raft', 'ride-rough+': 'Two at most', bridge: 'Build a bridge', 'bridge+': 'Twenty hours alone',
   /* why not */
   'wrong-side': 'Stand on its other side',
   'four-at-it': 'Enough people here',

@@ -183,6 +183,21 @@ const says = (seed) => {
   const p = new Play(seed).met(); p.be(p.a); const h = of(p, 'house')[0]; const id = `x${p.w.next}`; const c = p.near(h.at, (i) => G.apart2(i, h.at) > 60 && G.openAt(p.w, L, i) && G.reach(p.w, L, i, h.door)); p.put(['hands', { do: 'thing', kind: 'hands/fire', land: L, at: c, more: { light: { r: 7, to: -1 } } }]); p.to(7); p.set(p.a, { worn: true, woke: p.w.t - 23 * HOUR, health: 5, hunger: 0 }).put(put(p.a, c)); if (!p.press('homes/lie', (q) => q.give.d.at === id, 0)) out.push('no sleep by the fire by day'); p.run(3250); p.give('world/stop', null).run(1); p.put(put(p.a, h.door)); p.press('homes/lie', undefined, 0); p.run(100); if (!p.p(p.a).worn) out.push('a sleep by the fire is paid as one in a bed');
   return out.length ? { bad: out.join('; ') } : {};
 };
+/** What the button of a new house says a beginner needs, against what is done in an hour of daylight. */
+const hours = (seed) => {
+  const p = new Play(seed).met(); p.alone(p.a); const home = surveyFor(seed).places.home; const c = p.near(home, (i) => G.apart2(i, home) > 100 && !G.parts.find((q) => q.name === 'homes').fits(p.w, p.p(p.a), 'homes/mark', i)); if (c === null) return { bad: 'no place for a house' }; p.to(7); p.set(p.a, { practice: {}, worn: false, hunger: 0, health: 10, woke: p.w.t }).put(put(p.a, c)).run(1);
+  const o = p.press('homes/mark'); if (o?.say.key !== 'homes/mark-rough') return { bad: `it says ${o?.say.key}` }; const site = of(p, 'site').at(-1); if (!site) return { bad: 'no site' }; p.put(['hands', { do: 'goods', at: site.id, what: 'wood', n: 2 }]).run(1); const b = p.offer('homes/build'); if (!b) return { bad: 'nothing to build' };
+  p.send(b); while (p.p(p.a).plan?.steps[0]?.do !== 'act') p.run(1); const key = G.doneKey(p.p(p.a), b.act); const was = p.w.done[key] ?? 0; p.run(100); const n = Math.round((9600 * 100) / (((p.w.done[key] ?? 0) - was) * 6)); const said = o.say.with?.h; return n === said ? { n } : { bad: `${n} hours, and ${said} are said` };
+};
+/** The house a button was pressed at is the one that is slept in, also by whoever has their own bed in another. */
+const thatHouse = (seed) => {
+  const p = new Play(seed).met(); p.be(p.a); const h = of(p, 'house')[0]; const at = p.near(h.at, (i) => G.apart2(i, h.at) > 100 && G.openAt(p.w, L, i)); const own = `x${p.w.next}`; p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at, more: { town: h.town, beds: h.beds, n: { ...h.n } } }]); const from = G.worldText(p.w); let n = 0;
+  for (const hour of [14, 21]) for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) {
+    const c = h.at + v * WIDE + u; p.w = G.worldFrom(from); p.log = []; if (!G.openAt(p.w, L, c)) continue; p.w.slices.homes = { ...p.w.slices.homes, beds: { [p.a]: own } }; p.w.t = p.w.begun = DAY + ((hour + 17) % 24) * HOUR + 5; for (const q of Object.values(p.w.people)) q.lived = p.w.t; p.set(p.a, { worn: true, woke: p.w.t - 10 * HOUR, plan: null, u: G.uOf(c), v: G.vOf(c) }); G.touched(p.w);
+    const o = p.offer('homes/lie', (q) => q.give.d.at === h.id && !q.say.key.startsWith('homes/to-')); if (!o) continue; p.send(o).run(1); const to = p.p(p.a).plan?.steps.map((q) => (q.do === 'sleep' ? q.at : q.do === 'act' ? q.act.on : null)).find((q) => q); if (to !== h.id) return { bad: `at ${hour}, ${G.apart2(c, h.at)} off: ${o.say.key} leads to ${to}` }; n++;
+  }
+  return n > 40 ? { n } : { bad: `offered at ${n} spots only` };
+};
 /** From outside the door the bed is offered and gone to, and that comes before felling; and in the afternoon one line says that the water will not go round. */
 const home = (seed) => {
   const p = new Play(seed).met(); p.be(p.a); const h = of(p, 'house')[0]; const c = p.near(h.door, (i) => G.apart2(i, h.at) > 60 && G.apart2(i, h.at) < 150 && G.openAt(p.w, L, i) && !G.thingsOf(p.w, L, 'hands/fire').some((x) => G.apart2(x.at, i) <= 9)); if (c === null) return { bad: 'no such place' };
@@ -209,7 +224,7 @@ const word = process.argv[2]; const helper = word !== 'touch' && await rows(impo
   ['two, and two who join: a bed for each', 100, (s) => housed(s), (l) => `Housed: ${atLeast(l.filter((x) => x.day).length, 98, l.length)}; first all housed on day ${middle(day(l))?.toFixed(1)}, at worst ${Math.max(...day(l)).toFixed(1)}${l.some((x) => x.none) ? `; ${l.find((x) => x.none).why}` : ''}`],
   ['rough, sound, and made sound', 6, grade], ['water for five of eight, 20 evenings', 10, thirst], ['water by themselves and by hand', 20, carried], ['every way to sleep, near and far', 10, night], ['three beds and five people, 20 nights', 6, crowded], ['whoever sat up', 20, watcher],
   ['asleep, left and taken again', 20, steered], ['twenty asleep, nine beds', 10, many], ['whose bed', 20, whose], ['nobody left, and two come again', 20, empty], ['room for four houses', 200, ground, (l) => `Four in ${atLeast(l.filter((x) => x.n >= 4).length, 196, l.length)}`], ['a site by hand', 20, byHand],
-  ['elbow room for four', 20, elbows], ['one of four is steered, and tools down after dark', 20, taken], ['what a button says of a sleep, and the morning', 10, says], ['who gets a bed first', 20, first], ['to bed from outside, and a word about the water', 20, home], ['two are quicker than one, and nothing left to build', 20, quicker], ['guests, and wood for the fire', 10, guests], ['a bed is kept until 21', 20, kept], ['the fire is fed at dusk', 20, fed], ['barrels for a great town', 4, crowd],
+  ['elbow room for four', 20, elbows], ['one of four is steered, and tools down after dark', 20, taken], ['what a button says of a sleep, and the morning', 10, says], ['the house of the button is the one slept in', 10, thatHouse], ['the hours a house takes a beginner', 10, hours], ['who gets a bed first', 20, first], ['to bed from outside, and a word about the water', 20, home], ['two are quicker than one, and nothing left to build', 20, quicker], ['guests, and wood for the fire', 10, guests], ['a bed is kept until 21', 20, kept], ['the fire is fed at dusk', 20, fed], ['barrels for a great town', 4, crowd],
 ]);
 
 /* ---- the page, by one thumb ---- */

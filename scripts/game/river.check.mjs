@@ -44,6 +44,14 @@ const byTree = (n) => (seed) => {
   if (G.reach(p.w, L, s.narrows, to, 'cart')) return { bad: 'a cart gets over it' }; if (p.go(to) < 0 || side(p, p.me.id) !== sideOf(p.w, L, to)) return { bad: 'nobody is over' }; const ticks = p.w.t - t0;
   for (const i of ids.slice(1)) { p.p(i).load = { wood: 2 }; p.p(i).plan = null; /* who helped has brought some of it to the store */ const o = p.be(i); if (o.go(to) < 0) return { bad: `${i} is not over` }; if (G.loads(p.p(i).load) !== 2) return { bad: 'a load is gone' }; } p.run(6); if (!over(p)) return { bad: 'it is not behind them' }; return { ticks, felled: at === null ? 0 : 1 };
 };
+/** What the button says of one pair of hands, against how long it takes them. */
+const hours = (seed) => {
+  for (const [builder, key, said] of [[0, 'river/tie-rough', 10], [48, 'river/tie', 7]]) {
+    const p = met(seed); const s = surveyFor(seed).places; p.alone(); p.to(7); move(p, p.a, s.landing); p.set(p.a, { practice: { builder }, worn: false, hunger: 0, health: 10, woke: p.w.t }); forRaft(p); p.run(1);
+    const o = p.offer('river/tie'); if (o?.say.key !== key) return { bad: `it says ${o?.say.key} to a builder of ${builder}` }; const t = p.w.t; if (!p.press(o) || !kinds(p, 'raft').length) return { bad: 'no raft' }; const n = Math.round((p.w.t - t) / G.HOUR); if (n !== said) return { bad: `${n} hours, and ${said} are said` };
+  }
+  return {};
+};
 const byRaft = (n) => (seed) => {
   const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.landing); for (const i of ids) p.p(i).practice = { builder: 300 }; forRaft(p); p.run(1); const t0 = p.w.t; const o = p.offer('river/tie'); if (!o) return { bad: 'no raft can be tied' };
   all(p, ids, o.act); p.press(o); const raft = kinds(p, 'raft')[0]; if (!raft) return { bad: 'no raft' }; const ticks = p.w.t - t0; for (const i of ids) p.p(i).load = { food: 2 };
@@ -212,6 +220,6 @@ if (process.argv.some((x) => x === '--touch' || x === '--keys')) await touch(pro
   ['high water, 100 days, open', 30, highWater(false)], ['high water, 100 days, closed', 200, highWater(true), (l) => { const n = l.reduce((a, x) => a + x.days, 0); return whole(n * 10 > l.length * 100, `${n} of ${l.length * 100} days, the most in one valley ${Math.max(...l.map((x) => x.days))}`); }],
   ['high water and what is begun, in the one line', 40, told], ['dry over the trunk', 60, dryWay, (l) => `${l.filter((x) => x.round).length} times by a detour`],
   ['a trunk nobody uses, in sight and closed', 200, left], ['30 days and nobody touches it, open', 200, nobody(false)], ['30 days and nobody touches it, closed', 200, nobody(true)], ['both starts, by either, by three ways', 200, starts, (l) => `${l.filter((x) => x.kind).length} begin on two banks`],
-  ['twelve over the trunk', 200, twelve(true), (l) => `the longest ${sec(Math.max(...l.map((x) => x.t)))} s`], ['twelve through the shallows', 200, twelve(false), (l) => `the longest ${sec(Math.max(...l.map((x) => x.t)))} s`], ['the line of the story', 200, story], ['what was begun, how many at it, how many rafts', 200, begun], ['rolling the trunk away', 200, rolled],
+  ['twelve over the trunk', 200, twelve(true), (l) => `the longest ${sec(Math.max(...l.map((x) => x.t)))} s`], ['twelve through the shallows', 200, twelve(false), (l) => `the longest ${sec(Math.max(...l.map((x) => x.t)))} s`], ['the line of the story', 200, story], ['what was begun, how many at it, how many rafts', 200, begun], ['the hours a raft takes, by a beginner and by a good builder', 20, hours], ['rolling the trunk away', 200, rolled],
   ['a walker who follows the line, 10 minutes', 100, walker, (l) => { const on = l.filter((x) => x.ticks >= 0); return whole(on.length * 100 < l.length * 97, `${on.length} of ${l.length} over, middle ${sec(middle(on.map((x) => x.ticks)))} s, not in ${l.filter((x) => x.ticks < 0).map((x) => x.seed).join(', ') || 'none'}`); }],
 ]);

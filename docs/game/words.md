@@ -124,6 +124,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/take-up` | button | Take the {what} | Take the {what} |
 | `hands/sack-out` | button | Plait a sack, the torch goes out | Make a sack |
 | `hands/sack-out+` | below |  | The torch goes out |
+| `hands/pack-yoke` | button |  | Make a backpack |
+| `hands/pack-yoke+` | below |  | No more water pole |
 | `hands/take-up-out` | button | Take the {what}, the torch goes out | Take the {what} |
 | `hands/take-up-out+` | below |  | The torch goes out |
 | `hands/forage-his` | button |  | Pick berries |
@@ -184,6 +186,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/lay-down+` | below |  | River: one load is safe |
 | `river/tie` | button | Tie a raft, seven hours alone | Build a raft |
 | `river/tie+` | below |  | Seven hours alone |
+| `river/tie-rough` | button |  | Build a raft |
+| `river/tie-rough+` | below |  | Ten hours alone |
 | `river/ride` | button | Ride the raft over, three at most | Ride the raft |
 | `river/ride+` | below |  | Three at most |
 | `river/ride-rough` | button | Ride the raft over, two at most | Ride the raft |
@@ -279,7 +283,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/to-bed+` | below |  | In the house |
 | `homes/to-fire` | button | Go and lie down by the fire | Go sleep by fire |
 | `homes/mark-rough` | button |  | Start a house |
-| `homes/mark-rough+` | below |  | {n} wood, 16 hours, two beds |
+| `homes/mark-rough+` | below |  | {n} wood, {h} hours, two beds |
 | `homes/growl` | line |  | Wolves too close. Go to a light first |
 | `homes/needs-timber` | why not | It takes a load of wood on the stack. | Add wood to it first |
 | `homes/elbows` | why not | No elbow room just now. | Enough people here |
@@ -377,7 +381,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/way-lay+` | below |  | Four wood or stone |
 | `work/yard-more` | button | Put up a piece of the yard | Make the yard nicer |
 | `work/yard-more+` | below |  | Practice for a builder |
-| `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs 4 wood or stone |
+| `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs four wood or stone |
 | `work/needs-loads++` | longer why not |  | Needs four wood or four stone, {n} here. |
 | `work/elbows` | why not | No elbow room just now. | Enough people here |
 

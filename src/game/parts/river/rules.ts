@@ -220,7 +220,7 @@ function offersFor(w: World, p: Person): Offer[] {
   }
   if (landing !== undefined && apart2(c, landing) <= 16 && places.over !== undefined && side === sideOf(w, land, landing) && thingsOf(w, land, 'river/raft').length < RAFTS) {
     const l = forRaft(w); const busy = atIt(w, land, 'river/tie', p) >= MOST_AT_IT;
-    add({ kind: 'river/tie', on: landing, need: TIE, trade: 'builder' }, 2, { cost: RAFT, ...(!enough(l, RAFT) ? { whyNot: sum(l, 'wood') < RAFT.wood! ? needs('wood', RAFT.wood!) : needs('withies', RAFT.withies!) } : busy ? { whyNot: say('four-at-it') } : {}) });
+    add({ kind: 'river/tie', on: landing, need: TIE, trade: 'builder' }, 2, { ...(others.jobs.makes(w, p.id, 'river/raft') === 'rough' ? { say: say('tie-rough') } : {}), cost: RAFT, ...(!enough(l, RAFT) ? { whyNot: sum(l, 'wood') < RAFT.wood! ? needs('wood', RAFT.wood!) : needs('withies', RAFT.withies!) } : busy ? { whyNot: say('four-at-it') } : {}) });
   }
   return out;
 }

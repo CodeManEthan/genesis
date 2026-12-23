@@ -200,7 +200,7 @@ function offersFor(w: World, p: Person): Offer[] {
   }
   if (isGrown(w, p)) {
     const t = whose(w, land, c) ?? num(homeOf(p)); const no = p.pulls ? { key: 'hands/let-go' } as const : laid(w, land, c, t ? `t${t}` : null) ? say('homes/laid') : null;
-    out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say(others.jobs.makes(w, p.id, 'homes/build') === 'rough' ? 'homes/mark-rough' : 'homes/mark', { n: PIECES }), make: 'spot', give: { k: 'homes/mark', d: {} }, ...(no ? { whyNot: no } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
+    out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: others.jobs.makes(w, p.id, 'homes/build') === 'rough' ? say('homes/mark-rough', { n: PIECES, h: 24 }) : say('homes/mark', { n: PIECES }), make: 'spot', give: { k: 'homes/mark', d: {} }, ...(no ? { whyNot: no } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
   }
   return out;
 }
@@ -247,7 +247,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const o = offersFor(w, p).find((x) => !x.whyNot && x.give?.k === e.k && (x.give.d as { at?: ThingId | null }).at === d.at); if (!o) return []; const c = placeOf(w, p); const x = d.at ? w.things[d.at] : null;
   const plan = (why: Say, steps: Step[]): Effect[] => [{ do: 'plan', who: p.id, plan: { from: 'homes', why, steps, gone: 0, start: c } }];
   switch (e.k) {
-    case 'homes/lie': if (x && apart2(x.at, c) > 9) { const to = toBed(w, p); return to ? [{ do: 'plan', who: p.id, plan: to }] : []; } return plan(say(!isDark(w.t) ? 'homes/rested' : !x ? 'homes/out' : x.beds ? 'homes/sleep' : 'homes/by-fire'), [...(p.pulls ? [{ do: 'unhitch' } as const] : []), ...(x?.beds && stand(w, p.land, x.at) !== c ? [{ do: 'go', to: stand(w, p.land, x.at) } as const] : []), ...sleeps(w, p, x)]);
+    case 'homes/lie': if (x && apart2(x.at, c) > (x.beds ? 16 : 9)) { const to = toBed(w, p); return to ? [{ do: 'plan', who: p.id, plan: to }] : []; } return plan(say(!isDark(w.t) ? 'homes/rested' : !x ? 'homes/out' : x.beds ? 'homes/sleep' : 'homes/by-fire'), [...(p.pulls ? [{ do: 'unhitch' } as const] : []), ...(x?.beds && stand(w, p.land, x.at) !== c ? [{ do: 'go', to: stand(w, p.land, x.at) } as const] : []), ...sleeps(w, p, x)]);
     case 'homes/pour': return plan(o.say, [{ do: 'put', at: x!.id, what: 'water', n: BARREL }]);
     case 'homes/stack': return plan(o.say, [{ do: 'put', at: x!.id, what: 'wood', n: PIECES }]);
     case 'homes/build': return plan(say('homes/building'), Array.from({ length: Math.min(wood(x!), PIECES - built(x!)) }, () => ({ do: 'act', act: piece(x!) }) as const)); // piece after piece while there is timber, until told otherwise

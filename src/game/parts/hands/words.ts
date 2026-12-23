@@ -4,7 +4,7 @@ export const text: Record<string, string> = {
   idle: 'Nothing to do right now', tap: 'On the way',
   /* what a button says, and with a plus the small line below it: what it takes besides the goods, which the page shows by itself */
   fell: 'Cut down tree', forage: 'Pick berries', fire: 'Light a fire', relight: 'Put wood on fire', clear: 'Clear a path', 'clear+': 'Lets a cart through', spear: 'Make a spear', hunt: 'Hunt animals',
-  sack: 'Make a sack', 'sack+': 'Out of long grass', pack: 'Make a backpack', 'build-cart': 'Build a cart',
+  sack: 'Make a sack', 'sack+': 'Out of long grass', pack: 'Make a backpack', 'pack-yoke': 'Make a backpack', 'pack-yoke+': 'No more water pole', 'build-cart': 'Build a cart',
   lift: 'Pick up {what}', 'lift-store': 'Get {what} from store', 'lift-cart': 'Take {what} off cart', put: 'Put {what} on pile', 'put-store': 'Put {what} in store', 'put-cart': 'Put {what} in cart', lay: 'Put down {what}', hitch: 'Pull the cart', unhitch: 'Let go of cart',
   rest: 'Sleep here', 'rest-out': 'Sleep on the ground', 'take-up': 'Take the {what}',
   'sack-out': 'Make a sack', 'sack-out+': 'The torch goes out', 'take-up-out': 'Take the {what}', 'take-up-out+': 'The torch goes out',
