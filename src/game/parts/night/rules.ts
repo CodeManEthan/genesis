@@ -55,8 +55,8 @@ export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p
 /* ---- to hand ---- */
 /** What is burnt comes out of stores, heaps and carts. A pile laid ready for something else, at a house or by the river, is left alone. */
 const burnable = (w: World, x: Thing): boolean => x.kind === 'life/store' || (x.kind === 'hands/heap' && !laidReady(w, x)) || !!x.pull;
-/** A pile by the landing or the narrows waits for a raft or a bridge: `hands` leaves it there too. */
-const laidReady = (w: World, x: Thing): boolean => { const { landing, narrows } = w.lands[x.land].survey.places; return [landing, narrows].some((b) => b !== undefined && apart2(x.at, b) <= 25); };
+/** A pile by the landing or the narrows waits for a raft or a bridge: `hands` leaves it there too. At the narrows only until a way lies there: after that whoever sleeps by it burns what they brought. */
+const laidReady = (w: World, x: Thing): boolean => { const { landing, narrows } = w.lands[x.land].survey.places; const by = (b: Cell | undefined): boolean => b !== undefined && apart2(x.at, b) <= 25; return by(landing) || (by(narrows) && !others.river.crossings(w, x.land).some((q) => q.kind !== 'river/raft' && apart2(q.at, narrows!) <= 9)); };
 /** The first by number of the stores, heaps and standing carts within 8 cells, on this bank, that has it. Not what belongs to another town or another trip. */
 function nearBy(w: World, p: Person, what: Good): Thing | null {
   const c = placeOf(w, p); const side = sideOf(w, p.land, c);
