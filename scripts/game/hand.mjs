@@ -76,7 +76,7 @@ export function makeHand(p, { keys, url, seed, pictures }) {
     let from = null; let to = null;
     if (h.walk === 'ring') { const r = await (await p.$('.gen-pad')).boundingBox(); from = [r.x + r.width / 2, r.y + r.height / 2]; to = [from[0] + x * 36, from[1] + y * 36]; }
     else if (h.walk === 'thumb') { from = await free([[90, 480], [300, 480], [195, 440], [120, 560], [270, 560], [195, 620]]); if (from) to = [from[0] + x * 36, from[1] + y * 36]; }
-    else from = await free([32, 40, 48, 60, 75, 90, 120, 150, 180].map((k) => [me[0] + x * k, me[1] + y * k]));
+    else for (const turn of [0, 0.4, -0.4, 0.8, -0.8]) /* a little to one side when a button lies that way */ { const a = Math.atan2(y, x) + turn; from = await free([32, 40, 48, 60, 75, 90, 120, 150, 180].map((k) => [me[0] + Math.cos(a) * k, me[1] + Math.sin(a) * k])); if (from) break; }
     if (!from) { await run(6); return; } h.presses++; const f = await p.touchscreen.touchStart(...from); if (to) await f.move(...to); else await sleep(560); /* shorter is a tap */ await going(); await f.end(); await sleep(60);
   };
   /** Along the way there, a stretch at a time: a tap where the ground can be seen, and the heading held for the last steps. By keys all of it is held. True within `near` cells, or once `till` says so. */
