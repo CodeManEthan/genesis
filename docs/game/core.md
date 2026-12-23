@@ -857,7 +857,7 @@ function share(w: World, bag: Bag, here: readonly LandId[]): void {
   const alone = !here.length; const now = w.t; let left = 0; let end = 0; let done = 0; let pieces = 1; for (const q of bag.parts) if (q.hour) pieces++; const { far } = w;
   for (const l of landsOf(w)) if (!here.includes(l)) { const d = w.lands[l]; const all = peopleIn(w, l).length; if (d.due < 0) done += all; else { done += d.turn; left += all - d.turn; end += (pieces - (d.ends ?? 0)) * Math.ceil(all / 20); } } if (!left && !end) return;
   const spent = far && far.at === w.begun ? far.spent : 0; const owed = far && far.at === w.begun ? far.owed : 0; let paid = spent; // with nobody near there is the whole hour for it
-  const cost = Math.ceil((left * (spent + LIKELY * SURE)) / (done + SURE)) + end; let n = Math.ceil(cost / Math.max(4, (alone ? HOUR - 60 : PAID) - (now - w.begun))) + (alone ? 0 : 4) - owed; let least = 2;
+  const cost = Math.ceil((left * (spent + LIKELY * SURE)) / (done + SURE)) + end; let n = Math.ceil(cost / Math.max(4, (alone ? HOUR - 60 : PAID) - (now - w.begun))) + (alone ? 0 : 4) - owed; let least = 4; // a handful are done at once
   for (const l of landsOf(w)) {
     const d = w.lands[l]; if (here.includes(l)) continue;
     while (d.due >= 0 && (n > 0 || least > 0)) {
