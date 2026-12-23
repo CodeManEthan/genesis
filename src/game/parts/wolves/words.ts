@@ -9,7 +9,7 @@ export const text: Record<string, string> = {
   block: 'Close the wolf den', 'block+': 'Big trees are free, nights are not safe', fell: 'Cut down big tree', 'fell+': 'Gives {n} wood',
   wear: 'Put on {what}', 'wear+': 'Wolves bite less quickly', 'wear-lay': 'Put on {what}', 'wear-lay+': 'Wolves bite less quickly. Puts down {old}',
   /* why not */
-  'needs-wood': 'Needs {need} wood, {has} here', 'needs-stone': 'Needs {need} stone or wood. Here: {has} stone, {wood} wood', 'no-wood': 'No wood here',
+  'needs-stone': 'Needs {need} stone or wood. Here: {has} stone, {wood} wood', 
   'needs-second': 'Needs a second person here with a torch', 'needs-torch': 'Needs a torch in the hand',
   'needs-spears': 'Needs three with spears, or two and a bow. Here: {has}',
   'asleep-under-it': 'Wolves still live here', 'by-day': 'Only from eight to four, in daylight', 'by-night': 'Only from eight to four, at night',

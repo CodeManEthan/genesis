@@ -6,7 +6,7 @@ export const text: Record<string, string> = {
   feed: 'Burn nearby wood', 'feed+': 'Keeps this fire going', 'feed-peat': 'Put peat on fire', out: 'Put out fire', 'out-post': 'Put out lamp',
   post: 'Set up a lamp', 'post-oil': 'Set up oil lamp', fill: 'Put wood in lamp', 'fill-oil': 'Put oil in lamp',
   /* why not */
-  'two-wood': 'Carry two wood first', 'no-wood': 'No wood here',
+  'post-near': 'A lamp is near', 'no-wood': 'No wood here',
   /* what somebody is doing by themselves */
   home: 'Going to the light', dry: 'Drying by the fire', camp: 'Making a fire for the night', 'by-fire': 'Asleep by the fire', wait: 'Staying by their light', watch: 'Sitting up with the fire', tend: 'Looking after the fire', filling: 'Filling a lamp',
   /* what has happened */

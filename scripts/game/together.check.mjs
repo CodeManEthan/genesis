@@ -100,7 +100,7 @@ const stays = (seed) => {
 };
 /** A house laid out over the river is not the town's as long as only the shallows lead there: no timber is carried through them and nobody gets a bed there. With a trunk on the way it is. */
 const overThere = (seed) => {
-  const p = new Play(seed).met(); p.be(p.a); held(p, p.b); more(p, 4); const t = p.w.towns[T]; p.to(9); const here = p.near(t.at, (c) => { if (sideOf(p.w, L, c) !== 'f' || apart2(c, t.at) > 196 || !grass(p, c)) return false; move(p, p.a, c); p.set(p.a, { load: { wood: 2 } }); return p.offers().some((o) => o.act.kind === 'homes/mark' && !o.whyNot); });
+  const p = new Play(seed).met(); p.be(p.a); held(p, p.b); more(p, 4); const t = p.w.towns[T]; p.to(9); const here = p.near(t.at, (c) => { if (sideOf(p.w, L, c) !== 'f' || apart2(c, t.at) > 196 || !grass(p, c)) return false; move(p, p.a, c); p.set(p.a, { load: { wood: 2 } }); return p.here('homes/mark'); });
   if (here !== null) { move(p, p.a, here); p.set(p.a, { load: { wood: 2 } }); if (p.offers().some((o) => o.act.kind === 'homes/mark' && o.act.data === 2)) return { bad: 'it would be the town\'s' }; }
   const s = places(p); const far = p.near(s.over, (c) => grass(p, c) && sideOf(p.w, L, c) === 'f'); if (far === null) return { skip: 1 }; const id = house(p, far); if (sideOf(p.w, L, p.store().at) === 'f') return { skip: 1 }; p.to(20); if (Object.values(p.w.slices.homes.beds).includes(id)) return { bad: 'a bed over there was given out' }; return { seen: here === null ? 0 : 1 };
 };

@@ -129,7 +129,7 @@ const ground = (seed) => {
 };
 /** Laid out by hand where it is offered, stacked, and taken away again: nothing is lost, and the town leaves the spot alone. */
 const byHand = (seed) => {
-  const p = new Play(seed).met(); const s = p.store(); p.be(p.a); let c = -1; for (let i = 0; i < WIDE * G.HIGH && c < 0; i += 1) { const x = (i * 131) % (WIDE * G.HIGH); if (G.apart2(x, s.at) > 180 || !G.openAt(p.w, L, x) || !G.reach(p.w, L, x, s.at)) continue; p.put(put(p.a, x)); p.w.people[p.a].load = { wood: 2 }; if (p.offer('homes/mark')) c = x; } if (c < 0) return { bad: 'never offered' }; const had = stock(p); full(p); p.w.done = {};
+  const p = new Play(seed).met(); const s = p.store(); p.be(p.a); let c = -1; for (let i = 0; i < WIDE * G.HIGH && c < 0; i += 1) { const x = (i * 131) % (WIDE * G.HIGH); if (G.apart2(x, s.at) > 180 || !G.openAt(p.w, L, x) || !G.reach(p.w, L, x, s.at)) continue; p.put(put(p.a, x)); p.w.people[p.a].load = { wood: 2 }; if (p.here('homes/mark')) c = x; } if (c < 0) return { bad: 'never offered' }; const had = stock(p); full(p); p.w.done = {};
   p.press('homes/mark'); const x = of(p, 'site')[0]; if (!x || x.at !== c || x.town !== T || !G.openAt(p.w, L, p.at(p.a))) return { bad: 'no site, or somebody in its walls' }; if (!p.press('homes/stack') || (x.holds.wood ?? 0) !== 2) return { bad: 'not stacked' }; if (!p.press('homes/clear') || of(p, 'site').length || stock(p) !== had || !G.openAt(p.w, L, c)) return { bad: `not cleared, or wood lost: ${stock(p)} of ${had}` }; return p.offers().some((o) => o.act.kind === 'homes/rested') ? { bad: 'rested is offered' } : {};
 };
 

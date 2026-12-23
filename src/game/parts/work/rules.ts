@@ -9,6 +9,7 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type Keep, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PlaceName, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, cost, costTo, dayOf, feeds, fills, gridOf, headsOf, hourOf, isDark, isGrown, loads, moves, near, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, thingsOf } from '../../core.ts';
+import { lack } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
 import { claimsOf, coming, count, fellers, pickers, taking, type Claims } from './claims.ts';
@@ -402,7 +403,7 @@ function listed(a: Ask, heaps: readonly Thing[]): Plan | null {
 /* ---- what can be done from here ---- */
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const { land } = p; const c = placeOf(w, p); const out: Offer[] = [];
-  if (p.load.withies && p.back === null) out.push({ act: { kind: 'work/yoke', on: c, need: 400, own: 1 }, say: say('work/yoke-make'), cost: { wood: 1, withies: 1 }, ...(p.load.wood ? {} : { whyNot: say('work/needs-wood') }), rank: p.load.wood ? 7 : 9 });
+  if (p.back === null) { const no = lack(w, p, 'withies', 1) ?? lack(w, p, 'wood', 1); out.push({ act: { kind: 'work/yoke', on: c, need: 400, own: 1 }, say: say('work/yoke-make'), make: 'hands', cost: { wood: 1, withies: 1 }, ...(no ? { whyNot: no } : {}), rank: no ? 9 : 7 }); }
   if (p.pulls) return out; const at = stretchAt(w, p);
   if (at) { const lies = piled(heapsBy(w, at.t, at.s[0])); const n = peopleIn(w, land).filter((q) => q !== p && q.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'work/way' && s.act.on === at.s[0])).length; const why = n >= HANDS ? say('work/elbows') : !matter(lies) ? say('work/needs-loads', { n: Math.max(lies.wood ?? 0, lies.stone ?? 0) }) : null; out.push({ act: { kind: 'work/way', on: at.s[0], need: STRETCH }, say: say('work/way-lay', { place: at.t.name }), ...(why ? { whyNot: why } : {}), rank: why ? 9 : 6 }); }
   const t = w.towns[homeOf(p)]; const S = t && w.things[t.store]; if (S && t.land === land && apart2(S.at, c) <= YARD && sideOf(w, land, S.at) === sideOf(w, land, c) && gridOf(w, land).ground[c] === '.') out.push({ act: { kind: 'work/yard', on: c, need: 900, own: 1, trade: 'builder' }, say: say('work/yard-more'), rank: 9 });

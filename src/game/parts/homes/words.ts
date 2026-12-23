@@ -9,6 +9,7 @@ export const text: Record<string, string> = {
   growl: 'Wolves too close. Go to a light first',
   /* why not */
   'needs-timber': 'Add wood to it first', elbows: 'Enough people here',
+  laid: 'A house is started', 'no-fire': 'Too far from home',
   'no-open': 'Needs more open ground', 'no-trees': 'Trees in the way', 'no-near': 'Too close to something', 'no-way': 'Blocks the way',
   /* what somebody is doing by themselves */
   sleep: 'Asleep in a house', 'by-fire': 'Asleep by the fire', out: 'Asleep outside', rested: 'Catching up on sleep', timber: 'Bringing wood for a house', building: 'Building a house', marking: 'Going to start a house', water: 'Getting water', pouring: 'Filling the barrel',

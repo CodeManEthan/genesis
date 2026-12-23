@@ -7,3 +7,4 @@ export * from './big.ts';
 export { SHEETS } from './parts/sheets.ts';
 export { plain, small, words } from './page/words.ts';
 export { ICONS } from './parts/icons.ts';
+export { armed, full, has } from './having.ts';

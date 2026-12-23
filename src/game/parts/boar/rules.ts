@@ -4,6 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Ground, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, PACE, apart2, bears, dayOf, feeds, field, fills, gridOf, isDark, isGrown, litAt, openAt, paceOf, peopleIn, pickOf, placeOf, reach, sideOf, steered, thingsOf } from '../../core.ts';
+import { FULL as BUSY, armed, full, has, needs, wields } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -72,7 +73,6 @@ export function standFor(w: World, land: LandId, t: number): Cell | null {
 
 /* ---- what one charge costs, and who he sees ---- */
 export const costs = (p: Person): number => 1 + (p.worn ? 1 : 0) + (p.trait === 'adventurous' ? 1 : 0); // the last one is the core's own, on every hurt
-const armed = (p: Person): boolean => p.hand === 'spear' || p.hand === 'bow';
 const doing = (p: Person): Act | null => { const s = p.plan?.steps[0]; return s?.do === 'act' && !p.mask ? s.act : null; };
 const ours = (p: Person): boolean => !!doing(p)?.kind.startsWith('boar/');
 /** In the squad that somebody who is being controlled leads. */
@@ -117,7 +117,7 @@ const stunned = (w: World, land: LandId, x: Thing, at: Cell): Effect[] => { cons
 const charge = (w: World, land: LandId, k: Lie, x: Thing, p: Person): Effect[] => { const { way, stops } = chargeOf(w, land, k, x.at, placeOf(w, p)); if (way.length < 2) return stops ? stunned(w, land, x, x.at) : [be(w, x, 'stand', PAUSE)]; return [go(w, x, 'charge', way, { ends: stops ? 1 : 0, near: near(w, land, x.at, 144, () => true).map((q) => q.id).join() })]; };
 
 /** Is a good hunter with a spear close by, who turns him once? */
-const turned = (w: World, land: LandId, at: Cell): boolean => !!w.rules.jobs && near(w, land, at, 64, (q) => q.hand === 'spear' && others.jobs.level(w, q.id, 'hunter') >= 1).length > 0;
+const turned = (w: World, land: LandId, at: Cell): boolean => !!w.rules.jobs && near(w, land, at, 64, (q) => wields(w, q, 'spear') && others.jobs.level(w, q.id, 'hunter') >= 1).length > 0;
 /** He runs into somebody. */
 function ran(w: World, land: LandId, x: Thing, at: Cell, p: Person): Effect[] {
   let n = p.worn ? 2 : 1; let spared = Number(x.n.spared); const out: Effect[] = [];
@@ -125,7 +125,7 @@ function ran(w: World, land: LandId, x: Thing, at: Cell, p: Person): Effect[] {
   const lost = n > 0 ? n + (p.trait === 'adventurous' ? 1 : 0) : 0; if (n > 0) out.push({ do: 'hurt', who: p.id, n, how: say('charged') });
   const a = doing(p); if (a && a.kind !== 'boar/strike') out.push({ do: 'move', who: p.id, land, at: placeOf(w, p) }); // whatever they were at, they are out of it
   if (p.by) out.push({ do: 'news', weight: 2, who: [p.id], at, land, say: lost ? say('ran-into', { name: p.name, n: lost }) : say('turned', { name: p.name }) });
-  return [...out, be(w, x, p.hand === 'spear' ? 'dazed' : 'stand', p.hand === 'spear' ? DAZED : PAUSE, { spared, struck: '', hit: p.id, when: w.t, left: [...listed(x.n.left).filter((q) => !q.startsWith(`${p.id}:`)), `${p.id}:${placeOf(w, p)}`].slice(-12).join() }, at)];
+  return [...out, be(w, x, wields(w, p, 'spear') ? 'dazed' : 'stand', wields(w, p, 'spear') ? DAZED : PAUSE, { spared, struck: '', hit: p.id, when: w.t, left: [...listed(x.n.left).filter((q) => !q.startsWith(`${p.id}:`)), `${p.id}:${placeOf(w, p)}`].slice(-12).join() }, at)];
 }
 /** Four thrusts or arrows are the end of him. */
 function dead(w: World, land: LandId, x: Thing, p: Person): Effect[] {
@@ -154,7 +154,7 @@ function before(w: World, land: LandId, k: Lie, c: Cell): Cell | null {
 function looks(w: World, land: LandId, k: Lie, x: Thing, busy: boolean): Effect[] | null {
   const hurt = Number(x.n.hits) >= 2; let archer = false; const l: [number, Person][] = [];
   for (const p of peopleIn(w, land)) {
-    if (p.down !== null) continue; if (hurt && p.hand === 'torch' && apart2(placeOf(w, p), x.at) <= 9) return off(w, land, k, x, p); if (p.hand === 'bow' && !archer && apart2(placeOf(w, p), x.at) <= 36) archer = true;
+    if (p.down !== null) continue; if (hurt && p.hand === 'torch' && apart2(placeOf(w, p), x.at) <= 9) return off(w, land, k, x, p); if (wields(w, p, 'bow') && !archer && apart2(placeOf(w, p), x.at) <= 36) archer = true;
     if (!(p.by || p.squad || p.plan) || !minded(w, land, x, p, busy ? EATING : SEES, busy)) continue; l.push([x.n.is === 'round' && x.n.who === p.id ? -1 : apart2(placeOf(w, p), x.at), p]); // he stays with whom he set out for
   }
   if (archer) return x.at !== k.lair && x.n.is !== 'back' ? [home(w, land, k, x)] : NONE;
@@ -167,7 +167,7 @@ function looks(w: World, land: LandId, k: Lie, x: Thing, busy: boolean): Effect[
 function helpers(w: World, land: LandId, x: Thing): Effect[] {
   const out: Effect[] = []; const struck = listed(x.n.struck); const open = [1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -1 - WIDE].map((e) => x.at + e).filter((c) => openAt(w, land, c) && sideOf(w, land, c) === sideOf(w, land, x.at)); if (!open.length) return out;
   for (const p of peopleIn(w, land)) {
-    if (!p.squad || p.hand !== 'spear' || p.health <= 4 || p.down !== null || struck.includes(p.id) || !along7(w, p) || !isGrown(w, p) || p.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'boar/strike')) continue; const c = placeOf(w, p); if (apart2(c, x.at) > 144) continue;
+    if (!p.squad || !wields(w, p, 'spear') || p.health <= 4 || p.down !== null || struck.includes(p.id) || !along7(w, p) || !isGrown(w, p) || p.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'boar/strike')) continue; const c = placeOf(w, p); if (apart2(c, x.at) > 144) continue;
     const to = open.reduce((a, b) => (apart2(b, c) < apart2(a, c) ? b : a)); out.push({ do: 'plan', who: p.id, plan: { from: 'boar', why: say('going-in'), steps: [...(apart2(c, x.at) <= 2 ? [] : [{ do: 'go', to } as const]), { do: 'act', act: { kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' } }], gone: 0, start: c } });
   }
   return out;
@@ -187,7 +187,7 @@ function lives(w: World, land: LandId, x: Thing): Effect[] {
     if (second || (is === 'round' && t >= t1)) { const l = looks(w, land, k, on, is === 'walk'); if (l?.length) return l; } if (t >= t1) return [is === 'walk' ? be(w, x, 'eat', EATS, {}, at) : be(w, x, 'stand', 0, {}, at)]; return at !== x.at ? [{ do: 'set', id: x.id, set: { at } }] : NONE;
   }
   if (is === 'scrape') {
-    if (t < t1) return NONE; const p = w.people[x.n.who as PersonId]; if (!p || !minded(w, land, x, p) || near(w, land, x.at, 36, (q) => q.hand === 'bow').length) return [be(w, x, 'stand', 0)]; return charge(w, land, k, x, p);
+    if (t < t1) return NONE; const p = w.people[x.n.who as PersonId]; if (!p || !minded(w, land, x, p) || near(w, land, x.at, 36, (q) => wields(w, q, 'bow')).length) return [be(w, x, 'stand', 0)]; return charge(w, land, k, x, p);
   }
   if (is === 'dazed') {
     if (t >= t1 && (t >= t1 + HELD || !near(w, land, x.at, REACH, (p) => doing(p)?.kind === 'boar/strike').length)) return [be(w, x, 'stand', 0)]; return second ? helpers(w, land, x) : NONE;
@@ -230,7 +230,7 @@ function dawn(w: World, land: LandId): Effect[] {
 const roomy = (w: World, p: Person, what: Good): number => bears(w, p, what) - fills(p.load);
 /** What work of this part, so long, costs on this cell just now: nothing off his ground or while somebody holds a bow on him; nothing while he eats, if there is enough before him for all of it; else what a charge costs. */
 function price(w: World, p: Person, c: Cell, need: number): { is: 'none' | 'eats' | 'short' | 'charge'; n: number } {
-  const x = boarOf(w, p.land); if (!x || !minds(w, p.land, c) || near(w, p.land, x.at, 36, (q) => q.hand === 'bow').length) return { is: 'none', n: 0 };
+  const x = boarOf(w, p.land); if (!x || !minds(w, p.land, c) || near(w, p.land, x.at, 36, (q) => wields(w, q, 'bow')).length) return { is: 'none', n: 0 };
   const n = !x.n.spared && turned(w, p.land, c) ? (p.worn ? costs(p) - 1 : 0) : costs(p); if (n < 1) return { is: 'none', n }; const k = lieOf(w, p.land)!; const way = x.n.is === 'walk' ? listed(x.n.way).map(Number) : [x.at]; if (x.n.is === 'walk' && way.slice(Math.max(0, way.indexOf(x.at))).some((q) => apart2(q, c) <= EATING && meets(w, p.land, k, q, c))) return { is: 'charge', n }; if (!round(w, p.land, k, x, c)) return { is: 'none', n: 0 }; if (!way.includes(x.at) || (x.n.is !== 'eat' && x.n.is !== 'walk') || way.slice(way.indexOf(x.at)).some((q) => apart2(q, c) <= EATING)) return { is: 'charge', n }; // close to where he is, or comes by
   const at = x.n.is === 'eat' ? x.at : Number(x.n.to); let left = 0; for (const h of thingsOf(w, p.land, 'hands/heap')) if (h.at === at) for (const g of EDIBLE) left += h.holds?.[g] ?? 0; left = left * EATS - (x.n.is === 'eat' ? EATS - (Number(x.n.t1) - w.t) : 0);
   return { is: left * paceOf(w, p, 'work', litAt(w, p.land, c)) >= need * 100 ? 'eats' : 'short', n };
@@ -245,16 +245,16 @@ function offersFor(w: World, p: Person): Offer[] {
   for (const x of holes) if (close(x.at, REACH)) add({ kind: 'boar/fill', on: x.id, need: NEED.fill }, 3);
   if (!k || apart2(c, k.at) > 225) return out; const plot = plotOf(w, land);
   const bush = thingsOf(w, land, 'boar/bush').filter((x) => Number(x.n.left) > 0 && close(x.at, 2)).sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || no(a.id) - no(b.id))[0];
-  if (bush) add({ kind: 'boar/pick', on: bush.id, need: NEED.pick, own: 1, trade: 'forager' }, late(3), roomy(w, p, BERRIES) < 1 ? { whyNot: say('arms-full') } : { say: priced('pick', price(w, p, c, NEED.pick), say('pick')) });
+  if (bush) add({ kind: 'boar/pick', on: bush.id, need: NEED.pick, own: 1, trade: 'forager' }, late(3), roomy(w, p, BERRIES) < 1 ? { whyNot: BUSY } : { say: priced('pick', price(w, p, c, NEED.pick), say('pick')) });
   if (plot.state === 2) return out; const x = boarOf(w, land); if (!x) return out;
   if (minds(w, land, c) || k.ground.some((g) => apart2(g, c) <= 4 && minds(w, land, g))) { if (roomy(w, p, 'withies') >= 1) add({ kind: 'boar/withies', on: c, need: NEED.withies, own: 1 }, 7, { say: priced('withies', price(w, p, c, NEED.withies), say('withies')) }); }
   const bite = EDIBLE.find((g) => p.load[g]); const to = bite ? before(w, land, k, c) : null; if (bite && to !== null && isGrown(w, p)) add({ kind: 'boar/feed', on: to, need: NEED.feed, own: 1 }, late(2), { say: say('feed', { what: bite }), cost: { [bite]: 1 }, ...(minds(w, land, c) ? { whyNot: say('from-the-grass') } : {}) });
   if (!isGrown(w, p)) return out;
   const open = openLine(w, land); if (open.length && p.load.wood && !close(k.line[open[0] + 4], REACH) && apart2(c, k.at) <= 144) add({ kind: 'boar/hurdle', on: k.line[open[0] + 4], need: NEED.hurdle, trade: 'builder' }, 9, { say: say('hurdle', { n: open.length }), cost: { wood: 1 }, whyNot: say('at-the-ring') });
-  if (open.length && close(k.line[open[0] + 4], REACH)) add({ kind: 'boar/hurdle', on: k.line[open[0] + 4], need: NEED.hurdle, trade: 'builder' }, late(2), { say: priced('hurdle', price(w, p, c, NEED.hurdle), open.length === 1 ? say('hurdle-last') : say('hurdle', { n: open.length })), cost: { wood: 1 }, ...(!p.load.wood ? { whyNot: say('needs-wood', { n: open.length }) } : taken(w, land, k.line[open[0] + 4]) ? { whyNot: say('in-the-way') } : {}) });
-  if (x.n.is === 'dazed' && close(x.at, REACH) && !listed(x.n.struck).includes(p.id)) { const h = price(w, p, c, 0); const n = HITS - Number(x.n.hits); add({ kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' }, 1, p.hand === 'spear' ? { say: n < 2 ? say('strike-last') : h.is === 'charge' ? say('strike-his', { n, h: h.n }) : say('strike', { n }) } : { whyNot: say('needs-spear') }); }
-  if (x.n.is !== 'dazed' && p.hand === 'spear' && close(x.at, 36)) add({ kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' }, 9, { say: say('strike', { n: HITS - Number(x.n.hits) }), whyNot: say('not-dazed') });
-  if (p.hand === 'bow' && close(x.at, 36)) add({ kind: 'boar/shoot', on: x.id, need: NEED.shoot, own: 1, trade: 'hunter' }, 1, { say: say('shoot', { n: HITS - Number(x.n.hits) }) });
+  if (open.length && close(k.line[open[0] + 4], REACH)) add({ kind: 'boar/hurdle', on: k.line[open[0] + 4], need: NEED.hurdle, trade: 'builder' }, late(2), { say: priced('hurdle', price(w, p, c, NEED.hurdle), open.length === 1 ? say('hurdle-last') : say('hurdle', { n: open.length })), cost: { wood: 1 }, ...(!p.load.wood ? { whyNot: needs('wood', 1) } : taken(w, land, k.line[open[0] + 4]) ? { whyNot: say('in-the-way') } : {}) });
+  if (x.n.is === 'dazed' && close(x.at, REACH) && !listed(x.n.struck).includes(p.id)) { const h = price(w, p, c, 0); const n = HITS - Number(x.n.hits); add({ kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' }, 1, has(p, 'spear') && full(w, p) ? { say: say('strike', { n }), whyNot: BUSY } : has(p, 'spear') ? { say: n < 2 ? say('strike-last') : h.is === 'charge' ? say('strike-his', { n, h: h.n }) : say('strike', { n }) } : { whyNot: say('needs-spear') }); }
+  if (x.n.is !== 'dazed' && has(p, 'spear') && close(x.at, 36)) add({ kind: 'boar/strike', on: x.id, need: NEED.strike, own: 1, trade: 'hunter' }, 9, { say: say('strike', { n: HITS - Number(x.n.hits) }), whyNot: say('not-dazed') });
+  if (has(p, 'bow') && close(x.at, 36)) add({ kind: 'boar/shoot', on: x.id, need: NEED.shoot, own: 1, trade: 'hunter' }, 1, { say: say('shoot', { n: HITS - Number(x.n.hits) }), ...(full(w, p) ? { whyNot: BUSY } : {}) });
   return out;
 }
 /** Does anybody, or he, stand on that cell? */
@@ -276,8 +276,8 @@ function done(w: World, p: Person, act: Act): Effect[] {
       const open = openLine(w, land); if (!k || !open.length || k.line[open[0] + 4] !== act.on || apart2(act.on as Cell, c) > REACH) return []; const then: Effect[] = [{ do: 'thing', kind: 'boar/hurdle', land, at: act.on as Cell, more: { shut: [act.on as Cell], n: { flat: k.p === 1 ? 1 : 0 } } }];
       if (open.length === 1) then.push(keep(w, land, { state: 1 }), { do: 'deed', who: p.id, n: 1, say: say('fenced', { name: p.name }) }, { do: 'news', weight: 2, who: [p.id], at: k.at, land, say: say('fenced', { name: p.name }) }); return [{ do: 'pay', at: p.id, cost: { wood: 1 }, then }];
     }
-    case 'boar/strike': return x?.kind === 'boar/boar' && by(REACH) && x.n.is === 'dazed' && p.hand === 'spear' && !listed(x.n.struck).includes(p.id) ? hit(w, p, x) : [];
-    case 'boar/shoot': return x?.kind === 'boar/boar' && by(36) && plotOf(w, land).state < 2 && p.hand === 'bow' ? hit(w, p, x) : [];
+    case 'boar/strike': return x?.kind === 'boar/boar' && by(REACH) && x.n.is === 'dazed' && wields(w, p, 'spear') && !listed(x.n.struck).includes(p.id) ? hit(w, p, x) : [];
+    case 'boar/shoot': return x?.kind === 'boar/boar' && by(36) && plotOf(w, land).state < 2 && wields(w, p, 'bow') ? hit(w, p, x) : [];
     case 'boar/wear': return x?.kind === 'boar/hide' && by(REACH) ? [{ do: 'gone', id: x.id }, ...(p.wear ? [{ do: 'thing', kind: 'boar/hide', land, at: x.at, more: { n: { what: p.wear } } } as const] : []), { do: 'person', who: p.id, set: { wear: x.n.what as NonNullable<Person['wear']> } }] : [];
     case 'boar/fill': return x?.kind === 'boar/hole' && by(REACH) ? [{ do: 'gone', id: x.id }] : [];
   }

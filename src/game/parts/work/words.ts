@@ -14,5 +14,5 @@ export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it */
   'yoke-make': 'Make a water pole', 'yoke-make+': 'Carries twice the water', 'way-lay': 'Build the big road', 'way-lay+': 'One piece: four wood or stone', 'yard-more': 'Work on the yard', 'yard-more+': 'Adds one piece',
   /* why not */
-  'needs-wood': 'Carry wood too', 'needs-loads': 'Needs four wood or four stone, {n} here', elbows: 'Enough people here',
+  'needs-loads': 'Needs four wood or four stone, {n} here', elbows: 'Enough people here',
 };

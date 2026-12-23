@@ -10,7 +10,7 @@ export const text: Record<string, string> = {
   tie: 'Build a raft', 'tie+': 'Seven hours alone', ride: 'Ride the raft', 'ride+': 'Three at most', 'ride-rough': 'Ride the raft', 'ride-rough+': 'Two at most', bridge: 'Build a bridge', 'bridge+': 'Twenty hours alone',
   /* why not */
   'wrong-side': 'Stand on its other side',
-  'needs-wood': 'Needs {need} wood, {has} here', 'needs-raft': 'Here: {wood} of {woods} wood, {withies} of {rods} twigs', 'four-at-it': 'Enough people here',
+  'four-at-it': 'Enough people here',
   'needs-stone': 'Needs {need} stone, {has} here', 'needs-master': 'Needs a master builder', 'on-it': 'Somebody is on it',
   /* what somebody is doing by themselves */
   tying: 'Building the raft', building: 'Building the bridge', landed: 'Just over the river', 'too-high-now': 'Back from the high water',

@@ -8,7 +8,7 @@ const WEAR: Record<NonNullable<Person['wear']>, string> = { hide: 'leather', pel
 const has = (g: Goods | undefined): string => GOODS.filter((k) => g?.[k]).map((k) => `${g![k]} ${goodName(k)}`).join(', ');
 /** What somebody has on them, and what is in their arms. */
 function Gear({ v, picked }: PanelProps) {
-  const p = v.w.people[picked as Person['id']]; if (!p) return null; const gear = [p.hand && HAND[p.hand], p.back && BACK[p.back], p.wear && WEAR[p.wear], p.pulls && 'a cart'].filter(Boolean).join(', ');
+  const p = v.w.people[picked as Person['id']]; if (!p) return null; const gear = [p.hand && HAND[p.hand], ...(p.belt ?? []).map((t) => `${HAND[t]} on the belt`), p.back && BACK[p.back], p.wear && WEAR[p.wear], p.pulls && 'a cart'].filter(Boolean).join(', ');
   return (
     <dl className="gl">
       <div><dt>Carrying</dt><dd>{has(p.load) || 'nothing'} · {fills(p.load)} of {carries(v.w, p)}</dd></div>
