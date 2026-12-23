@@ -21,7 +21,7 @@ A world is plain data, and working everything out of it anew for each of 5,000 p
 - **A beat.** Somebody near who only goes on with what they are at is moved on by `goesBy` alone. `beatOf` keeps what it hangs on: the plan, the load, the ground, the hour. They come first in a tick, and then everybody to whom something happens.
 - **How long a walk takes far off.** `walkFar` reckons a walk from the one map there is about the store of a town, so that not every tree needs a map of its own. To and from the store it is exact; over many walks it is off by 0.1%. For towns under 24 people, with a cart, over the river and away from home it is looked up as it is near.
 - **`aboutAt`** says about where somebody far off is, for whoever only needs to know whether they are close. `isNear` says whether a land is lived tick by tick.
-- **`share`** gives the far lands so much of each tick, reckoned by cost and not by heads: one for a person, five more for an answer of `work`, two more for any other, and one for twenty people for each piece of an hour's end. Those pieces, `dawn` and then each part's `hour`, come one after the other (`ends`), because all of them at once were the longest ticks there were. What a tick took too much the next ones take less; `World.owed` keeps it, so a copy goes on the same.
+- **`share`** gives the far lands so much of each tick, reckoned by cost and not by heads: one for a person, five more for an answer of `work`, two more for any other, and one for twenty people for each piece of an hour's end. Those pieces, `dawn` and then each part's `hour`, come one after the other (`ends`), because all of them at once were the longest ticks there were. What is left of the hour, by what a person has cost so far, is spread evenly over the ticks up to 260, and what a tick took too much the next ones take less; `World.far` keeps both, so a copy goes on the same.
 - **`staysAt`** lives a whole hour of somebody who waits, sleeps or works on past the end of it, without going through their steps.
 - **`reach`** compares two numbers: each piece of ground that hangs together has one.
 
@@ -851,19 +851,22 @@ function hour(w: World, bag: Bag): void {
   if (hourOf(w.t) === 6) w.news = w.news.filter((n) => n.t > w.t - 8 * DAY).slice(-200);
   for (const l of landsOf(w)) if (here.includes(l)) close(w, l, w.begun, true, bag); else { w.lands[l].due = w.begun; w.lands[l].turn = 0; }
 }
-/** The far lands' share of a tick, by what it costs: an hour of somebody who goes on with what they are at is one, an answer of `work` so many times as much, and an hour's end in a land goes by its people. What is over the share is owed, and the next ticks do less: so no second is much fuller than another, and an hour in which much is asked takes longer than a quiet one. */
-const IDLE = 2; const BUSY = 5; const SHARE = 90; // SHARE: how many people there are to each one that is paid a tick
-function share(w: World, bag: Bag, alone: boolean): void {
-  const all = peopleOf(w).length; const now = w.t; let n = alone ? 0 : Math.ceil(all / SHARE) + 4 - (w.owed ?? 0); let least = Math.ceil(all / (alone ? HOUR : 400)) + 2; // whatever it costs, two thirds of an hour are enough for all of them, and a handful are done at once. With nobody near there is the whole hour for it
+/** The far lands' share of a tick, by what it costs: an hour of somebody who goes on with what they are at is one, an answer of `work` so many times as much, and a piece of an hour's end goes by the people of the land. What is left of the hour, reckoned by what it has cost so far, is spread evenly over the ticks to `PAID`: so no second is much fuller than another, and none after it has anything of it. What a tick took too much is owed, and the next ones do less. */
+const IDLE = 2; const BUSY = 5; const PAID = 260; const LIKELY = 2; const SURE = 400; // the tick of the hour by which it is paid; what a person costs before anything is known, and after how many people that is no longer believed
+function share(w: World, bag: Bag, here: readonly LandId[]): void {
+  const alone = !here.length; const now = w.t; let left = 0; let end = 0; let done = 0; let pieces = 1; for (const q of bag.parts) if (q.hour) pieces++; const { far } = w;
+  for (const l of landsOf(w)) if (!here.includes(l)) { const d = w.lands[l]; const all = peopleIn(w, l).length; if (d.due < 0) done += all; else { done += d.turn; left += all - d.turn; end += (pieces - (d.ends ?? 0)) * Math.ceil(all / 20); } } if (!left && !end) return;
+  const spent = far && far.at === w.begun ? far.spent : 0; const owed = far && far.at === w.begun ? far.owed : 0; let paid = spent; // with nobody near there is the whole hour for it
+  const cost = Math.ceil((left * (spent + LIKELY * SURE)) / (done + SURE)) + end; let n = Math.ceil(cost / Math.max(4, (alone ? HOUR - 60 : PAID) - (now - w.begun))) + (alone ? 0 : 4) - owed; let least = 4; // a handful are done at once
   for (const l of landsOf(w)) {
-    const d = w.lands[l];
+    const d = w.lands[l]; if (here.includes(l)) continue;
     while (d.due >= 0 && (n > 0 || least > 0)) {
-      const p = peopleIn(w, l)[d.turn]; if (!p || d.ends) { n -= Math.ceil(d.turn / 20); least -= Math.ceil(d.turn / 100); ends(w, l, false, bag); continue; }
-      d.turn++; least--; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; n -= 1 + asked - had;
+      least--; const all = peopleIn(w, l); const p = all[d.turn]; if (!p || d.ends) { n -= Math.ceil(all.length / 20); ends(w, l, false, bag); continue; }
+      d.turn++; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; const k = 1 + asked - had; n -= k; paid += k;
     }
     if (n <= 0 && least <= 0) break;
   }
-  w.owed = alone || n >= 0 ? 0 : Math.min(-n, all);
+  w.far = { at: w.begun, spent: paid, owed: Math.max(0, -n) };
 }
 export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
   const t = w.t; listsOf(w).torches.clear(); if (t - w.begun >= HOUR) hour(w, bag);
@@ -881,7 +884,7 @@ export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
     if (t % 20 === 0) meetings(w, l, 20, bag);
     for (const q of bag.parts) if (q.tick) apply(w, q.name, q.tick(w, l), bag);
   }
-  share(w, bag, !here.length); w.t++;
+  share(w, bag, here); w.t++;
 }
 /** Live from where `w` stands through a run of the log, up to tick `to`. Changes `w`; clone it first to keep it. */
 export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly Part[], bag: Bag = { parts, refused: [], flow: {} }): Bag {
