@@ -98,7 +98,8 @@ const at75 = (k: number): number => Math.floor(k / 75);
 const fits = (a: Ask, ticks: number): boolean => a.w.t + ticks <= a.end;
 const allowed = (a: Ask, c: Cell): boolean => (!a.weak || apart2(c, a.S.at) <= NEAR) && !a.minds(a.w, a.land, c);
 const room = (a: Ask, g: Good): number => Math.max(0, bears(a.w, a.p, g) - fills(a.p.load));
-const plan = (a: Ask, why: Say | Kind, steps: Step[], slot?: string, trade?: Job): Plan => ({ from: 'work', why: typeof why === 'string' ? say(why) : why, steps, gone: 0, start: a.c, ...(slot ? { slot } : {}), ...(trade ? { trade } : {}) });
+const bare = (act: Act): Act => { const { trade: _, ...rest } = act; void _; return rest; }; // the plan says it for all of its steps
+const plan = (a: Ask, why: Say | Kind, steps: Step[], slot?: string, trade?: Job): Plan => ({ from: 'work', why: typeof why === 'string' ? say(why) : why, steps: trade ? steps.map((s) => (s.do === 'act' && s.act.trade === trade ? { do: 'act', act: bare(s.act) } : s)) : steps, gone: 0, start: a.c, ...(slot ? { slot } : {}), ...(trade ? { trade } : {}) });
 const puts = (at: ThingId, g: Goods): Step[] => GOODS.filter((k) => g[k]).map((what) => ({ do: 'put', at, what, n: g[what]! }));
 const go = (to: Cell): Step => ({ do: 'go', to });
 /** What they have of a line, with what is on its way and without what will be taken. */
@@ -135,7 +136,7 @@ const atLeast = (a: Ask, x: Thing, cap: number): number => Math.floor((Math.max(
 const RICHEST = Math.max(MEAL, ...GOODS.map((g) => FEEDS[g] ?? 0));
 const least = (a: Source | null, b: Source | null): Source | null => (!a || (b && (b.score < a.score || (b.score === a.score && b.key < a.key))) ? b : a);
 /** Is somebody at work close by, or somebody at this trade who is better at it? */
-function company(a: Ask, c: Cell, trade?: Job, n = 0): boolean { for (const [q, x] of a.ix.busy) { if (q === a.p || apart2(x, c) > BESIDE) continue; if (!trade) return true; const s = q.plan?.steps[0]; if (s?.do === 'act' && s.act.trade === trade && others.jobs.level(a.w, q.id, trade) > n) return true; } return false; }
+function company(a: Ask, c: Cell, trade?: Job, n = 0): boolean { for (const [q, x] of a.ix.busy) { if (q === a.p || apart2(x, c) > BESIDE) continue; if (!trade) return true; const s = q.plan?.steps[0]; if (s?.do === 'act' && (q.plan!.trade ?? s.act.trade) === trade && others.jobs.level(a.w, q.id, trade) > n) return true; } return false; }
 /** The best source of a good for them: the walk there, the work and the walk back, by the load. */
 function source(a: Ask, g: Good, heaps: readonly Thing[]): Source | null {
   const { w, p, land, ix } = a; let best: Source | null = null; const own = a.job ?? 'forager'; const mine = (trade: Job): number => (w.rules.jobs ? others.jobs.level(w, p.id, trade) : 0);
@@ -345,7 +346,7 @@ let turn = 0;
 /** Has anything in a store, on the ground or among the promises become another since it was last looked at? */
 function fresh(w: World, land: LandId, ix: Claims): boolean {
   const l = w.lands[land]; const { as } = ix; if (ix.moved === moves.all && as[0] === ix.turn && as[1] === w.t) return false; ix.moved = moves.all; let i = 0; let yes = ix.slice !== w.slices.work; ix.slice = w.slices.work; const lie = thingsOf(w, land); if (ix.things !== lie) { ix.things = lie; yes = true; } let any = false; const see = (n: number): void => { if (as[i] !== n) { as[i] = n; yes = true; } i++; };
-  see(ix.turn); see(w.t); see(l.stamp); see(l.felled.length); see(w.rules.jobs ? moves.sets : 0); for (const x of thingsOf(w, land, 'homes/barrel')) see(x.holds?.water ?? 0); see(-1); const all = yes; let n = 0; for (const x of townsOf(ix, w, land)) { yes = false; const h = w.things[x.store]?.holds; see(w.things[x.store]?.at ?? -1); see(eatsOf(w, x.id)); for (const k of x.keeps) see(k.n * 16 + GOODS.indexOf(k.what)); see(-1); for (const g of GOODS) see(h?.[g] ?? 0); if (yes) { ix.vers[n] = turn++; any = true; } n++; } return all || any;
+  see(ix.turn); see(w.t); see(l.stamp); see(l.felled.length); see(moves.sets); for (const x of thingsOf(w, land, 'homes/barrel')) see(x.holds?.water ?? 0); see(-1); const all = yes; let n = 0; for (const x of townsOf(ix, w, land)) { yes = false; const h = w.things[x.store]?.holds; see(w.things[x.store]?.at ?? -1); see(eatsOf(w, x.id)); for (const k of x.keeps) see(k.n * 16 + GOODS.indexOf(k.what)); see(-1); for (const g of GOODS) see(h?.[g] ?? 0); if (yes) { ix.vers[n] = turn++; any = true; } n++; } return all || any;
 }
 /** The list itself, from the top. */
 const over = (a: Ask, g: Good): boolean => have(a, g) >= Math.max(2 * keepOf(a.w, a.t, g), g === 'wood' ? TIMBER : 0);

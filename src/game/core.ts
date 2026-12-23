@@ -39,7 +39,7 @@ function listsOf(w: World): Lists {
   for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) into(m, '*', x); }
   lists.set(w, l); return l;
 }
-/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, the numbers of a thing. */
+/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. */
 export const moves = { all: 0, sets: 0 };
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
 const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody came, went or moved house: rare, so all of it again
@@ -80,7 +80,7 @@ export function unrun(s: string): string { return s.replace(/(\d{1,4})(\D)/g, (_
 export function run(s: string): string { return s.replace(/(.)\1+/g, (m, c) => m.length + c); }
 
 export type Mode = 'foot' | 'cart' | 'beast';
-interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<number, Field>; asked: Map<number, number>; best: number; doors: Map<Cell, Cell>; paths: Map<number, Path> } // `asked`: how often for a map that is not there; `best`: the most pace there is, 100 at least
+interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<number, Field>; asked: Map<number, number>; best: number; doors: Map<Cell, Cell>; paths: Map<number, Path>; walks: Map<number, number> } // `asked`: how often for a map that is not there; `best`: the most pace there is, 100 at least
 /** How far from everywhere to one cell, worked out outwards and only as far as somebody has asked. */
 interface Field { d: Int32Array; buckets: number[][]; b: number; pace: Uint16Array }
 const grids = new WeakMap<Survey, Grid>();
@@ -105,7 +105,7 @@ export function gridOf(w: World, land: LandId): Grid {
     if (x.way.beast) pace.beast[c] = Math.max(pace.beast[c], x.way.pace);
   }
   const doors = new Map<Cell, Cell>(); for (const x of thingsOf(w, land)) if (x.shut) for (const c of x.shut) { pace.foot[c] = pace.cart[c] = pace.beast[c] = 0; if (x.door !== undefined) doors.set(c, x.door); }
-  g = { stamp: l.stamp, ground, pace, fields: g ? spared(g, pace) : new Map(), asked: new Map(), best: thingsOf(w, land).reduce((n, x) => Math.max(n, x.way?.pace ?? 0), 100), doors, paths: new Map() };
+  g = { stamp: l.stamp, ground, pace, fields: g ? spared(g, pace) : new Map(), asked: new Map(), best: thingsOf(w, land).reduce((n, x) => Math.max(n, x.way?.pace ?? 0), 100), doors, paths: new Map(), walks: new Map() };
   grids.set(l.survey, g); lastSurvey = l.survey; lastGrid = g;
   return g;
 }
@@ -176,8 +176,9 @@ export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w,
 export const cost = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foot'): number => {
   const x = stand(w, land, a, mode); const y = stand(w, land, b, mode); const g = gridOf(w, land); const kx = keyOf(x, mode); const ky = keyOf(y, mode);
   if (g.fields.has(ky)) return field(w, land, y, x, mode)[x]; if (g.fields.has(kx)) return field(w, land, x, y, mode)[y];
+  const pair = x < y ? kx * WIDE * HIGH + y : ky * WIDE * HIGH + x; const known = g.walks.get(pair); if (known !== undefined) return known;
   /* few walks have an end that others go to as well: a map is only made of a place that is asked for again and again */
-  const ny = (g.asked.get(ky) ?? 0) + 1; const nx = (g.asked.get(kx) ?? 0) + 1; if (ny < MAPPED && nx < MAPPED) { g.asked.set(ky, ny); g.asked.set(kx, nx); const n = between(g, x, y, mode); if (n >= 0) return n; }
+  const ny = (g.asked.get(ky) ?? 0) + 1; const nx = (g.asked.get(kx) ?? 0) + 1; if (ny < MAPPED && nx < MAPPED) { g.asked.set(ky, ny); g.asked.set(kx, nx); const n = between(g, x, y, mode); if (n >= 0) { if (g.walks.size >= 2000) g.walks.clear(); g.walks.set(pair, n); return n; } }
   return nx > ny ? field(w, land, x, y, mode)[y] : field(w, land, y, x, mode)[x];
 };
 const MAPPED = 6; // so often is a walk to or from a place looked up by itself before there is a map of it
@@ -332,9 +333,10 @@ function renewed(v: unknown, old: unknown): unknown {
   if (v === old || typeof v !== 'object' || v === null) return v; if (Array.isArray(v)) { const l = Array.isArray(old) ? old : []; return v.map((x, i) => renewed(x, l[i])); }
   const was = (typeof old === 'object' && old !== null ? old : {}) as Record<string, unknown>; const out: Record<string, unknown> = {}; for (const k of Object.keys(v)) out[k] = renewed((v as Record<string, unknown>)[k], Object.hasOwn(was, k) ? was[k] : undefined); return out;
 }
+const storeAt = (w: World, at: string): boolean => { if (at[0] === 'p') return true; const x = w.things[at as ThingId]; return !!x?.town && w.towns[x.town]?.store === at; };
 export function apply(w: World, part: PartName, list: readonly Effect[], bag: Bag): void {
   for (const e of list) {
-    const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'set') moves.sets++; if (STIRS.has(e.do)) shuffled(w);
+    const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w);
     switch (e.do) {
       case 'thing': {
         if (!w.lands[e.land]) { no('no such land'); break; } if (e.more?.way || e.more?.shut) shaken(w, e.land);
@@ -463,7 +465,7 @@ export function drop(w: World, p: Person): void {
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of steered(w)) if (q.by === by) letGo(w, q); // what they were told to do they finish, then they think for themselves
   settle(w, p); p.by = by; p.mask = 0; const s = p.plan?.steps[0]; // a piece of work goes on under the new hands, a walk does not
-  if (p.plan && s && (s.do === 'act' || s.do === 'sleep')) { p.plan.steps = [s]; delete p.plan.slot; } else p.plan = null; hands(w);
+  if (p.plan && s && (s.do === 'act' || s.do === 'sleep')) { p.plan = { ...p.plan, steps: [s] }; delete p.plan.slot; } else p.plan = null; hands(w); // another plan: whoever keeps count of what the old one promised sees that it is gone
 }
 
 /* ---- squads ---- */
@@ -719,7 +721,7 @@ function hour(w: World, bag: Bag): void {
 }
 /** The far lands' share of a tick: so many people that all of them are done in half an hour. */
 function share(w: World, bag: Bag, alone: boolean): void {
-  let n = alone ? Math.ceil(peopleOf(w).length / HOUR) + 2 : Math.ceil(peopleOf(w).length / 300) + 1; const now = w.t; // with nobody near there is the whole hour for it, and no second need be fuller than another
+  let n = alone ? Math.ceil(peopleOf(w).length / HOUR) + 2 : Math.ceil(peopleOf(w).length / 330); const now = w.t; // with nobody near there is the whole hour for it, and no second need be fuller than another
   for (const l of landsOf(w)) { const d = w.lands[l]; while (d.due >= 0 && n > 0) { const p = peopleIn(w, l)[d.turn]; if (!p) { close(w, l, d.due, false, bag); n--; break; } d.turn++; n--; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; } if (n <= 0) return; }
 }
 export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
