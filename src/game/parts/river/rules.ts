@@ -3,7 +3,7 @@ import {
   GOODS, HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, loads, openAt, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, apart2, bears, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, loads, openAt, pathOf, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
 import { FULL, frees, full, needs } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -57,10 +57,10 @@ const toWater = (k: Kept, c: Cell): number => k.wet.reduce((n, x) => Math.min(n,
 /** The way over at the narrows, if one stands. */
 const wayOf = (w: World, land: LandId): Thing | null => thingsOf(w, land, 'river/bridge')[0] ?? thingsOf(w, land, 'river/trunk')[0] ?? null;
 const crossings = (w: World, land: LandId): Thing[] => [...thingsOf(w, land, 'river/trunk'), ...thingsOf(w, land, 'river/raft'), ...thingsOf(w, land, 'river/bridge')].sort((a, b) => no(a.id) - no(b.id));
-/** Does the way on foot from one cell to the other stay out of the water: on one bank, or over a trunk or bridge that lies on the shortest way? */
+/** Does the way on foot from one cell to the other, and back, stay out of the water: on one bank, or over a trunk or bridge? By the cells they would walk: there and back need not be the same when two ways are as long. */
 const dry = (w: World, land: LandId, from: Cell, to: Cell): boolean => {
-  if (sideOf(w, land, from) === sideOf(w, land, to)) return true; const over = [...thingsOf(w, land, 'river/trunk'), ...thingsOf(w, land, 'river/bridge')].filter((x) => x.way?.cells.length); if (!over.length) return false;
-  const all = cost(w, land, from, to); return over.some((x) => { const l = x.way!.cells; const on = (m: Cell): boolean => cost(w, land, from, m) + cost(w, land, m, to) <= all + 300; return on(l[l.length >> 1]) || l.some(on); }); // over any cell of it: the middle one alone is off the shortest way where the river is wide; a step or two of play: going there and coming back do not count the same
+  if (sideOf(w, land, from) === sideOf(w, land, to)) return true; const over = [...thingsOf(w, land, 'river/trunk'), ...thingsOf(w, land, 'river/bridge')].flatMap((x) => x.way?.cells ?? []); if (!over.length) return false;
+  const a = stand(w, land, from); const b = stand(w, land, to); const g = gridOf(w, land).ground; const goes = (x: Cell, y: Cell): boolean => { const l = pathOf(w, land, x, y, 'foot').cells; return l[l.length - 1] === y && l.every((c) => (g[c] !== ':' && g[c] !== '=') || over.includes(c)); }; return goes(a, b) && goes(b, a);
 };
 /** The same with a detour: from one end of the trunk or bridge to the other, when the shortest way goes through the shallows. */
 function by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null {

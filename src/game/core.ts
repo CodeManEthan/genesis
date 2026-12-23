@@ -268,7 +268,7 @@ function stepOut(w: World, x: Thing): void {
 /** The cells of a walk, and how far each is from its start. It hangs on the ground and the two ends alone. */
 interface Path { cells: Cell[]; far: number[]; all: number }
 const LONG = 2500; const PATHS = 400; // cells looked at for a path before a map is made after all; paths kept for a land
-function pathOf(w: World, land: LandId, a: Cell, b: Cell, mode: Mode): Path {
+export function pathOf(w: World, land: LandId, a: Cell, b: Cell, mode: Mode): Path {
   const g = gridOf(w, land); const key = keyOf(a, mode) * WIDE * HIGH + b; const old = g.paths.get(key); if (old) return old; const cells: Cell[] = []; const far: number[] = []; let all = between(g, a, b, mode, LONG);
   if (all >= 0) { for (let c = b; ; c = cameBy[c]) { cells.push(c); far.push(c === a ? 0 : reached0[c]); if (c === a) break; } cells.reverse(); far.reverse(); }
   else { const f = field(w, land, b, a, mode); all = f[a]; cells.push(a); far.push(0); if (all < FAR) for (let c = a; c !== b;) { const n = downhill(f, c); if (n === c) break; c = n; cells.push(c); far.push(all - f[c]); } }
