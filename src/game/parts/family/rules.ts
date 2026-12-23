@@ -39,7 +39,8 @@ const isCell = (u: number, v: number): boolean => u >= 0 && u < WIDE && v >= 0 &
 /* ---- who belongs to whom ---- */
 /** A parent and their child, or two who share a parent. */
 const kin = (s: Slice, a: PersonId, b: PersonId): boolean => { const x = s.of[a]; const y = s.of[b]; return !!x?.includes(b) || !!y?.includes(a) || (!!x && !!y && x.some((i) => y.includes(i))); };
-export const partnerOf = (w: World, who: PersonId): PersonId | null => { const x = sliceOf(w).pairs.find((q) => q.includes(who)); return x ? (x[0] === who ? x[1] : x[0]) : null; };
+const partners = new WeakMap<Slice['pairs'], Map<PersonId, PersonId>>(); // by the list of couples, which is never written into: this is asked of everybody on the screen, each time it is drawn
+export function partnerOf(w: World, who: PersonId): PersonId | null { const { pairs } = sliceOf(w); let m = partners.get(pairs); if (!m) { m = new Map(); for (const [a, b] of pairs) m.set(a, b).set(b, a); partners.set(pairs, m); } return m.get(who) ?? null; }
 export const parentsOf = (w: World, who: PersonId): readonly PersonId[] => sliceOf(w).of[who] ?? [];
 export const childrenOf = (w: World, who: PersonId): PersonId[] => { const { of } = sliceOf(w); return (Object.keys(of) as PersonId[]).filter((i) => of[i].includes(who) && w.people[i]).sort((a, b) => no(a) - no(b)); };
 const ageOf = (w: World, p: Person): number => dayOf(w.t) - p.born;
@@ -117,7 +118,7 @@ function offersFor(w: World, p: Person): Offer[] {
     const x = reached(w, p, y.id); if (!x) continue; const l = lonerOf(x); const { name } = l;
     if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: loads(p.load) ? 5 : isDark(w.t) ? 2 : 1 }); continue; }
     const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: called(l), name, had: p.load[good] ?? 0 };
-    out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(bedFree(w, homeOf(p)) ? 'give' : 'give-no-bed', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: say(at.had ? 'bring-more' : 'bring', at) }) });
+    out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(!bedFree(w, homeOf(p)) ? 'give-no-bed' : others.lead.room(w, p.id) ? 'give' : 'give-walks', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: say(at.had ? 'bring-more' : 'bring', at) }) });
   }
   return out;
 }
@@ -152,7 +153,7 @@ function looks(w: World, land: LandId): Effect[] {
 const enough = (w: World, t: Town, n: number): boolean => { if (feeds(w.things[t.store]?.holds ?? {}) < STORED * n) return false; const l = peopleOf(w, t.id); const grown = l.filter((p) => isGrown(w, p)).length; return l.length - grown < MOUTHS * grown && l.every((p) => p.hunger === 0); };
 /** The look of one parent, mostly the nature of one of them, and a name nobody there has. */
 function newborn(w: World, t: Town, a: Person, b: Person): Omit<Extract<Effect, { do: 'join' }>, 'do'> {
-  const day = dayOf(w.t); const where = `${a.id}+${b.id}`; const k = pickOf(w.seed, 'family/trait', where, day, 8); const used = new Set(peopleOf(w).map((p) => p.name)); const names = founderNames(roll(w.seed, 'family/name', where, day), 40).filter((n) => !n.includes(' '));
+  const day = dayOf(w.t); const where = `${a.id}+${b.id}`; const k = pickOf(w.seed, 'family/trait', where, day, 8); const used = new Set([...peopleOf(w).map((p) => p.name), ...thingsOf(w, HOME, 'family/loner').map((x) => String(x.n.name))]); const names = founderNames(roll(w.seed, 'family/name', where, day), 40).filter((n) => !n.includes(' '));
   return { name: names.find((n) => !used.has(n)) ?? names[0], born: day, look: roll(w.seed, 'family/look', where, day) % 2 ? a.look : b.look, trait: k < 3 ? a.trait : k < 6 ? b.trait : TRAITS[pickOf(w.seed, 'family/nature', where, day, TRAITS.length)], land: t.land, at: stand(w, t.land, t.at), town: t.id };
 }
 function dawn(w: World, land: LandId): Effect[] {

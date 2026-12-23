@@ -1324,6 +1324,7 @@ Seven rules were broken on purpose, and the check noticed each: they hear nothin
 | `parts/all.ts`, `painters.ts`, `panels.ts`, `sheets.ts`, `icons.ts` | One line each |
 | `offers.ts` | `deer: { game, hunt }` in `Offers` and in `PLAIN` |
 | `checks.ts` | The rules of `deer`, for its check |
+| `core.ts` | `take`: a hunt that nobody saw ends when somebody is taken over. It went on for two minutes and brought nothing |
 | `parts/hands/rules.ts` | The offer of `hands/hunt` is gone from `offersFor`; in `done` its case is one call, `others.deer.hunt` |
 | `parts/work/rules.ts` | `armed` imported; one line in `source` after the snares, with the deer as a source; `HUNT`; `hunt` in `TOLD` |
 | `parts/work/words.ts` | `hunt` in `DAYS` and in `text` |
@@ -1379,6 +1380,9 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | `parts/work/rules.ts` | What a line brings is `fish`; the nearest deer first; a land with deer has leather |
 | `parts/lead/rules.ts` | `lead/come` from the page takes `with`: whoever was found goes with whoever found them |
 | `parts/lead/sheet.tsx` | Fish laid down at the water |
+| `offers.ts`, `parts/lead/rules.ts` | `lead.room`: can one more go with somebody, for the small line on the button |
+| `parts/homes/paint.ts` | No pail and no roll of bedding on a child: they are as big as it is |
+| `parts/jobs/paint.ts` | A good farmer on the card, where it said forager |
 | `parts/life/rules.ts` | `few`, and three places that ask it |
 | `scripts/game/laws.mjs` | Near and far: a child is compared by health and town, and not by its number, which hangs on how many things were made before it |
 

@@ -15,7 +15,7 @@ const CLOSED = { back: true };
 export const NEED = { throw: 20 } as const; // ticks
 export const MOST = 6; const HERD = 3; const HERDS = 2; const BACK = 3; // deer on one bank, in one group, groups at first; below the most, one comes back on one morning in so many
 export const REACH = { spear: 25, bow: 64 } as const; const HEARS = 132; const NOTICED = 196; const TOO_NEAR = 6; const TOUCHES = 4; // squares of cells
-const LOUD = 3; export const UP = 3; const OFF = 7; const SHY = 6; const BEAT = 10; // how much one look at somebody walking adds, from where they look up, from where they run, what is left when they have run; one goes off every BEAT ticks
+const LOUD = 3; const OFF = 7; const SHY = 6; const BEAT = 10; // how much one look at somebody walking adds, from where they run, what is left when they have run; one goes off every BEAT ticks
 const STAY = 400; const STEP = 14; const RUN = 3; export const LIES = 60; // ticks: on one spot, a cell at a walk, a cell at a run, how long one that was hit is seen
 /** Hits in a hundred, by how good somebody is. */
 const TEACHES = [4, 1, 1] as const; // practice for one throw, by level
@@ -66,7 +66,7 @@ function round(w: World, x: Thing): Cell[] {
 export function whereAt(w0: Readonly<World>, x: Thing, t: Tick = w0.t): Where {
   const w = w0 as World; if (x.n.down) return { c: x.at, from: x.at, to: x.at, f: 1, pose: 'down' };
   if (running(w, x, t)) { const { cells } = pathOf(w, x.land, Number(x.n.from), Number(x.n.to), 'beast'); const k = Math.max(0, Math.min(cells.length - 1, (t - Number(x.n.t0)) / RUN)); const i = Math.floor(k); return { c: cells[i], from: cells[i], to: cells[Math.min(cells.length - 1, i + 1)], f: k - i, pose: 'run' }; }
-  const l = round(w, x); const at = t + no(x.id) * 137; const k = Math.floor(at / STAY); const r = at % STAY; const spot = (n: number): Cell => l[roll(w.seed, 'deer/spot', x.id, n) % l.length]; const a = spot(k - 1); const b = spot(k); const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const all = Math.max(Math.abs(du), Math.abs(dv)) * STEP; const up = alarm(w, x.land, String(x.n.g)) >= UP;
+  const l = round(w, x); const at = t + no(x.id) * 137; const k = Math.floor(at / STAY); const r = at % STAY; const spot = (n: number): Cell => l[roll(w.seed, 'deer/spot', x.id, n) % l.length]; const a = spot(k - 1); const b = spot(k); const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const all = Math.max(Math.abs(du), Math.abs(dv)) * STEP; const up = alarm(w, x.land, String(x.n.g)) > 0; /* until it is quite calm, or the head would go up and down with each step */
   if (r < all) { const part = (d: number): number => Math.floor((2 * d * r + all) / (2 * all)); return { c: a + part(dv) * WIDE + part(du), from: a, to: b, f: r / all, pose: 'walk' }; }
   return { c: b, from: a, to: b, f: 1, pose: up ? 'up' : pickOf(w.seed, 'deer/eat', x.id, Math.floor(at / 80), 4) ? 'eat' : 'calm' };
 }

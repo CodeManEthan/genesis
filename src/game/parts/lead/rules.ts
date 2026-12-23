@@ -521,6 +521,8 @@ export const part: Part = {
 };
 export const offers = {
   mayLead: isLeader, why: comes, joins, question,
+  /** Can one more go with them? */
+  room(w: World, who: PersonId): boolean { const q = squadOf(w, who); return (!q || q.who[0] === who) && (q ? q.who.length - 1 : 0) < follow(w, w.people[who]); },
   /** Not to be sent to bed or home at dusk: whoever leads them is steered and up, or they were told to go on through the night. */
   keepsUp(w: World, who: PersonId): boolean { let q = squadOf(w, who); if (!q || q.order.do === 'camp') return false; q = topOf(w, q); const h = w.people[q.who[0]]; if (h.by) return !others.homes.asleep(w, h.id); const st = sliceOf(w).stands[h.id]; return !!st && !st.rests && st.night === 1; },
 };
