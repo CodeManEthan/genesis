@@ -192,7 +192,7 @@ const TIMBERS: readonly Good[] = ['wood', 'stone', 'withies']; // what a way ove
 const lying = (a: Ask): Thing[] => a.lies ??= heapsOf(a).filter((x) => loads(x.holds ?? {}) > 0 && yields(a, x));
 /** Go there, take what fits and is wanted, what they came for first; then more of the same from close by, so that nobody turns back half full; then home. */
 function fetch(a: Ask, x: Thing, g: Good, heaps: readonly Thing[] | null): Source | null {
-  const load: Goods = { ...a.p.load }; const steps: Step[] = []; let c = a.o; let ticks = 0; let got = 0; const full = (k: Good): number => Math.min(Math.floor((bears(a.w, a.p, k) - borne(load)) / SIZE[k]), lacked(a, k) + brings(a, k) - Math.ceil((borne(load) - (load[k] ?? 0) * SIZE[k]) / SIZE[k]) - (load[k] ?? 0));
+  const load: Goods = { ...a.p.load }; const steps: Step[] = []; let c = a.o; let ticks = 0; let got = 0; const full = (k: Good): number => Math.min(Math.floor((bears(a.w, a.p, k) - borne(load)) / SIZE[k]), lacked(a, k) + Math.max(0, brings(a, k) - Math.ceil((borne(load) - (load[k] ?? 0) * SIZE[k]) / SIZE[k])) - (load[k] ?? 0)); /* what else is in the arms takes room in a store, and none at what is being built */
   const stop = (y: Thing, kinds: readonly Good[]): void => { const l: Step[] = []; for (const k of kinds) { const n = k === 'water' ? 0 : Math.min(free(a, y, k), full(k)); if (n > 0) { l.push({ do: 'take', at: y.id, what: k, n }); load[k] = (load[k] ?? 0) + n; got += n * worth(k); } } if (l.length) { ticks += at75(walk(a, c, y.at)) + 10 * l.length; steps.push(go(y.at), ...l); c = y.at; } };
   stop(x, ALL[g]); if (!got) return null; stop(x, GOODS); if (heaps && full(g) > 0) for (const y of heaps.filter((q) => q !== x && apart2(q.at, x.at) <= BESIDE && ALL[g].some((k) => free(a, q, k) > 0) && yields(a, q)).sort((p, q) => apart2(p.at, x.at) - apart2(q.at, x.at) || num(p.id) - num(q.id)).slice(0, 3)) if (full(g) > 0) stop(y, ALL[g]);
   const back = at75(home(a, c)) + 10; return { key: x.id, score: Math.floor(((ticks + back) * 12) / got), steps, load, end: c, ticks: ticks + back, why: 'work/heap', slot: `heap/${x.id}` };
@@ -384,6 +384,12 @@ function takeOn(a: Ask, k: Task): Plan | null {
 }
 /** What is being built lacks something that no store has: it is gathered, and goes there at once. */
 function forSites(a: Ask): Plan | null { if (!sitesOf(a).length) return null; for (const g of NEEDED) { const n = lacked(a, g); const q = n > 0 ? gather(a, g, n) : null; if (q) return q; } return null; }
+/** In a camp without a store everybody keeps the sticks for the night in the arms, and with a meal beside them no wood fits in any more. When something is being built and there is wood to be had, all but the food is laid by the fire, where it is burnt at night, and they fetch it. */
+function freed(a: Ask): Plan | null {
+  const { w, p, land, c } = a; if (!a.grown || !loads(p.load) || room(a, 'wood') >= 1 || !lacked(a, 'wood')) return null; const food: Goods = {}; for (const g of GOODS) if (FEEDS[g] && p.load[g]) food[g] = p.load[g]!; const keep = borne(food); if (keep >= borne(p.load)) return null;
+  const l = gather({ ...a, p: { ...p, load: food } }, 'wood', lacked(a, 'wood')); if (!l) return null; const f = burning(a, a.at)?.at ?? a.at; const to = apart2(f, c) <= 9 ? c : stand(w, land, f);
+  return { ...l, steps: [...(to === c ? [] : [go(to)]), { do: 'act', act: { kind: 'hands/down', on: to, need: 0, own: 1, data: keep } }, ...l.steps] };
+}
 const NEEDED: readonly Good[] = [...new Set(Object.values(BUILDS).map((k) => k.of))];
 /* ---- the yard ---- */
 /** Where the pieces of a yard stand, round about its store: fences, racks, stones at a door. Whoever puts one up stands there. */
@@ -505,7 +511,7 @@ function listed(a: Ask): Plan | null {
   const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ const lines = pegs(a).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const none = new Set<Good>();
   const bring = (g: Good, to = upTo(a, g)): Plan | null => { if (none.has(g)) return null; const q = line(a, GOODS.indexOf(g), () => (g === 'water' ? (grown ? water(a) : null) : gather(a, g, to - have(a, g)))); if (!q) none.add(g); return q; }; // what there was none of is not looked for twice
   const asks = (q: number, from: number, to: number): Plan | null => (grown ? line(a, q, () => { for (const k of asked(a)) if (k.rank >= from && k.rank < to) { const r = takeOn(a, k); if (r) return r; } return null; }) : null); const sites = (): Plan | null => (builds(a) ? line(a, SITE, () => forSites(a)) : null);
-  if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites();
+  if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites() ?? freed(a);
   const up = (g: Good): Plan | null => (pegs(a).some((k) => k.what === g && k.n > 0) && have(a, g) < upTo(a, g) ? bring(g) : null); const spear = (): Plan | null => (a.job === 'hunter' && !armed(a.p) && (have(a, MEALS) < upTo(a, MEALS) || have(a, 'hide') < upTo(a, 'hide')) ? arming(a, 'spear') : null);
   /* whoever was given a job begins with it as soon as there is work of that sort, and the next morning's food is there */
   if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? sites() ?? (lines.some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }

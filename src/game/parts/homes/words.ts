@@ -11,10 +11,10 @@ export const text: Record<string, string> = {
   'to-bed': 'Go to bed', 'to-bed+': 'In the house', 'to-shelter': 'Go to shelter', 'to-shelter+': 'And sleep there', 'to-fire': 'Go sleep by fire',
   growl: 'Wolves too close. Go to a light first', 'name-it': 'Name it',
   /* why not */
-  'needs-first': 'Needs {what}', elbows: 'Enough people here',
+  'needs-first': 'Needs {what}', 'needs-first-withies++': 'Needs sticks. They come off any bush, there are many in the woods.', elbows: 'Enough people here',
   'no-open': 'Needs more open ground', 'no-trees': 'Trees in the way', 'no-near': 'No room here', 'no-way': 'Blocks the way',
   /* what somebody is doing by themselves */
-  sleep: 'Asleep in a house', sheltered: 'Asleep in a shelter', 'by-fire': 'Asleep by the fire', out: 'Asleep outside', rested: 'Catching up on sleep', timber: 'Bringing {what} to build with', building: 'Building', marking: 'Marking the place', drinking: 'Going to drink',
+  sleep: 'Asleep in a house', sheltered: 'Asleep in a shelter', 'by-fire': 'Asleep by the fire', out: 'Asleep outside', rested: 'Catching up on sleep', 'slow-alone': 'Two are quicker than one.', 'slow-tired': 'Slow, because tired.', 'slow-dark': 'Slow in the dark.', timber: 'Bringing {what} to build with', building: 'Building', marking: 'Marking the place', drinking: 'Going to drink',
   /* what has happened */
   up: 'A new house stands in {town}.', 'up-camp': 'A new house stands in the camp.', 'up-alone': 'A new house stands. Anybody can use it.', 'up-shelter': 'The little shelter is ready. Two can sleep in it.', 'up-basket': 'The basket is ready. Everybody can put things in and take them out.', 'up-store': 'The wooden store is ready.', 'up-barrel': 'The barrel is ready. It needs water.', 'up-cart': 'The cart is ready.', 'up-sign': 'The sign stands. It needs a name.', 'up-sign-of': 'Another sign stands in {town}.',
   named: 'This place is called {town} now.', moved: '{name} lives here now.', 'moved-all': '{name} and the others live here now.',
@@ -23,5 +23,5 @@ export const text: Record<string, string> = {
   'woke-up': '{name} hardly slept and is tired.', 'woke-cold': 'The fire went out in the night. {name} is tired.', 'woke-out': '{name} slept on the bare ground and is tired.',
   /* the story */
   'late-food': 'There is too little to eat for the morning. Pick berries before it is late.', 'late-bed': 'It is late. A bed in the house is free.', 'late-roof': 'It is late. The shelter is dry and warm to sleep in.', 'late-fire': 'It is late. Sleep by the fire.', 'late-light': 'It is late. Light a fire to sleep by.', 'late-sticks': 'It is late. Get sticks for a fire to sleep by.',
-  'go-on': 'Go on building. What it takes lies there.', 'from-store': 'Bring {what} from the store to what is being built.', 'to-stack': 'Bring {what} to what is being built.', 'to-barrel': 'Put the water in the barrel.',
+  'go-on': 'Go on building. What it takes lies there.', 'go-on-short': 'Go on building. {n} {what} still missing.', 'from-store': 'Bring {what} from the store to what is being built. {n} {what} still missing.', 'to-stack': 'Bring {what} to what is being built. {n} {what} still missing.', 'to-bush': 'Sticks come off any bush, like the one at the mark. {n} {what} still missing.', 'to-barrel': 'Put the water in the barrel.',
 };
