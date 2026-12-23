@@ -55,10 +55,10 @@ const letter = (w: Readonly<World>, land: LandId, c: Cell): string => gridOf(w, 
 const toWater = (k: Kept, c: Cell): number => k.wet.reduce((n, x) => Math.min(n, apart2(x, c)), 1e9);
 /** The way over at the narrows, if one stands. */
 const wayOf = (w: World, land: LandId): Thing | null => thingsOf(w, land, 'river/bridge')[0] ?? thingsOf(w, land, 'river/trunk')[0] ?? null;
-const crossings = (w: World, land: LandId): Thing[] => thingsOf(w, land).filter((x) => x.kind === 'river/trunk' || x.kind === 'river/raft' || x.kind === 'river/bridge');
+const crossings = (w: World, land: LandId): Thing[] => [...thingsOf(w, land, 'river/trunk'), ...thingsOf(w, land, 'river/raft'), ...thingsOf(w, land, 'river/bridge')].sort((a, b) => no(a.id) - no(b.id));
 /** Does the way on foot from one cell to the other stay out of the water: on one bank, or over a trunk or bridge that lies on the shortest way? */
 const dry = (w: World, land: LandId, from: Cell, to: Cell): boolean => {
-  if (sideOf(w, land, from) === sideOf(w, land, to)) return true; const over = thingsOf(w, land).filter((x) => x.way?.cells.length && (x.kind === 'river/trunk' || x.kind === 'river/bridge')); if (!over.length) return false;
+  if (sideOf(w, land, from) === sideOf(w, land, to)) return true; const over = [...thingsOf(w, land, 'river/trunk'), ...thingsOf(w, land, 'river/bridge')].filter((x) => x.way?.cells.length); if (!over.length) return false;
   const all = cost(w, land, from, to); return over.some((x) => { const m = x.way!.cells[x.way!.cells.length >> 1]; return cost(w, land, from, m) + cost(w, land, m, to) <= all + 300; }); // a step or two of play: going there and coming back do not count the same
 };
 const tallLeft = (w: World, land: LandId): Survey['trees'] => riverOf(w, land).tall.filter(([id]) => !w.lands[land].felled.includes(id));

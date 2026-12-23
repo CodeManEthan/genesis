@@ -25,16 +25,18 @@ export const near = (w: World): LandId[] => {
 };
 
 /* ---- lists, always in order of number. They are kept beside the world, never in it, and brought up to date by `apply` alone ---- */
-interface Lists { people: Person[]; land: Map<string, Person[]>; town: Map<string, Person[]>; steered: Person[] | null; things: Map<string, Thing[]>; torches: Map<string, [t: Tick, cells: Cell[]]>; guests: Map<string, Person[]> | null; heads: Map<string, number>; stirred: Map<string, Person[]> }
+interface Lists { people: Person[]; land: Map<string, Person[]>; town: Map<string, Person[]>; steered: Person[] | null; things: Map<string, Map<string, Thing[]>>; torches: Map<string, [t: Tick, cells: Cell[]]>; guests: Map<string, Person[]> | null; heads: Map<string, number>; stirred: Map<string, Person[]> }
 const lists = new WeakMap<World, Lists>(); const NONE: never[] = [];
 const byNo = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
 const into = <T>(m: Map<string, T[]>, k: string, x: T) => { const l = m.get(k); if (l) l.push(x); else m.set(k, [x]); };
+/** The things of a land by kind: '' is all of them, '*' what has a light. */
+const kindsOf = (l: Lists, land: LandId): Map<string, Thing[]> => { let m = l.things.get(land); if (!m) l.things.set(land, m = new Map()); return m; };
 function listsOf(w: World): Lists {
   let l = lists.get(w); if (l) return l;
   const people = (Object.keys(w.people) as PersonId[]).sort(byNo).map((i) => w.people[i]);
   l = { people, land: new Map(), town: new Map(), steered: null, things: new Map(), torches: new Map(), guests: null, heads: new Map(), stirred: new Map() };
   for (const p of people) { into(l.land, p.land, p); into(l.town, p.town, p); }
-  for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; into(l.things, x.land, x); into(l.things, x.land + x.kind, x); if (x.light) into(l.things, x.land + '*', x); }
+  for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) into(m, '*', x); }
   lists.set(w, l); return l;
 }
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
@@ -42,8 +44,8 @@ const recount = (w: World) => { lists.delete(w); }; // somebody came, went or mo
 /* A list that has been handed out never changes: a new one takes its place. */
 const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { const l = m.get(k) ?? NONE as Thing[]; let i = l.length; while (i > 0 && byNo(l[i - 1].id, x.id) > 0) i--; m.set(k, [...l.slice(0, i), x, ...l.slice(i)]); }; // by number, as a world opened from its text has them
 const less = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, (m.get(k) ?? NONE).filter((y) => y !== x)); };
-function laid(w: World, x: Thing): void { const m = listsOf(w).things; w.things[x.id] = x; more(m, x.land, x); more(m, x.land + x.kind, x); if (x.light) more(m, x.land + '*', x); }
-function lifted(w: World, x: Thing): void { delete w.things[x.id]; const m = listsOf(w).things; less(m, x.land, x); less(m, x.land + x.kind, x); less(m, x.land + '*', x); }
+function laid(w: World, x: Thing): void { const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) more(m, '*', x); }
+function lifted(w: World, x: Thing): void { delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); less(m, '*', x); }
 export const steered = (w: World): readonly Person[] => { const l = listsOf(w); return l.steered ??= l.people.filter((p) => p.by); };
 const hands = (w: World) => { listsOf(w).steered = null; shuffled(w); };
 export const peopleOf = (w: World, town?: string): readonly Person[] => (town ? listsOf(w).town.get(town) ?? NONE : listsOf(w).people);
@@ -60,8 +62,8 @@ export const stirredIn = (w: World, land: LandId): readonly Person[] | null => {
 const STIRS: ReadonlySet<Effect['do']> = new Set<Effect['do']>(['hurt', 'heal', 'person', 'move', 'live', 'stay', 'plan', 'join', 'leave', 'die', 'muster', 'squad', 'dismiss', 'cross', 'trip', 'trip-join', 'trip-end']);
 export const peopleIn = (w: World, land: LandId): readonly Person[] => listsOf(w).land.get(land) ?? NONE;
 export const thingsOf = (w: World, land?: LandId, kind?: string): readonly Thing[] => {
-  const m = listsOf(w).things; if (land) return m.get(kind ? land + kind : land) ?? NONE;
-  return (Object.keys(w.lands).sort() as LandId[]).flatMap((l) => m.get(kind ? l + kind : l) ?? NONE).sort((a, b) => byNo(a.id, b.id));
+  const m = listsOf(w).things; if (land) return m.get(land)?.get(kind ?? '') ?? NONE;
+  return (Object.keys(w.lands).sort() as LandId[]).flatMap((l) => m.get(l)?.get(kind ?? '') ?? NONE).sort((a, b) => byNo(a.id, b.id));
 };
 
 /* ---- ground ---- */
@@ -287,7 +289,7 @@ function torches(w: World, land: LandId): Cell[] {
 /** Is this cell in light: of a fire, a lamp, a torch? */
 export function litAt(w: World, land: LandId, c: Cell): boolean {
   if (!isDark(w.t)) return true;
-  for (const x of listsOf(w).things.get(land + '*') ?? NONE) if (x.light && (x.light.to < 0 || x.light.to > w.t) && apart2(x.at, c) <= x.light.r * x.light.r) return true;
+  for (const x of thingsOf(w, land, '*')) if (x.light && (x.light.to < 0 || x.light.to > w.t) && apart2(x.at, c) <= x.light.r * x.light.r) return true;
   for (const t of torches(w, land)) if (apart2(t, c) <= 12) return true;
   return false;
 }
@@ -344,7 +346,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = structuredClone(e.set); if (s.n) s.n = { ...x.n, ...s.n };
         if ('way' in s || 'shut' in s || 'door' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
-        const lit = !!x.light; Object.assign(x, s); if (lit !== !!x.light) (lit ? less : more)(listsOf(w).things, x.land + '*', x); if (s.shut) stepOut(w, x);
+        const lit = !!x.light; Object.assign(x, s); if (lit !== !!x.light) (lit ? less : more)(kindsOf(listsOf(w), x.land), '*', x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {
