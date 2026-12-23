@@ -22,9 +22,11 @@ const far = (w: World, c: Cell, on: ThingId | Cell): number => { if (typeof on =
 /** `last`: the kind of the last button that was pressed and done, or null: also once they have gone some steps since. */
 export function shown(w: World, p: Person, offers: readonly Offer[], last: string | null): Shown {
   const c = placeOf(w, p); const full = arms(w, p); const dark = isDark(w.t); const blind = dark && p.hand !== 'torch' && !litAt(w, p.land, c); const growl = blind && ask.wolves.growls(w, p.id); const lifted = last === 'hands/lift'; const put = last === 'hands/put';
-  /* two with the same words: the nearest, and of those one that can be pressed */
-  const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${o.say.key}${JSON.stringify(o.say.with ?? 0)}`; const had = one.get(k); if (!had || (!!had.whyNot && !o.whyNot) || (!!had.whyNot === !!o.whyNot && far(w, c, o.act.on) < far(w, c, had.act.on))) one.set(k, o); }
-  const all = [...one.values()]; const down = all.find((o) => lays(o)); const busy = all.find((o) => o.whyNot?.key === 'hands/full' && !o.make);
+  /* two with the same words: one that can be pressed, what lies loose before what is put away, and then the nearest */
+  const over = (a: Offer, b: Offer): number => Number(!!a.whyNot) - Number(!!b.whyNot) || (a.rank ?? 5) - (b.rank ?? 5) || far(w, c, a.act.on) - far(w, c, b.act.on);
+  const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${o.say.key}${JSON.stringify(o.say.with ?? 0)}`; const had = one.get(k); if (!had || over(o, had) < 0) one.set(k, o); }
+  const berries = offers.some((o) => o.act.trade === 'forager' && o.act.kind !== 'hands/forage' && !o.whyNot); // a bush gives more than the wood it stands in
+  const all = [...one.values()].filter((o) => !berries || o.act.kind !== 'hands/forage'); const down = all.find((o) => lays(o)); const busy = all.find((o) => o.whyNot?.key === 'hands/full' && !o.make);
   /** Danger, somebody in need, bed, light; then what follows from what they hold; then everything else as its part ranks it. */
   const level = (o: Offer): number => {
     const rank = o.rank ?? 5; if (o.whyNot) return o === busy ? 6 : o.whyNot.key === 'hands/in-arms' ? 90 : 91;
@@ -32,10 +34,10 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: strin
     if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; } else if (rank <= 1 && !takes(p, o)) return 1;
     if (o === down) return lifted ? 4 : full ? (busy ? 5 : 14) : 80; /* beside a tree it is what frees the hands for the axe */ if (lays(o)) return 81;
     if (takes(p, o) && (full || lifted || rank <= 1)) return 4 + rank / 100 + 1 / 1000;
-    return lifts(o) && put ? 70 + rank : 10 + rank; // what was just laid down is not the next thing to pick up
+    if (lifts(o)) return put ? 70 + rank : 10 + Math.min(rank, o.say.with?.what === 'water' ? 9 : 5) + 1 / 2; return 10 + rank; // what was just laid down is not the next thing to pick up
   };
   const sorted = (l: Offer[]): [o: Offer, n: number][] => l.map((o): [Offer, number] => [o, level(o)]).sort((a, b) => a[1] - b[1]); // equal ones stay as they were given
   let gray = 0; const near = sorted(all.filter((o) => !o.make)).filter(([o]) => !o.whyNot || (o.whyNot.key !== 'hands/full' ? ++gray <= GRAY : o === busy));
   const make = sorted(all.filter((o) => o.make)).map(([o]) => o); const light = (o: Offer): boolean => blind && !o.whyNot && o.act.kind.startsWith('night/');
-  return { near: near.filter(([o, n], i) => i < AT_ONCE || lifts(o) || (n < 17 && !o.whyNot)).map(([o]) => o), make: [...make.filter(light), ...make.filter((o) => !light(o))] };
+  return { near: near.filter(([o, n], i) => i < AT_ONCE || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot)).map(([o]) => o), make: [...make.filter(light), ...make.filter((o) => !light(o))] };
 }
