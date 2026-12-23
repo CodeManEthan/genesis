@@ -453,7 +453,7 @@ function dawn(w: World, land: LandId): Effect[] {
 }
 
 export const part: Part = {
-  name: 'work', version: 1, text, things: { yard: { label: 'Yard' }, road: { label: 'Laid way' } },
+  name: 'work', version: 1, text, things: { yard: { label: 'Yard' }, road: { label: 'Big road' } },
   offers: offersFor, ready, done, entry, next, hour, dawn,
 };
 export const offers = { lacks: (w: World, town: TownId): Goods => against(w, town, -1), spare: (w: World, town: TownId): Goods => against(w, town, 1) };

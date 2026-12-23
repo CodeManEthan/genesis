@@ -283,7 +283,7 @@ function goal(w: World): Goal | null {
 
 export const part: Part = {
   name: 'river', version: 1, text,
-  things: { stack: { label: 'Cut timber' }, 'old-trunk': { label: 'Broken trunk' }, trunk: { label: 'Trunk over the river' }, raft: { label: 'Raft' }, bridge: { label: 'Bridge' }, high: { label: 'High water' }, afloat: { label: 'Swept off' } },
+  things: { stack: { label: 'Pile of logs' }, 'old-trunk': { label: 'Broken log' }, trunk: { label: 'Log over the river' }, raft: { label: 'Raft' }, bridge: { label: 'Bridge' }, high: { label: 'High water' }, afloat: { label: 'Swept off' } },
   offers: offersFor, ready, done, tasks, dawn, hour, goal,
   tick(w, land) {
     const first = left(w, land); if (first.length) return first; const out = wading(w, land); for (const x of thingsOf(w, land, 'river/afloat')) if (w.t - Number(x.n.t) >= DRIFT) out.push({ do: 'gone', id: x.id });

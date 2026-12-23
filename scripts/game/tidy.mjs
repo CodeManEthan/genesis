@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { docs } from './docs.mjs';
 import { G } from './lib.mjs';
+import { plainWords } from './words.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)); const read = (f) => readFileSync(root + f, 'utf8');
 const under = (dir) => (existsSync(root + dir) ? readdirSync(root + dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile() && /\.(tsx?|mjs)$/.test(d.name)).map((d) => `${d.parentPath}/${d.name}`.replaceAll('//', '/').slice(root.length)).sort() : []);
@@ -58,6 +59,7 @@ check('every button has a picture of its own', () => { // what is offered is wri
 /* ---- words ---- */
 const WORDS = [[/\b(you|your|yours|yourself|yourselves|you're|you've)\b/i, 'says "you"'], [/\b(founders?|hero(es|ine|ines)?|protagonist|main (one|character|person|hero)|chosen one)\b/i, 'calls somebody the main one'], [/\b(lasts?|lasting|enough|left|worth|supply)\b[^.]{0,24}\bdays?\b|\bdays?\b[^.]{0,16}\b(of food|of meals|left|worth|supply)\b|\b(food|meals) (left )?for (\{|\d|\w+ days)|\bruns? out\b/i, 'says how long something lasts'], [/\b(life ?span|years to live|dies of age|old age|years left)\b/i, 'counts how long people live']];
 check('the words on the page', () => { const bad = []; let n0 = 0; for (const f of pages) each(f, (n) => { if (!isText(n) || ts.isImportDeclaration(n.parent) || ts.isExportDeclaration(n.parent) || ts.isLiteralTypeNode(n.parent)) return; const t = n.text.trim(); if (!t) return; n0++; if (/^[\w-]+$/.test(t) && !/^(you|hero|founder)$/i.test(t)) return; for (const [re, what] of WORDS) if (re.test(t)) bad.push(`${where(f, n)} ${what}: ${JSON.stringify(t.slice(0, 60))}`); }); return [bad, `${n0} texts in ${pages.length} files`]; });
+check('plain words, as docs/game/words.md has them', plainWords);
 /** Where `food` may be asked for by name. Everywhere else it is `feeds` and `EDIBLE`, or meat would be forgotten. */
 const FOOD = [
   ['src/game/types.ts', /./, 'the table itself, the list of goods, the part of that name'], ['src/game/offers.ts', /./, 'the part of that name; a keep of `food` means meals of anything'],
