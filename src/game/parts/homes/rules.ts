@@ -154,7 +154,7 @@ const PASSES: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolv
 function small(w: World, land: LandId, c: Cell): 'open' | 'trees' | 'near' | 'way' | null {
   if (!'.w'.includes(gridOf(w, land).ground[c]) || !openAt(w, land, c)) return 'open'; const { felled, survey } = w.lands[land]; if (landOf(w, land).at.get(c)?.some((id) => !felled.includes(id))) return 'trees';
   for (const [k, x] of Object.entries(survey.places)) if (x === c && k !== 'home' && k !== 'camp') return 'way';
-  for (const x of thingsOf(w, land)) { if (x.way?.cells.includes(c) || (x.door !== undefined && apart2(x.door, c) <= 1)) return 'way'; if (x.pull || PASSES.includes(x.kind)) continue; if (apart2(x.at, c) <= (x.kind === 'hands/fire' ? 4 : x.shut ? 5 : 2)) return 'near'; }
+  for (const x of thingsOf(w, land)) { if (x.way?.cells.includes(c) || (x.door !== undefined && apart2(x.door, c) <= 1)) return 'way'; if (x.pull || PASSES.includes(x.kind)) continue; if (apart2(x.at, c) <= (x.kind === 'hands/fire' ? 8 : x.shut ? 5 : 2)) return 'near'; }
   return null;
 }
 const barred = (w: World, land: LandId, c: Cell, what: Built) => (BUILDS[what].walls ? walled(w, land, c) : small(w, land, c));
