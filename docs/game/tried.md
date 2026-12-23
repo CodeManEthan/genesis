@@ -865,3 +865,63 @@ What the part takes by itself, timed from inside, the least of four runs of the 
 Once more on another day, two runs each in turn: half of all seconds 3.0 and 2.2 before, 2.9 and 3.1 after; 95 in 100 9.9 and 9.4 before, 12 and 11 after. Every run was within its limits.
 
 The page by touch alone at 390 x 844: 30 of 30 valleys, 34 presses in the middle one. By the keys at 1280 x 800: 6 of 6, 45 presses. Every one of the five orders in each of 100 valleys, with one, five and fifty-nine along: 1,500 of 1,500, with `GENESIS_EACH=1`; without it each valley tries one of the five.
+
+## Wolves
+
+The real part, by `scripts/game/wolves.check.mjs`; the page by touch in Chromium. The table of checks with its limits is in [the part's page](parts/wolves.md).
+
+| What | Measured |
+| --- | --- |
+| Six days on both banks, a light whenever it is dark | Nobody died in 200 valleys, no bite |
+| The same, never a light | Somebody died in 45 of 100 |
+| The same, the light forgotten one time in four | Somebody died in 6 of 100, bitten in 84 |
+| Two people nobody touches, a trunk across, 30 days | Never bitten, 20 of 20 |
+| Alone in the dark over there | Eyes within 1 s, a growl by 11, bitten after 28 s; in a hide, a pelt or a coat after 48. 40 of 40 |
+| All night by a fire, a torch, a post, or four together | No bite and no wolf on a lit cell, 40 of 40 |
+| Smoke, hunt, block and lights, by the fewest each needs | 40 of 40 |
+| From the first screen to three lit baskets, a great tree and a night over there, by touch alone, 390 x 844 | 30 of 30 valleys, about 120 presses; by the keys alone in 3 of 3 |
+| The page's own checks | All hold; 47 frames a second or more in the crowds |
+
+In the runs by touch, valleys 1 to 24 were played before the last change of a rule (the store on the far bank, below) and 25 to 30 after it. Valley 30 failed at first: the script put the same wood down twice.
+
+**Speed, measured** with `big.mjs` whole, without this part and with it in turn, five times each on a quiet machine: the middle and, in brackets, the least and the most, in ms.
+
+| | Limit | Without | With |
+| --- | --- | --- | --- |
+| 5,000 by day, half of all seconds | 4 | 3.3 (2.1 to 4.1) | 3.1 (2.8 to 4.1) |
+| the same, 95 in 100 | 15 | 14 (8 to 15) | 11 (9 to 14) |
+| Everybody far, the worst second | 50 | 35 (23 to 45) | 38 (24 to 55) |
+| 500 in squads by day, 99 in 100 ticks | 4 | 2.9 (1.8 to 3.4) | 2.9 (2.2 to 4.5) |
+| the same in deep night | 4 | 2.3 (1.6 to 3.0) | 2.1 (2.0 to 3.0) |
+| 100 at work in deep night, half of all ticks | 1 | 0.24 (0.20 to 0.35) | 0.33 (0.27 to 0.48) |
+| the same, 99 in 100 | 4 | 2.1 (2.0 to 2.7) | 3.1 (2.4 to 3.5) |
+| that scene alone, ten times each, half | 1 | 0.28 (0.22 to 0.32) | 0.29 (0.21 to 0.39) |
+| that scene alone, 99 in 100 | 4 | 3.0 (2.5 to 3.8) | 3.3 (2.6 to 3.5) |
+
+A profile of that scene gives the part 0.01 ms of a tick's 0.39, once warm. Some lines were over their limit once, on either side: half of the seconds of the 5,000 at 4.1 without the part and with it, everybody far at 55 and the squads by day at 4.5 with it.
+
+### What was wrong only once it was played
+
+- A growl from the side was off the edge of a phone. The wolves now stand at most 3 cells to the left or right.
+- Whoever got a fire lit saw nothing happen: in the same second the wolves were off to the other person, across the valley. Now they step back to where a phone shows them, below rather than above, and look for 4 seconds before they turn to anybody.
+- One of the two may begin on the far bank, with a store and a fire and no town yet. They were bitten asleep on the first night when the fire went out. Nobody is hunted within 8.5 cells of a town now, on either bank, nor of a store until the two have met. Counting that store for good was wrong too: it is nobody's afterwards, and the ground by the landing was safe in every fourth valley.
+- A lamp at the store counted as lit when somebody walked by with a torch. Now it is asked at 21 whether a light there lasts until morning.
+- A hunt or a smoke that waits for a second person said nothing. It says what it waits for, once an hour.
+
+### What others would have to change
+
+- **`scripts/game/together.check.mjs`, `wade`:** somebody dry stands alone in the dark on the far bank for two hours and must lose nothing; now they are bitten. The row is about the cold, so the wolves should be dead in it. The first line of `wade` becomes the one below; tried in a copy, 40 of 40. As it stands the row fails in every valley.
+
+  ```js
+  const p = new Play(seed).met(); if (p.w.slices.wolves?.[L]) p.w.slices.wolves[L].state = 3; p.be(p.a); held(p, p.b); const s = places(p); if (of(p, 'river/high').length) return { skip: 1 }; const far = p.near(s.over, (c) => grass(p, c) && apart2(c, s.over) <= 100); if (far === null) return { bad: 'no grass over there' };
+  ```
+- **The page:** the wide view has no name for the far wood and none for the lit baskets; the card of the den says only its name; the reason of a refused button stays after it has stopped being true; on a wide screen a card covers the news.
+- **`hands` and `homes`:** "Fell the tree" is the main button beside sleeping wolves, and "Lie down" is offered while they growl.
+- **`src/art-first.ts`:** the prints of `drawTracks` read as squares at this size.
+- **The foundation, section 4:** laying things out on the first lived tick needs an exception from "not by looking whether a slice is empty". The river does it as well.
+- **`rows` in `scripts/game/play.mjs`** prints "ok" for a row whose total is over its limit. The exit code and the text behind it are right.
+
+### Not proven
+
+- No real phone and no person. How much a bite frightens and whether a hunt is worth it to somebody is unknown.
+- The other parts made at the same time were not there: `offers` gave its plain answers.
