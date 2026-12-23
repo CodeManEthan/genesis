@@ -1,30 +1,83 @@
-/* A few quiet lines for whoever is new: each is said once, when it is of use, and never again on this phone. */
+/* A few quiet lines for whoever is new, each with a mark on the ground or on the button it means. One comes up at the moment it can be done and is gone when it is done; nothing waits for it, and what was done once is never told again on this phone. */
 import type { Ui, Walk } from './engine.ts';
-import { hourOf } from '../core.ts';
+import { apart2, feeds, gridOf, hourOf, openAt, placeOf, reach, sideOf, stock, storesOf, thingsOf } from '../core.ts';
+import { isRoof } from '../building.ts';
+import { has } from '../having.ts';
+import { offers as ask } from '../offers.ts';
+import { HIGH, WIDE, type Cell, type Person, type World } from '../types.ts';
+import { makes } from './making.ts';
 
-export type TipKey = 'walk' | 'tap' | 'be' | 'wide' | 'dark';
-interface Tip { key: TipKey; text: string; keys: string; when(u: Ui, s: number): boolean; done(u: Ui): boolean } // s: seconds since the game was opened
+export type TipKey = 'walk' | 'tap' | 'berries' | 'sticks' | 'stone' | 'for-fire' | 'fire' | 'basket' | 'shelter' | 'axe' | 'tree' | 'house' | 'put-in' | 'be' | 'wide' | 'dark';
+interface Tip {
+  key: TipKey; text: string; keys: string; when(u: Ui, s: number, f: Facts): boolean; done(u: Ui, f: Facts): boolean; // s: seconds since the game was opened
+  step?: 1; // of the first day: it stays longer, comes back after a pause, and is only over when it has been done
+  make?: string; // what is meant on the page behind Make
+  at?(u: Ui, f: Facts): Cell | null; // where, on the ground
+}
+/** What the first day looks at, read once for each look at the world. */
+interface Facts { w: World; p: Person; hour: number; met: boolean; sticks: number; wood: number; stone: number; food: number; stores: number; roof: boolean; fire: boolean; sites: string[]; makeable: Set<string>; can: Set<string>; felled: number }
+const lit = (w: World, to: number): boolean => to < 0 || to > w.t;
+function factsOf(u: Ui): Facts | null {
+  const p = u.me; const w = u.v?.w as World | undefined; if (!p || !w || p.down !== null) return null; const town = p.stays ?? p.town; const met = ask.life.met(w); const all = met ? stock(w, town) : {}; let roof = false; let fire = false; const sites: string[] = [];
+  for (const x of thingsOf(w, p.land)) { if (isRoof(x)) roof = true; else if (x.kind === 'hands/fire') fire ||= !x.n.night && !!x.light && lit(w, x.light.to); else if (x.kind === 'homes/site') sites.push(String(x.n.what ?? 'house')); }
+  return { w, p, hour: (7 + w.t / 600) % 24, met, sticks: p.load.withies ?? 0, wood: p.load.wood ?? 0, stone: p.load.stone ?? 0, food: feeds(p.load) + feeds(all), stores: storesOf(w, town).length, roof, fire, sites, makeable: new Set(u.make.filter((o) => !o.whyNot).map(makes)), can: new Set(u.offers.filter((o) => !o.whyNot && !o.make).map((o) => o.give?.k ?? o.act.kind)), felled: w.lands[p.land]?.felled.length ?? 0 };
+}
+/** The nearest cell they can get to on their own bank for which `ok` holds, within 24. */
+export function nearestTo(w: World, p: Person, ok: (c: Cell) => boolean): Cell | null {
+  const c = placeOf(w, p); const side = sideOf(w, p.land, c); const u0 = c % WIDE, v0 = Math.floor(c / WIDE); const l: Cell[] = [];
+  for (let v = Math.max(0, v0 - 24); v <= Math.min(HIGH - 1, v0 + 24); v++) for (let u = Math.max(0, u0 - 24); u <= Math.min(WIDE - 1, u0 + 24); u++) { const q = v * WIDE + u; if (ok(q)) l.push(q); }
+  l.sort((a, b) => apart2(a, c) - apart2(b, c) || a - b); for (const q of l.slice(0, 40)) if (openAt(w, p.land, q) && sideOf(w, p.land, q) === side && reach(w, p.land, c, q)) return q; return null;
+}
+const wood = (f: Facts): Cell | null => { const g = gridOf(f.w, f.p.land).ground; return nearestTo(f.w, f.p, (c) => g[c] === 'w' && !ask.boar.minds(f.w, f.p.land, c)); };
+const stones = (f: Facts): Cell | null => { const l = new Set(ask.hands.stonesOf(f.w, f.p.land)); return nearestTo(f.w, f.p, (c) => l.has(c)); };
+const tree = (f: Facts): Cell | null => { const land = f.w.lands[f.p.land]; const l = new Set(land.survey.trees.filter(([id, , tall]) => tall && !land.felled.includes(id)).map(([, c]) => c)); const c = placeOf(f.w, f.p); let best: Cell | null = null; for (const t of l) if (!ask.boar.minds(f.w, f.p.land, t) && sideOf(f.w, f.p.land, t) === sideOf(f.w, f.p.land, c) && (best === null || apart2(t, c) < apart2(best, c)) && reach(f.w, f.p.land, c, t)) best = t; return best; };
+const night = (f: Facts): boolean => f.hour >= 14 || f.hour < 5; // a fire takes a while to gather for
+const early = (f: Facts): boolean => f.hour >= 6 && f.hour < 17;
+const both = (text: string): { text: string; keys: string } => ({ text, keys: text });
+
 const TIPS: readonly Tip[] = [
-  { key: 'walk', text: 'Hold the ring and push it to walk, or tap the ground.', keys: 'Arrows or WASD walk, or click the ground. E and Q do what the buttons say.', when: (u, s) => s > 3.5 && !!u.me && u.me.down === null, done: (u) => u.been.walked },
+  { key: 'walk', text: 'Hold the ring and push it to walk, or tap the ground.', keys: 'Arrows or WASD walk, or click the ground. E and Q do what the buttons say.', when: (u, s) => s > 3.5 && !!u.me && u.me.down === null, done: (u) => u.been.walked || u.been.tapped },
+  /* the first day. What comes first in this list goes first when several can be done */
+  { key: 'fire', step: 1, make: 'hands/fire', ...both('Before night: press Make and light a fire. Sleep beside it, and nobody gets cold.'), when: (_u, _s, f) => night(f) && f.makeable.has('hands/fire'), done: (_, f) => f.fire },
+  { key: 'for-fire', step: 1, ...both('Nights are cold. Four sticks make a fire, and any bush in the woods has some.'), at: (_, f) => wood(f), when: (_u, _s, f) => night(f) && !f.roof && f.sticks < 4 && f.wood < 1, done: (_, f) => f.fire || f.roof || f.sticks >= 4 || f.wood > 0 },
+  { key: 'berries', step: 1, ...both('Berries grow in the woods. Go to the mark and press Pick berries.'), at: (_, f) => wood(f), when: (_u, _s, f) => early(f) && !f.food, done: (_, f) => f.food > 0 },
+  { key: 'sticks', step: 1, ...both('Bushes in the woods have sticks too. Press Break off sticks.'), at: (_, f) => wood(f), when: (_u, _s, f) => early(f) && !f.sticks && f.wood < 2, done: (_, f) => f.sticks > 0 || f.fire || f.felled > 0 },
+  { key: 'stone', step: 1, ...both('A stick and a stone make an axe. Stones lie on the grass, at the mark.'), at: (_, f) => stones(f), when: (_u, _s, f) => early(f) && !f.stone && !has(f.p, 'axe'), done: (_, f) => f.stone > 0 || has(f.p, 'axe') },
+  { key: 'axe', step: 1, make: 'hands/axe', ...both('Stick and stone in hand: press Make, then the axe.'), when: (_u, _s, f) => f.makeable.has('hands/axe'), done: (_, f) => has(f.p, 'axe') },
+  { key: 'shelter', step: 1, make: 'shelter', ...both('Make has a shelter, a roof of sticks for two. Tap the ground where it goes.'), when: (_u, _s, f) => f.met && !f.roof && !f.sites.length && f.makeable.has('shelter'), done: (_, f) => f.roof || f.sites.includes('shelter') },
+  { key: 'basket', step: 1, make: 'basket', ...both('Make has a basket too. What is put in it is there for both.'), when: (_u, _s, f) => f.met && !f.stores && !f.sites.length && f.makeable.has('basket'), done: (_, f) => f.stores > 0 || f.sites.includes('basket') },
+  { key: 'put-in', step: 1, ...both('Beside the basket everything in the hands can be put in it, tools too.'), when: (_u, _s, f) => f.can.has('hands/put') && f.stores > 0 && !f.felled, done: (_, f) => !!f.felled || storesOf(f.w, f.p.stays ?? f.p.town).some((x) => Object.keys(x.holds ?? {}).length > 0 || !!x.tools?.length) },
+  { key: 'tree', step: 1, ...both('The axe cuts trees. Go to one with empty hands and press Cut down tree.'), at: (_, f) => tree(f), when: (_u, _s, f) => early(f) && has(f.p, 'axe') && !f.felled, done: (_, f) => f.felled > 0 },
+  { key: 'house', step: 1, make: 'house', ...both('There is wood now. Make has a house with beds: it costs nothing to mark where it goes.'), when: (_u, _s, f) => f.met && f.felled > 0 && f.stores > 0 && !f.sites.length && f.makeable.has('house'), done: (_, f) => f.sites.includes('house') || thingsOf(f.w, f.p.land, 'homes/house').length > 0 },
+  /* the page itself */
   { key: 'tap', text: 'Tap a spot on the ground, and they walk there by themselves.', keys: 'Click a spot on the ground, and they walk there by themselves.', when: (u) => u.been.far && !!u.me && u.me.down === null && u.reach !== 'wide' && u.held, done: (u) => u.been.tapped },
   { key: 'be', text: 'Tap somebody to see how they are, or to play as them.', keys: 'Tab picks the next person, and B plays as them.', when: (u, s) => s > 12 && !!u.v?.shown.some((p) => p !== u.me && p.down === null), done: (u) => u.been.picked },
-  { key: 'wide', text: 'The button with the four corners shows the whole valley.', keys: 'V shows the whole valley.', when: (_, s) => s > 40, done: (u) => u.been.wide },
-  { key: 'dark', text: 'It is getting dark. A fire, a torch or a lamp post gives light, and a house has beds.', keys: 'It is getting dark. A fire, a torch or a lamp post gives light, and a house has beds.', when: (u) => u.dark > 0.15 && !!u.v && hourOf(u.v.w.t) >= 12, done: (u) => !!u.v && hourOf(u.v.w.t) < 12 },
+  { key: 'wide', text: 'The button with the four corners shows the whole valley.', keys: 'V shows the whole valley.', when: (_, s) => s > 90, done: (u) => u.been.wide },
+  { key: 'dark', ...both('It is getting dark. A fire or a torch gives light, and under a roof everybody sleeps well.'), when: (u) => u.dark > 0.15 && !!u.v && hourOf(u.v.w.t) >= 12, done: (u) => !!u.v && hourOf(u.v.w.t) < 12 },
 ];
 /** The first line, for the other two ways to walk. */
 const WALK: Partial<Record<Walk, string>> = { thumb: 'Put a thumb on the ground and push it to walk, or tap a spot.', finger: 'Hold a finger on the ground, and they walk to it.' };
-const STAYS = 11, APART = 7; // seconds
+const STAYS = 11, APART = 7, STEP = 22, SOON = 2, AGAIN = 30, TIMES = 4; // seconds: a line stays, and the pause after it; one of the first day stays, the pause after one that was done, and until the same comes back; so often it comes at most
 export function makeTips(seen: Set<string>, keep: () => void) {
-  let now: Tip | null = null; let since = 0; let free = 0;
+  let now: Tip | null = null; let since = 0; let free = 0; let read = -1; let facts: Facts | null = null; let spot: { key: TipKey; from: Cell; at: Cell | null } | null = null; const back = new Map<TipKey, { n: number; from: number }>();
+  const over = (x: Tip): void => { if (!seen.has(x.key)) { seen.add(x.key); keep(); } };
+  const gone = (t: number, pause: number): void => { now = null; spot = null; free = t + pause; };
   return {
     /** The line to show at `t` seconds, if any. `quiet`: something else is being read. */
     next(u: Ui, t: number, quiet: boolean, touch: boolean, walk: Walk): string | null {
-      const said = (x: Tip): string => (touch ? (x.key === 'walk' && WALK[walk]) || x.text : x.keys);
-      if (now) { if (t - since > STAYS || now.done(u) || (now.key !== 'dark' && quiet)) { now = null; free = t + APART; } return now ? said(now) : null; }
-      if (quiet || t < free) return null; for (const x of TIPS) { if (seen.has(x.key)) continue; if (x.done(u)) { seen.add(x.key); keep(); continue; } if (x.when(u, t)) { now = x; since = t; seen.add(x.key); keep(); return said(x); } } return null;
+      const said = (x: Tip): string => (touch ? (x.key === 'walk' && WALK[walk]) || x.text : x.keys); if (!now && TIPS.every((x) => seen.has(x.key))) return null; if (!facts || t - read > 0.4 || t < read) { read = t; facts = factsOf(u); } const f = facts; const is = (x: Tip): boolean => !!f && x.done(u, f); const can = (x: Tip): boolean => !!f && x.when(u, t, f);
+      if (now) {
+        if (is(now)) { over(now); gone(t, now.step ? SOON : APART); } else if (now.key !== 'dark' && quiet) gone(t, now.step ? SOON : APART); // something else is read just now: a step of the first day comes back after it
+        else if (now.step && !can(now)) gone(t, SOON); else if (t - since > (now.step ? STEP : STAYS)) { if (now.step) { const n = (back.get(now.key)?.n ?? 0) + 1; back.set(now.key, { n, from: t + AGAIN }); if (n >= TIMES) over(now); } gone(t, APART); }
+        return now ? said(now) : null;
+      }
+      if (quiet || t < free) return null; for (const x of TIPS) { if (seen.has(x.key)) continue; if (x.step && !seen.has('walk')) break; /* how to walk is said first */ if (is(x)) { over(x); continue; } if ((back.get(x.key)?.from ?? 0) <= t && can(x)) { now = x; since = t; if (!x.step) over(x); return said(x); } } return null;
     },
     now: (): TipKey | null => now?.key ?? null,
-    drop(t: number): void { if (now) { now = null; free = t + APART; } },
+    /** What is meant on the page behind Make, and where on the ground: looked for again only when they have moved. */
+    make: (): string | null => now?.make ?? null,
+    at(u: Ui): Cell | null { if (!now?.at || !facts) return null; const from = placeOf(facts.w, facts.p); if (!spot || spot.key !== now.key || apart2(spot.from, from) > 16) spot = { key: now.key, from, at: now.at(u, facts) }; return spot.at; },
+    drop(t: number): void { if (now) { if (now.step) back.set(now.key, { n: (back.get(now.key)?.n ?? 0) + 1, from: t + AGAIN }); gone(t, APART); } },
   };
 }
 /** The same and a little more, in the menu, for as long as anybody wants to read it. */
@@ -32,11 +85,14 @@ export const HOW: readonly [head: string, text: string, thumb?: 1][] = [ // thum
   ['Walk', 'Hold the ring and push it, or tap a spot on the ground. The menu has two more ways: a ring that comes up under the thumb, and a finger that they walk to.', 1],
   ['Move the picture', 'With the ring in its corner one finger moves it. In the other two ways one finger walks, so two fingers move it. Two fingers together or apart go farther or nearer.', 1],
   ['Do something', 'The buttons say what can be done from here. A small mark on the ground shows what the first one is about. More shows the rest.'],
+  ['Make', 'Everything that can be made, with its price. What is gray says what is missing. A shelter, a basket or a house is only marked on the ground: whoever is near and free brings what it takes and builds it.'],
   ['Be somebody else', 'Tap them, then the button with Be and their name. The one before goes on working alone.', 1],
   ['See everything', 'The button with the four corners shows the whole valley. A tap there goes down to that spot.', 1],
-  ['Carry and make', 'Two loads fit in the arms. To light or make something out of wood, somebody has to carry wood.'],
-  ['Food', 'Everybody eats once a day by themselves, from the store near them or from what they carry.'],
-  ['Water', 'Everybody drinks once a day, at dusk, from a barrel in their town. Whoever gets none wakes up tired. Get water at the river or a pond, and put it in the barrel.'],
+  ['Hands', 'Two hands hold two wood or eight sticks. With full hands no tool can be used, so put something down first. A sack, a backpack or a cart holds more.'],
+  ['Tools', 'A stick and a stone make an axe or a spear. They wear out: the card of whoever has one shows what is left.'],
+  ['Food', 'Everybody eats once a day by themselves, from what they carry or from a basket or store near them. Raw meat has to be cooked at a fire first.'],
+  ['Water', 'Everybody walks to the river once a day to drink. With a barrel in the camp they drink there, as long as somebody fills it.'],
   ['Over the river', 'In the pale water one load is safe. A tree dropped over the river, a raft or a bridge carries more. The ring on the ground shows where to build one.'],
-  ['Night', 'A fire, a torch or a lamp post gives light, and a house has beds. A stick torch needs no wood. Once everybody sleeps the night goes by quickly.'],
+  ['Night', 'A fire or a torch gives light. Under a roof or by a burning fire everybody sleeps well. Once everybody sleeps the night goes by quickly.'],
+  ['Camp and town', 'It is a camp for as long as anybody likes. A town sign with a name on it makes it a town.'],
 ];

@@ -4,7 +4,7 @@ import { flicker, type Light } from '../../light.ts';
 import { drawMarkerPass } from '../../marker.ts';
 import type { PersonState } from '../../art-people.ts';
 import type { GenesisMap } from '../../types.ts';
-import { apart2, along, hash, peopleIn, placeOf, ranked, reach, thingsOf, whereIs } from '../core.ts';
+import { apart2, along, hash, heartOf, peopleIn, placeOf, ranked, reach, thingsOf, whereIs } from '../core.ts';
 import { DAY, HOUR, WIDE, type Cell, type Goal, type LandId, type Person, type PersonId, type SquadId, type Thing, type ThingId, type TownId, type World } from '../types.ts';
 import { PAINTERS } from '../parts/painters.ts';
 import { aimPic, bannerPic, barPic, dotPic, goalPic, grown, hearthPic, wornPic } from '../parts/life/art.ts';
@@ -193,8 +193,8 @@ export function makeFramer(steps: Steps = STEPS) {
   function lights(v: Seen, torches: [Person, Px][]): Light[] {
     const { w } = v; const out: Light[] = []; if (v.dark <= 0) return out;
     if (v.reach === 'wide') { // one light for a town, larger for more people; and whatever burns outside one
-      for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > w.t) && !(x.kind === 'homes/house' && !x.town)) { const [px, py] = cellPx(x.at); const t = x.town && w.towns[x.town]; if (t && t.land === v.land && apart2(x.at, t.at) <= 400) continue; out.push({ x: px, y: py, r: 35 * x.light.r, squash: 0.5, strength: 0.9, tint: 'fire' }); }
-      for (const t of Object.values(w.towns)) if (t.land === v.land) { const n = v.things.some((x) => x.town === t.id && x.light && (x.light.to < 0 || x.light.to > w.t)); if (!n) continue; const [px, py] = cellPx(t.at); out.push({ x: px, y: py, r: 130 + Math.min(170, 12 * Math.sqrt(sizeOf(w, t.id)) * 1.5), squash: 0.5, strength: 0.95, tint: 'window' }); }
+      for (const x of v.things) if (x.light && (x.light.to < 0 || x.light.to > w.t) && !(x.kind === 'homes/house' && !x.town)) { const [px, py] = cellPx(x.at); const t = x.town && w.towns[x.town]; if (t && t.land === v.land && apart2(x.at, heartOf(w, t)) <= 400) continue; out.push({ x: px, y: py, r: 35 * x.light.r, squash: 0.5, strength: 0.9, tint: 'fire' }); }
+      for (const t of Object.values(w.towns)) if (t.land === v.land) { const n = v.things.some((x) => x.town === t.id && x.light && (x.light.to < 0 || x.light.to > w.t)); if (!n) continue; const [px, py] = cellPx(heartOf(w, t)); out.push({ x: px, y: py, r: 130 + Math.min(170, 12 * Math.sqrt(sizeOf(w, t.id)) * 1.5), squash: 0.5, strength: 0.95, tint: 'window' }); }
       const led = new Set<SquadId>(); for (const p of peopleIn(w, v.land)) { if (p.hand !== 'torch' || p.down !== null) continue; if (p.squad) { if (led.has(p.squad)) continue; led.add(p.squad); } const [x, y] = spotOf(w, p); out.push({ x, y, r: TORCH, squash: 0.5, strength: 0.9, tint: 'torch' }); } // one for a squad
       return out;
     }

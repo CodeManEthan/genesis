@@ -1,8 +1,9 @@
 import { BUILDS, builtOf } from '../../building.ts';
 import { isGrown, loads, peopleIn } from '../../core.ts';
 import { offers } from '../../offers.ts';
+import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import type { Person, PersonId, Thing, ThingId, TownId, World } from '../../types.ts';
+import type { Person, PersonId, Thing, ThingId, World } from '../../types.ts';
 import { lying, roofless, thirsty } from './paint.ts';
 
 const names = (l: readonly Person[]): string => { const n = l.map((p) => p.name); return n.length > 6 ? `${n.slice(0, 5).join(', ')} and ${n.length - 5} more` : n.join(', '); };
@@ -32,7 +33,7 @@ function Card(o: PanelProps) {
 }
 /** Of a town: beds against people. */
 function Town({ v, picked }: PanelProps) {
-  const t = v.w.towns[picked as TownId] ?? Object.values(v.w.towns).find((q) => q.store === picked); if (!t) return null; const w = v.w as World; const beds = offers.homes.beds(w, t.id); const n = offers.life.eats(w, t.id); if (!n) return null;
+  const t = townAt(v.w, picked); if (!t) return null; const w = v.w as World; const beds = offers.homes.beds(w, t.id); const n = offers.life.eats(w, t.id); if (!n) return null;
   return <dl className="gl"><Row is="Beds">{beds}, for {n} {n === 1 ? 'person' : 'people'}</Row></dl>;
 }
 export const panels: Panel[] = [{ slot: 'card', Show: Card, css: '.gl-bar i.wait { background: none; box-shadow: inset 0 0 0 1px #a87a1e; }' }, { slot: 'town', Show: Town, css: '' }];
