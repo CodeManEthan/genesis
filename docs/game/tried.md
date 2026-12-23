@@ -1398,7 +1398,6 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | `whole.mjs` | 19 | It looks for the word `Gatherer` on the card of jobs, which says `Farmer` now. That is every fourth valley, where the job is this one |
 | `homes`, water for five of eight | 66 | Eight people in three houses of three beds: a ninth is born in the free one, and four go without water where the row counts three |
 | `life`, five hungry days; ten hours at the shaft; one left; nobody left | 47, 53, 76, 81 | They count two people and what two eat, days after there is a bed for a third. With no births in the rules all eight rows hold |
-| `work`, the numbers; the great way of 16; two people for 16 days; twelve and 40 people for 24; 30 for 64 | 39, 96, 112 | They count with as many people as they begin with, for the store and for a fourth at the great way, and small children who sit by the fire are idle hands to them. With no births all six rows hold |
 | `traits`, points in 200 days; four of the hardy; hardy, at work until dusk | 203 to 210 | The same: a child is born, has points of its own and eats |
 | `traits`, the same town near and far | 203 | One valley of forty is 4.7 points apart where 4 are allowed, by a child that is with other people near and far. With no births 3.5 at most |
 | `night`, six days near and far | 123 | It compares the numbers of the people. A child has the number that is next, and how many things were made before it is not the same near and far. `laws.mjs` compared so too |
