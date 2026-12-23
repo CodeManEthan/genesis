@@ -490,6 +490,8 @@ No rule set changed its number: none of the three had been played outside these 
 | Past level 1 after 64 days with work that never ends | 50, 100 and 100 in 100. The hardy and the charismatic get there by themselves; when `work` is in, measure it again, and ask for 5 hours of the charismatic and not 3 if it stays so |
 | Adventurous, kept within 10 cells of home, from 60 points | 2 at most after 60 days |
 | Hardy, at work until dusk and past it | Level 2 on day 24, level 3 on day 57 to 60 |
+| Chosen on the first screen, read on the card, grown and taken over | 30 of 30 valleys by touch at 390 x 844, 3 of 3 by keys |
+| Crossing between two lands at random for 24 days, whichever is watched | Each of 528 days judged once |
 | Three people in a picture: who walks fastest, who stands the cold, whom would people follow | 29 of 30 by somebody who had not seen the part, 12 of the pictures by night |
 
 Time, three runs of each in turn on one machine with nothing else running, milliseconds:
