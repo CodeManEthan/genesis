@@ -72,11 +72,10 @@ const PLAIN: Offers = {
 };
 
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */
-const joined = new WeakMap<object, object>();
 /** Ask as `offers.life.met(w)`: the part's own answer once its version is above 0, else the plain one. */
-export const offers: Offers = new Proxy(PLAIN, {
-  get(plain, name: string) {
-    const p = Object.hasOwn(PARTS, name) ? PARTS[name as PartName] : null; const own = p && p.part.version > 0 ? p.offers : null;
-    if (!own) return plain[name as keyof Offers]; let all = joined.get(own); if (!all) joined.set(own, all = { ...plain[name as PartName & keyof Offers], ...own }); return all;
-  },
-}) as Offers;
+export const offers = {} as Offers;
+for (const name of Object.keys(PLAIN) as (keyof Offers)[]) { // a getter for each and not a proxy, which costs ten times as much
+  let p: (typeof PARTS)[PartName] | null | undefined; let last: object | null = null; let all: object | null = null; Object.defineProperty(offers, name, { enumerable: true, get() {
+    if (p === undefined) p = Object.hasOwn(PARTS, name) ? PARTS[name as PartName] : null; const own = p && p.part.version > 0 ? p.offers : null; if (!own) return PLAIN[name]; if (own !== last) { last = own; all = { ...PLAIN[name], ...own }; } return all;
+  } });
+}

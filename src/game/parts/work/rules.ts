@@ -437,7 +437,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const t = w.towns[homeOf(p)]; const S = t && w.things[t.store]; if (S && t.land === land && apart2(S.at, c) <= YARD && sideOf(w, land, S.at) === sideOf(w, land, c) && gridOf(w, land).ground[c] === '.') out.push({ act: { kind: 'work/yard', on: c, need: 900, own: 1, trade: 'builder' }, say: say('work/yard-more'), rank: 9 });
   return out;
 }
-const ready = (w: World, p: Person, act: Act): boolean => { if (act.kind === 'work/yoke') return !!p.load.wood && !!p.load.withies; if (act.kind !== 'work/way') return true; const at = Object.values(w.towns).find((t) => t.land === p.land && inHand(w, t).some((s) => s[0] === act.on)); return !!at && !!matter(piled(heapsBy(w, at, act.on as Cell))); };
+const ready = (w: World, p: Person, act: Act): boolean => { if (act.kind === 'work/yoke') return !!p.load.wood && !!p.load.withies; if (act.kind !== 'work/way') return true; const theirs = (t: Town | undefined): boolean => !!t && t.land === p.land && inHand(w, t).some((s) => s[0] === act.on); const own = w.towns[homeOf(p)]; const at = theirs(own) ? own : Object.values(w.towns).find(theirs); return !!at && !!matter(piled(heapsBy(w, at, act.on as Cell))); };
 function done(w: World, p: Person, act: Act): Effect[] {
   if (act.kind === 'work/yoke') return p.back !== null ? [] : [{ do: 'pay', at: p.id, cost: { wood: 1, withies: 1 }, then: [{ do: 'person', who: p.id, set: { back: 'yoke' } }] }];
   if (act.kind === 'work/way') return typeof act.on === 'number' && apart2(act.on, placeOf(w, p)) <= FEET ? lay(w, p, act.on) : [];
