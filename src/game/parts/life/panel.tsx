@@ -1,7 +1,7 @@
 import { isGrown, thingsOf } from '../../core.ts';
 import { GOODS, type Good, type Person, type ThingId, type Town } from '../../types.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { goodName } from '../../page/words.ts';
+import { goodName, single } from '../../page/words.ts';
 import { fare, larderOf, pileOf } from './larder.ts';
 
 const BEHIND = ['has eaten', 'one meal behind', '2 meals behind', '3 meals behind', '4 meals behind'] as const;
@@ -24,7 +24,7 @@ function Food({ v, picked }: PanelProps) {
   return (
     <dl className="gl">
       <div><dt>To eat</dt><dd>{l0 && fare(l0)}</dd></div>
-      <div><dt>In store</dt><dd>{l.length ? l.map((g: Good) => `${st!.holds![g]} ${goodName(g)}`).join(', ') : 'nothing yet'}</dd></div>
+      <div><dt>In store</dt><dd>{l.length ? single(l.map((g: Good) => `${st!.holds![g]} ${goodName(g)}`).join(', ')) : 'nothing yet'}</dd></div>
       {own && heaps > 0 && <div><dt>Outside</dt><dd>{heaps} {heaps === 1 ? 'pile' : 'piles'}</dd></div>}
     </dl>
   );

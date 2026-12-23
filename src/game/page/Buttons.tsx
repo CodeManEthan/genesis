@@ -2,7 +2,7 @@
 import { GOODS, type Offer } from '../types.ts';
 import { goodOf, iconOf, kindOf, ownIcon } from './icon-of.ts';
 import { Picture } from './Picture.tsx';
-import { goodName, small, words } from './words.ts';
+import { goodName, single, small, words } from './words.ts';
 
 /** Where the buttons are: along the bottom, down the side, or round the thumb. */
 export const PLACES = ['row', 'column', 'curve'] as const;
@@ -14,7 +14,7 @@ export const KEYS = 'EQRTY';
 const lines = (t: string, wide: number): number => { let n = t ? 1 : 0, at = 0; for (const w of t.split(' ')) { if (at && at + 1 + w.length > wide) { n++; at = w.length; } else at += (at ? 1 : 0) + w.length; } return n; };
 /** The small line: why not, or the price: '1 wood · the torch goes out'. */
 function under(o: Offer): string {
-  if (o.whyNot) return words(o.whyNot); const goods = GOODS.filter((g) => o.cost?.[g]).map((g) => `${o.cost![g]} ${goodName(g)}`).join(', '); const more = small(o.say); return goods && more ? `${goods} · ${more.replace(/^./, (c) => c.toLowerCase())}` : goods || more;
+  if (o.whyNot) return words(o.whyNot); const goods = GOODS.filter((g) => o.cost?.[g]).map((g) => `${o.cost![g]} ${goodName(g)}`).map(single).join(', '); const more = small(o.say); return goods && more ? `${goods} · ${more.replace(/^./, (c) => c.toLowerCase())}` : goods || more;
 }
 /** One square. `slot`: its number; without one it stands in a list and is as high as it has to be. `narrow`: six in one row on a phone. `finger`: a thumb or a mouse, and not a key while the button had the focus. */
 export function Square({ o, slot, narrow, k, main, begun = 0, hold, act }: { o: Offer; slot?: number; narrow?: boolean; k?: string; main?: boolean; begun?: number; hold?(): void; act(finger: boolean): void }) {
