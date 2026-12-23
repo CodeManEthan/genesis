@@ -136,7 +136,6 @@ function offersFor(w: World, p: Person): Offer[] {
   for (const [x, d] of fires) if (d <= 4 && low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...arms, is: 'light' });
   if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
   if (!has(p, 'spear')) add({ kind: 'hands/spear', on: c, need: 160, own: 1 }, 9, { ...arms, make: 'hands' });
-  if (letter === 'w') add({ kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 6, armed(p) ? free : { whyNot: say('hands/needs-spear') });
   if (p.hand !== 'sack' && p.back !== 'pack') add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9, { make: 'hands', ...(p.hand === 'torch' ? { say: say('hands/sack-out') } : {}), ...(p.pulls ? { whyNot: say('hands/let-go') } : letter !== '.' ? { whyNot: say('hands/no-grass') } : {}) }); // that the torch goes out is said before it is chosen
   if (p.back !== 'pack') add({ kind: 'hands/pack', on: c, need: 600, own: 1 }, 6, { make: 'hands', ...(p.back === 'yoke' ? { say: say('hands/pack-yoke') } : {}), cost: { hide: 2 }, ...(sum(hand, 'hide') >= 2 ? {} : { whyNot: needs('hide', 2) }) });
   const begun = p.pulls ? null : cartBy(w, p, c); if (begun !== null && openAt(w, land, begun, 'cart') && !by.some(([x]) => x.room && apart2(x.at, begun) <= 4) && (atWork(w, land, 'hands/build-cart', p).get(begun) ?? 0) < ROOM.cart) add({ kind: 'hands/build-cart', on: begun, need: 3200, trade: 'builder' }, 4, { say: say('hands/build-cart-on'), cost: { wood: CART }, ...(all < CART ? { whyNot: needs('wood', CART) } : {}) });
@@ -190,10 +189,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     case 'hands/relight': { const x = w.things[act.on as ThingId]; return x?.kind !== 'hands/fire' || x.land !== land || !close(x.at, 11) || !low(w, x) ? [] : [{ do: 'pay', at: p.id, cost: { wood: 1 }, then: [{ do: 'burn', id: x.id, ticks: BURNS }, { do: 'set', id: x.id, set: { n: { by: no(p.id) } } }] }]; }
     case 'hands/clear': { const { gap } = w.lands[land].survey; return clearable(w, land, c) ? [...frees(w, p), { do: 'thing', kind: 'hands/path', land, at: gap.cells[0], more: { way: { cells: gap.cells, pace: 100, cart: 1, beast: 1 } } }] : []; }
     case 'hands/spear': return has(p, 'spear') ? [] : [{ do: 'pay', at: p.id, cost: { wood: 1 }, then: [takes(p, 'spear')] }];
-    case 'hands/hunt': {
-      if (letter !== 'w' || !armed(p)) return []; const down = frees(w, p); if (down.length) return [...down, heap(p, c, { meat: 2, hide: 1 })]; const meat = Math.min(2, Math.max(0, roomy(w, p, 'meat'))); const hide = Math.min(1, Math.max(0, roomy(w, p, 'hide') - meat)); const rest: Goods = { ...(meat < 2 ? { meat: 2 - meat } : {}), ...(hide ? {} : { hide: 1 }) };
-      return [...(meat ? [{ do: 'goods', at: p.id, what: 'meat', n: meat } as const] : []), ...(hide ? [{ do: 'goods', at: p.id, what: 'hide', n: 1 } as const] : []), ...(loads(rest) ? [heap(p, c, rest)] : [])];
-    }
+    case 'hands/hunt': return others.deer.hunt(w, p, act);
     case 'hands/sack': return letter !== '.' || p.hand === 'sack' || p.back === 'pack' || p.pulls ? [] : [...laidDown(w, p), { do: 'person', who: p.id, set: { hand: 'sack' } }];
     case 'hands/pack': { const l = toHand(w, p); return p.back === 'pack' || sum(l, 'hide') < 2 ? [] : [...pay(l, 'hide', 2), { do: 'person', who: p.id, set: { back: 'pack' } }]; }
     case 'hands/build-cart': {

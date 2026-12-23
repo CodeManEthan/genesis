@@ -1,0 +1,54 @@
+# Deer
+
+Wave 5. What there is to hunt: small groups in the woods on both banks. They hear, look up and run. Hunting is coming near them slowly.
+
+## What a player can do afterwards
+
+See deer among the trees, eating. Walk straight at them and see them go. Come a few steps, stand still while they look up, come on, and throw. Bring home two meat and a hide. Leave it to a good hunter, near or far.
+
+## Files
+
+Owns `src/game/parts/deer/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `icons.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/deer.check.mjs`, and what `hands/hunt` does.
+**Reads:** the world, core, `offers.jobs.level`. **Offers:**
+
+| | Answer | Plain answer |
+| --- | --- | --- |
+| `game(w, land, side)` | Every deer of one bank that is alive, for whoever hands out the work | None |
+| `hunt(w, who, act)` | What comes of a hunt that nobody saw: the end of `hands/hunt` | Nothing |
+
+**Thing:** `deer/deer`, `n: { g, from, to, t0, t1, down }`: its group; while it runs, from where to where and when; since when it lies there.
+**Slice:** `{ [land]: { h: { [group]: [alarm, tick] }, seen } }`. A land that is not in it has none yet: its deer are made with the first tick, hour or dawn lived there, and not by `land`, so who and what a game begins with keep their numbers.
+
+## Rules
+
+1. **Where.** Cells of wood with dry ground all round and no tree close before them, at least 14 cells from `home` and `camp`, 12 from `meadow`, 9 from the thicket (so never on the boar's ground), 10 from the den, 10 from any store, house or site, that can be walked to on their bank. Two groups of three on each bank, the first the nearest to home, the second at least 15 cells from it.
+2. **By themselves.** Each keeps to thirteen cells about its own. Every 400 ticks it walks to another, 14 ticks a cell, and there it eats, or looks about one time in four. All of it follows from its number, the seed and the tick, and is written down nowhere, so it costs nothing.
+3. **What they hear**, near lands only. Everybody is looked at twice a second. Somebody walking within 11 cells on that bank adds 3 to the alarm of the group, once in 10 ticks however many they are; 1 goes off every 10 ticks. From 3 on it looks up, with a mark over it; at 7 the whole group runs. So whoever keeps walking has them run at about six cells, and whoever takes a few steps and waits until they eat again comes near. Within 2 cells of somebody who stands, or 2.4 of somebody who walks, they run at once. Whoever sneaks is not heard, and of a squad only the leader is.
+4. **Running.** The group runs 3 ticks a cell to woods 9 to 20 cells off on the same bank, further from whoever scared them, and not onto another group. There they are still shy for a few seconds.
+5. **`deer/sneak`,** an entry, `{ on }`: offered to somebody grown with a spear or a bow, arms free, no cart, to the nearest deer within 14 cells. A plan of two cells and half a second's stop, by turns, to the first cell from which one of the group is in reach where it will be by then: 4 cells for a spear, 7 for a bow.
+6. **`deer/throw`,** `own`, trade hunter, 20 ticks, on the deer: offered within 5 cells with a spear, 8 with a bow. Whether it hits is `pickOf` by the thrower, the deer and the tick: 60, 80 and 95 in 100 for a beginner, a good hunter and a master, with a bow 75, 90 and 98. The button says that it may miss. Then the rest of the group runs. A miss costs nothing else.
+7. **A hit** is `hit` in `rules.ts`, the one place where any hunt ends with an animal: two meat and one hide in the arms, and at their feet what does not fit. Near, the deer lies there for 60 ticks.
+8. **Whoever nobody steers.** `work` gives a deer as a source of food and of hides, `hands/hunt` on it, 2,400 ticks, to anybody grown with a spear or a bow, by day, one person to a deer; a hunter without either first makes a spear of one wood from the store. Far off that act is the whole hunt, and one deer is gone. Near, this part takes over as soon as they are out: up to 13 cells, then slowly, and a throw, and again if it missed.
+9. **They come back.** At each dawn, near, far and closed (`CLOSED`), for each bank with fewer than six: one more when `pickOf(seed, 'deer/back', <land and bank>, day, 3)` is 0. It joins a group of fewer than three, else begins one. Never more than six on a bank, and never none for good.
+10. **In the dark** a deer can only be hunted where there is light.
+
+## Checks (`deer.check.mjs`)
+
+| Check | Fails when |
+| --- | --- |
+| The woods, 100 valleys | Fewer than three on the bank of home, more than six on one, one on shut or the boar's ground or out of reach |
+| Two days with people about, 10 | One is ever in the water or on shut ground |
+| Straight at them, 60 | They let somebody come within 5 cells, or stay |
+| A few steps at a time, 60; the button with a spear and with a bow, 60 and 40 | More than 10 in 100, more than 5 in 100 do not get near enough |
+| Calm again, 40 | Half a minute later they still run, are where they were, over the river, or alarmed |
+| A throw, 60 | A hit gives other than two meat and a hide or leaves the deer; a miss costs anything or they stay; a sum does not meet |
+| How good they are | Beginner, good and master do not differ by 10 and 8 in 100, or a bow is no better |
+| What the buttons say | No reason without a spear or with full arms; standing in the woods is still a hunt; nonsense does something |
+| A hunt nobody saw | Other than one deer is gone, or it can be done with bare hands |
+| Hunters by themselves for ten days, near and far | Nobody gets one, or one way brings over half as much again as the other |
+| A year after the last was shot, open and closed | Over six on a bank, none for three weeks, or fewer than five in the end |
+| The same twice; a tick with 300 people | Another world; over 0.1 ms |
+
+## Must not touch
+
+What a spear costs and how it wears. The boar and the wolves. No young ones, no fleeing over the river, no driving them with others.
