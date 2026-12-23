@@ -297,6 +297,9 @@ export const feeds = (g: Goods): number => { let s = 0; for (const k of EDIBLE) 
 export const loads = (g: Goods): number => { let s = 0; for (const k in g) s += g[k as Good]!; return s; };
 /** The room it takes, in pieces of wood. `loads` only counts the pieces. */
 export const fills = (g: Goods): number => { let s = 0; for (const k in g) s += g[k as Good]! * SIZE[k as Good]; return s; };
+/** The room of what somebody has on them. Up to sixteen tree seeds are in a pocket and take none, so that whoever has cut a tree can still lift all of its wood. */
+export const borne = (g: Goods): number => fills(g) - Math.min(POCKET, g.seed ?? 0) * SIZE.seed;
+const POCKET = 16;
 /** The same for a store or a cart, with the tools in it. */
 export const filled = (x: Thing): number => fills(x.holds ?? {}) + (x.tools?.length ?? 0) * ROOM.tool;
 /** How many pieces of it still go into a store, a cart or a barrel. */
@@ -304,7 +307,7 @@ export const fitsIn = (x: Thing, what: Good): number => (x.room === undefined ? 
 /** The room somebody has on themselves, in pieces of wood: see `ROOM`. Water goes by hand, or with a yoke. Pulling takes both hands, so only a backpack still counts. */
 export const bears = (w: World, p: Person, what?: Good): number => (!isGrown(w, p) ? (what === 'water' ? ROOM.hands : ROOM.child) : p.back === 'pack' && what !== 'water' ? ROOM.pack : p.pulls ? 0 : what === 'water' ? (p.back === 'yoke' ? ROOM.yoke : ROOM.hands) : p.hand === 'sack' ? ROOM.sack : ROOM.hands);
 /** How many pieces of it still fit on them, with what they have. `empty`: with nothing else on them. */
-export const holdsYet = (w: World, p: Person, what: Good, empty = false): number => Math.max(0, Math.floor((bears(w, p, what) - (empty ? 0 : fills(p.load))) / SIZE[what]));
+export const holdsYet = (w: World, p: Person, what: Good, empty = false): number => Math.max(0, Math.floor((bears(w, p, what) - (empty ? 0 : borne(p.load))) / SIZE[what])) + (what === 'seed' ? Math.max(0, POCKET - (empty ? 0 : p.load.seed ?? 0)) : 0);
 /* ---- what a camp or a town has, in all of its baskets and stores ---- */
 /** The middle of it: where its first store stands, else where its people belong. */
 export const heartOf = (w: World, t: Town): Cell => w.things[t.store]?.at ?? t.at;
@@ -330,7 +333,7 @@ export const carries = (w: World, p: Person, what?: Good): number => bears(w, p,
 /** What no longer fits goes into the cart if they pull one, else down where they stand. Food last, and what feeds most last of all. */
 function spill(w: World, p: Person): void {
   const c = p.pulls ? w.things[p.pulls] : null; const heap: Goods = {}; const down: Good[] = [];
-  for (const k of [...GOODS.filter((g) => !FEEDS[g]), ...EDIBLE]) while ((p.load[k] ?? 0) > 0 && fills(p.load) > bears(w, p, p.load.water ? 'water' : undefined)) { shift(p.load, k, -1); down.push(k); }
+  for (const k of [...GOODS.filter((g) => !FEEDS[g]), ...EDIBLE]) while ((p.load[k] ?? 0) > 0 && borne(p.load) > bears(w, p, p.load.water ? 'water' : undefined)) { shift(p.load, k, -1); down.push(k); }
   for (const k of down.reverse()) { const inCart = c && filled(c) + SIZE[k] <= (c.room ?? 0); if (inCart) c.holds ??= {}; shift(inCart ? c.holds! : heap, k, 1); } // food first into the cart
   if (loads(heap)) laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: heap, n: {} });
 }
@@ -384,7 +387,7 @@ export const traitLevel = (p: Person): 1 | 2 | 3 => (p.traitPoints >= 60 ? 3 : p
 export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number {
   if (p.down !== null) return 0;
   let k = 100;
-  if (what === 'walk' && loads(p.load) > 0) k = 75;
+  if (what === 'walk' && borne(p.load) > 0) k = 75;
   if (what === 'walk' && p.trait === 'adventurous') k = Math.floor((k * (105 + 5 * traitLevel(p))) / 100);
   if (isDark(w.t) && !lit) k = Math.floor((k * (what === 'walk' ? 60 : 40)) / 100);
   else if (isDark(w.t)) k = Math.floor((k * (what === 'walk' ? 90 : 80)) / 100);
@@ -463,7 +466,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if (p.kit && !Object.keys(p.kit).length) delete p.kit; if ('hand' in e.set || 'back' in e.set) spill(w, p); break;
+        const room = bears(w, p); const pails = bears(w, p, 'water'); Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if (p.kit && !Object.keys(p.kit).length) delete p.kit; if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
       }
       case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } if (p.land !== e.land) { const o = p.squad && w.squads[p.squad]; /* at camp a squad may be in two lands: it is where its leader is */ if (o && o.order.do !== 'camp') outOf(w, p); p.land = e.land; recount(w); if (o && o.who[0] === p.id) o.land = e.land; } const q = p.squad && w.squads[p.squad]; if (q && q.who[0] === p.id) scatter(w, q, e.at); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = q && !p.by ? back(w, q, p) : null; const c = p.pulls && w.things[p.pulls]; if (c) { lifted(w, c); c.land = e.land; c.at = e.at; laid(w, c); } break; }
       case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; recount(w); break; }
@@ -694,11 +697,11 @@ function goesOn(w: World, p: Person, bag: Bag): boolean {
   if (work) p.today[work] = (p.today[work] ?? 0) + 1; return true;
 }
 /** What somebody is at, and how fast, for as long as they are at the same step of the same plan and nothing about them is another: most people do the same on most ticks. Beside the world, never in it. By day alone for a walk and for work, since in the dark it hangs on every light that is carried past.
- * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand` and `belt`, and the part's own slice, or an old answer is used here for up to an hour. */
-interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
+ * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand`, `belt` and `kit`, and the part's own slice, or an old answer is used here for up to an hour. */
+interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; kit: Person['kit']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
 function beatOf(w: World, p: Person, bag: Bag, dark: boolean): Beat | undefined {
   const plan = p.plan; const step = plan?.steps[0]; if (!step || p.down !== null || (step.do !== 'wait' && step.do !== 'sleep' && step.do !== 'go' && step.do !== 'act')) return undefined;
-  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: loads(p.load) > 0 };
+  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, kit: p.kit, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: borne(p.load) > 0 };
   if (step.do === 'wait') k.top = step.ticks * 100; if (step.do === 'wait' || step.do === 'sleep') return k; if (dark) return undefined;
   if (step.do === 'go') { const t = trekOf(w, p.land, plan!, step.to, modeOf(p)); if (t.all >= FAR) return undefined; k.trek = t; k.top = t.all; k.pace = paceOf(w, p, 'walk', true) || 1; return k; }
   const { act } = step; k.trade ??= act.trade; k.skill = k.trade ? p.practice[k.trade] ?? 0 : 0; k.key = nameOf(p, plan!, act); k.top = act.need * 100; k.pace = Math.floor((paceOf(w, p, 'work', true) * helped(w, p, act.kind, bag)) / 100) || 1; return k;
@@ -710,9 +713,9 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
   else {
     if (dark || k.tempo !== tempo || k.hunger !== p.hunger || k.worn !== p.worn || k.health !== p.health) return false;
     if (what === 'go') {
-      if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== loads(p.load) > 0) return false; k.moved = moves.all + begun; }
+      if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== borne(p.load) > 0) return false; k.moved = moves.all + begun; }
       if (k.top - plan.gone <= k.pace) return false; if (p.pulls) p.toil++; plan.gone += k.pace;
-    } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
+    } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.kit !== p.kit || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
   }
   if (k.trade) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
 }
