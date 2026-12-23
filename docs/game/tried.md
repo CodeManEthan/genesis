@@ -1312,7 +1312,7 @@ Whoever fells, gathers or fetches from a heap far off goes up to four times in o
 | Practice from the ticks of the throw | It takes one second, so nobody would ever have become a hunter. A throw gives 4 points to a beginner and 1 to anybody better |
 | People nobody steers hunt with what they have in their hand | Nothing gives them a spear, so whoever is a hunter makes one first, of one wood from the store, by `hands/spear` at its price |
 
-Two hunters by themselves bring home 9.2 deer in ten days with somebody watching and 9.1 with nobody, in 16 valleys. A deer takes 2,400 ticks where nobody sees it; it was 4,800 for standing in the woods.
+Two hunters by themselves bring home 8.9 deer in ten days with somebody watching and 9.1 with nobody, in 16 valleys. A deer takes 2,400 ticks where nobody sees it; it was 4,800 for standing in the woods.
 
 Seven rules were broken on purpose, and the check noticed each: they hear nothing, they run at a whisper, no most, none comes back, three meat for a hit, a bow no better than a spear, a hunt with bare hands.
 
@@ -1328,7 +1328,7 @@ Seven rules were broken on purpose, and the check noticed each: they hear nothin
 | `parts/work/rules.ts` | `armed` imported; one line in `source` after the snares, with the deer as a source; `HUNT`; `hunt` in `TOLD` |
 | `parts/work/words.ts` | `hunt` in `DAYS` and in `text` |
 | `parts/jobs/table.ts` | The row `deer/throw` |
-| `page/ground.ts`, `page/engine.ts` | `standsAt`: a tap and a card go by where a deer is seen; the height of one under a finger |
+| `page/ground.ts`, `page/engine.ts`, `page/frame.ts` | `standsAt`: a tap, a card and what is on the screen go by where a deer is seen; the height of one under a finger |
 | `src/Catalog.tsx` | A line in the notes on animals |
 
 ### Checks of other parts that this breaks
@@ -1341,6 +1341,7 @@ They look for the button `hands/hunt`, which nobody has any more: whoever is ste
 | `hands`, days of hunting against days of berries | 160, 164 | Presses `hands/hunt` until the arms are full. It is never offered, so the row never ends, and `run.mjs` stops the whole file after ten minutes. Every other row holds when it is run by its name |
 | `buttons`, a tool on the belt | 112, 113 | Reads the reason on `hands/hunt`, and there is none |
 | `night`, let go of at dusk, at a hunt | 88 | Begins by pressing `hands/hunt` |
+| `wolves`, a town over there, closed for 200 days | 145 | Allows three food less in a day than there were, meat not counted. One of the three there hunts now: a day may leave four food less and four meat more, and nothing was raided |
 
 Two rows lose one valley each, because the deer take twelve numbers and whoever comes later has others: `night`, a trip in the dark (75 to 79), valley 9, where the squad is longer without a light than the row allows; `jobs`, a day beside somebody better (43 to 45), valley 3, where the two who fish together stand near the one who should be alone.
 
