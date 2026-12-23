@@ -32,7 +32,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
     if (lights(o)) { if (growl) return 0; if (blind) return 3; }
     if (last && !lifted && !put && !full && lifts(o) && (o.rank ?? 5) <= 3 && far(w, c, o.act.on) <= 1) return 3; // what the last piece of work left at their feet
     if (laden && !deep && (dark || p.worn) && onThing(o) && takes(p, o)) return 3 / 2 + rank / 100; if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; if (dark && rank <= 3) return 9 + 1 / 2; /* late at night a bed further off comes before work */ } else if (rank <= 1 && !takes(p, o)) return 1;
-    if (o === down) return lifted ? 4 + 1 / 2 : full ? (busy ? 5 : 14) : 80; /* beside a tree it is what frees the hands for the axe */ if (lays(o)) return 81;
+    if (o === down) return lifted ? 4 + 1 / 2 : busy ? 5 : full ? 14 : 80; /* beside a tree it is what frees the hands for the axe, and whatever does not fit is right beside it */ if (lays(o)) return 81;
     if (takes(p, o) && rank < 9 && (full || lifted || rank <= 1)) return 4 + rank / 100; // where it is needed, then where things are kept, then the ground
     if (lifts(o)) return put ? 70 + rank : 10 + Math.min(rank, o.say.with?.what === 'water' ? 9 : 5) + 1 / 2; return 10 + rank; // what was just laid down is not the next thing to pick up
   };
