@@ -69,6 +69,7 @@ What somebody nobody is steering does next. Whoever has finished something goes 
 | Fisher | Oil while it is under its keep, then food |
 | Forager | Food, then wood |
 
+**Builders come first at a site.** As many places at it are left to them as there are builders with their hands free; everybody else takes what is over.
 Somebody with no job skips line 4 and counts as a forager in line 3. **The work in hand** is every task of rank 5 or more that a part brings: a raft or a bridge that was begun (`river/tie-<land>`, `river/bridge-<land>`), a fence, a field.
 **Rough things** stand in one row, by `Thing.id`, the lowest first: `jobs/mend`, one builder at a time on each, only by somebody good at its trade.
 They never do these by themselves: mark anything, plant, lay a road, put up a yard, start a fight, start one of the places, cross water where nobody has crossed, move a keep. What somebody has marked they build.
