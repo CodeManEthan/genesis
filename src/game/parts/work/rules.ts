@@ -183,7 +183,7 @@ function water(a: Ask): Plan | null {
   const left = Math.floor(((x.room ?? 0) - loads(x.holds ?? {}) - coming(ix, x.id, 'water')) / cap); let n = 1; while (n < TRIPS && n < left && fits(a, once + n * (2 * back + 80))) n++; // and again, while the barrel has room and there is time
   return plan(a, 'work/water', Array.from({ length: n }, (): Step[] => [go(to), { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, go(x.at), { do: 'put', at: x.id, what: 'water', n: cap }]).flat(), `water/${t.id}`);
 }
-const TRIPS = 4; // walks for water in one go
+const TRIPS = 2; // walks for water in one go
 const yokes = (a: Ask): number => { let n = count(a.ix, `slot|yoke/${a.t.id}`); for (const q of peopleOf(a.w, a.t.id)) if (q.back === 'yoke') n++; return n; };
 
 /* ---- hauling ---- */
