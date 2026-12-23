@@ -8,7 +8,7 @@ import { offers as ask } from '../offers.ts';
 import { HIGH, WIDE, type Cell, type Person, type World } from '../types.ts';
 import { makes } from './making.ts';
 
-export type TipKey = 'walk' | 'tap' | 'berries' | 'sticks' | 'stone' | 'for-fire' | 'fire' | 'basket' | 'shelter' | 'axe' | 'tree' | 'house' | 'put-in' | 'drink' | 'be' | 'wide' | 'dark';
+export type TipKey = 'walk' | 'tap' | 'berries' | 'sticks' | 'stone' | 'for-fire' | 'fire' | 'basket' | 'shelter' | 'axe' | 'tree' | 'house' | 'put-in' | 'drink' | 'thirst' | 'be' | 'wide' | 'dark';
 interface Tip {
   key: TipKey; text: string; keys: string; when(u: Ui, s: number, f: Facts): boolean; done(u: Ui, f: Facts): boolean; // s: seconds since the game was opened
   step?: 1; // of the first day: it stays longer, comes back after a pause, and is only over when it has been done
@@ -45,7 +45,7 @@ const early = (f: Facts): boolean => f.hour >= 6 && f.hour < 17;
 const both = (text: string): { text: string; keys: string } => ({ text, keys: text });
 
 /** The button that is at the mark of each. */
-const BUTTON = new Map<TipKey, string>().set('for-fire', 'hands/break').set('berries', 'hands/forage').set('sticks', 'hands/break').set('stone', 'hands/stone').set('drink', 'homes/drink').set('tree', 'hands/fell');
+const BUTTON = new Map<TipKey, string>().set('for-fire', 'hands/break').set('berries', 'hands/forage').set('sticks', 'hands/break').set('stone', 'hands/stone').set('drink', 'homes/drink').set('thirst', 'homes/drink').set('tree', 'hands/fell');
 const TIPS: readonly Tip[] = [
   { key: 'walk', text: 'Hold the ring and push it to walk, or tap the ground.', keys: 'Arrows or WASD walk, or click the ground. E and Q do what the buttons say.', when: (u, s) => s > 3.5 && !!u.me && u.me.down === null, done: (u) => u.been.walked || u.been.tapped },
   { key: 'tap', text: 'Tap a spot on the ground, and they walk there by themselves.', keys: 'Click a spot on the ground, and they walk there by themselves.', when: (u) => u.been.far && !!u.me && u.me.down === null && u.reach !== 'wide' && u.held, done: (u) => u.been.tapped },
@@ -60,12 +60,13 @@ const TIPS: readonly Tip[] = [
   { key: 'basket', step: 1, make: 'basket', ...both('Make has a basket too. What is put in it is there for both.'), when: (_u, _s, f) => f.met && !f.stores && !f.sites.length && f.makeable.has('basket'), done: (_, f) => f.stores > 0 || f.sites.includes('basket') },
   { key: 'put-in', step: 1, ...both('Beside the basket everything in the hands can be put in it, tools too.'), when: (_u, _s, f) => f.can.has('hands/put') && f.stores > 0 && !f.felled, done: (_, f) => !!f.felled || storesOf(f.w, f.p.stays ?? f.p.town).some((x) => Object.keys(x.holds ?? {}).length > 0 || !!x.tools?.length) },
   { key: 'drink', step: 1, ...both('Everybody drinks once a day, or wakes up tired. Go to the river, at the mark, and press Drink.'), here: 'Everybody drinks once a day, or wakes up tired. Press Drink.', at: (f) => bank(f), when: (_u, _s, f) => f.dry && f.hour >= 11 && f.hour < 17.5, done: (_, f) => drank(f.w, f.p) || thingsOf(f.w, f.p.land, 'homes/barrel').length > 0 },
+  { key: 'thirst', step: 1, ...both('It is a new day: everybody drinks again. Go to the river, at the mark, and press Drink.'), here: 'It is a new day: everybody drinks again. Press Drink.', at: (f) => bank(f), when: (_u, _s, f) => f.dry && dayOf(f.w.t) > 0 && f.hour >= 9 && f.hour < 17.5, done: (_, f) => dayOf(f.w.t) > 0 && (drank(f.w, f.p) || thingsOf(f.w, f.p.land, 'homes/barrel').length > 0) },
   { key: 'tree', step: 1, ...both('The axe cuts trees. Go to the mark with empty hands and press Cut down tree.'), here: 'The axe cuts trees, with empty hands. Press Cut down tree.', at: (f) => tree(f), when: (_u, _s, f) => early(f) && has(f.p, 'axe') && !f.felled, done: (_, f) => f.felled > 0 },
   { key: 'house', step: 1, make: 'house', ...both('There is wood now. Make has a house with beds: it costs nothing to mark where it goes.'), when: (_u, _s, f) => f.met && f.felled > 0 && f.stores > 0 && !f.sites.length && f.makeable.has('house'), done: (_, f) => f.sites.includes('house') || thingsOf(f.w, f.p.land, 'homes/house').length > 0 },
   /* the page itself */
   { key: 'be', text: 'Tap somebody to see how they are, or to play as them.', keys: 'Tab picks the next person, and B plays as them.', when: (u, s) => s > 12 && !!u.v?.shown.some((p) => p !== u.me && p.down === null), done: (u) => u.been.picked },
   { key: 'wide', text: 'The button with the four corners shows the whole valley.', keys: 'V shows the whole valley.', when: (_, s) => s > 90, done: (u) => u.been.wide },
-  { key: 'dark', ...both('It is getting dark. A fire or a torch gives light, and under a roof everybody sleeps well.'), when: (u) => u.dark > 0.15 && !!u.v && hourOf(u.v.w.t) >= 12, done: (u) => !!u.v && hourOf(u.v.w.t) < 12 },
+  { key: 'dark', ...both('It is getting dark. A fire or a torch gives light, and under a roof everybody sleeps well.'), when: (u) => u.dark > 0.05 && !!u.v && [18, 19].includes(hourOf(u.v.w.t)), done: (u) => !!u.v && hourOf(u.v.w.t) < 12 },
 ];
 /** The first line, for the other two ways to walk. */
 const WALK: Partial<Record<Walk, string>> = { thumb: 'Put a thumb on the ground and push it to walk, or tap a spot.', finger: 'Hold a finger on the ground, and they walk to it.' };
@@ -81,7 +82,7 @@ export function makeTips(seen: Set<string>, keep: () => void) {
   return {
     /** The line to show at `t` seconds, if any. `quiet`: something else is being read. */
     next(u: Ui, t: number, quiet: boolean, touch: boolean, walk: Walk): string | null {
-      const said = (x: Tip): string => (x.here && f && spot?.key === x.key && spot.at === placeOf(f.w, f.p) ? x.here : touch ? (x.key === 'walk' && WALK[walk]) || x.text : x.keys); if (!now && TIPS.every((x) => seen.has(x.key))) return null; if (!facts || t - read > 0.4 || t < read) { read = t; facts = factsOf(u); } const f: Facts | null = facts; const is = (x: Tip): boolean => !!f && x.done(u, f); const can = (x: Tip): boolean => !!f && x.when(u, t, f) && (!x.at || where(x, f) !== null);
+      const said = (x: Tip): string => (x.here && f && spot?.key === x.key && spot.at === placeOf(f.w, f.p) ? x.here : touch ? (x.key === 'walk' && WALK[walk]) || x.text : x.keys); if (!now && TIPS.every((x) => seen.has(x.key))) return null; if (!facts || t - read > 0.4 || t < read) { read = t; facts = factsOf(u); } const f: Facts | null = facts; const is = (x: Tip): boolean => !!f && x.done(u, f); const can = (x: Tip): boolean => !!f && x.when(u, t, f) && (!x.at || (where(x, f) !== null && (f.met || spot!.at === placeOf(f.w, f.p)))); // until the two have met the mark is on the other one, and no line points elsewhere
       if (now) {
         if (is(now)) { over(now); gone(t, now.step ? SOON : APART); } else if (now.key !== 'dark' && quiet) { left(t); gone(t, now.step ? SOON : APART); } // something else is read just now: a step of the first day may come back once after it
         else if (now.step && !can(now)) { left(t); gone(t, SOON); } else if (t - since > (now.step ? STEP : STAYS)) { left(t); gone(t, APART); }

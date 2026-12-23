@@ -1,7 +1,7 @@
 // The game as one HTML file that asks the network for nothing: for the phone app, for a check, or to open from a folder.
 //   node scripts/game/one-page.mjs [out.html] [--big]     --big: leave the names in, for looking for a fault
 // Then: node scripts/phone-build.mjs out.html --version 2 --news "One plain line." --out <folder>
-// `/speed` is in it: the button on its first screen, or `?speed` behind its address.
+// `/speed` is in it: `?speed` behind its address.
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

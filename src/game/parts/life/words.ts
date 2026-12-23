@@ -2,7 +2,7 @@ import { pickOf } from '../../core.ts';
 
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
-  meet: 'Bring the two together.',
+  meet: 'Bring {a} and {b} together. {b} is {side}.',
   met: '{a} and {b} have met.',
   /* a button, and the small line below it */
   carry: 'Carry {name} to bed', 'carry-fire': 'Carry {name} to fire', 'carry-fire+': 'No bed in reach',
@@ -14,6 +14,7 @@ export const text: Record<string, string> = {
   down: '{name} cannot walk any more.',
   mended: '{name} can walk again.',
   hungry: '{name} has had nothing to eat.',
+  without: 'No meal was left for {name} this morning.', 'without-two': 'No meal was left for {a} and {b} this morning.', 'without-all': 'No meal was left for {name} and others this morning.',
   starved: 'Had no food for too long.',
   'lay-out': 'Nobody brought them to a bed or a fire all night.',
   died: '{name} has died.',
