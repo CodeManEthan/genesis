@@ -1388,7 +1388,10 @@ How a tribe of two grows is measured in [family](parts/family.md).
 
 ### Checks of other parts that this breaks
 
-`whole.mjs`, line 19: it looks for the word `Gatherer` on the card of jobs, which says `Farmer` now. That is every fourth valley, where the job is this one.
+| Check | Line | Why |
+| --- | --- | --- |
+| `whole.mjs` | 19 | It looks for the word `Gatherer` on the card of jobs, which says `Farmer` now. That is every fourth valley, where the job is this one |
+| `homes`, water for five of eight | 66 | Eight people in three houses of three beds: a ninth is born in the free one, and four go without water where the row counts three |
 
 ### Open, with the rule taken
 

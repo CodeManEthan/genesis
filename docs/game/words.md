@@ -693,20 +693,29 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | --- | --- | --- | --- |
 | `family/ask` | button |  | Talk to {name} |
 | `family/give` | button |  | Give {n} {what} |
-| `family/give+` | below |  | {name} comes along |
+| `family/give+` | below |  | Comes along |
+| `family/give-walks` | button |  | Give {n} {what} |
+| `family/give-walks+` | below |  | Walks to camp |
 | `family/give-no-bed` | button |  | Give {n} {what} |
-| `family/give-no-bed+` | below |  | No bed for {name} yet |
+| `family/give-no-bed+` | below |  | Comes, no bed yet |
 | `family/gather` | line |  | Help gather |
 | `family/bring` | line |  | Bring {n} {what} |
+| `family/bring-more` | line |  | {had} of {n} {what} |
 | `family/wants-builder` | line |  | {name} is a builder and wants {n} wood. Then they come along. |
 | `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat. Then they come along. |
 | `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
-| `family/wants-forager` | line |  | {name} is a farmer and wants {n} berries. Then they come along. |
+| `family/wants-forager` | line |  | {name} is a farmer and wants {n} {what}. Then they come along. |
 | `family/to-camp` | line |  | Walking to the camp |
 | `family/along` | line |  | Going along with {name} |
 | `family/at-home` | line |  | Staying near home |
 | `family/moves` | line |  | Moving to {town} |
-| `family/joined` | line |  | {name} lives in {town} now. |
+| `family/joined` | line |  | {name} belongs to {town} now and follows. Lead them home. |
+| `family/joined-walks` | line |  | {name} belongs to {town} now and walks to the camp. |
+| `family/joined-stays` | line |  | {name} belongs to {town} now, but finds no way there. |
+| `family/how-builder` | line |  | cut down a tree |
+| `family/how-hunter` | line |  | hunt a deer |
+| `family/how-fisher` | line |  | fish by the wooden racks at the water |
+| `family/how-forager` | line |  | pick berries in the woods |
 | `family/found` | line |  | Found {name}. |
 | `family/couple` | line |  | {a} and {b} are a couple now. |
 | `family/born` | line |  | {name} is born. The parents are {a} and {b}. |
@@ -731,7 +740,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `deer/waiting` | line |  | Waiting for the deer |
 | `deer/seen` | line |  | There are deer here. They run from anybody who comes fast. |
 | `deer/hit` | line |  | {name} got a deer. |
+| `deer/hit-rest` | line |  | {name} got a deer. What was too much lies on the ground. |
 | `deer/miss` | line |  | Missed. The deer ran off. |
+| `deer/ran` | line |  | The deer heard {name} and ran off. |
 | `deer/card-eat` | line |  | It is eating. Now is the time to move. |
 | `deer/card-up` | line |  | It heard something. Stand still until it eats again. |
 | `deer/card-calm` | line |  | It is looking around. |
@@ -739,7 +750,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `deer/card-run` | line |  | It is running away. Let it calm down. |
 | `deer/card-dark` | line |  | It is too dark to hunt here. |
 | `deer/way-near` | line |  | Get near |
-| `deer/near-does` | line |  | Walk a little, stop, walk again. Or press “Sneak closer”. |
+| `deer/near-does` | line |  | Walk a little, stop, walk again. |
+| `deer/near-sneak` | line |  | Or press “Sneak closer”. |
+| `deer/card-over` | line |  | It is on the other side of the river. |
 | `deer/way-fast` | line |  | Walk fast |
 | `deer/fast-does` | line |  | They all run away. |
 | `deer/way-get` | line |  | A deer gives |

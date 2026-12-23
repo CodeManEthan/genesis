@@ -1,7 +1,7 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it */
-  ask: 'Talk to {name}', give: 'Give {n} {what}', 'give+': 'Then {name} comes along', 'give-walks': 'Give {n} {what}', 'give-walks+': 'Then {name} walks to the camp', 'give-no-bed': 'Give {n} {what}', 'give-no-bed+': 'Comes, but has no bed yet', gather: 'Help gather',
+  ask: 'Talk to {name}', give: 'Give {n} {what}', 'give+': 'Comes along', 'give-walks': 'Give {n} {what}', 'give-walks+': 'Walks to camp', 'give-no-bed': 'Give {n} {what}', 'give-no-bed+': 'Comes, no bed yet', gather: 'Help gather',
   /* why not */
   bring: 'Bring {n} {what}', 'bring-more': '{had} of {n} {what}',
   /* what they say they want */
