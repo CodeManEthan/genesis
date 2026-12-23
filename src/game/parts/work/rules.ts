@@ -507,19 +507,19 @@ function listed(a: Ask): Plan | null {
   const { w, t, grown } = a;
 
   /* what the town is short of */
-  const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ const lines = pegs(a).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const none = new Set<Good>();
+  const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ let known: { g: Good; k: number; h: number; i: number }[] | null = null; const lines = () => known ??= pegs(a).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); /* most who ask are done before they are wanted */ const none = new Set<Good>();
   const bring = (g: Good, to = upTo(a, g)): Plan | null => { if (none.has(g)) return null; const q = line(a, GOODS.indexOf(g), () => (g === 'water' ? (grown ? water(a) : null) : gather(a, g, to - have(a, g)))); if (!q) none.add(g); return q; }; // what there was none of is not looked for twice
   const asks = (q: number, from: number, to: number): Plan | null => (grown ? line(a, q, () => { for (const k of asked(a)) if (k.rank >= from && k.rank < to) { const r = takeOn(a, k); if (r) return r; } return null; }) : null); const sites = (): Plan | null => (builds(a) ? line(a, SITE, () => forSites(a)) : null);
   if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites();
   const up = (g: Good): Plan | null => (pegs(a).some((k) => k.what === g && k.n > 0) && have(a, g) < upTo(a, g) ? bring(g) : null); const spear = (): Plan | null => (a.job === 'hunter' && !armed(a.p) && (have(a, MEALS) < upTo(a, MEALS) || have(a, 'hide') < upTo(a, 'hide')) ? arming(a, 'spear') : null);
   /* whoever was given a job begins with it as soon as there is work of that sort, and the next morning's food is there */
-  if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? sites() ?? (lines.some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
+  if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? sites() ?? (lines().some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
   if (hasty(a) && !night) { const q = bring(MEALS, a.n); if (q) return q; } // too little for the morning: that first, no more of it than is missing, and then the house
   const pot = cook(a); if (pot) return pot;
-  for (const { g, k, h } of lines) if (h * 2 < k && (g === MEALS || g === 'water' || g === 'wood')) { const q = bring(g); if (q) return q; }
+  for (const { g, k, h } of lines()) if (h * 2 < k && (g === MEALS || g === 'water' || g === 'wood')) { const q = bring(g); if (q) return q; }
   const first0 = asks(FIRST, -99, 4) ?? sites(); if (first0) return first0;
-  if (lines.length) { const q = gone(a, HAUL) ? null : line(a, bears(w, a.p) === 2 ? HAUL : PACKED, () => haul(a)); if (q) return q; }
-  const own = a.job ?? 'forager'; for (const { g, k, h } of lines) if (h < k && (h * 2 < k || FREE.includes(g) || FETCHES[own].includes(g))) { const q = bring(g); if (q) return q; }
+  if (lines().length) { const q = gone(a, HAUL) ? null : line(a, bears(w, a.p) === 2 ? HAUL : PACKED, () => haul(a)); if (q) return q; }
+  const own = a.job ?? 'forager'; for (const { g, k, h } of lines()) if (h < k && (h * 2 < k || FREE.includes(g) || FETCHES[own].includes(g))) { const q = bring(g); if (q) return q; }
   const fourth = asks(FOURTH, 4, 5); if (fourth) return fourth;
 
   /* their job, up to twice the number */
@@ -530,7 +530,7 @@ function listed(a: Ask): Plan | null {
   /* anything left */
   const more = begun() ?? timber(TIMBER); if (more) return more;
   const s = line(a, REST, () => heapsOf(a).reduce<Source | null>((b, x) => { const g = GOODS.find((k) => k !== 'water' && free(a, x, k) > 0 && lacked(a, k) + brings(a, k) > 0); return g && (!b || atLeast(a, x, Math.max(1, room(a, g))) <= b.score) && yields(a, x) ? least(b, fetch(a, x, g, null)) : b; }, null)); if (s && fits(a, s.ticks)) { const x = s.steps.find((q) => q.do === 'take'); return x?.do === 'take' ? all(a, FEEDS[x.what] ? MEALS : x.what, s, 0, true) : give(a, s); } // nothing is left lying about that there is room for
-  for (const { g } of lines) { const q = up(g); if (q) return q; }
+  for (const { g } of lines()) { const q = up(g); if (q) return q; }
   if (grown && a.n >= 8 && have(a, 'withies') < 1 && yokes(a) < Math.floor(a.n / 8)) return bring('withies', TWIGS); // for a yoke
   return null;
 }

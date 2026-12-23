@@ -53,8 +53,8 @@ const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody cam
 /* A list that has been handed out never changes: a new one takes its place. */
 const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { const l = m.get(k) ?? NONE as Thing[]; let i = l.length; while (i > 0 && byNo(l[i - 1].id, x.id) > 0) i--; m.set(k, [...l.slice(0, i), x, ...l.slice(i)]); }; // by number, as a world opened from its text has them
 const less = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, (m.get(k) ?? NONE).filter((y) => y !== x)); };
-function laid(w: World, x: Thing): void { moves.all++; dealt(w, x); const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) more(m, '*', x); }
-function lifted(w: World, x: Thing): void { moves.all++; dealt(w, x); delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); less(m, '*', x); }
+function laid(w: World, x: Thing): void { moves.all++; dealt(w, x); if (x.light) glows.delete(w); const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) more(m, '*', x); }
+function lifted(w: World, x: Thing): void { moves.all++; dealt(w, x); if (x.light) glows.delete(w); delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); less(m, '*', x); }
 /** What somebody has looked for in a land and not found, by numbers that only the part that looks (`work`) can read. It is in the world, so a copy knows it too; nothing else a part asks may write into the world.
  * Far off it holds for the hour that everybody lives in one go. Near it is forgotten every 100 ticks, a second after something new lies there, and when somebody gives an order. */
 export const soughtIn = (w: World, land: LandId): number[] => { const l = w.lands[land]; if (!l.none?.length) l.none = [w.next]; return l.none; };
@@ -71,7 +71,7 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
 const stir = (w: World, p: Person): void => { const l = listsOf(w).stirred.get(p.land); if (l && (l.who[l.who.length - 1] !== p || l.read === l.who.length) && l.who.push(p) > 2000) listsOf(w).stirred.delete(p.land); };
 const shuffled = (w: World): void => { moves.folk++; listsOf(w).stirred.clear(); };
 /** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
-export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); shelves.delete(w); begun++; };
+export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); shelves.delete(w); glows.delete(w); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => {
   const m = listsOf(w).stirred; let l = m.get(land); if (!l) m.set(land, l = { who: [], read: 0, upTo: { work: -1, homes: -1, sites: -1, hands: -1, arms: -1, core: -1 } }); const from = l.upTo[who]; const to = l.upTo[who] = l.read = l.who.length; return from < 0 ? null : from === to ? NONE : l.who.slice(from);
@@ -91,6 +91,7 @@ export function forgotten(w: World): string | null {
   for (const k of ['land', 'town'] as const) for (const i of new Set([...l[k].keys(), ...m[k].keys()])) if (!same(l[k].get(i) ?? NONE, m[k].get(i) ?? NONE)) return `the people of ${i}`;
   for (const i of new Set([...l.things.keys(), ...m.things.keys()])) for (const k of new Set([...l.things.get(i)?.keys() ?? NONE, ...m.things.get(i)?.keys() ?? NONE])) if (!same(l.things.get(i)?.get(k) ?? NONE, m.things.get(i)?.get(k) ?? NONE)) return `the things of ${i}, ${k || 'all'}`;
   for (const [i, k] of shelves.get(w) ?? NONE as never) { const t = w.towns[i]; const o = shelved(t ? thingsOf(w, t.land, 'life/store').filter((x) => x.town === i && !x.trip) : NONE); const text = (s: Shelves) => JSON.stringify([s.all.map((x) => x.id), GOODS.map((g) => s.sum[g] ?? 0), s.left, s.room]); if (text(k) !== text(o)) return `the stores of ${i}`; }
+  for (const [land, g] of glows.get(w) ?? NONE as never) if (w.t >= g.from && w.t < g.to) for (let c = 0; c < g.cells.length; c++) if (!!g.cells[c] !== thingsOf(w, land, '*').some((x) => x.light && (x.light.to < 0 || x.light.to > w.t) && apart2(x.at, c) <= x.light.r * x.light.r)) return `the light at ${c} in ${land}`;
   const guests = (land: string) => m.people.filter((p) => p.stays !== null && p.land === land); if (l.guests) for (const i in w.lands) if (!same(l.guests.get(i) ?? NONE, guests(i))) return `the guests in ${i}`;
   for (const [i, n] of l.heads) { const t = w.towns[i as TownId]; if (n !== (t ? m.people.filter((p) => (p.town === i ? p.stays === null || p.stays === i : p.stays === i && p.land === t.land)).length : 0)) return `the heads of ${i}`; }
   for (const who of ['homes', 'sites', 'hands', 'core'] as const) for (const [land, k] of tallies[who].get(w) ?? NONE as never) { const some = waiting(w, land, who); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) if ((o.plan !== o.p.plan || o.left !== (o.p.plan?.steps.length ?? 0)) && !some.includes(o.p)) return `${o.p.id} has another plan, and nobody told ${who}`; }
@@ -402,9 +403,17 @@ function torches(w: World, land: LandId): Cell[] {
   const l: Cell[] = []; for (const p of peopleIn(w, land)) if (p.hand === 'torch') l.push(placeOf(w, p)); m.set(land, [w.t, l]); return l;
 }
 /** Is this cell in light: of a fire, a lamp, a torch? */
+/** The cells that things give light to in a land, kept beside the world while it is lived: until one of them is another, or is out. From `from` up to `to` they are the same. */
+interface Glow { from: Tick; to: Tick; cells: Uint8Array }
+const glows = new WeakMap<World, Map<LandId, Glow>>();
+function glowOf(w: World, land: LandId): Uint8Array {
+  let m = glows.get(w); if (!m) glows.set(w, m = new Map()); const old = m.get(land); if (old && w.t >= old.from && w.t < old.to) return old.cells; const k: Glow = { from: 0, to: Infinity, cells: new Uint8Array(WIDE * HIGH) };
+  for (const { at, light } of thingsOf(w, land, '*')) { if (!light) continue; if (light.to >= 0 && light.to <= w.t) { k.from = Math.max(k.from, light.to); continue; } if (light.to >= 0) k.to = Math.min(k.to, light.to); const { r } = light; const u = at % WIDE; const v = Math.floor(at / WIDE); const n = Math.floor(r); for (let y = Math.max(0, v - n); y <= Math.min(HIGH - 1, v + n); y++) for (let x = Math.max(0, u - n); x <= Math.min(WIDE - 1, u + n); x++) if ((x - u) ** 2 + (y - v) ** 2 <= r * r) k.cells[y * WIDE + x] = 1; }
+  m.set(land, k); return k.cells;
+}
 export function litAt(w: World, land: LandId, c: Cell): boolean {
   if (!isDark(w.t)) return true;
-  for (const x of thingsOf(w, land, '*')) if (x.light && (x.light.to < 0 || x.light.to > w.t) && apart2(x.at, c) <= x.light.r * x.light.r) return true;
+  if (lived === w) { if (glowOf(w, land)[c]) return true; } else for (const x of thingsOf(w, land, '*')) if (x.light && (x.light.to < 0 || x.light.to > w.t) && apart2(x.at, c) <= x.light.r * x.light.r) return true;
   for (const t of torches(w, land)) if (apart2(t, c) <= 12) return true;
   return false;
 }
@@ -465,7 +474,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = fresh(e.set); if (s.n) s.n = { ...x.n, ...s.n };
         if ('way' in s || 'shut' in s || 'door' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
-        const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit !== !!x.light) (lit ? less : more)(kindsOf(listsOf(w), x.land), '*', x); if (s.shut) stepOut(w, x);
+        const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit || x.light) glows.delete(w); if (lit !== !!x.light) (lit ? less : more)(kindsOf(listsOf(w), x.land), '*', x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {
@@ -477,7 +486,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         for (const m of x.tools ?? []) laid(w, { id: `x${w.next++}`, kind: 'hands/lying', land: x.land, at, town: x.town, tools: [m], n: { what: m.what } }); // and the tools that lay in it
         break;
       }
-      case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; if (e.stays && x.n.night) x.n = { ...x.n, night: 0 }; break; }
+      case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } glows.delete(w); if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; if (e.stays && x.n.night) x.n = { ...x.n, night: 0 }; break; }
       case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); const n = shift(g, e.what, e.n); if (e.at[0] !== 'p') put(w, w.things[e.at as ThingId], e.what, n); count(bag, e.what, n); break; }
       case 'tool': { const x = w.things[e.at]; if (!x || (e.take !== undefined && !x.tools?.[e.take])) { no('no such store or tool'); break; } dealt(w, x); if (e.take !== undefined) x.tools!.splice(e.take, 1); if (e.put) (x.tools ??= []).push({ ...e.put }); if (!x.tools?.length) delete x.tools; break; }
       case 'pay': {
