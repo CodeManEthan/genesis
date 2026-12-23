@@ -1,7 +1,7 @@
 /* The river: wading, a tree across, a raft, a bridge, high water. */
 import {
   GOODS, HIGH, HOUR, WIDE,
-  type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type World,
+  type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, loads, openAt, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
@@ -276,15 +276,18 @@ function treeStand(w: World): Cell | null {
 /** One line, by where whoever is being controlled stands: what is in the way, and what wading takes, before it takes it. */
 function goal(w: World): Goal | null {
   const l = w.lands[HOME]; if (!l || sliceOf(w).over || !others.life.met(w)) return null; const { landing, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford } = riverOf(w, HOME);
-  const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const at = way ? way.at : raft ? raft.at : treeStand(w) ?? landing; if (at === undefined) return null;
-  if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (waters(w) === 2) { const { far } = riverOf(w, HOME); return { say: say('too-high'), land: HOME, at: !way && !raft && far !== null && sideOf(w, HOME, c) === sideOf(w, HOME, far) ? far : at }; } if (loads(me.load) > 1 && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
-  return { say: say(way ? (way.kind === 'river/bridge' ? 'bridge-stands' : 'trunk-lies') : raft ? 'raft-lies' : 'way-over'), land: HOME, at };
+  const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const boat = thingsOf(w, HOME, 'jobs/boat')[0]; const at = way ? way.at : raft ? raft.at : boat ? boat.at : treeStand(w) ?? landing; if (at === undefined) return null;
+  if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (waters(w) === 2) { const { far } = riverOf(w, HOME); return { say: say('too-high'), land: HOME, at: !way && !raft && !boat && far !== null && sideOf(w, HOME, c) === sideOf(w, HOME, far) ? far : at }; } if (loads(me.load) > 1 && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
+  return { say: say(way ? (way.kind === 'river/bridge' ? 'bridge-stands' : 'trunk-lies') : raft ? 'raft-lies' : boat ? 'boat-lies' : 'way-over'), land: HOME, at };
 }
+
+/** Somebody who builds well has mended a rough raft: it takes three and not two. */
+function entry(w: World, e: PartEntry & { by: string }): Effect[] { const x = e.k === 'river/sound' && e.by === 'u0' && typeof e.d === 'string' && Object.hasOwn(w.things, e.d) ? w.things[e.d as ThingId] : null; return x?.kind === 'river/raft' && x.n.grade === 'rough' ? [{ do: 'set', id: x.id, set: { n: { grade: 'sound' } } }] : []; }
 
 export const part: Part = {
   name: 'river', version: 1, text,
   things: { stack: { label: 'Pile of logs' }, 'old-trunk': { label: 'Broken log' }, trunk: { label: 'Log over the river' }, raft: { label: 'Raft' }, bridge: { label: 'Bridge' }, high: { label: 'High water' }, afloat: { label: 'Swept off' } },
-  offers: offersFor, ready, done, tasks, dawn, hour, goal,
+  offers: offersFor, ready, done, tasks, entry, dawn, hour, goal,
   tick(w, land) {
     const first = left(w, land); if (first.length) return first; const out = wading(w, land); for (const x of thingsOf(w, land, 'river/afloat')) if (w.t - Number(x.n.t) >= DRIFT) out.push({ do: 'gone', id: x.id });
     if (land === HOME && w.t % 5 === 0) out.push(...watched(w), ...givenUp(w)); return out;

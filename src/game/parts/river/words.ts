@@ -2,7 +2,7 @@
 export const text: Record<string, string> = {
   /* the one line, by where whoever is being controlled stands */
   'way-over': 'The river cuts the valley in two. Find a way over that carries more than one load.',
-  'trunk-lies': 'A log lies over the river. Walk across it.', 'raft-lies': 'A raft is ready at the river bank. Ride it over.', 'bridge-stands': 'There is a bridge over the river. Walk across it.',
+  'trunk-lies': 'A log lies over the river. Walk across it.', 'raft-lies': 'A raft is ready at the river bank. Ride it over.', 'boat-lies': 'There is a boat by the water. Row it over.', 'bridge-stands': 'There is a bridge over the river. Walk across it.',
   'one-load': 'In the pale water only one load is safe. The river takes the rest.',
   'too-high': 'The river is high. Nobody can walk through it before the next morning.',
   /* what a button says, and with a plus the small line below it: how long for one pair of hands, and what cannot go over */

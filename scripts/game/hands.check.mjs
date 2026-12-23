@@ -91,7 +91,7 @@ const spill = (seed) => {
 };
 /** A cart by one and by three, with the wood on the ground; and what is there without enough of it. */
 const cart = (seed) => {
-  const time = (many, wood) => { const p = new Play(seed); const c = clear(p, surveyFor(seed).places); p.alone(); for (let i = 1; i < many; i++) p.put(['life', { do: 'join', name: 'Reed', born: -400, look: i, trait: 'hardy', land: L, at: c, town: 't2' }]); const l = [p.a, ...G.peopleOf(p.w).slice(2).map((q) => q.id)]; const act = { kind: 'hands/build-cart', on: c, need: 3200, trade: 'builder' };
+  const time = (many, wood) => { const p = new Play(seed); const c = clear(p, surveyFor(seed).places); p.alone(); for (let i = 1; i < many; i++) p.put(['life', { do: 'join', name: 'Reed', born: -400, look: i, trait: 'hardy', land: L, at: c, town: 't2' }]); const l = [p.a, ...G.peopleOf(p.w).slice(2).map((q) => q.id)]; for (const i of l) p.p(i).practice = { builder: 60 }; const act = { kind: 'hands/build-cart', on: c, need: 3200, trade: 'builder' };
     p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: wood - 1 }, c + 1)); const had = all(p, 'wood'); p.press(p.offer('hands/build-cart') ?? { act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
     const from = p.w.t; while (!count(p, 'hands/cart') && p.w.t - from < 4000) p.run(1); return [p.w.t - from, count(p, 'hands/cart'), had - all(p, 'wood') === (count(p, 'hands/cart') ? 16 : 0), p.w.done[`${L}|hands/build-cart|${c}`]]; };
   const [one, , ok1] = time(1, 16); const [three, , ok3] = time(3, 16); const short = time(3, 15); if (!ok1 || !ok3 || !short[2]) return { bad: `the wood does not add up: ${ok1} ${ok3} ${short[2]}` }; if (Math.abs(one - 3200) > 32 || one / three < 2.9) return { bad: `${one} and ${three} ticks` }; return short[1] ? { bad: 'a cart from 15 wood' } : { one, three };
@@ -109,6 +109,16 @@ const squad = (seed) => {
   return p.me?.id === p.a && p.p(b).squad && G.apart2(p.at(b), p.at(p.a)) <= 9 ? { worst } : { bad: 'does not come back to their place' };
 };
 
+/** Three beginners at one cart, 15 loads beside it and one in the arms of the first: it stands whichever of them does the last of the work, and none of the wood is lost. */
+const together = (seed) => {
+  for (const k of [0, 1, 2]) {
+    const p = new Play(seed); const c = clear(p, surveyFor(seed).places); p.alone(); for (let i = 1; i < 3; i++) p.put(['life', { do: 'join', name: 'Reed', born: -400, look: i, trait: 'hardy', land: L, at: c, town: 't2' }]); const l = [p.a, ...G.peopleOf(p.w).slice(2).map((q) => q.id)]; const act = { kind: 'hands/build-cart', on: c, need: 3200, trade: 'builder' };
+    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: 15 }, c + 1)); const had = all(p, 'wood'); p.press({ act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
+    p.w.done[`${L}|hands/build-cart|${c}`] = 320_000 - 67 * k - 30; p.run(3); if (count(p, 'hands/cart') !== 1 || had - all(p, 'wood') !== 16) return { bad: `with number ${k + 1} doing the last of it: ${count(p, 'hands/cart')} carts, ${had - all(p, 'wood')} wood gone` }; if (G.thingsOf(p.w, L, 'hands/cart')[0].room !== 6) return { bad: 'beginners make a sound cart' };
+  }
+  return {};
+};
+
 /* ---- by themselves ---- */
 /** Thirty people and one tree after another: how many stand at one, and whether the town gets on. */
 const crowd = (seed) => {
@@ -124,7 +134,7 @@ const home = (seed) => {
 };
 const rest = (seed) => {
   const p = new Play(seed).alone(); const s = surveyFor(seed).places; const house = G.thingsOf(p.w, L, 'homes/house')[0]; const got = []; const c = clear(p, s);
-  for (const [at, on, hunger, want] of [[house.door, house.id, 0, 7], [c, 'fire', 0, 6], [c, null, 0, 4], [house.door, house.id, 1, 5]]) { p.to(20); if (on === 'fire') p.put(thing('hands/fire', c + 1, { town: 't2', light: { r: 7, to: p.w.t + 11 * HOUR } })); p.set(p.a, { health: 5, hunger, ate: G.dayOf(p.w.t) }).put(['life', { do: 'move', who: p.a, land: L, at }]); if (!p.press('homes/lie', undefined, 0)) return { bad: 'nowhere to lie down' }; p.to(6).run(1); got.push([p.p(p.a).health, want]); p.w.people[p.a].ate = G.dayOf(p.w.t); for (const x of G.thingsOf(p.w, L, 'hands/fire')) if (on === 'fire' && x.at === c + 1) x.light.to = 0; }
+  for (const [at, on, hunger, want] of [[house.door, house.id, 0, 7], [c, 'fire', 0, 6], [c, null, 0, 4], [house.door, house.id, 1, 5]]) { p.to(20); if (on === 'fire') p.put(thing('hands/fire', c + 1, { town: 't2', light: { r: 7, to: p.w.t + 11 * HOUR } })); p.set(p.a, { health: 5, hunger, ate: G.dayOf(p.w.t) }).put(['life', { do: 'move', who: p.a, land: L, at }]); const to = on === 'fire' ? G.thingsOf(p.w, L, 'hands/fire').find((x) => x.at === c + 1).id : on; if (!p.press('homes/lie', (o) => o.give.d.at === to, 0)) return { bad: 'nowhere to lie down' }; p.to(6).run(1); got.push([p.p(p.a).health, want]); p.w.people[p.a].ate = G.dayOf(p.w.t); for (const x of G.thingsOf(p.w, L, 'hands/fire')) if (on === 'fire' && x.at === c + 1) x.light.to = 0; }
   return got.every(([a, b]) => a === b) ? {} : { bad: `health and what it should be: ${got.join('; ')}` };
 };
 /** The way through the belt: a cart gets from the camp to the store, and three clear it three times as fast. */
@@ -153,7 +163,7 @@ await rows(import.meta.url, [
   ['full loads, then a torch or the shaft', 20, spill], ['a cart, by one and by three', 10, cart, (l) => `${l[0].one} and ${l[0].three} ticks`],
   ['a squad of two led by hand for 5 minutes', 50, squad, (l) => `Longest over 3 cells behind: ${(Math.max(...l.map((x) => x.worst ?? 0)) / 20).toFixed(2)} s`],
   ['thirty people, room at a tree and a bush', 12, crowd, (l) => `At most ${Math.max(...l.map((x) => x.tree ?? 0))} at a tree and ${Math.max(...l.map((x) => x.bush ?? 0))} at a bush. Fewest meals left after 5 days: ${Math.min(...l.map((x) => x.meals ?? 1e9))}`],
-  ['home over the river, a cart fetched, the pile emptied', 40, home], ['a night in a house, by a fire, in the open, hungry', 10, rest], ['the belt cleared', 40, path, (l) => `${l.filter((x) => x.n).length} belts, ${middle(l.filter((x) => x.ticks).map((x) => x.ticks))} ticks for one`],
+  ['home over the river, a cart fetched, the pile emptied', 40, home], ['a night in a house, by a fire, in the open, hungry', 10, rest], ['a cart by three, whoever ends it', 10, together], ['the belt cleared', 40, path, (l) => `${l.filter((x) => x.n).length} belts, ${middle(l.filter((x) => x.ticks).map((x) => x.ticks))} ticks for one`],
   ['days of hunting against days of berries', 10, worth, (l) => `Meals an hour: berries ${mean(l, (x) => x.forage[0])}, a hunt ${mean(l, (x) => x.hunt[0])} (as it was ${mean(l, (x) => x.before[0])}); with a backpack ${mean(l, (x) => x.gathered[0])} and ${mean(l, (x) => x.packed[0])}, a hide a day: ${mean(l, (x) => x.hunt[1])} and ${mean(l, (x) => x.packed[1])}`],
   ['the words', 1, numbers, (l) => `${l[0].n} lines`],
 ]);
