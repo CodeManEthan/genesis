@@ -168,7 +168,7 @@ function offersFor(w: World, p: Person): Offer[] {
   /* to bed */
   const dark = isDark(w.t); if (!offers.asleep(w, p.id) && (dark ? w.t - p.woke >= RESTED : p.worn)) {
     const full = taken(w, p); const near = thingsOf(w, land).filter((x) => reachable(w, land, x.at, c, x.beds ? 16 : 9) && (x.beds || bedded(w, land, c) === c) && (x.beds ? x.beds > (full.get(x.id) ?? 0) : burns(w, x))).sort((a, b) => Number(!!b.beds) - Number(!!a.beds) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id))[0];
-    const left = dawnAfter(w.t); const late = dark && left - w.t < FULL_NIGHT + 60 && left - p.woke >= TIRED; const cold = chill(w, p); // what it is worth, or takes, is said before it is chosen
+    const left = dawnAfter(w.t); const late = dark && left - w.t < FULL_NIGHT + 60; const cold = chill(w, p); // what it is worth, or takes, is said before it is chosen
     const deep = dark && (hourOf(w.t) >= 20 || hourOf(w.t) < 6); // by then it is the first thing to do
     if (near) give('homes/lie', near.id, { at: near.id }, deep ? 1 : 4, say(!dark ? (near.beds ? 'homes/nap' : 'homes/nap-fire') : late ? 'homes/lie-late' : near.beds ? 'homes/lie' : near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire'));
     const there = near || !dark || late ? null : bedFor(w, p) ?? fireFor(w, p); if (there) give('homes/lie', there.id, { at: there.id }, deep ? 3 : 6, say(there.beds ? 'homes/to-bed' : 'homes/to-fire'));
