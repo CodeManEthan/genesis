@@ -116,6 +116,8 @@ const taken = (w: World, p: Person): boolean => { let q = p.squad && w.squads[p.
 const loud = (w: World, p: Person): boolean => p.down === null && (p.mask > 0 || marches(w, p) || (p.plan?.steps[0]?.do === 'go' && !(p.plan.from === 'deer' && quiet(p)))) && !(p.squad && ranked(w, p) && w.squads[p.squad].who[0] !== p.id);
 const quiet = (p: Person): boolean => !!p.plan!.slot?.startsWith('sneak/') || !!p.plan!.slot?.startsWith('hunt/');
 
+/** Nothing else has been said for ten seconds. The page shows the last line only, and that there are deer can wait. */
+const unsaid = (w: World): boolean => { for (let i = w.news.length - 1; i >= 0 && w.t - w.news[i].t < 200; i--) if (w.news[i].weight >= 2) return false; return true; };
 /** Said to whoever is steered, or they would not know why. */
 const ran = (p: Person, land: LandId, at: Cell): Effect[] => (p.by ? [{ do: 'news', weight: 2, who: [p.id], at, land, say: say('ran', { name: p.name }) }] : []);
 /** A tenth of the people each tick, so that everybody is looked at twice a second. */
@@ -125,7 +127,7 @@ function tick(w: World, land: LandId): Effect[] {
   for (let i = w.t % BEAT; i < people.length; i += BEAT) {
     const p = people[i]; if (!p.by && p.plan?.slot?.startsWith('hunt/')) out.push(...hunts(w, p)); if (!l.length) continue; const c = placeOf(w, p); const noisy = loud(w, p);
     for (const x of l) {
-      if (apart2(x.at, c) > HEARS + 90 || !alive(x) || running(w, x)) continue; const at = spot(x); const d = apart2(at, c); if (d > HEARS || sideOf(w, land, c) !== sideOf(w, land, at)) continue; const g = String(x.n.g); if (off.has(g)) continue; if (!h.seen && p.by && visible(w, land, at)) return [...out, keep(w, land, { seen: 1 }), { do: 'news', weight: 2, who: [p.id], at, land, say: say('seen') }];
+      if (apart2(x.at, c) > HEARS + 90 || !alive(x) || running(w, x)) continue; const at = spot(x); const d = apart2(at, c); if (d > HEARS || sideOf(w, land, c) !== sideOf(w, land, at)) continue; const g = String(x.n.g); if (off.has(g)) continue; if (!h.seen && p.by && p.plan?.steps[0]?.do !== 'sleep' && unsaid(w) && visible(w, land, at)) return [...out, keep(w, land, { seen: 1 }), { do: 'news', weight: 2, who: [p.id], at, land, say: say('seen') }];
       if (d <= (noisy ? TOO_NEAR : p.squad && !p.by && taken(w, p) ? 0 : TOUCHES)) { off.add(g); const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2, ...ran(p, land, at)]; continue; }
       if (!noisy || heard.has(g)) continue; const had = h.h[g]; if (had && w.t - had[1] < BEAT) continue; heard.add(g); const much = alarm(w, land, g) + LOUD; if (much >= OFF) { const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2, ...ran(p, land, at)]; } nowH[g] = [much, w.t];
     }
