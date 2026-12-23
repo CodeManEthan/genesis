@@ -156,7 +156,7 @@ const oneSite = (seed) => { const p = crowd(seed, 5); if (!along(p, 5)) return {
 
 /** The tree across the river is begun by a leader at the place the river's line shows, and left at once: the squad finishes it, wherever that place lies. */
 const across = (seed) => {
-  const p = crowd(seed, 3); if (!along(p, 3)) return { bad: 'they did not come' }; const goal = G.goalOf(p.w, G.parts); if (goal?.say.key !== 'river/way-over' || !p.w.lands[L].survey.trees.length) return { skip: 1 }; if (sideOf(p.w, L, goal.at) !== sideOf(p.w, L, p.at(p.a))) return { skip: 1 }; for (const i of [p.a, ...p.l]) p.move(i, goal.at); p.run(1);
+  const p = crowd(seed, 3); if (!along(p, 3)) return { bad: 'they did not come' }; const goal = G.goalOf(p.w, G.parts); if (goal?.say.key !== 'river/way-over' || !p.w.lands[L].survey.trees.length) return { skip: 1 }; if (sideOf(p.w, L, goal.at) !== sideOf(p.w, L, p.at(p.a))) return { skip: 1 }; for (const i of [p.a, ...p.l]) { p.move(i, goal.at); p.set(i, { belt: ['axe'] }); } p.run(1);
   const o = p.offers().find((x) => x.act.kind === 'river/lay' && !x.whyNot); if (!o) return { skip: 1 }; p.give('world/act', o.act).run(20); if (p.st()?.act?.kind !== 'river/lay') return { bad: `the order is ${p.st()?.do}` }; if (seed % 2) { p.be(p.out); p.watch(); } else p.nobody(); p.run(2 * HOUR + 40); return thingsOf(p.w, L, 'river/trunk').length ? { off: Math.sqrt(apart2(goal.at, p.s.narrows)) } : { bad: `no trunk, it is ${p.st()?.do}, ${JSON.stringify(p.w.news.at(-1)?.why)}` };
 };
 

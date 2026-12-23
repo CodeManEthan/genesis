@@ -378,7 +378,7 @@ function forBuilders(a: Ask, k: Task): boolean {
 }
 /** The task as a plan, if a hand is free, it can be reached and there is time. Work that stays half done counts for an hour: `night` calls them home. */
 function takeOn(a: Ask, k: Task): Plan | null {
-  const { w, land, p } = a; if (!a.grown || count(a.ix, `slot|${k.id}`) >= k.hands || (w.rules.jobs && k.steps.some((s) => s.do === 'act' && others.jobs.makes(w, p.id, s.act.kind) === null)) || forBuilders(a, k)) return null; /* what only a master can end is for a master */ let c = a.o; let walks = 0; let own = 0; let shared = 0;
+  const { w, land, p } = a; if (!a.grown || (k.tool && !has(p, k.tool)) || count(a.ix, `slot|${k.id}`) >= k.hands || (w.rules.jobs && k.steps.some((s) => s.do === 'act' && others.jobs.makes(w, p.id, s.act.kind) === null)) || forBuilders(a, k)) return null; /* what only a master can end is for a master */ let c = a.o; let walks = 0; let own = 0; let shared = 0;
   for (const s of k.steps) if (s.do === 'go') { if (!allowed(a, s.to) && !k.id.startsWith('boar/')) return null; if (!reach(w, land, s.to, a.at)) return null; walks += walk(a, c, s.to); c = s.to; } else if (s.do === 'act') { if (s.act.own) own += s.act.need; else shared += s.act.need; } else if (s.do === 'take' && (room(a, s.what) < 1 || (w.things[s.at]?.holds?.[s.what] ?? 0) - taking(a.ix, s.at, s.what) <= 0)) return null;
   if (!fits(a, at75(walks + home(a, c)) + own + Math.min(HOUR, shared) + 20)) return null; return plan(a, k.why, k.steps, k.id, k.trade);
 }

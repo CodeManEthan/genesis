@@ -2,6 +2,7 @@
 //   node scripts/game/traits.check.mjs             every row
 //   node scripts/game/traits.check.mjs "beside"    the rows with this in their name
 //   node scripts/game/traits.check.mjs touch 1 30 [--pictures <folder>]     on the page, by one thumb; `keys 1 3` by the keys
+import { readFileSync } from 'node:fs';
 import { DAY, G, HOUR, L, middle, rows } from './play.mjs';
 import { Settled as Play } from './settled.mjs';
 import { find, meant } from './press.mjs';
@@ -40,7 +41,7 @@ const points = (seed) => {
 };
 /** The same people, watched all the time and never. */
 const both = (seed) => {
-  const live = (near) => { const p = new Play(seed).met(); more(p, 28); stockUp(p, { food: 1500, wood: 200 }); for (const [what, k] of Object.entries(ENDLESS)) p.give('work/keep', { town: p.p(p.a).town, what, n: k }).run(1); p.watch(near).run(10 * DAY); return Object.fromEntries(TRAITS.map((t) => { const l = G.peopleOf(p.w).filter((q) => q.trait === t).map((q) => q.traitPoints); return [t, l.reduce((x, y) => x + y, 0) / l.length]; })); }; /* who gets which piece of work hangs on who is home first, so it is each trait that is compared and not each person */
+  const live = (near) => { const p = new Play(seed).met(); more(p, 28); p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at: p.store().at, more: { town: p.p(p.a).town, beds: 30, n: {} } }]); stockUp(p, { food: 400, wood: 20 }); for (const q of G.peopleOf(p.w)) p.set(q.id, { belt: ['axe', 'spear'] }); /* tools for all, or most of them wait for one */ for (const what of ['wood', 'stone', 'withies', 'meat', 'hide', 'oil']) p.give('work/keep', { town: p.p(p.a).town, what, n: 2000 }).run(1); /* nobody builds unasked now: without so much to bring most of them sit by the fire */ p.watch(near).run(10 * DAY); return Object.fromEntries(TRAITS.map((t) => { const l = G.peopleOf(p.w).filter((q) => q.trait === t).map((q) => q.traitPoints); return [t, l.reduce((x, y) => x + y, 0) / l.length]; })); }; /* who gets which piece of work hangs on who is home first, so it is each trait that is compared and not each person */
   const a = live(true), b = live(false); const off = Math.max(...Object.keys(a).map((i) => Math.abs(a[i] - (b[i] ?? 0)))); const most = Math.max(...Object.values(a)); return off > 4 ? { bad: `${off} points apart`, off, most } : most < 3 ? { bad: `nobody grew: ${most}` } : { off, most };
 };
 const total = (r) => Object.values(r.sum).reduce((a, b) => a + b, 0);
@@ -115,7 +116,7 @@ const day = (seed) => {
   /* where somebody is steered it waits for a morning with nothing else to say, and only one is said a morning */
   { const q = new Play(seed).met(); q.be(q.a); const go = (more) => { for (const i of [q.a, q.b]) q.set(i, { trait: 'charismatic', traitPoints: 30 }); q.w.t += 1; if (more) q.put(['life', { do: 'news', weight: 2, who: [], at: null, land: L, say: { key: 'life/met' } }]); const n = q.w.news.length; q.put(...part.dawn(q.w, L).map((e) => ['traits', e])); return q.w.news.slice(n).filter((x) => x.say.key.startsWith('traits/')).map((x) => x.weight).join(); }; const got = [go(true), go(false), go(false), go(false)].join('|'); if (got !== '|2|2|') return { bad: `lines morning by morning: ${got}` }; }
   /* of a town where nobody is steered it is noted and not said, and while closed it waits */
-  { const q = new Play(seed).met(); const go = (gone) => { q.set(q.a, { trait: 'hardy', traitPoints: 30 }); delete q.w.slices.traits; q.w.away = gone ? q.w.t : null; const l = part.dawn(q.w, L); q.put(...l.map((e) => ['traits', e])); q.w.away = null; return `${l.filter((e) => e.do === 'news').length} ${rowsIn(q.w)[q.a]?.told ?? 1}`; }; const got = `${go(false)}|${go(true)}`; if (got !== '0 2|0 1') return { bad: `with nobody steered, open and closed: ${got}` }; }
+  { const q = new Play(seed).met(); if (/\.away\b/.test(readFileSync(new URL('../../src/game/parts/traits/rules.ts', import.meta.url), 'utf8'))) return { bad: 'it chooses for itself what happens while closed, and does not ask closed.ts' }; const go = (gone) => { q.set(q.a, { trait: 'hardy', traitPoints: 30 }); delete q.w.slices.traits; q.w.away = gone ? q.w.t : null; const l = part.dawn(q.w, L); q.put(...l.map((e) => ['traits', e])); q.w.away = null; return `${l.filter((e) => e.do === 'news').length} ${rowsIn(q.w)[q.a]?.told ?? 1}`; }; const got = `${go(false)}|${go(true)}`; if (got !== '0 2|0 1') return { bad: `with nobody steered, open and closed: ${got}` }; }
   /* a level is said once, though it goes down and up again */
   p.set(p.a, { trait: 'charismatic', traitPoints: 23 }); delete p.w.slices.traits; let told = 1; const from = p.w.news.length; for (let k = 0; k < 6; k++) { told = rowsIn(p.w)[p.a]?.told ?? told; p.w.t += 1; giveRow(p.w, p.a, { hours: k % 2 ? 0 : 9, told }); p.put(...part.dawn(p.w, L).map((e) => ['traits', e])); } const n = p.w.news.slice(from).filter((x) => x.say.key === 'traits/charismatic-2' && x.who[0] === p.a).length; return n === 1 ? { n: tries.length } : { bad: `said ${n} times` };
 };

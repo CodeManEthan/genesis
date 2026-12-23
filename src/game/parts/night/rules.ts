@@ -143,7 +143,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
       if (act.kind === 'night/out') return burns(w, x) && x.light.to >= 0 ? [{ do: 'burn', id: x.id, ticks: w.t - x.light.to }, ...(slice.peat[x.id] ? [{ do: 'slice', value: { ...slice, peat: Object.fromEntries(Object.entries(slice.peat).filter(([k]) => k !== x.id)) } } as const] : [])] : [];
       const by = fuel(w, p, act); if (!by || left(w, x) >= (by.cost.oil ? DAY : 2 * LOW) || (p.plan?.slot?.startsWith('night/watch') && x.light.to >= morning(w.t))) return []; const { at, cost } = by; // an hour more than the button asks: far lands look once an hour
       if (act.kind === 'night/fill') return [{ do: 'pay', at, cost, then: [{ do: 'burn', id: x.id, ticks: cost.oil ? LAMP.oil : LAMP.wood }, { do: 'set', id: x.id, set: { n: { oil: act.data === 1 ? 1 : 0 } } }] }];
-      return [{ do: 'pay', at, cost, then: [{ do: 'burn', id: x.id, ticks: cost.peat ? FED.peat : FED.wood }, ...(cost.peat ? [{ do: 'slice', value: { ...slice, peat: { ...slice.peat, [x.id]: Math.max(x.light.to, w.t) + FED.peat } } } as const] : [])] }];
+      return [{ do: 'pay', at, cost, then: [{ do: 'burn', id: x.id, ticks: cost.peat ? FED.peat : FED.wood, ...(p.by ? { stays: 1 } as const : {}) }, /* one that a player feeds is theirs */ ...(cost.peat ? [{ do: 'slice', value: { ...slice, peat: { ...slice.peat, [x.id]: Math.max(x.light.to, w.t) + FED.peat } } } as const] : [])] }];
     }
     case 'night/post': {
       if (typeof act.on !== 'number' || apart2(act.on, c) > 11 || !postAt(w, land, act.on)) return []; const oil = act.data === 1;
@@ -232,13 +232,18 @@ const breaks = (on: Cell, n: number): Step[] => Array.from({ length: n }, () => 
 const layDown = (on: Cell, keep: number): Step => ({ do: 'act', act: { kind: 'hands/down', on, need: 0, own: 1, data: keep } });
 /** What they keep in the arms while they gather for a fire, food and nothing else, and how many feedings fit beside it. With both arms full of food it is laid down too. */
 function roomFor(w: World, p: Person): { keep: number; per: number } { let keep = 0; let room = bears(w, p); for (const k of EDIBLE) { keep += p.load[k] ?? 0; room -= (p.load[k] ?? 0) * SIZE[k]; } return room >= 1 ? { keep, per: Math.floor(room) } : { keep: 0, per: Math.max(1, Math.floor(bears(w, p))) }; }
+/** Where the nearest sticks lie that were laid by for a fire, within 20 cells. */
+function laidBy(w: World, p: Person, c: Cell, ok: (x: Cell) => boolean): Cell | null {
+  let best: Cell | null = null; for (const x of thingsOf(w, p.land, 'hands/heap')) if (x.holds?.withies && fuelOf(x.holds) && !x.trip && apart2(x.at, c) <= 400 && (best === null || apart2(x.at, c) < apart2(best, c)) && mayBurn(w, p, x, x.at, sideOf(w, p.land, x.at)) && ok(x.at)) best = x.at; return best;
+}
 /** The way to one feeding: none when it is in their arms; else from what lies round the fire or round them, else broken off at the nearest wood edge, as much as fits. Null when there is none. `at`: where they are with it. */
 function fetches(w: World, p: Person, c: Cell, by: Cell, ok: (x: Cell) => boolean): { steps: Step[]; at: Cell; broke?: 1 } | null {
-  if (fuelOf(p.load)) return { steps: [], at: c }; const { land } = p; const { keep, per } = roomFor(w, p); const clear = (on: Cell): Step[] => (loads(p.load) > keep ? [layDown(on, keep)] : []);
-  for (const at of by === c ? [c] : [by, c]) for (const x of thingsOf(w, land)) { const cost = x.holds && fuelOf(x.holds); if (!cost || x.trip || !ok(x.at) || !mayBurn(w, p, x, at, sideOf(w, land, at))) continue; const what = (Object.keys(cost) as Good[])[0]; return { steps: [{ do: 'go', to: x.at }, ...clear(x.at), { do: 'take', at: x.id, what, n: cost[what]! }], at: x.at }; }
-  const to = bushBy(w, land, by, 20, ok) ?? (by === c ? null : bushBy(w, land, c, 20, ok)); return to === null ? null : { steps: [{ do: 'go', to }, ...clear(to), ...breaks(to, by === c ? 1 : per)], at: to, broke: 1 };
+  const { land } = p; const edge = (): Cell | null => bushBy(w, land, by, 20, ok); const laid = by === c ? laidBy(w, p, c, ok) : null; // a new fire burns where the sticks for it lie
+  if (fuelOf(p.load)) return laid === null || apart2(laid, c) <= 9 ? { steps: [], at: c } : { steps: [{ do: 'go', to: laid }], at: laid }; const { keep, per } = roomFor(w, p); const clear = (on: Cell): Step[] => (loads(p.load) > keep ? [layDown(on, keep)] : []);
+  for (const at of by === c ? [laid ?? c] : [by, c]) for (const x of thingsOf(w, land)) { const cost = x.holds && fuelOf(x.holds); if (!cost || x.trip || !ok(x.at) || !mayBurn(w, p, x, at, sideOf(w, land, at))) continue; const what = (Object.keys(cost) as Good[])[0]; return { steps: [{ do: 'go', to: x.at }, ...clear(x.at), { do: 'take', at: x.id, what, n: cost[what]! }], at: x.at }; }
+  const to = edge() ?? (by === c ? null : bushBy(w, land, c, 20, ok)); return to === null ? null : { steps: [{ do: 'go', to }, ...clear(to), ...breaks(to, by === c ? 1 : per)], at: to, broke: 1 };
 }
-/** How often a fire has to be fed from then on to burn until the morning. */
+/** How often a fire has to be fed from then on to burn until the morning. No more than that is gathered, or it would lie there when they get up. */
 const nights = (w: World, from: Tick): number => Math.max(0, Math.ceil((morning(w.t) - from) / FED.wood));
 /** The fire of a player that they go to: one that burns before one that is out, then the nearest. */
 function hearthOf(w: World, p: Person, c: Cell, ok: (x: Cell) => boolean): Thing | null {
@@ -280,8 +285,8 @@ function ahead(w: World, land: LandId): Effect[] {
     const c = isNear(w, land) ? placeOf(w, p) : aboutAt(w, p); const side = sideOf(w, land, c); const may = ours(w, p); if (!dry(w, land, c) || seen.some((x) => apart2(x, c) <= 144 && sideOf(w, land, x) === side && may(x)) || others.homes.bedBy(w, p.id) || others.homes.shelterBy(w, p.id)) continue;
     const ok = (x: Cell): boolean => sideOf(w, land, x) === side && may(x) && reach(w, land, c, x); const f = hearthOf(w, p, c, ok); const by = f?.at ?? c; seen.push(c); if (f) { if (seen.includes(f.at)) continue; seen.push(f.at); }
     if (peopleIn(w, land).some((q) => q.plan?.slot === PILES && apart2(placeOf(w, q), by) <= 400 && may(placeOf(w, q))) || (f && f.light!.to < 0)) continue;
-    const n = nights(w, Math.max(dusk, f?.light!.to ?? 0)) - lies(w, p, by) - feedings(p.load); if (n <= 0) continue; const on = bushBy(w, land, by, 20, ok); if (on === null) continue; if (!f && n <= nights(w, dusk) - lies(w, p, on)) { const m = nights(w, dusk) - lies(w, p, on); if (m <= 0) continue; out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/sticks-in', pile2(w, p, on, m, on), PILES) }); continue; }
-    out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/sticks-in', pile2(w, p, on, n, f ? beside(w, p, f) : on), PILES) });
+    const need = nights(w, Math.max(dusk, f?.light!.to ?? 0)) - feedings(p.load); if (need <= lies(w, p, by)) continue; const laid = f ? null : laidBy(w, p, c, ok); const on = bushBy(w, land, laid ?? by, 20, ok); if (on === null) continue; const n = need - lies(w, p, f ? by : laid ?? on); if (n <= 0) continue;
+    /* with no fire yet the last sticks stay in the arms, to light it with, or they would be broken off once more */ const steps = pile2(w, p, on, f ? n : n - 1, f ? beside(w, p, f) : on); out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/sticks-in', f ? steps : [...steps, ...breaks(on, 1)], PILES) });
   }
   return out;
 }
@@ -296,6 +301,8 @@ function next(w: World, p: Person): Plan | null {
     /* home is over dark water: they lie down by this fire, or `hands` would send them through it */
     const t = w.towns[mineOf(p)]; const s = t?.land === land ? others.life.starts(w, p.id)?.[0] ?? heartOf(w, t) : null; if (f && s !== null && sideOf(w, land, s) !== sideOf(w, land, c) && !others.river.dry(w, land, c, s)) return plan(w, p, 'night/by-fire', [{ do: 'go', to: beside(w, p, f) }, { do: 'sleep', at: f.id }]);
   }
+  /* the light of somebody they have not met is no fire to lie by: they light their own */
+  if (by && !cold && !roof && alone(p) && isGrown(w, p)) { const f = offers.fireBy(w, land, c); const own = others.life.starts(w, p.id); if (f && own && apart2(f.at, own[1]) < apart2(f.at, own[0])) { const camp = campHere(w, p, c); if (camp.slot === LIGHTS) return camp; } }
   if (roof && !roof.beds && apart2(roof.at, c) <= 9) return null; // they are at their shelter, which gives no light and needs none
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
   if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && !p.worn && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;

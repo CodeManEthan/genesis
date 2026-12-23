@@ -21,7 +21,7 @@ const ELBOWS = 4; // how many have room at one site. Nobody is told a number
 const FULL_NIGHT = 4 * HOUR; const TIRED = 22 * HOUR; const RESTED = 7 * HOUR; // sleep that counts; awake too long; awake long enough to sleep again
 const LIE_IN = 3300; // ticks of sleep by day
 const NEAR_BED = 60_000; // hundredths of a tick: nobody walks further than an hour to a bed
-const KEEP = 2; // wood that is left for the fire when somebody fetches for what is being built
+const KEEP = 4; // wood that is left for the fire when somebody fetches for what is being built
 const BARREL = 20; // loads in one, and people to one
 const UNDER = 2; // who find room in a little shelter
 const SAME = 484; // 22 cells, squared: what stands nearer than that to a camp or a town belongs to it
@@ -331,7 +331,7 @@ function next(w: World, p: Person): Plan | null {
   if (p.trip) return null; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;
   if (dark && w.rules.work && p.trait === 'hardy' && !p.worn) { const past = w.t % (24 * HOUR) - 12 * HOUR; if (past >= 0 && past < [500, 800, 1100][others.traits.level(w, p.id) - 1]) return null; } // up a little longer, if there is work to have
   if (dark && tends(w, p)) return null;
-  if (dark ? awake >= RESTED || !w.rules.work : p.worn && awake >= TIRED) return toBed(w, p);
+  if (dark ? awake >= RESTED || !w.rules.work : p.worn && awake >= TIRED) { const bed = toBed(w, p); if (bed || dark) return bed; } // by day, with nowhere to lie down, the tired see to their water like anybody
   return dark ? null : thirst(w, p);
 }
 
