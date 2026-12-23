@@ -208,4 +208,11 @@ export const part: Part = {
   name: 'deer', version: 1, text, things: { deer: { label: 'Deer' } }, offers: offersFor, entry, done, tick, dawn,
   hour: (w, land, near) => { const made = first(w, land); return made.length ? made : near ? NONE : settled(w, land, true); },
 };
-export const offers = { hunt, game };
+/** The same, the nearest to a store first, kept until one of them is somewhere else: this is asked for everybody who has nothing to do. With those that were hit just now. */
+const ways = new WeakMap<readonly Thing[], Map<string, { ats: Cell[]; l: readonly Thing[] }>>();
+function nearest(w: World, land: LandId, side: 'h' | 'f', from: Cell): readonly Thing[] {
+  const all = deerIn(w, land); if (!all.length) return all; let m = ways.get(all); if (!m) ways.set(all, m = new Map()); const k = side + from; const had = m.get(k); if (had && all.every((x, i) => x.at === had.ats[i])) return had.l;
+  const l = all.filter((x) => sideOf(w, land, x.at) === side).sort((a, b) => apart2(a.at, from) - apart2(b.at, from)); m.set(k, { ats: all.map((x) => x.at), l }); return l;
+}
+
+export const offers = { hunt, nearest };

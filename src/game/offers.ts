@@ -22,7 +22,7 @@ export interface Offers {
   /** Who is on it; what they have with them and what they eat in a day, in meals. */
   trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null };
   jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
-  deer: { game(w: World, land: LandId, side: 'h' | 'f'): readonly Thing[]; hunt(w: World, p: Person, act: Act): Effect[] }; // what there is to hunt on a bank; what comes of a hunt that nobody saw
+  deer: { nearest(w: World, land: LandId, side: 'h' | 'f', from: Cell): readonly Thing[]; hunt(w: World, p: Person, act: Act): Effect[] }; // what there is to hunt on a bank, the nearest to a cell first; what comes of a hunt that nobody saw
 }
 
 const lit = (w: World, x: Thing) => !!x.light && (x.light.to < 0 || x.light.to > w.t);
@@ -71,7 +71,7 @@ const PLAIN: Offers = {
     weather: () => 'fair', slept: () => null,
   },
   jobs: { level: () => 1, jobOf: () => null, asked: () => false, makes: () => 'sound' },
-  deer: { game: () => [], hunt: () => [] },
+  deer: { nearest: () => [], hunt: () => [] },
 };
 
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */
