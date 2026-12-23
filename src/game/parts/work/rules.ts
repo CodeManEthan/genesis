@@ -86,11 +86,12 @@ function groundOf(w: World, land: LandId, at: Cell): Ground {
 }
 
 /* ---- somebody who asks ---- */
-interface Ask { w: World; p: Person; t: Town; S: Thing; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; hold: Cell[][]; have: Partial<Record<Good, number>> }
+interface Ask { w: World; p: Person; t: Town; S: Thing; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; held: Cell[][] | null; have: Partial<Record<Good, number>> }
 interface Source { key: string; score: number; steps: Step[]; ticks: number; why: Kind; slot: string; trade?: Job }
 const STRAIGHT = 643; const SLANT = 266; // hundredths of a tick over one cell, and what a slant is more
 const bird = (a: Cell, b: Cell): number => { const du = Math.abs((a % WIDE) - (b % WIDE)); const dv = Math.abs(Math.floor(a / WIDE) - Math.floor(b / WIDE)); return Math.max(du, dv) * STRAIGHT + Math.min(du, dv) * SLANT; };
 const home = (a: Ask, c: Cell): number => a.home(c); const NONE = 1e9; // no way there
+const holds = (a: Ask): Cell[][] => a.held ??= inHand(a.w, a.t); // the stretches in hand
 /** From one cell to another, near enough: walks are only ever looked up from a store. Never less than as the crow flies, never more than by way of the store. */
 const walk = (a: Ask, from: Cell, to: Cell): number => { if (apart2(from, a.S.at) <= 4) return home(a, to); if (apart2(to, a.S.at) <= 4) return home(a, from); const x = home(a, from); const y = home(a, to); return Math.min(x + y, Math.max(Math.abs(x - y), Math.floor((bird(from, to) * 11) / 10))); };
 const at75 = (k: number): number => Math.floor(k / 75);
@@ -112,7 +113,7 @@ const free = (a: Ask, x: Thing, g: Good): number => (x.holds?.[g] ?? 0) - taking
 /** Heaps of the town on this bank that may be fetched, and what still lies at the camp. */
 function lying(a: Ask): Thing[] {
   const { w, land, t, side } = a; const { landing, narrows } = w.lands[land].survey.places; const out: Thing[] = []; const mine = (x: Thing): boolean => x.town === t.id && !x.trip && !!x.holds && loads(x.holds) > 0 && x.id !== a.S.id; const some = thingsOf(w, land, 'hands/heap').filter(mine); const camps = a.grown ? thingsOf(w, land, 'life/store').filter(mine) : []; if (!some.length && !camps.length) return out;
-  const { hold } = a; let down: Cell[] | null = null;
+  const hold = holds(a); let down: Cell[] | null = null;
   const ours = (x: Thing): boolean => sideOf(w, land, x.at) === side && allowed(a, x.at) && home(a, x.at) < NONE && !(down ??= [...a.ix.down].map((q) => placeOf(w, q))).some((c) => apart2(c, x.at) <= 5);
   for (const x of some) if (ours(x) && (![landing, narrows].some((b) => b !== undefined && apart2(x.at, b) <= 25) || others.river.crossings(w, land).length > 0) && !hold.some((s) => apart2(x.at, s[0]) <= 9)) out.push(x);
   for (const x of camps) if (ours(x)) out.push(x); return out;
@@ -157,7 +158,7 @@ function source(a: Ask, g: Good, heaps: readonly Thing[]): Source | null {
 const felling = (a: Ask, t: Survey['trees'][number]): number => at75(walk(a, a.o, t[1])) + 140 + at75(home(a, t[1]));
 const fell = (a: Ask, t: Survey['trees'][number]): Source | null => { if (!allowed(a, t[1])) return null; const ticks = felling(a, t); return { key: `${10_000 + t[0]}`, score: Math.floor((ticks * 12) / (MEAL * 2)), steps: [go(t[1]), { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' } }], ticks, why: 'work/fell', slot: `tree/${t[0]}`, trade: 'builder' }; };
 /** The trees nobody is out for: the first few from the store, and those about where they stand. */
-function nearest(a: Ask, k: Ground): Survey['trees'] { const out: Survey['trees'] = []; let n = 0; const far = apart2(a.o, a.S.at) > BESIDE; const { hold } = a; for (const t of k.trees) { if (hold.some((s) => apart2(t[1], s[0]) <= 16)) continue; /* what falls there is the great way's */ const by = far && apart2(t[1], a.o) <= BESIDE; if (n >= BESTS && !by) { if (!far) break; continue; } if (fellers(a.ix, t[0])) continue; out.push(t); if (!by) n++; } return out; }
+function nearest(a: Ask, k: Ground): Survey['trees'] { const out: Survey['trees'] = []; let n = 0; const far = apart2(a.o, a.S.at) > BESIDE; const hold = holds(a); for (const t of k.trees) { if (hold.some((s) => apart2(t[1], s[0]) <= 16)) continue; /* what falls there is the great way's */ const by = far && apart2(t[1], a.o) <= BESIDE; if (n >= BESTS && !by) { if (!far) break; continue; } if (fellers(a.ix, t[0])) continue; out.push(t); if (!by) n++; } return out; }
 /** The first of some places at which nobody is, or else the one with the fewest. */
 function spare(ix: Claims, kind: Kind, l: readonly Cell[]): Cell | null { let best: Cell | null = null; let least0 = 0; for (const c of l) { const n = count(ix, `${kind}|${c}`); if (!n) return c; if (best === null || n < least0) { best = c; least0 = n; } } return best; }
 const give = (a: Ask, s: Source | null): Plan | null => (s ? plan(a, s.why, s.steps, s.slot, s.trade) : null);
@@ -241,7 +242,7 @@ function takeOn(a: Ask, k: Task): Plan | null {
 }
 /** Stones or timber to the nearest stretch, and then the work of laying it. */
 function onWay(a: Ask, heaps: readonly Thing[]): Plan | null {
-  const { w, t, ix, land, p } = a; if (!a.grown) return null; const l = a.hold; if (!l.length) return null; if (count(ix, `way|${t.id}`) >= most(w, t)) return null;
+  const { w, t, ix, land, p } = a; if (!a.grown) return null; const l = holds(a); if (!l.length) return null; if (count(ix, `way|${t.id}`) >= most(w, t)) return null;
   for (const [on] of l) {
     if (!allowed(a, on)) continue; const lies = piled(heapsBy(w, t, on)); const slot = `way/${on}`; const working = count(ix, `work/way|${on}`); const out = count(ix, `slot|${slot}`) - working; const there = at75(walk(a, a.o, on)); const back = at75(home(a, on));
     if (matter(lies)) { if (working < HANDS && fits(a, there + HOUR + back)) return plan(a, 'work/way', [go(on), { do: 'act', act: { kind: 'work/way', on, need: STRETCH } }], slot); continue; }
@@ -300,7 +301,7 @@ function next(w: World, p: Person): Plan | null {
   const { land } = p; const here = near(w).includes(land); const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); if (!grown && dayOf(w.t) - p.born < 96) return null;
   /* a far land lives its hour in one go, by the clock of its beginning: the hour in hand counts as gone, or what is begun last would end in the dark */
   const by = apart2(c, S.at) <= ABOUT && side === sideOf(w, land, S.at); // whoever is about the store is reckoned to stand at it: they all get the same answer
-  const a: Ask = { w, p, t, S, c, o: by ? S.at : c, land, grown, weak: !grown || p.health <= 6, side, ix: claimsOf(w, land), end: w.t - past + until - (here ? 0 : HOUR) - (by ? 85 : 0), n: eatsOf(w, t.id), job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, S.at), minds: others.boar.minds, hold: inHand(w, t), have: {} };
+  const a: Ask = { w, p, t, S, c, o: by ? S.at : c, land, grown, weak: !grown || p.health <= 6, side, ix: claimsOf(w, land), end: w.t - past + until - (here ? 0 : HOUR) - (by ? 85 : 0), n: eatsOf(w, t.id), job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, S.at), minds: others.boar.minds, held: null, have: {} };
   if (!loads(p.load) && grown) { const l = homeward(a, false); if (l) return l; } if (home(a, c) >= NONE) return null; if (sideOf(w, land, S.at) !== side) return grown && !loads(p.load) ? homeward(a, true) : null; if (!loads(p.load) && forHands(a)) return null;
   return some(a) ?? (grown && !loads(p.load) ? homeward(a, true) : null);
 }
@@ -327,7 +328,7 @@ function listed(a: Ask): Plan | null {
     return plan(a, 'work/home', [go(S.at), ...puts(S.id, p.load)]);
   }
   /* what lies at their feet: nobody leaves behind what they have just cut */
-  const { hold } = a; const feet = heaps.filter((x) => apart2(x.at, c) <= FEET && apart2(x.at, S.at) > 4);
+  const hold = holds(a); const feet = heaps.filter((x) => apart2(x.at, c) <= FEET && apart2(x.at, S.at) > 4);
   for (const x of feet) for (const g of GOODS) if (free(a, x, g) > 0 && (grown || FEEDS[g])) { if (g === 'wood' && have(a, 'wood') >= Math.max(FIRE, keepOf(w, t, 'wood')) && hold.some((s) => apart2(s[0], x.at) <= BESIDE)) { const q = onWay(a, [x]); if (q) return q; } if (!over(FEEDS[g] ? MEALS : g)) { const s = fetch(a, x, FEEDS[g] ? MEALS : g, heaps); if (s && fits(a, s.ticks)) return give(a, s); } }
 
   /* what the town is short of */

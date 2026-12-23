@@ -76,7 +76,7 @@ export function unrun(s: string): string { return s.replace(/(\d{1,4})(\D)/g, (_
 export function run(s: string): string { return s.replace(/(.)\1+/g, (m, c) => m.length + c); }
 
 export type Mode = 'foot' | 'cart' | 'beast';
-interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<number, Field>; doors: Map<Cell, Cell> }
+interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<number, Field>; asked: Map<number, number>; best: number; doors: Map<Cell, Cell> } // `asked`: how often for a map that is not there; `best`: the most pace there is, 100 at least
 /** How far from everywhere to one cell, worked out outwards and only as far as somebody has asked. */
 interface Field { d: Int32Array; buckets: number[][]; b: number; pace: Uint16Array }
 const grids = new WeakMap<Survey, Grid>();
@@ -101,7 +101,7 @@ export function gridOf(w: World, land: LandId): Grid {
     if (x.way.beast) pace.beast[c] = Math.max(pace.beast[c], x.way.pace);
   }
   const doors = new Map<Cell, Cell>(); for (const x of thingsOf(w, land)) if (x.shut) for (const c of x.shut) { pace.foot[c] = pace.cart[c] = pace.beast[c] = 0; if (x.door !== undefined) doors.set(c, x.door); }
-  g = { stamp: l.stamp, ground, pace, fields: g ? spared(g, pace) : new Map(), doors };
+  g = { stamp: l.stamp, ground, pace, fields: g ? spared(g, pace) : new Map(), asked: new Map(), best: thingsOf(w, land).reduce((n, x) => Math.max(n, x.way?.pace ?? 0), 100), doors };
   grids.set(l.survey, g); lastSurvey = l.survey; lastGrid = g;
   return g;
 }
@@ -168,9 +168,32 @@ export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w,
 /** From a to b in hundredths of a tick. Both ends are stood on open ground first, which makes it the same both ways,
  * so whichever end is already worked out gives the same answer. Nothing may ever depend on what happens to be kept. */
 export const cost = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foot'): number => {
-  const x = stand(w, land, a, mode); const y = stand(w, land, b, mode); const kept = gridOf(w, land).fields;
-  return kept.has(keyOf(x, mode)) && !kept.has(keyOf(y, mode)) ? field(w, land, x, y, mode)[y] : field(w, land, y, x, mode)[x];
+  const x = stand(w, land, a, mode); const y = stand(w, land, b, mode); const g = gridOf(w, land); const kx = keyOf(x, mode); const ky = keyOf(y, mode);
+  if (g.fields.has(ky)) return field(w, land, y, x, mode)[x]; if (g.fields.has(kx)) return field(w, land, x, y, mode)[y];
+  /* few walks have an end that others go to as well: a map is only made of a place that is asked for again and again */
+  const ny = (g.asked.get(ky) ?? 0) + 1; const nx = (g.asked.get(kx) ?? 0) + 1; if (ny < MAPPED && nx < MAPPED) { g.asked.set(ky, ny); g.asked.set(kx, nx); const n = between(g, x, y, mode); if (n >= 0) return n; }
+  return nx > ny ? field(w, land, x, y, mode)[y] : field(w, land, y, x, mode)[x];
 };
+const MAPPED = 6; // so often is a walk to or from a place looked up by itself before there is a map of it
+const MOST_LOOKS = 700; // cells a search looks at before it gives up
+const reached0 = new Int32Array(WIDE * HIGH); const seen = new Int32Array(WIDE * HIGH); let search = 0; const heapK: number[] = []; const heapC: Cell[] = [];
+/** One walk by itself, looked for towards its end: the same number as from a map. -1 when it is a long search, or there may be no way. */
+function between(g: Grid, a: Cell, b: Cell, mode: Mode): number {
+  if (a === b) return 0; const pace = g.pace[mode]; const line = Math.floor((STRAIGHT * 100) / g.best); const slant = Math.floor((SLANT * 100) / g.best); const bu = b % WIDE; const bv = (b - bu) / WIDE; search++; let n = 0;
+  const left = (u: number, v: number): number => { const du = u < bu ? bu - u : u - bu; const dv = v < bv ? bv - v : v - bv; return du > dv ? dv * slant + (du - dv) * line : du * slant + (dv - du) * line; }; // never more than what is still to go
+  const add = (c: Cell, k: number): void => { let i = n++; while (i > 0) { const o = (i - 1) >> 1; if (heapK[o] <= k) break; heapK[i] = heapK[o]; heapC[i] = heapC[o]; i = o; } heapK[i] = k; heapC[i] = c; };
+  const au = a % WIDE; reached0[a] = 0; seen[a] = search; add(a, left(au, (a - au) / WIDE) * 1e6);
+  for (let looks = 0; n > 0;) {
+    const c = heapC[0]; const key = heapK[0]; n--; if (n > 0) { const k = heapK[n]; const x = heapC[n]; let i = 0; for (;;) { let o = 2 * i + 1; if (o >= n) break; if (o + 1 < n && heapK[o + 1] < heapK[o]) o++; if (heapK[o] >= k) break; heapK[i] = heapK[o]; heapC[i] = heapC[o]; i = o; } heapK[i] = k; heapC[i] = x; }
+    const dc = reached0[c]; if (c === b) return dc; const cu = c % WIDE; const cv = (c - cu) / WIDE; if (key > (dc + left(cu, cv)) * 1e6 - dc) continue; if (++looks > MOST_LOOKS) return -1; const here = pace[c];
+    for (let k = 0; k < 8; k++) {
+      const u = cu + NB[k][0]; const v = cv + NB[k][1]; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH) continue; const m = v * WIDE + u; const p = pace[m]; if (!p) continue; if (k > 3 && (!pace[cv * WIDE + u] || !pace[v * WIDE + cu])) continue;
+      const slow = here && here < p ? here : p; const nd = dc + (slow === 100 ? (k > 3 ? SLANT : STRAIGHT) : Math.floor(((k > 3 ? SLANT : STRAIGHT) * 100) / slow)); if (seen[m] === search && reached0[m] <= nd) continue;
+      seen[m] = search; reached0[m] = nd; add(m, (nd + left(u, v)) * 1e6 - nd); // of two that look alike the one further on
+    }
+  }
+  return -1;
+}
 /** `cost` on foot from anywhere to one place, for whoever asks it many times over while nothing changes. */
 export function costTo(w: World, land: LandId, to: Cell): (from: Cell) => number {
   const y = stand(w, land, to); const f = fieldOf(w, land, y, 'foot'); return (a) => { const x = f.pace[a] ? a : stand(w, land, a); return f.d[x] < f.b * B ? f.d[x] : field(w, land, y, x)[x]; };
@@ -300,6 +323,11 @@ export function holder(w: World, at: string): Goods | null {
 export function shift(g: Goods, what: keyof Goods, n: number): number {
   const had = g[what] ?? 0; const now = Math.max(0, had + n); if (now) g[what] = now; else delete g[what]; return now - had;
 }
+/** A copy, but for what is in the world already and is the same thing: a slice comes back every hour with little in it that is new. */
+function renewed(v: unknown, old: unknown): unknown {
+  if (v === old || typeof v !== 'object' || v === null) return v; if (Array.isArray(v)) { const l = Array.isArray(old) ? old : []; return v.map((x, i) => renewed(x, l[i])); }
+  const was = (typeof old === 'object' && old !== null ? old : {}) as Record<string, unknown>; const out: Record<string, unknown> = {}; for (const k of Object.keys(v)) out[k] = renewed((v as Record<string, unknown>)[k], Object.hasOwn(was, k) ? was[k] : undefined); return out;
+}
 export function apply(w: World, part: PartName, list: readonly Effect[], bag: Bag): void {
   for (const e of list) {
     const no = (why: string) => { bag.refused.push({ part, e, why }); }; if (STIRS.has(e.do)) shuffled(w);
@@ -395,7 +423,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'unsight': w.sightings = w.sightings.filter((s) => s.id !== e.id); break;
       case 'news': tell(w, { t: w.t, weight: e.weight, who: e.who, at: e.at, land: e.land, say: e.say, ...(e.why ? { why: e.why } : {}) }); break;
       case 'ask': { const n = e.k.split('/')[0]; const p = partOf(bag, n); if (p?.entry) apply(w, p.name, p.entry(w, { k: e.k, d: e.d, by: 'u0', t: w.t }), bag); break; }
-      case 'slice': w.slices[part] = structuredClone(e.value); break;
+      case 'slice': w.slices[part] = renewed(e.value, w.slices[part]); break;
     }
   }
 }
