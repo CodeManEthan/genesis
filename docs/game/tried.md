@@ -502,4 +502,27 @@ He does not stop for a bow yet in play, because nobody makes one before `jobs`; 
 | `work` | hands out `boar/fence-`, `boar/pick-` and `boar/fill-` | No part asks for `tasks` yet, so until then only whoever is being controlled sets hurdles |
 | `river.check.mjs`, `swept`, after `p.alone();` | `for (const x of thingsOf(p.w, L, 'boar/boar')) p.put(['boar', { do: 'gone', id: x.id }]);` | In valleys 105 and 147 a load of food comes ashore beside his ground, and he eats it. With the line 200 of 200 |
 | `night.check.mjs`, `trip` | `(p.p(i).hand !== 'torch' && !litAt(p.w, L, p.at(i)))` for `p.p(i).hand !== 'torch'` | In valley 8 they walk in the light of the squad beside them and need none of their own. Without this part the same happens in valley 47. With the line 10 of 10 |
+| `src/Catalog.tsx`, "The wolf is a picture of a wolf" | for "he is no more alive than the wolf is": "on the homepage he is no more alive than the wolf is, and in the game he stands, goes round, charges, eats and runs (`parts/boar`)" | The note was written before he was |
+| `src/Catalog.tsx`, "The early places are drawn in every state…" | after its first sentence: "In the game the boar's thicket is lived in: six bushes, his ground, the hurdles (`parts/boar`)." | The same |
 | `page/frame.ts`, `see` | the feet of `boar/boar`, when he is within 12 cells of whoever is being controlled | So that the trees before him turn part clear, as they do before people. Until then his own picture is laid over them, faintly |
+
+### Measured
+
+`big` before and after, in turn on the same machine, with nothing else running. Three runs before and three after, milliseconds; the third after is the one within `check:game`.
+
+| Row | Limit | Before | After |
+| --- | --- | --- | --- |
+| 5,000 people, a second, half | 4 | 2.8, 2.0, 3.3 | 2.3, 3.8, 3.4 |
+| The same, 95 in 100 | 15 | 13, 8.4, 13 | 9.0, 15, 13 |
+| The same, the longest tick | 16 | 15, 11, 10 | 10, 7.8, 12 |
+| Everybody far, the worst second | 50 | 29, 27, 48 | 61, 40, 62 |
+| A night closed | 2,500 | 1,357, 1,645, 1,534 | 1,428, 1,148, 1,674 |
+| 500 in squads by day, 99 in 100 | 4 | 3.1, 1.7, 3.0 | 2.3, 2.4, 2.8 |
+| The same, the beginning of an hour | 16 | 14, 7.2, 9.7 | 7.5, 14, 8.8 |
+| 100 at work in deep night, 99 in 100 | 4 | 2.5, 2.4, 2.7 | 2.0, 3.3, 3.2 |
+
+This part's own share, by a clock around each of its functions: in the world of 5,000 a second costs it 0.06 ms at half and 1.2 ms at worst; with everybody far it is 0.4 ms or less of the worst second.
+
+"Everybody far" is at its limit with or without him. The same build with his rules switched off and on, ten runs each in turn: off 23 to 61 ms, 43 on average, over 50 in 3; on 26 to 58 ms, 46 on average, over 50 in 4. What makes it is the hour's work of all parts, which falls into the seconds 39 to 42 of that row. Whoever owns `core` could spread it over more ticks.
+
+By touch alone at 390 x 844, 30 valleys: 30 played through, 15 by the fence and 15 by the spear, all with the person on their feet at the end, health 6 to 10. In 9 of them the script came to the bush when he had already eaten too much for a whole picking, the button said so, and it did not press. On an earlier turn somebody worn out went down in valley 22: they fought in the open at 2 health a charge, as the button said.
