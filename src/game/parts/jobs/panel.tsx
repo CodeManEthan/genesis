@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { feeds, isDark, isGrown, peopleOf, thingsOf } from '../../core.ts';
+import { feeds, isDark, isGrown, loads, peopleOf, stock, thingsOf } from '../../core.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { JOBS, MEAL, type Job, type Person, type PersonId, type ThingId, type World } from '../../types.ts';
 import { townAt } from '../../page/towns.ts';
@@ -22,10 +22,10 @@ const hasKeys = (): boolean => !matchMedia('(hover: none) and (pointer: coarse)'
 /** Why somebody who was asked to build is not at it just now, or null. */
 function waits(w: World, p: Person): string | null {
   if (!w.rules.work || p.by || p.aim !== 'builder' || !others.jobs.asked(w, p.id) || p.plan?.trade === 'builder' || isDark(w.t)) return null; const town = p.stays ?? p.town; const sites = thingsOf(w, p.land, 'homes/site').filter((x) => x.town === town);
-  if (!sites.length) return 'nothing is begun that needs a builder'; if (feeds(w.things[others.life.storeOf(w, p.id)]?.holds ?? {}) < others.life.eats(w, town) * MEAL) return 'gets food for the morning first'; return sites.some((x) => x.holds?.wood) ? null : 'the house needs wood first';
+  if (!sites.length) return 'nothing is begun that needs a builder'; if (feeds(stock(w, p.stays ?? p.town)) < others.life.eats(w, town) * MEAL) return 'gets food for the morning first'; return sites.some((x) => loads(x.holds ?? {}) > 0) ? null : 'what is being built needs wood or sticks first';
 }
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
-  const [open, setOpen] = useState(false); const [said, setSaid] = useState(''); const w = v.w as World; const grown = isGrown(w, p); const may = grown && p.down === null && p !== v.me && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); setSaid(job ? (feeds(w.things[others.life.storeOf(w, p.id)]?.holds ?? {}) < others.life.eats(w, p.stays ?? p.town) * MEAL ? `${p.name} says yes, and gets food first.` : `${p.name} says yes, and begins as soon as there is such work.`) : `${p.name} does as they like.`); };
+  const [open, setOpen] = useState(false); const [said, setSaid] = useState(''); const w = v.w as World; const grown = isGrown(w, p); const may = grown && p.down === null && p !== v.me && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); setSaid(job ? (feeds(stock(w, p.stays ?? p.town)) < others.life.eats(w, p.stays ?? p.town) * MEAL ? `${p.name} says yes, and gets food first.` : `${p.name} says yes, and begins as soon as there is such work.`) : `${p.name} does as they like.`); };
   const onKey = useRef<(k: string) => void>(() => {}); onKey.current = (k) => { if (!may) return; if (k === 'j') setOpen(!open); else if (open && k >= '1' && k <= '5') ask(JOBS[Number(k) - 1] ?? null); };
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const box = useRef<HTMLDivElement>(null); useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }); }, [open]); // the last row of the card lies over what is below it

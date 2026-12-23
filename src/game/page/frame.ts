@@ -10,6 +10,7 @@ import { PAINTERS } from '../parts/painters.ts';
 import { aimPic, bannerPic, barPic, dotPic, goalPic, grown, hearthPic, wornPic } from '../parts/life/art.ts';
 import { figureOf, lookOf, markPic, markerTip, personPic, settled, sharedLook, shinePic, type Dressed } from './crowd.ts';
 import { CH, CW, cellPx, spotOf, tileOf, type Px } from './ground.ts';
+import { isThere } from './towns.ts';
 import { FULL_PEOPLE, OWN_LOOKS, PASS_MS, STEPS, type Steps } from './settings.ts';
 import type { Frame, Painter, Pic, Reach, Shift, Stamp, View } from './types.ts';
 
@@ -227,7 +228,7 @@ export function makeFramer(steps: Steps = STEPS) {
   }
   function far(v: Seen, flat: Stamp[], shine: Stamp[]): void {
     flat.push(...worn(v)); const beat = Math.floor(v.clock * 2); const k = Math.round(v.dark * 4) / 4;
-    if (k > 0 && v.mark > 2) for (const t of Object.values(v.w.towns)) if (t.land === v.land && sizeOf(v.w, t.id)) { const [x, y] = cellPx(t.at); shine.push({ pic: grown(hearthPic(), v.mark - 1), x, y, fade: k }); }
+    if (k > 0 && v.mark > 2) for (const t of Object.values(v.w.towns)) if (t.land === v.land && sizeOf(v.w, t.id) && isThere(v.w as World, t)) { const [x, y] = cellPx(heartOf(v.w as World, t)); shine.push({ pic: grown(hearthPic(), v.mark - 1), x, y, fade: k }); }
     for (const q of Object.values(v.w.squads)) if (q.land === v.land && q.order.do !== 'hold' && q.order.do !== 'camp') { const [x, y] = cellPx(q.trail[0]); shine.push({ pic: grown(bannerPic(beat), v.mark), x, y }); }
     if (v.dots) for (const p of v.shown) if (p !== v.me) { const b = bodies.get(p.id)!; shine.push({ pic: grown(dotPic(false, false), v.mark), x: b.x, y: b.y }); }
     if (v.me) { const b = bodies.get(v.me.id); if (b) shine.push({ pic: grown(dotPic(true, Math.sin(v.clock * 4) > 0), v.mark), x: b.x, y: b.y }); }

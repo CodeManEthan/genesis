@@ -45,13 +45,13 @@ function scan(seeds = [1, 2, 3]) {
   return { buttons, nos, makes, bad: [...bad], n };
 }
 const long = (key, t) => [...(t.split(' ').length > MOST.words ? [`${key} has ${t.split(' ').length} words: "${t}"`] : []), ...(t.length > MOST.letters ? [`${key} has ${t.length} letters: "${t}"`] : [])];
-/** Below a square there is room for two short lines, with the price in goods before it; on the pages behind More and Make for a little longer ones. */
-const tall = (o) => { const t = under(o); const most = o.make ? LINE.page : LINE.square; return linesOf(t, most) > LINE.most ? [`below ${o.say.key} there are ${linesOf(t, most)} lines: "${t}"`] : []; };
+/** Below a square there is room for two short lines, with the price in goods before it; on the page behind Make the price is pictures, and the lines are a little longer. */
+const tall = (o) => { const t = o.make ? (o.whyNot ? words(o.whyNot) : small(o.say)) : under(o); const most = o.make ? LINE.page : LINE.square; return linesOf(t, most) > LINE.most ? [`below ${o.say.key} there are ${linesOf(t, most)} lines: "${t}"`] : []; };
 /** The longest that can stand in a button. */
 const FULL = (key) => ({ what: /take-up/.test(key) ? 'line' : 'hide', name: 'Juniper', n: 9, old: 'hide' });
 
 /* ---- what is written ---- */
-const files = () => ['src/game/page/tips.ts', 'src/game/page/words.ts', 'src/game/page/engine.ts', 'src/game/page/TheGame.tsx', ...readdirSync(`${root}src/game/parts`, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => ['words.ts', 'panel.tsx', 'larder.ts'].map((f) => `src/game/parts/${d.name}/${f}`))].filter((f) => existsSync(root + f));
+const files = () => ['src/game/page/tips.ts', 'src/game/page/words.ts', 'src/game/page/engine.ts', 'src/game/page/TheGame.tsx', ...['Inside.tsx', 'Naming.tsx', 'making.ts', 'towns.ts', 'account.ts'].map((f) => `src/game/page/${f}`), ...readdirSync(`${root}src/game/parts`, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => ['words.ts', 'panel.tsx', 'larder.ts'].map((f) => `src/game/parts/${d.name}/${f}`))].filter((f) => existsSync(root + f));
 /** Every text in those files that is shown, not a key or a piece of style. */
 function texts() {
   const out = []; for (const f of files()) {

@@ -173,7 +173,7 @@ function steps(h, seed) {
     const where = await lie(); if (where !== 'hands/fire') await stop(`they lie down by ${where} and not by the fire`); await sleep(300); await shot('over-there'); const t0 = h.w.t; const r = await asleep(); const bad = h.w.news.filter((n) => n.t >= t0 - 1200 && n.say.key === 'wolves/bitten')[0]; if (bad || r.s.me.health < health) await stop(`a night in the light cost health: ${health} and then ${r.s.me.health}`); if (den !== undefined && ![...r.is].some((x) => x !== 'sleep')) await stop('the wolves slept through the night'); did.wolves = r.near; await shot('morning-there');
   };
   const home = async () => { await empty(); const s = await see(); const at = heart(); await mustGo(at, 3, 'home'); if (side((await see()).at) === 'f' && side(at) !== 'f') await stop('not home'); await shot('home'); };
-  return { did, gather, meet, camp, dark, axe, house, sign, bed: async () => { if (!did.nights) await toMorning(); if (!did.beds) await stop('no night in a bed'); }, trade, squad, boar, river, beyond, home };
+  return { did, gather, meet, camp, dark, axe, house, sign, bed: async () => { if (!did.beds) await toMorning(); if (!did.beds) await stop('no night in a bed'); }, trade, squad, boar, river, beyond, home };
 }
 
 async function play(b, url, seed) {
