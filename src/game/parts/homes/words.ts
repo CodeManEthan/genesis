@@ -1,7 +1,7 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it: what it gives. What it takes the page adds itself */
-  'mark-shelter': 'Little shelter', 'mark-shelter+': 'Two can sleep in it', 'mark-basket': 'Basket', 'mark-basket+': 'A small store', 'mark-store': 'Wooden store', 'mark-store+': 'As big as eight baskets', 'mark-barrel': 'Water barrel', 'mark-barrel+': 'Water for twenty a day', 'mark-sign': 'Town sign', 'mark-sign+': 'Names this place',
+  'mark-shelter': 'Little shelter', 'mark-shelter+': 'Two can sleep in it', 'mark-basket': 'Basket', 'mark-basket+': 'A small store', 'mark-store': 'Wooden store', 'mark-store+': 'As big as eight baskets', 'mark-barrel': 'Water barrel', 'mark-barrel+': 'Holds water for twenty', 'mark-sign': 'Town sign', 'mark-sign+': 'Names this place',
   'mark-house': 'House', 'mark-house+': 'Three beds', 'mark-house-rough': 'House', 'mark-house-rough+': 'Only two beds', 'mark-cart': 'Cart', 'mark-cart+': 'Brings 24 wood at once', 'mark-cart-rough': 'Cart', 'mark-cart-rough+': 'Brings 16 wood at once',
   'build-shelter': 'Build the shelter', 'build-basket': 'Weave the basket', 'build-store': 'Build the store', 'build-barrel': 'Build the barrel', 'build-sign': 'Put up the sign', 'build-house': 'Build the house', 'build-cart': 'Build the cart',
   draw: 'Get water', drink: 'Drink', 'drink+': 'Once a day', clear: 'Cancel this', stack: 'Add {what}', pour: 'Put water in barrel',
