@@ -7,7 +7,7 @@ interface Carried { of: readonly Person[]; at: Map<Person, Bringing>; sum: Map<T
 const carried = new WeakMap<World, Map<LandId, Carried>>();
 /** What the people of each town in a land have in their arms or are out for. Counted once, and then only those are looked at whose plan or load may be another. */
 export function carriedIn(w: World, land: LandId): Carried {
-  let m = carried.get(w); if (!m) carried.set(w, m = new Map()); const of = peopleIn(w, land); const some = stirredIn(w, land, 'hands'); let k = m.get(land); let l = some;
+  let m = carried.get(w); if (!m) carried.set(w, m = new Map()); const of = peopleIn(w, land); const some = stirredIn(w, land, 'arms'); let k = m.get(land); let l = some;
   if (!k || k.of !== of) { m.set(land, k = { of, at: new Map(of.map((p) => [p, { p, town: p.town, wood: 0, meals: 0 }])), sum: new Map() }); l = null; }
   for (const p of l ?? of) {
     const o = k.at.get(p)!; const { wood, meals } = brings(w, p); if (o.town === p.town && o.wood === wood && o.meals === meals) continue;
@@ -21,4 +21,4 @@ function brings(w: World, q: Person): { wood: number; meals: number } {
   return { wood, meals };
 }
 /** For the checks: whoever brings something else than was counted, and nobody said so. */
-export function uncounted(w: World): string | null { for (const [land, k] of carried.get(w) ?? []) { const some = waiting(w, land, 'hands'); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) { const b = brings(w, o.p); if ((b.wood !== o.wood || b.meals !== o.meals || o.p.town !== o.town) && !some.includes(o.p)) return `${o.p.id} brings something else, and nobody told hands`; } } return null; }
+export function uncounted(w: World): string | null { for (const [land, k] of carried.get(w) ?? []) { const some = waiting(w, land, 'arms'); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) { const b = brings(w, o.p); if ((b.wood !== o.wood || b.meals !== o.meals || o.p.town !== o.town) && !some.includes(o.p)) return `${o.p.id} brings something else, and nobody told what is in the arms`; } } return null; }

@@ -66,7 +66,9 @@ const wet = (g: string, c: Cell): boolean => { const u = c % WIDE; for (let dv =
 /** What the land has about a cell, as the crow flies and whatever is built: looked up once. */
 interface About { trees: Survey['trees']; cells: Cell[]; banks: Cell[]; grass: Cell[] }
 const abouts = new WeakMap<Survey, Map<Cell, About>>();
-const apart = (l: readonly Cell[], gap: number, n: number): Cell[] => { const out: Cell[] = []; for (const c of l) if (!out.some((x) => apart2(x, c) < gap)) { out.push(c); if (out.length === n) break; } return out; };
+const apart = (l: readonly Cell[], gap: number, n: number): Cell[] => { // whatever is too close to one that was taken is marked, so that nobody asks each of them
+  const out: Cell[] = []; const shut = new Uint8Array(WIDE * HIGH); const r = Math.ceil(Math.sqrt(gap)); for (const c of l) if (!shut[c]) { out.push(c); if (out.length === n) break; const u = c % WIDE; const v = Math.floor(c / WIDE); for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv < gap && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) shut[c + dv * WIDE + du] = 1; } return out;
+};
 /** The same of a whole bank, in no order: a town after another begins from it. */
 interface Bank { trees: Survey['trees']; wood: Cell[]; banks: Cell[]; grass: Cell[] }
 const sides = new WeakMap<Survey, Map<string, Bank>>();

@@ -3,7 +3,7 @@ import {
   FEEDS, GOODS, HIGH, HOUR, MEAL, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, tally, thingsOf, whereIs } from '../../core.ts';
 import { FULL, armed, frees, full, goAnd, has, isCell, lack, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
@@ -161,11 +161,10 @@ function cartBy(w: World, p: Person, c: Cell): Cell | null {
   return best;
 }
 /** How many are at one kind of work, or on their way to it, on each cell. `but`: leave them out. */
-function atWork(w: World, land: LandId, kind: Kind, but: Person): Map<Cell, number> {
-  const m = new Map<Cell, number>();
-  for (const q of peopleIn(w, land)) if (q.plan && q !== but) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === kind && typeof s.act.on === 'number') m.set(s.act.on, (m.get(s.act.on) ?? 0) + 1); break; }
-  return m;
+function atWork(w: World, land: LandId, kind: Kind, but: Person): { get(c: Cell): number | undefined } {
+  const all = tally(w, land, 'hands', outAt); const own = outAt(but); return { get: (c) => { const k = `${kind}|${c}`; const n = all.get(k); return n === undefined ? n : n - (own === k ? 1 : 0); } };
 }
+const outAt = (p: Person): string | undefined => { if (p.plan) for (const s of p.plan.steps) if (s.do === 'act') return typeof s.act.on === 'number' ? `${s.act.kind}|${s.act.on}` : undefined; return undefined; };
 
 /* ---- the work is done ---- */
 function ready(w: World, p: Person, act: Act): boolean {
