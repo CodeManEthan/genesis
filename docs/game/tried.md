@@ -1264,7 +1264,7 @@ The last step, the end of an hour piece by piece, was measured tick by tick agai
 
 Whoever fells, gathers or fetches from a heap far off goes up to four times in one plan, while the town lacks it and the light lasts (`again`). In nine hours of the big scene the answers of `work` fell from 17,900 to 13,500, those to fell a tree from 2,111 to 635. What the towns have after a week stays as it was.
 
-- **It saved little time.** The answers cost as much in all as before: most of an answer is what has to be looked up anew because somebody did something, and whoever asks next pays for it. Fewer askers each pay more.
+- **It saved little time.** The answers cost as much in all as before: most of an answer is what has to be looked up anew because somebody did something, and whoever asks next pays for it. Fewer askers each pay more. With and without it a second took the same; the closed game was once 8 in 100 quicker with it and once 5 in 100 slower than before it, which is what the machine makes of the same code.
 - **Two stretches of the great way in one plan** were left out: a tenth less was laid in a week.
 - **The hour is spread evenly over 13 seconds** and ends there. Fitted by the clock, somebody who is asked nothing costs 14 thousandths of a millisecond, an answer of `work` 83 more, any other 31 more, a piece of an hour's end 0.8 for each person: near enough to the numbers in `share`.
 
