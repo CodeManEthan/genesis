@@ -375,7 +375,7 @@ function next(w: World, p: Person): Plan | null {
     const sticks = kept ? (goes('withies') ? short('withies', STICKS, 1) - (has1.withies ?? 0) : 0) : fuelOf(p.load) ? 0 : FIRE; const n = holdsYet(w, p, 'withies'); // whoever has no store has a fire for the night in the arms
     if ((kept ? open('withies', sticks) : sticks > 0) && n >= TWIGS) { const to = bushBy(w, p, h, 'hands/break'); if (to !== null) { const k = Math.min(Math.floor(n / TWIGS), Math.ceil(sticks / TWIGS)); return errand('hands/sticks', to, BREAK(to), k, kept ? { withies: k * TWIGS } : {}); } }
     if (kept && goes('stone') && open('stone', short('stone', STONES, 1) - (has1.stone ?? 0)) && holdsYet(w, p, 'stone') > 0) { const to = stoneBy(w, p, h, mid); if (to !== null) return errand('hands/stones', to, PICK(to), 1, { stone: 1 }); }
-    if (kept && grown && goes('wood') && open('wood', short('wood', WOOD, 1) - (has1.wood ?? 0)) && !full(w, p)) {
+    const wood = short('wood', WOOD, 1) - (has1.wood ?? 0); if (kept && grown && goes('wood') && wood >= 2 && open('wood', wood) && /* a tree gives two at least, and what goes in nowhere stays lying */ !full(w, p)) {
       const l = lying((g) => (g.wood ? 'wood' : undefined)); if (l) return l;
       if (!has(p, 'axe')) { const slot = `hands/arm-${mine}`; const l = peopleOf(w, mine).some((q) => q.plan?.slot === slot) ? null : armed4(w, p, h, 'axe'); if (l) return plan('hands/arming', l, slot); } // one at a time
       else { const busy = atWork(w, land, 'hands/fell', p); const gone = felled(w, land); const ok = ([id, x]: Tree): boolean => !gone.has(id) && ours(x) && (busy.get(x) ?? 0) < CROWD.tree && !others.boar.minds(w, land, x) && usable(w, land, mid, x);
