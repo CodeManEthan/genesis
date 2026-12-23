@@ -30,7 +30,7 @@ async function play(b, url, seed) {
   const act = async (t) => {
     await shut(); for (let tries = 0; tries < 3; tries++) {
       for (let i = 0; i < 14; i++) { if (await p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].some((e) => __is(e, t)), t)) break; await sleep(80); } for (let was = null, same = 0, i = 0; same < 3 && i < 14; i++) { const now = await p.evaluate(() => document.querySelector('.gw-acts')?.innerText ?? ''); same = now === was ? same + 1 : 0; was = now; await sleep(110); } await p.evaluate(() => { __did = null; });
-      const i = await p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].find((e) => __is(e, t) && e.getAttribute('aria-disabled') !== 'true')?.dataset.key ?? null, t); let hit = false;
+      const i = await p.evaluate((t) => { const e = [...document.querySelectorAll('.gw-acts button')].find((e) => __is(e, t) && e.getAttribute('aria-disabled') !== 'true'); return e ? e.dataset.key ?? 'touch' : null; }, t); let hit = false;
       if (i) { if (keys) { await key(i); hit = true; } else { const at = await place(t); if (at) { await tapAt(at.x, at.y); hit = true; } } }
       else if (await bring(p, t, keys)) { presses++; if (keys ? await focus(t) : await place(t)) { if (keys) await key('Enter'); else { const at = await place(t); await tapAt(at.x, at.y); } hit = true; } else await shut(); }
       await sleep(120); if (hit) { if (await p.$('.gw-put')) presses++; await settle(p, keys); const did = await p.evaluate(() => __did); if (did) { const what = t.split(' ')[1]; if (what && did.with?.what && did.with.what !== what) wrong.push(`"${t}" did ${did.key} ${did.with.what}`); return true; } }
