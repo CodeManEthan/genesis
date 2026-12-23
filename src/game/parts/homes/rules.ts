@@ -53,9 +53,11 @@ function taken(w: World, p: Person): Map<ThingId, number> {
   for (const q of peopleIn(w, p.land)) { if (q === p) continue; let at = lies(q); if (at === undefined && kept && beds[q.id] !== own) at = beds[q.id]; if (at) m.set(at, (m.get(at) ?? 0) + 1); }
   return m;
 }
-/** Before the first two have met, neither goes to lie where the other is nearer: they would meet by accident. */
+/** Until the first two have met, whoever nobody steers stays in the half they began in, and lies over 1.6 cells from the line between where there is room: they would meet by accident. */
+function half(w: World, p: Person, clear = false): (at: Cell) => boolean { const own = p.by ? null : others.life.starts(w, p.id); return (at) => { if (!own) return true; const d = apart2(at, own[1]) - apart2(at, own[0]); return d > 0 && (!clear || d * d > 11 * apart2(own[0], own[1])); }; }
+/** Before they have met, neither lies down where the other is nearer. */
 function mine(w: World, p: Person, at: Cell): boolean {
-  if (others.life.met(w)) return true; const d = apart2(at, placeOf(w, p)); return !peopleOf(w, p.town).some((q) => q !== p && q.land === p.land && apart2(at, placeOf(w, q)) <= d);
+  if (others.life.met(w)) return true; if (!half(w, p)(at)) return false; const d = apart2(at, placeOf(w, p)); return !peopleOf(w, p.town).some((q) => q !== p && q.land === p.land && apart2(at, placeOf(w, q)) <= d);
 }
 /** Their own bed if it is free and near, else the nearest other one that is, of any town or none. */
 function bedFor(w: World, p: Person): Thing | null {
@@ -79,7 +81,7 @@ const RING = [[2, 0], [-2, 0], [2, 2], [-2, 2], [0, 3], [2, -2], [-2, -2], [0, -
 /** A place for each round a fire, by their number, or the next one on where nothing stands. */
 function beside(w: World, p: Person, at: Cell): Cell {
   const all = thingsOf(w, p.land).filter((x) => x.at !== at && apart2(x.at, at) <= 36 && !x.kind.startsWith('hands/'));
-  for (let k = 0; k < 8; k++) { const [du, dv] = RING[(num(p.id) + k) % 8]; const u = (at % WIDE) + du; const v = Math.floor(at / WIDE) + dv; const c = v * WIDE + u; if (u >= 0 && u < WIDE && v >= 0 && v < HIGH && openAt(w, p.land, c) && sideOf(w, p.land, c) === sideOf(w, p.land, at) && !all.some((x) => apart2(x.at, c) <= (x.kind === 'life/store' ? 5 : 3))) return c; }
+  for (const own of [half(w, p, true), half(w, p)]) for (let k = 0; k < 8; k++) { const [du, dv] = RING[(num(p.id) + k) % 8]; const u = (at % WIDE) + du; const v = Math.floor(at / WIDE) + dv; const c = v * WIDE + u; if (u >= 0 && u < WIDE && v >= 0 && v < HIGH && openAt(w, p.land, c) && own(c) && sideOf(w, p.land, c) === sideOf(w, p.land, at) && !all.some((x) => apart2(x.at, c) <= (x.kind === 'life/store' ? 5 : 3))) return c; }
   return stand(w, p.land, at);
 }
 /** The fire they would go to: the one by their store, else the nearest to where they are. */
