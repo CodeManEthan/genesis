@@ -1,4 +1,4 @@
-/* The pieces of a yard, the way from its first pegs to the road it becomes, the yoke, the measure by the store, and a small picture for each good. Everything stands on its anchor and is drawn once. */
+/* The pieces of a yard, the road that older games have, the yoke, the measure by the store, and a small picture for each good. Everything stands on its anchor and is drawn once. */
 import { PAL, diamond, mix, poly, rect, shade, type Ctx } from '../../../art.ts';
 import { WADE, drawBeam, drawPerson, type PersonState } from '../../../art-people.ts';
 import { drawGood } from '../../page/goods.ts';
@@ -50,30 +50,6 @@ export function roadPic(pu: number, pv: number, has: (u: number, v: number) => b
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); runs(c, x, y, w, h, (i, j) => { const d = far(X0 + i, Y0 + j); return d < 9 ? earth(d, X0 + i, Y0 + j) : null; }); kerb(c, x, y, w, h, X0, Y0, far); c.restore();
   } };
 }
-
-/* ---- a stretch of it in hand ---- */
-export type Stage = 0 | 1 | 2 | 3;
-export const STAGE_WORDS = ['pegs and a cord', 'dug out', 'bedded', 'nearly laid'] as const;
-/** Two cells, or one: `du`, `dv` from the first to the second. */
-export const stretchPic = (stage: Stage, of: 'stone' | 'wood', du: number, dv: number): Pic => ({ key: `work/stretch|${stage}|${stage > 1 ? of : ''}|${du},${dv}`, w: 88, h: 56, ax: 44, ay: 28, draw: (c, x, y) => {
-  const seg: Seg[] = [[0, 0, du, dv]]; const len = Math.hypot(du, dv); const [ex, ey] = len ? [du / len, dv / len] : [1, 0]; const X0 = -44, Y0 = -28;
-  const far = (X: number, Y: number): number => away(seg, (X + 0.5) / CW, (Y + 0.5) / CH); const along = (X: number, Y: number): number => ((X / CW) * ex + (Y / CH) * ey + 0.6) / (len + 1.2);
-  const at = (a: number, s: number): [number, number] => [x + Math.round((a * ex - s * ey) * CW), y + Math.round((a * ey + s * ex) * CH)]; const ends = [-0.62, len + 0.62] as const;
-  const turned = (d: number, X: number, Y: number): string | null => { const e = d + (grain(X >> 1, Y, 21) - 0.5) * 0.1; if (e > R + 0.1) return null; if (e > R - 0.02) return Y > (du || dv ? (dv * CH) / 2 : 0) ? '#a9794f' : SOIL; const g = grain(X >> 1, Y, 22); return g > 0.93 ? PAL.till : g > 0.8 ? SOIL : '#8a6446'; }; // the far lip lies in its own shadow
-  if (stage > 0) runs(c, x + X0, y + Y0, 88, 56, (i, j) => turned(far(X0 + i, Y0 + j), X0 + i, Y0 + j));
-  if (stage === 0) runs(c, x + X0, y + Y0, 88, 56, (i, j) => { const d = far(X0 + i, Y0 + j); return d < R - 0.05 && grain(i >> 1, j, 23) > 0.45 ? 'rgba(214,172,125,0.55)' : null; });
-  if (stage > 1) { // the bed: stones side by side, or poles across the way
-    c.save(); const open = (a: number): boolean => stage === 2 || a > 0.62;
-    if (of === 'stone') for (let v = -10; v < 10; v++) for (let u = -9; u < 9; u++) { const X = u * 5 + (v & 1 ? 2 : 0), Y = v * 3; if (far(X + 2, Y + 1) > R - 0.14 || !open(along(X, Y))) continue; const col = [PAL.stone, PAL.stoneDark, PAL.stoneLight][Math.floor(grain(u, v, 24) * 3)]; rect(c, x + X, y + Y, 4, 2, col); rect(c, x + X, y + Y, 3, 1, shade(col, 0.3)); rect(c, x + X, y + Y + 2, 4, 1, SOIL); }
-    else for (let a = ends[0] + 0.14; a < ends[1] - 0.05; a += 0.27) { if (!open((a + 0.6) / (len + 1.2))) continue; const [px, py] = at(a, -0.56), [qx, qy] = at(a, 0.56); drawBeam(c, qx, qy, px, py, 3, PAL.wood, PAL.woodLight); }
-    c.restore();
-  }
-  if (stage === 3) { runs(c, x + X0, y + Y0, 88, 56, (i, j) => { const X = X0 + i, Y = Y0 + j; return along(X, Y) < 0.6 + (grain(X >> 1, Y >> 1, 25) - 0.5) * 0.12 ? earth(far(X, Y), X, Y) : null; }); kerb(c, x + X0, y + Y0, 88, 56, X0, Y0, (X, Y) => (along(X, Y) < 0.98 ? far(X, Y) : 9)); }
-  if (stage === 1) for (const [a, s] of [[0, 1.02], [len, -1]] as const) { const [px, py] = at(a, s); poly(c, diamond(px, py, 13), PAL.shadow); poly(c, [[px - 6, py], [px - 2, py - 4], [px + 2, py - 4], [px + 6, py], [px, py + 3]], '#8a6446'); rect(c, px - 2, py - 4, 3, 1, PAL.till); rect(c, px - 4, py - 1, 2, 1, SOIL); rect(c, px + 2, py - 1, 2, 1, PAL.till); }
-  if (stage > 1) return; const s = 0.78; const post = (a: number, b: number): [number, number] => at(a, b); const ring = [post(ends[0], -s), post(ends[1], -s), post(ends[1], s), post(ends[0], s)] as const;
-  if (stage === 0) for (let i = 0; i < 4; i++) { const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 4]; line(c, ax, ay - 3, bx, by - 3, 1, '#fdf8ee'); }
-  for (const [px, py] of ring) { rect(c, px - 1, py + 1, 4, 1, PAL.shadow); rect(c, px, py - 6, 2, 7, PAL.wood); rect(c, px, py - 6, 1, 7, PAL.woodLight); rect(c, px, py - 7, 2, 1, '#f0dcae'); if (stage === 0) rect(c, px, py - 3, 2, 1, '#fdf8ee'); }
-} });
 
 /* ---- the yard ---- */
 type Piece = (c: Ctx, x: number, y: number, done: boolean) => void;
@@ -167,10 +143,10 @@ export const PLAITING: Over = { key: 'plait', draw: (c, x, y, s) => {
   line(c, x + 10, y - 8, x + 6, y - 14 - up * 2, 1, '#9db86a'); line(c, x + 6, y - 14 - up * 2, x + 14, y - 17 - up, 1, '#c6d892'); rect(c, x + 5, y - 9 - up * 2, 3, 2, s.look.skin); rect(c, x + 9, y - 8, 2, 2, s.look.skin); c.restore();
 } };
 /** What flies up at each stroke, going round with the work itself. */
-export const flying = (what: 'chips' | 'dust'): Over => ({ key: `fly:${what}`, draw: (c, x, y, s) => {
+export const CHIPS: Over = { key: 'fly:chips', draw: (c, x, y, s) => {
   const way = (s.faceRight ?? true) ? 1 : -1; const f = (s.phase ?? 0) - Math.floor(s.phase ?? 0); const k = (f * 8 + 3) % 8; if (k > 5) return;
-  for (let i = 0; i < 4; i++) { const go = k + 1; const px = x + way * (11 + (i - 1.5) * go * 0.9), py = y - 1 - go * (3.2 - i * 0.4) + go * go * 0.42; if (what === 'chips') rect(c, px, py, 2, 1, i & 1 ? '#f0dcae' : PAL.woodLight); else rect(c, px, py, k < 3 ? 2 : 1, k < 3 ? 2 : 1, i & 1 ? '#e8cfa4' : PAL.till); }
-} });
+  for (let i = 0; i < 4; i++) { const go = k + 1; const px = x + way * (11 + (i - 1.5) * go * 0.9), py = y - 1 - go * (3.2 - i * 0.4) + go * go * 0.42; rect(c, px, py, 2, 1, i & 1 ? '#f0dcae' : PAL.woodLight); }
+} };
 
 /* ---- small pictures for the panel ---- */
 const INK: Record<string, string> = {

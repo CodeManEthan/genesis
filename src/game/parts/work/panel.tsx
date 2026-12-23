@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { GOODS, type Good, type PlaceName, type Town, type World } from '../../types.ts';
+import { GOODS, type Good, type Town, type World } from '../../types.ts';
 import { offers as others0 } from '../../offers.ts';
+import { storesOf } from '../../core.ts';
 import { goodPic, knotPic } from './art.ts';
-import { brought, eatsOf, heldOf, lengthTo, linesOf, MEALS, overRiver, pegTop, placesOf, sliceOf, stretches, wayOf } from './rules.ts';
+import { brought, eatsOf, heldOf, linesOf, MEALS, pegTop, sliceOf } from './rules.ts';
 
-const STEP = 6; const LINES = 6; const LAID = ['', ', one side wider', ', both sides wider', ', as wide as it gets'] as const;
+const STEP = 6; const LINES = 6;
 const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Sticks', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Leather', water: 'Water', meat: 'Raw meat', seed: 'Tree seeds', roast: 'Cooked meat' };
-const PLACE: Partial<Record<PlaceName, string>> = { camp: 'The camp', shallows: 'The shallow water', crag: 'The rocks', bog: 'The swamp', water: 'The black water', tower: 'The old tower', meadow: 'The far meadow' };
 const townOf = (w: Readonly<World>, picked: PanelProps['picked']): Town | undefined => w.towns[picked as Town['id']] ?? Object.values(w.towns).find((t) => t.store === picked);
 
 /** What a town keeps: a line for each good, what is there against its number, and the number moved by six. */
@@ -21,35 +21,22 @@ function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
     const n = nOf(g); const has = heldOf(w, t.id, g); const top = pegTop(g, people); const mine = by[g] === 1; const none = n > has && !brought(w, t, g); const share = n ? Math.min(100, Math.floor((has * 100) / n)) : 100; const name = NAME[g]; const full = n >= top || (!n && lines.length >= LINES);
     return (
       <li key={g}>
-        {mine ? <button className="knot" aria-label={`${name}: set by hand. Let the town decide`} onClick={() => { delete sent.current[g]; give('work/keep', { town: t.id, what: g, n: -1 }); }}><Picture pic={goodPic(g)} scale={2} /><Picture pic={knotPic} scale={2} /></button> : <Picture pic={goodPic(g)} scale={2} />}
+        {mine ? <button className="knot" aria-label={`${name}: set by hand. Undo`} onClick={() => { delete sent.current[g]; give('work/keep', { town: t.id, what: g, n: -1 }); }}><Picture pic={goodPic(g)} scale={2} /><Picture pic={knotPic} scale={2} /></button> : <Picture pic={goodPic(g)} scale={2} />}
         <div><b>{name}</b> <span className={has < n ? 'low' : ''}>{has}, keep {n}</span><span className="wk-bar" aria-hidden="true"><i style={{ width: `${share}%` }} className={share < 50 ? 'low' : ''} /></span>
-          <small>{none ? 'Nobody can bring it yet' : mine ? 'Set by hand. Tap the knot to undo' : g === MEALS ? `${people} ${people === 1 ? 'eats' : 'eat'} one each a day` : 'The town decides'}</small></div>
+          <small>{none ? 'Nobody can bring it yet' : mine ? 'Set by hand. Tap the knot to undo' : g === MEALS ? `${people} ${people === 1 ? 'eats' : 'eat'} one each a day` : 'Set by itself'}</small></div>
         <button className="by" aria-disabled={n <= 0} onClick={() => { if (n > 0) set(g, Math.max(0, n - STEP)); }} aria-label={`${name}: keep ${Math.min(n, STEP)} less`}>−{STEP}</button>
         <button className="by" aria-disabled={full} onClick={() => { if (!full) set(g, Math.min(top, n + STEP)); }} aria-label={`${name}: keep ${STEP} more`}>+{STEP}</button>
       </li>
     );
   };
+  const whole = t.name ? 'the town' : 'the camp'; if (!storesOf(w, t.id).length) return null; // nothing to keep anything in
   return (
-    <section className="wk" aria-label="What the town keeps">
-      <h3>What the town keeps <kbd>K</kbd></h3>{told && <p className="gw-rest">{words(told)}</p>}{!met && <p>The two have not met yet. Until then each works alone.</p>}<p className="gw-rest">The town brings in what is missing first, and then more.</p>
+    <section className="wk" aria-label={`What ${whole} keeps`}>
+      <h3>What {whole} keeps <kbd>K</kbd></h3>{told && <p className="gw-rest">{words(told)}</p>}{!met && <p>The two have not met yet. Until then each works alone.</p>}<p className="gw-rest">They bring in what is missing first, and then more. When it is full they stop.</p>
       <ul>{shown.map(row)}</ul>
       {others.length > 0 && lines.length < LINES && (more
         ? <div className="wk-pick">{others.map((g) => <button key={g} onClick={() => { set(g, STEP); hush.current = v.clock; }}><Picture pic={goodPic(g)} scale={2} /><span>{NAME[g]}, {STEP}</span></button>)}</div>
         : <button className="wide" onClick={() => setMore(true)}>Keep something else too</button>)}
-    </section>
-  );
-}
-/** Where the great way goes, what is left of it, and where else it could go, each with its price. */
-function Great({ v, t, give }: PanelProps & { t: Town }) {
-  const w = v.w as World; const y = wayOf(w, t.id); const [open, setOpen] = useState(false); const places = useMemo(() => (open ? placesOf(w, t).map((to) => ({ to, n: lengthTo(w, t, to), far: overRiver(w, t, to) })) : []), [open, w.lands[t.land]?.stamp, t.id]);
-  const left = y.to ? stretches(w, t).length : 0; const begun = y.laid.length > 0 || y.done.length > 0 || y.wide > 0; if (!open && !y.to && !begun && !placesOf(w, t).length) return null;
-  return (
-    <section className="wk" aria-label="The big road">
-      <h3>The big road</h3>
-      <p>{y.to && left ? `To ${PLACE[y.to]!.replace('The ', 'the ')}${LAID[y.wide]}: ${left} ${left === 1 ? 'piece' : 'pieces'} still to build.` : begun ? 'Built as far as it should go.' : 'Nobody is building one yet. People walk faster on it, and carts get through the woods.'}</p>
-      {open && <small>One piece takes four wood or four stone, and 16 hours for one person or 4 hours for four. One in four people of the town works on it. A road that was begun to another place waits until that place is chosen again.</small>}
-      {open ? <div className="wk-pick" role="radiogroup" aria-label="Where it goes">{places.map(({ to, n, far }) => <button key={to} role="radio" aria-checked={y.to === to} aria-disabled={!n} onClick={() => n > 0 && give('work/toward', { town: t.id, place: to })}><span>{PLACE[to]}<small>{n ? `${n} ${n === 1 ? 'piece' : 'pieces'}, ${n * 4} loads${far ? ', to the river' : ''}` : 'Built'}</small></span></button>)}</div>
-        : <button className="wide" onClick={() => setOpen(true)}>{y.to ? 'Choose another place' : 'Choose where it goes'}</button>}
     </section>
   );
 }
@@ -62,7 +49,7 @@ function Show(o: PanelProps) {
   return (
     <div ref={box} onFocus={(e) => { at.current = all().indexOf(e.target as unknown as HTMLButtonElement); }} onBlur={(e) => { if (e.relatedTarget) at.current = -1; }} onPointerDown={() => { at.current = -1; }}
       onKeyDown={(e) => { if (e.key === 'Escape') at.current = -1; if (e.key !== 'Tab') return; const l = all(); const i = l.indexOf(document.activeElement as HTMLButtonElement); if (i < 0) return; e.stopPropagation(); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }}>
-      <Keeps key={`k${t.id}`} {...o} t={t} /><Great key={`g${t.id}`} {...o} t={t} /></div>
+      <Keeps key={`k${t.id}`} {...o} t={t} /></div>
   );
 }
 const css = `
