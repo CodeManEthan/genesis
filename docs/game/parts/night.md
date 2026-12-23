@@ -26,11 +26,11 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 
 | Act | Offered when | `on` | Ticks | Cost | Result, rank |
 | --- | --- | --- | --- | --- | --- |
-| `night/sticks` | Dark, no wood in the arms, no torch or one with under 600 ticks left. The button names what is laid down, and the third load with a sack | Own cell, `own` | 100 | Nothing | `hand: 'torch'`, out after 1,800 ticks. Rank 2 where it is not lit, else 7 |
-| `night/torch` | No torch or one with under 600 ticks left, by day too, 1 wood in the arms | Own cell, `own` | 20 | 1 wood from the arms | `hand: 'torch'`, burns until 6; one lit by day burns 2,400 ticks, or until 6 if that falls in the dark. Rank as above, 9 by day, 4 from 18 where it is not lit |
+| `night/sticks` | `make: 'hands'`. Dark, no wood in the arms, no torch or one with under 600 ticks left. The button names what is laid down, and the third load with a sack | Own cell, `own` | 100 | Nothing | `hand: 'torch'`, out after 1,800 ticks. Rank 2 where it is not lit, else 7 |
+| `night/torch` | `make: 'hands'`. No torch or one with under 600 ticks left, by day too; 1 wood in the arms | Own cell, `own` | 20 | 1 wood from the arms | `hand: 'torch'`, a spear or a bow goes on the belt, burns until 6; one lit by day burns 2,400 ticks, or until 6 if that falls in the dark. Rank as above, 9 by day, 4 from 18 where it is not lit |
 | `night/douse` | A torch in the hand | Own cell, `own` | 10 | | `hand: null`. Rank 9 |
 | `night/feed` | A `hands/fire` within 2.4 cells with under 600 ticks left, or out; wood near and none in the arms (that is `hands/relight`), or peat | The fire | 20 | `data` 0: 1 wood. `data` 1: 1 peat | `burn` 2,400, or 7,200 for peat. Rank 3 |
-| `night/post` | 1 wood in the arms with 1 oil (`data` 1), or 2 wood (`data` 0); no post within 8 cells | Own cell | 400 | What is named | The post, lit for 43,200 ticks with oil, 2,400 with wood. Rank 8 |
+| `night/post` | Always, `make: 'spot'`; 1 wood in the arms with 1 oil (`data` 1), or 2 wood (`data` 0) | The cell that was picked, no post within 8 cells of it (`night/post-near`) | 400 | What is named | The post, lit for 43,200 ticks with oil, 2,400 with wood. Rank 8 |
 | `night/fill` | A post within 2.4 cells with under 600 ticks left; oil or wood in the arms or near | The post | 40 | `data` 1: 1 oil. `data` 0: 1 wood | `burn` 43,200 or 2,400, and `n.oil`. Rank 3 |
 | `night/out` | A burning `hands/fire` or post within 2.4 cells, in the dark | It | 20 | | `burn` by minus what is left. Rank 9 |
 

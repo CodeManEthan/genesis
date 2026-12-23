@@ -1,9 +1,10 @@
 /* The dark: torches, posts, fires that are kept in, cold, and what people do about it when nobody says. */
 import {
   CELL, DAY, HIGH, HOUR, WIDE,
-  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
+  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
 } from '../../types.ts';
 import { along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
+import { goAnd, isCell, lack, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -70,32 +71,33 @@ const source = (w: World, p: Person, what: Good): PersonId | ThingId | null => (
 /** Ground that something can stand or burn on. */
 const dry = (w: World, land: LandId, c: Cell): boolean => openAt(w, land, c) > 0 && !':='.includes(gridOf(w, land).ground[c]);
 const postAt = (w: World, land: LandId, c: Cell): boolean => dry(w, land, c) && !thingsOf(w, land, 'night/post').some((x) => apart2(x.at, c) <= 64) && !thingsOf(w, land).some((x) => x.door === c || (x.at === c && !['hands/heap', 'hands/lying', 'hands/path'].includes(x.kind)));
+/** Why a lamp post cannot go there, or null. */
+function unfit(w: World, p: Person, k: Kind, at: Cell): Say | null {
+  if (k !== 'night/post' || !isCell(at) || !dry(w, p.land, at)) return { key: 'hands/no-room' }; if (thingsOf(w, p.land, 'night/post').some((x) => apart2(x.at, at) <= 64)) return say('night/post-near');
+  return !postAt(w, p.land, at) ? { key: 'hands/in-the-way' } : standBy(w, p, at, true) === null ? { key: 'hands/no-path' } : null;
+}
 
 /* ---- what can be done from here ---- */
 const sticksAct = (c: Cell): Act => ({ kind: 'night/sticks', on: c, need: TIE, own: 1 });
-/** What a torch in the hand means for what is in it now: it is laid down, and the button says so. */
-const swap = (p: Person, key: 'sticks' | 'torch', until = false): Say => (key === 'sticks' && p.hand === 'sack' && p.back !== 'pack' && fills(p.load) > 2 ? say('night/sticks-lay-load') : key === 'torch' && until && (!p.hand || p.hand === 'torch') ? say('night/torch-until') : p.hand && p.hand !== 'torch' ? say(key === 'sticks' ? 'night/sticks-lay' : 'night/torch-lay', p.hand) : say(key === 'sticks' ? 'night/sticks' : 'night/torch'));
+/** What a torch in the hand means for a sack in it: it is laid down, and the button says so. A spear or a bow goes on the belt. */
+const swap = (p: Person, key: 'sticks' | 'torch', until = false): Say => (key === 'sticks' && p.hand === 'sack' && p.back !== 'pack' && fills(p.load) > 2 ? say('night/sticks-lay-load') : key === 'torch' && until && p.hand !== 'sack' ? say('night/torch-until') : p.hand === 'sack' ? say(key === 'sticks' ? 'night/sticks-lay' : 'night/torch-lay', p.hand) : say(key === 'sticks' ? 'night/sticks' : 'night/torch'));
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const land = p.land; const c = placeOf(w, p); const side = sideOf(w, land, c); const dark = isDark(w.t); const out: Offer[] = []; const has = p.load;
   const add = (act: Act, rank: number, s: Say, more: Partial<Offer> = {}) => { out.push({ act, say: s, ...more, rank: more.whyNot ? 9 : rank }); };
   if (torchLeft(w, p) < LOW) {
     const rank = !dark ? (hourOf(w.t) === 18 && !litAt(w, land, c) ? 4 : 9) : p.hand === 'torch' ? 3 : litAt(w, land, c) ? 7 : 2;
-    if (has.wood) add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { cost: { wood: 1 } }); else if (dark) add(sticksAct(c), rank, swap(p, 'sticks'));
+    add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { make: 'hands', cost: { wood: 1 }, ...(has.wood ? {} : { whyNot: lack(w, p, 'wood', 1)! }) }); if (dark && !has.wood) add(sticksAct(c), rank, swap(p, 'sticks'), { make: 'hands' });
   }
   if (p.hand === 'torch') add({ kind: 'night/douse', on: c, need: 10, own: 1 }, 9, say('night/douse'));
-  let posts = false;
   for (const x of thingsOf(w, land)) {
-    const fire = x.kind === 'hands/fire'; if (!fire && x.kind !== 'night/post') continue; const d = apart2(x.at, c); if (!fire && d <= 64) posts = true; if (d > 5 || sideOf(w, land, x.at) !== side) continue;
+    const fire = x.kind === 'hands/fire'; if (!fire && x.kind !== 'night/post') continue; const d = apart2(x.at, c); if (d > 5 || sideOf(w, land, x.at) !== side) continue;
     if (left(w, x) < LOW) {
       if (fire) { if (!has.wood && nearBy(w, p, 'wood')) add({ kind: 'night/feed', on: x.id, need: 20, data: 0 }, 3, say('night/feed'), { cost: { wood: 1 } }); if (source(w, p, 'peat')) add({ kind: 'night/feed', on: x.id, need: 20, data: 1 }, 3, say('night/feed-peat'), { cost: { peat: 1 } }); }
       else { const oil = source(w, p, 'oil'); const wood = source(w, p, 'wood'); if (oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 1 }, 3, say('night/fill-oil'), { cost: { oil: 1 } }); if (wood || !oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 0 }, 3, say('night/fill'), { cost: { wood: 1 }, ...(wood ? {} : { whyNot: say('night/no-wood') }) }); }
     }
     if (dark && burns(w, x) && x.light!.to >= 0) add({ kind: 'night/out', on: x.id, need: 20 }, 9, say(fire ? 'night/out' : 'night/out-post'));
   }
-  if (!posts && has.wood && postAt(w, land, c)) {
-    if (has.oil) add({ kind: 'night/post', on: c, need: 400, data: 1 }, 8, say('night/post-oil'), { cost: { wood: 1, oil: 1 } });
-    else add({ kind: 'night/post', on: c, need: 400, data: 0 }, 8, say('night/post'), { cost: { wood: 2 }, ...(has.wood >= 2 ? {} : { whyNot: say('night/two-wood') }) });
-  }
+  const oil = has.oil ? 1 : 0; const wood = 2 - oil; add({ kind: 'night/post', on: c, need: 400, data: oil }, 8, say(oil ? 'night/post-oil' : 'night/post'), { make: 'spot', give: { k: 'night/post', d: {} }, cost: oil ? { wood, oil } : { wood }, ...((has.wood ?? 0) >= wood ? {} : { whyNot: lack(w, p, 'wood', wood)! }) });
   return out;
 }
 
@@ -134,6 +136,13 @@ function done(w: World, p: Person, act: Act): Effect[] {
     }
   }
   return [];
+}
+
+/** A lamp post, on the spot that was picked, else where they stand. */
+function entry(w: World, e: PartEntry & { by: string }): Effect[] {
+  const p = steered(w).find((q) => q.by === e.by); const d = e.d as { at?: Cell } | null; if (!p || e.k !== 'night/post' || !d || typeof d !== 'object') return [];
+  const o = offersFor(w, p).find((x) => x.give?.k === e.k && !x.whyNot); const at = d.at ?? o?.act.on; if (!o || !isCell(at) || unfit(w, p, e.k, at)) return [];
+  return [{ do: 'plan', who: p.id, plan: { from: 'night', why: o.say, steps: goAnd(w, p, standBy(w, p, at, true)!, { ...o.act, on: at }), gone: 0, start: placeOf(w, p) } }];
 }
 
 /* ---- where the light is ---- */
@@ -350,7 +359,7 @@ function setOut(w: World, land: LandId, turn: number, slice: Slice): Effect[] {
   const out: Effect[] = []; if (!isDark(w.t)) return out;
   for (const p of peopleIn(w, land)) {
     if (!p.plan || (turn >= 0 && num(p.id) % 20 !== turn)) continue; if (!free(p) || !isAble(w, p) || marches(w, p) || still(w, p)) continue; const s = p.plan.steps[0]; if (s?.do !== 'go' && s?.do !== 'act') continue; // whoever is with a squad, or on the way back to it, goes by its light
-    if (p.hand === 'torch' ? turn >= 0 && torchLeft(w, p) <= LOW && torchLeft(w, p) + w.t < morning(w.t) && !(s.do === 'act' && s.act.kind === 'night/sticks') && !thingLit(w, land, placeOf(w, p)) : blind(w, p)) { if ((p.hand === 'spear' || p.hand === 'bow') && p.plan.steps.some((x) => x.do === 'act')) { out.push({ do: 'plan', who: p.id, plan: null }); continue; } /* the light would cost them what the work is done with, so they leave it */ out.push(lightFirst(w, p)); if (p.hand === 'torch') { if (torch === slice.torch) torch = { ...torch }; torch[p.id] = Math.min(w.t + STICKS, morning(w.t)); } } // the new one counts from here, for all of them at once
+    if (p.hand === 'torch' ? turn >= 0 && torchLeft(w, p) <= LOW && torchLeft(w, p) + w.t < morning(w.t) && !(s.do === 'act' && s.act.kind === 'night/sticks') && !thingLit(w, land, placeOf(w, p)) : blind(w, p)) { out.push(lightFirst(w, p)); if (p.hand === 'torch') { if (torch === slice.torch) torch = { ...torch }; torch[p.id] = Math.min(w.t + STICKS, morning(w.t)); } } // the new one counts from here, for all of them at once
   }
   slice.torch = torch; return out;
 }
@@ -359,7 +368,7 @@ const kept = (w: World, slice: Slice): Effect[] => { const s = sliceOf(w); retur
 
 export const part: Part = {
   name: 'night', version: 1, text, things: { post: { label: 'Lamp post' } },
-  offers: offersFor, ready, done, next,
+  offers: offersFor, fits: unfit, entry, ready, done, next,
   tick(w, land) {
     const turn = w.t % 20; const slice = { ...sliceOf(w) }; const out: Effect[] = setOut(w, land, turn, slice);
     if (turn === 0) out.push(...lights(w, land, slice)); out.push(...kept(w, slice));

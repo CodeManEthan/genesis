@@ -8,7 +8,7 @@ export const text: Record<string, string> = {
   wear: 'Wear the {what}', 'wear-instead': 'Wear the {what}', 'wear-instead+': 'Puts down the {old}', fill: 'Fill the hole',
   feed: 'Throw {what} to boar', stunned: 'The boar ran into something hard and is dizzy. A spear can hit him now.',
   /* why not */
-  'arms-full': 'Hands full', 'needs-wood': 'Carry wood first, one for each of {n}', 'needs-spear': 'Needs a spear', 'in-the-way': 'Somebody stands in the way', 'from-the-grass': 'Step onto the grass first', 'at-the-ring': 'Go to the ring first', 'not-dazed': 'Only while he is dizzy',
+  'needs-spear': 'Needs a spear', 'in-the-way': 'Somebody stands in the way', 'from-the-grass': 'Step onto the grass first', 'at-the-ring': 'Go to the ring first', 'not-dazed': 'Only while he is dizzy',
   /* what somebody is doing by themselves */
   'going-in': 'Going in with a spear', fencing: 'Putting a fence round the boar', picking: 'Picking berries near the boar', filling: 'Filling a hole in the field',
   /* the one line at the top */

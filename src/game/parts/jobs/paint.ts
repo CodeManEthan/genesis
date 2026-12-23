@@ -23,7 +23,7 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
     const x = typeof s.act.on === 'string' ? v.w.things[s.act.on] : null; const to = x ? whereIs(v.w as World, x) : (s.act.on as number); const du = (to % WIDE) - Math.floor(p.u / 4096); if (du) out.faceRight = du > 0;
     const what = s.act.kind.slice(5); if (what === 'line') { out.act = 'sit'; const right = towardsWater(v, to); out.faceRight = right; held = ROD; const [wx, wy] = cellPx(to); const [px, py] = feet(p); out.dx = wx + (right ? 9 : -9) - px; out.dy = wy + ((Number(p.id.slice(1)) % 3) - 1) * 5 + 3 - py; } else if (what === 'snare') { out.act = 'sit'; held = NOOSE; } else if (what === 'draught') held = BOWL; else if (what === 'row') out.act = 'pole'; else out.act = 'hammer'; out.phase = (v.clock * (what === 'line' ? 0.25 : 1.2) + p.look * 0.137) % 1;
   }
-  if (p.hand === 'bow' && s?.do !== 'sleep') held = both(held, BOW); const over = both(b ? trade(b.job, b.level) : undefined, held); if (over) out.over = over; return out;
+  if ((p.hand ?? p.belt?.[0]) === 'bow' && s?.do !== 'sleep') held = both(held, BOW); const over = both(b ? trade(b.job, b.level) : undefined, held); if (over) out.over = over; return out;
 }
 const WET = '~:=';
 /** Is the water to the right of the spot, or to the left? */

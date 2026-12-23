@@ -1,10 +1,11 @@
 /* A bed for everybody: sleep and what it is worth, houses built a piece at a time, and the barrel beside the store. */
 import {
   HIGH, HOUR, MEAL, WIDE,
-  type Act, type Cell, type Effect, type Goal, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
+  type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
 import { apart2, bears, bedded, cost, dayOf, feeds, gridOf, guestsIn, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, thingsOf } from '../../core.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
+import { goAnd, isCell, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -166,7 +167,7 @@ const reachable = (w: World, land: LandId, a: Cell, b: Cell, d: number): boolean
 const water = (w: World, p: Person): number => Math.floor(bears(w, p, 'water') / 2); // a load fills both arms
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const out: Offer[] = []; const by = thingsOf(w, land).filter((x) => reachable(w, land, x.at, c, HAND)); const cart = p.pulls ? w.things[p.pulls] : null;
-  const give = (k: Kind, on: Act['on'], d: unknown, rank: number, s: Say = say(k)): void => { out.push({ act: { kind: k, on, need: 0 }, say: s, give: { k, d }, rank }); };
+  const give = (k: Kind, on: Act['on'], d: unknown, rank: number, s: Say = say(k), uses?: Good): void => { out.push({ act: { kind: k, on, need: 0 }, say: s, give: { k, d }, ...(uses ? { uses } : {}), rank }); };
   /* to bed */
   const dark = isDark(w.t); if (!offers.asleep(w, p.id) && (dark ? w.t - p.woke >= RESTED : p.worn)) {
     const full = taken(w, p); const near = thingsOf(w, land).filter((x) => reachable(w, land, x.at, c, x.beds ? 16 : 9) && (x.beds || bedded(w, land, c) === c) && (x.beds ? x.beds > (full.get(x.id) ?? 0) : burns(w, x))).sort((a, b) => Number(!!b.beds) - Number(!!a.beds) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id))[0];
@@ -178,24 +179,29 @@ function offersFor(w: World, p: Person): Offer[] {
     const o = out[out.length - 1]; if (!near && o?.act.on === c && others.wolves.after(w, p.id)) { o.whyNot = say('homes/growl'); o.rank = 9; } // they would bite whoever lies there
   }
   /* water */
-  if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? BARREL)) give('homes/pour', x.id, { at: x.id }, 1);
+  if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? BARREL)) give('homes/pour', x.id, { at: x.id }, 1, say('homes/pour'), 'water');
   if (!loads(p.load) && water(w, p) > 0 && (wet(gridOf(w, land).ground, c) || by.some((x) => x.kind === 'jobs/well' && apart2(x.at, c) <= 4))) out.push({ act: { kind: 'homes/draw', on: c, need: 60, own: 1 }, say: say('homes/draw'), rank: 6 });
   /* the site */
   const has = (p.load.wood ?? 0) + (cart?.holds?.wood ?? 0);
   for (const x of by) {
-    if (x.kind !== 'homes/site') continue; if (has && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2);
+    if (x.kind !== 'homes/site') continue; if (has && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2, say('homes/stack'), 'wood');
     if (!isGrown(w, p)) continue; const why = !wood(x) ? say('homes/needs-timber') : builders(w, x, p).length >= ELBOWS ? say('homes/elbows') : null;
     out.push({ act: piece(x), say: say('homes/build'), ...(why ? { whyNot: why } : {}), give: { k: 'homes/build', d: { at: x.id } }, rank: why ? 7 : 2 });
     if (!built(x)) out.push({ act: { kind: 'homes/clear', on: x.id, need: 20 }, say: say('homes/clear'), rank: 9 });
   }
-  if (isGrown(w, p) && !p.pulls) {
-    const t = whose(w, land, c); const wants = t !== null && ((p.load.wood ?? 0) >= 2 || (t > 0 && bedless(w, `t${t}`) > 0)) && !laid(w, land, c, t ? `t${t}` : null); const no = wants ? barred(w, land, c, true) : null;
-    if (wants) out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say(others.jobs.makes(w, p.id, 'homes/build') === 'rough' ? 'homes/mark-rough' : 'homes/mark', { n: PIECES }), ...(no ? { whyNot: say(`homes/no-${no}`) } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
+  if (isGrown(w, p)) {
+    const t = whose(w, land, c) ?? num(homeOf(p)); const no = p.pulls ? { key: 'hands/let-go' } as const : laid(w, land, c, t ? `t${t}` : null) ? say('homes/laid') : null;
+    out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: t }, say: say(others.jobs.makes(w, p.id, 'homes/build') === 'rough' ? 'homes/mark-rough' : 'homes/mark', { n: PIECES }), make: 'spot', give: { k: 'homes/mark', d: {} }, ...(no ? { whyNot: no } : {}), rank: no ? 9 : t && bedless(w, `t${t}`) > 0 ? 3 : 8 });
   }
   return out;
 }
+/** Why a house cannot be laid out there, or null. */
+function unfit(w: World, p: Person, k: Kind, at: Cell): Say | null {
+  if (k !== 'homes/mark' || !isCell(at)) return say('homes/no-open'); const t = whose(w, p.land, at); if (t === null) return say('homes/no-fire'); if (laid(w, p.land, at, t ? `t${t}` : null)) return say('homes/laid');
+  const no = barred(w, p.land, at, true); return no ? say(`homes/no-${no}`) : standBy(w, p, at, true, HAND) === null ? say('homes/no-way') : null;
+}
 /** The cell of the house they could lay out from here, for the page to draw: only where beds are short, or whoever has wood in the arms would never be rid of it. */
-export const layable = (w: World, p: Person): Cell | null => { const o = offersFor(w, p).find((x) => x.act.kind === 'homes/mark' && !x.whyNot && x.rank !== 8); return o ? (o.act.on as Cell) : null; };
+export const layable = (w: World, p: Person): Cell | null => { const o = offersFor(w, p).find((x) => x.act.kind === 'homes/mark' && !x.whyNot && x.rank !== 8); return o && !unfit(w, p, 'homes/mark', o.act.on as Cell) ? (o.act.on as Cell) : null; };
 const dawnAfter = (t: number): number => { let to = t - (t % HOUR) + HOUR; while (hourOf(to) !== 6) to += HOUR; return to; };
 
 /* ---- the work is done ---- */
@@ -225,6 +231,10 @@ const ready = (w: World, p: Person, act: Act): boolean => { if (act.kind !== 'ho
 function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   if (e.k === 'homes/sound') { const x = e.by === 'u0' && typeof e.d === 'string' && Object.hasOwn(w.things, e.d) ? w.things[e.d as ThingId] : null; if (x?.kind !== 'homes/house' || x.n.grade !== 'rough') return []; const t = x.town && w.towns[x.town]; return [{ do: 'set', id: x.id, set: { beds: 3, n: { grade: 'sound' } } }, ...(t ? [{ do: 'news', weight: 1, who: [], at: x.at, land: x.land, say: say('homes/sounder', { town: t.name }) } satisfies Effect] : [])]; }
   const p = steered(w).find((q) => q.by === e.by); const d = e.d as { at?: ThingId | null } | null; if (!p || p.down !== null || !d || typeof d !== 'object') return [];
+  if (e.k === 'homes/mark') { // on the spot that was picked, else where they stand
+    const y = offersFor(w, p).find((q) => q.give?.k === e.k && !q.whyNot); const at = (d as { at?: Cell }).at ?? y?.act.on; if (!y || !isCell(at) || unfit(w, p, e.k, at)) return [];
+    return [{ do: 'plan', who: p.id, plan: { from: 'homes', why: y.say, steps: goAnd(w, p, standBy(w, p, at, true, HAND)!, { ...y.act, on: at, data: whose(w, p.land, at)! }), gone: 0, start: placeOf(w, p) } }];
+  }
   const o = offersFor(w, p).find((x) => !x.whyNot && x.give?.k === e.k && (x.give.d as { at?: ThingId | null }).at === d.at); if (!o) return []; const c = placeOf(w, p); const x = d.at ? w.things[d.at] : null;
   const plan = (why: Say, steps: Step[]): Effect[] => [{ do: 'plan', who: p.id, plan: { from: 'homes', why, steps, gone: 0, start: c } }];
   switch (e.k) {
@@ -340,7 +350,7 @@ function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['
 
 export const part: Part = {
   name: 'homes', version: 1, text, things: { house: { label: 'House' }, site: { label: 'House being built' }, barrel: { label: 'Water barrel' } },
-  offers: offersFor, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
+  offers: offersFor, fits: unfit, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
   goal(w) {
     if (!w.lands.l0_0 || !others.life.met(w)) return null;
     const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: 'l0_0', at });

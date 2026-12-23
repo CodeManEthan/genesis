@@ -34,7 +34,7 @@ export interface Ui {
 interface Glide { from: Cam; to: Cam; at: number; ms: number; then?: () => void }
 const HEADS: Record<string, [number, number]> = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
 /** Why a tap did not go all the way to where it was. */
-const WHY: Record<Why, string> = { shallows: 'Too much to carry through the shallows. One load is the most.', far: 'There is no way there from here. This is as near as it gets.', cart: 'The cart cannot get there. This is as near as it gets.', deep: 'Too deep to wade there. The river can be crossed where it is pale.', edge: 'The valley ends there.' };
+const WHY: Record<Why, string> = { shallows: 'Too much to carry through the shallow water. One load is the most.', far: 'There is no way there from here. This is as near as it gets.', cart: 'The cart cannot get there. This is as near as it gets.', deep: 'Too deep to walk there. The river can be crossed where it is pale.', edge: 'The valley ends there.' };
 const ease = (k: number): number => k * k * (3 - 2 * k);
 
 export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; calm: boolean; ui(u: Ui): void; drawn(): void; open(picked: Picked): void; chose(who: PersonId): void; ring(x: number, y: number, on: boolean, dx: number, dy: number): void }) {

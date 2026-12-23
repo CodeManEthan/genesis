@@ -120,19 +120,31 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/rest` | button | Lie down here | Sleep here |
 | `hands/rest-out` | button | Lie down on the bare ground | Sleep on the ground |
 | `hands/take-up` | button | Take the {what} | Take the {what} |
-| `hands/spear-out` | button | Cut a spear, the torch goes out | Make a spear |
-| `hands/spear-out+` | below |  | The torch goes out |
 | `hands/sack-out` | button | Plait a sack, the torch goes out | Make a sack |
 | `hands/sack-out+` | below |  | Out of long grass, the torch goes out |
 | `hands/take-up-out` | button | Take the {what}, the torch goes out | Take the {what} |
 | `hands/take-up-out+` | below |  | The torch goes out |
+| `hands/forage-his` | button |  | Pick berries |
+| `hands/forage-his+` | below |  | If the boar runs at them: {n} health |
+| `hands/fell-his` | button |  | Cut down tree |
+| `hands/fell-his+` | below |  | If the boar runs at them: {n} health |
+| `hands/hunt-his` | button |  | Hunt animals |
+| `hands/hunt-his+` | below |  | If the boar runs at them: {n} health |
+| `hands/build-cart-on` | line |  | Finish the cart |
+| `hands/build-cart-rough` | button |  | Build a cart |
+| `hands/build-cart-rough+` | below |  | Rough: room for {n}, not eight |
 | `hands/full` | why not |  | Hands full |
-| `hands/arms-full` | why not | Both arms are full. | Hands full |
-| `hands/needs-wood` | why not | Wood here: {has} of {need}. | Needs {need} wood, {has} here |
-| `hands/needs-hide` | why not | Hides here: {has} of {need}. | Needs {need} leather, {has} here |
-| `hands/wood-in-arms` | why not | It takes wood in the arms. | Carry wood first |
-| `hands/needs-spear` | why not | It takes a spear. | Needs a spear |
+| `hands/needs` | why not |  | Needs {n} {what} |
+| `hands/in-arms` | why not |  | Pick up {what} first |
+| `hands/no-grass` | why not |  | Needs long grass |
+| `hands/let-go` | why not |  | Let go of cart first |
+| `hands/needs-spear` | why not | It takes a spear. | Needs a spear or bow |
 | `hands/no-way` | why not | There is no way there with this much to carry. | Too much to carry that way |
+| `hands/no-room` | line |  | Not on this ground |
+| `hands/fire-near` | line |  | A fire is near |
+| `hands/in-the-way` | line |  | Something in the way |
+| `hands/too-far` | line |  | Too far from the {what} |
+| `hands/no-path` | line |  | No way there |
 | `hands/home` | line | Carrying things home | Carrying things home |
 | `hands/gather` | line | Out for berries | Picking berries |
 | `hands/wood` | line | Getting wood | Getting wood |
@@ -151,6 +163,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/way-over` | line | The river cuts the valley in two. Find a way over that carries more than one load. | The river cuts the valley in two. Find a way over that carries more than one load. |
 | `river/trunk-lies` | line | A trunk lies over the river. Walk across it. | A log lies over the river. Walk across it. |
 | `river/raft-lies` | line | A raft lies at the landing. Ride it over. | A raft is ready at the river bank. Ride it over. |
+| `river/boat-lies` | line |  | There is a boat by the water. Row it over. |
 | `river/bridge-stands` | line | A bridge stands over the river. Walk across it. | There is a bridge over the river. Walk across it. |
 | `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe. The river takes the rest. |
 | `river/too-high` | line | The river runs high. Nobody can wade before the next morning. | The river is high. Nobody can walk through it before the next morning. |
@@ -173,8 +186,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/bridge` | button | Build a bridge, twenty hours alone | Build a bridge |
 | `river/bridge+` | below |  | Twenty hours alone |
 | `river/wrong-side` | why not | It falls away from whoever fells it: go round to the side away from the water. | Stand on its other side |
-| `river/needs-wood` | why not | Wood by the narrows: {has} of {need}. | Needs {need} wood, {has} here |
-| `river/needs-raft` | why not | By the landing: {wood} of {woods} wood, {withies} of {rods} withies. | Here: {wood} of {woods} wood, {withies} of {rods} twigs |
 | `river/four-at-it` | why not | Four are at it already. | Enough people here |
 | `river/needs-stone` | why not | Stone by the narrows: {has} of {need}. | Needs {need} stone, {has} here |
 | `river/needs-master` | why not | It takes a master builder. | Needs a master builder |
@@ -213,7 +224,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `night/post-oil` | button | Set a lamp post, light it with oil | Set up oil lamp |
 | `night/fill` | button | Put wood in the lamp | Put wood in lamp |
 | `night/fill-oil` | button | Fill the lamp with oil | Put oil in lamp |
-| `night/two-wood` | why not | It takes two wood in the arms. | Carry two wood first |
+| `night/post-near` | line |  | A lamp is near |
 | `night/no-wood` | why not | There is no wood here for it. | No wood here |
 | `night/home` | line | Going to the light | Going to the light |
 | `night/dry` | line | Drying by the fire | Drying by the fire |
@@ -258,8 +269,13 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/to-bed` | button | Go to bed in the house | Go to bed |
 | `homes/to-bed+` | below |  | In the house |
 | `homes/to-fire` | button | Go and lie down by the fire | Go sleep by fire |
+| `homes/mark-rough` | button |  | Start a house |
+| `homes/mark-rough+` | below |  | {n} wood, sixteen hours alone. Rough: two beds, not three |
+| `homes/growl` | line |  | Wolves too close. Go to a light first |
 | `homes/needs-timber` | why not | It takes a load of wood on the stack. | Add wood to it first |
 | `homes/elbows` | why not | No elbow room just now. | Enough people here |
+| `homes/laid` | line |  | A house is started |
+| `homes/no-fire` | line |  | Too far from home |
 | `homes/no-open` | why not | It takes open ground, a few steps each way. | Needs more open ground |
 | `homes/no-trees` | why not | There are trees in the way. | Trees in the way |
 | `homes/no-near` | why not | Too near what stands here already. | Too close to something |
@@ -352,7 +368,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/way-lay+` | below |  | One piece: four wood or stone |
 | `work/yard-more` | button | Put up a piece of the yard | Work on the yard |
 | `work/yard-more+` | below |  | Adds one piece |
-| `work/needs-wood` | why not | A yoke takes wood as well. | Carry wood too |
 | `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs four wood or four stone, {n} here |
 | `work/elbows` | why not | No elbow room just now. | Enough people here |
 
@@ -458,8 +473,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/fill` | button | Fill the hole in | Fill the hole |
 | `boar/feed` | button | Throw {what} to him | Throw {what} to boar |
 | `boar/stunned` | line | The boar ran against something hard and is dazed. A spear gets in now. | The boar ran into something hard and is dizzy. A spear can hit him now. |
-| `boar/arms-full` | why not | Both arms are full. | Hands full |
-| `boar/needs-wood` | why not | It takes wood in the arms, one load for each of the {n}. | Carry wood first, one for each of {n} |
 | `boar/needs-spear` | why not | It takes a spear in the hand. | Needs a spear |
 | `boar/in-the-way` | why not | Somebody stands where it goes. | Somebody stands in the way |
 | `boar/from-the-grass` | why not | It is thrown from the grass. Here he would come right up. | Step onto the grass first |
@@ -527,9 +540,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `wolves/wear+` | below |  | Wolves bite less quickly |
 | `wolves/wear-lay` | button | Put on the {what}, lay down the {old} | Put on {what} |
 | `wolves/wear-lay+` | below |  | Wolves bite less quickly. Puts down {old} |
-| `wolves/needs-wood` | why not | Wood at hand, in arms, heaps and carts: {has} of {need}. | Needs {need} wood, {has} here |
 | `wolves/needs-stone` | why not | Stone at hand: {has} of {need}. Wood does too: {wood} of {need}. | Needs {need} stone or wood. Here: {has} stone, {wood} wood |
-| `wolves/no-wood` | why not | There is no wood here for it. | No wood here |
 | `wolves/needs-second` | why not | It takes a second one near the den with a burning torch. | Needs a second person here with a torch |
 | `wolves/needs-torch` | why not | It takes a torch in the hand, or they come back. | Needs a torch in the hand |
 | `wolves/needs-spears` | why not | It takes three in good health with spears, or two with a bow among them: {has} here. | Needs three with spears, or two and a bow. Here: {has} |
@@ -585,10 +596,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/draught` | button | Give {name} the waking draught | Give {name} medicine |
 | `jobs/draught+` | below |  | Then they can walk again |
 | `jobs/bow` | button | Make a bow | Make a bow |
-| `jobs/bow-out` | button | Make a bow, the torch goes out | Make a bow |
-| `jobs/bow-out+` | below |  | The torch goes out |
-| `jobs/bow-spear` | button | Make a bow, the spear is laid down | Make a bow |
-| `jobs/bow-spear+` | below |  | Puts down the spear |
+| `jobs/well-on` | line |  | Finish the well |
+| `jobs/longhouse-on` | line |  | Finish the long house |
 | `jobs/boat` | button | Build a boat | Build a boat |
 | `jobs/net` | button | Knot the great net | Make a big net |
 | `jobs/well` | button | Dig a well | Dig a well |
@@ -597,7 +606,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/row-with` | button | Row over with {name} | Row with {name} |
 | `jobs/row-with+` | below |  | Over the river |
 | `jobs/stow` | button | Put {what} in the boat | Put {what} in boat |
-| `jobs/arms-full` | why not | Both arms are full. | Hands full |
 | `jobs/fished-out` | why not | No fish are left here. Some come back every morning. | No fish left until morning |
 | `jobs/no-game` | why not | No game is left here. Some comes back every morning. | No animals left until morning |
 | `jobs/only-forager` | why not | Only a master forager can. It takes {need}. | Needs a master gatherer |
@@ -605,7 +613,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/only-fisher` | why not | Only a master fisher can. It takes {need}. | Needs a master fisher |
 | `jobs/only-builder` | why not | Only a master builder can. It takes {need}. | Needs a master builder |
 | `jobs/only-good` | why not | It takes a good builder. | Needs a good builder |
-| `jobs/short` | why not | Here: {has}. It takes {need}. | Needs {need}. Here: {has} |
+| `jobs/has-well` | line |  | A well is near |
 | `jobs/one-a-day` | why not | They have brewed one today. | Already made one today |
 | `jobs/no-room` | why not | There is no room for it here. | No room here |
 | `jobs/no-cart` | why not | A cart does not fit in the boat. | No carts in the boat |
