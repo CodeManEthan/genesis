@@ -278,7 +278,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/mark-store` | button |  | Wooden store |
 | `homes/mark-store+` | below |  | As big as eight baskets |
 | `homes/mark-barrel` | button |  | Water barrel |
-| `homes/mark-barrel+` | below |  | Water for twenty a day |
+| `homes/mark-barrel+` | below |  | Holds water for twenty |
 | `homes/mark-sign` | button |  | Town sign |
 | `homes/mark-sign+` | below |  | Names this place |
 | `homes/mark-house` | button |  | House |

@@ -111,7 +111,7 @@ three levels, every rough and sound pair, every top thing, with coverage.
 | Hunters, by most practice, on average | Fewer than 3 | 5.0. Before 0.5 |
 | Any of the four with nobody | In more than one town in ten | None in 80 |
 | One job | Over 60% of a town | 47% at most. Counted by what somebody is, not by what they did most |
-| Rough houses standing on day 64 | Written down only: they build no more than is marked, and nobody gets good at it by that | 530 of 584 in 40 valleys |
+| Rough houses standing on day 64, a house marked while beds are missing | More than 1 in 10 | 7 of 481 in 40 valleys |
 | A top thing | Somebody who is not a master starts it, or it moves with no master at it | |
 | Two who build all day, one of them a master: the other | Before day 20 or after day 40 | Day 26 |
 | The same, and the master dies on day 4 | None within 160 days, or one within 24 | Day 77 |
