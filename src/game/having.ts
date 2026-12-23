@@ -1,5 +1,6 @@
 /* What somebody has with them, and where they stand to make something: said once, so that every part asks for the same and in the same words. */
 import { GOODS, HIGH, WIDE, type Act, type Cell, type Effect, type Good, type Person, type Say, type Step, type Tool, type World } from './types.ts';
+import { offers as ask } from './offers.ts';
 import { apart2, bears, fills, loads, modeOf, openAt, placeOf, reach, sideOf, thingsOf } from './core.ts';
 
 /** In the hand or on the belt: it is there when the work wants it, whatever else the hand holds. A torch only gives light in the hand, and a sack takes both. */
@@ -31,7 +32,7 @@ export function standBy(w: World, p: Person, c: Cell, on: boolean, most = 4): Ce
   const at = placeOf(w, p); const side = sideOf(w, p.land, c); const good = (x: Cell): boolean => apart2(x, c) <= most && (on || x !== c) && sideOf(w, p.land, x) === side; if (good(at)) return at;
   const near: Cell[] = []; const u = c % WIDE; const v = Math.floor(c / WIDE); const r = most >= 9 ? 3 : 2;
   for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) { const x = c + dv * WIDE + du; if (u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH && good(x) && openAt(w, p.land, x, modeOf(p))) near.push(x); }
-  near.sort((a, b) => apart2(a, at) - apart2(b, at) || a - b); return near.find((x) => reach(w, p.land, at, x, modeOf(p))) ?? null;
+  near.sort((a, b) => apart2(a, at) - apart2(b, at) || a - b); return near.find((x) => reach(w, p.land, at, x, modeOf(p)) && ask.river.dry(w, p.land, at, x)) ?? null; // nobody wades with what it is made of
 }
 /** The way there, if there is one to go, and then the work. */
 export const goAnd = (w: World, p: Person, stand: Cell, act: Act): Step[] => [...(stand === placeOf(w, p) ? [] : [{ do: 'go', to: stand } as const]), { do: 'act', act }];

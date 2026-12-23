@@ -31,6 +31,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: strin
   const level = (o: Offer): number => {
     const rank = o.rank ?? 5; if (o.whyNot) return o === busy ? 6 : o.whyNot.key === 'hands/in-arms' ? 90 : 91;
     if (lights(w, o)) { if (growl) return 0; if (blind) return 3; }
+    if (last && !lifted && !put && !full && lifts(o) && (o.rank ?? 5) <= 3 && far(w, c, o.act.on) <= 1) return 3; // what the last piece of work left at their feet
     if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; } else if (rank <= 1 && !takes(p, o)) return 1;
     if (o === down) return lifted ? 4 : full ? (busy ? 5 : 14) : 80; /* beside a tree it is what frees the hands for the axe */ if (lays(o)) return 81;
     if (takes(p, o) && (full || lifted || rank <= 1)) return 4 + rank / 100 + 1 / 1000;

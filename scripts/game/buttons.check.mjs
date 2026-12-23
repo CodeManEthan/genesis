@@ -74,8 +74,8 @@ const made = (seed) => {
   for (const hour of [10, 21]) {
     p.to(hour); const back = G.worldText(p.w); rich(p, c); const all = p.offers().filter((o) => o.make); p.w = G.worldFrom(back); p.set(p.a, { load: {} }); p.put(move(p.a, c)); const poor = p.offers(); // with nothing at all they are there too, and say what is missing
     for (const o of all) { if (o.act.kind === 'hands/sack') continue; const q = poor.find((x) => x.act.kind === o.act.kind && x.make); if (o.act.kind === 'jobs/well' && !q) continue; if (!q) return { bad: `${o.act.kind} is not there without its goods` }; if (o.cost && o.act.kind !== 'homes/mark' && !q.whyNot) return { bad: `${o.act.kind} for nothing` }; }
-    for (const { act: { kind } } of all) {
-      p.w = G.worldFrom(back); p.log = []; rich(p, c); if (kind === 'night/post') p.set(p.a, { load: { wood: 2 } }); if (kind === 'night/sticks') p.set(p.a, { load: {} }); const o = p.offers().find((x) => x.act.kind === kind && x.make); if (o?.whyNot) return { bad: `${kind} with everything at hand: ${o.whyNot.key}` }; if (kind === 'jobs/longhouse' && p.spot(o) === null) continue;
+    for (const kind of [...all.map((o) => o.act.kind), ...(hour === 21 ? ['night/sticks'] : [])]) {
+      p.w = G.worldFrom(back); p.log = []; rich(p, c); if (kind === 'night/post') p.set(p.a, { load: { wood: 2 } }); if (kind === 'night/sticks') p.set(p.a, { load: {} }); const o = p.offers().find((x) => x.act.kind === kind && x.make); if (o?.whyNot) return { bad: `${kind} with everything at hand: ${o.whyNot.key}` }; if (o?.make === 'spot' && p.spot(o) === null) continue;
       const was = new Set(Object.keys(p.w.things)); make(p, o); if (HOLDS[kind] ? !HOLDS[kind](p.me) : !fresh(p, was, MADE[kind]).length) return { bad: `${kind} is not made` }; seen.add(kind); n++;
     } p.w = G.worldFrom(back); p.log = [];
   } const no = Object.keys({ ...MADE, ...HOLDS }).filter((k) => !seen.has(k) && k !== 'jobs/longhouse'); return no.length ? { bad: `never offered: ${no}` } : { n };
