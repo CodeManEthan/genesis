@@ -10,7 +10,7 @@ export const text: Record<string, string> = {
   'sack-out': 'Make a sack', 'sack-out+': 'The torch goes out', 'take-up-out': 'Take the {what}', 'take-up-out+': 'The torch goes out',
   'forage-his': 'Pick berries', 'forage-his+': 'Boar: {n} health risk', 'fell-his': 'Cut down tree', 'fell-his+': 'Boar: {n} health risk', 'hunt-his': 'Hunt animals', 'hunt-his+': 'Boar: {n} health risk',
   'break-his': 'Break off sticks', 'break-his+': 'Boar: {n} health risk',
-  broke: 'The {what} of {name} is worn out.',
+  broke: 'The {what} of {name} broke.',
   /* why not */
   full: 'Hands full', needs: 'Needs {n} {what}', 'in-arms': 'Pick up {what} first', 'no-grass': 'Needs long grass', 'let-go': 'Let go of cart first', 'needs-spear': 'Needs a spear or bow', 'needs-axe': 'Needs an axe', 'needs-fire': 'Needs a burning fire', 'no-way': 'Too much to carry',
   /* why not on the spot that was picked */
