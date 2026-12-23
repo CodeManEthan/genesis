@@ -84,7 +84,7 @@ function Card(o: PanelProps) {
   }
   if (!q && !leads && !more.length) return null; const n = q ? allWith(w, q) : 0; const up = q && goesWith(w, q);
   const here = leads && p.down === null && (!p.squad || q) && !p.trip && room > 0 ? free(w, p) : -1; const raise = sizes(Math.min(here, room)); // -1: nobody can be called by them now
-  if (calls && raise.length) return <div className="ld"><p className="ld-say"><b>How many should come?</b> <span>They do no other work for the town then.</span></p><Buttons keys of={[...raise.map((k): Button => ({ name: k === here ? `All ${k}` : String(k), act: () => { o.give('lead/raise', { leader: p.id, n: k }); setCalls(false); } })), { name: 'Back', act: () => setCalls(false) }]} /></div>;
+  if (calls && raise.length) return <div className="ld"><p className="ld-say"><b>How many should come?</b> <span>They do no other work then.</span></p><Buttons keys of={[...raise.map((k): Button => ({ name: k === here ? `All ${k}` : String(k), act: () => { o.give('lead/raise', { leader: p.id, n: k }); setCalls(false); } })), { name: 'Back', act: () => setCalls(false) }]} /></div>;
   if (here >= 0) side.push({ name: q ? 'Call more' : 'Call people', note: here ? `${here} ${here === 1 ? 'is' : 'are'} free` : undefined, no: here ? null : o.words({ key: 'lead/nobody' }), act: () => setCalls(true) });
   const less = leads ? <button className="ld-less" onClick={() => o.give('lead/no-more', { who: p.id })}>{p.name} stops leading</button> : undefined;
   return <div className="ld">
@@ -103,7 +103,7 @@ function TownCard(o: PanelProps) {
   if (!open || !h || !here) return <div className="ld"><Buttons keys of={[...out.map((q): Button => { const x = w.people[q.who[0]]; const st = sliceOf(w).stands[x.id]; return { name: `${x.name}'s squad`, note: st && !x.by ? o.words(tells(w, x.id, st, false)) : undefined, act: () => o.pick(x.id) }; }), { name: 'Send a squad', note: h ? `${h.name} would lead, ${here} are free` : undefined, no, act: () => setOpen(true) }]} /></div>;
   const send = (d: Told, c: Cell): void => { o.give('lead/send', { town: t.id, n, do: d, at: c, night: 0 }); setOpen(false); setAim(null); setN(null); };
   if (aim) return <Aim v={o.v} name={PLACED.find(([d]) => d === aim)![2]} why={unfitFor(o, h, aim)} done={(c) => send(aim, c)} close={() => setAim(null)} />;
-  if (n === null) return <div className="ld"><p className="ld-say"><b>How many go with {h.name}?</b> <span>They do no other work for the town then.</span></p><Buttons keys of={[...sizes(Math.min(here, follow(w, h))).map((k): Button => ({ name: k === here ? `All ${k}` : String(k), act: () => setN(k) })), { name: 'Back', act: () => setOpen(false) }]} /></div>;
+  if (n === null) return <div className="ld"><p className="ld-say"><b>How many go with {h.name}?</b> <span>They do no other work then.</span></p><Buttons keys of={[...sizes(Math.min(here, follow(w, h))).map((k): Button => ({ name: k === here ? `All ${k}` : String(k), act: () => setN(k) })), { name: 'Back', act: () => setOpen(false) }]} /></div>;
   return <div className="ld"><p className="ld-say"><b>{Math.min(n, here)} go with {h.name}.</b> <span>What should they do?</span></p><Buttons keys of={[...PLACED.map(([d, name]): Button => ({ name, act: () => setAim(d) })), { name: 'Back', act: () => setN(null) }]} /></div>;
 }
 

@@ -1,13 +1,13 @@
 /* A few quiet lines for whoever is new, each with a mark on the ground or on the button it means. One comes up at the moment it can be done and is gone when it is done; nothing waits for it, and what was done once is never told again on this phone. */
 import type { Ui, Walk } from './engine.ts';
-import { apart2, feeds, gridOf, hourOf, openAt, placeOf, reach, sideOf, stock, storesOf, thingsOf } from '../core.ts';
+import { apart2, dayOf, feeds, gridOf, hourOf, openAt, placeOf, reach, sideOf, stock, storesOf, thingsOf } from '../core.ts';
 import { isRoof } from '../building.ts';
 import { has } from '../having.ts';
 import { offers as ask } from '../offers.ts';
 import { HIGH, WIDE, type Cell, type Person, type World } from '../types.ts';
 import { makes } from './making.ts';
 
-export type TipKey = 'walk' | 'tap' | 'berries' | 'sticks' | 'stone' | 'for-fire' | 'fire' | 'basket' | 'shelter' | 'axe' | 'tree' | 'house' | 'put-in' | 'be' | 'wide' | 'dark';
+export type TipKey = 'walk' | 'tap' | 'berries' | 'sticks' | 'stone' | 'for-fire' | 'fire' | 'basket' | 'shelter' | 'axe' | 'tree' | 'house' | 'put-in' | 'drink' | 'be' | 'wide' | 'dark';
 interface Tip {
   key: TipKey; text: string; keys: string; when(u: Ui, s: number, f: Facts): boolean; done(u: Ui, f: Facts): boolean; // s: seconds since the game was opened
   step?: 1; // of the first day: it stays longer, comes back after a pause, and is only over when it has been done
@@ -15,12 +15,14 @@ interface Tip {
   at?(u: Ui, f: Facts): Cell | null; // where, on the ground
 }
 /** What the first day looks at, read once for each look at the world. */
-interface Facts { w: World; p: Person; hour: number; met: boolean; sticks: number; wood: number; stone: number; food: number; stores: number; roof: boolean; fire: boolean; sites: string[]; makeable: Set<string>; can: Set<string>; felled: number }
+interface Facts { w: World; p: Person; hour: number; met: boolean; sticks: number; wood: number; stone: number; food: number; stores: number; roof: boolean; fire: boolean; sites: string[]; makeable: Set<string>; can: Set<string>; felled: number; dry: boolean }
 const lit = (w: World, to: number): boolean => to < 0 || to > w.t;
+/** Has had water today: `homes` keeps it. */
+const drank = (w: World, p: Person): boolean => { const d = (w.slices.homes as { drank?: { day: number; who: Record<string, 1> } } | undefined)?.drank; return !!d && d.day === dayOf(w.t) && !!d.who[p.id]; };
 function factsOf(u: Ui): Facts | null {
   const p = u.me; const w = u.v?.w as World | undefined; if (!p || !w || p.down !== null) return null; const town = p.stays ?? p.town; const met = ask.life.met(w); const all = met ? stock(w, town) : {}; let roof = false; let fire = false; const sites: string[] = [];
   for (const x of thingsOf(w, p.land)) { if (isRoof(x)) roof = true; else if (x.kind === 'hands/fire') fire ||= !x.n.night && !!x.light && lit(w, x.light.to); else if (x.kind === 'homes/site') sites.push(String(x.n.what ?? 'house')); }
-  return { w, p, hour: (7 + w.t / 600) % 24, met, sticks: p.load.withies ?? 0, wood: p.load.wood ?? 0, stone: p.load.stone ?? 0, food: feeds(p.load) + feeds(all), stores: storesOf(w, town).length, roof, fire, sites, makeable: new Set(u.make.filter((o) => !o.whyNot).map(makes)), can: new Set(u.offers.filter((o) => !o.whyNot && !o.make).map((o) => o.give?.k ?? o.act.kind)), felled: w.lands[p.land]?.felled.length ?? 0 };
+  return { w, p, hour: (7 + w.t / 600) % 24, met, sticks: p.load.withies ?? 0, wood: p.load.wood ?? 0, stone: p.load.stone ?? 0, food: feeds(p.load) + feeds(all), stores: storesOf(w, town).length, roof, fire, sites, makeable: new Set(u.make.filter((o) => !o.whyNot).map(makes)), can: new Set(u.offers.filter((o) => !o.whyNot && !o.make).map((o) => o.give?.k ?? o.act.kind)), felled: w.lands[p.land]?.felled.length ?? 0, dry: met && !thingsOf(w, p.land, 'homes/barrel').length && !drank(w, p) };
 }
 /** The nearest cell they can get to on their own bank for which `ok` holds, within 24. */
 export function nearestTo(w: World, p: Person, ok: (c: Cell) => boolean): Cell | null {
@@ -30,6 +32,7 @@ export function nearestTo(w: World, p: Person, ok: (c: Cell) => boolean): Cell |
 }
 const wood = (f: Facts): Cell | null => { const g = gridOf(f.w, f.p.land).ground; return nearestTo(f.w, f.p, (c) => g[c] === 'w' && !ask.boar.minds(f.w, f.p.land, c)); };
 const stones = (f: Facts): Cell | null => { const l = new Set(ask.hands.stonesOf(f.w, f.p.land)); return nearestTo(f.w, f.p, (c) => l.has(c)); };
+const bank = (f: Facts): Cell | null => { const g = gridOf(f.w, f.p.land).ground; return nearestTo(f.w, f.p, (c) => (g[c] === '.' || g[c] === 'w') && [1, -1, WIDE, -WIDE].some((d) => g[c + d] === '~' || g[c + 2 * d] === '~')); };
 const tree = (f: Facts): Cell | null => { const land = f.w.lands[f.p.land]; const l = new Set(land.survey.trees.filter(([id, , tall]) => tall && !land.felled.includes(id)).map(([, c]) => c)); const c = placeOf(f.w, f.p); let best: Cell | null = null; for (const t of l) if (!ask.boar.minds(f.w, f.p.land, t) && sideOf(f.w, f.p.land, t) === sideOf(f.w, f.p.land, c) && (best === null || apart2(t, c) < apart2(best, c)) && reach(f.w, f.p.land, c, t)) best = t; return best; };
 const night = (f: Facts): boolean => f.hour >= 14 || f.hour < 5; // a fire takes a while to gather for
 const early = (f: Facts): boolean => f.hour >= 6 && f.hour < 17;
@@ -47,6 +50,7 @@ const TIPS: readonly Tip[] = [
   { key: 'shelter', step: 1, make: 'shelter', ...both('Make has a shelter, a roof of sticks for two. Tap the ground where it goes.'), when: (_u, _s, f) => f.met && !f.roof && !f.sites.length && f.makeable.has('shelter'), done: (_, f) => f.roof || f.sites.includes('shelter') },
   { key: 'basket', step: 1, make: 'basket', ...both('Make has a basket too. What is put in it is there for both.'), when: (_u, _s, f) => f.met && !f.stores && !f.sites.length && f.makeable.has('basket'), done: (_, f) => f.stores > 0 || f.sites.includes('basket') },
   { key: 'put-in', step: 1, ...both('Beside the basket everything in the hands can be put in it, tools too.'), when: (_u, _s, f) => f.can.has('hands/put') && f.stores > 0 && !f.felled, done: (_, f) => !!f.felled || storesOf(f.w, f.p.stays ?? f.p.town).some((x) => Object.keys(x.holds ?? {}).length > 0 || !!x.tools?.length) },
+  { key: 'drink', step: 1, ...both('Everybody drinks once a day, or wakes up tired. Go to the river, at the mark, and press Drink.'), at: (_, f) => bank(f), when: (_u, _s, f) => f.dry && f.hour >= 11 && f.hour < 17.5, done: (_, f) => drank(f.w, f.p) || thingsOf(f.w, f.p.land, 'homes/barrel').length > 0 },
   { key: 'tree', step: 1, ...both('The axe cuts trees. Go to one with empty hands and press Cut down tree.'), at: (_, f) => tree(f), when: (_u, _s, f) => early(f) && has(f.p, 'axe') && !f.felled, done: (_, f) => f.felled > 0 },
   { key: 'house', step: 1, make: 'house', ...both('There is wood now. Make has a house with beds: it costs nothing to mark where it goes.'), when: (_u, _s, f) => f.met && f.felled > 0 && f.stores > 0 && !f.sites.length && f.makeable.has('house'), done: (_, f) => f.sites.includes('house') || thingsOf(f.w, f.p.land, 'homes/house').length > 0 },
   /* the page itself */

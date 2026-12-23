@@ -62,7 +62,7 @@ export const middle = (l, share = 0.5) => [...l].sort((a, b) => a - b)[Math.min(
 /** Rows are `[name, seeds, one(seed) => { bad?: string, ...numbers }, tell(all) => string]`. Two workers live the seeds; one line comes out for each row. */
 export async function rows(url, list) {
   if (!isMainThread) { parentPort.on('message', ([r, seed]) => { let out; const t = Date.now(); try { out = list[r][2](seed); } catch (e) { out = { bad: `threw: ${e.stack.split('\n').slice(0, 3).join(' ')}` }; } parentPort.postMessage([r, seed, out, Date.now() - t]); }); return true; }
-  const only = process.argv[2]; const jobs = []; list.forEach(([name, n], r) => { if (!only || name.includes(only)) for (let s = 1; s <= n; s++) jobs.push([r, s]); });
+  const only = process.argv[2]; const jobs = []; list.forEach(([name, n], r) => { if (!only || only.split('|').some((x) => name.includes(x))) for (let s = 1; s <= n; s++) jobs.push([r, s]); });
   jobs.sort((a, b) => a[1] - b[1]); const got = list.map(() => []); const spent = list.map(() => 0);
   const turn = [0, 1].map((k) => jobs.filter((x) => x[1] % 2 === k)); // a valley is measured once if one worker lives all of its rows
   await Promise.all([0, 1].map((k) => new Promise((ok, no) => { const w = new Worker(fileURLToPath(url), { workerData }); const more = () => { const j = turn[k].shift() ?? turn[1 - k].pop(); if (j) w.postMessage(j); else w.terminate().then(ok); }; w.on('message', ([r, seed, out, ms]) => { got[r].push({ seed, ...out }); spent[r] += ms; more(); }); w.on('error', no); more(); })));

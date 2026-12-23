@@ -364,16 +364,16 @@ function next(w: World, p: Person): Plan | null {
     if (!best || !k) return null; let room = space(w, p); const g: Goods = {}; for (const y of [k, ...kinds(best.holds!).filter((y) => y !== k && y !== 'water')]) { const n = Math.min(best.holds![y]!, Math.floor(room / SIZE[y])); if (n > 0) { g[y] = n; room -= n * SIZE[y]; } } if (!g[k]) return null;
     return plan('hands/home', [{ do: 'go', to: best.at }, ...kinds(g).map((what): Step => ({ do: 'take', at: best!.id, what, n: g[what]! })), ...stow(h, g, best.at)]);
   };
-  const fetch = (why: Kind, to: Cell, act: Act, times: number, g: Goods): Plan => plan(why, [{ do: 'go', to }, ...Array.from({ length: Math.max(1, times) }, () => ({ do: 'act', act }) as const), ...stow(h, g, to)]);
+  const errand = (why: Kind, to: Cell, act: Act, times: number, g: Goods): Plan => plan(why, [{ do: 'go', to }, ...Array.from({ length: Math.max(1, times) }, () => ({ do: 'act', act }) as const), ...stow(h, g, to)]);
   if (!dark && hour >= 6 && hour < (kept ? 15 : 18)) {
-    const got = feeds(has1); const want = kept && goes('food') ? short('food', FOOD * (h.own ? 1 : headsOf(w, mine)), FEEDS.food!) - got : 0;
-    if (open('meals', want)) { const l = lying((g) => EDIBLE.find((k) => g[k])); if (l) return l; const n = holdsYet(w, p, 'food'); const to = n > 0 ? bushBy(w, p, h, 'hands/forage') : null; if (to !== null) { const k = hour < 12 ? Math.min(n, Math.ceil(want / FEEDS.food!)) : 1; return fetch('hands/gather', to, { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' }, k, { food: k }); } }
+    const got = feeds(has1); const want = kept && goes('food') ? short('food', FOOD * (h.own ? 1 : headsOf(w, mine)), FEEDS.food!) - got : 0; // berries, up to their share
+    if (open('meals', want)) { const l = lying((g) => EDIBLE.find((k) => g[k])); if (l) return l; const n = holdsYet(w, p, 'food'); const to = n > 0 ? bushBy(w, p, h, 'hands/forage') : null; if (to !== null) { const k = hour < 12 ? Math.min(n, Math.ceil(want / FEEDS.food!)) : 1; return errand('hands/gather', to, { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' }, k, { food: k }); } }
     if (got < MEAL * (h.own ? 1 : headsOf(w, mine)) && feeds(p.load) + p.fed < MEAL * (p.hunger ? 2 : 1) && holdsYet(w, p, 'food') > 0) { const to = bushBy(w, p, h, 'hands/forage'); if (to !== null) return plan('hands/gather', [{ do: 'go', to }, { do: 'act', act: { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' } }]); }
   }
   if (!dark && hour < 18) {
     const sticks = kept ? (goes('withies') ? short('withies', STICKS, 1) - (has1.withies ?? 0) : 0) : fuelOf(p.load) ? 0 : FIRE; const n = holdsYet(w, p, 'withies'); // whoever has no store has a fire for the night in the arms
-    if ((kept ? open('withies', sticks) : sticks > 0) && n >= TWIGS) { const to = bushBy(w, p, h, 'hands/break'); if (to !== null) { const k = Math.min(Math.floor(n / TWIGS), Math.ceil(sticks / TWIGS)); return fetch('hands/sticks', to, BREAK(to), k, kept ? { withies: k * TWIGS } : {}); } }
-    if (kept && goes('stone') && open('stone', short('stone', STONES, 1) - (has1.stone ?? 0)) && holdsYet(w, p, 'stone') > 0) { const to = stoneBy(w, p, h, mid); if (to !== null) return fetch('hands/stones', to, PICK(to), 1, { stone: 1 }); }
+    if ((kept ? open('withies', sticks) : sticks > 0) && n >= TWIGS) { const to = bushBy(w, p, h, 'hands/break'); if (to !== null) { const k = Math.min(Math.floor(n / TWIGS), Math.ceil(sticks / TWIGS)); return errand('hands/sticks', to, BREAK(to), k, kept ? { withies: k * TWIGS } : {}); } }
+    if (kept && goes('stone') && open('stone', short('stone', STONES, 1) - (has1.stone ?? 0)) && holdsYet(w, p, 'stone') > 0) { const to = stoneBy(w, p, h, mid); if (to !== null) return errand('hands/stones', to, PICK(to), 1, { stone: 1 }); }
     if (kept && grown && goes('wood') && open('wood', short('wood', WOOD, 1) - (has1.wood ?? 0)) && !full(w, p)) {
       const l = lying((g) => (g.wood ? 'wood' : undefined)); if (l) return l;
       if (!has(p, 'axe')) { const slot = `hands/arm-${mine}`; const l = peopleOf(w, mine).some((q) => q.plan?.slot === slot) ? null : armed4(w, p, h, 'axe'); if (l) return plan('hands/arming', l, slot); } // one at a time

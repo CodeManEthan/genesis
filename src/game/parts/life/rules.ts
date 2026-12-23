@@ -43,6 +43,7 @@ function begin(w: World, d: Begin): Effect[] {
   out.push({ do: 'found', name: '', land, at: at(home), store: NO_STORE });
   const other = TRAITS.filter((t) => t !== d.trait)[pickOf(w.seed, 'life/trait', 'other', day, 2)];
   const looks = firstLooks(w.seed, day); ([[home, 0], [camp, 1]] as const).forEach(([c, i]) => out.push({ do: 'join', name: d.names[i], born: day - 400, look: looks[i], trait: d.who === i ? d.trait : other, land, at: at(c), town }));
+  for (const k of [1, 2]) out.push({ do: 'person', who: `p${n + k}`, set: { ate: day - 1 } }); // they have eaten nothing yet: the first berries are their meal
   out.push({ do: 'slice', value: { comes: -1, met: 0, first: [`p${n + 1}`, `p${n + 2}`], pile: null, down: [] } satisfies Slice }); return out;
 }
 /** Have they stood within 3 cells of each other by now? */

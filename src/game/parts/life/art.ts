@@ -27,7 +27,7 @@ export const storePic = (g: Goods, full = false): Pic => ({ key: `life/store|${s
 /** A round basket of sticks. Empty one looks down into it; then what is in it stands over the rim; full it is heaped and tied down. */
 export const basketPic = (g: Goods, full: boolean): Pic => { const l = ORDER.flatMap((k) => Array<Good>(Math.min(3, Math.ceil((g[k] ?? 0) / (k === 'withies' ? 4 : 1)))).fill(k)).slice(-5); return { key: `life/basket|${l.join('-')}|${full ? 1 : 0}`, w: 48, h: 52, ax: 24, ay: 40, draw: (c, x, y) => {
   poly(c, diamond(x + 1, y + 1, 32), PAL.shadow); const rim = y - 13; ring(c, x, rim, 13, 5, '#6d4a30'); ring(c, x, rim, 11, 4, '#3b2c33');
-  l.forEach((k, i) => drawGood(c, x + [-5, 5, 0, -4, 4][i], rim + [0, 1, 3, -5, -4][i] - (full ? 3 : 0), k));
+  l.forEach((k, i) => drawGood(c, x + [-5, 5, 0, -4, 4][i], rim + [2, 3, 5, -3, -2][i] - (full ? 1 : 0), k));
   for (let b = 0; b < 13; b++) { const half = 13 - Math.floor(b / 4); for (let i = -half; i <= half; i++) { const under = b < 4 && Math.abs(i) < half - 2 && b < Math.round(4 * Math.sqrt(1 - (i * i) / (half * half + 1))); if (!under) rect(c, x + i, rim + b, 1, 1, i > half - 3 ? '#8a6238' : (i + 40 + (b >> 1) * 3) % 6 < 3 ? '#d9b878' : '#b98a50'); } }
   for (const s of [-1, 1]) { rect(c, x + s * 14 - 1, rim - 2, 3, 6, '#6d4a30'); rect(c, x + s * 14, rim, 1, 2, '#d9b878'); } if (full) tied(c, x, rim - 11, 13);
 } }; };
