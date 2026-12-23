@@ -47,6 +47,7 @@ It is played on a phone, with one thumb. It is slow, and there is always somethi
 | | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
 | | [food](parts/food.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) · [trips](parts/trips.md) |
 | **Around it** | [The places and the first ten minutes](places.md) · [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
+| **How it looks** | Nine parts together: [what can be made](pictures/wave-2/1-make.png) · [a place for a house](pictures/wave-2/2-a-place-for-a-house.png) · [dusk](pictures/wave-2/3-dusk-by-the-fire.png) · [a squad](pictures/wave-2/4-a-squad-cuts-trees.png) · [the boar](pictures/wave-2/5-the-dizzy-boar.png) · [over the river](pictures/wave-2/6-a-log-over-the-river.png) · [a night there](pictures/wave-2/7-a-night-over-the-river.png) · [on a desk](pictures/wave-2/8-the-first-day-on-a-desk.png) |
 | **Set aside** | [Later](later/README.md). Nothing above needs it |
 
 Where two files disagree: the foundation wins, then the part's own brief, then the rest.
