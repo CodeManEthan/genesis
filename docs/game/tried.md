@@ -1118,6 +1118,8 @@ In a small town there is more to do for each, and everybody works beside somebod
 - **Berries on the boar's ground.** Nobody goes there by themselves or by an order any more. By the button it can be done, and the button says what a charge costs.
 - **The yard.** The best builder and the best who is no master yet work at it day after day. In a town of 8 with a master builder it comes before the ways. The next master is there on day 27 in the middle.
 - **Eight trees of the boar.** `work` looks at the eight trees nearest to the store. When all of them stood on his ground, nobody felled at all: in one valley of 40 a town of thirty sat by the fire for 40 days with too little wood, 29 in 100 of the daylight. His trees and bushes are left out before the eight are counted.
+- **A way across the boar's ground.** The great way was begun to a place behind it. Nobody works on his ground, so it was never ended and no other was begun: a town of thirty rested 71 in 100 of the daylight. Such places are left out until he is gone.
+- **A second meal nobody got.** One of four of the hardy had their bed 14.1 cells from the store, and a table reaches 14. Whoever wakes by a house of their town has it from the store of the town.
 - **No meal for whoever came home late.** Houses may stand up to 22 cells from the store and a meal reaches 14. Whoever laid a way until dark and went straight to bed there missed it, 3 times in 40 valleys. They go by the store first now.
 - **Mending** goes for rafts and carts as for houses, and a rough raft can be made sound.
 
