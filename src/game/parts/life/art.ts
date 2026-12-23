@@ -20,19 +20,8 @@ export function drawStore(c: Ctx, x: number, y: number, holds: Goods): void {
   const lay = (list: Good[], cx: number, cy: number): void => { list.slice(0, 8).forEach((g, i) => { const col = i % 2, row = Math.floor(i / 2); drawGood(c, cx + (col ? 7 : -3), cy + (col ? 2 : -1) - row * 7, g); }); };
   lay(back, x + 3, y - 1); lay(front, x - 7, y + 5); post(x + W / 2 - 2, y); post(x, y + W / 4);
 }
-/** A round basket of woven sticks, as wide as a cell and a half: what is in it looks over the rim. `full`: heaped, and the last of it hangs over the side, so that it is told from afar. `tools`: so many handles stick out. */
-export function drawBasket(c: Ctx, x: number, y: number, holds: Goods, full: boolean, tools = 0): void {
-  poly(c, diamond(x + 1, y + 1, 30), PAL.shadow); const l: Good[] = ORDER.flatMap((g) => Array<Good>(seen(holds[g] ?? 0)).fill(g)); const back = shade(PAL.woodDark, -0.25);
-  rect(c, x - 10, y - 13, 21, 3, back); rect(c, x - 8, y - 14, 17, 1, PAL.woodDark); for (let i = 0; i < Math.min(3, tools); i++) { rect(c, x - 5 + i * 5, y - 25, 2, 14, PAL.woodLight); rect(c, x - 4 + i * 5, y - 25, 1, 14, PAL.woodDark); rect(c, x - 7 + i * 5, y - 25, 5, 4, PAL.stone); rect(c, x - 7 + i * 5, y - 22, 5, 1, PAL.stoneDark); }
-  const top = l.slice(-(full ? 5 : 2)); top.forEach((g, i) => drawGood(c, x + [-3, 4, 0, -4, 3][i], y - [9, 8, 14, 9, 8][i], g));
-  for (let j = 0; j < 11; j++) { const w = 11 - (j > 7 ? j - 7 : 0); for (let i = -w; i <= w; i++) { const on = ((i + 40) >> 1) % 2 === (j >> 1) % 2; rect(c, x + i, y - 11 + j, 1, 1, i > w - 3 ? '#8f6a3a' : on ? '#d6ad68' : '#b0874a'); } }
-  rect(c, x - 12, y - 12, 25, 2, '#e6c583'); rect(c, x - 12, y - 11, 25, 1, '#94703f'); rect(c, x - 10, y, 20, 1, back);
-  if (full && l.length) { const g = l[l.length - 1]; drawGood(c, x + 9, y - 6, g); drawGood(c, x - 12, y + 3, l[0]); }
-}
-export const basketPic = (g: Goods, full = false, tools = 0): Pic => ({ key: `life/basket|${some(g)}|${full ? 1 : 0}${Math.min(3, tools)}`, w: 48, h: 48, ax: 24, ay: 36, draw: (c, x, y) => drawBasket(c, x, y, g, full, tools) });
 const some = (g: Goods): string => GOODS.map((k) => seen(g[k] ?? 0)).join('');
-/** `full`: what no longer finds a place on the floor leans against it in front. */
-export const storePic = (g: Goods, full = false): Pic => ({ key: `life/store|${some(g)}${full ? '|full' : ''}`, w: 64, h: 64, ax: 32, ay: 44, draw: (c, x, y) => { drawStore(c, x, y, g); const l = full ? ORDER.filter((k) => g[k]) : []; if (l.length) for (const [i, dx, dy] of [[0, -17, 9], [1, -7, 14], [2, 13, 12]]) drawGood(c, x + dx, y + dy, l[i % l.length]); } });
+export const storePic = (g: Goods): Pic => ({ key: `life/store|${some(g)}`, w: 64, h: 64, ax: 32, ay: 44, draw: (c, x, y) => drawStore(c, x, y, g) });
 
 /** An oval lying on the ground, `rx` to each side and `ry` up and down, and with `hx` and `hy` a hole in it. */
 function ring(c: Ctx, x: number, y: number, rx: number, ry: number, col: string, hx = -1, hy = -1): void {

@@ -2,7 +2,7 @@
 export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it: its price */
   pick: 'Pick from berry bush', 'pick+': 'Two loads', 'pick-eats': 'Pick from berry bush', 'pick-eats+': 'Two loads, boar eats', 'pick-short': 'Pick from berry bush', 'pick-short+': 'Boar eats. {n} health risk', 'pick-his': 'Pick from berry bush', 'pick-his+': 'Boar: {n} health risk',
-  withies: 'Cut twigs off bush', 'withies-short': 'Cut twigs off bush', 'withies-short+': 'Boar eats. {n} health risk', 'withies-his': 'Cut twigs off bush', 'withies-his+': 'Boar: {n} health risk',
+  withies: 'Cut sticks off bush', 'withies-short': 'Cut sticks off bush', 'withies-short+': 'Boar eats. {n} health risk', 'withies-his': 'Cut sticks off bush', 'withies-his+': 'Boar: {n} health risk',
   hurdle: 'Put up a fence', 'hurdle+': '{n} pieces to go', 'hurdle-last': 'Put up a fence', 'hurdle-last+': 'The last piece', 'hurdle-short': 'Put up a fence', 'hurdle-short+': '{n} health risk', 'hurdle-his': 'Put up a fence', 'hurdle-his+': '{n} health risk',
   strike: 'Hit boar with spear', 'strike+': '{n} hits left', 'strike-his': 'Hit boar with spear', 'strike-his+': '{n} hits left, {h} health', 'strike-last': 'Hit boar with spear', 'strike-last+': 'The last hit', shoot: 'Shoot the boar', 'shoot+': '{n} hits left, no risk',
   wear: 'Wear the {what}', 'wear-instead': 'Wear the {what}', 'wear-instead+': 'Puts down {old}', fill: 'Fill the hole',
