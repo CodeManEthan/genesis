@@ -21,7 +21,7 @@ One name for each thing, here and on the screen. On the left is what the code ca
 
 | Goods | Shown | Why |
 | --- | --- | --- |
-| `wood`, `food`, `stone`, `oil`, `iron`, `water`, `meat` | the same | |
+| `wood`, `food`, `stone`, `oil`, `iron`, `water`, `meat`, `fish` | the same | |
 | `withies` | twigs | "Sticks" could be taken for wood, and a stick torch needs none of them |
 | `hide` | leather | "Hide" is also what somebody does behind a tree |
 | `peat` | peat | There is no plainer word for it, and its picture is beside it |
@@ -55,7 +55,7 @@ One name for each thing, here and on the screen. On the left is what the code ca
 
 | Trades | Shown |
 | --- | --- |
-| `forager` | gatherer |
+| `forager` | farmer |
 | `hunter`, `fisher`, `builder` | the same |
 | levels | beginner, good, master |
 
@@ -643,7 +643,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/stow` | button | Put {what} in the boat | Put {what} in boat |
 | `jobs/fished-out` | why not | No fish are left here. Some come back every morning. | No more fish today |
 | `jobs/no-game` | why not | No game is left here. Some comes back every morning. | No animals left today |
-| `jobs/only-forager` | why not | Only a master forager can. It takes {need}. | For master gatherers |
+| `jobs/only-forager` | why not | Only a master forager can. It takes {need}. | For master farmers |
 | `jobs/only-hunter` | why not | Only a master hunter can. It takes {need}. | For master hunters |
 | `jobs/only-fisher` | why not | Only a master fisher can. It takes {need}. | For master fishers |
 | `jobs/only-builder` | why not | Only a master builder can. It takes {need}. | For master builders |
@@ -660,17 +660,17 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/brewing` | line | Bringing the waking draught | Bringing medicine |
 | `jobs/making` | line | At work only a master can do | Doing master work |
 | `jobs/emptying` | line | Bringing in the net | Emptying the big net |
-| `jobs/good-forager` | line | {name} is a good forager now. | {name} is a good gatherer now. |
+| `jobs/good-forager` | line | {name} is a good forager now. | {name} is a good farmer now. |
 | `jobs/good-hunter` | line | {name} is a good hunter now. | {name} is a good hunter now. |
 | `jobs/good-fisher` | line | {name} is a good fisher now. | {name} is a good fisher now. |
 | `jobs/good-builder` | line | {name} is a good builder now. | {name} is a good builder now. |
 | `jobs/good-many` | line | {n} people in {town} have become good at their work. | {n} people in {town} are good at their work now. |
-| `jobs/master-forager` | line | {name} is a master forager now, and can brew the waking draught. | {name} is a master gatherer now, and can make medicine. |
+| `jobs/master-forager` | line | {name} is a master forager now, and can brew the waking draught. | {name} is a master farmer now, and can make medicine. |
 | `jobs/master-hunter` | line | {name} is a master hunter now, and can make a bow. | {name} is a master hunter now, and can make a bow. |
 | `jobs/master-fisher` | line | {name} is a master fisher now, and can build a boat and knot the great net. | {name} is a master fisher now, and can build a boat and make a big net. |
 | `jobs/master-builder` | line | {name} is a master builder now, and can build a well, a long house and a stone bridge. | {name} is a master builder now, and can build a well, a long house and a stone bridge. |
 | `jobs/master-many` | line | {n} people in {town} have become masters. | {n} people in {town} are masters now. |
-| `jobs/lost-forager` | line | {name} was the only master forager in {town}. Nobody there can brew the waking draught now. | {name} was the only master gatherer in {town}. Nobody there can make medicine now. |
+| `jobs/lost-forager` | line | {name} was the only master forager in {town}. Nobody there can brew the waking draught now. | {name} was the only master farmer in {town}. Nobody there can make medicine now. |
 | `jobs/lost-hunter` | line | {name} was the only master hunter in {town}. Nobody there can make a bow now. Those that were made are still there. | {name} was the only master hunter in {town}. Nobody there can make a bow now. The bows they have are still there. |
 | `jobs/lost-fisher` | line | {name} was the only master fisher in {town}. Nobody there can build a boat or knot a great net now. Those that were made are still there. | {name} was the only master fisher in {town}. Nobody there can build a boat or make a big net now. Those they have are still there. |
 | `jobs/lost-builder` | line | {name} was the only master builder in {town}. Nobody there can build a well, a long house or a stone bridge now. Those that were built still stand. | {name} was the only master builder in {town}. Nobody there can build a well, a long house or a stone bridge now. Those that were built still stand. |

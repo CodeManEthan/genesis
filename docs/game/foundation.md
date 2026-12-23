@@ -89,11 +89,11 @@ export type Kind = `${PartName}/${string}`;
 export interface Say { key: Kind; with?: Record<string, string | number> }
 
 /* ---- goods ---- */
-export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat'] as const; // add at the end only. A load of water fills both arms
+export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat', 'fish'] as const; // add at the end only. A load of water fills both arms
 export type Good = (typeof GOODS)[number];
 export type Goods = Partial<Record<Good, number>>; // whole loads
 /** What can be eaten, and how much of it a load is, in portions. A meal is two. One table: nothing else says what food is. */
-export const FEEDS: Partial<Record<Good, number>> = { food: 2, meat: 3 };
+export const FEEDS: Partial<Record<Good, number>> = { food: 2, meat: 3, fish: 2 };
 export const MEAL = 2; // portions: what one person eats in a day
 
 /* ---- the land, measured once and kept ---- */
@@ -286,7 +286,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], belt: ['hands', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'family'], belt: ['hands', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['meadow'], keeps: ['work'], leader: ['chiefs'],
