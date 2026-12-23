@@ -94,7 +94,7 @@ They never do these by themselves: start a fight, start one of the places, cross
    | `pack/<town>`, `sack/<town>` | A backpack before a haul, for somebody without one, while the store has 2 hide: go to the store, take them, `hands/pack`. Else a sack, `hands/sack` where grass is nearest, before a haul that ends by 18, for somebody with nothing in the hand and no yoke |
    | `yoke/<town>` | Go to the store, take what it needs, make it: before drawing water, for one in eight of a town, never somebody with a backpack |
    | `mend/<thing>` | Go there, `jobs/mend` |
-   | `yard/<town>` | Go to a cell round the store, `work/yard`. Up to two people, less those at the work in hand |
+   | `yard/<town>` | Go to a cell round the store, `work/yard`. Up to two people, less those at the work in hand: the best builder, and the best who is no master yet, the same two day after day |
    | `way/<cell>` | Rule 9 |
    | `haul/<from>/<to>/<good>/<n>/<good>/<n>` | Rule 7 |
    | `back/<from>/<to>/<good>/<n>` | Rule 7 |

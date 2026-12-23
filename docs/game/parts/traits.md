@@ -31,20 +31,20 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 ## Rules
 
 1. **Once an hour, near and far alike,** the part looks at everybody who is not down and notes three things. *Beside* is within 8.5 cells (`apart2 <= 72`), and both are at an `act` step.
-   - **Hours that count today** (`hours`). Adventurous: at an act in another land than their town, or more than 21 cells from its `at`; on a trip that has set out, at any step but `wait` and `sleep`. Hardy: doing something, so any first step but `wait` and `sleep`, walking by hand, or in the ranks of a squad that is under way.
+   - **Hours that count today** (`hours`). Adventurous: at an act in another land than their town, or more than 17 cells from its `at`; on a trip that has set out, at any step but `wait` and `sleep`. Hardy: doing something, so any first step but `wait` and `sleep`, walking by hand, or in the ranks of a squad that is under way.
      Charismatic: at an act with somebody beside them.
    - **Hours after dark** (`dusk`), for the hardy: at an act at 20 or later. The hour that is 19 is dusk itself and does not count.
      In a far land only 20 counts, and only from level 2: it thinks an hour at a time, so work there runs over into the next hour, and the hardy grew by half as much again where nobody looked.
    - **`lift`**, which holds until the next hour: 110, 115 or 120 for whoever has a charismatic person beside them, by that person's level. Several do not add up, the best one counts.
      95 for a charismatic person with nobody beside them. Everybody else is left out and reads as 100.
-2. **`helps`** answers `lift`.
+2. **`helps`** answers `lift`, and 100 for a sleep by day: nobody sleeps faster for company.
 3. **At `dawn`** the day is added up, once, and `hours` and `dusk` are emptied:
 
 | | Points for the day |
 | --- | --- |
 | Adventurous | 1, with 1 hour or more that counts |
-| Hardy | 1, with 8 hours or more, and 1 more for each hour after dark |
-| Charismatic | 1, with 3 hours or more |
+| Hardy | 1, with 5 hours or more, and 1 more for each hour after dark |
+| Charismatic | 1, with 4 hours or more |
 
    Whoever crosses to another land around that hour is judged once: `lived` past this dawn means they had it where they came from; a row still written in the land they left is fetched; and if nobody has fetched it by then, the land they left sees to their morning and marks the row with the day, so that it is not had twice. A second meal missed on the way is eaten on arrival.
 
@@ -69,17 +69,19 @@ Everybody else asks one person along. Level 1 is points 0 to 23, level 2 is 24 t
 - **From farther off:** the same sign, a few pixels large, on the simple figures of the middle view, and on whoever pulls a cart. It is painted last, so it is left out where a tree, a bush or a thing stands before them; whoever is steered keeps it, because the page makes the trees before them clear. Of a great crowd only those nearest the middle have the small one: 300 by day, 100 by night, and by night nobody whom the close view does not draw in full.
 - Everything is on `sheet.tsx`: three traits, three levels, eight ways of facing, carrying and not, with a line of coverage.
 
-## How strong they are (**measured** in the trial, thirty people, 64 days)
+## How strong they are (**measured** with the work the town shares out, thirty people, 64 days)
 
 | | Adventurous | Hardy | Charismatic |
 | --- | --- | --- | --- |
-| Work done by one in a mixed town, the mean of all being 100 | 96 | 107 | 97 |
-| A whole town of this one, a mixed town being 100 | 92 | 106 | 94 |
-| Past level 1 after 64 days with nobody steering | 33% | 41% | 90% |
+| Work done by one in a mixed town, the mean of all being 100 | 100 | 100 | 98 |
+| A whole town of this one, a mixed town being 100 | 100 | 98 | 100 |
+| Past level 1 after 64 days with nobody steering | 35% | 31% | 50% |
+| The same in a town of twelve | 8% | 83% | 81% |
+| Past level 1 on day, for whoever does each day what it is about | 24 | 24 | 24 |
 
-So the hardy are ahead by a little, and the charismatic grow too easily in a full town. Hurts, asking along and the level 3 extras were not in the trial, and most of what the first and the
-last are for lies there.
-**If the charismatic still get there by themselves in play, ask for 5 hours and not 3.**
+They come out even, and hurts, asking along and the level 3 extras are not in these numbers. In a town of twelve everybody has work most of the day and far places are seldom needed, so it is
+mostly the hardy and the charismatic who grow there; in a town of thirty many have less to do. The hours were tried from 1 to 13 with the same work: the charismatic at 3 are 60% in a town of thirty and at 5 17%,
+the hardy at 4 61% and at 8 10%, so 4 and 5 are where about half get there by living and those who go for it always do.
 
 ## Checks (`traits.check.mjs`)
 
