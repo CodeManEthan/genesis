@@ -105,7 +105,7 @@ const long = (n, days) => (seed) => {
     for (let h = 0; h < days * 24; h++) {
       p.run(HOUR); const at = G.hourOf(p.w.t); const S = storeOf(p).holds; const k = p.w.towns[T].keeps; const short = k.some((x) => (x.what === 'wood' ? (S.wood ?? 0) : x.what === 'food' ? meals(S) : 1e9) < x.n);
       if (at > 7 && at <= 18) for (const q of people(p)) { light++; const why = q.plan?.why.key ?? 'hands/idle'; const rest = /^hands\/(by-fire|idle)/.test(why); const extra = rest || /^work\/(yard|way)/.test(why); if (extra) spare++; if (rest) resting++; if (rest && short && at < 16) idle++; }
-      if (at === 7 && h > 26) for (const q of people(p)) { nights++; /* whoever came in the middle of the first day is not tired that evening */ if (q.hunger) missed++; if (p.w.slices.homes?.thirsty?.[q.id]) dry++; else if (q.worn) cold++; } most = Math.max(most, people(p).filter((q) => q.plan?.slot?.startsWith('way/')).length);
+      if (at === 7 && h > 26) for (const q of people(p)) { nights++; /* whoever came in the middle of the first day is not tired that evening */ if (q.hunger) missed++; if (p.w.slices.homes?.thirsty?.[q.id]) dry++; else if (q.worn && p.w.slices.night?.watched?.[T]?.[0] !== q.id) cold++; /* whoever sat up with the fire is tired, and was not cold */ } most = Math.max(most, people(p).filter((q) => q.plan?.slot?.startsWith('way/')).length);
       if (at === 2) { const l = people(p).filter((q) => q.plan?.from === 'work' && q.plan.why.key !== 'work/stay'); if (l.length) wrong ??= `at 2 at night ${l[0].id} still has ${l[0].plan.why.key}`; }
     }
   } finally { stop(); }

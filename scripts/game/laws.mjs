@@ -39,7 +39,7 @@ const laws = [
   }],
 
   ['what is kept beside the world, after every tick', 6, async (i) => { // five played logs with orders and absences, and the world of 5,000 for an hour and more
-    let wrong = ''; let n = 0; const look = (w) => { if (wrong) return; n++; const x = G.forgotten(w) ?? G.miscounted(w); if (x) wrong = `tick ${w.t}: ${x}`; };
+    let wrong = ''; let n = 0; const look = (w) => { if (wrong) return; n++; const x = G.forgotten(w) ?? G.miscounted(w) ?? G.uncounted(w); if (x) wrong = `tick ${w.t}: ${x}`; };
     if (i < 5) { const s = await played(i, 9000 + 3000 * i, { each: look }); look(s.world); return { bad: wrong, n }; }
     const s = G.bigWorld(G.ordered(parts), 17 * HOUR); for (let k = 0; k < 900 && !wrong; k++) { G.live(s.world, s.log, s.world.t + 1, s.parts, s.bag); look(s.world); } return { bad: wrong, n };
   }, (all) => `the lists, the heads and the promises as worked out anew, ${nums(all, 'n').reduce((a, b) => a + b)} times`],
