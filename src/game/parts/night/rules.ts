@@ -57,14 +57,17 @@ export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p
 const burnable = (w: World, x: Thing): boolean => x.kind === 'life/store' || (x.kind === 'hands/heap' && !laidReady(w, x)) || !!x.pull;
 /** A pile by the landing or the narrows waits for a raft or a bridge: `hands` leaves it there too. At the narrows only until a way lies there: after that whoever sleeps by it burns what they brought. */
 const laidReady = (w: World, x: Thing): boolean => { const { landing, narrows } = w.lands[x.land].survey.places; const by = (b: Cell | undefined): boolean => b !== undefined && apart2(x.at, b) <= 25; return by(landing) || (by(narrows) && !others.river.crossings(w, x.land).some((q) => q.kind !== 'river/raft' && apart2(q.at, narrows!) <= 9)); };
-/** The first by number of the stores, heaps and standing carts within 8 cells, on this bank, that has it. Not what belongs to another town or another trip. */
-function nearBy(w: World, p: Person, what: Good): Thing | null {
-  const c = placeOf(w, p); const side = sideOf(w, p.land, c);
-  for (const x of thingsOf(w, p.land)) {
-    if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side) continue;
-    if (p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town) return x;
-  }
-  return null;
+/** Is there some of it that they may burn in this thing, a store, a heap or a standing cart within 8 cells, on this bank? Not what belongs to another town or another trip. */
+function mayBurn(w: World, p: Person, x: Thing, what: Good, c: Cell, side: 'h' | 'f'): boolean {
+  if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side) return false;
+  return p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town;
+}
+/** The first of these by number. */
+function nearBy(w: World, p: Person, what: Good): Thing | null { const c = placeOf(w, p); const side = sideOf(w, p.land, c); for (const x of thingsOf(w, p.land)) if (mayBurn(w, p, x, what, c, side)) return x; return null; }
+/** Will a fire still burn an hour before the morning, with whoever is steered asleep by it? What lies near is put on it then, see `fires`; at a town's own fire that is for somebody who sits up, and nobody can promise it. */
+function lasts(w: World, who: PersonId, x: Thing): boolean {
+  const p = w.people[who]; const to = x.light?.to ?? 0; const end = morning(w.t) - HOUR; if (to < 0 || to > end) return true; if (!p || Object.values(w.towns).some((t) => t.land === x.land && townFire(w, t)?.id === x.id)) return false;
+  const c = placeOf(w, p); const side = sideOf(w, p.land, c); let n = 0; for (const q of thingsOf(w, p.land)) if (mayBurn(w, p, q, 'wood', c, side)) n += q.holds!.wood!; return to + n * FED.wood > end;
 }
 /** Whose load of it is burnt: out of the arms first, then from what is near. */
 const source = (w: World, p: Person, what: Good): PersonId | ThingId | null => (p.load[what] ? p.id : nearBy(w, p, what)?.id ?? null);
@@ -397,4 +400,5 @@ export const offers = {
   fireBy(w: World, land: LandId, c: Cell): Thing | null {
     let best: Thing | null = null; for (const x of lampsOf(w, land)) if (isFire(w, x) && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c)) && reach(w, land, c, x.at)) best = x; return best;
   },
+  lasts,
 };
