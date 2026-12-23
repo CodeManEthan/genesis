@@ -1,5 +1,6 @@
 /* What may happen while the game is closed. It is said here and nowhere else: harm hangs on the area somebody is in, never on the person, and every part asks.
- * Near home nothing threatens: people go on eating, drinking, sleeping, gathering and building there, and nobody is hurt or dies. In an area that threatens everything is as it is when the game is open. */
+ * Near home nothing threatens: people go on eating, drinking, sleeping, gathering and building there, and nobody is hurt or dies. In an area that threatens everything is as it is when the game is open.
+ * All else goes on by the hour, whether anybody looks or not: work, squads with the order they have, what people learn and forget, what makes them who they are. Only what is asked of somebody, and what is said of it, waits until it is seen. */
 import type { Cell, LandId, Person, World } from './types.ts';
 import { apart2, placeOf, sideOf } from './core.ts';
 import { offers } from './offers.ts';

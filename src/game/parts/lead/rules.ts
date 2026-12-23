@@ -6,6 +6,7 @@ import {
 import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, gridOf, holdsYet, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, storeBy, storesOf, thingsOf, whereIs } from '../../core.ts';
 import { BUILDS, builtOf, isRoof } from '../../building.ts';
 import { has } from '../../having.ts';
+import { seen as open } from '../../closed.ts';
 import { offers as others } from '../../offers.ts';
 import { WHERE, text } from './words.ts';
 
@@ -29,12 +30,7 @@ export interface Slice { leaders: PersonId[]; asked: Record<PersonId, number>; s
 const EMPTY: Slice = { leaders: [], asked: {}, stands: {} };
 export const sliceOf = (w: Readonly<World>): Slice => (w.slices.lead as Slice | undefined) ?? EMPTY;
 
-/* ---- what squads do while the game is closed ----
- * The foundation decides nothing about it. This is this part's own choice, it stands here and nowhere else, and it may change:
- * a squad goes on with its order as it does whenever its leader is left alone, with a night's rest each day. Nobody begins anything new, and nothing is asked. */
-const CLOSED = { goesOn: true, asks: false };
-const goesOn = (w: World): boolean => w.away === null || CLOSED.goesOn;
-const asks = (w: World): boolean => w.away === null || CLOSED.asks;
+/* While the game is closed a squad goes on with its order as it does whenever its leader is left alone, with a night's rest each day. Nobody is asked anything then: closed.ts. */
 
 const CALL = 64; const GATHER = 196; const CLOSE = 25; // squared cells: to be heard, to be called together again, to lift and lay down beside the leader
 const TREES = 100; const BUSHES = 36; const LEFT = 196; // how far from its spot a squad fells and picks; how far off the leader has left it
@@ -122,7 +118,7 @@ export function headOf(w: World, t: Town): Person | null {
 }
 /** About whom it is asked whether they should lead, in the land of whoever is steered: the best known first. One at a time, and nothing while the game is closed. */
 export function question(w: World, land: LandId): Person | null {
-  if (!asks(w)) return null; const s = sliceOf(w); let best: Person | null = null;
+  if (!open(w)) return null; const s = sliceOf(w); let best: Person | null = null;
   for (const p of peopleIn(w, land)) if (p.rep >= KNOWN && (!best || p.rep > best.rep) && p.rep > (s.asked[p.id] ?? 0) && !s.leaders.includes(p.id) && isGrown(w, p)) best = p; return best;
 }
 
@@ -371,7 +367,7 @@ const WORK: readonly Does[] = ['fell', 'forage', 'carry', 'act'];
 
 /* ---- by themselves ---- */
 function next(w: World, p: Person): Plan | null {
-  const st = sliceOf(w).stands[p.id]; const q = st && !st.rests && !p.trip ? ledBy(w, p.id) : null; if (!st || !q || st.do === 'none' || st.land !== p.land || q.order.do !== 'follow' || !goesOn(w)) return null; if (!WORK.includes(st.do)) return plan(w, p, 'lead/wait', [{ do: 'wait', ticks: 40 }]); const isNear = near(w).includes(p.land);
+  const st = sliceOf(w).stands[p.id]; const q = st && !st.rests && !p.trip ? ledBy(w, p.id) : null; if (!st || !q || st.do === 'none' || st.land !== p.land || q.order.do !== 'follow') return null; if (!WORK.includes(st.do)) return plan(w, p, 'lead/wait', [{ do: 'wait', ticks: 40 }]); const isNear = near(w).includes(p.land);
   const h = deal(w, p.land, st, [p], isNear ? 1 : FILL, isNear ? claimsNow(w, p.land) : claims(w, p.land))[0]; return h.steps.length ? plan(w, p, WHY[st.do]!, h.steps) : plan(w, p, 'lead/wait', [{ do: 'wait', ticks: isNear ? TURN + ((turnOf(p.id) - (w.t % TURN) + TURN) % TURN) : HOUR }]);
 }
 
@@ -415,7 +411,7 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
     if (q && !w.people[topOf(w, q).who[0]].by) for (const x of q.who) { const a = w.people[x]; const f = a.by ? undefined : a.plan?.steps[0]; if (f?.do === 'act' && HARM.test(f.act.kind) && (x === i || works(a))) out.push(give(x, null)); } // nobody goes on with a fight they were led into
     if (isNear && !hourly && !p.by && k !== turnOf(i)) continue; if (st.land !== land) put(d, i, st = { who: st.who, land, at: placeOf(w, p), night: 0, rests: st.rests, well: st.well, ...(st.with ? { with: st.with } : {}), ...(p.by ? { do: 'none' } : { do: 'hold', said: 1 }) }); // over an edge: they stay where they came to
     if (st.rests) { // apart: until morning, or until whoever leads is up and near
-      if (q) { put(d, i, { ...st, rests: 0 }); continue; } if ((st.with && d.s.stands[st.with]?.rests) || !goesOn(w)) continue;
+      if (q) { put(d, i, { ...st, rests: 0 }); continue; } if (st.with && d.s.stands[st.with]?.rests) continue;
       if (hourly && !isNear && h === 6 && st.do !== 'none' && !p.by) { const r = call(w, d, i, () => true); out.push(...r.out); if (r.id && WORK.includes(st.do)) out.push(...handOut(w, land, d.s.stands[i], r.who.map((x) => w.people[x]), FILL, claimed())); continue; }
       if (hourly && h === 6 && (st.do !== 'none' || p.by)) { out.push(...call(w, d, i, () => true).out); continue; }
       if (p.by && !hourly && !others.homes.asleep(w, i)) { const c = placeOf(w, p); out.push(...call(w, d, i, (x) => apart2(placeOf(w, x), c) <= GATHER && !others.homes.asleep(w, x.id)).out); } continue;
@@ -430,7 +426,7 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
       if (others.homes.asleep(w, i)) { out.push(...apart(w, d, band, true)); continue; } if (hourly) continue; if (q.order.do !== 'follow' && q.order.do !== 'camp') out.push({ do: 'squad', id: q.id, order: { do: 'follow' } });
       const n = read(w, p, st); const who = n.who.some((x) => !w.people[x]) ? n.who.filter((x) => w.people[x]) : n.who; const well = wellOf(w, who); if (n !== st || well !== st.well || who !== st.who) put(d, i, { ...n, who, well }); continue;
     }
-    if (st.do === 'none' || !goesOn(w)) { out.push(...apart(w, d, band, st.do !== 'none')); for (const b of band) for (const x of b.who) if (works(w.people[x])) out.push(give(x, null)); continue; }
+    if (st.do === 'none') { out.push(...apart(w, d, band, false)); for (const b of band) for (const x of b.who) if (works(w.people[x])) out.push(give(x, null)); continue; }
     if (hourly) {
       const why = harmed(w, d, band); if (why) { out.push(...finish(w, d, band, st, why, 'lead/came-home')); continue; } for (const b of band) { const own = d.s.stands[b.who[0]]; const well = own ? wellOf(w, own.who) : 0; if (own && own.well !== well) put(d, b.who[0], { ...own, well }); } st = d.s.stands[i];
     }
