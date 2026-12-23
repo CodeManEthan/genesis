@@ -95,17 +95,19 @@ export function makeHand(p, { keys, url, seed, pictures }) {
 
   /* ---- cards ---- */
   const title = () => p.evaluate(() => document.querySelector('.gw-card h2')?.innerText ?? null);
+  /** Until the view has stopped: it glides back when a card is closed, and nobody taps on what still moves. */
+  const still = () => p.evaluate(() => new Promise((ok) => { let was = ''; let same = 0; const t0 = performance.now(); const f = () => { const c = __genesis.engine.cam(); const now = `${Math.round(c.cx)},${Math.round(c.cy)}`; same = now === was ? same + 1 : 0; was = now; if (same >= 3 || performance.now() - t0 > 1500) ok(); else setTimeout(f, 40); }; f(); }));
   const spotOf = (id) => p.evaluate((id) => { const e = __genesis.engine, c = e.cam(); const a = e.framer.at(__genesis.world().people[id]); return a && [(a[0] - c.cx) * c.zoom, (a[1] - 11 - c.cy) * c.zoom]; }, id);
   /** The card of somebody: by a tap on them, or by keys with Tab, and C for whoever is steered. The view is drawn along until they are in the clear part of it. */
   const card = async (id) => {
     const { name } = h.w.people[id]; await shut(); if (keys && id === await p.evaluate(() => __genesis.steered()?.id)) { await key('KeyC'); await sleep(300); if (await title() === name) return; }
     h.last = []; for (let i = 0; i < 24; i++) {
       if (keys) await key('Tab'); else {
-        const at = await spotOf(id); if (!at) { await run(20); continue; } const [x, y] = at; h.last.push(at.map(Math.round).join()); const top = Math.max(120, 20 + await p.evaluate(() => document.querySelector('.gw-lines')?.getBoundingClientRect().bottom ?? 0));
+        await still(); const at = await spotOf(id); if (!at) { await run(20); continue; } const [x, y] = at; h.last.push(at.map(Math.round).join()); const top = Math.max(120, 20 + await p.evaluate(() => document.querySelector('.gw-lines')?.getBoundingClientRect().bottom ?? 0));
         if (x < 30 || x > 360 || y < top || y > 600) { const cut = (d, most) => Math.max(-most, Math.min(most, d)); const mx = cut(195 - x, 150), my = cut((top + 600) / 2 - y, 90); h.presses++; /* one finger pulls the view only with the ring in its corner: in the other two ways it walks, and two fingers pull */ const f = []; for (const d of h.walk === 'ring' ? [0] : [-35, 35]) f.push([d, await p.touchscreen.touchStart(195 + d - mx / 2, 320 - my / 2)]); for (let k = 1; k <= 8; k++) for (const [d, one] of f) await one.move(195 + d - mx / 2 + (mx * k) / 8, 320 - my / 2 + (my * k) / 8); for (const [, one] of f) await one.end(); await sleep(100); continue; }
         const [a, b] = [[0, 0], [0, -5], [7, 0], [-7, 0], [0, 6]][i % 5]; if (await free([[x + a, y + b]])) await tap(x + a, y + b); else await shut();
       }
-      await sleep(keys ? 120 : 260); if (await title() === name) { await sleep(320); return; } if (!keys) await shut(); if (i % 6 === 5) { /* whoever has work goes on with it, and is followed */ const { at } = await see(); const c = G.placeOf(h.w, h.w.people[id]); if (apart2(at, c) > 25 && reaches(at, c)) await goTo(c, 3); else await run(40); }
+      await sleep(keys ? 120 : 260); const got = await title(); if (got === name) { await sleep(320); return; } if (!keys && h.last.length) h.last[h.last.length - 1] += got ? ` (${got})` : ' (no card)'; if (!keys) await shut(); if (i % 6 === 5) { /* whoever has work goes on with it, and is followed */ const { at } = await see(); const c = G.placeOf(h.w, h.w.people[id]); if (apart2(at, c) > 25 && reaches(at, c)) await goTo(c, 3); else await run(40); }
     } await stop(`the card of ${name} never opens; seen at ${h.last.join(' ')}`);
   };
   /** "Tap where": one of these cells, seen, with nobody on it; by keys the arrows from the middle of the picture. The cell it was. */
