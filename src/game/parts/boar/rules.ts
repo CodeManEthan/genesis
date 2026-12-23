@@ -245,7 +245,7 @@ function offersFor(w: World, p: Person): Offer[] {
   for (const x of holes) if (close(x.at, REACH)) add({ kind: 'boar/fill', on: x.id, need: NEED.fill }, 3);
   if (!k || apart2(c, k.at) > 225) return out; const plot = plotOf(w, land);
   const bush = thingsOf(w, land, 'boar/bush').filter((x) => Number(x.n.left) > 0 && close(x.at, 2)).sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || no(a.id) - no(b.id))[0];
-  if (bush) add({ kind: 'boar/pick', on: bush.id, need: NEED.pick, own: 1, trade: 'forager' }, late(3), roomy(w, p, BERRIES) < 1 ? { whyNot: BUSY } : { say: priced('pick', price(w, p, c, NEED.pick), say('pick')) });
+  if (bush) add({ kind: 'boar/pick', on: bush.id, need: NEED.pick, own: 1, trade: 'forager' }, late(3), roomy(w, p, BERRIES) < 1 ? { is: 'pick', whyNot: BUSY } : { is: 'pick', say: priced('pick', price(w, p, c, NEED.pick), say('pick')) });
   if (plot.state === 2) return out; const x = boarOf(w, land); if (!x) return out;
   if (minds(w, land, c) || k.ground.some((g) => apart2(g, c) <= 4 && minds(w, land, g))) { if (roomy(w, p, 'withies') >= 1) add({ kind: 'boar/withies', on: c, need: NEED.withies, own: 1 }, 7, { say: priced('withies', price(w, p, c, NEED.withies), say('withies')) }); }
   const bite = EDIBLE.find((g) => p.load[g]); const to = bite ? before(w, land, k, c) : null; if (bite && to !== null && isGrown(w, p)) add({ kind: 'boar/feed', on: to, need: NEED.feed, own: 1 }, late(2), { say: say('feed', { what: bite }), cost: { [bite]: 1 }, ...(minds(w, land, c) ? { whyNot: say('from-the-grass') } : {}) });

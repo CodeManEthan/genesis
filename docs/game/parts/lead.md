@@ -12,7 +12,7 @@ and walk out with twenty. Then be somebody else on the other side of the river, 
 Owns `src/game/parts/lead/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/lead.check.mjs`.
 **Reads:** the world, core, `offers.river.crossings`, `offers.night.fireBy`, `offers.homes.asleep`, `offers.boar.minds`, `offers.traits.level`, `offers.work.lacks` and `spare`. `offers.river.dry`, `offers.life.storeOf`. **Offers:** `mayLead(w, who)`: is in `leaders`. `why`, `joins` and `question` are the reasons the cards show, asked by the entries as well. `keepsUp(w, who)`: not to be sent to bed or home at dusk, because the leader of their squad is steered and not asleep, or because its order has `night` 1. For the leader too.
 **Who follows whom is in `World.squads`**, and the foundation walks them: one path, one pace, a place in the ranks for each. This part decides who may be asked and how many, and what a squad does when it is not walking. It sends `muster`, `squad` and `dismiss`; besides it only [trips](trips.md) does, for people on a trip.
-**Slice:** `{ leaders: PersonId[]; asked: Record<PersonId, number>; stands: Record<PersonId, Stand> }`, all empty when it is missing. `asked` is the reputation at which the player said not yet. `stands`, by leader, is what a squad was told:
+**Slice:** `{ leaders: PersonId[]; asked: Record<PersonId, number>; stands: Record<PersonId, Stand> }`, all empty when it is missing. Whoever is gone is out of `leaders` and `asked` with the next tick, in a far land with the next hour. `asked` is the reputation at which the player said not yet. `stands`, by leader, is what a squad was told:
 
 ```ts
 interface Stand {

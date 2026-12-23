@@ -226,11 +226,14 @@ export const OWNERS: Record<string, readonly PartName[]> = {
 };
 
 /* ---- a part ---- */
+/** What an offer comes to, as far as the order of the buttons asks. `lift` picks goods up, `put` puts them into something, `lay` on the ground; `sleep` in a bed or by a fire; `light` gives light where it is dark; `pick` takes food from what grows there. */
+export type Sort = 'lift' | 'put' | 'lay' | 'sleep' | 'light' | 'pick';
 /** Something whoever is being controlled could do from where they stand: the mark, the button and the line. */
 export interface Offer {
   act: Act; say: Say; cost?: Goods; whyNot?: Say;
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
   make?: 'hands' | 'spot'; // it can be made anywhere from what they have: it is behind "Make" and not among the buttons. 'spot': where it goes is picked first, and `give` is sent with that cell as `at`. Missing: it is for whoever stands next to something
+  is?: Sort; // said by its part, for the order of the buttons
   uses?: Good; // it goes out of their arms, or off their cart, into something that stands there: a store, a barrel, a house that is being built
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
