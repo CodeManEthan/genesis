@@ -196,7 +196,7 @@ export function tangled(w) {
 export function mealsWatched(list = parts) {
   const sum = { portions: 0, meals: 0, kept: 0 };
   const read = (w, l) => { const who = new Map(); const look = (e) => { if ((e.do === 'goods') && e.n < 0 && FEEDS[e.what]) sum.portions += Math.min(-e.n, G.holder(w, e.at)?.[e.what] ?? 0) * FEEDS[e.what]; if (e.do === 'person') who.set(e.who, { ...who.get(e.who), ...e.set }); if (e.do === 'pay') e.then.forEach(look); };
-    l.forEach(look); for (const [i, s] of who) { const p = w.people[i]; if (!p) continue; /* they join in this very answer */ if (s.ate !== undefined && s.ate !== p.ate) sum.meals++; if (s.toil !== undefined && s.toil < p.toil && !(s.hunger > p.hunger)) sum.meals++; if (s.hunger < p.hunger) sum.meals++; if (s.fed !== undefined) sum.kept += s.fed - p.fed; } return l; };
+    l.forEach(look); for (const [i, s] of who) { const p = w.people[i]; if (!p) continue; /* of the same answer: they are only just there */ if (s.ate !== undefined && s.ate !== p.ate) sum.meals++; if (s.toil !== undefined && s.toil < p.toil && !(s.hunger > p.hunger)) sum.meals++; if (s.hunger < p.hunger) sum.meals++; if (s.fed !== undefined) sum.kept += s.fed - p.fed; } return l; };
   const q = list.find((x) => x.name === 'life'); const more = {}; for (const k of ['hour', 'tick', 'dawn', 'entry']) if (q[k]) more[k] = (w, ...a) => read(w, q[k](w, ...a)); return { list: withPart('life', more, list), sum };
 }
 

@@ -3,15 +3,17 @@
 //   node scripts/game/laws.mjs squads     those with this word in their name
 import { fileURLToPath } from 'node:url';
 import { G, N, begin, copyOf, court, dice, headTo, joined, mealsWatched, middle, most, parts, play, replay, seedOf, strayed, surveyFor, tangled, unmet, withPart } from './lib.mjs';
+import { homestead } from './homestead.mjs';
 import { worked } from './play.mjs';
 
 const { HOUR, DAY, CELL } = G;
 const sum = G.checksum; const nums = (all, k) => all.map((r) => r[k]).filter((n) => n !== undefined); const one = (n) => Number(n.toFixed(1));
 const LOGS = 12; const LONG = 20_000;
-/** One of the played logs: eight people, squads formed and sent about, absences, any offer. */
+/** One of the played logs: eight people, squads formed and sent about, absences, any offer. Two of three begin with nothing, and every third with a store, a house and a fire, laid out by entries of its log. */
 async function played(i, to = LONG, extra = {}) {
   const seed = seedOf(i % 6); const survey = await surveyFor(seed); const list = G.ordered(extra.parts ?? parts); const s = begin(seed, survey, list);
-  s.early = [{ t: 1, by: 'u0', k: 'lead/orders', d: Array.from({ length: 6 }, (_, k) => ({ do: 'join', name: `N${k}`, born: -400, look: k, trait: G.TRAITS[k % 3], land: 'l0_0', at: survey.places.home, town: Object.keys(s.world.towns)[0] })) }, s.log.at(-1)];
+  const laid = []; if (i % 3 === 2) homestead(copyOf(s.world), { parts: list, refused: [], flow: {} }, {}, (part, l) => laid.push([part, l]));
+  s.early = [...laid.map(([, d]) => ({ t: 1, by: 'u0', k: 'lead/orders', d })), { t: 1, by: 'u0', k: 'lead/orders', d: Array.from({ length: 6 }, (_, k) => ({ do: 'join', name: `N${k}`, born: -400, look: k, trait: G.TRAITS[k % 3], land: 'l0_0', at: survey.places.home, town: Object.keys(s.world.towns)[0] })) }, s.log.at(-1)];
   G.live(s.world, s.early, 2, list, s.bag); const log = [...s.early, ...play(s, to, `log ${i}`, { orders: true, away: i % 2 === 1, ...extra })]; return { ...s, seed, survey, log, end: s.world.t };
 }
 const again = (s, to = s.end, bag) => replay(s.seed, s.survey, s.log, to, s.parts, bag);
@@ -83,12 +85,12 @@ laws.push(
 
   ['looking in and out every half hour', 16, async (i) => {
     const seed = seedOf(i); const survey = await surveyFor(seed); const list = withPart('meadow', { hour: (w, land) => G.thingsOf(w, land, 'life/store').map((x) => ({ do: 'goods', at: x.id, what: 'wood', n: -99 })) }); // so there is always a tree to fell
-    const trees = (every) => { const s = begin(seed, survey, list); const w = s.world; G.apply(w, 'life', G.thingsOf(w, 'l0_0', 'life/store').map((x) => ({ do: 'goods', at: x.id, what: 'food', n: 99 })), s.bag); while (w.t < 10 * HOUR) go(w, w.t === 1 || (every && w.t % 300 === 1) ? [{ t: w.t, by: 'u1', k: 'world/look', d: every && w.t % 600 > 300 ? null : 'l0_0' }] : [], every ? w.t + (w.t === 1 ? 300 : 300 - ((w.t - 1) % 300)) : 10 * HOUR, list); return w.lands.l0_0.felled.length; };
+    const trees = (every) => { const s = begin(seed, survey, list); const w = s.world; homestead(w, s.bag); G.apply(w, 'life', G.thingsOf(w, 'l0_0', 'life/store').map((x) => ({ do: 'goods', at: x.id, what: 'food', n: 99 })), s.bag); while (w.t < 10 * HOUR) go(w, w.t === 1 || (every && w.t % 300 === 1) ? [{ t: w.t, by: 'u1', k: 'world/look', d: every && w.t % 600 > 300 ? null : 'l0_0' }] : [], every ? w.t + (w.t === 1 ? 300 : 300 - ((w.t - 1) % 300)) : 10 * HOUR, list); return w.lands.l0_0.felled.length; };
     const a = trees(0); const b = trees(300); return { bad: b > a + 4 ? `${b} trees and not ${a}` : a ? '' : 'nobody felled anything', more: b - a, a };
   }, (all) => `at most ${most(nums(all, 'more'))} more trees in 10 hours, of ${middle(nums(all, 'a'))}`],
 
   ['squads inside squads', 4, async (i) => {
-    const seed = seedOf(i); const survey = await surveyFor(seed); const list = G.ordered(parts); const s = begin(seed, survey, list); const w = s.world; const bag = s.bag; const other = G.surveyOf(G.generateMap(G.landSeed(seed, 'l1_0')), 'l1_0');
+    const seed = seedOf(i); const survey = await surveyFor(seed); const list = G.ordered(parts); const s = begin(seed, survey, list); const w = s.world; const bag = s.bag; homestead(w, bag); w.things[w.towns[Object.keys(w.towns)[0]].store].room = 5000; const other = G.surveyOf(G.generateMap(G.landSeed(seed, 'l1_0')), 'l1_0');
     go(w, [{ t: 1, by: 'u0', k: 'world/survey', d: other }, { t: 1, by: 'u1', k: 'world/look', d: 'l0_0' }], 2, list, bag); const store = Object.values(w.towns)[0].store; G.apply(w, 'life', [{ do: 'goods', at: store, what: 'food', n: 1500 }], bag);
     const who = joined(s, 200); const ids = []; const send = (...d) => G.apply(w, 'lead', d, bag); let wrong = ''; let ms = 0; let ticks = 0;
     for (let q = 0; q < 13; q++) { const l = who.filter((_, k) => k % 13 === q); ids.push(`s${w.next}`); send({ do: 'muster', leader: l[0], who: l.slice(1), order: { do: q ? 'follow' : 'hold' } }); } send(...ids.slice(1).map((id, k) => ({ do: 'squad', id, under: ids[k < 3 ? 0 : 1 + ((k - 3) % 3)] })));
@@ -108,10 +110,10 @@ laws.push(
   ['on a trip through an absence', 16, async (i) => {
     const waits = i % 2; const seed = seedOf(i >> 1); const survey = await surveyFor(seed); const w8 = (w, p) => p.trip && w.trips[p.trip];
     const list = withPart('trips', { entry: (w, e) => (e.k === 'trips/test' && e.by === 'u0' ? e.d : []), next: (w, p) => (w8(w, p) ? { from: 'trips', why: { key: 'hands/idle' }, gone: 0, start: 0, steps: [{ do: 'go', to: G.stand(w, p.land, w.trips[p.trip].at + [2, -2, 160, -160, 162][G.pickOf(seed, 'step', p.id, w.t, 5)]) }, { do: 'wait', ticks: 400 }] } : null) });
-    const s = begin(seed, survey, list); const w = s.world; const r = dice(`trip ${i}`); const at = ['meadow', 'den', 'bog'].map((k) => survey.places[k]).filter((c) => c !== undefined && [survey.places.home, survey.places.camp].every((x) => G.apart2(x, c) > 400)).map((c) => G.stand(w, 'l0_0', c))[0]; if (at === undefined) return {};
+    const s = begin(seed, survey, list); const w = s.world; homestead(w, s.bag, { holds: { food: 40 } }); const r = dice(`trip ${i}`); /* on this bank: over the river the wolves threaten whoever waits, open or closed */ const at = ['meadow', 'den', 'bog', 'thicket', 'crag'].map((k) => survey.places[k]).filter((c) => c !== undefined && G.sideOf(w, 'l0_0', c) === 'h' && [survey.places.home, survey.places.camp].every((x) => G.apart2(x, c) > 400)).map((c) => G.stand(w, 'l0_0', c))[0]; if (at === undefined) return { none: 1 };
     const send = (d) => go(w, [{ t: w.t, by: 'u0', k: 'trips/test', d }], w.t + 1, list, s.bag); const id = `j${w.next}`; const food = i % 4 > 1 ? 1 : 0; // some with a load in their arms and some with nothing
-    send([{ do: 'trip', town: Object.keys(w.towns)[0], leader: s.first[0], land: 'l0_0', at, who: s.first }]); send([{ do: 'trip-set', id, set: { waits } }, ...s.first.flatMap((who) => [{ do: 'move', who, land: 'l0_0', at }, ...(food ? [{ do: 'goods', at: who, what: 'meat', n: 1 }] : [])])]);
-    go(w, [], 700, list, s.bag); w.slices.wolves.l0_0.state = 3; /* the wolves are gone, or that bank threatens whoever is on it, closed too */ go(w, [], 1000 + r(28_000), list, s.bag); const us = () => s.first.map((k) => w.people[k]); if (us().some((p) => p?.trip !== id)) return { bad: 'not on the trip' }; const stores = () => JSON.stringify(G.thingsOf(w, 'l0_0', 'life/store').map((x) => x.holds)); const had = stores(); const hunger = us().map((p) => p.hunger);
+    send([{ do: 'trip', town: Object.keys(w.towns)[0], leader: s.first[0], land: 'l0_0', at, who: s.first }]); send([{ do: 'trip-set', id, set: { waits } }, ...s.first.flatMap((who) => [{ do: 'move', who, land: 'l0_0', at }, ...(food ? [{ do: 'goods', at: who, what: 'food', n: 1 }] : [])])]);
+    go(w, [], 1000 + r(28_000), list, s.bag); const us = () => s.first.map((k) => w.people[k]); if (us().some((p) => p?.trip !== id)) return { bad: 'not on the trip' }; const stores = () => JSON.stringify(G.thingsOf(w, 'l0_0', 'life/store').map((x) => x.holds)); const had = stores(); const hunger = us().map((p) => p.hunger);
     G.awayBegin(w, s.bag); const portions = () => us().reduce((n, p) => n + G.feeds(p.load) + p.fed, 0); const n0 = portions(); let still = null; let moved = 0; let was = ''; for (let h = 0; h < 96; h++) { G.awayOn(w, 1, s.bag); const now = us().map((p) => G.placeOf(w, p)).join(); if (us().every((p) => G.still(w, p))) { still ??= now; if (still !== now) return { bad: 'they moved after the first dawn' }; } else if (was && now !== was) moved++; was = now; } G.awayEnd(w);
     if (stores() !== had) return { bad: 'they ate from afar' }; if (us().some((p) => p.down !== null || p.trip !== id)) return { bad: 'somebody is down, or off the trip' }; const worse = most(us().map((p, k) => p.hunger - hunger[k])); const eaten = n0 - portions();
     if (waits && (still === null || worse > 1)) return { bad: still === null ? 'they did not wait' : `${worse} days hungrier` }; if (!waits && (still !== null || moved < 4)) return { bad: 'they stood still' }; return { bad: eaten % G.MEAL ? 'a meal was not two portions' : '', waits, worse, unmet: unmet(w, s.bag.flow) ?? '' };
@@ -141,7 +143,7 @@ laws.push(
 
   ['near and far agree', 12, async (i) => {
     const seed = seedOf(i); const survey = await surveyFor(seed); const to = 10 * DAY;
-    const lives = [1, 0, 2].map((how) => { const s = begin(seed, survey); joined(s, 4); const w = s.world; if (how === 0) go(w, [], to, parts, s.bag); else if (how === 1) go(w, [{ t: 1, by: 'u1', k: 'world/look', d: 'l0_0' }], to, parts, s.bag); else for (let k = 0; w.t < to; k++) go(w, [{ t: w.t, by: 'u1', k: 'world/look', d: k % 2 ? null : 'l0_0' }], Math.min(to, w.t + 2700), parts, s.bag); go(w, [{ t: to, by: 'u1', k: 'world/look', d: 'l0_0' }], to + 2, parts, s.bag); return w; });
+    const lives = [1, 0, 2].map((how) => { const s = begin(seed, survey); homestead(s.world, s.bag); joined(s, 4); const w = s.world; if (how === 0) go(w, [], to, parts, s.bag); else if (how === 1) go(w, [{ t: 1, by: 'u1', k: 'world/look', d: 'l0_0' }], to, parts, s.bag); else for (let k = 0; w.t < to; k++) go(w, [{ t: w.t, by: 'u1', k: 'world/look', d: k % 2 ? null : 'l0_0' }], Math.min(to, w.t + 2700), parts, s.bag); go(w, [{ t: to, by: 'u1', k: 'world/look', d: 'l0_0' }], to + 2, parts, s.bag); return w; });
     const heads = (w) => JSON.stringify(G.peopleOf(w).map((p) => [p.id, p.health, p.town])); const has = (w, k) => { const of = (g) => (k === 'wood' ? g?.wood ?? 0 : G.feeds(g ?? {}) / G.MEAL); let n = 0; for (const p of G.peopleOf(w)) n += of(p.load); for (const x of G.thingsOf(w)) n += of(x.holds); return n / 6; }; const [a, ...rest] = lives; let food = 0; let wood = 0;
     for (const b of rest) { if (heads(a) !== heads(b)) return { bad: 'other people, or another health' }; food = Math.max(food, Math.abs(has(a, 'food') - has(b, 'food'))); wood = Math.max(wood, Math.abs(has(a, 'wood') - has(b, 'wood'))); } return { bad: food > 4 || wood > 4 ? `${one(food)} food and ${one(wood)} wood a person apart` : '', food, wood };
   }, (all) => `6 people, 10 days, ${all.length} valleys, watched, unwatched and changing: within ${one(most(nums(all, 'food')))} food and ${one(most(nums(all, 'wood')))} wood a person`],
