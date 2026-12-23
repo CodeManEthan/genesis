@@ -103,7 +103,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/break` | button |  | Break off sticks |
 | `hands/stone` | button |  | Pick up a stone |
 | `hands/fire` | button | Light a fire | Light a fire |
-| `hands/relight` | button | Put wood on the fire | Feed the fire |
+| `hands/relight` | button | Put wood on the fire | Light it again |
+| `hands/stoke` | line |  | Stoke the fire |
 | `hands/fire-away` | button |  | Take the fire away |
 | `hands/cook` | line |  | Cook the meat |
 | `hands/plant` | button |  | Plant a tree |
@@ -121,9 +122,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/lift` | button | Pick up {what} | Pick up {what} |
 | `hands/lift-store` | button |  | Get {what} from store |
 | `hands/lift-store+` | below |  | {n} of {all} |
+| `hands/lift-basket` | button |  | Take out {what} |
+| `hands/lift-basket+` | below |  | {n} of {all} |
 | `hands/lift-cart` | button |  | Take {what} off cart |
 | `hands/put` | button | Put {what} in | Put {what} on pile |
 | `hands/put-store` | button | Put {what} in the store | Put {what} in store |
+| `hands/put-basket` | line |  | Put {what} in basket |
 | `hands/put-cart` | button | Put {what} in the cart | Put {what} in cart |
 | `hands/lay` | button | Put {what} on the ground | Put down {what} |
 | `hands/tool-put` | button |  | Put away {what} |
@@ -251,6 +255,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `night/home` | line | Going to the light | Going to the light |
 | `night/dry` | line | Drying by the fire | Drying by the fire |
 | `night/camp` | line | Making a fire for the night | Making a fire for the night |
+| `night/sticks-in` | line |  | Breaking sticks for the night |
 | `night/by-fire` | line | Asleep by the fire | Asleep by the fire |
 | `night/wait` | line | Staying by their light | Staying by their light |
 | `night/watch` | line | Sitting up with the fire | Sitting up with the fire |
@@ -266,15 +271,46 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
-| `homes/mark` | button | Lay out a house here. It takes {n} loads of wood and sixteen hours of work, less with help | Start a house |
-| `homes/mark+` | below |  | {n} wood, sixteen hours alone |
-| `homes/build` | button | Build on. Each piece takes a load of wood | Build the house |
-| `homes/build+` | below |  | One wood for each piece |
+| `homes/mark-shelter` | button |  | Little shelter |
+| `homes/mark-shelter+` | below |  | Two can sleep in it |
+| `homes/mark-basket` | button |  | Basket |
+| `homes/mark-basket+` | below |  | A small store |
+| `homes/mark-store` | button |  | Wooden store |
+| `homes/mark-store+` | below |  | As big as eight baskets |
+| `homes/mark-barrel` | button |  | Water barrel |
+| `homes/mark-barrel+` | below |  | Water for twenty a day |
+| `homes/mark-sign` | button |  | Town sign |
+| `homes/mark-sign+` | below |  | Names this place |
+| `homes/mark-house` | button |  | House |
+| `homes/mark-house+` | below |  | Three beds |
+| `homes/mark-house-rough` | button |  | House |
+| `homes/mark-house-rough+` | below |  | Only two beds |
+| `homes/mark-cart` | button |  | Cart |
+| `homes/mark-cart+` | below |  | Brings 24 wood at once |
+| `homes/mark-cart-rough` | button |  | Cart |
+| `homes/mark-cart-rough+` | below |  | Brings 16 wood at once |
+| `homes/build-shelter` | line |  | Build the shelter |
+| `homes/build-basket` | line |  | Weave the basket |
+| `homes/build-store` | line |  | Build the store |
+| `homes/build-barrel` | line |  | Build the barrel |
+| `homes/build-sign` | line |  | Put up the sign |
+| `homes/build-house` | line |  | Build the house |
+| `homes/build-cart` | line |  | Build the cart |
 | `homes/draw` | button | Draw water | Get water |
-| `homes/clear` | button | Take the stakes out | Cancel this house |
-| `homes/stack` | button | Stack the wood here | Add wood to house |
+| `homes/drink` | button |  | Drink |
+| `homes/drink+` | below |  | Once a day |
+| `homes/clear` | button | Take the stakes out | Cancel this |
+| `homes/stack` | button | Stack the wood here | Add {what} |
 | `homes/pour` | button | Pour the water in | Put water in barrel |
+| `homes/away-basket` | button |  | Take basket away |
+| `homes/away-basket+` | below |  | What is in it stays here |
+| `homes/away-shelter` | line |  | Take shelter away |
+| `homes/away-sign` | line |  | Take sign away |
+| `homes/away-barrel` | line |  | Take barrel away |
+| `homes/live` | button |  | Live here |
+| `homes/live+` | below |  | With whoever follows |
 | `homes/lie` | button | Lie down in the house | Sleep in the house |
+| `homes/lie-shelter` | line |  | Sleep in the shelter |
 | `homes/lie-fire` | button | Lie down by the fire | Sleep by the fire |
 | `homes/lie-low` | button | Lie down by the fire. It may go out before morning, and then it gives no rest | Sleep by the fire |
 | `homes/lie-low+` | below |  | No rest if it goes out |
@@ -290,48 +326,62 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/lie-late+` | below |  | Too late for a good rest |
 | `homes/nap` | button | Sleep in the house. It takes over five hours of daylight | Sleep in the house |
 | `homes/nap+` | below |  | Over five hours |
+| `homes/nap-shelter` | button |  | Sleep in the shelter |
+| `homes/nap-shelter+` | below |  | Over five hours |
 | `homes/nap-fire` | button | Sleep by the fire. It takes over five hours of daylight | Sleep by the fire |
 | `homes/nap-fire+` | below |  | Over five hours |
 | `homes/to-bed` | button | Go to bed in the house | Go to bed |
 | `homes/to-bed+` | below |  | In the house |
+| `homes/to-shelter` | button |  | Go to shelter |
+| `homes/to-shelter+` | below |  | And sleep there |
 | `homes/to-fire` | button | Go and lie down by the fire | Go sleep by fire |
-| `homes/mark-rough` | button |  | Start a house |
-| `homes/mark-rough+` | below |  | {n} wood, {h} hours, two beds |
 | `homes/growl` | line |  | Wolves too close. Go to a light first |
-| `homes/needs-timber` | why not | It takes a load of wood on the stack. | Add wood to it first |
+| `homes/name-it` | line |  | Name it |
+| `homes/needs-first` | line |  | Add {what} first |
 | `homes/elbows` | why not | No elbow room just now. | Enough people here |
-| `homes/laid` | line |  | A house is started |
-| `homes/no-fire` | line |  | Too far from home |
 | `homes/no-open` | why not | It takes open ground, a few steps each way. | Needs more open ground |
 | `homes/no-trees` | why not | There are trees in the way. | Trees in the way |
-| `homes/no-near` | why not | Too near what stands here already. | Too close to something |
+| `homes/no-near` | why not | Too near what stands here already. | No room here |
 | `homes/no-way` | why not | It would be in somebody’s way. | Blocks the way |
 | `homes/sleep` | line | Asleep in a house | Asleep in a house |
+| `homes/sheltered` | line |  | Asleep in a shelter |
 | `homes/by-fire` | line | Asleep by the fire | Asleep by the fire |
 | `homes/out` | line | Asleep in the open | Asleep outside |
 | `homes/rested` | line | Catching up on sleep | Catching up on sleep |
-| `homes/timber` | line | Carrying timber | Bringing wood for a house |
-| `homes/building` | line | Putting up the next piece of a house | Building a house |
-| `homes/marking` | line | Going to lay out a house | Going to start a house |
-| `homes/water` | line | Fetching water | Getting water |
-| `homes/pouring` | line | Filling the barrel | Filling the barrel |
+| `homes/timber` | line | Carrying timber | Bringing {what} to build with |
+| `homes/building` | line | Putting up the next piece of a house | Building |
+| `homes/marking` | line | Going to lay out a house | Marking the place |
+| `homes/drinking` | line |  | Going to drink |
 | `homes/up` | line | A new house stands in {town}. | A new house stands in {town}. |
+| `homes/up-camp` | line |  | A new house stands in the camp. |
 | `homes/up-alone` | line | A new house stands, and it is anybody’s. | A new house stands. Anybody can use it. |
+| `homes/up-shelter` | line |  | The little shelter is ready. Two can sleep in it. |
+| `homes/up-basket` | line |  | The basket is ready. Everybody can put things in and take them out. |
+| `homes/up-store` | line |  | The wooden store is ready. |
+| `homes/up-barrel` | line |  | The barrel is ready. It needs water. |
+| `homes/up-cart` | line |  | The cart is ready. |
+| `homes/up-sign` | line |  | The sign stands. It needs a name. |
+| `homes/up-sign-of` | line |  | Another sign stands in {town}. |
+| `homes/named` | line |  | This place is called {town} now. |
+| `homes/moved` | line |  | {name} lives here now. |
+| `homes/moved-all` | line |  | {name} and the others live here now. |
 | `homes/sounder` | line | The rough house in {town} is sound now. | The rough house in {town} is fixed. |
-| `homes/no-room` | line | There is no good ground for another house near {town}. | There is no good place for another house near {town}. |
+| `homes/sounder-camp` | line |  | The rough house in the camp is fixed. |
 | `homes/cold-night` | line | Slept in the open. | Slept outside. |
 | `homes/mended` | line | Slept well. | Slept well. |
 | `homes/woke-dry` | line | There was no water last evening. {name} is worn. | There was no water last evening. {name} is tired. |
 | `homes/woke-dry-all` | line | There was not enough water last evening. {name} is worn, and not alone in it. | There was not enough water last evening. {name} is tired, and others are too. |
 | `homes/water-short` | line | The barrel in {town} holds water for {n} of {all}. Whoever gets none wakes worn. | The barrel in {town} has water for {n} of {all}. Whoever gets none wakes up tired. |
 | `homes/water-none` | line | The barrel in {town} is dry. Whoever gets no water at dusk wakes worn. | The barrel in {town} is empty. Whoever gets no water at dusk wakes up tired. |
+| `homes/water-short-camp` | line |  | The barrel has water for {n} of {all}. Whoever gets none wakes up tired. |
+| `homes/water-none-camp` | line |  | The barrel is empty. Whoever gets no water at dusk wakes up tired. |
+| `homes/drink-yet` | line |  | {name} has not had water today. There is some at the river. |
 | `homes/woke-up` | line | No sleep to speak of. {name} is worn. | {name} hardly slept and is tired. |
 | `homes/woke-cold` | line | The fire went out in the night. {name} is worn. | The fire went out in the night. {name} is tired. |
 | `homes/woke-out` | line | A night on the bare ground. {name} is worn. | {name} slept on the bare ground and is tired. |
-| `homes/roof` | line | Build a house, so that everybody has a bed. | Build a house, so that everybody has a bed. |
-| `homes/go-on` | line | There is timber on the stack, and the house can go on. | Go on building the new house. There is wood at it. |
-| `homes/from-store` | line | The house needs timber. There is wood in the store. | Bring wood from the store to the new house. |
-| `homes/to-stack` | line | The house needs timber on its stack. | Bring wood to the new house. |
+| `homes/go-on` | line | There is timber on the stack, and the house can go on. | Go on building. What it takes lies there. |
+| `homes/from-store` | line | The house needs timber. There is wood in the store. | Bring {what} from the store to what is being built. |
+| `homes/to-stack` | line | The house needs timber on its stack. | Bring {what} to what is being built. |
 | `homes/to-barrel` | line | Take the water to the barrel. | Put the water in the barrel. |
 
 ### work
@@ -350,12 +400,16 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. Missing this morning: {n} of {of} {what}. |
 | `work/day-water` | line | Yesterday they mostly fetched water. Nothing was short this morning. | Yesterday they mostly got water. Nothing was missing this morning. |
 | `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. Missing this morning: {n} of {of} {what}. |
-| `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly cut twigs. Nothing was missing this morning. |
-| `work/day-withies-short` | line | Yesterday they mostly cut withies. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut twigs. Missing this morning: {n} of {of} {what}. |
+| `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly broke off sticks. Nothing was missing this morning. |
+| `work/day-withies-short` | line | Yesterday they mostly cut withies. This morning {n} of {of} {what} were missing. | Yesterday they mostly broke off sticks. Missing this morning: {n} of {of} {what}. |
+| `work/day-stone` | line |  | Yesterday they mostly picked up stones. Nothing was missing this morning. |
+| `work/day-stone-short` | line |  | Yesterday they mostly picked up stones. Missing this morning: {n} of {of} {what}. |
+| `work/day-hunt` | line |  | Yesterday they mostly hunted. Nothing was missing this morning. |
+| `work/day-hunt-short` | line |  | Yesterday they mostly hunted. Missing this morning: {n} of {of} {what}. |
+| `work/day-cook` | line |  | Yesterday they mostly cooked meat. Nothing was missing this morning. |
+| `work/day-cook-short` | line |  | Yesterday they mostly cooked meat. Missing this morning: {n} of {of} {what}. |
 | `work/day-haul` | line | Yesterday they mostly hauled between the towns. Nothing was short this morning. | Yesterday they mostly carried goods between towns. Nothing was missing this morning. |
 | `work/day-haul-short` | line | Yesterday they mostly hauled between the towns. This morning {n} of {of} {what} were missing. | Yesterday they mostly carried goods between towns. Missing this morning: {n} of {of} {what}. |
-| `work/day-way` | line | Yesterday they mostly laid the great way. Nothing was short this morning. | Yesterday they mostly built the big road. Nothing was missing this morning. |
-| `work/day-way-short` | line | Yesterday they mostly laid the great way. This morning {n} of {of} {what} were missing. | Yesterday they mostly built the big road. Missing this morning: {n} of {of} {what}. |
 | `work/day-yard` | line | Yesterday they mostly worked on the yard. Nothing was short this morning. | Yesterday they mostly worked on the yard. Nothing was missing this morning. |
 | `work/day-yard-short` | line | Yesterday they mostly worked on the yard. This morning {n} of {of} {what} were missing. | Yesterday they mostly worked on the yard. Missing this morning: {n} of {of} {what}. |
 | `work/day-mend` | line | Yesterday they mostly made rough things sound. Nothing was short this morning. | Yesterday they mostly fixed rough things. Nothing was missing this morning. |
@@ -374,15 +428,16 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/line` | line | Fishing | Fishing |
 | `work/snare` | line | Looking to the snares | Checking the traps |
 | `work/water` | line | Fetching water | Getting water |
-| `work/withies` | line | Cutting withies | Cutting twigs |
+| `work/withies` | line | Cutting withies | Getting sticks |
+| `work/stone` | line |  | Getting a stone |
+| `work/hunt` | line |  | Hunting |
+| `work/cook` | line |  | Getting the meat to cook it |
 | `work/home` | line | Bringing it home | Bringing it home |
 | `work/pack` | line | Making a backpack for the walk | Making a backpack for the walk |
 | `work/sack` | line | Tying a sack for the walk | Making a sack for the walk |
 | `work/yoke` | line | Making a yoke | Making a water pole |
 | `work/mend` | line | Making it sound | Fixing it |
 | `work/yard` | line | Working on the yard | Working on the yard |
-| `work/way` | line | Laying the great way | Building the big road |
-| `work/way-load` | line | Getting loads for the great way | Getting loads for the big road |
 | `work/haul` | line | Taking {what} to {town} | Taking {what} to {town} |
 | `work/haul-for` | line | Going to {town} for {what} | Going to {town} for {what} |
 | `work/back` | line | Bringing {what} home | Bringing {what} home |
@@ -390,14 +445,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/stay` | line | Staying on this bank until it is light | Staying on this side until it is light |
 | `work/yoke-make` | button | Make a yoke. It carries twice the water | Make a water pole |
 | `work/yoke-make+` | below |  | Twice the water |
-| `work/way-lay` | button | Lay this stretch of the great way | Build the big road |
-| `work/way-lay+` | below |  | Four wood or stone |
 | `work/yard-more` | button | Put up a piece of the yard | Make the yard nicer |
 | `work/food-first` | why not |  | Food comes first |
 | `work/yard-more+` | below |  | Practice for a builder |
-| `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs wood or stone |
-| `work/needs-loads++` | longer why not |  | Needs four wood or four stone, {n} here. |
-| `work/elbows` | why not | No elbow room just now. | Enough people here |
 
 ### lead
 
@@ -422,7 +472,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `lead/goes-act` | line | When nobody steers {name}, the squad finishes the work by {where}. | When {name} is left alone, the squad finishes the work by {where}. |
 | `lead/goes-go` | line | When nobody steers {name}, the squad goes to {where} and stays. | When {name} is left alone, the squad goes to {where} and stays. |
 | `lead/goes-hold` | line | When nobody steers {name}, the squad stays by {where}. | When {name} is left alone, the squad stays by {where}. |
-| `lead/is-none` | line | Back to what the town needs | Back to what the town needs |
+| `lead/is-none` | line | Back to what the town needs | Back to the usual work |
 | `lead/is-fell` | line | Felling by {where} | Cutting down trees by {where} |
 | `lead/is-fell-lies` | line | Felling by {where}. The wood is left lying there | Cutting down trees by {where}. The wood stays there |
 | `lead/is-forage` | line | Picking berries by {where} | Picking berries by {where} |
@@ -605,6 +655,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `wolves/growl` | line | A growl, close to {name}. A step into light ends it. | A wolf growls close to {name}. Step into light and it stops. |
 | `wolves/bitten` | line | Wolves bit {name}: health {n} of ten. In the light they let go. | Wolves bit {name}: health {n} of ten. In the light they let go. |
 | `wolves/prints` | line | Wolf prints on this bank: they came over by the dry way. A light at the narrows keeps them back. | Wolf tracks on this side: they came over the river the dry way. A light where the river is narrow keeps them back. |
+| `wolves/warned` | line |  | Wolves live on this side of the river. Whoever is left here at night without a fire or a roof can die, also while the game is closed. |
 | `wolves/tracks` | line | Wolf tracks round the store of {town}. A light all night holds them, a roof too and they stay away. | Wolf tracks round {town}. A light all night keeps them out. With a roof too they stay away. |
 | `wolves/closer` | line | The wolves come closer to {town}. Next they take food, unless a light burns all night. | The wolves come closer to {town}. Next they take food, unless a light burns all night. |
 | `wolves/raid` | line | Wolves were in the store of {town}. Half the food is gone. | Wolves took half the food of {town}. |

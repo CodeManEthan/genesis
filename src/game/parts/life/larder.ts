@@ -1,5 +1,5 @@
 /* What there is to eat in a camp or a town and what is eaten from it the next morning, counted in one place for the line at the top and for the cards. It never says how long that would last. */
-import { feeds, peopleOf, stock } from '../../core.ts';
+import { feeds, guestsIn, peopleOf, stock } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { MEAL, type Goods, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
 import { TOIL } from './rules.ts';
@@ -16,7 +16,7 @@ function sum(w: World, name: string, eaters: readonly Person[], stores: Goods, l
 }
 /** All of a camp's or a town's baskets and stores, and what is in the hands of its people. */
 export function larderOf(w: World, town: TownId): Larder | null {
-  const t = w.towns[town]; if (!t) return null; return sum(w, t.name || 'The camp', peopleOf(w).filter((p) => (p.stays ?? p.town) === town), stock(w, town), t.land);
+  const t = w.towns[town]; if (!t) return null; const eaters = [...peopleOf(w, town).filter((p) => (p.stays ?? town) === town), ...guestsIn(w, t.land).filter((p) => p.stays === town && p.town !== town)]; return sum(w, t.name || 'The camp', eaters, stock(w, town), t.land);
 }
 /** For the line at the top: of the camp of whoever is played. Until the first two have met each has only their own. */
 export function larderBy(w: World, who: PersonId): Larder | null {
