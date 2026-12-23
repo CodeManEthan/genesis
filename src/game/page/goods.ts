@@ -17,6 +17,8 @@ const ONE: Record<Good, (c: Ctx, x: number, y: number) => void> = {
   hide: (c, x, y) => { rect(c, x - 7, y - 4, 14, 4, HIDE); rect(c, x - 6, y - 7, 12, 3, shade(HIDE, 0.16)); rect(c, x - 7, y - 4, 14, 1, shade(HIDE, -0.25)); rect(c, x - 6, y - 7, 12, 1, '#c99f74'); rect(c, x - 1, y - 8, 2, 8, CLOTH); },
   water: (c, x, y) => { rect(c, x - 5, y - 8, 10, 8, PAL.wood); rect(c, x - 5, y - 8, 2, 8, PAL.woodLight); rect(c, x - 5, y - 6, 10, 1, PAL.woodDark); rect(c, x - 5, y - 2, 10, 1, PAL.woodDark); rect(c, x - 4, y - 9, 8, 2, PAL.waterLight); rect(c, x - 3, y - 9, 3, 1, PAL.waterFoam); },
   meat: (c, x, y) => meat(c, x, y),
+  seed: (c, x, y) => { for (const [dx, dy] of [[-5, 0], [1, 0], [-2, -5]]) { rect(c, x + dx, y + dy - 4, 4, 4, '#b98a4a'); rect(c, x + dx, y + dy - 4, 1, 3, '#dcb573'); rect(c, x + dx - 1, y + dy - 6, 6, 2, '#6d5233'); rect(c, x + dx + 2, y + dy - 7, 1, 1, '#6d5233'); } },
+  roast: (c, x, y) => { rect(c, x - 9, y - 6, 18, 1, PAL.woodLight); for (const dx of [-6, -1, 4]) { rect(c, x + dx, y - 9, 4, 7, '#8a4a2a'); rect(c, x + dx, y - 9, 4, 1, '#c27a45'); rect(c, x + dx + 3, y - 8, 1, 6, '#5e2f1d'); } },
 };
 /** A haunch on a leaf, the bone up to one side: nobody takes it for a stone or a berry basket. */
 function meat(c: Ctx, x: number, y: number): void {

@@ -6,7 +6,7 @@ import { goodPic, knotPic } from './art.ts';
 import { brought, eatsOf, heldOf, lengthTo, linesOf, MEALS, overRiver, pegTop, placesOf, sliceOf, stretches, wayOf } from './rules.ts';
 
 const STEP = 6; const LINES = 6; const LAID = ['', ', one side wider', ', both sides wider', ', as wide as it gets'] as const;
-const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Twigs', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Leather', water: 'Water', meat: 'Meat' };
+const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Sticks', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Leather', water: 'Water', meat: 'Raw meat', seed: 'Tree seeds', roast: 'Cooked meat' };
 const PLACE: Partial<Record<PlaceName, string>> = { camp: 'The camp', shallows: 'The shallow water', crag: 'The rocks', bog: 'The swamp', water: 'The black water', tower: 'The old tower', meadow: 'The far meadow' };
 const townOf = (w: Readonly<World>, picked: PanelProps['picked']): Town | undefined => w.towns[picked as Town['id']] ?? Object.values(w.towns).find((t) => t.store === picked);
 

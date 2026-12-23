@@ -24,6 +24,8 @@ const SMALL: Record<Good, readonly string[]> = {
   iron: ['............', '............', '...IIIIII...', '..IiiuiiiI..', '..iiiiiiij..', '.jjjjjjjjjj.', '............', '.IIIIIIIII..', 'IiiiiiiuiiI.', 'iiuiiiiiiij.', 'jjjjjjjjjjj.', '............'],
   hide: ['T..........T', 'TT..TTTT..TT', '.TTTttttTTT.', '..TttttttT..', '..Ttttmttt..', '..TtttmtTt..', '..Ttttmttt..', '..TttttttT..', '.TTttttttTT.', 'TTmmttttmmTT', 'm...mttm...m', '.....mm.....'],
   water: ['.....DD.....', '.....aD.....', '....aaaD....', '....AaaD....', '...AAaaaD...', '..aAaaaaaD..', '..AAaaaaaD..', '..AaaaaaaD..', '..aaaaaaDD..', '...aaaaDD...', '....DDDD....', '............'],
+  seed: ['......b.....', '.....b......', '...bbbbbb...', '..bBbBbBbb..', '..bbbbbbbb..', '..nnnnnnnn..', '...lwwwwd...', '...lwwwwd...', '...lwwwwd...', '....lwwd....', '.....dd.....', '............'],
+  roast: ['.........vv.', '........vfvv', '........ffv.', '....nnnnf...', '..nBBbbbn...', '.nBBbbbbbn..', '.nBbbbbbbn..', 'nBbbbbbbbn..', 'nBbbbbbbn...', 'nbbbbbbnn...', '.nbbbbnn....', '..nnnnn.....'],
   meat: ['.........vv.', '........vfvv', '........ffv.', '....ccccf...', '..cCCrrrc...', '.cCCrrrrrc..', '.cCrrrrrrc..', 'cfCrrrrrrc..', 'cfrrrrrrc...', 'cffrrrrcc...', '.cffrrcc....', '..ccccc.....'],
 };
 export const goodPic = (what: Good): Pic => ({ key: `good|${what}`, w: 12, h: 12, ax: 0, ay: 0, draw: (c, x, y) => put(c, x, y, SMALL[what]) });

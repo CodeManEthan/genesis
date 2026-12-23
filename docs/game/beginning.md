@@ -1,0 +1,78 @@
+# The beginning
+
+Two people, a short walk apart, with the little obstacle between them and nothing made. The first of everything is made by hand. This page holds what is common to all parts; where an older page says something else, this one goes first.
+
+## The first day
+
+Berries, sticks off a bush, a stone from the ground. The two are brought together. Sticks make a fire, a little shelter and a basket. A stick and a stone make an axe. Then come trees, and the first house.
+
+## Room
+
+`SIZE` in `types.ts` is the room one piece of a good takes, against a piece of wood; `ROOM` is what there is room for. Only halves and quarters, so sums are exact.
+
+| Good | Room | | Place | Room |
+| --- | --- | --- | --- | --- |
+| wood, food, hide, raw meat, cooked meat, peat, oil, iron | 1 | | child | 1 |
+| sticks (`withies`) | 1/4 | | hands | 2 |
+| stone | 1/2 | | sack, hands and all | 5 |
+| water | 2 | | backpack, hands and all | 8 |
+| tree seed | 1/16 | | cart, rough or sound | 16 or 24 |
+| a tool in a store | 1/2 | | basket, wooden store | 10 or 80 |
+
+**A cart is worth its sixteen wood.** Sixteen wood are eight walks by hand. A cart then brings 24 at once: twelve walks by hand, five with a sack, three with a backpack. The second load has paid for it. A backpack costs two hides and holds a third of a cart, so both stay useful: one goes where wheels cannot.
+
+`loads(g)` counts pieces and only says whether there is anything. `fills(g)` is the room they take. `bears` is the room somebody has, `holdsYet(w, p, good)` how many pieces of it still fit on them, `fitsIn(thing, good)` how many still go into a store, a cart or a barrel, `filled(thing)` how full it is with the tools in it.
+
+## The camp
+
+- The two belong to one town in the code from the first tick. Its name is `''`: a camp. Its `store` is `NO_STORE` (no thing has that number) and `heartOf(w, town)` is its middle: the store, or `Town.at`. They act as one only from the moment they have met (`offers.life.met`); then `Town.at` is where they met.
+- A basket is a `life/store` with `n.basket = 1` and `room` 10. A wooden store is a `life/store` with `room` 80. The first basket becomes `Town.store`; a wooden store takes that place when it stands. Baskets stay until somebody steered takes them away.
+- All of a camp's stores are one: `storesOf(w, town)`, `stock(w, town)` for what is in all of them, `roomFor(w, town, good)`, and `storeBy(w, town, cell, good, 'has' | 'room')` for the nearest one that has it or has room. No rule asks `w.things[town.store].holds` for what a town has.
+- By themselves people put in what they do not need today, and take out only what they need right then. When nothing more goes in, nobody gathers beyond their own need, and nothing is laid on the ground for want of room.
+- Without a basket each keeps what is in the hands. Somebody whose hands are full gathers nothing.
+
+## What stands somewhere
+
+Whatever stands somewhere is marked by somebody steered: picked on the Make page, then a tap on the ground. The mark is a `homes/site` with `n.what`. It costs nothing to mark. Anybody of the camp who is near and free brings what it takes and builds; builders come first, are quicker, and build better. Nobody marks anything unsteered.
+
+`src/game/building.ts` holds one table: what it takes, how long a piece takes, and what stands there in the end.
+
+| `n.what` | Takes | Becomes |
+| --- | --- | --- |
+| shelter | 8 sticks | `homes/shelter`, room for two to sleep as by a burning fire; no bed |
+| basket | 6 sticks | `life/store`, `n.basket` 1 |
+| store | 10 wood | `life/store` |
+| barrel | 4 wood | `homes/barrel` |
+| sign | 2 wood | `homes/sign` |
+| house | 12 wood | `homes/house` |
+| cart | 16 wood | `hands/cart` |
+
+A fire is made at once by whoever steers, from what is in the hands. Lamp posts, the well, fences, and the ways over the river keep their own acts, each only ever begun by somebody steered.
+
+## Sticks, stones, axes, trees
+
+- **Sticks** come off any bush, that is any cell of wood ground: `hands/break`, bare hands, 4 sticks in 160 ticks. **A stone** lies on `stonesOf(w, land)`, cells worked out from the survey alone, some of them close to where each of the two begins; `hands/stone`, 60 ticks, and there is always another.
+- **An axe** (`hands/axe`) and a **spear** (`hands/spear`) take a stick and a stone each, with bare hands. No tree is felled without an axe.
+- **Wear.** `Person.kit` holds what is left of each tool; one that is missing there is of stone and new. `LEVELS` in `hands` is one table: stone axe 10 trees, stone spear 5 hunts, and a second row for iron that nothing makes yet. `wears(w, p, tool)` gives the effects of one use, and the tool is gone after the last.
+- **With them** besides the load: one thing in the hand, axe, spear and bow at the belt, one thing on the back. A tool at the belt is enough for its work. Full hands can use none.
+- **Trees again.** A felled tree gives a seed. Planted on open ground it is a `hands/sapling`, and after some days a tree that can be cut like any other.
+- **By themselves** people make the axe or spear they need when they have none and no store has one.
+
+## Fire, food, water
+
+- A fire takes four sticks or one wood, to light it or to feed it.
+- Raw meat (`meat`) feeds nobody. At a burning fire one press makes all of it in the hands cooked (`roast`).
+- People use and feed a fire of the player's that they can get to. Without one they light their own for the night, `n.night = 1`, and it is gone in the morning. A fire of the player's stays when it is out, can be lit again, and can be taken away.
+- Without a barrel everybody drinks at the river once a day.
+
+## The town sign
+
+Until a sign stands there is only the camp, and it lacks nothing. A sign by a camp without a name names it. A sign further than 22 cells from every camp and town begins another town there. Whatever is built nearer to one of them than to any other belongs to it.
+
+## While the game is closed
+
+Near home people look after themselves and nothing threatens them; nobody dies there. An area can be threatening: `threatens(w, land, cell)` in `src/game/closed.ts` is the one place that says so. The far bank is, while wolves roam there. Whoever is left in one without a burning fire, a roof or food can be hurt and die, closed as well as open. The first time anybody enters one, the game says so once.
+
+## Open
+
+Small rules that were taken because something had to be, and may change, are listed at the end of [what was tried](tried.md) under "The beginning".

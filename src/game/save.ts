@@ -18,7 +18,7 @@ export type Opened = { ok: true; world: World; save: Save; texts: Texts; lost: n
 
 const plain = person('p0', '', 0, 0, 'hardy', 't0', 'l0_0', 0, 0) as unknown as Record<string, unknown>;
 /** What a person is made of, in the order it is written down: a save names none of these. Whatever is new goes at the end, and nothing ever changes its place. */
-const KEYS = ['id', 'name', 'born', 'look', 'trait', 'traitPoints', 'practice', 'today', 'aim', 'town', 'land', 'u', 'v', 'health', 'hunger', 'ate', 'toil', 'fed', 'rep', 'deeds', 'hand', 'wear', 'back', 'load', 'pulls', 'wetTo', 'woke', 'worn', 'down', 'squad', 'stays', 'trip', 'by', 'mask', 'plan', 'lived', 'belt'] as const satisfies readonly (keyof Person)[];
+const KEYS = ['id', 'name', 'born', 'look', 'trait', 'traitPoints', 'practice', 'today', 'aim', 'town', 'land', 'u', 'v', 'health', 'hunger', 'ate', 'toil', 'fed', 'rep', 'deeds', 'hand', 'wear', 'back', 'load', 'pulls', 'wetTo', 'woke', 'worn', 'down', 'squad', 'stays', 'trip', 'by', 'mask', 'plan', 'lived', 'belt', 'kit'] as const satisfies readonly (keyof Person)[];
 const all: Exclude<keyof Person, (typeof KEYS)[number]> extends never ? true : never = true; void all; // it does not compile while one of them is missing
 /** A plan in short: what it is made of in its order, a walk as `[to]`, taking and putting as a list, an act as the act alone, and a number for how often the step before it comes again. One that is made in another order is written as it is, so that it opens as it was. */
 type Short = [from: Plan['from'], why: Plan['why'] | string, steps: unknown[], gone: number, start: number, slot?: string | 0, trade?: Plan['trade']];

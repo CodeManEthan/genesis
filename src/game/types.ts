@@ -24,11 +24,15 @@ export type Kind = `${PartName}/${string}`;
 export interface Say { key: Kind; with?: Record<string, string | number> }
 
 /* ---- goods ---- */
-export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat'] as const; // add at the end only. A load of water fills both arms
+export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat', 'seed', 'roast'] as const; // add at the end only. 'withies' are sticks, 'meat' is raw and 'roast' is cooked
 export type Good = (typeof GOODS)[number];
-export type Goods = Partial<Record<Good, number>>; // whole loads
+export type Goods = Partial<Record<Good, number>>; // whole pieces
+/** The room one piece takes, against a piece of wood. Halves and quarters only, so that sums are exact. */
+export const SIZE: Record<Good, number> = { wood: 1, food: 1, withies: 1 / 4, stone: 1 / 2, peat: 1, oil: 1, iron: 1, hide: 1, water: 2, meat: 1, seed: 1 / 16, roast: 1 };
+/** What there is room for, in pieces of wood. A sack takes both hands and a backpack the back, but neither adds to the hands: it is one or the other. */
+export const ROOM = { child: 1, hands: 2, sack: 5, pack: 8, yoke: 4, rough: 16, cart: 24, basket: 10, store: 80, tool: 1 / 2 } as const;
 /** What can be eaten, and how much of it a load is, in portions. A meal is two. One table: nothing else says what food is. */
-export const FEEDS: Partial<Record<Good, number>> = { food: 2, meat: 3 };
+export const FEEDS: Partial<Record<Good, number>> = { food: 2, roast: 3 };
 export const MEAL = 2; // portions: what one person eats in a day
 
 /* ---- the land, measured once and kept ---- */
@@ -60,7 +64,9 @@ export interface Land {
 /* ---- people ---- */
 export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export type Trait = (typeof TRAITS)[number]; // one each, for life
 export const JOBS = ['forager', 'hunter', 'fisher', 'builder'] as const; export type Job = (typeof JOBS)[number]; // add at the end only
-export type Tool = 'spear' | 'bow'; // what a belt holds
+export type Tool = 'spear' | 'bow' | 'axe'; // what a belt holds: add at the end only
+/** One tool: how good it is, 1 stone and 2 iron, and how many uses are left in it. */
+export interface Made { what: Tool; level: 1 | 2; left: number }
 export type Level = 0 | 1 | 2; // at a job: beginner, good, master
 export type Grade = 'rough' | 'sound' | 'fine'; // how well a thing is made, in its `n.grade`. Fine: only a master makes these
 export interface Person {
@@ -77,6 +83,7 @@ export interface Person {
   fed: number; // portions left over from the last load they ate, theirs for the next meal
   rep: number; deeds: { day: number; say: Say }[]; // the last eight
   hand: 'axe' | 'spear' | 'torch' | 'basket' | 'line' | 'mallet' | 'bow' | 'sack' | null; wear: 'hide' | 'pelt' | 'coat' | null; back: 'pack' | 'yoke' | null; // gear. A sack takes both hands
+  kit?: Partial<Record<Tool, { level: 1 | 2; left: number }>>; // what is left of the tools they have with them. One that is not in it is of stone and new
   belt?: Tool[]; // tools they have with them and not in the hand. Left out when there are none: see `having.ts`
   load: Goods; pulls: ThingId | null; // a cart or a sledge
   wetTo: Tick; woke: Tick; worn: boolean; // wet until; last woke rested; slept badly
@@ -130,7 +137,8 @@ export interface Thing {
   id: ThingId; kind: Kind; land: LandId; at: Cell; town: TownId | null; trip?: TripId; // whose it is: a town's, a trip's, or nobody's
   pull?: 1; // it can be pulled: a cart, a sledge
   puller?: PersonId | null; // who pulls it. The core keeps this and `Person.pulls` together
-  holds?: Goods; room?: number; // a store, a heap, a cart
+  holds?: Goods; room?: number; // a store, a heap, a cart. `room` in pieces of wood: see `SIZE`
+  tools?: Made[]; // tools that lie in it
   light?: { r: number; to: Tick }; // cells, and when it goes out; -1 is for good
   beds?: number;
   way?: { cells: Cell[]; pace: number; cart: 0 | 1; beast: 0 | 1 }; // makes these cells walkable; pace in hundredths
@@ -139,8 +147,10 @@ export interface Thing {
   n: Record<string, number | string>; // its owner's own numbers
 }
 export interface Keep { what: Good; n: number } // "keep this much here", six for a town at most
+export const NO_STORE: ThingId = 'x0'; // no thing ever has this number
+/** People who belong together. Without a name it is a camp; without a store they have not woven a basket yet. All of its baskets and stores are one: see `storesOf`. */
 export interface Town {
-  id: TownId; name: string; land: LandId; at: Cell; store: ThingId; keeps: Keep[]; leader: PersonId | null; since: number;
+  id: TownId; name: string; land: LandId; at: Cell; store: ThingId; keeps: Keep[]; leader: PersonId | null; since: number; // `store` is the first of its stores, NO_STORE while there is none
 }
 /** People away together, for whatever reason. Who is in it is `Person.trip`; what is theirs is `Thing.trip`. */
 export interface Trip {
@@ -191,11 +201,12 @@ export type Effect =
   | { do: 'gone'; id: ThingId } // your own; what it held lies there as a heap
   | { do: 'burn'; id: ThingId; ticks: number } // anybody may feed anything that gives light
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
+  | { do: 'tool'; at: ThingId; put?: Made; take?: number } // a tool into a store, or the one with this number out of it
   | { do: 'pay'; at: ThingId | PersonId; cost: Goods; then: Effect[] } // all of it, or nothing happens
   | { do: 'fell'; land: LandId; tree: number }
   | { do: 'undone'; key: string } // work of your own kinds that was begun and is given up: next time it starts from nothing. `doneKey` gives its name
   | { do: 'hurt' | 'heal'; who: PersonId; n: number; how: Say }
-  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'fed' | 'hand' | 'belt' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
+  | { do: 'person'; who: PersonId; set: Some<Person, 'hunger' | 'ate' | 'toil' | 'fed' | 'hand' | 'belt' | 'kit' | 'wear' | 'back' | 'wetTo' | 'woke' | 'worn' | 'down' | 'traitPoints' | 'practice' | 'aim'> }
   | { do: 'move'; who: PersonId; land: LandId; at: Cell } // carried, floated, swept
   | { do: 'live'; who: PersonId; town: TownId } // belong there from now on
   | { do: 'stay'; who: PersonId; town: TownId | null } // live there for now and still belong to their own
@@ -212,8 +223,8 @@ export type Effect =
   | { do: 'squad'; id: SquadId; add?: PersonId[]; drop?: PersonId[]; leader?: PersonId; order?: Order; wide?: number; under?: SquadId | null }
   | { do: 'cross'; id: SquadId; land: LandId; at: Cell } // all of it over the edge into another land, and it waits there
   | { do: 'dismiss'; id: SquadId }
-  | { do: 'found'; name: string; land: LandId; at: Cell; store: ThingId }
-  | { do: 'town'; id: TownId; set: Some<Town, 'name' | 'keeps' | 'leader'> }
+  | { do: 'found'; name: string; land: LandId; at: Cell; store: ThingId } // a name of '' is a camp, and NO_STORE one that has woven no basket
+  | { do: 'town'; id: TownId; set: Some<Town, 'name' | 'keeps' | 'leader' | 'store' | 'at'> }
   | { do: 'sight'; id: Kind; land: LandId; at: Cell; town: TownId | null; say: Say } // a new one, always at step 0
   | { do: 'worse'; id: Kind } | { do: 'unsight'; id: Kind } // one step on, if the foundation allows it
   | { do: 'news'; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
@@ -221,10 +232,10 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], belt: ['hands', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], belt: ['hands', 'jobs'], kit: ['hands', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
-  name: ['meadow'], keeps: ['work'], leader: ['chiefs'],
+  name: ['homes', 'meadow'], store: ['life', 'homes'], at: ['life', 'homes'], keeps: ['work'], leader: ['chiefs'],
 };
 
 /* ---- a part ---- */

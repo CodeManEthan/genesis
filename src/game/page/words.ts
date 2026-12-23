@@ -2,7 +2,7 @@
 import { FEEDS, GOODS, type Good, type Goods, type Job, type Offer, type Person, type PlaceName, type Say, type Thing, type Trait } from '../types.ts';
 import { PARTS } from '../parts/all.ts';
 
-const GOOD: Record<Good, string> = { wood: 'wood', food: 'food', withies: 'twigs', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'meat' };
+const GOOD: Record<Good, string> = { wood: 'wood', food: 'food', withies: 'sticks', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'raw meat', seed: 'tree seeds', roast: 'cooked meat' };
 /** What somebody holds in the hand, wears or carries on the back, by the name the rules have for it. */
 const GEAR: Record<string, string> = { line: 'fishing line', mallet: 'hammer', pack: 'backpack', yoke: 'water pole', pelt: 'fur' };
 /** A word of the rules as it is shown: 'hide' is leather, and '2 wood, 1 withies' is '2 wood, 1 twigs'. A name stays as it is. */
