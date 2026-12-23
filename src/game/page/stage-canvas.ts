@@ -124,7 +124,7 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
     spent, pictures, clear: () => ground?.scene.faded?.size ?? 0, honest: false, oldNight: false, ready: () => !!ground,
     size(w, h, d) {
       vw = w; vh = h; dpr = d; const dw = Math.max(1, Math.round(vw * dpr)), dh = Math.max(1, Math.round(vh * dpr));
-      if (el.width !== dw || el.height !== dh) { seenAs = ''; el.width = dw; el.height = dh; }
+      if (el.width !== dw || el.height !== dh) { seenAs = ''; el.width = dw; el.height = dh; if (!ground) { ctx.fillStyle = PAL.biome.forest; ctx.fillRect(0, 0, dw, dh); } } // not black while the first picture is made
     },
     land(id, map, gone, season = 'summer') {
       felled = gone; if (ground?.map === map && ground.season === season) { cut(ground); return; }

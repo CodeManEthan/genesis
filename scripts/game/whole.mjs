@@ -23,7 +23,7 @@ const WALK = { walk: (s) => WALKS[s % 3], where: (s) => PLACES[Math.floor(s / 3)
 function steps(h, seed) {
   const { see, act, goTo, over, run, till, stop, shot, press, card, things, nearest, reaches } = h; const did = { nights: 0, beds: 0, worn: 0 }; const places = () => h.w.lands[L].survey.places;
   const his = (c) => !!G.offers.boar.minds(h.w, L, c); const load = (s, g) => s.me.load[g] ?? 0; const trees = () => h.w.lands[L].survey.trees.filter(([id, , tall]) => tall && !h.w.lands[L].felled.includes(id)); const side = (c) => sideOf(h.w, L, c);
-  const late = (s) => s.hour >= 18.6 || s.hour < 6; const mustGo = async (c, near, what) => { if (!await goTo(c, near)) await stop(`no way to ${what}`); };
+  const late = (s) => s.hour >= 18.6 || s.hour < 6; const mustGo = async (c, near, what) => { if (!await goTo(c, near)) await stop(`no way to ${what} at ${c}; ${h.last.slice(-4).join(', ')}`); };
 
   /** Until they are up in the morning. What the wolves were seen at meanwhile, how near they came, and what was said of them. */
   const asleep = async () => {
@@ -32,7 +32,7 @@ function steps(h, seed) {
       r.is.forEach((x) => all.is.add(x)); all.near = Math.min(all.near, Math.round(Math.sqrt(r.near))); await sleep(60); if (r.up) break;
     } await sleep(250); const s = await see(); if (s.hour < 6 || s.hour >= 12) await stop(`not up in the morning, but at ${s.hour.toFixed(1)}`); if (s.me.worn) did.worn++; did.nights++; return { ...all, s };
   };
-  const lie = async () => { if (await h.place('stop')) await press('stop'); if (!await act('homes/lie|hands/rest')) return null; await run(4); const { me } = await see(); const at = me.plan?.steps.find((x) => x.do === 'sleep')?.at; return me.plan ? h.w.things[at]?.kind ?? 'the open' : null; };
+  const lie = async () => { if (await h.place('stop')) await press('stop'); did.lay = await act('homes/lie|hands/rest'); if (!did.lay) return null; if (/may go out/.test(did.lay)) await stop(`"${did.lay}" is not what somebody careful presses`); await run(4); const { me } = await see(); const at = me.plan?.steps.find((x) => x.do === 'sleep')?.at; return me.plan ? h.w.things[at]?.kind ?? 'the open' : null; };
   /** When it is late: to a bed, else by the fire, until morning. True when a night went by. */
   const night = async () => {
     let s = await see(); if (!late(s)) return false; if (await h.place('stop')) await press('stop'); if (!did.nights) await shot('dusk'); if (s.hour > 18 && s.hour < 19) await till(19); let where = null; s = await see();
@@ -44,7 +44,7 @@ function steps(h, seed) {
   /** So many loads of something into the arms: from a store or a heap, or a tree is felled, or berries are picked in the woods. */
   const fetch = async (g = 'wood', n = 2) => {
     for (let i = 0; i < 9; i++) {
-      await night(); const s = await see(); if (load(s, g) >= n) return; const other = Object.keys(s.me.load).find((x) => x !== g && s.me.load[x]); if (other) { await act(`hands/put ${other}`); await over(200); continue; }
+      await night(); const s = await see(); if (load(s, g) >= n || (g === 'food' && load(s, g) && i > 1)) return; const other = Object.keys(s.me.load).find((x) => x !== g && s.me.load[x]); if (other) { await act(`hands/put ${other}`); await over(200); continue; }
       const x = nearest([...things('life/store'), ...things('hands/heap')].filter((x) => (x.holds?.[g] ?? 0) > 0 && !his(x.at) && side(x.at) === side(s.at) && reaches(s.at, x.at)), s.at)[0];
       if (x) { await mustGo(x.at, 1.5, `the ${g}`); const said = await act(`hands/lift ${g}`); if (said) { await over(400); const now = await see(); if (load(now, g) <= load(s, g)) await stop(`"${said}" gave none, ${JSON.stringify([now.me.plan?.why, now.me.load, x.kind, x.holds, h.w.things[x.id]?.holds, h.w.news.slice(-2).map((n) => n.say)])}`); } continue; }
       if (g === 'food') { const q = around(s.at, 196).find((q) => openAt(h.w, L, q) && !his(q) && reaches(s.at, q) && G.offersOf(h.w, { ...s.me, u: G.uOf(q), v: G.vOf(q), plan: null, mask: 0 }, G.parts).some((o) => o.act.kind === 'hands/forage' && !o.whyNot)); if (q === undefined || !await goTo(q, 0) || !await act('hands/forage')) await stop('no berries in the woods'); await over(2500, true); continue; }
@@ -122,7 +122,7 @@ function steps(h, seed) {
   };
   /** Wood by day, a fire before dark, a walk with a torch while the wolves are out, and sleep by the fire. */
   const beyond = async () => {
-    let s = await see(); const { den, narrows } = places(); const w = h.w; const fits = (q) => !G.parts.find((x) => x.name === 'hands').fits(w, s.me, 'hands/fire', q); const all = around(narrows, 196).filter((q) => openAt(w, L, q) && side(q) === 'f' && apart2(q, narrows) >= 36 && fits(q) && reaches(s.at, q)); const camp = all.find((q) => (den === undefined || apart2(q, den) > 196) && trees().filter(([, t]) => side(t) === 'f' && apart2(t, q) <= 64).length > 1) ?? all[0]; if (camp === undefined) await stop('nowhere for a fire over there');
+    let s = await see(); const { den, narrows } = places(); const w = h.w; const fits = (q) => !G.parts.find((x) => x.name === 'hands').fits(w, s.me, 'hands/fire', q); const all = around(narrows, 196).filter((q) => openAt(w, L, q) && side(q) === 'f' && apart2(q, narrows) >= 49 && fits(q) && reaches(s.at, q)); const camp = all.find((q) => (den === undefined || apart2(q, den) > 196) && trees().filter(([, t]) => side(t) === 'f' && apart2(t, q) <= 64).length > 1) ?? all[0]; if (camp === undefined) await stop('nowhere for a fire over there');
     await mustGo(camp, 1.5, 'the camp'); await empty(); const tree = trees().filter(([, t]) => side(t) === 'f' && reaches(camp, t)).sort((a, b) => apart2(a[1], camp) - apart2(b[1], camp))[0]; await mustGo(tree[1], 1.5, 'a tree over there'); if (!await act('hands/fell')) await stop('no tree can be felled over there'); await over(1500);
     await fetch(); await mustGo(camp, 1.5, 'the camp'); s = await see(); if (s.hour < 18 && s.hour >= 6) await till(18); if (!await act('hands/fire')) await stop('no fire can be made over there'); await over(400); await see(); const fire = nearest(things('hands/fire'), camp)[0]; if (!fire?.light || side(fire.at) !== 'f') await stop('no fire burns over there'); await mustGo(fire.at, 2, 'the fire'); await empty(); await shot('fire'); s = await see(); if (s.hour < 19.5 && s.hour > 6) await till(20); const health = (await see()).me.health;
     if (!await act('night/torch|night/sticks')) await stop('no torch can be made'); await over(400); if ((await see()).me.hand !== 'torch') await stop('a torch was made, and it is not in the hand'); const out = around(fire.at, 196).filter((q) => openAt(h.w, L, q) && side(q) === 'f' && apart2(q, fire.at) >= 100 && reaches(fire.at, q)); if (out.length) { await goTo(out[seed % out.length], 1.5); await run(100); await shot('dark'); } await mustGo(fire.at, 2, 'the fire'); await see(); if (h.w.people[s.me.id].health < health) await stop('hurt with a torch in the hand');
@@ -133,7 +133,7 @@ function steps(h, seed) {
 }
 
 async function play(b, url, seed) {
-  const c = await b.createBrowserContext(); const p = await c.newPage(); const t0 = performance.now(); await p.setViewport(keys ? { width: 1280, height: 800, deviceScaleFactor: pictures ? 2 : 1 } : { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const c = await b.createBrowserContext(); const p = await c.newPage(); const t0 = performance.now(); await p.setViewport(keys ? { width: 1280, height: 800, deviceScaleFactor: pictures ? 2 : 1 } : { width: 390, height: 844, deviceScaleFactor: pictures ? 2 : 1, isMobile: true, hasTouch: true });
   const h = makeHand(p, { keys, url, seed, pictures }); const s = steps(h, seed); const out = { how: keys ? WALK.where(seed) : `${WALK.walk(seed)} ${WALK.where(seed)}${WALK.flip(seed) ? ' left' : ''}`, days: {}, secs: {} }; let now = 'begin';
   try {
     await h.begin(['Hardy', 'Charismatic', 'Adventurous'][seed % 3]); await h.ways(WALK.walk(seed), WALK.where(seed), WALK.flip(seed));
