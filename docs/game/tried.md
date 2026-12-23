@@ -1341,6 +1341,7 @@ They look for the button `hands/hunt`, which nobody has any more: whoever is ste
 | `hands`, days of hunting against days of berries | 160, 164 | Presses `hands/hunt` until the arms are full. It is never offered, so the row never ends, and `run.mjs` stops the whole file after ten minutes. Every other row holds when it is run by its name |
 | `buttons`, a tool on the belt | 112, 113 | Reads the reason on `hands/hunt`, and there is none |
 | `night`, let go of at dusk, at a hunt | 88 | Begins by pressing `hands/hunt` |
+| `wolves`, a town over there, closed for 200 days | 145 | Allows three food less in a day than there were, meat not counted. One of the three there hunts now: a day may leave four food less and four meat more, and nothing was raided |
 
 Two rows lose one valley each, because the deer take twelve numbers and whoever comes later has others: `night`, a trip in the dark (75 to 79), valley 9, where the squad is longer without a light than the row allows; `jobs`, a day beside somebody better (43 to 45), valley 3, where the two who fish together stand near the one who should be alone.
 
