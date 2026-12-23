@@ -5,7 +5,6 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type Trait, type World,
 } from '../../types.ts';
 import { aboutAt, apart2, bears, cellOf, dayOf, feeds, fills, gridOf, guestsIn, hourOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, reach, roll, sideOf, stand, thingsOf } from '../../core.ts';
-import { needs } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -116,7 +115,7 @@ function offersFor(w: World, p: Person): Offer[] {
     const x = reached(w, p, y.id); if (!x) continue; const l = lonerOf(x); const { name } = l;
     if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: loads(p.load) ? 5 : 2 }); continue; }
     const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: CALLED[l.trade], name };
-    out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(bedFree(w, homeOf(p)) ? 'give' : 'give-no-bed', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: loads(p.load) ? needs(good, l.wants) : say('bring', at) }) });
+    out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(bedFree(w, homeOf(p)) ? 'give' : 'give-no-bed', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: say('bring', at) }) });
   }
   return out;
 }
@@ -164,8 +163,8 @@ function dawn(w: World, land: LandId): Effect[] {
     const by = new Map<TownId, Slice['pairs']>(); for (const x of pairs) { const { town } = w.people[x[0]]; if (w.towns[town]?.land !== land) continue; const l = by.get(town); if (l) l.push(x); else by.set(town, [x]); }
     for (const id of ([...by.keys()].sort((a, b) => no(a) - no(b)))) {
       const t = w.towns[id]; const heads = headsOf(w, t); if (bedsOf(w, t) <= heads || !enough(w, t, heads + 1)) continue;
-      const has = new Map<PersonId, number>(); const young = new Set<PersonId>(); for (const [i, [a]] of Object.entries(of) as [PersonId, Slice['of'][PersonId]][]) { has.set(a, (has.get(a) ?? 0) + 1); if (day - (w.people[i]?.born ?? day) < APART) young.add(a); }
-      const x = by.get(id)!.filter(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land).sort((q, r) => (has.get(q[0]) ?? 0) - (has.get(r[0]) ?? 0)).find((q) => !young.has(q[0])); if (!x) continue; // whoever has the fewest
+      const has = new Map<PersonId, number>(); const young = new Set<PersonId>(); for (const [i, both] of Object.entries(of) as [PersonId, Slice['of'][PersonId]][]) for (const a of both) { has.set(a, (has.get(a) ?? 0) + 1); if (day - (w.people[i]?.born ?? day) < APART) young.add(a); }
+      const many = ([a, b]: Slice['pairs'][number]): number => (has.get(a) ?? 0) + (has.get(b) ?? 0); const x = by.get(id)!.filter(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land).sort((q, r) => many(q) - many(r)).find((q) => !q.some((i) => young.has(i))); if (!x) continue; // whoever has the fewest
       const [a, b] = [w.people[x[0]], w.people[x[1]]]; const n = newborn(w, t, a, b); const child: PersonId = `p${w.next + born.length}`; born.push({ do: 'join', ...n }); of = { ...of, [child]: x }; out.push({ do: 'news', weight: 2, who: [child, ...x], at: n.at, land, say: say('born', { name: n.name, a: a.name, b: b.name }) });
     }
   }
@@ -217,7 +216,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 export const part: Part = {
   name: 'family', version: 1, text, things: { loner: { label: 'Somebody' } },
   offers: offersFor, hour, dawn, entry, tick: laysOut,
-  ready(w, p, act) { if (act.kind === 'family/give') { const x = reached(w, p, act.on); return !!x && x.n.asked === 1 && gift(p, lonerOf(x)) !== null; } return act.kind !== 'family/gather' || fills(p.load) < bears(w, p); },
+  ready(w, p, act) { if (act.kind === 'family/give') { if (w.away !== null) return false; const x = reached(w, p, act.on); return !!x && x.n.asked === 1 && gift(p, lonerOf(x)) !== null; } return act.kind !== 'family/gather' || fills(p.load) < bears(w, p); },
   done(w, p, act) { return act.kind === 'family/give' ? given(w, p, act) : act.kind === 'family/gather' ? [{ do: 'goods', at: p.id, what: gridOf(w, p.land).ground[cellOf(p.u, p.v)] === 'w' ? BERRIES : 'wood', n: 1 }] : []; },
 };
 export const offers = {};
