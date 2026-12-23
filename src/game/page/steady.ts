@@ -38,6 +38,8 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
     }
     const ready = l.filter((o) => !o.whyNot && !wrong(o, 0)); const best = ready.find((o) => !o.hurts || o === l[0]) ?? ready[0], had = own[0]; const again = !!did && did.i === 0 && !!had && read(had) === read(did.o);
     if (best && best !== had && (!waits(best) || (best.is === 'sleep' && best === l[0] && !had?.is) || (had?.is === 'lay' && best.is !== 'lay' && !best.hurts && !best.whyNot && (!!best.uses || !!best.cost)) || (first && !(again && !had!.whyNot)))) { const i = own.indexOf(best); own[0] = best; if (i > 0) own[i] = had && !wrong(had, i) ? had : null; else if (had && !own.includes(had)) { const j = own.findIndex((q, j) => j > 0 && !q); if (j > 0) own[j] = had; } }
+    /* what is gray for full hands stands beside what frees them, where nothing that can be pressed has to go for it */
+    if (own[0]?.is === 'lay') { const i = own.findIndex((o) => o?.whyNot?.key === 'hands/full'); const by = own[1]; if (i > 1 && (!by || by.whyNot || !now.own.some((o) => o && read(o) === read(by)))) { own[1] = own[i]; own[i] = by ?? null; } }
     return { own, rest: l.filter((o) => !own.includes(o)) };
   }
   function set(b: Buttons, t: number): void {

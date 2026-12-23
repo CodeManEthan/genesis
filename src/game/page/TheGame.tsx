@@ -2,14 +2,14 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from 'react';
 import { WalkPad } from '../../WalkPad.tsx';
 import { connectPhone, type PhoneBridge } from '../../phone-bridge.ts';
-import { apart2, doneKey, isGrown, peopleOf, placeOf, sideOf, steered, whereIs } from '../core.ts';
+import { apart2, apply, doneKey, isGrown, peopleOf, placeOf, sideOf, steered, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
 import { parts } from '../parts/all.ts';
 import { fare, pileOf } from '../parts/life/larder.ts';
 import { firstNames } from '../parts/life/words.ts';
 import { PANELS } from '../parts/panels.ts';
 import { ABOUT } from '../parts/traits/words.ts';
-import { TRAITS, WIDE, type Cell, type News, type Offer, type Person, type PersonId, type ThingId, type Trait, type World } from '../types.ts';
+import { TRAITS, WIDE, type Cell, type Effect, type News, type Offer, type PartName, type Person, type PersonId, type ThingId, type Trait, type World } from '../types.ts';
 import { BUTTONS_CSS, KEYS, PLACES, Plain, Square, type Where } from './Buttons.tsx';
 import { clock as real } from './clock.ts';
 import { cardPic, lookOf, type Dressed } from './crowd.ts';
@@ -80,7 +80,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
     const hide = (): void => { e.stop(); if (stageNow.current === 'play' && session.current) { e.rest(); session.current.parting(); void session.current.store(true); } };
     const seen = (): void => { if (document.hidden) { hide(); return; } if (!session.current && listed.current && stageNow.current === 'passing') { setPassing(null); void openIt(listed.current); return; } e.start(); void away(); };
     const size = new ResizeObserver(() => e.size()); size.observe(root.current!); document.addEventListener('visibilitychange', seen); window.addEventListener('pagehide', hide); const blur = (): void => e.clearKeys(); window.addEventListener('blur', blur);
-    if (params().get('check') === '1') { const g = ((window as { __genesis?: object }).__genesis ??= {}); Object.assign(g, { parts, engine: e, session: () => session.current, world: () => e.world(), steered: () => (e.world() ? steered(e.world()!)[0] ?? null : null) }); }
+    if (params().get('check') === '1') { const g = ((window as { __genesis?: object }).__genesis ??= {}); Object.assign(g, { parts, engine: e, session: () => session.current, world: () => e.world(), put: (part: PartName, l: Effect[]) => { const s = session.current; if (s) apply(s.w, part, l, s.bag); }, steered: () => (e.world() ? steered(e.world()!)[0] ?? null : null) }); }
     return () => { gone = true; size.disconnect(); document.removeEventListener('visibilitychange', seen); window.removeEventListener('pagehide', hide); window.removeEventListener('blur', blur); e.close(); engine.current = null; };
   }, [away, begin, openIt]);
   const firstNow = useRef(first); firstNow.current = first;

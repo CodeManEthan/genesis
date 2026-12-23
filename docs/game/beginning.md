@@ -16,7 +16,7 @@ Berries, sticks off a bush, a stone from the ground. The two are brought togethe
 | sticks (`withies`) | 1/4 | | hands | 2 |
 | stone | 1/2 | | sack, hands and all | 5 |
 | water | 2 | | backpack, hands and all | 8 |
-| tree seed | 1/16 | | cart, rough or sound | 16 or 24 |
+| tree seed (sixteen fit in a pocket and take no room on a person) | 1/16 | | cart, rough or sound | 16 or 24 |
 | a tool in a store | 1/2 | | basket, wooden store | 10 or 80 |
 
 **A cart is worth its sixteen wood.** Sixteen wood are eight walks by hand. A cart then brings 24 at once: twelve walks by hand, five with a sack, three with a backpack. The second load has paid for it. A backpack costs two hides and holds a third of a cart, so both stay useful: one goes where wheels cannot.
@@ -55,7 +55,7 @@ A fire is made at once by whoever steers, from what is in the hands. Lamp posts,
 - **An axe** (`hands/axe`) and a **spear** (`hands/spear`) take a stick and a stone each, with bare hands. No tree is felled without an axe.
 - **Wear.** `Person.kit` holds what is left of each tool; one that is missing there is of stone and new. `LEVELS` in `hands` is one table: stone axe 10 trees, stone spear 5 hunts, and a second row for iron that nothing makes yet. `wears(w, p, tool)` gives the effects of one use, and the tool is gone after the last.
 - **With them** besides the load: one thing in the hand, axe, spear and bow at the belt, one thing on the back. A tool at the belt is enough for its work. Full hands can use none.
-- **Trees again.** A felled tree gives a seed. Planted on open ground it is a `hands/sapling`, and after some days a tree that can be cut like any other.
+- **Trees again.** A felled tree gives a seed. Planted on open ground it is a `hands/sapling`, and after twelve days a tree that can be cut like any other.
 - **By themselves** people make the axe or spear they need when they have none and no store has one.
 
 ## Fire, food, water
