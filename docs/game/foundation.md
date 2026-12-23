@@ -118,6 +118,7 @@ export interface Land {
   felled: number[]; // tree ids, in order
   due: Tick; turn: number; // a far land lives its last hour a few people a tick: up to which hour, -1 for none, and how many are done
   stamp: number; // goes up whenever a way opens or shuts, so worked-out paths can be thrown away
+  none?: number[]; // what was looked for here and not found, so that the next one need not look: see `soughtIn`
 }
 
 /* ---- people ---- */
@@ -469,7 +470,7 @@ A **squad** is a leader and the people who follow: one companion in the woods, o
 | | Loads | Its price |
 | --- | --- | --- |
 | Hands | 2 | |
-| Sack, `hand: 'sack'` | 3 | Both hands: no torch, no spear, no tool |
+| Sack, `hand: 'sack'` | 3 | Both hands: no torch. A spear or a bow is on the belt, and can be used while the arms are not full |
 | Backpack, `back: 'pack'` | 4 | Hides. The hands stay free |
 | Cart, `pulls` | 8, and a backpack's 4 | Much wood. No thick woods, no cliffs, no shallows, no trunk. Both hands on the shaft, so arms hold nothing. A torch hangs on it. The puller is hungrier |
 
@@ -480,6 +481,13 @@ These are totals, not sums. Water is carried by hand or with a yoke, whatever is
 `FEEDS` is the one table: how many portions a load of each good is. `food` is 2 and `meat` 3, and a **meal**, what one person eats in a day, is 2. So a load of food is one day and two loads of meat are three.
 Whatever looks for something to eat, shares it, counts it or shows it asks `feeds` and `EDIBLE`, never for `food` by name. What is left of a load after a meal stays with whoever ate it (`Person.fed`) and is the beginning of their next one. A town's keep of `food` is counted in meals of anything that can be eaten.
 Shown is what is there and what is eaten in a day. Nowhere is it said how long it lasts.
+
+### Tools and buttons (`src/game/having.ts`, `src/game/order.ts`)
+
+- **A tool they have with them is enough**, in the hand or on the belt (`has`, `armed`). Full arms cannot use it (`full`, `wields`): the offer stays, with `hands/full`. Whoever nobody steers lays the load down and does it (`frees`). A tool that is new goes into a free hand, else on the belt (`takes`).
+- **What is missing** is said with the same words by every part: `needs` and `lack`. `lack` is for what has to be in the arms, and says whether it lies near.
+- **What can be made anywhere** has `make`. For `'spot'` the part has `fits`, and its `entry` takes `{ at }`: `standBy` finds where to stand, `goAnd` makes the steps. Without `at` it is their own cell or the ground before them.
+- **`offersOf` gives everything**, by rank. `shown(w, p, offers, last)` picks the buttons out of it and says in which order, once for all parts: danger, somebody in need, a bed in the dark, light, then what follows from the last act, then the ranks. A part never sorts, and gives `rank` only against its own kind of thing. `last` is what was pressed and done last, and null once they have walked on.
 
 ### The story's next step
 

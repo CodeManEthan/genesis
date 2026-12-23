@@ -1,11 +1,11 @@
 import { carries, fills, loads } from '../../core.ts';
 import { GOODS, type Goods, type Person } from '../../types.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { goodName } from '../../page/words.ts';
+import { goodName, single } from '../../page/words.ts';
 
 const HAND: Record<NonNullable<Person['hand']>, string> = { axe: 'an axe', spear: 'a spear', torch: 'a torch', basket: 'a basket', line: 'a fishing line', mallet: 'a hammer', bow: 'a bow', sack: 'a sack' };
 const WEAR: Record<NonNullable<Person['wear']>, string> = { hide: 'leather', pelt: 'a fur', coat: 'a coat' }; const BACK: Record<NonNullable<Person['back']>, string> = { pack: 'a backpack', yoke: 'a water pole' };
-const has = (g: Goods | undefined): string => GOODS.filter((k) => g?.[k]).map((k) => `${g![k]} ${goodName(k)}`).join(', ');
+const has = (g: Goods | undefined): string => single(GOODS.filter((k) => g?.[k]).map((k) => `${g![k]} ${goodName(k)}`).join(', '));
 /** What somebody has on them, and what is in their arms. */
 function Gear({ v, picked }: PanelProps) {
   const p = v.w.people[picked as Person['id']]; if (!p) return null; const gear = [p.hand && HAND[p.hand], ...(p.belt ?? []).map((t) => `${HAND[t]} on the belt`), p.back && BACK[p.back], p.wear && WEAR[p.wear], p.pulls && 'a cart'].filter(Boolean).join(', ');

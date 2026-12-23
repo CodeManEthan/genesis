@@ -1017,7 +1017,7 @@ Every part offers what can be done by its own rules, and nine of them in one pla
 - **The same thing from two places is one button.** Wood from the pile, the store and the cart made three. What lies loose goes first; the others are there once it is gone.
 - **Past the sixth** only some stay: goods that can be picked up, or something in a store could not be reached; what has a high rank; putting down, and letting go of the cart. The rest shows after a step to the side. In the scenes of the check it is six at most.
 - **A belt.** A torch in the hand and a spear for the hunt ruled each other out, and each change of the hand left something lying about. Now a spear and a bow stay with whoever has them. The field is left out when it is empty, so that a copy of many people does not grow.
-- **Tried and dropped:** cutting off everything past the sixth. It hid what a store held, and the shaft of a cart could not be let go of beside a full store.
+- **Tried and dropped:** cutting off everything past the sixth. It hid what a store held, and one load in the arms could not be laid down beside a full store.
 
 ### Checks that were changed, and what each still catches
 
@@ -1028,6 +1028,7 @@ Every part offers what can be done by its own rules, and nine of them in one pla
 | `hands`, a new fire | Sent without a spot where the ground has none | A fire on something else, in the water, or too near another |
 | `hands`, a cart by one and by three | Sent as the button sends it, with the cell, on ground without a tree | Wood that does not add up, three who are no faster than one |
 | `homes`, `together` | "May a house go here" is asked of `Part.fits` on their own cell | A house where there is no room, and one that is refused where there is |
+| `together`, a house, a fire and a torch at dusk | "First" is the first of `shown`, as the page has it, and not the first of all offers | A bed that is not first at dusk, or one that hides a fire about to go out |
 | `jobs`, what only a master makes | Pressed on a spot that fits; a valley with none tries the next place | Somebody who is no master making it, and a master who cannot |
 | `night`, every button | A spear no longer puts the torch out; a sack does | A light that goes out without a word |
 
@@ -1074,6 +1075,15 @@ More of them, once every part was there. Nobody sits still any more: whoever has
 | `night`, six days, a biter on the far bank | Somebody who is up by an order is not counted as lying in the dark | Somebody lies in the open without a light with a bed or a fire in reach |
 | `night`, a bed too few, near and far | One trait for all; sites are taken away at dusk and the houses are sound. A house ended by night, or a rough one mended, gave the bed that was to be missing | Nobody keeps the fire, or the night goes otherwise far away than near |
 | `night`, a light before setting out | They are good builders, so that the post they put up is one that lasts | A squad sets out in the dark without a light |
+| `night`, careful with light, six days | A new torch is tied before the old one is out, which its button allows from 600 ticks before; it waited for the dark, and the wolves were nearer than the 200 ticks it sat there. Whoever is steered is fed, for nobody presses for a meal in it | One of the two is down or bitten though they carry a light. It held in 97 of 100 before, and in all now |
+| `night`, let go of at dusk, at a hunt | The spear goes on the belt and a torch into the hand, so the hunt goes on. Every 50 ticks for nine hours and not once at 21 | They are in the dark without a light, or hunt without a spear |
+| `boar`, a good hunter alone | One of them is good at it; before, a stand-in said so of everybody | A good hunter pays as much as any other |
+| `boar`, the tasks and the sums | The list of what a town keeps is set again before each task, `work` writes it every hour; the arms are emptied before the bow is used | A task leads onto his ground, the line is not closed, nothing is picked; goods are lost |
+| `wolves`, six days without a light, and with one now and then | The other of the two gets out of bed to fetch whoever lies out there; it waited, because sleeping is a plan too. Without beds nobody had slept: 71 of 100 died without a light and 15 with one now and then, and 40 and 5 now, with the limits as they were | Whoever is careful is hurt, or it does not matter whether they have a light |
+| `wolves`, the home bank and a store over there | The other one stays where they are, or comes and lights a fire; the torch is put down | Nobody is hunted there, or somebody on the first night |
+| `lead`, each of the orders | Trees that still stand, and spots off the boar's ground, where no order is carried out | An order is not begun, not done by those along, or never ends |
+| `lead`, closed for thirty hours | What the setting up took out of their arms is not counted | Loads are lost while the game is closed |
+| `work`, a town for a long time | Whoever sat up with the fire is tired and does not count as cold | Over 1 in 100 nights is cold or dry, a meal is missed, people rest while something is short |
 | `homes`, the time of a house, a bed short, moving out | Those who build are good at it, rested and fed; for moving out nobody is given other work | A house takes longer or shorter than the page says, somebody sleeps outside with a bed free |
 | `homes`, elbows and a cell that is taken | Plans of others are cleared, sites of the town are taken away | A house shuts somebody in, or stands on something |
 | `river`, the raft, the bridge, the walk to the goal | Builders are masters where the row is about the river and not about who may build | The raft or the bridge cannot be begun, ended or used with everything there |
@@ -1109,6 +1119,8 @@ In a small town there is more to do for each, and everybody works beside somebod
 - **Two loads on one fire.** `hands` and the watch of the night both brought wood at 19. The watch takes the task over and brings what is missing until morning.
 - **Berries on the boar's ground.** Nobody goes there by themselves or by an order any more. By the button it can be done, and the button says what a charge costs.
 - **The yard.** The best builder and the best who is no master yet work at it day after day. In a town of 8 with a master builder it comes before the ways. The next master is there on day 27 in the middle.
+- **Eight trees of the boar.** `work` looks at the eight trees nearest to the store. When all of them stood on his ground, nobody felled at all: in one valley of 40 a town of thirty sat by the fire for 40 days with too little wood, 29 in 100 of the daylight. His trees and bushes are left out before the eight are counted.
+- **No meal for whoever came home late.** Houses may stand up to 22 cells from the store and a meal reaches 14. Whoever laid a way until dark and went straight to bed there missed it, 3 times in 40 valleys. They go by the store first now.
 - **Mending** goes for rafts and carts as for houses, and a rough raft can be made sound.
 
 ### `wave-2`, and that each row can fail

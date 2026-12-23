@@ -663,11 +663,11 @@ function goesOn(w: World, p: Person, bag: Bag): boolean {
   if (work) p.today[work] = (p.today[work] ?? 0) + 1; return true;
 }
 /** What somebody is at, and how fast, for as long as they are at the same step of the same plan and nothing about them is another: most people do the same on most ticks. Beside the world, never in it. By day alone for a walk and for work, since in the dark it hangs on every light that is carried past.
- * `helps` of a part may ask for nothing but the kind of work, the person's `practice` and `hand`, and the part's own slice, or an old answer is used here for up to an hour. */
-interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
+ * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand` and `belt`, and the part's own slice, or an old answer is used here for up to an hour. */
+interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
 function beatOf(w: World, p: Person, bag: Bag, dark: boolean): Beat | undefined {
   const plan = p.plan; const step = plan?.steps[0]; if (!step || p.down !== null || (step.do !== 'wait' && step.do !== 'sleep' && step.do !== 'go' && step.do !== 'act')) return undefined;
-  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: loads(p.load) > 0 };
+  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: loads(p.load) > 0 };
   if (step.do === 'wait') k.top = step.ticks * 100; if (step.do === 'wait' || step.do === 'sleep') return k; if (dark) return undefined;
   if (step.do === 'go') { const t = trekOf(w, p.land, plan!, step.to, modeOf(p)); if (t.all >= FAR) return undefined; k.trek = t; k.top = t.all; k.pace = paceOf(w, p, 'walk', true) || 1; return k; }
   const { act } = step; k.trade ??= act.trade; k.skill = k.trade ? p.practice[k.trade] ?? 0 : 0; k.key = nameOf(p, plan!, act); k.top = act.need * 100; k.pace = Math.floor((paceOf(w, p, 'work', true) * helped(w, p, act.kind, bag)) / 100) || 1; return k;
@@ -681,7 +681,7 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
     if (what === 'go') {
       if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== loads(p.load) > 0) return false; k.moved = moves.all + begun; }
       if (k.top - plan.gone <= k.pace) return false; if (p.pulls) p.toil++; plan.gone += k.pace;
-    } else { const t = k.trade; if (k.hand !== p.hand || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
+    } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
   }
   if (k.trade) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
 }

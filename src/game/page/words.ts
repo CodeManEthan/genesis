@@ -7,9 +7,11 @@ const GOOD: Record<Good, string> = { wood: 'wood', food: 'food', withies: 'twigs
 const GEAR: Record<string, string> = { line: 'fishing line', mallet: 'hammer', pack: 'backpack', yoke: 'water pole', pelt: 'fur' };
 /** A word of the rules as it is shown: 'hide' is leather, and '2 wood, 1 withies' is '2 wood, 1 twigs'. A name stays as it is. */
 export const plain = (v: string | number): string => { const one = (x: string): string => (Object.hasOwn(GOOD, x) ? GOOD[x as Good] : Object.hasOwn(GEAR, x) ? GEAR[x] : x); return typeof v === 'number' ? String(v) : /^\d+ [a-z]+(, \d+ [a-z]+)*$/.test(v) ? v.replace(/[a-z]+/g, one) : one(v); };
+/** One of them is 'one twig'. */
+export const single = (t: string): string => t.replace(/\b1 twigs\b/g, '1 twig');
 export const goodName = (g: Good): string => GOOD[g];
 /** '4 wood, 2 food', what is eaten last. */
-export const holdings = (h: Goods | undefined): string => GOODS.filter((g) => h?.[g]).sort((a, b) => Number(!!FEEDS[a]) - Number(!!FEEDS[b])).map((g) => `${h![g]} ${GOOD[g]}`).join(', ');
+export const holdings = (h: Goods | undefined): string => single(GOODS.filter((g) => h?.[g]).sort((a, b) => Number(!!FEEDS[a]) - Number(!!FEEDS[b])).map((g) => `${h![g]} ${GOOD[g]}`).join(', '));
 export const TRAIT: Record<Trait, { name: string; is: string }> = {
   adventurous: { name: 'Adventurous', is: 'quick on their feet' }, hardy: { name: 'Hardy', is: 'hunger slows them less' }, charismatic: { name: 'Charismatic', is: 'easy to follow' },
 };
@@ -22,7 +24,7 @@ PLACE.den = 'The far wood';
 
 export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
-  return l.replace(/\{(\w+)\}/g, (_, k: string) => { const v = s.with?.[k]; return v === undefined ? '' : plain(v); });
+  return single(l.replace(/\{(\w+)\}/g, (_, k: string) => { const v = s.with?.[k]; return v === undefined ? '' : plain(v); }));
 }
 /** The small line below a button, the price or what it takes: in `words.ts` of a part it has the key of the button and a plus, 'lie-out' and 'lie-out+'. Empty when there is none. */
 export const small = (s: Say): string => { const [part, key] = s.key.split('/'); return (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}+`] === undefined ? '' : words({ ...s, key: `${s.key}+` as Say['key'] }); };

@@ -115,7 +115,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   const tip = stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || placing || ui.asleep || ui.hint || ui.news || ui.danger), touch, walk) : null; const showTap = tips.now() === 'tap'; useEffect(() => { engine.current?.hintTap(showTap); }, [showTap]);
   const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
   const press = (k: string, shift: boolean): boolean => {
-    const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => doIt(shown[i]);
+    const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => doIt(steady.key(i, performance.now()));
     if (k === 'escape') { if (depth) top.current(); else setOver('menu'); return true; } if (over || passed || speed) return false;
     const at = e.placing()?.at; if (at !== undefined) switch (k) { case 'arrowleft': e.moveTo(at - 1); return true; case 'arrowright': e.moveTo(at + 1); return true; case 'arrowup': e.moveTo(at - WIDE); return true; case 'arrowdown': e.moveTo(at + WIDE); return true; case 'e': case 'enter': e.here(); return true; case 'q': e.unplace(); return true; case 'tab': return false; }
     if (e.key(k, true)) return true; const busy = !!ui.doing;
