@@ -634,8 +634,8 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       const had = w.done[key] ?? 0; const need = Math.ceil((s.act.need * 100 - had) / pace);
       if (need <= left) { left -= Math.max(0, need); const act = s.act; const q = partOf(bag, act.kind.split('/')[0]);
         if (q?.ready && !q.ready(w, p, act)) { w.done[key] = act.need * 100; pause(); continue; } // all done but for what it needs
-        delete w.done[key]; step(); if (!act.own) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (t?.do === 'act' && o !== p && !t.act.own && t.act.kind === act.kind && t.act.on === act.on) { stir(w, o); o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); } } // whoever helped is done too
-        if (q?.done) apply(w, q.name, q.done(w, p, act), bag); }
+        delete w.done[key]; step(); const made = q?.done ? q.done(w, p, act) : null; if (!act.own) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (t?.do === 'act' && o !== p && !t.act.own && t.act.kind === act.kind && t.act.on === act.on) { stir(w, o); o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); } } // whoever helped is done too
+        if (made) apply(w, q!.name, made, bag); } // asked before the others leave off, so that what they hold counts
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
