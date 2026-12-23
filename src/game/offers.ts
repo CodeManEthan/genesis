@@ -10,7 +10,7 @@ export interface Offers {
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
-  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by
+  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null }; // bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
@@ -47,6 +47,7 @@ const PLAIN: Offers = {
       for (const x of thingsOf(w, land)) if (lit(w, x) && x.light!.r >= 7 && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c))) best = x;
       return best;
     },
+    lasts: (w, _who, x) => !!x.light && (x.light.to < 0 || x.light.to > (Math.floor((w.t + 1200) / 14_400) + 1) * 14_400 - 1800),
   },
   homes: {
     beds: (w, town) => { let n = 0; const t = w.towns[town]; if (t) for (const x of thingsOf(w, t.land)) if (x.town === town) n += x.beds ?? 0; return n; },
