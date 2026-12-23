@@ -27,8 +27,8 @@ const careful = (seed) => { // in the dark they stay on the bank they are on, fo
   for (let k = 0; p.w.t < 6 * DAY && k < 4000; k++) {
     const bad = both(p); if (bad) return { bad }; const me = p.me; if (!me) return { bad: 'nobody is steered' }; const h = G.hourOf(p.w.t); const c = p.at(me.id);
     if (me.plan?.steps[0]?.do === 'sleep' && isDark(p.w.t)) { run(200); continue; } const late = G.dayOf(p.w.t) % 2 === 1 && h >= 16 && h < 22;
-    if (isDark(p.w.t)) {
-      const tie = p.offers().find((o) => !o.whyNot && ['night/sticks', 'night/torch'].includes(o.act.kind)); if (tie && !litAt(p.w, L, c)) { p.press(tie, undefined, 0); for (let i = 0; i < 40 && p.me?.plan; i++) run(20); torches++; continue; }
+    p.set(me.id, { hunger: 0 }); /* nobody presses for a meal here: the row is about light */ if (isDark(p.w.t)) {
+      const tie = p.offers().find((o) => !o.whyNot && ['night/sticks', 'night/torch'].includes(o.act.kind)); if (tie && !thingLit(p.w, c)) { /* a new one before the old one is out: the button is there from 600 ticks before */ p.press(tie, undefined, 0); for (let i = 0; i < 40 && p.me?.plan; i++) run(20); torches++; continue; }
       if (late) { if (sideOf(p.w, L, c) === 'f' && !thingLit(p.w, c)) far += 100; const to = G.stand(p.w, L, spots[(k >> 3) % spots.length]); if (openAt(p.w, L, to) && sideOf(p.w, L, to) === sideOf(p.w, L, c) && reach(p.w, L, c, to)) p.give('world/go', to); run(100); continue; }
       const f0 = G.offers.night.fireBy(p.w, L, c); const f = f0 && sideOf(p.w, L, f0.at) === sideOf(p.w, L, c) ? f0 : null; if (f && apart2(f.at, c) > 9) { p.give('world/go', G.stand(p.w, L, f.at)); run(Math.min(400, 40 + Math.floor(G.cost(p.w, L, c, f.at) / 60))); continue; }
       const rest = p.offer('homes/lie') ?? p.offer('hands/rest'); if (f && rest) { p.give(rest.give.k, rest.give.d); run(200); } else { const fire = p.offer('night/feed') ?? p.offer('hands/relight') ?? p.offer('hands/fire'); if (fire) { p.press(fire, undefined, 0); run(200); } else run(200); } continue;
@@ -85,8 +85,8 @@ const carted = (seed) => {
 };
 /** Let go of with a spear at dusk, at a hunt. */
 const hunter = (seed) => {
-  const p = new Play(seed).met(); const st = p.store().at; p.watch().to(18).run(400); const g = groundOf(seed); const c = close(p, st, (x) => g[x] === 'w' && apart2(x, st) > 150 && openAt(p.w, L, x)); if (c === null) return { bad: 'no wood to hunt in' }; const [i] = more(p, 1, c); p.set(i, { hand: 'spear', plan: null }); p.be(i); const o = p.offer('hands/hunt'); if (!o || o.whyNot) return { bad: 'no hunt' }; p.give('world/act', o.act).run(150); p.give('world/be', p.a); p.run(1500);
-  return p.p(i).plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'hands/hunt') && !G.armed(p.p(i)) ? { bad: 'they hunt on without a spear' } : !thingLit(p.w, p.at(i)) ? { bad: `not lit at 21, ${p.p(i).plan?.why.key}` } : {};
+  const p = new Play(seed).met(); const st = p.store().at; p.watch().to(18).run(400); const g = groundOf(seed); const c = close(p, st, (x) => g[x] === 'w' && apart2(x, st) > 150 && openAt(p.w, L, x)); if (c === null) return { bad: 'no wood to hunt in' }; const [i] = more(p, 1, c); p.set(i, { hand: 'spear', plan: null }); p.be(i); const o = p.offer('hands/hunt'); if (!o || o.whyNot) return { bad: 'no hunt' }; p.give('world/act', o.act).run(150); p.give('world/be', p.a); let on = 0;
+  for (let t = 0; t < 9 * HOUR; t += 50) { p.run(50); const q = p.p(i); const hunts = q.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'hands/hunt'); if (hunts && !G.armed(q)) return { bad: 'they hunt on without a spear' }; if (hunts) on = t; if (t > HOUR && isDark(p.w.t) && !litAt(p.w, L, p.at(i))) return { bad: `not lit at ${G.hourOf(p.w.t)}, ${q.plan?.why.key}` }; } return { on };
 };
 const mixed = (seed) => { const p = new Play(seed).met(); const at = G.stand(p.w, L, surveyFor(seed).places.home); const l = more(p, 10, at); p.watch().to(20); for (const i of l) p.set(i, { hand: 'torch' }); const id = `s${p.w.next}`; p.put(['lead', { do: 'muster', leader: l[0], who: l.slice(1), order: { do: 'follow' } }]).run(400); const n = l.filter((i) => p.w.people[i].hand === 'torch').length; return n === 1 && p.w.squads[id] ? {} : { bad: `${n} lights in one squad` }; };
 
@@ -148,7 +148,7 @@ await rows(import.meta.url, [
   ['a squad of forty in the dark, the leader steered', 10, (s) => forty(s, true), (l) => `One light all night, ${middle(l.map((x) => x.steps ?? 0))} cells walked.`],
   ['a squad called up at 22', 10, calledUp, (l) => `A light after ${middle(l.map((x) => x.n ?? 0))} ticks, ${top(l, 'n')} at worst.`],
   ['one of a squad is far off with a torch', 10, split, (l) => `Unlit ${top(l, 'dark')} ticks at worst: that is the tying.`], ['twenty at work in the dark, one order', 10, working, () => 'One light for all of them.'], ['a trip in the dark, alone and in a squad', 10, trip, () => 'Each has its light.'],
-  ['with a cart that does not get through', 20, carted, (l) => `Lit at 23, the cart and its load are still there. No such place in ${total(l, 'none')} of them.`], ['let go of at dusk, at a hunt', 20, hunter, () => 'The hunt is left, and they are lit at 21.'],
+  ['with a cart that does not get through', 20, carted, (l) => `Lit at 23, the cart and its load are still there. No such place in ${total(l, 'none')} of them.`], ['let go of at dusk, at a hunt', 20, hunter, (l) => `They hunt on for ${(Math.max(...l.map((x) => x.on ?? 0)) / HOUR).toFixed(0)} hours at most with the spear on the belt, and never without a light.`],
   ['ten with a torch each become a squad', 10, mixed, () => 'One goes on burning.'],
   ['four on one cell tie torches at once', 20, together, (l) => `All after ${middle(l.map((x) => x.one ?? 0))} ticks, as one alone.`],
   ['set down at 21 at ten far places', 100, setDown, (l) => `Lit by a thing after ${middle(l.map((x) => x.worst ?? 0))} ticks for the last of ten, ${top(l, 'worst')} at worst.`],

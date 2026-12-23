@@ -45,7 +45,7 @@ function listsOf(w: World): Lists {
 }
 /** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. */
 export const moves = { all: 0, sets: 0, folk: 0 };
-let tempo = 0; let begun = 0; // `tempo` goes up when an hour begins and when a part that helps with work says something else; `begun` with every run of `live`
+let tempo = 0; let begun = 0; // `tempo` goes up when an hour begins and when a part that helps with work says something else; `begun` when a world was changed by hand
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
 const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody came, went or moved house: rare, so all of it again
 /* A list that has been handed out never changes: a new one takes its place. */
@@ -69,15 +69,31 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
 const stir = (w: World, p: Person): void => { const s = listsOf(w).stirred; stirs(s.work, p); stirs(s.homes, p); stirs(s.core, p); };
 const stirs = (m: Map<string, Person[]>, p: Person): void => { const l = m.get(p.land); if (!l) return; if (l.length < 999) { if (l[l.length - 1] !== p) l.push(p); } else m.delete(p.land); };
 const shuffled = (w: World): void => { moves.folk++; const s = listsOf(w).stirred; s.work.clear(); s.homes.clear(); s.core.clear(); };
+/** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
+export const touched = (w: World): void => { shuffled(w); listsOf(w).heads.clear(); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => { const m = listsOf(w).stirred[who]; const l = m.get(land); m.set(land, []); return l ?? null; };
 /** How many in a land are at each of some things, by a name that follows from their plan: counted once, and then only those are looked at whose plan may be another. */
-interface Tally { of: readonly Person[]; at: Map<Person, string>; n: Map<string, number> }
+interface Tally { of: readonly Person[]; at: Map<Person, { p: Person; plan: Plan | null; left: number; name: string | null | undefined }>; n: Map<string, number> }
 const tallies: Record<'homes' | 'core', WeakMap<World, Map<LandId, Tally>>> = { homes: new WeakMap(), core: new WeakMap() };
 export function tally(w: World, land: LandId, who: 'homes' | 'core', name: (p: Person) => string | null | undefined): ReadonlyMap<string, number> {
-  let m = tallies[who].get(w); if (!m) tallies[who].set(w, m = new Map()); const of = peopleIn(w, land); const some = stirredIn(w, land, who); let k = m.get(land); let l: readonly Person[] = some ?? of; if (!k || k.of !== of || !some) { m.set(land, k = { of, at: new Map(), n: new Map() }); l = of; }
-  const { at, n } = k; for (const p of l) { const old = at.get(p); const now = name(p); if (old === (now ?? undefined)) continue; if (old) n.set(old, n.get(old)! - 1); if (now) { at.set(p, now); n.set(now, (n.get(now) ?? 0) + 1); } else at.delete(p); } return n;
+  let m = tallies[who].get(w); if (!m) tallies[who].set(w, m = new Map()); const of = peopleIn(w, land); const some = stirredIn(w, land, who); let k = m.get(land); if (!k || k.of !== of) m.set(land, k = { of, at: new Map(of.map((p) => [p, { p, plan: null, left: 0, name: null }])), n: new Map() }); const { at, n } = k;
+  const look = (o: { p: Person; plan: Plan | null; left: number; name: string | null | undefined }): void => { const { plan } = o.p; const left = plan ? plan.steps.length : 0; if (o.plan === plan && o.left === left) return; o.plan = plan; o.left = left; const old = o.name; const now = o.name = name(o.p); if (old === now) return; if (old) n.set(old, n.get(old)! - 1); if (now) n.set(now, (n.get(now) ?? 0) + 1); };
+  if (some) for (const p of some) look(at.get(p)!); else for (const o of at.values()) look(o); return n;
 }
+/** For the checks: what is kept beside the world against the same worked out anew, in words, or null when they agree. It reads and brings nothing up to date, so a fault stays one. */
+export function forgotten(w: World): string | null {
+  const l = lists.get(w); if (!l) return null; lists.delete(w); const m = listsOf(w); lists.set(w, l); const same = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+  if (!same(l.people, m.people)) return 'the people'; if (l.steered && !same(l.steered, m.people.filter((p) => p.by))) return 'who is steered';
+  for (const k of ['land', 'town'] as const) for (const i of new Set([...l[k].keys(), ...m[k].keys()])) if (!same(l[k].get(i) ?? NONE, m[k].get(i) ?? NONE)) return `the people of ${i}`;
+  for (const i of new Set([...l.things.keys(), ...m.things.keys()])) for (const k of new Set([...l.things.get(i)?.keys() ?? NONE, ...m.things.get(i)?.keys() ?? NONE])) if (!same(l.things.get(i)?.get(k) ?? NONE, m.things.get(i)?.get(k) ?? NONE)) return `the things of ${i}, ${k || 'all'}`;
+  const guests = (land: string) => m.people.filter((p) => p.stays !== null && p.land === land); if (l.guests) for (const i in w.lands) if (!same(l.guests.get(i) ?? NONE, guests(i))) return `the guests in ${i}`;
+  for (const [i, n] of l.heads) { const t = w.towns[i as TownId]; if (n !== (t ? m.people.filter((p) => (p.town === i ? p.stays === null || p.stays === i : p.stays === i && p.land === t.land)).length : 0)) return `the heads of ${i}`; }
+  for (const who of ['homes', 'core'] as const) for (const [land, k] of tallies[who].get(w) ?? NONE as never) { const some = waiting(w, land, who); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) if ((o.plan !== o.p.plan || o.left !== (o.p.plan?.steps.length ?? 0)) && !some.includes(o.p)) return `${o.p.id} has another plan, and nobody told ${who}`; }
+  return null;
+}
+/** Those `stirredIn` would name, without taking them off the list. For the checks. */
+export const waiting = (w: World, land: LandId, who: Asker): readonly Person[] | null => listsOf(w).stirred[who].get(land) ?? null;
 const ONE: ReadonlySet<Effect['do']> = new Set<Effect['do']>(['hurt', 'heal', 'person', 'plan']); // these are about nobody but `who`; whoever goes down takes others along, and that says so itself
 const STIRS: ReadonlySet<Effect['do']> = new Set<Effect['do']>(['move', 'live', 'stay', 'join', 'leave', 'die', 'muster', 'squad', 'dismiss', 'cross', 'trip', 'trip-join', 'trip-end']);
 export const peopleIn = (w: World, land: LandId): readonly Person[] => listsOf(w).land.get(land) ?? NONE;
@@ -715,8 +731,8 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
 }
 
 /* ---- one tick, and many ---- */
-export function enter(w: World, e: Entry, bag: Bag): void {
-  shuffled(w);  const me = steered(w).find((p) => p.by === e.by) ?? null;
+export function enter(w: World, e: Entry, bag: Bag): void { const me = steered(w).find((p) => p.by === e.by) ?? null; entered(w, e, me, bag); if (me) stir(w, me); } // of an order's own only whoever gave it has another plan: the rest goes by `hands` and by effects, which say so themselves
+function entered(w: World, e: Entry, me: Person | null, bag: Bag): void {
   const x = e as { k: string; d: any };
   switch (x.k) {
     case 'world/be': { const p = has(w.people, x.d) ? w.people[x.d as PersonId] : null; if (p) { whole(w, p.land, bag); lag(w, p, w.t, bag); } if (p && w.people[p.id] === p && !p.by && p.down === null && isGrown(w, p)) take(w, p, e.by); return; }
@@ -793,9 +809,11 @@ export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
   const here = near(w);
   for (const l of here) {
     whole(w, l, bag); const had = losses; const dark = isDark(t); const all = peopleIn(w, l); const { beats } = listsOf(w); let at = beats.get(l); if (!at) beats.set(l, at = new Array(all.length));
-    for (let i = 0; i < all.length; i++) { const p = all[i]; if (losses !== had && w.people[p.id] !== p) continue;
+    const rest: Person[] = []; for (let i = 0; i < all.length; i++) { const p = all[i]; let k = at[i]; if (!k || k.plan !== p.plan) stir(w, p);
+      if (p.lived < t || p.mask || (p.squad && ranked(w, p))) { rest.push(p); continue; } if (!k || !goesBy(w, p, k, dark)) { k = at[i] = beatOf(w, p, bag, dark); if (!k || !goesBy(w, p, k, dark)) { rest.push(p); continue; } } p.lived = t + 1; }
+    for (const p of rest) { if (losses !== had && w.people[p.id] !== p) continue; // first those who only go on with what they are at, then everybody to whom something happens
       if (p.lived < t) { lag(w, p, t, bag); if (w.people[p.id] !== p) continue; }
-      p.lived = t + 1; if (p.squad && ranked(w, p)) continue; if (p.mask && p.down === null) walk(w, p); else { let k = at[i]; if (k && goesBy(w, p, k, dark)) continue; k = at[i] = beatOf(w, p, bag, dark); if (!k || !goesBy(w, p, k, dark)) advance(w, p, 1, bag); }
+      p.lived = t + 1; if (p.squad && ranked(w, p)) continue; if (p.mask && p.down === null) walk(w, p); else advance(w, p, 1, bag);
     }
     marches(w, l, 1); if (t % 20 === 0) { const { none } = w.lands[l]; if (none?.length && (t % 100 === 0 || none[0] !== w.next)) unsought(w, l); }
     if (t % 20 === 0) meetings(w, l, 20, bag);
@@ -805,7 +823,7 @@ export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
 }
 /** Live from where `w` stands through a run of the log, up to tick `to`. Changes `w`; clone it first to keep it. */
 export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly Part[], bag: Bag = { parts, refused: [], flow: {} }): Bag {
-  shuffled(w); listsOf(w).heads.clear(); begun++; let i = 0; while (i < log.length && log[i].t < w.t) i++; // nobody knows what was done to it in between
+  let i = 0; while (i < log.length && log[i].t < w.t) i++;
   while (w.t < to) { // an entry at tick `to` belongs to the next run
     const now: Entry[] = []; while (i < log.length && log[i].t === w.t) now.push(log[i++]);
     tick(w, now, bag);

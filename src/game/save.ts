@@ -1,4 +1,4 @@
-import { type Entry, type PartName, type Part, type LandId, type Person, type PersonId, type Tick, type World } from './types.ts';
+import { type Act, type Entry, type Kind, type PartName, type Part, type Plan, type LandId, type Person, type PersonId, type Step, type Tick, type World } from './types.ts';
 import { MOST_AWAY, apply, hash, hourOf, live, person } from './core.ts';
 
 /** The small part of a save, written every few seconds. The world itself lies beside it, in three texts that take turns. */
@@ -16,16 +16,37 @@ export type Texts = [name: string, text: string][];
 export interface Written { save: Save; texts: Texts }
 export type Opened = { ok: true; world: World; save: Save; texts: Texts; lost: number } | { ok: false; why: 'newer' | 'damaged' }; // lost: ticks an older copy had to give up. texts: write these before going on
 
-const plain = person('p0', '', 0, 0, 'hardy', 't0', 'l0_0', 0, 0) as unknown as Record<string, unknown>; const KEYS = [...Object.keys(plain), 'belt'];
-/** The whole world as text. Of a person only what is not plain: thousands of people, and most of them well, fed and with empty hands. */
-export function worldText(w: World): string {
-  const people = (Object.keys(w.people) as PersonId[]).map((i) => { const p = w.people[i] as unknown as Record<string, unknown>; const o: Record<string, unknown> = {};
-    for (const k of KEYS) { const v = p[k]; const e = plain[k]; if (v === e) continue; if (typeof v === 'object' && v && typeof e === 'object' && e && !Object.keys(v).length) continue; o[k] = v; } return o; });
+const plain = person('p0', '', 0, 0, 'hardy', 't0', 'l0_0', 0, 0) as unknown as Record<string, unknown>;
+/** What a person is made of, in the order it is written down: a save names none of these. Whatever is new goes at the end, and nothing ever changes its place. */
+const KEYS = ['id', 'name', 'born', 'look', 'trait', 'traitPoints', 'practice', 'today', 'aim', 'town', 'land', 'u', 'v', 'health', 'hunger', 'ate', 'toil', 'fed', 'rep', 'deeds', 'hand', 'wear', 'back', 'load', 'pulls', 'wetTo', 'woke', 'worn', 'down', 'squad', 'stays', 'trip', 'by', 'mask', 'plan', 'lived', 'belt'] as const satisfies readonly (keyof Person)[];
+const all: Exclude<keyof Person, (typeof KEYS)[number]> extends never ? true : never = true; void all; // it does not compile while one of them is missing
+/** A plan in short: what it is made of in its order, a walk as `[to]`, taking and putting as a list, an act as the act alone, and a number for how often the step before it comes again. One that is made in another order is written as it is, so that it opens as it was. */
+type Short = [from: Plan['from'], why: Plan['why'] | string, steps: unknown[], gone: number, start: number, slot?: string | 0, trade?: Plan['trade']];
+function shortly(p: Plan): Short | Plan {
+  let k = 0; for (const x in p) if (x !== PLAN[k++]) { if (k !== 6 || x !== 'trade') return p; k++; } if (k < 5) return p;
+  const steps: unknown[] = []; let was: Step | null = null; let times = 0; const over = () => { if (times) steps.push(times); times = 0; };
+  for (const s of p.steps) {
+    if (was?.do === 'act' && s.do === 'act' && (was.act === s.act || (was.act.on === s.act.on && was.act.kind === s.act.kind && JSON.stringify(was) === JSON.stringify(s)))) { times++; continue; } over(); was = s; const { do: what } = s;
+    steps.push(what === 'act' && inOrder(s, ACT) ? s.act : what === 'go' && inOrder(s, GO) ? [s.to] : (what === 'take' || what === 'put') && inOrder(s, LOAD) ? [what, s.at, s.what, s.n] : s);
+  } over(); let one = 0; for (const x in p.why) one += x === 'key' ? 1 : 9;
+  const l: Short = [p.from, one === 1 ? p.why.key : p.why, steps, p.gone, p.start]; if (p.trade !== undefined) l.push(p.slot ?? 0, p.trade); else if (p.slot !== undefined) l.push(p.slot); return l;
+}
+const ACT = ['do', 'act']; const GO = ['do', 'to']; const LOAD = ['do', 'at', 'what', 'n']; const inOrder = (s: object, l: readonly string[]): boolean => { let i = 0; for (const k in s) if (k !== l[i++]) return false; return i === l.length; };
+const PLAN = ['from', 'why', 'steps', 'gone', 'start', 'slot', 'trade'];
+function atLength(l: Short | Plan): Plan {
+  if (!Array.isArray(l)) return l; const [from, why, short, gone, start, slot, trade] = l; const steps: Step[] = [];
+  for (const x of short) if (typeof x === 'number') { const s = steps[steps.length - 1]; if (s?.do === 'act') for (let i = 0; i < x; i++) steps.push({ do: 'act', act: { ...s.act } }); } else if (!Array.isArray(x)) steps.push((x as Step).do ? (x as Step) : { do: 'act', act: x as Act }); else steps.push(x.length === 1 ? { do: 'go', to: x[0] } : { do: x[0], at: x[1], what: x[2], n: x[3] });
+  return { from, why: typeof why === 'string' ? { key: why as Kind } : why, steps, gone, start, ...(slot ? { slot } : {}), ...(trade ? { trade } : {}) };
+}
+/** The whole world as text. Of a person only what is not plain: thousands of people, and most of them well, fed and with empty hands. First a number that says which of `KEYS` follow, a bit for each. `named`: as it was written before, with every name, for whoever compares an old copy with itself. */
+export function worldText(w: World, named = false): string {
+  const people = (Object.keys(w.people) as PersonId[]).map((i) => { const p = w.people[i] as unknown as Record<string, unknown>; const o: Record<string, unknown> = {}; const l: unknown[] = [0]; let bits = 0;
+    for (let i = 0, bit = 1; i < KEYS.length; i++, bit *= 2) { const k = KEYS[i]; const v = p[k]; const e = plain[k]; if (v === e) continue; if (typeof v === 'object' && v && typeof e === 'object' && e && !Object.keys(v).length) continue; if (named) o[k] = v; else { bits += bit; l.push(k === 'plan' && v ? shortly(v as Plan) : v); } } if (named) return o; l[0] = bits; return l; });
   return JSON.stringify({ ...w, people });
 }
 export function worldFrom(text: string): World {
-  const w = JSON.parse(text) as Omit<World, 'people'> & { people: Partial<Person>[] }; const people: World['people'] = {};
-  for (const o of w.people) { const p = { ...structuredClone(plain), ...o } as unknown as Person; people[p.id] = p; } return { ...w, people };
+  const w = JSON.parse(text) as Omit<World, 'people'> & { people: (Partial<Person> | unknown[])[] }; const people: World['people'] = {};
+  for (const l of w.people) { const p: Record<string, unknown> = { ...plain, practice: {}, today: {}, deeds: [], load: {} }; if (Array.isArray(l)) { let bits = l[0] as number; for (let i = 0, k = 1; bits; i++, bits = Math.floor(bits / 2)) if (bits % 2) p[KEYS[i]] = KEYS[i] === 'plan' && l[k] ? atLength(l[k++] as Short) : l[k++]; } else Object.assign(p, l); people[p.id as PersonId] = p as unknown as Person; } return { ...w, people };
 }
 
 const A = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
@@ -73,7 +94,7 @@ export function pack(s: Save, w: World): Written {
 /** The most a tail may ask for. A copy is taken every minute or two, so an honest tail is far under it. */
 export const MOST_TAIL = 10 * 1200;
 /** Is it a world from the first letter to the last, and of this save? */
-function whole(text: string | null, s: Save): World | null { try { const w = text ? worldFrom(text) : null; return w && w.seed === s.seed && Number.isInteger(w.t) && worldText(w) === text ? w : null; } catch { return null; } }
+function whole(text: string | null, s: Save): World | null { try { const w = text ? worldFrom(text) : null; return w && w.seed === s.seed && Number.isInteger(w.t) && (worldText(w) === text || worldText(w, true) === text) ? w : null; } catch { return null; } }
 /** `text` is the save, `slots` the texts of its three copies, null where there is none. Never throws.
  * `loose`: the last resort, when no copy is the one the save speaks of, as after two windows on one world have taken turns in the slots. The newest copy that is whole goes on; the log beside it belongs to another, and a new piece is begun. */
 export function open(text: string, slots: readonly (string | null)[], parts: readonly Part[], loose = false): Opened {
