@@ -122,9 +122,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/lift` | button | Pick up {what} | Pick up {what} |
 | `hands/lift-store` | button |  | Get {what} from store |
 | `hands/lift-store+` | below |  | {n} of {all} |
+| `hands/lift-basket` | button |  | Take out {what} |
+| `hands/lift-basket+` | below |  | {n} of {all} |
 | `hands/lift-cart` | button |  | Take {what} off cart |
 | `hands/put` | button | Put {what} in | Put {what} on pile |
 | `hands/put-store` | button | Put {what} in the store | Put {what} in store |
+| `hands/put-basket` | line |  | Put {what} in basket |
 | `hands/put-cart` | button | Put {what} in the cart | Put {what} in cart |
 | `hands/lay` | button | Put {what} on the ground | Put down {what} |
 | `hands/tool-put` | button |  | Put away {what} |
@@ -186,7 +189,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/raft-lies` | line | A raft lies at the landing. Ride it over. | A raft is ready at the river bank. Ride it over. |
 | `river/boat-lies` | line |  | There is a boat by the water. Row it over. |
 | `river/bridge-stands` | line | A bridge stands over the river. Walk across it. | There is a bridge over the river. Walk across it. |
-| `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe: one wood, two stone or four sticks. The river takes the rest. |
+| `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe: one wood, two stones or four sticks. The river takes the rest. |
 | `river/high` | line |  | The river is high and brown. Nobody can walk through it. It goes down the next morning. |
 | `river/rises` | line |  | The river is rising. In the morning nobody can walk through it. |
 | `river/lay` | button | Fell it across, for feet but no cart | Drop tree over river |
@@ -239,8 +242,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `night/torch-lay` | button | Light a torch, lay down the {what} | Light a torch |
 | `night/torch-lay+` | below |  | Puts down {what} |
 | `night/douse` | button | Put the torch out | Put out torch |
-| `night/feed` | button | Feed the fire from what lies here | Feed the fire |
-| `night/feed+` | below |  | From nearby |
+| `night/feed` | button | Feed the fire from what lies here | Burn nearby pile |
 | `night/feed-peat` | button | Put peat on the fire | Put peat on fire |
 | `night/out` | button | Put the fire out | Put out fire |
 | `night/out-post` | button | Put the lamp out | Put out lamp |
