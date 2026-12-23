@@ -39,7 +39,8 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   /* ---- one press ---- */
   const key = async (k) => { h.presses++; await p.keyboard.press(k); };
   const tap = async (x, y) => { h.presses++; await p.touchscreen.tap(x, y); };
-  const isOn = (t) => p.evaluate((t) => __is(document.activeElement?.closest('button'), t), t);
+  const isOn = (t) => p.evaluate((t) => { const e = document.activeElement?.closest('button'); return __is(e, t) && e.getAttribute('aria-disabled') !== 'true'; }, t);
+  /* on one that can be pressed: of two with the same meaning the gray one may come first */
   const focus = async (t) => { for (let i = 0; i < 60; i++) { if (await isOn(t)) return true; await key('Tab'); await sleep(15); } return false; };
   /** A button of the page itself, on a card or in the menu: by the key that is written on it, by Tab and Enter, or by the thumb once it stands still. */
   const press = async (t, seconds = 6) => {
