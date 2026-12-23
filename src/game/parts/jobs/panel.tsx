@@ -7,7 +7,7 @@ import { offers as others } from '../../offers.ts';
 import { best, muchOf, standing } from './paint.ts';
 import { siteGrade } from './rules.ts';
 
-const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
+const Row = ({ is, rest, children }: { is: string; rest?: 1; children: React.ReactNode }) => <div className={rest && 'gw-rest'}><dt>{is}</dt><dd>{children}</dd></div>;
 const LEARNS: Record<Job, string> = { forager: 'learning to gather', hunter: 'learning to hunt', fisher: 'learning to fish', builder: 'learning to build' };
 /** What they can make that others cannot. */
 const CAN: Record<Job, readonly [good: string, master: string]> = {
@@ -24,14 +24,14 @@ function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const box = useRef<HTMLDivElement>(null); useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }); }, [open]); // the last row of the card lies over what is below it
   if (!grown) return null; const { is, learns } = standing(w, p); const b = best(p); const keys = hasKeys();
-  return <>{!open && <dl className="gl"><Row is="Work">{is === 'beginner' ? (learns ? `a beginner, ${LEARNS[learns]}` : 'a beginner at everything') : `a ${is}${learns ? `, ${LEARNS[learns]}` : ''}`}</Row>{b && <Row is="Can do">{CAN[b.job][b.level - 1]}</Row>}</dl>}
+  return <>{!open && <dl className="gl"><Row is="Work">{is === 'beginner' ? (learns ? `a beginner, ${LEARNS[learns]}` : 'a beginner at everything') : `a ${is}${learns ? `, ${LEARNS[learns]}` : ''}`}</Row>{b && <Row is="Can do" rest={1}>{CAN[b.job][b.level - 1]}</Row>}</dl>}
     {may && <div className="gj" ref={box} data-numbers={open ? '' : undefined}>{said && !open && <p role="status">{said}</p>}{!open ? <button onClick={() => setOpen(true)}><span>Give {p.name} a job</span>{keys && <kbd>J</kbd>}</button> : <>
       <p>Somebody new gets good after some days, and twice as fast beside somebody good. They forget a little of what they do best now.</p>
       {[...JOBS, null].map((j, i) => <button key={i} className={p.aim === j ? 'main' : undefined} aria-pressed={p.aim === j} onClick={() => ask(j)}><span>{j ? JOB[j].replace(/^./, (c) => c.toUpperCase()) : 'As they like'}</span>{keys && <kbd>{i + 1}</kbd>}</button>)}<button onClick={() => setOpen(false)}>Not now</button></>}</div>}</>;
 }
 function Card(o: PanelProps) {
   const w = o.v.w as World; const p = w.people[o.picked as PersonId]; if (p) return <Trade key={p.id} v={o.v} p={p} give={o.give} />; const x = w.things[o.picked as ThingId]; const { me } = o.v; if (!x) return null;
-  if (x.kind === 'homes/site') { const g = siteGrade(w, x, me ? (w.people[me.id] ?? null) : null); return <dl className="gl">{g && <Row is="Will be">{g === 'rough' ? 'rough, with two beds. With a good builder there for a fourth of the work it is well built, with three beds' : 'well built, with three beds'}</Row>}</dl>; }
+  if (x.kind === 'homes/site') { const g = siteGrade(w, x, me ? (w.people[me.id] ?? null) : null); return <dl className="gl">{g && <Row is="Will be">{g === 'rough' ? 'rough, with two beds' : 'well built, with three beds'}</Row>}{g === 'rough' && <Row is="Better" rest={1}>with a good builder there for a fourth of the work it is well built, with three beds</Row>}</dl>; }
   if (x.kind === 'homes/house' && x.n.grade === 'rough') return <dl className="gl"><Row is="Made">roughly, by somebody new to it. A good builder can fix it and needs no wood</Row></dl>;
   if (x.kind === 'jobs/reach') return <dl className="gl"><Row is="Fish">{{ none: 'none. Some come back every morning', few: 'a few', many: 'plenty' }[muchOf(x)]}</Row></dl>;
   if (x.kind === 'jobs/run') return <dl className="gl"><Row is="Animals">{{ none: 'none. Some come back every morning', few: 'a few', many: 'plenty' }[muchOf(x)]}</Row></dl>;

@@ -10,7 +10,8 @@ function spots(kind: Label['kind'], x: number, y: number, w: number, h: number):
   const mid = x - w / 2, up = y - h - 5, under = y + 6, level = y - h / 2; const out: Px[] = kind === 'who' ? [[mid, up], [x + 9, level], [x - w - 9, level], [mid, under]] : kind === 'town' ? [[mid, up], [x + 9, level], [x - w - 9, level]] : [[mid, under], [mid, up], [x + 9, level], [x - w - 9, level]];
   for (const far of [0.6, 1.2, 1.9, 2.7]) out.push([mid, up - h * far], [mid, under + h * far], [x + 9, up - h * (far - 0.6)], [x - w - 9, up - h * (far - 0.6)], [x + 9, under + h * (far - 0.6)], [x - w - 9, under + h * (far - 0.6)]); return out;
 }
-const meets = (a: Box, b: Box): boolean => a[0] < b[2] + 2 && a[2] + 2 > b[0] && a[1] < b[3] + 1 && a[3] + 1 > b[1];
+const AIR = { x: 8, y: 4 } as const; // pixels between two names, or they read as one
+const meets = (a: Box, b: Box): boolean => a[0] < b[2] + AIR.x && a[2] + AIR.x > b[0] && a[1] < b[3] + AIR.y && a[3] + AIR.y > b[1];
 export function makeLabels(host: HTMLElement) {
   const tags = new Map<string, { el: HTMLElement; w: number; h: number; spot: number; since: number; box?: Box }>(); let laidFor = '';
   return {

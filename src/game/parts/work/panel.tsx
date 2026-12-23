@@ -31,7 +31,7 @@ function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
   };
   return (
     <section className="wk" aria-label="What the town keeps">
-      <h3>What the town keeps <kbd>K</kbd></h3>{told && <p>{words(told)}</p>}{!met && <p>The two have not met yet. Until then each works alone.</p>}<p>The town brings in what is missing first, and then more.</p>
+      <h3>What the town keeps <kbd>K</kbd></h3>{told && <p className="gw-rest">{words(told)}</p>}{!met && <p>The two have not met yet. Until then each works alone.</p>}<p className="gw-rest">The town brings in what is missing first, and then more.</p>
       <ul>{shown.map(row)}</ul>
       {others.length > 0 && lines.length < LINES && (more
         ? <div className="wk-pick">{others.map((g) => <button key={g} onClick={() => { set(g, STEP); hush.current = v.clock; }}><Picture pic={goodPic(g)} scale={2} /><span>{NAME[g]}, {STEP}</span></button>)}</div>

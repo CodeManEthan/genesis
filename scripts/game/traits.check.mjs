@@ -166,7 +166,7 @@ async function look(b, url, seed, keys, pictures) {
   const open = async (q) => {
     for (let i = 0; i < 12; i++) {
       if (await p.$('.gw-card')) await close(); const at = await p.evaluate((id) => { const e = __genesis.engine, c = e.cam(), a = e.framer.at(__genesis.world().people[id]); return a && [(a[0] - c.cx) * c.zoom, (a[1] - 9 - c.cy) * c.zoom]; }, q.id);
-      if (keys && await p.evaluate((id) => __genesis.steered()?.id === id, q.id)) { presses++; await p.keyboard.press('KeyC'); } else if (keys) { presses++; await p.keyboard.press('Tab'); } else if (at) { presses++; await p.touchscreen.tap(...at); } await sleep(260); const s = await card(); if (s?.text.startsWith(q.name)) return s;
+      if (keys && await p.evaluate((id) => __genesis.steered()?.id === id, q.id)) { presses++; await p.keyboard.press('KeyC'); } else if (keys) { presses++; await p.keyboard.press('Tab'); } else if (at) { presses++; await p.touchscreen.tap(...at); } await sleep(260); let s = await card(); if (s?.text.startsWith(q.name)) { if (await place('and-more')) { await press('and-more'); s = await card(); } return s; }
     } throw new Error(`the card of ${q.name} does not open`);
   };
   const close = async () => { if (keys) await p.keyboard.press('Escape'); else { const x = await place('Close'); if (!x) return; if (Math.min(x.h, x.w) < 44) throw new Error(`the button to close is ${x.w} x ${x.h}`); await p.touchscreen.tap(x.x, x.y); } await sleep(200); };

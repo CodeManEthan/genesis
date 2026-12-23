@@ -4,16 +4,16 @@ export const text: Record<string, string> = {
   'far-wood': 'Light three fire baskets along the far woods, to keep the wolves in at night. {n} of three burn.',
   /* what a button says, and with a plus the small line below it: what it takes besides the goods */
   post: 'Set up fire basket', 'post+': '{n} of three burn', fill: 'Put wood in basket', 'fill+': 'Keeps its fire going',
-  smoke: 'Smoke out the wolves', 'smoke+': '{n} health between two', hunt: 'Hunt the wolves', 'hunt+': '{who} together, {n} health between them',
-  'hunt-few': 'Hunt the wolves', 'hunt-late': 'Hunt the wolves', 'hunt-late+': 'They are awake: {n} health for {who}', 'hunt-falls': 'Hunt the wolves', 'hunt-falls+': '{n} health, and somebody falls',
-  'smoke-late': 'Smoke out the wolves', 'smoke-late+': 'They are awake: {n} health for two', 'smoke-falls': 'Smoke out the wolves', 'smoke-falls+': '{n} health, and somebody falls',
-  block: 'Close the wolf den', 'block+': 'Big trees are free, nights are not safe', fell: 'Cut down big tree', 'fell+': 'Gives {n} wood',
-  wear: 'Put on {what}', 'wear+': 'Wolves bite less quickly', 'wear-lay': 'Put on {what}', 'wear-lay+': 'Wolves bite less quickly. Puts down {old}',
+  smoke: 'Smoke out the wolves', 'smoke+': '{n} health between two', hunt: 'Hunt the wolves', 'hunt+': '{n} health for {who}',
+  'hunt-few': 'Hunt the wolves', 'hunt-late': 'Hunt the wolves', 'hunt-late+': 'Awake: {n} health', 'hunt-falls': 'Hunt the wolves', 'hunt-falls+': '{n} health, one falls',
+  'smoke-late': 'Smoke out the wolves', 'smoke-late+': 'Awake: {n} health', 'smoke-falls': 'Smoke out the wolves', 'smoke-falls+': '{n} health, one falls',
+  block: 'Close the wolf den', 'block+': 'Nights are not safe', fell: 'Cut down big tree', 'fell+': 'Gives {n} wood',
+  wear: 'Put on {what}', 'wear+': 'Wolves bite less', 'wear-lay': 'Put on {what}', 'wear-lay+': 'Puts down {old}',
   /* why not */
-  'needs-stone': 'Needs {need} stone or wood. Here: {has} stone, {wood} wood', 
-  'needs-second': 'Needs a second person here with a torch', 'needs-torch': 'Needs a torch in the hand',
-  'needs-spears': 'Needs three with spears, or two and a bow. Here: {has}',
-  'asleep-under-it': 'Wolves still live here', 'by-night': 'Only from eight to four, at night',
+  'needs-stone': 'Needs {need} wood or stone', 'needs-stone++': 'Needs {need} stone or wood. Here: {has} stone, {wood} wood.',
+  'needs-second': 'Needs two with torches', 'needs-second++': 'Needs a second person here with a torch.', 'needs-torch': 'Needs a torch',
+  'needs-spears': 'Needs three with spears', 'needs-spears++': 'Needs three with spears, or two and a bow. Here: {has}.',
+  'asleep-under-it': 'Wolves still live here', 'by-night': 'From eight to four', 'by-night++': 'Only from eight to four, at night.',
   /* what somebody is doing by themselves */
   posting: 'Setting up a fire basket', filling: 'Filling a fire basket', felling: 'Cutting down a big tree', hunting: 'Hunting with {name}',
   /* what has happened */

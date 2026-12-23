@@ -6,12 +6,12 @@ export const text: Record<string, string> = {
   'one-load': 'In the pale water only one load is safe. The river takes the rest.',
   high: 'The river is high and brown. Nobody can walk through it. It goes down the next morning.', rises: 'The river is rising. In the morning nobody can walk through it.',
   /* what a button says, and with a plus the small line below it: how long for one pair of hands, and what cannot go over */
-  lay: 'Drop tree over river', 'lay+': 'To walk on, but no carts', drag: 'Pull log over river', 'drag+': 'To walk on, but no carts', roll: 'Roll the log away', 'roll+': 'Then nobody can cross on it', withies: 'Cut twigs', 'withies+': 'For tying a raft', 'lay-down': 'Put down extra loads', 'lay-down+': 'Only one load is safe in the river',
+  lay: 'Drop tree over river', 'lay+': 'No carts on it', drag: 'Pull log over river', 'drag+': 'No carts on it', roll: 'Roll the log away', 'roll+': 'Then no way over', withies: 'Cut twigs', 'withies+': 'For tying a raft', 'lay-down': 'Put down extra loads', 'lay-down+': 'River: one load is safe',
   tie: 'Build a raft', 'tie+': 'Seven hours alone', ride: 'Ride the raft', 'ride+': 'Three at most', 'ride-rough': 'Ride the raft', 'ride-rough+': 'Two at most', bridge: 'Build a bridge', 'bridge+': 'Twenty hours alone',
   /* why not */
   'wrong-side': 'Stand on its other side',
   'four-at-it': 'Enough people here',
-  'needs-stone': 'Needs {need} stone, {has} here', 'needs-master': 'Needs a master builder', 'on-it': 'Somebody is on it',
+  'needs-stone': '{has} of {need} stone here', 'needs-master': 'For master builders', 'on-it': 'Somebody is on it',
   /* what somebody is doing by themselves */
   tying: 'Building the raft', building: 'Building the bridge', landed: 'Just over the river', 'too-high-now': 'Back from the high water',
   /* news */
