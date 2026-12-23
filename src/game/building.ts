@@ -18,7 +18,7 @@ export const BUILDS: Record<Built, Plan0> = {
   store: { of: 'wood', n: 10, piece: 200, kind: 'life/store', room: ROOM.store },
   barrel: { of: 'wood', n: 4, piece: 200, kind: 'homes/barrel' },
   sign: { of: 'wood', n: 2, piece: 120, kind: 'homes/sign' },
-  house: { of: 'wood', n: 12, piece: 300, kind: 'homes/house', walls: 1 },
+  house: { of: 'wood', n: 12, piece: 800, kind: 'homes/house', walls: 1 },
   cart: { of: 'wood', n: 16, piece: 200, kind: 'hands/cart' },
 };
 export const builtOf = (x: Thing): Built => { const k = x.n.what; return typeof k === 'string' && Object.hasOwn(BUILDS, k) ? (k as Built) : 'house'; };
