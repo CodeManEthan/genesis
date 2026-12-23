@@ -14,6 +14,8 @@ export const JOB: Record<Job, string> = { forager: 'forager', hunter: 'hunter', 
 export const jobOf = (p: Person): string | null => { if (p.aim) return JOB[p.aim]; let best: Job | null = null; for (const k in p.practice) if ((p.practice[k as Job] ?? 0) > (best ? p.practice[best]! : 0)) best = k as Job; return best && JOB[best]; };
 export const PLACE: Partial<Record<PlaceName, string>> = { shallows: 'The shallows', crag: 'The crag', bog: 'The bog', water: 'The black water', tower: 'The old tower', meadow: 'The far meadow', camp: 'The camp' };
 
+PLACE.den = 'The far wood';
+
 export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
   return l.replace(/\{(\w+)\}/g, (_, k: string) => { const v = s.with?.[k]; return v === undefined ? '' : (GOOD as Record<string, string>)[v] ?? String(v); });

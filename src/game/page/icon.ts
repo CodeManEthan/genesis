@@ -45,3 +45,6 @@ export const POST = ['...R', '..RuR', '..RyR', '.kkkkk', '.kdwdk', '..kkk', '...
 /** For a kind that has no picture of its own yet: a hand held open. */
 export const PLAIN = icon('plain', ['', '......zz.zz', '...zzzPzzPz', '...zPzPzPPz', '...zPzPzPPzzz', '...zPzPzPPzPz', '...zPPPPPPzPz', '.zzzPPPPPPPPz', '.zPzPPPPPPPPz', '.zPPPPPPPPPPz', '..zPPPPPPPPz', '...zPPPPPPPz', '....zPPPPPz', '.....zvvvz', '.....zzzzz']);
 export const isGood = (g: unknown): g is Good => typeof g === 'string' && g in SMALL;
+/** The two buttons of the page itself. */
+export const MAKE = icon('make', ['..kkkkkk', '.kIIiiiik', '.kIiiiijkk', '.kIiiiijk', '..kkwwkk', '....kwwk...yy', '....kwwk..yWWy', '....kwwk...yy', '....kwwk', '....kwwk', '....kwwk', 'kkkkkkkkkkkkkkk', 'klllllllllllllk', 'kwwwwwwwwwwwwdk', 'kkkkkkkkkkkkkkk', '.kdk.......kdk']);
+export const MORE = icon('more', ['', '', '', '', '', '.kkk..kkk..kkk', 'kyyykkyyykkyyyk', 'kyyykkyyykkyyyk', 'kyyykkyyykkyyyk', '.kkk..kkk..kkk']);

@@ -4,7 +4,8 @@ import { LOOKS, drawPerson, drawPersonShine, torchAt, type Age, type Look, type 
 import { drawMarker, markerTip } from '../../marker.ts';
 import { townLooks } from '../../townsfolk.ts';
 import { dayOf } from '../core.ts';
-import type { Person, World } from '../types.ts';
+import { SIGNS, hardyLook, plainLook, signedFigure, sizeOf } from '../parts/traits/art.ts';
+import type { Person, Trait, World } from '../types.ts';
 import { SHARED_LOOKS } from './settings.ts';
 import type { Pic, Shift } from './types.ts';
 
@@ -44,7 +45,7 @@ export const personPic = (d: Dressed, s: PersonState, over?: Shift['over']): Pic
 /** Only what shines of them: the flame, and dimly a leader's pennant. */
 export const shinePic = (d: Dressed, s: PersonState): Pic => ({ key: keyOf(d, s) + '|shine', ...BOX, draw: (c, x, y) => drawPersonShine(c, x, y, s) });
 /** The marker round whoever is being controlled, and a little of themselves again, so that a wood or the dark never hides them. */
-export const markPic = (d: Dressed, s: PersonState, up: boolean, lift: number, over?: Shift['over']): Pic => ({ key: `${keyOf(d, s, over)}|mark${up ? 1 : 0}${lift}`, ...BOX, draw: (c, x, y) => drawMarker(c, x, y, s, up ? 0.3 : 1.1, lift) });
+export const markPic = (d: Dressed, s: PersonState, up: boolean, lift: number, over?: Shift['over']): Pic => ({ key: `${keyOf(d, s, over)}|mark${up ? 1 : 0}${lift}`, ...BOX, draw: (c, x, y) => { drawMarker(c, x, y, s, up ? 0.3 : 1.1, lift); if (over && lift) { c.save(); c.globalAlpha *= lift; over.draw(c, x, y, s); c.restore(); } } }); // what the parts lay over somebody is lit with them
 export { LOW, markerTip, torchAt };
 
 /* ---- a simple figure, for far off and for a great crowd: 24 coats, two frames ---- */
@@ -59,6 +60,11 @@ export function simplePic(n: number, frame: 0 | 1, small = false): Pic {
     r(-2, -7 - h, 5, 5, skin); r(-2, -8 - h, 5, 2, hat); r(-3, -7 - h, 7, 1, hat);
   } };
 }
-/** Who is not in full: their coat by their number. */
-export const figureOf = (w: World, p: Person, frame: 0 | 1): Pic => simplePic(p.look, frame, ageOf(w, p) !== 'grown');
+/** Who is not in full: their coat by their number, and the sign of their trait. */
+export const figureOf = (w: World, p: Person, frame: 0 | 1): Pic => { const small = ageOf(w, p) !== 'grown'; const pic = simplePic(p.look, frame, small); return w.rules.traits ? signedFigure(pic, p.trait, small) : pic; };
+/** Somebody standing with the sign of their trait as large as it has grown, for a card and for the first screen. */
+export const cardPic = (d: Dressed, trait: Trait | null, level: number): Pic => {
+  const s: PersonState = { look: trait === 'hardy' ? hardyLook(d.look) : trait ? plainLook(d.look) : d.look, view: 'front', phase: 0 }; const over = trait && SIGNS[trait][sizeOf(level)];
+  return { key: `card|${d.key}|${over ? over.key : ''}`, w: 40, h: 48, ax: 20, ay: 40, draw: (c, x, y) => { drawPerson(c, x, y, s); over?.draw(c, x, y, s); } };
+};
 export type { Ctx };
