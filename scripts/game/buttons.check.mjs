@@ -50,12 +50,13 @@ const need = (seed) => {
 /** Beside a full store with a cart in the hand: everything in it can be had, and the cart can be let go of. */
 const plenty = (seed) => {
   const p = scene(seed, 'tree', 'day', true); if (!p) return { bad: 'no place' }; const all = ['wood', 'food', 'meat', 'stone', 'hide', 'withies', 'oil', 'iron']; p.store().holds = Object.fromEntries(all.map((g) => [g, 3])); p.press('hands/hitch'); if (!p.me.pulls) return { bad: 'no cart in the hand' }; p.set(p.a, { load: { wood: 1 } });
-  const l = see(p).near; const no = all.filter((g) => !l.some((o) => o.act.kind === 'hands/lift' && o.give.d.what === g)); if (no.length) return { bad: `${no} cannot be had: ${list(p, l)}` }; for (const k of ['hands/unhitch', 'hands/put down']) if (!l.some((o) => name(o) === k)) return { bad: `no ${k}: ${list(p, l)}` }; return {};
+  const l = see(p).near; const no = all.filter((g) => !l.some((o) => o.act.kind === 'hands/lift' && o.give.d.what === g)); if (no.length) return { bad: `${no} cannot be had: ${list(p, l)}` }; for (const k of ['hands/unhitch', 'hands/put down']) if (!l.some((o) => name(o) === k)) return { bad: `no ${k}: ${list(p, l)}` };
+  p.press('hands/unhitch'); if (p.me.pulls || G.full(p.w, p.me)) return { bad: 'still at the cart, or full' }; const h = see(p).near; return h.some((o) => name(o) === 'hands/put down') ? {} : { bad: `one wood in the arms and nowhere to put it down: ${list(p, h)}` };
 };
 
 /* ---- one act after another ---- */
 /** Out in the open, with nothing about but what a row lays there. */
-const bare = (p) => { const s = surveyFor(p.w.seed).places; return p.near(s.home, (i) => G.apart2(i, s.home) > 200 && G.apart2(i, s.camp) > 144 && (s.thicket === undefined || G.apart2(i, s.thicket) > 256) && open(p, i) && !treeBy(p, i, 9)); };
+const bare = (p) => { const s = surveyFor(p.w.seed).places; return p.near(s.home, (i) => G.apart2(i, s.home) > 200 && G.apart2(i, s.camp) > 144 && !G.thingsOf(p.w, L, 'life/store').some((x) => G.apart2(x.at, i) <= 100) && (s.thicket === undefined || G.apart2(i, s.thicket) > 256) && open(p, i) && !treeBy(p, i, 9)); };
 const after = (seed) => {
   const p = new Play(seed).alone(); p.to(9); const c = bare(p); if (c === null) return { skip: 1 }; const back = G.worldText(p.w); const from = (...e) => { p.w = G.worldFrom(back); p.log = []; p.put(...e); }; const then = (o) => see(p, o.give?.k ?? o.act.kind).near;
   from(move(p.a, c), heap({ wood: 4 }, c + 1)); let o = p.press('hands/lift'); let l = then(o); if (name(l[0]) !== 'hands/put down') return { bad: `after picking up: ${list(p, l)}` };
@@ -100,7 +101,7 @@ const spots = (seed) => {
 /** What is made anywhere is there wherever they stand, and what is a button is gone somewhere else. */
 const sides = (seed) => {
   for (const where of ['tree', 'ring']) {
-    const p = scene(seed, where, 'day', true); if (!p) continue; p.set(p.a, { load: { wood: 1 } }); const { near: l, make: m } = see(p); const c = bare(p); if (c === null) return { skip: 1 }; p.put(move(p.a, c)); const there = p.offers();
+    const p = scene(seed, where, 'day', true); if (!p) continue; p.set(p.a, { load: { wood: 1 } }); const { make: m } = see(p); const l = p.offers().filter((o) => !o.make); const c = bare(p); if (c === null) return { skip: 1 }; p.put(move(p.a, c)); const there = p.offers();
     for (const o of m) if (!there.some((x) => x.make && x.act.kind === o.act.kind)) return { bad: `${o.act.kind} hangs on the spot` }; for (const o of l) if (name(o) !== 'hands/put down' && there.some((x) => x.act.kind === o.act.kind && x.give?.d.at !== null)) return { bad: `${o.act.kind} is there anywhere` };
   } return {};
 };
