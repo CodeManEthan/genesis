@@ -385,7 +385,7 @@ export interface Bag { by?: PlayerId; parts: readonly Part[]; refused: { part: P
 **New names:** a new thing, person, town, squad or trip gets the next number, `w.next`, in the order the effects are applied, and an effect that is refused uses none. So a part that makes a store and founds a town on it in one list can work the names out: the first is `` `x${w.next}` ``, the second `` `t${w.next + 1}` ``.
 
 **Work.** An `Act` says how many ticks one rested pair of hands needs. What is done is kept in `World.done` under the land, the kind and what it is
-done to; of an `own` act under who, the kind and `data`, so a step to one side loses nothing. Four people on one house make it four times as fast, and a house left half built stays half built. When the work is all there:
+done to; of an `own` act under who, the kind and `data`, so a step to one side loses nothing, and it goes when they do. Four people on one house make it four times as fast, and a house left half built stays half built. When the work is all there:
 
 1. The part's `ready` is asked, if it has one. **False: what was done stays done**, and the person goes and does something else. That is how a raft waits for its last log.
 2. The step ends for everybody who was at it, and `done` is called once, for whoever finished it.

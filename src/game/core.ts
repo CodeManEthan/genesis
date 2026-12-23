@@ -458,7 +458,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       }
       case 'leave': case 'die': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
-        settle(w, p); drop(w, p); outOf(w, p); if (p.trip) join(w, p, null); delete w.people[e.who]; losses++; recount(w); count(bag, 'people', -1);
+        settle(w, p); drop(w, p); outOf(w, p); if (p.trip) join(w, p, null); delete w.people[e.who]; for (const k in w.done) if (k.startsWith(`${p.id}|`)) delete w.done[k]; losses++; recount(w); count(bag, 'people', -1);
         w.dead.push({ id: p.id, name: p.name, day: dayOf(w.t), how: e.how });
         for (const t of Object.values(w.towns)) if (t.leader === p.id) t.leader = null;
         if (p.by) { const n = peopleOf(w).filter((q) => !q.by && q.down === null && isGrown(w, q)).sort((a, b) => Number(b.land === p.land) - Number(a.land === p.land) || (a.land === p.land ? apart2(placeOf(w, a), cellOf(p.u, p.v)) - apart2(placeOf(w, b), cellOf(p.u, p.v)) : 0) || byNo(a.id, b.id))[0]; if (n) take(w, n, p.by); }

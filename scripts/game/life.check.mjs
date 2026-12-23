@@ -85,6 +85,11 @@ const again = (seed) => {
   if (l.some((q) => p.w.things[G.offers.life.storeOf(p.w, q.id)]?.holds?.food === undefined) || G.thingsOf(p.w, L, 'hands/fire').some((x) => x.light.to <= p.w.t) || JSON.stringify(p.w.lands[L].felled) !== was) return { bad: 'the new store or a fire is not there' };
   p.run(5 * DAY); return G.peopleOf(p.w).length === 2 && G.peopleOf(p.w).every((q) => !q.hunger && q.health === 10) && !p.sums().length ? {} : { bad: 'they do not get on' };
 };
+/** What somebody had begun with their own hands goes with them, and what the other had begun stays. */
+const begun = (seed) => {
+  const p = new Play(seed).alone(); const act = (own) => ({ kind: 'hands/spear', on: p.at(own), need: 160, own: 1 }); const keys = [p.a, p.b].map((i) => G.doneKey(p.p(i), act(i))); for (const k of keys) p.w.done[k] = 500;
+  p.put(['life', { do: seed % 2 ? 'die' : 'leave', who: p.b, how: { key: 'life/lay-out' } }]); return p.w.done[keys[0]] === 500 && !(keys[1] in p.w.done) ? {} : { bad: JSON.stringify(p.w.done) };
+};
 /** Somebody who lies by a fire far from any food is brought a bite; food laid beside them feeds them as well. */
 const bite = (seed) => {
   const p = new Play(seed).met(); p.run(DAY); const s = surveyFor(seed).places; const c = p.near(s.home, (i) => G.apart2(i, s.home) >= 400 && G.apart2(i, s.camp) >= 400 && G.openAt(p.w, L, i)); if (c === null) return { bad: 'no such spot' };
@@ -164,7 +169,7 @@ await rows(import.meta.url, [
   ['two people who look different', 200, looks, (l) => `${new Set(l.map((x) => x.pair)).size} pairs, the rarest in ${Math.min(...Object.values(Object.groupBy(l, (x) => x.pair)).map((x) => x.length))}`],
   ['the two left alone, 10 days, near', 100, (s) => alone(s, true), (l) => `Left in the emptier store: ${Math.min(...l.map((x) => x.food ?? 9))} food, ${Math.min(...l.map((x) => x.wood ?? 99))} wood`],
   ['the two left alone, 10 days, far', 100, (s) => alone(s, false), (l) => `Left in the emptier store: ${Math.min(...l.map((x) => x.food ?? 9))} food, ${Math.min(...l.map((x) => x.wood ?? 99))} wood`],
-  ['food over the river, in the arms, on a trip', 20, afar],
+  ['food over the river, in the arms, on a trip', 20, afar], ['whoever is gone leaves no work begun', 10, begun],
   ['one missed day after another, hardy', 10, missed('hardy'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
   ['one missed day after another, charismatic', 10, missed('charismatic'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
   ['one missed day after another, adventurous', 10, missed('adventurous'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
