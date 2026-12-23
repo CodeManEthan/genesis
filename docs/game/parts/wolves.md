@@ -1,5 +1,7 @@
 # The wolves' wood
 
+A world begins with nothing: [beginning.md](../beginning.md). What is said there goes before what is said here.
+
 Wave 2. The tallest timber, on the far bank, with two wolves asleep under it. At night they walk that bank. Light stops everything they do.
 
 ## What a player can do afterwards
@@ -11,7 +13,7 @@ Then light the edge of the wood, smoke them out, hunt them, or shut the den whil
 
 Owns `src/game/parts/wolves/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sheet.tsx`) and `scripts/game/wolves.check.mjs`.
 **Reads:** the world, core, the survey's `den`, `over`, `narrows`, `trees`; `World.squads`, `offers.away.marks`, `offers.work.lacks`, `offers.jobs.level`. **Offers:** `roam(w, land)`: this land has a record with `state` below 3.
-**Slice:** `{ [land]: { state: 0 | 1 | 2 | 3; who: Record<PersonId, number>; rest: Tick; prints: 0 | 1 } }`. `state`: 0 they have the bank, 1 kept behind light, 2 shut out of the den, 3 gone. `who`: seconds each person has been in reach. A missing slice reads as `{}`. A record begins as `{ state: 0, who: {}, rest: 0, prints: 0 }`. The den, the wolves and the great trees are laid in the first second or hour a land is lived, not in the part's `land`: there they would take the first numbers of things and every later id would shift. The river lays its own things in the same way. The ordinary trees from 1 row above the den to 6 below it and 3 cells to each side are felled with it, so that it can be seen who lies there. No `den`: nothing is made.
+**Slice:** `{ [land]: { state: 0 | 1 | 2 | 3; who: Record<PersonId, number>; rest: Tick; prints: 0 | 1; warned?: 1 } }`. `state`: 0 they have the bank, 1 kept behind light, 2 shut out of the den, 3 gone. `who`: seconds each person has been in reach. A missing slice reads as `{}`. A record begins as `{ state: 0, who: {}, rest: 0, prints: 0 }`. The den, the wolves and the great trees are laid in the first second or hour a land is lived, not in the part's `land`: there they would take the first numbers of things and every later id would shift. The river lays its own things in the same way. The ordinary trees from 1 row above the den to 6 below it and 3 cells to each side are felled with it, so that it can be seen who lies there. No `den`: nothing is made.
 
 ## Things
 
@@ -82,7 +84,9 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 
 15. A far land has no steps and no bites: its `hour` empties `who` and puts the wolves back in the den.
 16. **A town that sleeps unprotected.** On the `hour` that is 21, near or far, each town in the range of rule 2 on the far bank. If `away.marks` gives `roof` and `nights` 1 or more: `unsight`. Else the sighting `wolves/at-<town>`: none yet, `sight`, tracks round the store; there is one and `mayWorsen` is true, `worse`, but not while a light at the store burns until five or `nights` is 1 or more: light holds them there too. On reaching 2, half the food and half the meat in the store, each rounded up, are gone. On reaching 3 the healthiest of those not in light loses 2, if they have more than 4. Nothing more until it was unsighted.
-    **Closed**, by this part's own rule for now, since the core holds nothing back: tracks first seen while closed (`since` not before `w.away`) stay the first step, tracks that were there on leaving go as far as step 2, and step 3 needs somebody to be there. A hunt and the smoke wait at their end until the game is open. Nobody is hurt.
+    **Closed**, the same as open: this bank threatens whoever is left on it (`threatens` in `src/game/closed.ts`), and the home bank nobody. Where nobody looks they hunt by the hour: of those in reach by rule 1 one is taken, and what the seconds of that hour come to is lost at once, down and dead by the rules of `life`. A hunt and the smoke end as when open.
+17. **The word.** The first time anybody of the player's is where the bank threatens, `wolves/warned`, weight 3, once for a land, open or closed: whoever is left here without a fire or a roof can die, also while the game is closed. `warned` in the slice.
+18. **Quiet ground.** Within 14 cells of `camp`, when that place is on the far bank, nothing threatens: no growl and no bite, open or closed, for good, whoever stands there. It hangs on the place (`quiet` in `src/game/closed.ts`).
 
 ## Art
 

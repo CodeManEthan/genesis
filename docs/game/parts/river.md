@@ -1,5 +1,7 @@
 # The river
 
+A world begins with nothing: [beginning.md](../beginning.md). What is said there goes before what is said here.
+
 Wave 1. The first real challenge, once the two have met, and the first thing to be proud of. It runs from one edge of the land to the other, so there is no walking round it.
 In a valley where the river is the little obstacle, its shallows lie between the first two, close to both. Anybody can wade there from the first minute. The challenge is then the same: a way over that carries more than one load.
 
@@ -7,7 +9,7 @@ In a valley where the river is the little obstacle, its shallows lie between the
 
 ## What a player can do afterwards
 
-Walk down to the water. On the other side, by an old landing, lies a stack of cut timber that somebody left. Wade over at the shallows with one load. Fell a tall tree at the narrows
+Walk down to the water. Wade over at the shallows with one load. Fell a tall tree at the narrows
 so that it falls across, and carry two. Tie a raft at the landing, which takes a cart too once somebody has built one.
 Any of the three is enough, none is a step towards another, and nothing about it waits.
 
@@ -22,7 +24,7 @@ Owns `src/game/parts/river/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `she
 
 | Kind | Where | What it is |
 | --- | --- | --- |
-| `river/stack` | `over` | What was left there: `holds: { wood: 8, withies: 2 }`, no town. Anybody lifts from it. It goes when it is empty, at the `hour` |
+| `river/stack` | `over` | Only in older worlds. What was left there: `holds: { wood: 8, withies: 2 }`, no town. Anybody lifts from it. It goes when it is empty, at the `hour` |
 | `river/old-trunk` | `narrows` | The broken one. Only a picture |
 | `river/trunk` | `narrows` | `n: { from }`, the cell the tree stood on, or `narrows` when it was dragged. `way: { cells: the line, pace: 80, cart: 0, beast: 1 }` |
 | `river/raft` | `landing` or `over` | `n: { side: 'h' or 'f', grade }`, the grade from `offers.jobs.makes` of whoever finished it. No `way`: it is ridden, not walked on |
@@ -32,7 +34,7 @@ Owns `src/game/parts/river/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `she
 
 **The line** is the `=` cells within one cell of the straight line from `narrows` to the nearest open cell of the other bank: with d from one to the other and p from `narrows` to the cell, `(p.u * d.v - p.v * d.u) ** 2 <= d.u ** 2 + d.v ** 2`. The water at the narrows is about 8 cells and the line 4, and it joins the banks in 200 of 200 valleys (**measured**). What is drawn lies along the same line.
 
-The stack and the old trunk are laid on the first tick or hour that is lived in a world that has a town, and not by `land`: so whoever and whatever the game begins with keep their numbers. Once, so the count of loads has the 8 wood and 2 withies.
+The old trunk is laid on the first tick or hour that is lived, with or without a town, and not by `land`: so whoever and whatever the game begins with keep their numbers. The stack is no longer laid; worlds that have one keep it, and it works there as before.
 
 **The first two begin on two banks** when `Survey.gap.kind` is `'shallows'`: `camp` is then on the far bank, with the pile. In every other valley both are on the home bank. No rule here asks which.
 
@@ -40,7 +42,7 @@ The stack and the old trunk are laid on the first tick or hour that is lived in 
 
 ## Rules
 
-1. **Wading.** The shallows are already open at 70 of 100. In a near land, every fifth tick for each, look at whoever is steered, is in the ranks of a squad, or has a `go` as their first step, and stands on a `:` cell: they are **wet** (`person`, `wetTo: w.t + 800` by day, `+ 1600` in the dark). With more than 1 load in the arms, all but 1 is swept off: `goods` out of the arms and a `river/afloat` on the nearest dry cell to the seventh cell on in `Survey.flow`, which is a `hands/heap` 60 ticks later, counted from the one nearest to them, or the last cell if there are fewer. Take first wood, then stone, withies, food, meat, others. In a far land the `hour` does the wetting, for whoever's first step is a `go` that ends on the other bank while no trunk or bridge stands, and nothing is swept off. Who is wet, and what was swept off, may so differ between near and far.
+1. **Wading.** The shallows are already open at 70 of 100. In a near land, every fifth tick for each, look at whoever is steered, is in the ranks of a squad, or has a `go` as their first step, and stands on a `:` cell: they are **wet** (`person`, `wetTo: w.t + 800` by day, `+ 1600` in the dark). One load comes through: the room of one wood, so 1 wood, 2 stones, 4 sticks, or a single piece of anything; tree seeds are in a pocket and don't count. What is over that is swept off: `goods` out of the arms and a `river/afloat` on the nearest dry cell to the seventh cell on in `Survey.flow`, which is a `hands/heap` 60 ticks later, counted from the one nearest to them, or the last cell if there are fewer. Take first wood, then stone, withies, food, meat, others. In a far land the `hour` does the wetting, for whoever's first step is a `go` that ends on the other bank while no trunk or bridge stands, and nothing is swept off. Who is wet, and what was swept off, may so differ between near and far.
    A cart cannot wade: the ground says so.
 2. **A tree across.** `river/lay` is offered to somebody within 2.4 cells of a tall, standing tree of the survey that is itself within 3.4 cells of `narrows` on their own bank, when the tree is no farther from the nearest `=` cell than they are. From the other side of the tree it is there with `whyNot`: `river/wrong-side`. Rank 2, before felling; with full arms `hands/full`. One offer, for the nearest tree, then the lowest number. It is not offered from the other bank, nor is it or `river/drag` while a trunk or a bridge stands, and `done` gives `[]` then. `on` is `narrows`, `data` the tree, 160 ticks. `done`: `fell`, and the thing `river/trunk`. Standing between the tree and the water, only `hands/fell` is offered, and it falls along the bank as timber. If no tall tree of that bank is left within 3.4 cells, 4 wood within 3 cells of `narrows` and on its bank will do instead: `river/drag`, 400 ticks, rank 2, offered within 3.4 cells of `narrows` on the same bank, and it makes the same thing. From the other bank `river/drag` is always offered, within 3.4 cells of the open cell over against `narrows` and with the wood lying within 3 cells of that: in high water there would be no way at all from there otherwise.
    Rolling it away: `river/roll`, within 3.4 cells of `narrows`, 200 ticks, rank 9, `gone`. `ready` answers false while anybody is on it.
@@ -52,7 +54,7 @@ The stack and the old trunk are laid on the first tick or hour that is lived in 
    Then `over` is 1, `deed` 1 for them and for everybody within 6 cells of them on the bank they came to, and news of weight 3, `river/crossed`. Wading alone does not end it, and is never stopped.
 8. **The story's step.** Once `life` has no step left and `over` is 0, `goal` answers `river/way-over` and, while a tall tree stands by the narrows, the place beside the nearest one from which it falls across, with as much ground around it as can be from which it does too, where the button for it is the first in 200 of 200 valleys (**measured**); else `landing`. Once a trunk, a bridge or a raft is there, it is the place of that. Close to the shallows the line is another: with more than one load in the arms `river/one-load`, what wading would take, Where no tall tree is left it says `river/way-raft`. While it runs high, whoever stands within 8 cells of the shallows or on a bank reads `river/high`, that it goes down the next morning, and on the evening before `river/rises`: before any other line, and also once `over` is 1. Else it answers null then. Nothing waits for it.
 9. **Nobody unsteered begins anything here.** A raft or a bridge that has been begun, so that `World.done` holds something for it, is a task for `work`: `river/tie-<land>`, `river/bridge-<land>`, 2 hands, rank 5, `trade: 'builder'`, for people on the home bank, while what it needs lies there. Somebody sent along, or home, walks over whatever is open. Checks that need four at work set their plans themselves.
-10. **Closed**, by this part's own choice, which stands in `CLOSED` at the top of `rules.ts` together with the "never" of rule 7 and may change: a raft or a bridge that has been begun goes on by rule 9, and high water comes and goes. Nothing else here changes.
+10. **Closed:** a raft or a bridge that has been begun goes on by rule 9, and high water comes and goes. It is over only when somebody sees it (`seen` in `src/game/closed.ts`).
 
 ## How long it takes (two people who know how, from the early trial, **measured** there)
 
@@ -80,7 +82,7 @@ Everything new, and every stage of the raft, goes on `sheet.tsx` with a line of 
 | Loads swept off | One load less is in heaps, in arms and on the water than before |
 | A trunk nobody uses, 3 hours in sight and a day closed | It is gone, somebody is moved, or it ends |
 | High water, 100 days: 200 valleys closed, which is quicker to live, and 30 open | Over all valleys together more than one day in 10; in any valley two in a row, or somebody left standing in the river |
-| Nobody touches the river for 30 days, open and closed | It ends, or a load is gone from the stack |
+| Nobody touches the river for 30 days, open and closed | It ends, or a load is gone from a stack of an older world |
 | Both kinds of start, by each of the three ways, by either of the first two; one on the far bank may wade over first, since a tall tree stands there in only 1 valley of 200 | It does not end, or a cart built at the camp cannot be on the home bank by the raft within one ride |
 | Over by wading alone | It ends |
 | A squad of twelve ordered over the trunk, and over the shallows | Somebody is left, is on shut ground, or carries over what the shallows would take |

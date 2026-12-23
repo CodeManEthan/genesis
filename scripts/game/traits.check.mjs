@@ -2,7 +2,8 @@
 //   node scripts/game/traits.check.mjs             every row
 //   node scripts/game/traits.check.mjs "beside"    the rows with this in their name
 //   node scripts/game/traits.check.mjs touch 1 30 [--pictures <folder>]     on the page, by one thumb; `keys 1 3` by the keys
-import { DAY, G, HOUR, L, Play, middle, rows } from './play.mjs';
+import { DAY, G, HOUR, L, middle, rows } from './play.mjs';
+import { Settled as Play } from './settled.mjs';
 import { find, meant } from './press.mjs';
 
 const TRAITS = G.TRAITS; const part = G.PARTS.traits.part; const lvl = (p) => (p >= 60 ? 3 : p >= 24 ? 2 : 1);

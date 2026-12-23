@@ -185,7 +185,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/raft-lies` | line | A raft lies at the landing. Ride it over. | A raft is ready at the river bank. Ride it over. |
 | `river/boat-lies` | line |  | There is a boat by the water. Row it over. |
 | `river/bridge-stands` | line | A bridge stands over the river. Walk across it. | There is a bridge over the river. Walk across it. |
-| `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe. The river takes the rest. |
+| `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe: one wood, two stones or four sticks. The river takes the rest. |
 | `river/high` | line |  | The river is high and brown. Nobody can walk through it. It goes down the next morning. |
 | `river/rises` | line |  | The river is rising. In the morning nobody can walk through it. |
 | `river/lay` | button | Fell it across, for feet but no cart | Drop tree over river |
@@ -194,7 +194,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/drag+` | below |  | No carts on it |
 | `river/roll` | button | Roll the trunk away, and nobody gets over by it | Roll the log away |
 | `river/roll+` | below |  | Then no way over |
-| `river/withies` | button | Cut withies to tie a raft with | Cut twigs |
+| `river/withies` | button | Cut withies to tie a raft with | Cut sticks |
 | `river/withies+` | below |  | For tying a raft |
 | `river/lay-down` | button | Lay down all but one load | Put down extra loads |
 | `river/lay-down+` | below |  | River: one load is safe |
@@ -238,8 +238,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `night/torch-lay` | button | Light a torch, lay down the {what} | Light a torch |
 | `night/torch-lay+` | below |  | Puts down {what} |
 | `night/douse` | button | Put the torch out | Put out torch |
-| `night/feed` | button | Feed the fire from what lies here | Burn nearby wood |
-| `night/feed+` | below |  | For this fire |
+| `night/feed` | button | Feed the fire from what lies here | Burn nearby pile |
 | `night/feed-peat` | button | Put peat on the fire | Put peat on fire |
 | `night/out` | button | Put the fire out | Put out fire |
 | `night/out-post` | button | Put the lamp out | Put out lamp |
@@ -261,7 +260,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `night/chilled` | line | {name} is wet and cold. A fire dries and warms. | {name} is wet and cold. A fire dries and warms. |
 | `night/burnt-out` | line | {name}’s torch has burnt down. | {name}’s torch has burnt down. |
 | `night/laid-out` | line | {name}’s torch went out as it was laid down. | {name} put the torch down, and it went out. |
-| `night/stirred` | line | {name} woke and put wood on the fire. | {name} woke up and put wood on the fire. |
+| `night/stirred` | line | {name} woke and put wood on the fire. | {name} woke up and fed the fire. |
 
 ### homes
 
@@ -468,17 +467,17 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
 | `boar/pick` | button | Pick two loads of berries | Pick from berry bush |
-| `boar/pick+` | below |  | Two loads |
+| `boar/pick+` | below |  | Gives two food |
 | `boar/pick-eats` | button | Pick two loads of berries while he eats | Pick from berry bush |
-| `boar/pick-eats+` | below |  | Two loads, boar eats |
+| `boar/pick-eats+` | below |  | Two food, boar eats |
 | `boar/pick-short` | button | Pick berries. He has nearly eaten, and then a charge costs {n} health | Pick from berry bush |
 | `boar/pick-short+` | below |  | Boar eats. {n} health risk |
 | `boar/pick-his` | button | Pick on his ground. A charge ends it and costs {n} health | Pick from berry bush |
 | `boar/pick-his+` | below |  | Boar: {n} health risk |
-| `boar/withies` | button | Cut withies here | Cut twigs off bush |
-| `boar/withies-short` | button | Cut withies. He has nearly eaten, and then a charge costs {n} health | Cut twigs off bush |
+| `boar/withies` | button | Cut withies here | Cut sticks off bush |
+| `boar/withies-short` | button | Cut withies. He has nearly eaten, and then a charge costs {n} health | Cut sticks off bush |
 | `boar/withies-short+` | below |  | Boar eats. {n} health risk |
-| `boar/withies-his` | button | Cut withies on his ground. A charge ends it and costs {n} health | Cut twigs off bush |
+| `boar/withies-his` | button | Cut withies on his ground. A charge ends it and costs {n} health | Cut sticks off bush |
 | `boar/withies-his+` | below |  | Boar: {n} health risk |
 | `boar/hurdle` | button | Set a hurdle against him, {n} to go | Put up a fence |
 | `boar/hurdle+` | below |  | {n} pieces to go |
@@ -533,7 +532,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/card-back` | line | He goes back to where he lies. | He goes back to where he sleeps. |
 | `boar/card-fenced` | line | He is fenced off. Behind the hurdles is nobody’s but his. | He is behind the fence. The ground on his side is still his. |
 | `boar/brief-leave` | line |  | costs nothing |
-| `boar/brief-feed` | line |  | one load of food |
+| `boar/brief-feed` | line |  | one food or meat |
 | `boar/brief-fence` | line |  | {n} wood, nobody gets hurt |
 | `boar/brief-spear` | line |  | {n} hits, up to {h} health each |
 | `boar/brief-torch` | line |  | {n} hits, then a torch |
@@ -544,7 +543,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/cost-leave` | line | Costs nothing. Other berries grow in the woods. | Costs nothing. Other berries grow in the woods. |
 | `boar/cost-leave-field` | line | A hole in a field some mornings, to be filled in. | Some mornings there is a hole in a field to fill. |
 | `boar/way-feed` | line | Feed him | Feed him |
-| `boar/cost-feed` | line | A load of food or meat at a time. While he eats, the bushes away from him are free. | One load of food or meat at a time. While he eats, the bushes away from him are free. |
+| `boar/cost-feed` | line | A load of food or meat at a time. While he eats, the bushes away from him are free. | One food or meat at a time. While he eats, the bushes away from him are free. |
 | `boar/way-fence` | line | Fence him off | Fence him in |
 | `boar/cost-fence` | line | {n} wood, each set from the ring on the ground, where nobody is hurt. Then three bushes are free. | {n} wood, each put up from the ring on the ground, where nobody gets hurt. Then three bushes are free. |
 | `boar/way-spear` | line | Thrust a spear | Use a spear |
@@ -606,9 +605,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `wolves/growl` | line | A growl, close to {name}. A step into light ends it. | A wolf growls close to {name}. Step into light and it stops. |
 | `wolves/bitten` | line | Wolves bit {name}: health {n} of ten. In the light they let go. | Wolves bit {name}: health {n} of ten. In the light they let go. |
 | `wolves/prints` | line | Wolf prints on this bank: they came over by the dry way. A light at the narrows keeps them back. | Wolf tracks on this side: they came over the river the dry way. A light where the river is narrow keeps them back. |
-| `wolves/tracks` | line | Wolf tracks round the store of {town}. A light all night holds them, a roof too and they stay away. | Wolf tracks round the store of {town}. A light all night keeps them out. With a roof too they stay away. |
+| `wolves/tracks` | line | Wolf tracks round the store of {town}. A light all night holds them, a roof too and they stay away. | Wolf tracks round {town}. A light all night keeps them out. With a roof too they stay away. |
 | `wolves/closer` | line | The wolves come closer to {town}. Next they take food, unless a light burns all night. | The wolves come closer to {town}. Next they take food, unless a light burns all night. |
-| `wolves/raid` | line | Wolves were in the store of {town}. Half the food is gone. | Wolves were in the store of {town}. Half the food is gone. |
+| `wolves/raid` | line | Wolves were in the store of {town}. Half the food is gone. | Wolves took half the food of {town}. |
 | `wolves/raid-hurt` | line | Wolves came into {town} and bit {name}. | Wolves came into {town} and bit {name}. |
 | `wolves/lit` | line | Three fires burn along the far wood. The wolves stay behind them, and the big trees can be felled. | Three fires burn along the far woods. The wolves stay behind them, and the big trees can be cut down. |
 | `wolves/smoked` | line | Smoke fills the den, and both wolves run for the hills. | Smoke fills the wolf den, and both wolves run for the hills. |

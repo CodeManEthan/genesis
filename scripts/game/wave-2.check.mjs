@@ -1,8 +1,9 @@
 // What no part could try alone: work, trades, traits, squads, wolves, the boar and homes in one valley.
 // `node scripts/game/wave-2.check.mjs [part of a row's name]`, after a build. Each row says what would have to go wrong for it to fail.
-import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
+import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
+import { Settled as Play, T } from './settled.mjs';
 
-const { apart2, isDark, openAt, reach, sideOf, thingsOf } = G; const { TRAITS, JOBS } = G; const T = 't2'; const J = G.offers.jobs;
+const { apart2, isDark, openAt, reach, sideOf, thingsOf } = G; const { TRAITS, JOBS } = G; const J = G.offers.jobs;
 const places = (p) => surveyFor(p.w.seed).places; const ground = (p, c) => G.gridOf(p.w, L).ground[c]; const move = (p, id, at) => p.put(['life', { do: 'move', who: id, land: L, at }]);
 /** `n` more people in the town, each trait in its turn. */
 const more = (p, n, at = p.store().at, set = {}) => Array.from({ length: n }, (_, i) => { const id = `p${p.w.next}`; p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: TRAITS[i % 3], land: L, at, town: T }]); p.set(id, set); return id; });
