@@ -324,7 +324,7 @@ function fires(w: World, land: LandId, slice: Slice): Effect[] {
 function chill(w: World, land: LandId, near: boolean): Effect[] {
   const out: Effect[] = []; const dark = isDark(w.t); const h = hourOf(w.t);
   for (const p of peopleIn(w, land)) {
-    if (!wet(w, p) || still(w, p)) continue; const c = placeOf(w, p); if (!near && warmAt(w, land, c, 5)) out.push({ do: 'person', who: p.id, set: { wetTo: w.t } });
+    if (!wet(w, p) || still(w, p)) continue; const c = near ? placeOf(w, p) : aboutAt(w, p); if (!near && warmAt(w, land, c, 5)) out.push({ do: 'person', who: p.id, set: { wetTo: w.t } });
     if (!dark || p.down !== null || (w.away !== null && !COLD_WHILE_CLOSED) || p.wetTo - w.t > 1300 || (p.wear === 'pelt' && h % 2) || (p.trait === 'hardy' && others.traits.level(w, p.id) === 3)) continue;
     if (!inCold(w, land, c)) continue;
     out.push({ do: 'hurt', who: p.id, n: 1, how: { key: 'night/cold' } }, ...(p.by || p.health <= 7 ? [tell(w, p, p.by || p.health <= 5 ? 2 : 1, { key: 'night/chilled', with: { name: p.name } })] : []));

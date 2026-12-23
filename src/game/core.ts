@@ -45,8 +45,8 @@ function listsOf(w: World): Lists {
   for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) into(m, '*', x); }
   lists.set(w, l); return l;
 }
-/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. */
-export const moves = { all: 0, sets: 0, folk: 0 };
+/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. `skill`: whenever somebody's practice may be. */
+export const moves = { all: 0, sets: 0, folk: 0, skill: 0 };
 let tempo = 0; let begun = 0; // `tempo` goes up when an hour begins and when a part that helps with work says something else; `begun` when a world was changed by hand
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
 const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody came, went or moved house: rare, so all of it again
@@ -71,7 +71,7 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
 const stir = (w: World, p: Person): void => { const l = listsOf(w).stirred.get(p.land); if (l && (l.who[l.who.length - 1] !== p || l.read === l.who.length) && l.who.push(p) > 2000) listsOf(w).stirred.delete(p.land); };
 const shuffled = (w: World): void => { moves.folk++; listsOf(w).stirred.clear(); };
 /** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
-export const touched = (w: World): void => { shuffled(w); listsOf(w).heads.clear(); begun++; };
+export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => {
   const m = listsOf(w).stirred; let l = m.get(land); if (!l) m.set(land, l = { who: [], read: 0, upTo: { work: -1, homes: -1, sites: -1, hands: -1, arms: -1, core: -1 } }); const from = l.upTo[who]; const to = l.upTo[who] = l.read = l.who.length; return from < 0 ? null : from === to ? NONE : l.who.slice(from);
@@ -259,7 +259,7 @@ function piecesOf(pace: Uint16Array): Uint16Array {
   return l;
 }
 /** Call before a way opens or shuts: everybody walking there is stood where they have got to, on the old ground. */
-function shaken(w: World, land: LandId): void { for (const p of peopleIn(w, land)) if (p.plan?.steps[0]?.do === 'go') settle(w, p); w.lands[land].stamp++; moves.all++; }
+function shaken(w: World, land: LandId): void { const near = isNear(w, land); for (const p of peopleIn(w, land)) if (p.plan?.steps[0]?.do === 'go') { if (near || p.mask || p.pulls || p.plan.gone <= 0) settle(w, p); else { const c = aboutAt(w, p); p.u = uOf(c); p.v = vOf(c); p.plan.start = c; p.plan.gone = 0; } } /* far off they set out again from the end of the walk they are nearer to: nobody sees it, and no way is looked up */ w.lands[land].stamp++; moves.all++; }
 /** Whoever stands where walls are now steps out of them. */
 function stepOut(w: World, x: Thing): void {
   for (const p of peopleIn(w, x.land)) { const c = cellOf(p.u, p.v); if (!x.shut!.includes(c)) continue; const to = stand(w, x.land, c, modeOf(p)); p.u = uOf(to); p.v = vOf(to); if (p.plan) p.plan.start = to; stir(w, p); }
@@ -392,7 +392,7 @@ const fresh = <T>(v: T): T => renewed(v, undefined) as T;
 const storeAt = (w: World, at: string): boolean => { if (at[0] === 'p') return true; const x = w.things[at as ThingId]; return !!x?.town && w.towns[x.town]?.store === at; };
 export function apply(w: World, part: PartName, list: readonly Effect[], bag: Bag): void {
   for (const e of list) {
-    const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) { stir(w, p); if (p.down !== null || (e.do === 'person' && ('practice' in e.set || 'aim' in e.set || 'down' in e.set))) moves.folk++; } }
+    const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) { stir(w, p); if (p.down !== null || (e.do === 'person' && ('practice' in e.set || 'aim' in e.set || 'down' in e.set))) moves.folk++; } if (e.do === 'person' && 'practice' in e.set) moves.skill++; }
     switch (e.do) {
       case 'thing': {
         if (!w.lands[e.land]) { no('no such land'); break; } if (e.more?.way || e.more?.shut) shaken(w, e.land);
@@ -685,9 +685,18 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
   }
   if (k.trade) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
 }
-export function advance(w: World, p: Person, ticks: number, bag: Bag): void { if (ticks !== 1 || !goesOn(w, p, bag)) lives(w, p, ticks, bag); }
+export function advance(w: World, p: Person, ticks: number, bag: Bag): void { if (ticks === 1 ? !goesOn(w, p, bag) : !staysAt(w, p, ticks, bag)) lives(w, p, ticks, bag); }
+/** The same for many ticks at once: whoever waits, sleeps or works on past the end of them. Most of a far land does, and at night all of it. */
+function staysAt(w: World, p: Person, ticks: number, bag: Bag): boolean {
+  const plan = p.plan; const s = plan?.steps[0]; if (!s || p.down !== null) return false; let trade = plan!.trade;
+  if (s.do === 'wait' || s.do === 'sleep') { if ((s.do === 'sleep' && !isDark(w.t)) || (s.do === 'wait' ? s.ticks * 100 : FAR) - plan!.gone <= ticks * 100) return false; plan!.gone += ticks * 100; }
+  else if (s.do === 'act') { const key = nameOf(p, plan!, s.act); const pace = Math.floor((paceOf(w, p, 'work', sees(w, p, cellOf(p.u, p.v))) * helped(w, p, s.act.kind, bag)) / 100) || 1; const had = w.done[key] ?? 0; if (s.act.need * 100 - had <= pace * ticks) return false; w.done[key] = had + pace * ticks; trade ??= s.act.trade; }
+  else return false;
+  if (trade) p.today[trade] = (p.today[trade] ?? 0) + ticks; return true;
+}
 /** The work somebody is at, if others can be at it with them. */
 const shared = (p: Person): string | undefined => { const s = p.plan?.steps[0]; return s?.do === 'act' && !s.act.own ? `${s.act.kind}|${s.act.on}` : undefined; };
+let asked = 0; // what the answers have cost so far, for `share`
 /** Whatever else there is to do: the next step, or somebody asks what to do next. */
 function lives(w: World, p: Person, ticks: number, bag: Bag): void {
   let left = ticks; let was = ticks; let trade: Job | undefined;
@@ -698,7 +707,7 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
     if (!p.plan || !p.plan.steps.length) {
       if (p.by) { p.plan = null; stir(w, p); return; }
       p.plan = null; stir(w, p); if (p.squad) { const q = w.squads[p.squad]; if (q.order.do !== 'camp' && (!leads(w, p) || !led(w, q))) { p.plan = back(w, q, p); if (!p.plan) return; if (left < ticks) { p.plan.gone = 0; } } }
-      if (!p.plan) for (const n of NEXT) { const q = partOf(bag, n)?.next?.(w, p); if (q?.steps.length) { p.plan = { ...q, steps: [...q.steps], gone: 0, start: cellOf(p.u, p.v) }; break; } }
+      if (!p.plan) for (const n of NEXT) { const q = partOf(bag, n)?.next?.(w, p); if (q?.steps.length) { asked += n === 'work' ? BUSY : IDLE; p.plan = { ...q, steps: [...q.steps], gone: 0, start: cellOf(p.u, p.v) }; break; } }
       if (!p.plan) { p.plan = { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 100 }], gone: 0, start: cellOf(p.u, p.v) }; }
       stir(w, p);
     }
@@ -801,10 +810,12 @@ function hour(w: World, bag: Bag): void {
   if (hourOf(w.t) === 6) w.news = w.news.filter((n) => n.t > w.t - 8 * DAY).slice(-200);
   for (const l of landsOf(w)) if (here.includes(l)) close(w, l, w.begun, true, bag); else { w.lands[l].due = w.begun; w.lands[l].turn = 0; }
 }
-/** The far lands' share of a tick: so many people that all of them are done in half an hour. */
-function share(w: World, bag: Bag, alone: boolean): void {
-  let n = alone ? Math.ceil(peopleOf(w).length / HOUR) + 2 : Math.ceil(peopleOf(w).length / 300) + 1; const now = w.t; // with nobody near there is the whole hour for it, and no second need be fuller than another
-  for (const l of landsOf(w)) { const d = w.lands[l]; while (d.due >= 0 && n > 0) { const p = peopleIn(w, l)[d.turn]; if (!p) { close(w, l, d.due, false, bag); n--; break; } d.turn++; n--; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; } if (n <= 0) return; }
+/** The far lands' share of a tick, by what it costs: an hour of somebody who goes on with what they are at is one, an answer of `work` so many times as much, and an hour's end in a land goes by its people. What is over the share is owed, and the next ticks do less: so no second is much fuller than another, and an hour in which much is asked takes longer than a quiet one. */
+const IDLE = 2; const BUSY = 5; const SHARE = 85; // SHARE: how many people there are to each one that is paid a tick
+function share(w: World, bag: Bag): void {
+  const all = peopleOf(w).length; let n = Math.ceil(all / SHARE) - (w.owed ?? 0); let least = Math.ceil(all / 400); const now = w.t; // whatever it costs, two thirds of an hour are enough for all of them
+  for (const l of landsOf(w)) { const d = w.lands[l]; while (d.due >= 0 && (n > 0 || least > 0)) { const p = peopleIn(w, l)[d.turn]; if (!p) { n -= Math.ceil((d.turn * 3) / 5); close(w, l, d.due, false, bag); least = 0; break; } d.turn++; least--; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; n -= 1 + asked - had; } if (n <= 0 && least <= 0) break; }
+  w.owed = n < 0 ? Math.min(-n, all) : 0;
 }
 export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
   const t = w.t; listsOf(w).torches.clear(); if (t - w.begun >= HOUR) hour(w, bag);
@@ -822,7 +833,7 @@ export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
     if (t % 20 === 0) meetings(w, l, 20, bag);
     for (const q of bag.parts) if (q.tick) apply(w, q.name, q.tick(w, l), bag);
   }
-  share(w, bag, !here.length); w.t++;
+  share(w, bag); w.t++;
 }
 /** Live from where `w` stands through a run of the log, up to tick `to`. Changes `w`; clone it first to keep it. */
 export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly Part[], bag: Bag = { parts, refused: [], flow: {} }): Bag {
