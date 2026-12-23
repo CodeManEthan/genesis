@@ -1058,6 +1058,8 @@ Every part offers what can be done by its own rules, and nine of them in one pla
 ### What was tried on the page
 
 - Long words and a price of three lines ran out of the squares at 390 pixels. A square with much to say has a smaller picture and closer lines, and a gray one shows its reason and no price.
+- A button pressed on the way somewhere, sent as it was: they had gone out of reach by the time it counted, or walked on, and nothing was said. They stand still first now.
+- Names pushed further and further out until there was room: a town stood over another wood, and each look had them elsewhere.
 - The thing being placed drawn among the others: at night it was not to be seen. After dark it is drawn with what gives light.
 
 ### How the checks find a button

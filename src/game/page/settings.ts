@@ -6,6 +6,7 @@ export const SHARED_LOOKS = 24;
 export const TAP_PERSON = 24; // a tap this near somebody, in CSS pixels, is a tap on them
 export const BUTTONS = 5; // squares for what can be done, beside the one for Make
 export const PASS_MS = 330; // the marker from one person to the next
+export const SPEAKS = 9; // squared cells: beside somebody, near enough to speak to them
 export const COME_DOWN = 3; // seconds from the whole valley down to whoever begins
 export const NEWS_FOR = 6; // seconds a line of news stays
 export const FAST = 840; // ticks a second while everybody near sleeps

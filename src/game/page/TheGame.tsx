@@ -2,7 +2,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from 'react';
 import { WalkPad } from '../../WalkPad.tsx';
 import { connectPhone, type PhoneBridge } from '../../phone-bridge.ts';
-import { apart2, doneKey, isGrown, peopleOf, placeOf, steered, whereIs } from '../core.ts';
+import { apart2, doneKey, isGrown, peopleOf, placeOf, sideOf, steered, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
 import { parts } from '../parts/all.ts';
 import { fare, pileOf } from '../parts/life/larder.ts';
@@ -18,7 +18,7 @@ import { headToward } from './ground.ts';
 import { MAKE, MORE } from './icon.ts';
 import { Picture } from './Picture.tsx';
 import { mapOf, newGame, openGame, preview, remember, worlds, type Listed, type Lost, type Passed, type Session } from './session.ts';
-import { BUTTONS } from './settings.ts';
+import { BUTTONS, SPEAKS } from './settings.ts';
 import { Speed, measured } from './Speed.tsx';
 import { makeSteady } from './steady.ts';
 import { HOW, makeTips } from './tips.ts';
@@ -101,10 +101,12 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   const toDo = !!ui && ui.reach !== 'wide' && !ui.away && ui.me?.down === null; const free = toDo && !ui.doing && !placing;
   const { own: shown, rest } = useMemo(() => {
     const t = performance.now(), n = now.current, p = ui?.me ?? null, at = p && ui?.v ? placeOf(ui.v.w, p) : null; const other = p?.id !== n.who; let anew = false; if (ui && ui.did !== n.did) { n.did = ui.did; n.till = t + SETTLES; }
-    if (at !== null && (other || n.at === null || apart2(at, n.at) >= STEPS)) { anew = !other; n.at = at; if (anew) steady.did(null); } n.who = p?.id ?? null; return steady.show(free ? ui.near : [], { t, pressed: pressing.current, hidden: !free, anew: anew || t < n.till, other });
+    if (at !== null && (other || n.at === null || (!ui?.walks && apart2(at, n.at) >= STEPS))) { anew = !other; n.at = at; if (anew) steady.did(null); } n.who = p?.id ?? null; return steady.show(free ? ui.near : [], { t, pressed: pressing.current, hidden: !free, anew: anew || t < n.till, other });
   }, [ui]);
   /** A press means what the button said when it was pressed. What is no longer in reach is said, not done. */
-  const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = still(ui?.offers ?? [], o); deaf.current = performance.now() + TWICE; steady.did(l ?? null); if (l) e.act(l); else e.say('That is out of reach from here.', 3); };
+  const doIt = (o: Offer | undefined): void => { const e = engine.current; if (!o || !e) return; const l = still(ui?.offers ?? [], o); deaf.current = performance.now() + TWICE; steady.did(l ?? null); e.act(l ?? o); };
+  /** A press on a place that has just become another button does nothing, and says so. */
+  const changed = (): void => engine.current?.say('This button has just changed. Press it again.', 2);
   /** Something from the page behind Make: made at once, or its place is picked first. */
   const make = (o: Offer): void => { if (o.whyNot) return; setOver(null); if (o.make === 'spot') { const l = still(ui?.make ?? [], o); if (l) engine.current?.place(l); } else doIt(o); };
   const meant = useRef<Offer | undefined>(undefined);
@@ -120,8 +122,8 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   const tip = stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || placing || ui.asleep || ui.hint || ui.news || ui.danger), touch, walk) : null; const showTap = tips.now() === 'tap'; useEffect(() => { engine.current?.hintTap(showTap); }, [showTap]);
   const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
   const press = (k: string, shift: boolean): boolean => {
-    const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => doIt(steady.key(i, performance.now()));
-    if (k === 'escape') { if (depth) top.current(); else setOver('menu'); return true; } if (over || passed || speed) return false;
+    const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => { const q = steady.key(i, performance.now()); if (q) doIt(q); else if (steady.young(i, performance.now())) changed(); };
+    if (k === 'escape') { if (depth) top.current(); else if (e.isWide()) e.wide(); else setOver('menu'); return true; } if (over || passed || speed) return false;
     const at = e.placing()?.at; if (at !== undefined) switch (k) { case 'arrowleft': e.moveTo(at - 1); return true; case 'arrowright': e.moveTo(at + 1); return true; case 'arrowup': e.moveTo(at - WIDE); return true; case 'arrowdown': e.moveTo(at + WIDE); return true; case 'e': case 'enter': e.here(); return true; case 'q': e.unplace(); return true; case 'tab': return false; }
     if (e.key(k, true)) return true; const busy = !!ui.doing;
     switch (k) {
@@ -130,7 +132,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
       case ' ': { const b = root.current?.querySelector<HTMLElement>('.gw-card button:not(.x), .ld-line button'); b?.focus(); return !!b; }
       case 'h': e.home(); return true; case 'o': if (ui.goal) e.look(ui.goal); return true; case 'f': if (free && rest.length) setOver('more'); return true; case 'tab': e.next(shift ? -1 : 1); return true; case 'n': setOver('news'); return true;
       case 'b': { const p = picked && e.world()?.people[picked as PersonId]; if (p && canBe(e, p)) e.be(p.id); else if (helper) e.be(helper.id); return true; }
-      case 'g': { const go = picked && picked !== ui.me?.id ? goOf(e, picked) : null; if (go) e.walkTo(go.to); return true; }
+      case 'g': { const go = picked && picked !== ui.me?.id ? goOf(e, picked) : null; if (go) lead(e, go); return true; }
       case 'v': e.wide(); return true; case '+': case '=': e.zoom(1); return true; case '-': e.zoom(-1); return true;
     }
     return false;
@@ -188,8 +190,8 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
             {placing && <div className="gw-put" data-why={placing.why?.key}><p>{placing.why ? words(placing.why) : 'It can go here.'}<small>{byKeys ? 'Click the ground, or use the arrows' : 'Tap the ground to move it'}</small></p><div><button data-do="unplace" onClick={() => engine.current?.unplace()}>Stop{byKeys && <kbd>Q</kbd>}</button><button className={placing.why ? 'no' : 'main'} aria-disabled={!!placing.why} data-do="here" onClick={() => engine.current?.here()}>Here{byKeys && <kbd>E</kbd>}</button></div></div>}
           </div>
           {free && <div className="gw-sq">
-            {shown.map((o, i) => o && <Square key={i} slot={i} narrow={!pad && where === 'row' && window.innerWidth < 470} o={o} main={i === 0 && !o.whyNot} k={byKeys ? KEYS[i] : undefined} begun={begun(ui, o)} young={steady.young(i, performance.now())} hold={() => { pressing.current = true; meant.current = o; early.current = steady.young(i, performance.now()); }} act={(finger) => { if (!finger || !early.current) doIt((finger && meant.current) || o); meant.current = undefined; }} />)}
-            {rest.length > 0 && <Plain slot={BUTTONS - 1} id="more" name="More" pic={MORE} k={byKeys ? 'F' : undefined} young={steady.young(BUTTONS - 1, performance.now())} hold={() => { early.current = steady.young(BUTTONS - 1, performance.now()); }} act={(finger) => { if (!finger || !early.current) setOver('more'); }} />}
+            {shown.map((o, i) => o && <Square key={i} slot={i} narrow={!pad && where === 'row' && window.innerWidth < 470} o={o} main={i === 0 && !o.whyNot} k={byKeys ? KEYS[i] : undefined} begun={begun(ui, o)} young={steady.young(i, performance.now())} hold={() => { pressing.current = true; meant.current = o; early.current = steady.young(i, performance.now()); }} act={(finger) => { if (!finger || !early.current) doIt((finger && meant.current) || o); else changed(); meant.current = undefined; }} />)}
+            {rest.length > 0 && <Plain slot={BUTTONS - 1} id="more" name="More" pic={MORE} k={byKeys ? 'F' : undefined} young={steady.young(BUTTONS - 1, performance.now())} hold={() => { early.current = steady.young(BUTTONS - 1, performance.now()); }} act={(finger) => { if (!finger || !early.current) setOver('more'); else changed(); }} />}
             {makeable.length > 0 && <Plain slot={BUTTONS} id="make" name="Make" pic={MAKE} k={byKeys ? 'M' : undefined} act={() => setOver('make')} />}
           </div>}
         </div>
@@ -224,9 +226,11 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
 const told = (n: News): string => words(n.say) + (n.why ? ` ${words(n.why)}` : '');
 const canBe = (e: Engine, p: Person): boolean => { const w = e.world(); return !!w && !p.by && p.down === null && isGrown(w, p); };
 /** Where the button of a card leads: right up to it, or as near as the part it belongs to says. */
-function goOf(e: Engine, picked: NonNullable<Picked>): { to: Cell; say: string } | null {
+type Leads = { to: Cell; say: string; note?: string; who?: PersonId };
+const lead = (e: Engine, go: Leads): void => { if (go.who) e.goSee(go.who); else e.walkTo(go.to); };
+function goOf(e: Engine, picked: NonNullable<Picked>): Leads | null {
   const w = e.world(), v = e.view(); if (!w || !v) return null; for (const q of PANELS) { const to = q.go?.(v, picked); if (to !== undefined) return to; }
-  const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as `t${number}`]; if (p) return { to: e.beside(p), say: 'Go there' }; const to = t ? t.at : x ? whereIs(w, x) : null; if (to === null) return null; const me = v.me; return { to: me ? ask.boar.before(w, v.land, placeOf(w, me), to) : to, say: 'Go there' }; // never onto the boar's ground
+  const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as `t${number}`]; if (p) { const me = v.me; if (!me || (p.land === me.land && apart2(placeOf(w, me), placeOf(w, p)) <= SPEAKS && sideOf(w, me.land, placeOf(w, me)) === sideOf(w, me.land, placeOf(w, p)))) return null; const calls = p.land === me.land && p.down === null && isGrown(w, p) && p.id !== me.id && !(p.squad && p.squad === me.squad) && apart2(placeOf(w, me), placeOf(w, p)) > 64; /* too far off to be asked along from here: `lead` has no button then */ return { to: e.beside(p), who: p.id, say: `Go to ${p.name}`, ...(calls && { note: 'to ask them along' }) }; } const to = t ? t.at : x ? whereIs(w, x) : null; if (to === null) return null; const me = v.me; return { to: me ? ask.boar.before(w, v.land, placeOf(w, me), to) : to, say: 'Go there' }; // never onto the boar's ground
 }
 /** Whoever is nearest and can walk. */
 function nearest(ui: Ui, me: Person): Person | null {
@@ -259,7 +263,7 @@ function Sheet({ title, close, children }: { title: string; close(): void; child
 /** Somebody or something, as it is just now. */
 function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean }) {
   const v = ui.v!; const w = e.world()!; const p = w.people[picked as PersonId]; const x = w.things[picked as ThingId]; const town = w.towns[picked as `t${number}`];
-  const pile = !!x && x.id === pileOf(w); const isStore = !!town || pile || Object.values(w.towns).some((t) => t.store === x?.id); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture, walk: (to) => { const q = w.people[to]; if (q) e.walkTo(e.beside(q)); } }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
+  const pile = !!x && x.id === pileOf(w); const isStore = !!town || pile || Object.values(w.towns).some((t) => t.store === x?.id); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
   const line = p && (p.down !== null ? 'Cannot walk' : p === ui.me ? 'Played right now' : p.plan ? words(p.plan.why) : 'Nothing to do right now'); const job = p && jobOf(p);
   /* once a button of the card has been reached by the keys, Tab goes through them and leaves the valley alone */ const keep = (k: ReactKey): void => { if (k.key !== 'Tab') return; const l = [...(box.current?.querySelectorAll<HTMLElement>('button, input') ?? [])].filter((b) => b.offsetParent); if (!l.length) return; k.preventDefault(); k.stopPropagation(); l[(l.indexOf(document.activeElement as HTMLElement) + (k.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }; const den = x?.kind === 'wolves/den';
   const title = p ? p.name : town ? town.name : pile ? 'The pile at the camp' : isStore ? `The store of ${Object.values(w.towns).find((t) => t.store === x!.id)!.name}` : x ? thingName(x) : '';
@@ -272,7 +276,7 @@ function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e:
       {PANELS.filter((q) => q.slot === (isStore ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
       <button className="gw-andmore" data-do="and-more" onClick={() => setAll(true)}>And more</button>
       {(!p || p !== ui.me) && <div className="gw-row">
-        {ui.me && ui.me.down === null && ui.me.land === v.land && go && <button className="quiet" onClick={() => e.walkTo(go.to)}><span>{go.say}</span>{keys && <kbd>G</kbd>}</button>}
+        {ui.me && ui.me.down === null && ui.me.land === v.land && go && <button className="quiet" onClick={() => lead(e, go)}><span>{go.say}{go.note && <small>{go.note}</small>}</span>{keys && <kbd>G</kbd>}</button>}
         {p && canBe(e, p) && <button className="main" onClick={() => e.be(p.id)}><span>Be {p.name}</span>{keys && <kbd>B</kbd>}</button>}</div>}
     </aside>
   );
@@ -290,7 +294,7 @@ function First({ first, who, choose, give, engine, speed, back }: { first: Retur
     <section className="gw-first" ref={el}>
       <h1>{first.begin.town}</h1><p>Two people in a valley, and what lies between them. Choose one of them and a gift, and the day begins.</p>
       <h2 id="gw-who">{trait && who === null ? 'Who gets it, and the day begins' : 'Who to play'}</h2>
-      <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={cardPic(look(i), who === i && trait ? trait : null, 1)} scale={3} crop={[-12, -30, 24, 33]} /><span>{first.two[i].name}</span></button>)}</div>
+      <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={cardPic(look(i), who === i && trait ? trait : null, 1)} scale={3} crop={[-12, -30, 24, 33]} /><span className={first.two[i].name.length > 7 ? 'long' : undefined}>{first.two[i].name}</span></button>)}</div>
       <h2 id="gw-gift">{who === null ? 'A gift for them' : `A gift for ${first.two[who].name}, and the day begins`}</h2>
       <div className="gw-gifts" role="radiogroup" aria-labelledby="gw-gift">{TRAITS.map((t) => <button key={t} role="radio" aria-checked={trait === t} onClick={() => setTrait(t)}><Gift t={t} d={look(who ?? 0)} /></button>)}</div>
       {(speed || back) && <div className="gw-small">{back && <button onClick={back}>Back to the last valley</button>}{speed && <button onClick={speed}>Test the drawing speed</button>}</div>}
@@ -318,6 +322,7 @@ const CSS = `
 .gw small { display: block; font-size: 13px; font-weight: 400; } .gw kbd { font: 600 12px/1 ui-monospace, monospace; opacity: .8; border: 1px solid currentColor; border-radius: 4px; padding: 3px 5px; margin-left: 10px; }
 .gw-wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: #fdf8ef; }
 .gw-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .gw-tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 650; font-size: 15px; color: #fdf8ef; text-shadow: 0 0 3px #28233a, 0 1px 3px #28233a, 0 0 8px rgba(40,35,58,.6); }
+.gw-tag.far::after { content: ''; position: absolute; left: var(--u); top: var(--v); width: var(--d); height: 2px; margin-top: -1px; background: #fdf8ef; box-shadow: 0 0 0 1px rgba(40,35,58,.6); transform-origin: 0 50%; transform: rotate(var(--a)); }
 .gw-tag.place { font-size: 13px; font-weight: 600; } .gw-tag.who { color: #413a55; background: var(--paper); text-shadow: none; padding: 2px 9px; border-radius: 9px; font-size: 14px; }
 .gw-head { position: absolute; z-index: 4; left: var(--l); right: var(--r); top: var(--t); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; } .gw-head > * { pointer-events: auto; }
 .gw button.gw-time { background: var(--paper); font-weight: 400; padding: 5px 12px 6px; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 112px); } .gw-tools { margin-left: auto; } .gw-time span { display: block; font-size: 13.5px; line-height: 1.3; color: #5f5872; } .gw-time span b { font-weight: inherit; white-space: nowrap; } .gw-time span.low { color: #b3372f; font-weight: 600; }
@@ -334,7 +339,7 @@ const CSS = `
 .gw-choice h3 { margin: 6px 0 6px; font-size: 15px; } .gw-choice > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .gw .gw-choice button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px; text-align: center; font-size: 14px; line-height: 1.2; }
 .gw-doing { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--paper); } .gw-doing > span { flex: 1; } .gw .gw-doing button { min-height: 48px; box-shadow: none; background: #efe6d6; } .gw-doing em { display: block; font-style: normal; font-size: 14px; color: #5f5872; } .gw-doing i, .gw-bar { display: block; height: 10px; margin-top: 5px; border-radius: 5px; background: #ddd5c5; overflow: hidden; } .gw u { display: block; height: 100%; background: #2f7f68; border-radius: 5px; transition: width .2s linear; }
 .gw-card { position: absolute; z-index: 6; background: #fdf8ef; border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: 0 4px 18px rgba(31,28,45,.25); left: 12px; right: 12px; bottom: calc(var(--b) + 150px); max-height: 52%; overflow: auto; }
-.gw-card > div:empty, .gw-card:not(.all) .gw-rest, .gw-card.all .gw-brief, .gw-card.all > .gw-andmore, .gw-card:not(:has(.gw-rest)) > .gw-andmore { display: none; } .gw .gw-card > button.gw-andmore { justify-self: start; background: none; min-height: 44px; margin: -6px 0 -6px -14px; color: #1f7a5e; } .gw-card header { display: flex; gap: 12px; align-items: flex-start; } .gw-card header > div { flex: 1; min-width: 0; } .gw-card h2, .gw-card header p, .gw-first h1 { overflow-wrap: anywhere; } .gw-card header p { color: #5f5872; font-size: 15px; } .gw-card header p.now { color: #2f7f68; } .gw-face { background: #8ed09f; border-radius: 10px; padding: 3px; flex: none; }
+.gw-card > div:empty, .gw-card:not(.all) .gw-rest, .gw-card.all .gw-brief, .gw-card.all > .gw-andmore, .gw-card:not(:has(.gw-rest)) > .gw-andmore { display: none; } .gw .gw-card > button.gw-andmore { justify-self: start; background: none; min-height: 44px; margin: -6px 0 -6px -14px; color: #1f7a5e; } .gw-card header { display: flex; gap: 12px; align-items: flex-start; } .gw-card > header { position: sticky; top: -12px; z-index: 2; margin: -12px -14px 0; padding: 12px 14px 4px; background: #fdf8ef; } .gw-card { scroll-padding: 90px 0 84px; } .gw-card header > div { flex: 1; min-width: 0; } .gw-card h2, .gw-card header p, .gw-first h1 { overflow-wrap: anywhere; } .gw-card header p { color: #5f5872; font-size: 15px; } .gw-card header p.now { color: #2f7f68; } .gw-face { background: #8ed09f; border-radius: 10px; padding: 3px; flex: none; }
 .gw button.x { background: none; padding: 0; display: grid; place-items: center; margin: -8px -8px -12px 0; color: #6a6380; flex: none; } .gw-card button.main { display: flex; justify-content: center; align-items: center; min-height: 50px; }
 .gw-over { position: absolute; inset: 0; z-index: 8; background: rgba(40,35,58,.35); display: flex; align-items: flex-end; justify-content: center; } .gw-over section { width: 100%; max-width: 520px; max-height: calc(100% - 60px); overflow: auto; background: #fdf8ef; border-radius: 18px 18px 0 0; padding: 14px 16px calc(var(--b) + 4px); } .gw-over header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .gw-list { display: grid; gap: 8px; } .gw .gw-list button { width: 100%; background: #efe6d6; } .gw .gw-list button.no { background: #ece7de; } .gw-list small { color: #5f5872; } .gw-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .gw .gw-row button { flex: 1; text-align: center; } .gw-card .gw-row { margin-top: 0; } .gw-card > .gw-row:last-child { position: sticky; z-index: 1; bottom: -12px; margin: 0 -14px -12px; padding: 8px 14px 12px; background: #fdf8ef; box-shadow: 0 -2px 0 0 #e3d2b2; } .gw .gw-row button.quiet { background: #efe6d6; } .gw-keys { margin-top: 12px !important; font-size: 14px; color: #5f5872; }
@@ -343,10 +348,10 @@ const CSS = `
 .gw-mid { position: absolute; z-index: 7; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 20px; border-radius: 16px; background: #fdf8ef; } .gw-mid p { margin-top: 8px; }
 .gw-first { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; background: #fdf8ef; border-radius: 18px 18px 0 0; padding: 14px 24px calc(var(--b) - 4px); box-shadow: 0 -4px 18px rgba(31,28,45,.2); max-height: 72%; overflow: auto; }
 .gw-first h1 { font-size: 23px; line-height: 1.2; } .gw-first > p { color: #5f5872; } .gw-first h2 { font-size: 16px; margin: 12px 0 6px; } .gw-two, .gw-gifts { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; } .gw-gifts { grid-template-columns: 1fr; }
-.gw .gw-two button { display: flex; align-items: center; gap: 12px; background: #8ed09f; padding: 6px 12px; font-size: 18px; } .gw .gw-gifts button { display: flex; align-items: center; gap: 12px; padding: 2px 12px 2px 8px; } .gw-gifts canvas { flex: none; } .gw-gifts small { font-size: 14px; line-height: 1.25; color: #5f5872; } .gw-gifts small.but { color: #8a4a22; } .gw button[aria-checked=true] { box-shadow: 0 0 0 3px #1f7a5e; }
+.gw .gw-two button { display: flex; align-items: center; justify-content: center; gap: 6px; background: #8ed09f; padding: 6px 8px; font-size: 17px; } .gw-two button span { min-width: 0; overflow-wrap: anywhere; } .gw-two button .long { font-size: 14px; } .gw-two button canvas { flex: none; margin-left: -6px; } .gw .gw-gifts button { display: flex; align-items: center; gap: 12px; padding: 2px 12px 2px 8px; } .gw-gifts canvas { flex: none; } .gw-gifts small { font-size: 14px; line-height: 1.25; color: #5f5872; } .gw-gifts small.but { color: #8a4a22; } .gw button[aria-checked=true] { box-shadow: 0 0 0 3px #1f7a5e; }
 .gw-small { display: flex; gap: 8px; margin-top: 10px; } .gw .gw-small button { background: none; color: #2f7f68; padding: 0 8px; margin-left: -8px; }
 .gw.flip .gen-pad { left: auto; right: max(14px, env(safe-area-inset-right)); } .gw.flip .gw-side { right: auto; left: max(12px, env(safe-area-inset-left)); }
-@media (max-width: 899px) { .gw-lines > :not(style, :has(> .ld-told)) ~ :not(style) { display: none; } .gw-lines:has(> .gw-goal, > .gw-line) > :has(> .ld-told) { display: none; } .gw .gw-lines > :is(button, p) { font-size: 14px; line-height: 1.3; min-height: 44px; padding: 5px 12px; align-content: center; } .gw .gw-lines > .news span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .gw-time span { font-size: 13px; }
+@media (max-width: 899px) { .gw-lines > :not(style, :has(> .ld-told)) ~ :not(style) { display: none; } .gw-lines:has(> .gw-goal, > .gw-line) > :has(> .ld-told) { display: none; } .gw .gw-lines > :is(button, p) { font-size: 14px; line-height: 1.3; min-height: 44px; padding: 5px 12px; align-content: center; } .gw .gw-lines > .news span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .gw button.gw-time { padding: 5px 9px 6px; } .gw-time span { font-size: 12.5px; letter-spacing: -.1px; }
   .gw.touch .gw-acts.under { display: none; } }
 @media (min-width: 900px) { .gw-card { left: auto; right: var(--r); bottom: auto; top: calc(var(--t) + 60px); width: 330px; max-height: calc(100% - 330px); } .gw-first { left: 24px; right: auto; bottom: auto; top: 50%; transform: translateY(-50%); width: 380px; border-radius: 18px; padding-bottom: 18px; max-height: calc(100% - 32px); } .gw .gw-two button { gap: 6px; padding: 6px 8px; font-size: 17px; } .gw-over { align-items: center; } .gw-over section { border-radius: 18px; max-width: 460px; padding-bottom: 18px; } }
 @media (max-height: 560px) { .gw-card { left: auto; right: var(--r); width: 320px; bottom: auto; top: calc(var(--t) + 56px); max-height: calc(100% - 80px); } }
