@@ -123,19 +123,19 @@ function night(w: World, p: Person, at: ThingId | null): { worn: boolean; health
 const chill = (w: World, p: Person): number => (p.trait === 'hardy' && others.traits.level(w, p.id) >= 3 ? 0 : canHurt(w, p) ? 1 : 0);
 const health = (p: Person, n: number): Effect[] => (n > 0 && p.hunger === 0 && p.health < 10 ? [{ do: 'heal', who: p.id, n, how: say('homes/mended') }] : n < 0 ? [{ do: 'hurt', who: p.id, n: -n, how: say('homes/cold-night') }] : []);
 function dawn(w: World, land: LandId): Effect[] {
-  const out: Effect[] = []; const s = sliceOf(w); const dry = { ...s.dry }; const thirsty = { ...s.thirsty }; const bad = { ...s.bad }; let news = false; const several = peopleIn(w, land).filter((p) => dry[p.id]).length > 1;
+  const out: Effect[] = []; const s = sliceOf(w); let { dry, thirsty, bad } = s; let news = false; const own = (): void => { if (!news) { dry = { ...dry }; thirsty = { ...thirsty }; bad = { ...bad }; news = true; } }; /* copied only when something in them is new */ const several = peopleIn(w, land).filter((p) => dry[p.id]).length > 1;
   for (const p of peopleIn(w, land)) {
-    if (still(w, p)) continue; const parched = !!dry[p.id]; if (parched) { delete dry[p.id]; thirsty[p.id] = 1; news = true; } if (p.down !== null) continue;
+    if (still(w, p)) continue; const parched = !!dry[p.id]; if (parched) { own(); delete dry[p.id]; thirsty[p.id] = 1; } if (p.down !== null) continue;
     const step = p.plan?.steps[0]; let { woke, worn } = p; let n = 0; const slept = step?.do === 'sleep' && !p.mask && p.plan!.gone >= FULL_NIGHT * 100;
     if (slept) {
       const r = night(w, p, step.at); woke = w.t; worn = r.worn; n = r.health; const tough = p.trait === 'hardy' && others.traits.level(w, p.id) >= 2;
-      if (worn && tough && !bad[p.id]) { bad[p.id] = 1; news = true; worn = false; } else if (!worn && bad[p.id]) { delete bad[p.id]; news = true; }
+      if (worn && tough && !bad[p.id]) { own(); bad[p.id] = 1; worn = false; } else if (!worn && bad[p.id]) { own(); delete bad[p.id]; }
     }
     if (w.t - woke >= TIRED || parched) worn = true;
     if (worn && p.by) { const x = step?.do === 'sleep' && step.at ? w.things[step.at] : null; const why: Kind = parched ? (several ? 'homes/woke-dry-all' : 'homes/woke-dry') : !slept ? 'homes/woke-up' : x ? 'homes/woke-cold' : 'homes/woke-out'; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: say(why, { name: p.name }) }); }
     if (woke !== p.woke || worn !== p.worn) out.push({ do: 'person', who: p.id, set: { woke, worn } }); if (n) out.push(...health(p, n));
   }
-  for (const i of [...Object.keys(dry), ...Object.keys(thirsty), ...Object.keys(bad)] as PersonId[]) if (!w.people[i]) { delete dry[i]; delete thirsty[i]; delete bad[i]; news = true; }
+  for (const l of [dry, thirsty, bad]) for (const i in l) if (!w.people[i as PersonId]) { own(); for (const x of [dry, thirsty, bad]) delete x[i as PersonId]; }
   if (news) out.push({ do: 'slice', value: { ...s, dry, thirsty, bad } satisfies Slice }); return out;
 }
 
@@ -359,7 +359,7 @@ function hour(w: World, land: LandId): Effect[] {
   }
   if (h === 18) next.beds = give(w, land, towns, s); else next.beds = stillThere(w, s.beds);
   if (isDark(w.t)) for (const p of people) if (!p.by && !p.trip && !p.mask) { const x = p.plan?.steps[0]; if (x?.do === 'act' && x.act.kind === 'homes/build') out.push({ do: 'plan', who: p.id, plan: null }); } // in the dark they put their tools down, also when whoever steered them has left; what is begun of a piece stays begun
-  if (h === 19) { const l = people.filter((p) => next.thirsty[p.id]); if (l.length) { next.thirsty = { ...next.thirsty }; for (const p of l) delete next.thirsty[p.id]; } }
+  if (h === 19) { const l = people.filter((p) => next.thirsty[p.id]); if (l.length) { if (next.thirsty === s.thirsty) next.thirsty = { ...s.thirsty }; for (const p of l) delete next.thirsty[p.id]; } }
   for (const t of towns) {
     if (!count.get(t.id)) continue; const barrels = barrelsOf(w, t.id);
     /* while there is still light to fetch some by, whoever is with them hears that the water will not go round */
@@ -371,7 +371,8 @@ function hour(w: World, land: LandId): Effect[] {
     if (h === 19 && others.life.met(w) && t.since < dayOf(w.t)) {
       const who = people.filter((p) => homeOf(p) === t.id && !still(w, p) && !drunk(w, p) && (barrels.length > 0 || byThemselves(w, p))); let k = 0; if (who.length) who.push(...who.splice(0, (dayOf(w.t) * 7) % who.length)); // another begins each evening, so that it is not always the same who find it empty
       for (const x of barrels) { const m = Math.min(x.holds?.water ?? 0, who.length - k); if (m > 0) { out.push({ do: 'goods', at: x.id, what: 'water', n: -m }); k += m; } }
-      if (k < who.length) { next.dry = { ...next.dry }; for (const p of who.slice(k)) next.dry[p.id] = 1; }
+      if (k < who.length) { if (next.dry === s.dry) next.dry = { ...s.dry }; // one copy for all of the towns
+        for (const p of who.slice(k)) next.dry[p.id] = 1; }
     }
   }
   if (next.beds !== s.beds || next.dry !== s.dry || next.thirsty !== s.thirsty) out.push({ do: 'slice', value: next }); return out;
