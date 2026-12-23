@@ -1,17 +1,49 @@
 # Family
 
-Wave 5. Children, and people who come and want to stay. A town grows by both, as far as its beds and its food go.
+Wave 5. People who live alone out in the valley and can be found, couples, and children. A tribe grows by all of them, and nobody presses a button for a child.
 
 ## What a player can do afterwards
 
-See two people sit down together, and later a small one by the fire. Send that child along with the best builder, and see it carry its first load. Be that child, once it is grown. Find
-somebody waiting at the edge of the grass with a bundle, see what they are like and what they know, and say yes or no.
+See smoke across the river, go there, and find a fisher with fish on a line. Ask what they want, bring it, and walk home with them. See two who have shared a camp for some days sit down on one log, and later a small one by the store. Mark a house in time and see another child come. Send a child along with the best builder, and be that child once it is grown.
 
 ## Files
 
-Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/family.check.mjs`.
-**Reads:** the world, core, `founderNames` from `src/names.ts`, `offers.homes.beds` and `bedless`, `offers.life.eats`, `offers.jobs.jobOf` and `level`, `offers.boar.minds`. **Offers:** none. `work` leaves a plan alone whose `slot` is `family/with-<person>`.
-**Slice:** `{ pairs: [PersonId, PersonId][]; of: Record<PersonId, [PersonId, PersonId]>; with: Record<PersonId, PersonId>; told: Record<PersonId, 1>; dead: number }`. In order: who is a pair; parents; whom a child goes along with; who was told of as grown; how many of `World.dead` were looked at. Everything is empty and `dead` 0 when it is missing.
+Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `icons.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/family.check.mjs`. The page is played by `scripts/game/tribe.mjs`.
+**Reads:** the world, core, `founderNames` from `src/names.ts`, `offers.homes.beds`, `offers.life.storeOf`, `offers.jobs.jobOf`, `offers.boar.minds`, `offers.river.by` and `dry`. **Offers:** none. `work` leaves a plan alone whose `slot` begins with `family/with-`.
+**Slice:** `{ pairs: [PersonId, PersonId][]; of: Record<PersonId, [PersonId, PersonId]>; with: Record<PersonId, PersonId>; close: Record<LandId, Record<PersonId, [PersonId, number]>>; laid: Partial<Record<LandId, 1>> }`. In order: the couples, the lower number first; the parents of whoever was born here; whom a child goes along with; by land, whom somebody without a partner is most near to and for how many looks; the lands whose people to be found are set down. All empty when it is missing.
+
+## The people to be found
+
+| Kind | What it is |
+| --- | --- |
+| `family/loner` | Somebody alone by a small fire, `light: { r: 3, to: -1 }`. `n: { trade, wants, name, look, born, trait, points, asked }`, and for whoever is on the move `a`, `b`, `c`, `from`, `t0`. Not a person yet: they eat nothing, nothing happens to them, and they wait for as long as it takes |
+
+1. **Where.** Laid down in the first moment that is lived in the home land, so that whoever and whatever a game begins with keep their numbers. Four to six, all four trades among them: one near on the bank of `home` (12 to 26 cells from it), one further off, one over the river near and one far, and up to two more, one on each side. On open grass with room round it that can be reached, 12 cells from the first camps, the thicket and the den, 10 from each other, off the boar's ground. Farmers and hunters by the woods, fishers by the water. Of these the fourth and the sixth are on the move: three spots, 6 to 12 cells apart. By day they go on to the next every third hour, unless somebody is within 14 cells or they have been asked. At night they have a fire like the others.
+2. **What they want**, and the way to get it alone:
+
+   | Trade | On the screen | Wants | Got by |
+   | --- | --- | --- | --- |
+   | `builder` | builder | wood | felling |
+   | `hunter` | hunter | meat | a deer |
+   | `fisher` | fisher | fish | a line, at the water |
+   | `forager` | farmer | berries, `food` in the code | picking in the woods |
+
+   Two loads on the bank of home and one over the river, where one load is all that gets through the shallows. `WISHES` has a list for each trade: a cooked good goes in there beside the raw one.
+3. **`family/ask`** `{ at }`, an entry: "Talk to Wren", for somebody grown within 3.3 cells on that bank. They say who they are and what they want, as news of weight 2, and their card says it from then on. It costs nothing. With something in the arms it comes after laying that down.
+4. **`family/give`**, act, `own`, 30 ticks, on them: the price is on the button. When something is missing it is gray and says what. When the tribe has no free bed the small line says "No bed for Wren yet", and it can be pressed all the same. `join` to the town of whoever gave it, with the trait, the look, the age (5 to 11 years) and 48 to 150 points in their trade, which is good and not a master; a hunter has the spear that was seen beside them. Then `lead/come`: they go with whoever found them. Where they cannot be taken along they walk to the store of the tribe by themselves (`family/home`), over whatever way there is.
+5. **Nobody comes by themselves,** open or closed.
+
+## Couples and children
+
+6. **A couple.** At 6 and at 21, when everybody is home, it is looked at who is within 12 cells of whom. Whoever has nobody keeps one other of their town in mind, the nearest, and counts: one more when they are near, one less when not. At six looks (`TOGETHER`), three days, the two are a couple, and it is said. Any two grown people can be one, also whoever is being controlled, and nobody chooses it. Never a parent and their child, nor two who share a parent (`kin`). It ends when one dies or goes to live in another town.
+   By day they are out at work, and where exactly is only known of a land that somebody looks at. With four looks a day the same town had its couples four days earlier when nobody watched.
+7. **A child.** At `dawn`, one for each town at most: a couple, both there and on their feet, whose last child is four days old or more (`APART`), the one with the fewest children first; a free bed; and enough to eat. No chance and no other wait.
+   - **A free bed:** the beds of the houses of the town (`HOUSES`: the house and the long house, and nothing that is only a roof for a night) are more than all its people, wherever they are, and its guests.
+   - **Enough to eat:** three portions in the store for each of them and for the child, before the meal of the morning: that meal and half of the next (`STORED`). Nobody of the town is hungry. And no more than three children for each grown person (`MOUTHS`).
+   The child has the look of one parent, the trait of one of them in three of four, and a name nobody living has.
+8. **Found people may be more than the beds.** Then no child comes until there is a bed for everybody and one more.
+9. **The player's part is the houses:** nobody else decides where one goes. A good one has three beds.
+10. **Closed** (`CLOSED`, open whether it stays so): couples and children by the same rules; nobody who was found joins.
 
 ## Growing up
 
@@ -23,69 +55,55 @@ Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 
 How long people live is not settled. No rule here asks how old a grown person is, and nobody changes with the years.
 
-## Things and acts
+11. **From two years on.** At every `hour` from 6 to 18, a child whose arms are empty and who is at nothing gets a plan with the slot `family/with-<person>`: whoever was named on its card (`family/with` `{ child, who }`), else a parent, else the first grown person of the town. If they have an act in their plan, on that bank, within 20 cells of the town, it goes there, watches, gathers one load of berries or wood close by (`family/gather`), and brings it to the store. While it has under 48 points in that trade it learns it. Else it stays near home. Never over water, never on the boar's ground, never near a sighting, never in the dark.
+12. **Moved apart.** At dawn a child with no parent in its town goes to live with the one there still is in that land.
+13. **Grown.** At the dawn somebody born here turns five it is said, with whom they learned from.
 
-| Kind | Where | What it is |
+**On the card:** of somebody to be found their trade and what they want; of anybody else the partner, the children, the parents; of a child whom it goes along with, and others it could.
+
+## How it shows
+
+Whoever waits to be found has the apron of their trade, their tool, and beside them what they work at: a plank on trestles, a hide in its frame, fish on a line, a bed of young plants. By day they are at it, they wave at whoever comes within 14 cells, they sit by the fire at night, and walk when they are on the move. Two of a couple who have nothing to do and are by each other sit on one log. Children are drawn by `drawChild`, in two sizes, with one small load. All of it is on `sheet.tsx`.
+
+## Measured
+
+Two people; the script marks each house ahead of need, as a player would, and nobody looks. 20 valleys.
+
+| | After 30 days | After 64 days |
 | --- | --- | --- |
-| `family/newcomer` | Rule 6 | Somebody sitting with a bundle by a small fire, `light: { r: 3, to: -1 }`. `n: { look, born, name, trait, job, points }`, `job` empty for none. Not a person yet |
-| `family/cairn` | Rule 5 | A few stones for somebody who died. `n: { name }`. Nobody is stopped by it |
+| Houses in time | 7 or 8 in the middle, 6 to 8 | the same |
+| No new house: three beds | 3 | 3 |
 
-| Act or entry | Offered | `on` | Ticks | Result |
-| --- | --- | --- | --- | --- |
-| `family/pair` | A grown person of the same town within 2 cells, neither in a pair, not kin | The cell stood on, own, `data` the other's number | 100 | They are a pair |
-| `family/welcome` | Within 3 cells of a newcomer | The newcomer | 40 | `join` to the town of whoever asked, `gone`, then, if they know a job, `ask` `jobs/knows` `{ who, job, points }` with `who` the new number; `deed` 1 for whoever asked; news of weight 2 |
-| `family/turn-away` | The same | The newcomer | 40 | `gone`. Nothing bad comes of it |
-| `family/gather` | Nobody. Only in a child's plan | A cell, own | 1,800 on a `w` cell, else 400 | 1 food in the arms if the cell is `w`, else 1 wood |
-| `family/with` `{ child, who }`, an entry | From the child's card | | At once | The child goes along with that person from the next hour |
+They are a couple on the third day. A free bed waits three days for a child. Two grown people feed six children and no more, so it stops there until the first is grown after 240 days, or until somebody is found. Hungry 1 at most, nobody dead.
 
-Ranks: `welcome` 2, `turn-away` 3, `pair` 8. The offer to welcome says how many beds are free, and what they are like and know. With none it still stands, and says that somebody will sleep by the fire.
-`join` stands first in its list, so the new person is `` `p${w.next}` ``. An entry about somebody who is grown, gone or of another town gives [].
-
-## Rules
-
-1. **Pairs.** At `dawn`, open only, for each town of that land: if `bedless` is 0, the two lowest-numbered grown people who are in no pair, are not kin (parent and child, or a parent in common) and are not being controlled become one, when `pickOf(seed, 'family', <town>, day, 4)` is 0. Any two people can be a pair. News of weight 1. Whoever is being controlled is never paired by themselves; `family/pair` is there for that. When one dies or leaves the pair ends, and the other may find somebody else.
-2. **A child.** At `dawn`, open only, for each pair of one town (`<pair>` is `p1+p4`, the lower first), neither down: a free bed (`beds` more than the people of the town), 3 meals in the store, food and meat by `feeds`, for each person and the child, and `pickOf(seed, 'family', <pair>, day, 24)` is 0. Then `join` at the town's `at`: `born` today, the look of one parent by `roll`, the trait by `pickOf(seed, 'family/trait', <pair>, day, 8)`: 0 to 2 the first one's, 3 to 5 the other's, 6 and 7 any of the three by another `pickOf`; the first name of one word from `founderNames(roll(seed, 'family', <pair>, day), 8)` that nobody living there has. One child a town each dawn. The `join`s stand first in the list of a dawn, town by town, so their numbers are known for `of`. News of weight 2. No other limit: beds and food are the limit.
-3. **The small ones.** At every `hour` from 6 to 18 each child of that land under 2 gets a new plan: go to the store, wait 700 ticks. `work` gives nobody under 2 a task. A child of 2 to 5 gets one if its arms are empty and its plan has no `slot`: `slot` `family/with-<person>`, the person being `with`, else a living parent, else the lowest-numbered grown person of the town.
-   - That person has an act in their plan, on a cell of the same land within 20 cells of the town's `at`, on the town's own bank: go there, wait 200, `family/gather` on the nearest `w` cell within 6 cells or else where they stand, go to the store, put. If that act has a `trade`, the plan has the same `trade` for as long as the child has under 48 points in it: so it learns from whom it goes with, and by the time it is grown it can be good at a job, never a master.
-   - Otherwise: go to the store, wait 600.
-
-   In the dark they are at home; from 19 on `homes` puts them to bed. Between two such plans `work` may give a child of 2 or more a small errand of its own, and it is finished first. They never cross water, never go to a place with a sighting within 14 cells or where `offers.boar.minds` is true, and never carry more than one. Children eat like anybody.
-4. **Moved apart.** At dawn, a child under 5 with no parent in its town and one in another town of the same land: `live` there, and a plan to go, by day.
-5. **Cairns.** At the `dawn` of `l0_0` each new entry of `World.dead`, except those whose `how` is `life/starved`, gets a cairn: the first open cell from 8 cells left of `home` outward, no other thing within 2 cells. Past 12 cairns the oldest goes.
-   If the last people of all die, `life` takes over. The cairns stay.
-6. **Newcomers.** At `dawn`, for each land with a house in one of its towns and fewer than three newcomers:
-   - **Open:** one comes when `pickOf(seed, 'family/road', <land>, day, 10)` is 0, or 0 or 1 if a light of 7 cells or more burns within 10 cells of the town at that moment. Not while another waits.
-   - **Closed:** by the same chance at each dawn.
-
-   The town is the one of that land with the lowest number that has a free bed, else the lowest of all. The cell is by `pickOf` one of those 10 to 13 cells from its `at`, open, on the town's own bank by `sideOf`, reachable, no thing within 2 cells. 5 to 11 years old, look, name and trait by `roll`. One in two knows one of `JOBS`, by `pickOf`, with 48 to 150 points, which is good and not yet a master.
-   They wait for as long as it takes, take nothing and do no harm. Only the player says yes. One exception, and it is `chiefs`' to use: a town leader whom the player has put in charge may say yes on their own while a bed is free, by a plan with `family/welcome`. Nobody but the player turns anybody away.
-7. **Two ways to be more.** A child needs a bed, some food and years, and learns from whom the player chooses. A newcomer needs a bed tonight, works tomorrow, and knows what they know. Brothers and sisters never pair, so a town of one family needs somebody from outside in the end.
-8. **Grown.** At the dawn somebody born here turns 5: news of weight 2, `family/grown`, with whom they learned from.
-9. **Closed**, by this part's own rule for now, since the core refuses nothing: nobody is born, paired or welcomed. Children grow. Newcomers gather, three at most. Far lands with the game open follow every rule above.
-
-**On the card** (slot `card`): parents, children, whom they are with; for a child, the people of its town to go along with. Tapping one gives `family/with`.
-
-## Art
-
-**Used:** children through `Painter.person`, which answers `small: 1` under 2 years and `small: 2` from 2 to 5; the page then draws `drawChild` (`src/art.ts:4708`), which has neither load nor torch: `family/art.ts` adds a small load and a small torch over it, and the mark of its trait. `drawCairn` (`src/art.ts`). `src/art-people.ts`: `drawPerson` with `act: 'sit'` for a newcomer. `src/art-first.ts`: `drawFire` `'low'`, `drawBedroll`.
-**New, `family/art.ts`:** a bundle; an arm raised by the newcomer when somebody comes within 14 cells; two people side by side on a log. Each is a `Pic`, given as a `Stamp`.
-All of it, each size and look, on `sheet.tsx`.
+**Tried and dropped:** the numbers this began with, three meals each in the store and one morning in 24: two people never had three meals each. Two meals each: it stopped at four people, since a town of four holds eight and a half. One meal each: nine or ten people, and somebody starved in three valleys of nine. One and a half without `MOUTHS`: one starved in twelve, by the ninth mouth. A chance for each couple and morning: near and far had their children on different days.
 
 ## Checks (`family.check.mjs`)
 
-| Check, 50 valleys unless it says | Fails when |
+| Check | Fails when |
 | --- | --- |
-| Four people who are not kin, houses built and food brought ahead of need, nobody welcomed, 12 years open and far | More than 2 of 100 towns have nobody born and grown, or one has more people than beds by its own births |
-| Two houses and nobody builds, 20 years | More than 6 people without a newcomer welcomed |
-| Away for a night, a week, two months, a year | Anybody is born, dead, gone or paired; more than three newcomers wait in a land |
-| Somebody grown for 20 years | They work, walk or look other than on the day they were grown |
-| Traits of 1,000 children whose parents differ | One parent's is under 35 or over 55 of 100; a third one never comes |
-| A child, 1,000 days, wolves on the far bank | It crosses water, is out in the dark, is bitten, or carries more than one load |
-| Children under 2 | One takes a task of `work` |
-| `family/with` a builder for 60 days | The child is not good at it when grown, or is a master (with `jobs`); it throws (without) |
-| A dawn with 100 people in each of 5 towns | Over 5 ms |
-| Newcomers, 200 valleys | One sits in water, on the wrong bank, or cannot be reached |
+| Who can be found, 200 valleys | Fewer than four or more than six, a trade is missing, nobody near, nobody over the river; one in the water, on shut ground, out of reach, by the boar, the den or the first camps |
+| Asked, given, and they follow, 24 | They can be given something before they were asked, the price is another, the button says nothing of the bed, they join another town, know nothing or stay behind |
+| Nothing for nothing, 8 | Somebody comes for the wrong thing, for nothing, or by an entry alone |
+| No room to follow, 40 | They stand there and do not come to the camp |
+| Two together, 12 | A couple after a day, or none after ten; kin; two partners; a couple of one |
+| Who lives apart, 6 | A couple of two who are never at one place; a second child within four days; none in time |
+| No child without a bed, 18, open, far and closed | More people than beds of houses by birth, or a roof for a night counts, or nobody is born though one is free |
+| Enough to eat, 6 | One is born with four loads for three, while somebody is hungry, or as the seventh of two; or none is with five |
+| Closed for a night, a week, a year | Somebody who waited joins or is gone, or more are born than beds |
+| Grown at five; small ones; learning; nature; left alone | As each row says |
+| A morning with 500 people | Over 5 ms |
+| Two people, houses in time, 30 days, 12 | More people than beds, one dead, hungry past 1 |
+
+`node scripts/game/family.check.mjs grow <days> <from> <to> [no]` measures how a tribe grows, with `no` without any new house.
 
 ## Must not touch
 
-Squads (`lead`), beds and sleep (`homes`), hunger and death (`life`), practice (`jobs`), the one who lives by the black water and the traveller in the tower. No happiness, no courting to be played, no sickness. Nobody takes offence at being turned away.
+Squads (`lead`), beds and sleep (`homes`), hunger and death (`life`), practice (`jobs`). No graves, no newcomers at the edge, no happiness, no courting to be played, no sickness.
+
+## Open
+
+- Whether couples and children should go on while the game is closed: `CLOSED`.
+- `MOUTHS`: three children for each grown person. Without it two people go hungry.
+- Whoever is found over the river wants one load and not two.
+- How long people live.
