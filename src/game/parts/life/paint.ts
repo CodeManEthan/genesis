@@ -1,11 +1,11 @@
-import { feeds } from '../../core.ts';
+import { feeds, fitsIn } from '../../core.ts';
 import type { Painter, Stamp } from '../../page/types.ts';
 import { pxOfTile } from '../../page/ground.ts';
-import { storePic } from './art.ts';
+import { basketPic, storePic } from './art.ts';
 
 export const painters: Painter[] = [{
   kinds: ['life/store'],
-  things: (v, x): Stamp[] => { const { gx, gy } = v.at(x.at); const [px, py] = pxOfTile(gx, gy); return [{ pic: storePic(x.holds ?? {}), x: px, y: py }]; },
+  things: (v, x): Stamp[] => { const { gx, gy } = v.at(x.at); const [px, py] = pxOfTile(gx, gy); return [{ pic: x.n.basket ? basketPic(x.holds ?? {}, fitsIn(x, 'wood') === 0) : storePic(x.holds ?? {}, fitsIn(x, 'wood') === 0), x: px, y: py }]; },
   person: (v, p) => {
     if (p.down !== null) return { act: 'down', moving: false, load: undefined, torch: undefined, spear: undefined };
     const s = p.plan?.steps[0]; if (s?.do === 'act' && s.act.kind === 'life/carry') return { load: 'sack' };
