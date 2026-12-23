@@ -53,8 +53,8 @@ const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody cam
 /* A list that has been handed out never changes: a new one takes its place. */
 const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { const l = m.get(k) ?? NONE as Thing[]; let i = l.length; while (i > 0 && byNo(l[i - 1].id, x.id) > 0) i--; m.set(k, [...l.slice(0, i), x, ...l.slice(i)]); }; // by number, as a world opened from its text has them
 const less = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, (m.get(k) ?? NONE).filter((y) => y !== x)); };
-function laid(w: World, x: Thing): void { moves.all++; const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) more(m, '*', x); }
-function lifted(w: World, x: Thing): void { moves.all++; delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); less(m, '*', x); }
+function laid(w: World, x: Thing): void { moves.all++; dealt(w, x); const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) more(m, '*', x); }
+function lifted(w: World, x: Thing): void { moves.all++; dealt(w, x); delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); less(m, '*', x); }
 /** What somebody has looked for in a land and not found, by numbers that only the part that looks (`work`) can read. It is in the world, so a copy knows it too; nothing else a part asks may write into the world.
  * Far off it holds for the hour that everybody lives in one go. Near it is forgotten every 100 ticks, a second after something new lies there, and when somebody gives an order. */
 export const soughtIn = (w: World, land: LandId): number[] => { const l = w.lands[land]; if (!l.none?.length) l.none = [w.next]; return l.none; };
@@ -71,7 +71,7 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
 const stir = (w: World, p: Person): void => { const l = listsOf(w).stirred.get(p.land); if (l && (l.who[l.who.length - 1] !== p || l.read === l.who.length) && l.who.push(p) > 2000) listsOf(w).stirred.delete(p.land); };
 const shuffled = (w: World): void => { moves.folk++; listsOf(w).stirred.clear(); };
 /** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
-export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); begun++; };
+export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); shelves.delete(w); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => {
   const m = listsOf(w).stirred; let l = m.get(land); if (!l) m.set(land, l = { who: [], read: 0, upTo: { work: -1, homes: -1, sites: -1, hands: -1, arms: -1, core: -1 } }); const from = l.upTo[who]; const to = l.upTo[who] = l.read = l.who.length; return from < 0 ? null : from === to ? NONE : l.who.slice(from);
@@ -90,6 +90,7 @@ export function forgotten(w: World): string | null {
   if (!same(l.people, m.people)) return 'the people'; if (l.steered && !same(l.steered, m.people.filter((p) => p.by))) return 'who is steered';
   for (const k of ['land', 'town'] as const) for (const i of new Set([...l[k].keys(), ...m[k].keys()])) if (!same(l[k].get(i) ?? NONE, m[k].get(i) ?? NONE)) return `the people of ${i}`;
   for (const i of new Set([...l.things.keys(), ...m.things.keys()])) for (const k of new Set([...l.things.get(i)?.keys() ?? NONE, ...m.things.get(i)?.keys() ?? NONE])) if (!same(l.things.get(i)?.get(k) ?? NONE, m.things.get(i)?.get(k) ?? NONE)) return `the things of ${i}, ${k || 'all'}`;
+  for (const [i, k] of shelves.get(w) ?? NONE as never) { const t = w.towns[i]; const o = shelved(t ? thingsOf(w, t.land, 'life/store').filter((x) => x.town === i && !x.trip) : NONE); const text = (s: Shelves) => JSON.stringify([s.all.map((x) => x.id), GOODS.map((g) => s.sum[g] ?? 0), s.left, s.room]); if (text(k) !== text(o)) return `the stores of ${i}`; }
   const guests = (land: string) => m.people.filter((p) => p.stays !== null && p.land === land); if (l.guests) for (const i in w.lands) if (!same(l.guests.get(i) ?? NONE, guests(i))) return `the guests in ${i}`;
   for (const [i, n] of l.heads) { const t = w.towns[i as TownId]; if (n !== (t ? m.people.filter((p) => (p.town === i ? p.stays === null || p.stays === i : p.stays === i && p.land === t.land)).length : 0)) return `the heads of ${i}`; }
   for (const who of ['homes', 'sites', 'hands', 'core'] as const) for (const [land, k] of tallies[who].get(w) ?? NONE as never) { const some = waiting(w, land, who); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) if ((o.plan !== o.p.plan || o.left !== (o.p.plan?.steps.length ?? 0)) && !some.includes(o.p)) return `${o.p.id} has another plan, and nobody told ${who}`; }
@@ -312,14 +313,34 @@ export const holdsYet = (w: World, p: Person, what: Good, empty = false): number
 /** The middle of it: where its first store stands, else where its people belong. */
 export const heartOf = (w: World, t: Town): Cell => w.things[t.store]?.at ?? t.at;
 /** All of its baskets and stores in the land it is in, `Town.store` among them, by number. */
-export function storesOf(w: World, town: TownId): readonly Thing[] {
-  const t = w.towns[town]; if (!t) return NONE; const all = thingsOf(w, t.land, 'life/store'); let n = 0; let one: Thing | null = null; for (const x of all) if (x.town === town && !x.trip) { n++; one = x; }
-  return n === all.length ? all : n === 0 ? NONE : n === 1 ? [one!] : all.filter((x) => x.town === town && !x.trip);
-}
+export const storesOf = (w: World, town: TownId): readonly Thing[] => shelvesOf(w, town).all;
 /** What is in all of them together. Only to be read. */
-export function stock(w: World, town: TownId): Goods {
-  const l = storesOf(w, town); if (l.length === 1) return l[0].holds ?? {}; const g: Goods = {}; for (const x of l) for (const k in x.holds) g[k as Good] = (g[k as Good] ?? 0) + x.holds[k as Good]!; return g;
+export const stock = (w: World, town: TownId): Goods => shelvesOf(w, town).sum;
+/** Some stores as one: what is in all of them, the room each has left, by its place in the list, and the most that any of them has; the room of all of them, full or not. `at`: another number whenever anything of it may be another. Only to be read. */
+export interface Shelves { all: readonly Thing[]; sum: Goods; left: readonly number[]; most: number; room: number; at: number; holds: readonly (Goods | undefined)[]; by: Map<number, Shelves>; stamp: number }
+const shelves = new WeakMap<World, Map<TownId, Shelves>>(); let lived: World | null = null; let laidOut = 0; const OPEN = 1e9; // the room of a store from an older game
+export function shelved(all: readonly Thing[]): Shelves {
+  const sum: Goods = {}; const left: number[] = []; const holds: (Goods | undefined)[] = []; let most = 0; let room = 0;
+  for (const x of all) { const g = x.holds; let n = (x.tools?.length ?? 0) * ROOM.tool; for (const k in g) { const m = g[k as Good]!; n += m * SIZE[k as Good]; sum[k as Good] = (sum[k as Good] ?? 0) + m; } n = x.room === undefined ? OPEN : x.room - n; left.push(n); holds.push(g); room += x.room ?? OPEN; if (n > most) most = n; }
+  return { all, sum, left, most, room, at: laidOut++, holds, by: new Map(), stamp: -1 };
 }
+const EMPTY = shelved(NONE);
+/** The stores of a town. Kept beside the world until something is put in or taken out, and used only while the world is lived: whoever looks from outside gets it worked out anew. */
+export function shelvesOf(w: World, town: TownId): Shelves {
+  let m = lived === w ? shelves.get(w) : undefined; const old = m?.get(town); if (old) { let i = old.all.length; while (i && old.all[i - 1].holds === old.holds[i - 1]) i--; if (!i) return old; }
+  const t = w.towns[town]; if (!t) return EMPTY; const all = thingsOf(w, t.land, 'life/store'); let n = 0; for (const x of all) if (x.town === town && !x.trip) n++;
+  const k = n ? shelved(n === all.length ? all : all.filter((x) => x.town === town && !x.trip)) : EMPTY; if (lived === w) { if (!m) shelves.set(w, m = new Map()); m.set(town, k); } return k;
+}
+/** Those of them that can be got to from a cell without going over the river. */
+export function shelvesBy(w: World, town: TownId, c: Cell): Shelves {
+  const k = shelvesOf(w, town); if (!k.all.length) return k; const { land } = w.towns[town]; const g = gridOf(w, land); if (k.stamp !== g.stamp) { k.stamp = g.stamp; k.by.clear(); } const side = sideOf(w, land, c);
+  const piece = (g.pieces.foot ??= piecesOf(g.pace.foot))[stand(w, land, c)]; const key = piece * 2 + (side === 'f' ? 1 : 0); const old = piece ? k.by.get(key) : undefined; if (old) return old;
+  const l = k.all.filter((x) => sideOf(w, land, x.at) === side && reach(w, land, c, x.at)); const r = l.length === k.all.length ? k : l.length ? shelved(l) : EMPTY; if (piece) k.by.set(key, r); return r;
+}
+/** Something goes in or out of a thing, or it is another's now. */
+const dealt = (w: World, x: Thing | undefined): void => { if (x && x.town && x.kind === 'life/store') shelves.get(w)?.delete(x.town); };
+/** While this runs, what is kept of the stores may be used. */
+function living<T>(w: World, f: () => T): T { const was = lived; lived = w; try { return f(); } finally { lived = was; } }
 /** How many pieces of it still go into them. */
 export const roomFor = (w: World, town: TownId, what: Good): number => { let n = 0; for (const x of storesOf(w, town)) n += fitsIn(x, what); return n; };
 /** The nearest of them to `c` that has some of it ('has') or has room for it ('room'), if there is a way there. */
@@ -382,7 +403,8 @@ export function litAt(w: World, land: LandId, c: Cell): boolean {
 /** Is there light where somebody is? Whoever carries a torch need not look about. */
 const sees = (w: World, p: Person, c: Cell): boolean => !isDark(w.t) || p.hand === 'torch' || litAt(w, p.land, c);
 /** 1 to 3. */
-export const traitLevel = (p: Person): 1 | 2 | 3 => (p.traitPoints >= 60 ? 3 : p.traitPoints >= 24 ? 2 : 1);
+export const levelAt = (points: number): 1 | 2 | 3 => (points >= 60 ? 3 : points >= 24 ? 2 : 1);
+export const traitLevel = (p: Person): 1 | 2 | 3 => levelAt(p.traitPoints);
 /** How fast somebody walks and works now, in hundredths. Every slowing in the game is in here. */
 export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number {
   if (p.down !== null) return 0;
@@ -435,7 +457,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = fresh(e.set); if (s.n) s.n = { ...x.n, ...s.n };
         if ('way' in s || 'shut' in s || 'door' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
-        const lit = !!x.light; Object.assign(x, s); if (lit !== !!x.light) (lit ? less : more)(kindsOf(listsOf(w), x.land), '*', x); if (s.shut) stepOut(w, x);
+        const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit !== !!x.light) (lit ? less : more)(kindsOf(listsOf(w), x.land), '*', x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {
@@ -448,10 +470,10 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         break;
       }
       case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; if (e.stays && x.n.night) x.n = { ...x.n, night: 0 }; break; }
-      case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); count(bag, e.what, shift(g, e.what, e.n)); break; }
-      case 'tool': { const x = w.things[e.at]; if (!x || (e.take !== undefined && !x.tools?.[e.take])) { no('no such store or tool'); break; } if (e.take !== undefined) x.tools!.splice(e.take, 1); if (e.put) (x.tools ??= []).push({ ...e.put }); if (!x.tools?.length) delete x.tools; break; }
+      case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); else dealt(w, w.things[e.at as ThingId]); count(bag, e.what, shift(g, e.what, e.n)); break; }
+      case 'tool': { const x = w.things[e.at]; if (!x || (e.take !== undefined && !x.tools?.[e.take])) { no('no such store or tool'); break; } dealt(w, x); if (e.take !== undefined) x.tools!.splice(e.take, 1); if (e.put) (x.tools ??= []).push({ ...e.put }); if (!x.tools?.length) delete x.tools; break; }
       case 'pay': {
-        const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]);
+        const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); else dealt(w, w.things[e.at as ThingId]);
         for (const k of GOODS) if (e.cost[k]) count(bag, k, shift(g, k, -e.cost[k]!)); apply(w, part, e.then, bag); break;
       }
       case 'fell': { const l = w.lands[e.land]; if (l.felled.includes(e.tree)) { no('already down'); break; } l.felled.push(e.tree); break; }
@@ -467,7 +489,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        const room = bears(w, p); const pails = bears(w, p, 'water'); Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if (p.kit && !Object.keys(p.kit).length) delete p.kit; if (p.kit && 'belt' in e.set) { const { kit } = p; delete p.kit; p.kit = kit; } /* after the belt, in the order a save has them */ if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
+        const room = bears(w, p); const pails = bears(w, p, 'water'); Object.assign(p, e.set); if ('belt' in e.set || 'kit' in e.set) { const { belt, kit } = p; delete p.kit; delete p.belt; if (belt?.length) p.belt = belt; if (kit && Object.keys(kit).length) p.kit = kit; } /* in the order a save has them, and the last goes first: with one taken out of the middle everything about them would be slow to look up from then on */ if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
       }
       case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } if (p.land !== e.land) { const o = p.squad && w.squads[p.squad]; /* at camp a squad may be in two lands: it is where its leader is */ if (o && o.order.do !== 'camp') outOf(w, p); p.land = e.land; recount(w); if (o && o.who[0] === p.id) o.land = e.land; } const q = p.squad && w.squads[p.squad]; if (q && q.who[0] === p.id) scatter(w, q, e.at); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = q && !p.by ? back(w, q, p) : null; const c = p.pulls && w.things[p.pulls]; if (c) { lifted(w, c); c.land = e.land; c.at = e.at; laid(w, c); } break; }
       case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; recount(w); break; }
@@ -479,7 +501,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'trip-set': { const t = w.trips[e.id]; if (!t || part !== 'trips' || (e.set.leader && w.people[e.set.leader]?.trip !== e.id) || (e.set.land && !w.lands[e.set.land])) { no('no such trip, or not yours'); break; } const s = structuredClone(e.set); if (s.n) s.n = { ...t.n, ...s.n }; Object.assign(t, s); break; }
       case 'trip-join': { const p = w.people[e.who]; if (!p || (e.id && !w.trips[e.id])) { no('nobody, or no such trip'); break; } join(w, p, e.id); break; }
       case 'trip-end': { if (!w.trips[e.id]) { no('no such trip'); break; } end(w, w.trips[e.id]); break; }
-      case 'own': { const x = w.things[e.id]; if (!x || (e.trip && !w.trips[e.trip])) { no('no such thing or trip'); break; } if (e.trip) x.trip = e.trip; else delete x.trip; break; }
+      case 'own': { const x = w.things[e.id]; if (!x || (e.trip && !w.trips[e.trip])) { no('no such thing or trip'); break; } if (e.trip) x.trip = e.trip; else delete x.trip; dealt(w, x); break; }
       case 'plan': { const p = w.people[e.who]; if (!p || p.down !== null || (p.by && p.by !== bag.by)) { no('nobody, down or steered'); break; } const more = settle(w, p); p.mask = 0; p.plan = e.plan ? { ...fresh(e.plan), start: cellOf(p.u, p.v), gone: 0 } : null; if (p.plan?.steps[0]?.do === 'go') p.plan.gone = more; break; }
       case 'deed': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } p.rep += e.n; p.deeds = [...p.deeds, { day: dayOf(w.t), say: e.say }].slice(-8); break; }
       case 'join': {
@@ -509,7 +531,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (e.leader && e.leader !== q.who[0] && q.who.includes(e.leader)) lead(w, q, w.people[e.leader]);
         if (e.wide) q.wide = wideOf(e.wide); if (e.order) { for (const i of q.who) if (ranked(w, w.people[i])) settle(w, w.people[i]); if (q.order.do === 'camp' && e.order.do !== 'camp') rise(w, q, e.order); q.order = structuredClone(e.order); if (e.order.do === 'work') handOut(w, q); } break;
       }
-      case 'found': { if (!w.lands[e.land] || (e.store !== NO_STORE && !w.things[e.store])) { no('no such land or store'); break; } const id = `t${w.next++}` as const; w.towns[id] = { id, name: e.name, land: e.land, at: e.at, store: e.store, keeps: [], leader: null, since: dayOf(w.t) }; if (e.store !== NO_STORE) w.things[e.store].town = id; break; }
+      case 'found': { if (!w.lands[e.land] || (e.store !== NO_STORE && !w.things[e.store])) { no('no such land or store'); break; } const id = `t${w.next++}` as const; w.towns[id] = { id, name: e.name, land: e.land, at: e.at, store: e.store, keeps: [], leader: null, since: dayOf(w.t) }; if (e.store !== NO_STORE) { const x = w.things[e.store]; dealt(w, x); x.town = id; dealt(w, x); } break; }
       case 'town': { const t = w.towns[e.id]; if (!t) { no('no such town'); break; } if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; } Object.assign(t, structuredClone(e.set)); break; }
       case 'sight': if (w.sightings.some((s) => s.id === e.id)) no('already seen'); else w.sightings.push({ id: e.id, land: e.land, at: e.at, town: e.town, step: 0, since: w.t, moved: w.t, say: e.say }); break;
       case 'worse': { const s = w.sightings.find((x) => x.id === e.id); if (!s) no('not seen'); else if (!mayWorsen(w, s.id)) no('not now'); else { s.step++; s.moved = w.t; } break; }
@@ -534,7 +556,7 @@ function join(w: World, p: Person, id: TripId | null): void {
   const t = p.trip && w.trips[p.trip]; if (p.trip === id) return; p.trip = id; if (!t) return;
   if (t.leader === p.id) t.leader = null; if (!peopleOf(w).some((q) => q.trip === t.id)) end(w, t);
 }
-function end(w: World, t: Trip): void { delete w.trips[t.id]; for (const p of peopleOf(w)) if (p.trip === t.id) p.trip = null; for (const x of thingsOf(w)) if (x.trip === t.id) { delete x.trip; x.town ??= t.town; } }
+function end(w: World, t: Trip): void { delete w.trips[t.id]; for (const p of peopleOf(w)) if (p.trip === t.id) p.trip = null; for (const x of thingsOf(w)) if (x.trip === t.id) { delete x.trip; x.town ??= t.town; dealt(w, x); } }
 /** Stand a walking person on the last cell they reached. What they had walked beyond it stays in `gone`, and comes back as the answer. */
 export function settle(w: World, p: Person): number {
   if (p.squad && ranked(w, p)) { const c = placeOf(w, p); p.u = uOf(c); p.v = vOf(c); return 0; }
@@ -765,7 +787,7 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
-      if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
+      if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { dealt(w, x); const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
         if (s.do === 'take') { const own = holdsYet(w, p, s.what); const cart = c && c !== g ? fitsIn(w.things[p.pulls!], s.what) : 0; const room = own + cart; const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = Math.min(n, cart); if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
         else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, fitsIn(x, s.what)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
       step();
@@ -813,7 +835,7 @@ export function awayBegin(w: World, bag: Bag): void {
   if (w.t - w.begun >= HOUR) hour(w, bag); const all = landsOf(w); for (const l of all) { whole(w, l, bag); for (const p of peopleIn(w, l)) lag(w, p, w.t, bag); }
   w.away = w.t; w.looks = {}; for (const p of steered(w)) { settle(w, p); letGo(w, p); } hands(w); // everybody lets go
 }
-export function awayOn(w: World, hours: number, bag: Bag): void { for (let i = 0; i < hours; i++) { listsOf(w).torches.clear(); w.t = w.begun + HOUR; hour(w, bag); for (const l of landsOf(w)) whole(w, l, bag); } }
+export function awayOn(w: World, hours: number, bag: Bag): void { living(w, () => { for (let i = 0; i < hours; i++) { listsOf(w).torches.clear(); w.t = w.begun + HOUR; hour(w, bag); for (const l of landsOf(w)) whole(w, l, bag); } }); }
 export function awayEnd(w: World): void { for (const p of peopleOf(w)) if (still(w, p)) { const d = w.t - firstDawn(w.away!); p.woke += d; if (p.wetTo > w.away!) p.wetTo += d; p.ate += dayOf(w.t) - dayOf(w.away!) - 1; } w.away = null; } // for a trip that stood still nothing has passed
 export const MOST_AWAY = 480 * 24; // hours: a broken clock cannot ask for more
 export const offersOf = (w: World, p: Person, parts: readonly Part[]) => { const c = placeOf(w, p); const q0 = p.plan?.steps[0]?.do === 'go' ? { ...p, u: uOf(c), v: vOf(c) } : p; return parts.flatMap((q) => q.offers?.(w, q0) ?? []).sort((a, b) => (a.rank ?? 5) - (b.rank ?? 5)); }; // the page shows two, the rest behind 'more'
@@ -888,7 +910,7 @@ export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly 
   let i = 0; while (i < log.length && log[i].t < w.t) i++;
   while (w.t < to) { // an entry at tick `to` belongs to the next run
     const now: Entry[] = []; while (i < log.length && log[i].t === w.t) now.push(log[i++]);
-    tick(w, now, bag);
+    living(w, () => tick(w, now, bag));
   }
   return bag;
 }

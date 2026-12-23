@@ -1,7 +1,7 @@
 /* What somebody is like: how it grows by being used, how it shrinks when it is not, and what it does for others. `Person.trait` itself is set when they join and never changes.
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
 import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type Squad, type ThingId, type Trait, type World } from '../../types.ts';
-import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, ranked, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
+import { EDIBLE, apart2, dayOf, hourOf, levelAt, peopleIn, placeOf, ranked, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
 import { seen } from '../../closed.ts';
 import { text } from './words.ts';
 
@@ -115,7 +115,7 @@ function dawn(w: World, land: LandId): Effect[] {
   const played = steered(w).map((p) => p.stays ?? p.town); let said = w.news.some((n) => n.t === w.t && n.weight > 1);
   for (const p of here) {
     if (still(w, p) || p.lived > w.t || had.has(p.id)) continue; /* they had this morning in the land they came from */ const r = rows.get(p.id) ?? { ...NEW }; const points = judge(p, r);
-    const level = traitLevel({ ...p, traitPoints: points }); if (level > r.told) { // once for each level: it may go down and up again
+    const level = levelAt(points); if (level > r.told) { // once for each level: it may go down and up again
       const own = played.includes(p.stays ?? p.town); if (seen(w) && !(own && said)) { r.told = level; rows.set(p.id, r); if (own) { said = true; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); } }
     }
   }
