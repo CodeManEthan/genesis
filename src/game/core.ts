@@ -410,7 +410,7 @@ interface Glow { from: Tick; to: Tick; cells: Uint8Array }
 const glows = new WeakMap<World, Map<LandId, Glow>>();
 function glowOf(w: World, land: LandId): Uint8Array {
   let m = glows.get(w); if (!m) glows.set(w, m = new Map()); const old = m.get(land); if (old && w.t >= old.from && w.t < old.to) return old.cells; const k: Glow = { from: 0, to: Infinity, cells: new Uint8Array(WIDE * HIGH) };
-  for (const { at, light } of thingsOf(w, land, '*')) { if (!light) continue; if (light.to >= 0 && light.to <= w.t) { k.from = Math.max(k.from, light.to); continue; } if (light.to >= 0) k.to = Math.min(k.to, light.to); const { r } = light; const u = at % WIDE; const v = Math.floor(at / WIDE); const n = Math.floor(r); for (let y = Math.max(0, v - n); y <= Math.min(HIGH - 1, v + n); y++) for (let x = Math.max(0, u - n); x <= Math.min(WIDE - 1, u + n); x++) if ((x - u) ** 2 + (y - v) ** 2 <= r * r) k.cells[y * WIDE + x] = 1; }
+  for (const { at, light } of thingsOf(w, land, '*')) { if (!light) continue; if (light.to >= 0 && light.to <= w.t) { k.from = Math.max(k.from, light.to); continue; } if (light.to >= 0) k.to = Math.min(k.to, light.to); const { r } = light; const u = at % WIDE; const v = Math.floor(at / WIDE); const n = Math.floor(r); for (let y = Math.max(0, v - n); y <= Math.min(HIGH - 1, v + n); y++) for (let x = Math.max(0, u - n); x <= Math.min(WIDE - 1, u + n); x++) if ((x - u) * (x - u) + (y - v) * (y - v) <= r * r) k.cells[y * WIDE + x] = 1; }
   m.set(land, k); return k.cells;
 }
 export function litAt(w: World, land: LandId, c: Cell): boolean {

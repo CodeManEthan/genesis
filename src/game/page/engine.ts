@@ -3,6 +3,7 @@ import { centre, clampCam, fitCam, follow, ladder, pan, stepZoom, walkZoom, type
 import type { GenesisMap } from '../../types.ts';
 import { EDIBLE, apart2, cellOf, dayOf, doneKey, openAt, sideOf, goalOf, heartOf, isDark, isGrown, offersOf, peopleIn, peopleOf, placeOf, steered, thingsOf, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
+import { BUILDS, builtOf } from '../building.ts';
 import { shown } from '../order.ts';
 import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
@@ -30,7 +31,7 @@ export type Walk = (typeof WALKS)[number];
 export interface Placing { offer: Offer; at: Cell; why: Say | null }
 export type Picked = PersonId | ThingId | TownId | SquadId | null;
 export interface Ui {
-  beat: number; day: number; hour: string; food: Larder | null; me: Person | null; town: string; offers: Offer[]; near: Offer[]; make: Offer[]; placing: Placing | null; doing: { text: string; k: number | null; piece?: string } | null; // `piece`: which one of how many, when the work is made of pieces
+  beat: number; day: number; hour: string; food: Larder | null; me: Person | null; town: string; offers: Offer[]; near: Offer[]; make: Offer[]; placing: Placing | null; doing: { text: string; k: number | null; now?: number; piece?: string; slow?: string } | null; // `slow`: why it takes long; // `piece`: which one of how many, when the work is made of pieces
   goal: Goal | null; news: News | null; hint: string | null; reach: Reach; held: boolean; away: boolean; been: { walked: boolean; wide: boolean; picked: boolean; far: boolean; tapped: boolean }; // `far`: they have gone some way with the ring
   walks: boolean; // they are on the way: the buttons keep still meanwhile
   did: number; // how many things have been done: with each the first button may be another
@@ -41,8 +42,9 @@ const HEADS: Record<string, [number, number]> = { arrowup: [0, -1], w: [0, -1], 
 /** Why a tap did not go all the way to where it was. */
 const WHY: Record<Why, string> = { shallows: 'Too much to carry through the shallow water. One load is the most.', far: 'There is no way there from here. This is as near as it gets.', cart: 'The cart cannot get there. This is as near as it gets.', deep: 'Too deep to walk there. The river can be crossed where it is pale.', edge: 'The valley ends there.', boar: 'There is no way round the boar. This one goes over his ground.' };
 /** How much of a piece of work is done, 0 to 1: of all of it, when it is one of the pieces something is built of. */
-export function howFar(w: World, p: Person, act: Act): { k: number; piece?: string } {
-  const k = Math.min(1, (w.done[doneKey(p, act)] ?? 0) / (act.need * 100)); const x = typeof act.on === 'string' ? w.things[act.on as ThingId] : undefined; const had = x?.n.built; if (typeof had !== 'number' || !x?.room) return { k }; const all = had + x.room; return { k: (had + k) / all, piece: `piece ${had + 1} of ${all}` };
+/** `k`: of the whole; `now`: of the piece they are at. */
+export function howFar(w: World, p: Person, act: Act): { k: number; now?: number; piece?: string } {
+  const k = Math.min(1, (w.done[doneKey(p, act)] ?? 0) / (act.need * 100)); const x = typeof act.on === 'string' ? w.things[act.on as ThingId] : undefined; const had = x?.n.built; if (!x || typeof had !== 'number' || (x.kind !== 'homes/site' && !x.room)) return { k }; const all = x.kind === 'homes/site' ? BUILDS[builtOf(x)].n : had + (x.room ?? 0); return { k: (had + k) / all, now: k, piece: `piece ${had + 1} of ${all}` };
 }
 const ease = (k: number): number => k * k * (3 - 2 * k);
 
@@ -245,7 +247,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (!w || !s) return; const p = me(); beat++; const at = p && p.land === land && p.down === null;
     if (told !== w.t) { told = w.t; list = at ? offersOf(w, p, parts) : []; if (at) { if (stood.size > 400) stood.clear(); const c = placeOf(w, p); for (const x of list) if (!x.whyNot) stood.set(thing(x), c); } goal = goalOf(w, parts); } const all = peopleOf(w); nobody = !all.length ? 'left' : all.every((x) => x.down !== null || !isGrown(w!, x)) ? 'stands' : null;
     let food: Ui['food'] = null; const who = p ?? all[0]; if (who) food = larderBy(w, who.id);
-    const step = p?.plan?.steps[0]; let doing: Ui['doing'] = null; if (p?.plan && step) { if (step.do === 'act') doing = { text: words(p.plan.why), ...howFar(w, p, step.act) }; else if (step.do === 'sleep') doing = { text: 'Asleep', k: null }; else if (step.do === 'wait' && p.plan.steps[1]?.do === 'sleep') doing = { text: 'Going to sleep once it is dark', k: null }; }
+    const step = p?.plan?.steps[0]; let doing: Ui['doing'] = null; if (p?.plan && step) { if (step.do === 'act') doing = { text: words(p.plan.why), ...howFar(w, p, step.act), ...(step.act.kind === 'homes/build' ? { slow: ask.homes.slow(w, p.id).map(words).join(' ') } : {}) }; else if (step.do === 'sleep') doing = { text: 'Asleep', k: null }; else if (step.do === 'wait' && p.plan.steps[1]?.do === 'sleep') doing = { text: 'Going to sleep once it is dark', k: null }; }
     const up = p && step?.do === 'sleep' && isDark(w.t) && !asleep ? peopleIn(w, land).filter((x) => x !== p && !naps(x)).map((x) => x.name) : [];
     const offers = step?.do === 'act' ? list.filter((x) => x.act.kind !== step.act.kind) : list; const { near, make } = p && at ? shown(w, p, offers, doneLast) : { near: [], make: [] }; if (placing) { if (!at || isWide()) placing = null; else { const live = make.find((x) => nameOf(x) === nameOf(placing!.offer)); placing = { ...placing, offer: live ?? placing.offer, why: live?.whyNot ?? mayGo(placing.offer, placing.at) }; } }
     if (hint && (hint.till < now() || (tried && !offers.some((x) => x.whyNot && `${nameOf(x)}|${words(x.whyNot)}` === tried)))) { hint = null; tried = null; } /* a reason that no longer holds is not said */ if (news && news.till < now()) news = null;

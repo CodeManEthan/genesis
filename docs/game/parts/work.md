@@ -164,7 +164,7 @@ Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third c
 | An axe | More than one is being made, or more than one in four has one |
 | Thirty days of twelve people | Anything is marked, begun or laid that nobody asked for |
 | Two stores | Somebody puts down or takes in the farther one |
-| A site marked with bare hands | It does not stand after four days |
+| A site marked with bare hands | It does not stand after a day and a half |
 | Raw meat | It counts as a meal, or stays raw by a fire while meals are wanted |
 | An old game with a big road and a yard | A cell of it is gone or cannot be walked |
 | Somebody starts a fight, a place or a new crossing | Once | |
