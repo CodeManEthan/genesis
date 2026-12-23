@@ -4,7 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Ground, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, PACE, apart2, bears, dayOf, feeds, field, fills, gridOf, isDark, isGrown, litAt, openAt, paceOf, peopleIn, pickOf, placeOf, reach, sideOf, steered, thingsOf } from '../../core.ts';
-import { FULL as BUSY, armed, full, has, needs, wields } from '../../having.ts';
+import { FULL as BUSY, armed, frees, full, has, needs, wields } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -276,8 +276,8 @@ function done(w: World, p: Person, act: Act): Effect[] {
       const open = openLine(w, land); if (!k || !open.length || k.line[open[0] + 4] !== act.on || apart2(act.on as Cell, c) > REACH) return []; const then: Effect[] = [{ do: 'thing', kind: 'boar/hurdle', land, at: act.on as Cell, more: { shut: [act.on as Cell], n: { flat: k.p === 1 ? 1 : 0 } } }];
       if (open.length === 1) then.push(keep(w, land, { state: 1 }), { do: 'deed', who: p.id, n: 1, say: say('fenced', { name: p.name }) }, { do: 'news', weight: 2, who: [p.id], at: k.at, land, say: say('fenced', { name: p.name }) }); return [{ do: 'pay', at: p.id, cost: { wood: 1 }, then }];
     }
-    case 'boar/strike': return x?.kind === 'boar/boar' && by(REACH) && x.n.is === 'dazed' && wields(w, p, 'spear') && !listed(x.n.struck).includes(p.id) ? hit(w, p, x) : [];
-    case 'boar/shoot': return x?.kind === 'boar/boar' && by(36) && plotOf(w, land).state < 2 && wields(w, p, 'bow') ? hit(w, p, x) : [];
+    case 'boar/strike': return x?.kind === 'boar/boar' && by(REACH) && x.n.is === 'dazed' && wields(w, p, 'spear') && !listed(x.n.struck).includes(p.id) ? [...frees(w, p), ...hit(w, p, x)] : [];
+    case 'boar/shoot': return x?.kind === 'boar/boar' && by(36) && plotOf(w, land).state < 2 && wields(w, p, 'bow') ? [...frees(w, p), ...hit(w, p, x)] : [];
     case 'boar/wear': return x?.kind === 'boar/hide' && by(REACH) ? [{ do: 'gone', id: x.id }, ...(p.wear ? [{ do: 'thing', kind: 'boar/hide', land, at: x.at, more: { n: { what: p.wear } } } as const] : []), { do: 'person', who: p.id, set: { wear: x.n.what as NonNullable<Person['wear']> } }] : [];
     case 'boar/fill': return x?.kind === 'boar/hole' && by(REACH) ? [{ do: 'gone', id: x.id }] : [];
   }
