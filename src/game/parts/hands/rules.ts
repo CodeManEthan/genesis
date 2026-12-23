@@ -5,6 +5,7 @@ import {
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, bedded, borne, byHand, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, storesOf, tally, thingsOf, whereIs } from '../../core.ts';
 import { FULL, armed, frees, full, fuelOf, goAnd, has, isCell, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
+import { isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
 import { stonesOf } from './stones.ts';
@@ -267,7 +268,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
     case 'hands/hitch': return plan({ do: 'hitch', at: d.at! });
     case 'hands/unhitch': return plan({ do: 'unhitch' });
     case 'hands/rest': return plan({ do: 'sleep', at: d.at ?? null });
-    case 'hands/take-up': { const x = w.things[d.at!]; return [{ do: 'gone', id: x.id }, ...(isTool(x.n.what) ? [takes(p, x.n.what, worn(x.n.what, x.n))] : [...laidDown(w, p), { do: 'person', who: p.id, set: { hand: x.n.what as Person['hand'] } } as const])]; }
+    case 'hands/take-up': { const x = w.things[d.at!]; return [{ do: 'gone', id: x.id }, ...(isTool(x.n.what) ? [takes(p, x.n.what, worn(x.n.what, x.tools?.[0] ?? x.n))] : [...laidDown(w, p), { do: 'person', who: p.id, set: { hand: x.n.what as Person['hand'] } } as const])]; }
   }
   return [];
 }
@@ -382,7 +383,8 @@ function next(w: World, p: Person): Plan | null {
   }
   /* the fire at dusk, then bed */
   if (h.about && grown && (dark || hour >= 18)) {
-    const f = fireOf(w, p, mid); const slot = f && `hands/tend-${f.id}`; if (f && low(w, f) && ours(f.at) && usable(w, land, c, f.at) && !peopleIn(w, land).some((q) => q.plan?.slot === slot || q.plan?.steps.some((s) => s.do === 'act' && s.act.on === f.id))) {
+    const f = fireOf(w, p, mid); if (!kept && (dark || hour === 19) && fuelOf(p.load) && !(f && burning(w, f)) && !thingsOf(w, land).some((x) => isRoof(x) && x.town === mine && ours(x.at)) && !peopleIn(w, land).some((q) => q.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'hands/fire' && apart2(placeOf(w, q), mid) <= 36))) return plan('hands/fire-lit', [...(c === mid ? [] : [{ do: 'go', to: mid } as const]), { do: 'act', act: { kind: 'hands/fire', on: hearth(w, land, mid), need: 60, own: 1 } }]); // `night` sees to it first; whoever it leaves in the dark lights one from what they have
+    const slot = f && `hands/tend-${f.id}`; if (f && low(w, f) && ours(f.at) && usable(w, land, c, f.at) && !peopleIn(w, land).some((q) => q.plan?.slot === slot || q.plan?.steps.some((s) => s.do === 'act' && s.act.on === f.id))) {
       const feed = [{ do: 'go', to: beside(w, p, f.at) }, { do: 'act', act: { kind: 'hands/relight', on: f.id, need: 20 } }] as const; if (fuelOf(p.load)) return plan('hands/tend', [...feed], slot!);
       for (const x of stores) { const g = fuelOf(x.holds ?? {}); const k = g && kinds(g)[0]; if (k && holdsYet(w, p, k) >= g[k]!) return plan('hands/tend', [{ do: 'go', to: x.at }, { do: 'take', at: x.id, what: k, n: g[k]! }, ...feed], slot!); }
     }

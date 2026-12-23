@@ -1,32 +1,32 @@
 /* Who is out for what. A plan is a promise: what is on its way counts as in the store, and what will be taken as gone, for everybody asked after them.
  * It follows from the plans alone and is never saved: before each answer it is brought up to them, so thrown away at any moment it comes out the same. */
-import { cellOf, headsOf, peopleIn, stirredIn, waiting } from '../../core.ts';
-import { HIGH, WIDE, type Cell, type Good, type Goods, type Job, type Keep, type LandId, type Person, type Plan, type Thing, type ThingId, type Town, type TownId, type World } from '../../types.ts';
+import { cellOf, fills, headsOf, peopleIn, stirredIn, waiting } from '../../core.ts';
+import { HIGH, ROOM, SIZE, WIDE, type Cell, type Good, type Goods, type Job, type Keep, type LandId, type Person, type Plan, type Thing, type ThingId, type Town, type TownId, type World } from '../../types.ts';
 
 interface Mark { down: boolean; p: Person; plan: Plan | null; left: number; by: Person['by']; home: TownId; at: Cell | undefined; u: number; v: number; slot: Said[]; steps: (Said[] | null)[] } // what the slot says, and what each step still to come does
-type Loads = Map<ThingId, Goods>;
+type At = ThingId | TownId; // a store, or a town as a whole where nobody can say yet which of its stores it will be
+type Loads = Map<At, Goods>;
 /** One thing promised: so much more under a name, or of a good at a thing. */
 type Said = { l: Map<string | number, number>; k: string | number; n: number; g?: undefined } | { g: Goods; k: Good; n: number };
-export interface Claims { of: readonly Person[]; marks: Map<Person, Mark>; row: Mark[]; down: Set<Person>; busy: Map<Person, Cell>; spots: (Mark[] | undefined)[]; n: Map<string, number>; trees: Map<number, number>; berries: Map<Cell, number>; take: Loads; come: Loads; turn: number; as: number[]; slice?: unknown; things?: readonly Thing[]; moved: number; lie?: readonly Thing[]; sets: number; skill: number; good: Partial<Record<Job, number>> | null; heaps: Map<TownId, Thing[]>; towns: readonly Town[] | null; next: number; vers: number[]; may: Map<string, [number, number, readonly Keep[], boolean]>; by: Map<Thing, { stamp: number; at: Cell; store: Cell; side: 'h' | 'f'; near: boolean; waits: boolean; way: readonly Cell[][] | null; clear: boolean }>; plot: Map<TownId, { all: readonly Thing[]; sets: number; stamp: number; pieces: number; by: string; plot: Cell | null }> } // `vers`: of each town a number that goes up when its store holds something else; the rest is what `rules.ts` has looked up, each beside all that it follows from // `down`: who lies there; `busy`: who is at a piece of work; `turn` goes up whenever a promise is made or done with; `spots`: the busy by squares of nine cells
+export interface Claims { of: readonly Person[]; marks: Map<Person, Mark>; row: Mark[]; down: Set<Person>; busy: Map<Person, Cell>; spots: (Mark[] | undefined)[]; n: Map<string, number>; trees: Map<number, number>; berries: Map<Cell, number>; take: Loads; come: Loads; turn: number; as: number[]; slice?: unknown; things?: readonly Thing[]; moved: number; lie?: readonly Thing[]; sets: number; skill: number; good: Partial<Record<Job, number>> | null; heaps: Map<TownId, Thing[]>; towns: readonly Town[] | null; next: number; vers: number[]; may: Map<string, [number, number, readonly Keep[], boolean]>; by: Map<Thing, { stamp: number; at: Cell; store: Cell; side: 'h' | 'f'; near: boolean; waits: boolean }> } // `vers`: of each town a number that goes up when its stores hold something else; the rest is what `rules.ts` has looked up, each beside all that it follows from // `down`: who lies there; `busy`: who is at a piece of work; `turn` goes up whenever a promise is made or done with; `spots`: the busy by squares of nine cells
 const kept = new WeakMap<World, Map<LandId, Claims>>();
 const SQUARE = 9; const ROW = Math.ceil(WIDE / SQUARE) + 2; const squareOf = (c: Cell): number => (Math.floor(Math.floor(c / WIDE) / SQUARE) + 1) * ROW + Math.floor((c % WIDE) / SQUARE) + 1; const AROUND = [0, -1, 1, -ROW, ROW, -ROW - 1, -ROW + 1, ROW - 1, ROW + 1] as const;
-let turns = 0; const NONE: readonly Said[] = []; const MOST = 4; // loads: a `put` may name more than arms can hold
+let turns = 0; const NONE: readonly Said[] = []; const most = (g: Good): number => Math.floor(ROOM.pack / SIZE[g]); // a `put` may name more than anybody can carry
 
 const add = (l: Map<string, number> | Map<number, number>, k: string | number, n = 1): Said => { const m = l as unknown as Map<string | number, number>; m.set(k, (m.get(k) ?? 0) + n); return { l: m, k, n }; };
-const load = (l: Loads, at: ThingId, k: Good, n: number): Said => { let g = l.get(at); if (!g) l.set(at, g = {}); g[k] = (g[k] ?? 0) + n; return { g, k, n }; };
+const load = (l: Loads, at: At, k: Good, n: number): Said => { let g = l.get(at); if (!g) l.set(at, g = {}); g[k] = (g[k] ?? 0) + n; return { g, k, n }; };
 const undo = (s: Said): void => { if (s.g) s.g[s.k]! -= s.n; else { const n = s.l.get(s.k)! - s.n; if (n) s.l.set(s.k, n); else s.l.delete(s.k); } };
 /** What one plan promises. Of somebody steered only the place they work at counts: nobody knows where they go with a load. */
 function promise(w: World, c: Claims, m: Mark): void {
-  const { p } = m; const { plan } = p; m.slot = []; m.steps = []; if (!plan) return; const store = p.by ? null : w.towns[m.home]?.store;
+  const { p } = m; const { plan } = p; m.slot = []; m.steps = []; if (!plan) return; const town = p.by ? null : m.home;
   for (const s of plan.steps) {
-    if (s.do === 'act') { const { kind, on, data } = s.act; if (kind === 'hands/fell') { const l = [add(c.trees, data!)]; if (store && !plan.slot?.startsWith('way/') && !plan.steps.some((q) => q.do === 'put')) l.push(load(c.come, store, 'wood', 2)); m.steps.push(l); } else m.steps.push([kind === 'hands/forage' ? add(c.berries, on as Cell) : add(c.n, `${kind}|${on}`)]); }
-    else m.steps.push(p.by ? null : s.do === 'take' ? [load(c.take, s.at, s.what, s.n)] : s.do === 'put' ? [load(c.come, s.at, s.what, Math.min(s.n, MOST))] : null);
+    if (s.do === 'act') { const { kind, on, data } = s.act; if (kind === 'hands/fell') { const l = [add(c.trees, data!)]; if (town && !plan.steps.some((q) => q.do === 'put')) l.push(load(c.come, town, 'wood', plan.slot?.startsWith('tree/') ? Number(plan.slot.split('/')[2]) || 2 : 2)); m.steps.push(l); } else m.steps.push([kind === 'hands/forage' ? add(c.berries, on as Cell) : add(c.n, `${kind}|${on}`)]); }
+    else m.steps.push(p.by ? null : s.do === 'take' ? [load(c.take, s.at, s.what, s.n)] : s.do === 'put' ? [load(c.come, s.at, s.what, Math.min(s.n, most(s.what)))] : null);
   }
   if (!plan.slot) return; m.slot.push(add(c.n, `slot|${plan.slot}`)); const [what, from, to, , , back, n] = plan.slot.split('/');
-  if (what === 'way') m.slot.push(add(c.n, `way|${m.home}`)); // wherever along it: a stretch may be done before they are there
   if (what === 'haul') { // the good for the way home is named in the slot alone
     if (!plan.slot.endsWith('/king')) m.slot.push(add(c.n, `out|${from}`));
-    const a = w.towns[from as TownId]?.store; const b = w.towns[to as TownId]?.store; const k = Number(n); if (a && b && k > 0) m.slot.push(load(c.take, b, back as Good, k), load(c.come, a, back as Good, k));
+    const k = Number(n); if (w.towns[from as TownId] && w.towns[to as TownId] && k > 0) m.slot.push(load(c.take, to as TownId, back as Good, k), load(c.come, from as TownId, back as Good, k));
   } else if (what === 'back') m.slot.push(add(c.n, `out|${to}`));
 }
 function look(w: World, c: Claims, m: Mark): void {
@@ -47,7 +47,7 @@ export function claimsOf(w: World, land: LandId): Claims {
 }
 function blank(people: readonly Person[]): Claims {
   const row = people.map((p): Mark => ({ down: false, p, plan: null, left: -1, by: null, home: p.town, at: undefined, u: 0, v: 0, slot: [], steps: [] }));
-  return { of: people, row, marks: new Map(row.map((m) => [m.p, m])), down: new Set(), busy: new Map(), spots: new Array(ROW * (Math.ceil(HIGH / SQUARE) + 2)), n: new Map(), trees: new Map(), berries: new Map(), take: new Map(), come: new Map(), turn: turns++, moved: -1, sets: -1, skill: -1, good: null, heaps: new Map(), as: [], towns: null, next: -1, vers: [], may: new Map(), by: new Map(), plot: new Map() };
+  return { of: people, row, marks: new Map(row.map((m) => [m.p, m])), down: new Set(), busy: new Map(), spots: new Array(ROW * (Math.ceil(HIGH / SQUARE) + 2)), n: new Map(), trees: new Map(), berries: new Map(), take: new Map(), come: new Map(), turn: turns++, moved: -1, sets: -1, skill: -1, good: null, heaps: new Map(), as: [], towns: null, next: -1, vers: [], may: new Map(), by: new Map() };
 }
 /** Whether one of those at work within 8.5 cells is of a kind. */
 export function besides(c: Claims, at: Cell, is: (p: Person) => boolean): boolean { const k = squareOf(at); const u = at % WIDE; const v = Math.floor(at / WIDE); for (const d of AROUND) { const l = c.spots[k + d]; if (l) for (const m of l) { const du = m.u - u; const dv = m.v - v; if (du * du + dv * dv <= 72 && is(m.p)) return true; } } return false; }
@@ -67,7 +67,7 @@ export const forgetClaims = (w: World): void => { kept.delete(w); };
 export const fellers = (c: Claims, tree: number): number => c.trees.get(tree) ?? 0;
 export const pickers = (c: Claims, at: Cell): number => c.berries.get(at) ?? 0;
 export const count = (c: Claims, key: string): number => c.n.get(key) ?? 0;
-export const taking = (c: Claims, at: ThingId, what: Good): number => c.take.get(at)?.[what] ?? 0;
-export const coming = (c: Claims, at: ThingId, what: Good): number => c.come.get(at)?.[what] ?? 0;
-/** How many live in a town for now. */
-export const heads = (w: World, town: TownId): number => headsOf(w, town);
+export const taking = (c: Claims, at: At, what: Good): number => c.take.get(at)?.[what] ?? 0;
+export const coming = (c: Claims, at: At, what: Good): number => c.come.get(at)?.[what] ?? 0;
+/** The room of all that is on its way there, in pieces of wood. */
+export const due = (c: Claims, at: At): number => { const g = c.come.get(at); return g ? fills(g) : 0; };
