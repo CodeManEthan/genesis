@@ -12,4 +12,4 @@ export const goodOf = (o: Offer): string | null => { const d = o.give?.d as { wh
 export const ownIcon = (o: Offer): Pic | undefined => { const k = kindOf(o), g = goodOf(o); return (g && ICONS[`${k} ${g}`]) || ICONS[o.say.key] || ICONS[k]; };
 export const iconOf = (o: Offer): Pic => ownIcon(o) ?? PLAIN;
 /** What stands on the ground while its place is picked: what it will look like there, else the picture of the button. */
-export const ghostOf = (o: Offer): Pic => ICONS[`${kindOf(o)} here`] ?? iconOf(o);
+export const ghostOf = (o: Offer): Pic => ICONS[`${o.say.key} here`] ?? ICONS[`${kindOf(o)} here`] ?? iconOf(o);

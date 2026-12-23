@@ -105,7 +105,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   function goSee(id: PersonId): void { const p = me(), q = w?.people[id]; if (!p || !q) return; walkTo(beside(q)); bound &&= { to: bound.to, plan: null }; meet = { id, who: p.id, at: now(), tries: 0 }; }
 
   /* ---- where something goes ---- */
-  const mayGo = (x: Offer, at: Cell): Say | null => { const p = me(); const k = x.give?.k ?? x.act.kind; return p && w ? parts.find((q) => k.startsWith(`${q.name}/`))?.fits?.(w, p, k as Parameters<NonNullable<(typeof parts)[number]['fits']>>[2], at) ?? null : null; };
+  const mayGo = (x: Offer, at: Cell): Say | null => { const p = me(); const k = x.give?.k ?? x.act.kind; return p && w ? parts.find((q) => k.startsWith(`${q.name}/`))?.fits?.(w, p, k as Parameters<NonNullable<(typeof parts)[number]['fits']>>[2], at, x.give?.d) ?? null : null; };
   /** Picking its place begins at the nearest spot that will do. */
   function place(x: Offer): void {
     const p = me(); if (!p || !w) return; if (x.whyNot) { act(x); return; } const c = placeOf(w, p); let at = c + 3; let found = false; for (let d = 2; d < 9 && !found; d++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const q = c + dx * d + dy * d * WIDE; if (openAt(w, land, q) && !mayGo(x, q)) { at = q; found = true; break; } }
