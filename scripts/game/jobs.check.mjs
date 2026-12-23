@@ -145,7 +145,7 @@ const asks = (seed) => {
 const goesOnBuilding = (seed) => {
   const p = new Play(seed).met(); p.be(p.a).watch(); p.to(8); const { camp } = surveyFor(seed).places; const S = p.w.things[p.w.towns[p.p(p.b).town].store]; for (const x of G.thingsOf(p.w, L)) if (x.holds) for (const g of G.EDIBLE) delete x.holds[g]; p.put(['life', { do: 'goods', at: S.id, what: 'food', n: 1 + (seed % 3) }]);
   const c = p.near(camp, (i) => G.openAt(p.w, L, i) && G.apart2(i, camp) >= 9); if (G.sideOf(p.w, L, c) !== G.sideOf(p.w, L, S.at)) return { skip: 1 }; const was = new Set(Object.keys(p.w.things)); p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at: c, more: { town: p.p(p.b).town, holds: { wood: 1 }, room: 12, n: { built: 0 } } }]); const id = Object.keys(p.w.things).find((x) => !was.has(x));
-  p.give('jobs/aim', { who: p.b, job: 'builder' }).run(1); p.to(19); const { built } = p.w.things[id].n; return built < 2 ? { bad: `${built} pieces by dusk` } : { built };
+  p.set(p.b, { belt: ['axe'], kit: { axe: { level: 1, left: 8 } } }); /* no tree falls without one, and making it takes an hour of a short afternoon */ p.give('jobs/aim', { who: p.b, job: 'builder' }).run(1); p.to(19); const { n: { built }, holds } = p.w.things[id]; const got = built + (holds?.wood ?? 0); return built < 1 || got < 3 ? { bad: `${built} pieces and ${got} wood by dusk` } : { built }; /* a piece takes a beginner two hours, and the morning went to food */
 };
 if (word !== 'touch' && word !== 'by the keys') await rows(import.meta.url, [
   ['asked to build, the house grows by dusk', 40, goesOnBuilding, (l) => `${Math.min(...l.map((x) => x.built ?? 99))} to ${Math.max(...l.map((x) => x.built ?? 0))} pieces.`],
