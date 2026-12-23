@@ -1,13 +1,15 @@
 /* What the parts tell each other. A part imports from here and never from another part's folder. Until a part lands, its answers are the plain ones below.
  * The parts import this file, so it looks them up when it is asked and never while loading. */
-import type { Cell, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Thing, ThingId, Tick, TownId, TripId, World } from './types.ts';
+import type { Cell, Effect, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
 import { apart2, feeds, peopleOf, sideOf, stock, thingsOf, traitLevel } from './core.ts';
 import { PARTS } from './parts/all.ts';
 
 export interface Offers {
   /** Meals a day; have the first two met; the first store of the town they stay in, `NO_STORE` while it has none. What a town has is in all of its stores: `stock`, `storeBy` in the core. */
-  life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
+  life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId; starts(w: World, who: PersonId): readonly [own: Cell, other: Cell] | null }; // starts: where this one of the first two began, and the other; null once they have met. Before that each keeps to their own half
+  /** Where stones lie; the planted trees that can be cut, as the survey writes its own, with numbers from 1e6 on; the effects of one use of a tool; what is left of one they have with them, null for one that does not wear; how to come by a tool by themselves, from a store or made of a stick and a stone, null when there is no way now. */
+  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: 1 | 2 } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; LEVELS: Record<'axe' | 'spear', Record<1 | 2, { uses: number; speed: number }>> };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
@@ -39,7 +41,8 @@ function against(w: World, town: TownId, sign: 1 | -1): Goods {
 }
 
 const PLAIN: Offers = {
-  life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; } },
+  life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; }, starts: () => null },
+  hands: { stonesOf: () => [], trees: () => [], wears: () => [], left: () => null, arm: () => null, LEVELS: {} as Offers['hands']['LEVELS'] }, // the numbers are in `hands` alone
   river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to), by: (w, land, from, to) => (sideOf(w, land, from) === sideOf(w, land, to) ? [] : null) },
   night: {
     fireBy: (w, land, c) => {

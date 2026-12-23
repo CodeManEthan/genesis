@@ -4,7 +4,9 @@ import { apart2, fills, loads, roll, thingsOf } from '../../core.ts';
 import { GOODS, type Good, type LandId, type Person, type Survey, type Thing } from '../../types.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
 import { cellPx, isShallow, letterAt, midRiver, pxOfTile } from '../../page/ground.ts';
-import { FEATHER, SASH, SEWING, armful, drawBlaze, drawGlow, bramblePic, bushPic, gravelPic, heapPic, lyingPic, pathPic, rushPic, soggyPic, tumblePic } from './art.ts';
+import { grownTo } from './rules.ts';
+import { stonesOf } from './stones.ts';
+import { FEATHER, SASH, SEWING, armful, drawBlaze, drawGlow, bramblePic, bushPic, gravelPic, heapPic, lyingPic, pathPic, pebblePic, rushPic, saplingPic, soggyPic, tumblePic, twigsPic } from './art.ts';
 
 /* ---- fires ---- */
 export const firePic = (state: FireState, frame: number, shine: boolean): Pic => ({ key: `hands/fire|${state}|${state === 'dead' ? 0 : frame}|${shine ? 1 : 0}`, w: 64, h: 72, ax: 32, ay: 52, draw: (c, x, y) => {
@@ -23,8 +25,9 @@ export const cartPic = (full: number, goods: 'logs' | 'sacks', by?: PersonState 
 });
 
 /* ---- what lies between the two, and the shallows, once for each land ---- */
-const laid = new WeakMap<Survey, { gap: Stamp[]; river: ((frame: number) => Stamp) | null }>();
-function lay(v: View): { gap: Stamp[]; river: ((frame: number) => Stamp) | null } {
+interface Laid { gap: Stamp[]; about: Stamp[]; river: ((frame: number) => Stamp) | null }
+const laid = new WeakMap<Survey, Laid>();
+function lay(v: View): Laid {
   const s = v.w.lands[v.land].survey; const had = laid.get(s); if (had) return had; const gap: Stamp[] = [];
   s.gap.cells.forEach((c, i) => {
     const [x, y] = cellPx(c); const n = roll(v.w.seed, 'gap', v.land, c); const dx = (n % 7) - 3, dy = ((n >> 4) % 5) - 2; const at = (pic: Pic): void => { gap.push({ pic, x: x + dx, y: y + dy }); };
@@ -33,6 +36,10 @@ function lay(v: View): { gap: Stamp[]; river: ((frame: number) => Stamp) | null 
     else if (s.gap.kind === 'wet') { at(soggyPic(n >> 8)); if (n % 3) at(rushPic(n >> 12)); }
   });
   gap.sort((a, b) => a.y - b.y);
+  /* what bare hands take: the stones that can be picked up, and in the woods here and there a bush of nothing but sticks. They come off any bush */
+  const about: Stamp[] = stonesOf(v.w, v.land).map((c) => { const [x, y] = cellPx(c); return { pic: pebblePic(c), x, y }; }); const trees = new Set(s.trees.map((t) => t[1])); const not = new Set(s.gap.cells);
+  for (let c = 0; c < 80 * 92; c++) if (letterAt(v.w, v.land, c) === 'w' && !trees.has(c) && !not.has(c)) { const n = roll(v.w.seed, 'twigs', v.land, c); if (n % 14 === 0) { const [x, y] = cellPx(c); about.push({ pic: twigsPic(n >> 8), x: x + ((n >> 4) % 5) - 2, y }); } }
+  about.sort((a, b) => a.y - b.y);
   const shoal = s.places.shallows; let river: ((frame: number) => Stamp) | null = null;
   if (shoal !== undefined && v.map.river.length > 1) {
     const mid = midRiver(v.map, shoal); let lo = 0, hi = 0; const cells = Array.from({ length: 80 * 92 }, (_, c) => c).filter((c) => letterAt(v.w, v.land, c) === ':');
@@ -41,7 +48,7 @@ function lay(v: View): { gap: Stamp[]; river: ((frame: number) => Stamp) | null 
     const len = Math.max(3, Math.min(12, hi - lo + 0.7)); const [px, py] = pxOfTile(mid.gx, mid.gy); const W = 440, H = 300;
     river = (f) => ({ x: Math.round(px), y: Math.round(py), pic: { key: `hands/shallows|${v.w.seed}|${v.land}|${f}`, w: W, h: H, ax: W / 2, ay: H / 2, draw: (c, x, y) => { c.save(); c.translate(x - Math.round(px), y - Math.round(py)); drawShallows(c, r as [number, number][], mid.gx, mid.gy, v.map.riverWidth, len, f / 8); c.restore(); } } });
   }
-  const out = { gap, river }; laid.set(s, out); return out;
+  const out = { gap, about, river }; laid.set(s, out); return out;
 }
 /** The trees in a way that has been cleared: two of three are gone from the picture, and all of them stay in the survey. */
 export function thinned(w: View['w'], land: LandId): number[] {
@@ -49,7 +56,7 @@ export function thinned(w: View['w'], land: LandId): number[] {
 }
 
 /* ---- people ---- */
-const POSE: Record<string, PersonAct> = { fell: 'chop', clear: 'chop', forage: 'gather', fire: 'warm', relight: 'warm', spear: 'hammer', sack: 'gather', pack: 'sit', 'build-cart': 'hammer' };
+const POSE: Record<string, PersonAct> = { fell: 'chop', clear: 'chop', forage: 'gather', break: 'gather', stone: 'gather', plant: 'gather', fire: 'warm', relight: 'warm', cook: 'warm', 'fire-away': 'gather', axe: 'hammer', spear: 'hammer', sack: 'gather', pack: 'sit' };
 const CHORES: readonly PersonAct[] = ['gather', 'hammer', 'chop', 'gather'];
 const SIGNS: Partial<Record<Person['trait'], Shift['over']>> = { adventurous: FEATHER, charismatic: SASH };
 /** What they are at: a pose, and which way they turn for it. */
@@ -77,17 +84,18 @@ function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
 const here = (v: View, p: Person): number => { const { gx, gy } = v.where(p); return Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40); };
 
 export const painters: Painter[] = [{
-  kinds: ['hands/fire', 'hands/heap', 'hands/path', 'hands/cart', 'hands/lying'],
+  kinds: ['hands/fire', 'hands/heap', 'hands/path', 'hands/cart', 'hands/lying', 'hands/sapling'],
   things: (v, x): Stamp[] => {
     if (x.kind === 'hands/path') return []; const { gx, gy } = v.at(x.at); const [px, py] = pxOfTile(gx, gy);
     if (x.kind === 'hands/fire') return [{ pic: firePic(fireState(v, x), frameOf(v, x), false), x: px, y: py }];
+    if (x.kind === 'hands/sapling') { const k = grownTo(v.w, x); return [{ pic: saplingPic(k >= 1 ? 2 : k >= 1 / 3 ? 1 : 0, Number(x.id.slice(1))), x: px, y: py }]; }
     if (x.kind === 'hands/heap') return [{ pic: heapPic(x.holds ?? {}), x: px, y: py }];
     if (x.kind === 'hands/lying') return [{ pic: lyingPic(String(x.n.what)), x: px, y: py }];
-    const full = Math.ceil((loads(x.holds ?? {}) / (x.room ?? 8)) * 4); const by = x.puller ? v.w.people[x.puller] : null; if (!by) return [{ pic: cartPic(full, goodsOf(x)), x: px, y: py }];
+    const full = Math.ceil((fills(x.holds ?? {}) / (x.room ?? 24)) * 4); const by = x.puller ? v.w.people[x.puller] : null; if (!by) return [{ pic: cartPic(full, goodsOf(x)), x: px, y: py }];
     const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }), x: bx, y: bw }];
   },
   ground: (v): Stamp[] => {
-    const { gap, river } = lay(v); const out: Stamp[] = []; if (river) out.push(river(Math.floor(v.clock * 3) % 8));
+    const { gap, about, river } = lay(v); const out: Stamp[] = [...about]; if (river) out.push(river(Math.floor(v.clock * 3) % 8));
     const ways = thingsOf(v.w, v.land, 'hands/path'); if (!ways.length) out.push(...gap); for (const x of ways) x.way?.cells.forEach((c, i) => { const [px, py] = cellPx(c); out.push({ pic: pathPic(c * 7 + i), x: px, y: py }); }); return out;
   },
   shine: (v): Stamp[] => {

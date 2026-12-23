@@ -5,10 +5,10 @@ import { PARTS } from '../parts/all.ts';
 const GOOD: Record<Good, string> = { wood: 'wood', food: 'food', withies: 'sticks', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'raw meat', seed: 'tree seeds', roast: 'cooked meat' };
 /** What somebody holds in the hand, wears or carries on the back, by the name the rules have for it. */
 const GEAR: Record<string, string> = { line: 'fishing line', mallet: 'hammer', pack: 'backpack', yoke: 'water pole', pelt: 'fur' };
-/** A word of the rules as it is shown: 'hide' is leather, and '2 wood, 1 withies' is '2 wood, 1 twigs'. A name stays as it is. */
+/** A word of the rules as it is shown: 'hide' is leather, and '2 wood, 1 withies' is '2 wood, 1 stick'. A name stays as it is. */
 export const plain = (v: string | number): string => { const one = (x: string): string => (Object.hasOwn(GOOD, x) ? GOOD[x as Good] : Object.hasOwn(GEAR, x) ? GEAR[x] : x); return typeof v === 'number' ? String(v) : /^\d+ [a-z]+(, \d+ [a-z]+)*$/.test(v) ? v.replace(/[a-z]+/g, one) : one(v); };
-/** One of them is 'one twig'. */
-export const single = (t: string): string => t.replace(/\b1 twigs\b/g, '1 twig');
+/** One of them is '1 stick'. */
+export const single = (t: string): string => t.replace(/\b1 (stick|tree seed)s\b/g, '1 $1');
 export const goodName = (g: Good): string => GOOD[g];
 /** '4 wood, 2 food', what is eaten last. */
 export const holdings = (h: Goods | undefined): string => single(GOODS.filter((g) => h?.[g]).sort((a, b) => Number(!!FEEDS[a]) - Number(!!FEEDS[b])).map((g) => `${h![g]} ${GOOD[g]}`).join(', '));
@@ -24,7 +24,7 @@ PLACE.den = 'The far wood';
 
 export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
-  return single(l.replace(/\{(\w+)\}/g, (_, k: string) => { const v = s.with?.[k]; return v === undefined ? '' : plain(v); }));
+  return single(l.replace(/\{(\w+)\}/g, (_, k: string) => { const v = s.with?.[k]; return v === undefined ? '' : k === 'town' && v === '' ? 'the camp' : plain(v); }).replace(/^the camp/, 'The camp')); // a town without a name is a camp
 }
 /** The small line below a button, the price or what it takes: in `words.ts` of a part it has the key of the button and a plus, 'lie-out' and 'lie-out+'. Empty when there is none. */
 export const small = (s: Say): string => { const [part, key] = s.key.split('/'); return (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}+`] === undefined ? '' : words({ ...s, key: `${s.key}+` as Say['key'] }); };
@@ -40,6 +40,6 @@ const wide = (t: string): number => { let n = 0; for (const c of t) n += 'ijlt.,
 export const linesOf = (t: string, most: number): number => { let n = t ? 1 : 0, at = 0; for (const w of t.split(' ')) { const k = wide(w); if (at && at + 0.5 + k > most) { n++; at = k; } else at += (at ? 0.5 : 0) + k; } return n; };
 /** So many letters go into a line below a square button, and into one on the pages behind More and Make; and so many lines there are at most. */
 export const LINE = { square: 11.5, page: 14.5, most: 2 } as const;
-export const thingName = (x: Thing): string => { const [part, kind] = x.kind.split('/'); if (kind === 'lying') return plain(x.n.what ?? 'Something').replace(/^./, (c) => c.toUpperCase()); return (PARTS as Record<string, { part: { things?: Record<string, { label: string }> } }>)[part]?.part.things?.[kind]?.label ?? (kind === 'house' ? 'House' : kind.replace(/^./, (c) => c.toUpperCase())); };
+export const thingName = (x: Thing): string => { const [part, kind] = x.kind.split('/'); if (kind === 'store') return x.n.basket ? 'Basket' : 'Store'; if (kind === 'lying') return plain(x.n.what ?? 'Something').replace(/^./, (c) => c.toUpperCase()); return (PARTS as Record<string, { part: { things?: Record<string, { label: string }> } }>)[part]?.part.things?.[kind]?.label ?? (kind === 'house' ? 'House' : kind.replace(/^./, (c) => c.toUpperCase())); };
 /** 'Early morning', for a line that has no room for a clock. */
 export const hourName = (h: number): string => (h < 5 ? 'Deep night' : h < 7 ? 'Dawn' : h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : h < 18 ? 'Evening' : h < 20 ? 'Dusk' : h < 23 ? 'Night' : 'Deep night');

@@ -1,8 +1,10 @@
-import { isGrown, thingsOf } from '../../core.ts';
-import { GOODS, type Good, type Person, type ThingId, type Town } from '../../types.ts';
+import { isGrown, stock, storesOf, thingsOf } from '../../core.ts';
+import type { Person, ThingId, World } from '../../types.ts';
+import { INSIDE_CSS, Inside, Row } from '../../page/Inside.tsx';
+import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { goodName, single } from '../../page/words.ts';
-import { fare, larderOf, pileOf } from './larder.ts';
+import { holdings } from '../../page/words.ts';
+import { fare, larderOf } from './larder.ts';
 
 const BEHIND = ['has eaten', 'one meal behind', '2 meals behind', '3 meals behind', '4 meals behind'] as const;
 /** Health and hunger of whoever is picked. */
@@ -17,20 +19,22 @@ function Body({ v, picked }: PanelProps) {
     </dl>
   );
 }
-/** What a town, or the pile at the camp, has to eat, and what goes in a day. Never how long it would last. */
-function Food({ v, picked }: PanelProps) {
-  const x = v.w.things[picked as `x${number}`]; const t: Town | undefined = v.w.towns[picked as Town['id']] ?? Object.values(v.w.towns).find((q) => q.store === x?.id) ?? (x?.id === pileOf(v.w) && x.town ? v.w.towns[x.town] : undefined); if (!t) return null; const st = v.w.things[x?.id ?? t.store]; const own = !x || x.id === t.store; const l0 = larderOf(v.w, (st?.id ?? t.store) as ThingId); const l = GOODS.filter((g) => st?.holds?.[g]);
-  const heaps = thingsOf(v.w, t.land).filter((h) => h.town === t.id && h.kind === 'hands/heap').length;
+/** What a camp or a town has to eat, and what goes in a day: never how long it would last. Of a basket or a store first what is in that one, for there may be several, and then all of them together. */
+function Food(o: PanelProps) {
+  const w = o.v.w as World; const t = townAt(w, o.picked); if (!t) return null; const x = w.things[o.picked as ThingId]; const l = larderOf(w, t.id); const n = storesOf(w, t.id).length;
+  const heaps = thingsOf(w, t.land).filter((h) => h.town === t.id && h.kind === 'hands/heap').length; const all = holdings(stock(w, t.id));
   return (
-    <dl className="gl">
-      <div><dt>To eat</dt><dd>{l0 && fare(l0)}</dd></div>
-      <div><dt>In store</dt><dd>{l.length ? single(l.map((g: Good) => `${st!.holds![g]} ${goodName(g)}`).join(', ')) : 'nothing yet'}</dd></div>
-      {own && heaps > 0 && <div><dt>Outside</dt><dd>{heaps} {heaps === 1 ? 'pile' : 'piles'}</dd></div>}
-    </dl>
+    <>{x && <Inside x={x} {...o} />}
+      <dl className="gl">
+        <Row is="To eat">{l && fare(l)}</Row>
+        {(!x || n > 1) && <Row is={x ? 'In all' : 'Kept'}>{all || 'nothing yet'}{n > 1 ? `, in ${n} places` : ''}</Row>}
+        {!x && !n && <Row is="Basket">none yet. Everybody keeps what is in their hands</Row>}
+        {heaps > 0 && <Row is="Outside">{heaps} {heaps === 1 ? 'pile' : 'piles'}</Row>}
+      </dl></>
   );
 }
 const css = `
 .gl { margin: 0; display: grid; gap: 4px; } .gl > div { display: flex; gap: 10px; align-items: baseline; } .gl dt { flex: 0 0 84px; color: #5f5872; } .gl dd { margin: 0; flex: 1; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }
 .gl-bar { display: inline-flex; gap: 2px; } .gl-bar i { width: 7px; height: 12px; border-radius: 2px; background: #d8cfc0; } .gl-bar i.on { background: #2f7f68; } .gl-bar i.mid { background: #c9862a; } .gl-bar i.low { background: #b3372f; }
 `;
-export const panels: Panel[] = [{ slot: 'card', Show: Body, css }, { slot: 'town', Show: Food, css: '' }];
+export const panels: Panel[] = [{ slot: 'card', Show: Body, css: css + INSIDE_CSS }, { slot: 'town', Show: Food, css: '' }];

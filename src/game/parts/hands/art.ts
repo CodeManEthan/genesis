@@ -1,5 +1,5 @@
 /* What arms hold, what lies about, the little obstacles, and the three signs of a trait. Everything here stands on its anchor and is drawn once. */
-import { PAL, buildBush, buildReeds, buildRock, diamond, mulberry32, poly, rect, shade, type Ctx, type Pt } from '../../../art.ts';
+import { PAL, buildBush, buildReeds, buildRock, buildTree, diamond, mulberry32, poly, rect, shade, type Ctx, type Pt } from '../../../art.ts';
 import { drawBeam, drawPerson, drawTorch, type Look, type PersonState } from '../../../art-people.ts';
 import { drawBogPool } from '../../../art-ground.ts';
 import { markerTip } from '../../../marker.ts';
@@ -68,6 +68,26 @@ export function drawLying(c: Ctx, x: number, y: number, what: string): void {
   else if (what === 'sack') { poly(c, diamond(x, y, 20), PAL.shadow); rect(c, x - 7, y - 3, 14, 4, CLOTH); rect(c, x - 5, y - 4, 9, 1, shade(CLOTH, 0.2)); rect(c, x + 5, y - 3, 3, 3, shade(CLOTH, -0.2)); rect(c, x - 3, y - 2, 6, 1, shade(CLOTH, -0.16)); rect(c, x + 4, y - 4, 1, 4, PAL.woodDark); }
   else { rect(c, x - 7, y, 14, 2, PAL.shadow); drawBeam(c, x - 7, y, x + 5, y - 2, 2, PAL.wood, PAL.woodDark); if (what === 'torch') rect(c, x + 4, y - 4, 4, 4, '#3a3040'); else { rect(c, x + 3, y - 6, 4, 7, PAL.stoneDark); rect(c, x + 7, y - 6, 1, 7, '#eef2f4'); } }
 }
+/* ---- what bare hands take, and trees that were planted ---- */
+/** A stone that can be picked up, with a small one beside it. */
+export function drawPebble(c: Ctx, x: number, y: number, seed: number): void {
+  const way = seed % 2 ? 1 : -1; rect(c, x - 5, y + 1, 11, 1, PAL.shadow); rect(c, x - 3, y - 5, 6, 1, PAL.stoneLight); rect(c, x - 4, y - 4, 8, 4, PAL.stone); rect(c, x - 4, y - 4, 4, 1, PAL.stoneLight); rect(c, x - 3, y - 3, 2, 1, '#eef2f4'); rect(c, x + 2, y - 3, 2, 4, PAL.stoneDark); rect(c, x - 3, y, 6, 1, PAL.stoneDark);
+  rect(c, x + way * 7 - 1, y - 1, 3, 2, PAL.stone); rect(c, x + way * 7 - 1, y - 1, 2, 1, PAL.stoneLight);
+}
+export const pebblePic = (n: number): Pic => ({ key: `hands/pebble|${n & 1}`, w: 24, h: 16, ax: 12, ay: 10, draw: (c, x, y) => drawPebble(c, x, y, n & 1) });
+/** A bush of bare sticks with few leaves: straight ones to break off. */
+export function drawTwigs(c: Ctx, x: number, y: number, seed: number): void {
+  const r = mulberry32(seed + 19); poly(c, diamond(x, y, 16), PAL.shadow); for (let i = 0; i < 7; i++) { const to = x + Math.round((i - 3) * 2.6 + r() * 2 - 1), up = 10 + Math.floor(r() * 6) - Math.abs(i - 3); drawBeam(c, x + Math.round((i - 3) * 0.7), y, to, y - up, 1, i % 2 ? PAL.woodLight : PAL.wood, PAL.woodDark); if (i % 2 === 0) { rect(c, to - 1, y - up - 1, 2, 2, PAL.leaf[0]); rect(c, to + (i > 3 ? 1 : -2), y - up + 3, 2, 1, PAL.leafDark); } }
+}
+export const twigsPic = (n: number): Pic => ({ key: `hands/twigs|${n & 3}`, w: 32, h: 28, ax: 16, ay: 20, draw: (c, x, y) => drawTwigs(c, x, y, n & 3) });
+/** The land's own trees, by the numbers they are drawn from there: oak, pine, birch and fir. */
+const KINDS = [[0, 11, 37], [1, 23, 41], [4, 107, 33], [6, 127, 39]] as const;
+/** What was planted: 0 a shoot of two leaves in turned earth, 1 a little tree tied to a stick, 2 grown, and then like any tree of the land. */
+export const saplingPic = (stage: 0 | 1 | 2, n: number): Pic => ({ key: `hands/sapling|${stage}|${stage === 2 ? n % 20 : 0}`, w: 64, h: 72, ax: 32, ay: 60, draw: (c, x, y) => {
+  if (stage === 2) { const [kind, from, by] = KINDS[n % 4]; const s = buildTree(kind, from + (n % 5) * by); c.drawImage(s.c, x - s.ox, y - s.oy); return; }
+  poly(c, diamond(x, y, 14), PAL.dirtPale); for (let i = -4; i < 5; i += 2) rect(c, x + i, y + ((i >> 1) & 1), 1, 1, PAL.dirtEdge); if (!stage) { rect(c, x, y - 6, 1, 6, PAL.leafDark); rect(c, x - 3, y - 7, 3, 2, PAL.leaf[1]); rect(c, x + 1, y - 8, 3, 2, PAL.leaf[0]); return; }
+  rect(c, x + 3, y - 13, 1, 13, PAL.woodLight); rect(c, x, y - 12, 1, 12, PAL.wood); rect(c, x, y - 8, 4, 1, CLOTH); for (const [dx, dy, w, h] of [[-5, -13, 11, 4], [-4, -16, 9, 4], [-3, -18, 6, 3]] as const) rect(c, x + dx, y + dy, w, h, PAL.leaf[0]); rect(c, x - 5, y - 10, 11, 1, PAL.leafDark); rect(c, x + 2, y - 15, 4, 5, PAL.leafDark); rect(c, x - 3, y - 16, 4, 3, PAL.leaf[1]); rect(c, x - 1, y - 19, 3, 1, PAL.leaf[1]);
+} });
 export const lyingPic = (what: string): Pic => ({ key: `hands/lying|${what}`, w: 40, h: 20, ax: 20, ay: 13, draw: (c, x, y) => drawLying(c, x, y, what) });
 
 /* ---- ground: a cleared way, and what lies between the two ---- */
