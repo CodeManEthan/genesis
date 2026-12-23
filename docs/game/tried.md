@@ -1032,3 +1032,71 @@ Every part offers what can be done by its own rules, and nine of them in one pla
 | `night`, every button | A spear no longer puts the torch out; a sack does | A light that goes out without a word |
 
 `buttons` is new: seven rows in thirty valleys, with a store, a bed, a fire, a cart, a barrel, a heap, a bush, a tree and a companion within reach.
+
+More of them, once every part was there. Nobody sits still any more: whoever has nothing asked of them works, builds, mends and sleeps in a bed. Most of these rows had counted on an empty valley.
+
+| Check | What changed | It still fails when |
+| --- | --- | --- |
+| `night`, six days, a biter on the far bank | Somebody who is up by an order is not counted as lying in the dark | Somebody lies in the open without a light with a bed or a fire in reach |
+| `night`, a bed too few, near and far | One trait for all; sites are taken away at dusk and the houses are sound. A house ended by night, or a rough one mended, gave the bed that was to be missing | Nobody keeps the fire, or the night goes otherwise far away than near |
+| `night`, a light before setting out | They are good builders, so that the post they put up is one that lasts | A squad sets out in the dark without a light |
+| `homes`, the time of a house, a bed short, moving out | Those who build are good at it, rested and fed; for moving out nobody is given other work | A house takes longer or shorter than the page says, somebody sleeps outside with a bed free |
+| `homes`, elbows and a cell that is taken | Plans of others are cleared, sites of the town are taken away | A house shuts somebody in, or stands on something |
+| `river`, the raft, the bridge, the walk to the goal | Builders are masters where the row is about the river and not about who may build | The raft or the bridge cannot be begun, ended or used with everything there |
+| `river`, twelve over, and swept away | Loads are counted by the sums of the game; the place to go to is no shallow; the boar is not there | A load is lost at a crossing, somebody swept away does not come out where the page said |
+| `hands`, a cart by one and by three | Good builders | The cart is rough for somebody good, three are no faster |
+| `hands`, a night in a house and by a fire | It lies down by the fire that was asked for | Rest is not what the button said |
+| `hands`, a cart by three, whoever ends it. New | | The cart ends without wood being paid, or not at all, when somebody else than the one with the last load ends it. It fails on the core as it was |
+| `life`, hungry days | Everybody has the same trait and no job | Hunger comes earlier or later than its rule |
+| `together`, over the river | The wolves that are met have met people before | Somebody is bitten beside a light, or nobody without |
+| `tidy`, food by its name | Two rows for the files of `jobs`: fish and game are its own | A part other than these names a food instead of asking what can be eaten |
+| `jobs`, thirty people and a master who dies | The made-up work inside the check is gone, `work` shares it out. "One job" goes by what somebody is, as the page shows it, and not by what they did most: everybody digs and hauls a little | Under 3 hunters, a trade with nobody, more than 60 in 100 at one, rough houses, no next master in time |
+| `jobs`, fished empty, a day beside somebody better, rough and sound | The others sit still; points are counted from the morning on; five turns at a house and not six, because the last fell into the night; a house the town built there meanwhile is taken away | A spot gives more than it has, nothing is learned beside somebody better, a grade that is not its builders' |
+| `traits`, all rows with work | The made-up work is gone. `counted` listens to what the parts do. Goods that come to an end in 64 days are kept at 300, so that a town does not run out of things to do | See the row below |
+| `traits`, thirty people, 64 days | Three runs with the traits passed round, and the middle of them, instead of one: who gets which job is chance | One trait does over 5 in 100 more or less than the others in the middle of 20 valleys, over 25 in one of them, or 10 for a whole town |
+| `traits`, near and far | The mean of ten people for each trait and not each person: near and far do not give the same person the same work | Growing goes on otherwise when nobody looks, or not at all |
+
+### How fast a trait grows
+
+Work was made up inside the check before, and all of the hardy and the charismatic were past level 1 within 64 days. With the work of the game it was still nearly all of them. Now the hardy need 5 hours of a day and the charismatic 4, company counts within 17 cells and not the whole valley, and a night asleep no longer goes faster for company.
+
+| 64 days, nobody steering | Adventurous | Hardy | Charismatic |
+| --- | --- | --- | --- |
+| Past level 1 in a town of thirty | 35 in 100 | 31 in 100 | 50 in 100 |
+| In a town of twelve | 8 | 83 | 81 |
+| Whoever goes for it | day 24 | day 24 | day 24 |
+
+In a small town there is more to do for each, and everybody works beside somebody, so more get there. The adventurous do not: the way to the wood is short.
+
+### What nine parts did to each other
+
+- **A house over a long house.** A town short of beds laid out a house on the ring of a long house that was begun, and it could never be ended. `homes` leaves five cells round it.
+- **Shared work without pay.** Whoever ended a cart was asked for the last load, also when somebody else held it. The core asks before the helpers' own steps move on.
+- **Two loads on one fire.** `hands` and the watch of the night both brought wood at 19. The watch takes the task over and brings what is missing until morning.
+- **Berries on the boar's ground.** Nobody goes there by themselves or by an order any more. By the button it can be done, and the button says what a charge costs.
+- **The yard.** The best builder and the best who is no master yet work at it day after day. In a town of 8 with a master builder it comes before the ways. The next master is there on day 27 in the middle.
+- **Mending** goes for rafts and carts as for houses, and a rough raft can be made sound.
+
+### `wave-2`, and that each row can fail
+
+Each was run once more on a copy with one line broken.
+
+| Row | The line that was broken | What it said |
+| --- | --- | --- |
+| Two, four and twelve by themselves | No house is laid out; nothing to do is given out; wood is counted twice | 3 beds for 4 on day 30; 3 beds for 12; wood does not add up |
+| How fast traits grow | Nothing is lost on a day off; the hardy need 13 hours | 78 of 100 hardy; none of them |
+| A squad over the river at dusk | Wolves are never there; no light keeps a wolf off | Without a light nobody is bitten either; bitten 5 times with one |
+| Berries by the boar | An order does not ask for his ground; the button has no price | Sent to pick there; the button does not say it |
+| The master dies | Houses are laid out over a long house | Not offered to the next master |
+| Asked to take up a trade in a squad | What was asked for is forgotten | They are nothing |
+| Saved, closed ten days | A save leaves out who leads | Another world than without the save |
+
+A long house that lost its builder is ended by the next master, on the same spot, with what was brought. Until there is one the button says it takes a master. In 2 valleys of 6 there is no open ground for one at all.
+
+### Asked for, and not done
+
+- **`fed` for `traits` in `OWNERS`.** What is over from a meal is kept by `traits` itself and holds. The line would change the core and what is saved, for nothing that can be seen.
+- **A bow and a hot drink in the list of `work`.** Tasks do not know who has a bow, nor whether there was a drink today, so a town would make them without end.
+- **A net, a boat and a long house in it.** Their loads have to be brought to a spot in several trips, and `work` has no step for that. A long house also needs open ground that is rare. By the button all three can be made.
+- **The sign of a trait on those who pull a cart on a raft.** The picture belongs to `traits`, and a part does not take pictures from another.
+- **Wood that was brought to a long house that was begun** is carried home by the town when it lies there for long. The button says what is missing, and it is brought again. It could be kept there by a claim.
