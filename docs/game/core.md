@@ -3,6 +3,30 @@
 `src/game/core.ts` and `src/game/save.ts`, whole. This page shows the files as they are: `scripts/game/docs.mjs` writes them here, and `tidy` fails when they differ. Change them only as section 8 of the foundation says: the laws in
 [the foundation](foundation.md), section 9, are run on these lines, and the same log must give the same world. The types are in section 3 there.
 
+## How it is quick
+
+### What is kept beside the world
+
+A world is plain data, and working everything out of it anew for each of 5,000 people would take seconds. So the core and the parts keep lists beside it, in `WeakMap`s. None of them is ever saved, and none may change an answer: a copy, a world opened from its text and one that has been lived give the same.
+
+- **Whose plan may be another.** `stir` names a person whose `plan`, `steps`, `by`, `stays`, `down` or `load` was changed, `shuffled` says it may be anybody. There is one list for a land, and each asker (`work`, `homes`, `sites`, `hands`, `arms`, `core`) reads on from where it stopped: `stirredIn`. Whoever changes one of these fields outside `apply` has to call one of the two. Between two runs of `live` nothing is forgotten any more, so a check that changes somebody by hand calls `touched`.
+- **How many are at what.** `tally` counts names that follow from a plan: who lies in which bed, who builds where, who helps with one piece of work. Only those who were named are looked at again.
+- **The law about it.** `what is kept beside the world, after every tick` works out the lists, the heads, the counts and the promises of `work` anew after each tick of five played logs and of the world of 5,000, and compares. A place that forgets to call `stir` shows there and not three hours later in a town that starves.
+- **`moves`** goes up when goods or things move, `moves.sets` when it is not somebody's own, `moves.folk` when practice, aim or who lives where may be another. While a number stays the same nobody looks again.
+
+`next` may read all of it and writes nothing into the world, but for `soughtIn`: the numbers of what nobody found. They are in the world, in `Land.none`, because the next one who asks answers by them.
+
+### Near and far
+
+- **A beat.** Somebody near who only goes on with what they are at is moved on by `goesBy` alone. `beatOf` keeps what it hangs on: the plan, the load, the ground, the hour. They come first in a tick, and then everybody to whom something happens.
+- **How long a walk takes far off.** `walkFar` reckons a walk from the one map there is about the store of a town, so that not every tree needs a map of its own. To and from the store it is exact; over many walks it is off by 0.1%. For towns under 24 people, with a cart, over the river and away from home it is looked up as it is near.
+- **`aboutAt`** says about where somebody far off is, for whoever only needs to know whether they are close. `isNear` says whether a land is lived tick by tick.
+- **`reach`** compares two numbers: each piece of ground that hangs together has one.
+
+### How a copy is written
+
+A person is a list: first a number that says which fields follow, then those that are not plain. A plan is a list as well, and work that is done twice is written once with a number behind it. `KEYS` in `save.ts` is the order: what is new goes at the end, and it does not compile while a field is missing. A copy written before that, with every name, still opens.
+
 ## `src/game/core.ts`
 
 ```ts
@@ -782,8 +806,8 @@ export function awayEnd(w: World): void { for (const p of peopleOf(w)) if (still
 export const MOST_AWAY = 480 * 24; // hours: a broken clock cannot ask for more
 export const offersOf = (w: World, p: Person, parts: readonly Part[]) => { const c = placeOf(w, p); const q0 = p.plan?.steps[0]?.do === 'go' ? { ...p, u: uOf(c), v: vOf(c) } : p; return parts.flatMap((q) => q.offers?.(w, q0) ?? []).sort((a, b) => (a.rank ?? 5) - (b.rank ?? 5)); }; // the page shows two, the rest behind 'more'
 export const landsOf = (w: World): LandId[] => Object.keys(w.lands).sort() as LandId[];
-/** The story's next step: the first part in STORY order that has one. */
-export const goalOf = (w: World, parts: readonly Part[]): Goal | null => { for (const n of STORY) { const g = parts.find((q) => q.name === n)?.goal?.(w); if (g) return g; } return null; };
+/** The story's next step: the first part in STORY order that has one, and before that whatever has been begun. */
+export const goalOf = (w: World, parts: readonly Part[]): Goal | null => { let first: Goal | null = null; for (const n of STORY) { const g = parts.find((q) => q.name === n)?.goal?.(w); if (g?.now) return g; first ??= g ?? null; } return first; };
 /** Bring one person up to a tick. */
 function lag(w: World, p: Person, to: Tick, bag: Bag): void {
   const now = w.t; const from = p.lived; if (from >= to) return;

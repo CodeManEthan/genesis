@@ -44,5 +44,10 @@ export function drawBow(c: Ctx, x: number, y: number, s: PersonState, pull: numb
 export function drawRim(c: Ctx, x: number, y: number, cells: readonly (readonly [number, number])[]): void {
   const has = new Set(cells.map(([u, v]) => `${u},${v}`)); for (const [u, v] of cells) { const px = x + u * CW - 8; const py = y + v * CH - 4; for (const [du, dv, dx, dy, w, h] of [[1, 0, 15, 0, 1, 8], [-1, 0, 0, 0, 1, 8], [0, 1, 0, 7, 16, 1], [0, -1, 0, 0, 16, 1]]) if (!has.has(`${u + du},${v + dv}`)) for (let i = 0; i < Math.max(w, h); i += 4) rect(c, px + dx + (w > 1 ? i : 0), py + dy + (h > 1 ? i : 0), w > 1 ? 3 : 1, h > 1 ? 3 : 1, '#e0b98a'); }
 }
+/** Round his head while he is dizzy: five stars that can be seen over any tree and by night. */
+export function drawStars(c: Ctx, x: number, y: number, turn: number): void {
+  const l = Array.from({ length: 5 }, (_, i) => { const a = (turn + i / 5) * Math.PI * 2; return [Math.round(x + Math.cos(a) * 17), Math.round(y + Math.sin(a) * 6), Math.sin(a)]; }).sort((a, b) => a[2] - b[2]); // the nearer ones over the others
+  for (const [px, py] of l) { for (const [dx, dy, w, h] of [[-4, -1, 9, 3], [-1, -4, 3, 9], [-3, -3, 7, 7]]) rect(c, px + dx, py + dy, w, h, '#4b3a35'); for (const [dx, dy, w, h] of [[-3, 0, 7, 1], [0, -3, 1, 7], [-2, -1, 5, 3], [-1, -2, 3, 5]]) rect(c, px + dx, py + dy, w, h, '#ffd84a'); rect(c, px - 1, py - 1, 2, 2, '#fff8d6'); }
+}
 /** Where to stand for the next hurdle: a broken ring on the grass. */
 export function drawSpot(c: Ctx, x: number, y: number, beat: number): void { for (let i = 0; i < 24; i++) if ((i + beat) % 6 < 4) { const a = (i / 24) * Math.PI * 2; rect(c, Math.round(x + Math.cos(a) * 11), Math.round(y + Math.sin(a) * 5.5), 2, 2, PAL.shadow); rect(c, Math.round(x + Math.cos(a) * 11), Math.round(y + Math.sin(a) * 5.5) - 1, 2, 2, '#fff3cf'); } }

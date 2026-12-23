@@ -116,7 +116,31 @@ const belt = (seed) => {
   const t = p.w.lands[L].survey.trees.find((x) => G.openAt(p.w, L, x[1]) && G.sideOf(p.w, L, x[1]) === 'h' && G.apart2(x[1], p.at(p.a)) < 900); const act = { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' }; p.put(move(p.b, t[1])); p.set(p.b, { by: null, load: { food: 2 }, plan: { from: 'hands', why: { key: 'hands/wood' }, steps: [{ do: 'act', act }], gone: 0, start: t[1] } }); G.forget(p.w); const food = p.bag.flow.food ?? 0; p.run(400); if (!p.w.lands[L].felled.includes(t[0])) return { bad: 'somebody with full arms never fells it' }; if ((p.bag.flow.food ?? 0) !== food) return { bad: 'what they carried is gone' }; return {};
 };
 
+/* ---- what costs health, what they have in the arms, what is for carts ---- */
+/** On his ground by a bush: what may cost health is not the first while anything harmless can be pressed. On the grass with food or wood: what makes it safe. And sent to a bush from outside they stop on the grass before it. */
+const dear = (seed) => {
+  const p = new Play(seed).met(); p.alone(); at(p, 10); const bushes = G.thingsOf(p.w, L, 'boar/bush'); if (!bushes.length) return { skip: 1 }; const home = p.store().at; let his = 0;
+  for (const x of bushes) {
+    const c = G.offers.boar.before(p.w, L, home, x.at); if (!G.openAt(p.w, L, c) || G.offers.boar.minds(p.w, L, c)) return { bad: `sent to a bush they go onto his ground, to ${c}` }; if (G.apart2(c, x.at) > 36 && G.reach(p.w, L, home, x.at)) return { bad: `they stop ${G.apart2(c, x.at)} off` }; if (!G.offers.boar.minds(p.w, L, x.at) && c !== x.at) return { bad: 'they stop where there is no need' };
+    p.put(move(p.a, x.at)); p.set(p.a, { load: {}, hand: null, health: 10 }); p.put(heap({ stone: 1 }, p.at(p.a) + 1)); const l = see(p).near; const pick = l.find((o) => o.act.kind === 'boar/pick'); if (!pick?.hurts) continue; his++; if (l[0].hurts && l.some((o) => !o.hurts && !o.whyNot)) return { bad: `first what costs health: ${list(p, l)}` }; if (!G.words(pick.say, true) && !pick.say.with?.n) return { bad: 'the price is not said' };
+  }
+  p.set(p.a, { load: { wood: 1 } }); let ring = null; for (let i = 0; i < WIDE * G.HIGH && ring === null; i++) if (G.apart2(i, bushes[0].at) <= 200 && G.openAt(p.w, L, i) && !G.offers.boar.minds(p.w, L, i)) { p.put(move(p.a, i)); if (p.offer('boar/hurdle')) ring = i; } if (ring !== null) { p.put(move(p.a, ring)); p.set(p.a, { load: { wood: 1 } }); const l = see(p).near; if (l.find((o) => o.act.kind !== 'river/lay')?.act.kind !== 'boar/hurdle') return { bad: `by the ring with wood: ${list(p, l)}` }; }
+  return { his };
+};
+/** At dusk with wood in the arms, a house that is being built and a bed at hand: first the wood, then the bed. Deep in the night the bed. Without anything in the arms the bed. */
+const laden = (seed) => {
+  for (const [hour, load, want] of [[18, { wood: 2 }, 'homes/stack'], [19, { wood: 2 }, 'homes/stack'], [21, { wood: 2 }, 'homes/lie'], [19, {}, 'homes/lie']]) for (const worn of [true, false]) {
+    const p = new Play(seed).met(); p.alone(); const c = placesOf(p).tree; at(p, hour); p.put(thing('homes', 'house', c - 2, { town: 't2', beds: 3, light: { r: 3, to: -1 }, n: { grade: 'sound' }, door: c - 1 }), thing('homes', 'site', c + 2, { town: 't2', holds: { wood: 1 }, room: 12, n: { built: 3 }, door: c + 1 }), move(p.a, c)); p.set(p.a, { load, hand: null, worn, health: 10 }); G.forget(p.w); const l = see(p).near;
+    if (l[0]?.act.kind !== want) { if (want === 'homes/lie' && !worn && hour === 19 && l[0]?.act.kind === 'homes/build') continue; return { bad: `at ${hour} with ${JSON.stringify(load)}, worn ${worn}: ${list(p, l)}` }; } if (load.wood && hour < 20 && worn && l[1]?.act.kind !== 'homes/lie' && l[1]?.act.kind !== 'hands/put') return { bad: `the bed is not second at ${hour}: ${list(p, l)}` };
+  } return {};
+};
+/** A way for carts is the last thing to do as long as there is no cart, and none of the last with one. */
+const paths = (seed) => {
+  const p = new Play(seed).met(); p.alone(); at(p, 10); const { gap } = surveyFor(seed); let c = null; for (const x of gap.cells) for (let d = -3; d <= 3 && c === null; d++) for (const i of [x + d, x + d * WIDE]) if (c === null && G.openAt(p.w, L, i)) { p.put(move(p.a, i)); if (p.offer('hands/clear')) c = i; } if (c === null) return { skip: 1 };
+  p.put(heap({ stone: 1 }, c), thing('food', 'x', 0)); p.w.things = Object.fromEntries(Object.entries(p.w.things).filter(([, x]) => x.kind !== 'food/x')); const l = see(p).near.filter((o) => !o.whyNot); return l.at(-1).act.kind === 'hands/clear' || !l.some((o) => o.act.kind === 'hands/clear') ? {} : { bad: list(p, l) };
+};
 await rows(import.meta.url, [
+  ['what may cost health is not the first', 40, dear, (l) => `${l.reduce((n, x) => n + (x.his ?? 0), 0)} times on his ground`], ['something in the arms at dusk, and a bed', 20, laden], ['a way for carts and no cart', 30, paths, (l) => `${l.filter((x) => x.skip).length} without one`],
   ['everything within reach at once, by day, at dusk, at night', 30, crowded, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} scenes, ${l.reduce((n, x) => n + (x.ring ?? 0), 0)} valleys with a hurdle, ${Math.max(...l.map((x) => x.most ?? 0))} buttons at most.`],
   ['beside a full store with a cart in the hand', 30, plenty],
   ['danger, somebody down, the dark by a bed', 30, need], ['the first button after each act', 30, after],

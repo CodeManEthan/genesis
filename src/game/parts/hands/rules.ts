@@ -35,7 +35,7 @@ function landOf(w: World, land: LandId): Kept {
 /** The trees and the cells with berries on one bank, the nearest first. Left out: a tall tree by the narrows, which may be wanted across them. */
 function woodsBy(w: World, land: LandId, c: Cell): Woods {
   const k = landOf(w, land); let l = k.from.get(c); if (l) return l; const s = w.lands[land].survey; const side = sideOf(w, land, c); const na = s.places.narrows; let trees: Survey['trees'] | null = null; let cells: Cell[] | null = null;
-  /* Each is put in order when it is first asked for. The distance goes in front of the number: so they are sorted as plain numbers, which takes a tenth of the time. */
+  /* Each is put in order when it is first asked for. The distance goes in front of the number: so they are sorted as plain numbers, which takes half of the time. */
   l = {
     get trees() {
       if (trees) return trees; const by = new Map<number, Survey['trees'][number]>(); const l: number[] = []; for (const t of s.trees) if (sideOf(w, land, t[1]) === side && !(t[2] && na !== undefined && apart2(t[1], na) <= 11)) { by.set(t[0], t); l.push(apart2(t[1], c) * 1e6 + t[0]); }
@@ -74,6 +74,8 @@ const laidDown = (w: World, p: Person): Effect[] => (!p.hand || p.hand === 'torc
 /* ---- a new fire ---- */
 /** Ground a fire can burn on: open, and not in the shallows. */
 const dry = (w: World, land: LandId, c: Cell): boolean => openAt(w, land, c) > 0 && !':='.includes(gridOf(w, land).ground[c]);
+/** Where a house is being built people stand round it: no fire within 4 cells. */
+const bySite = (x: Thing, c: Cell): boolean => x.kind === 'homes/site' && apart2(x.at, c) <= 16;
 /** Before somebody's feet as the page shows them: lower right, lower left, below; else beside them; behind them last. All near enough to feed it from here. */
 const HEARTH = [[1, 1], [-1, 1], [0, 2], [2, 0], [-2, 0], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -2], [0, -1]] as const;
 /** Where a fire lit from `c` burns: the first of these on which no thing lies, no tree stands and nobody has stopped. If there is none, under their own feet. */
@@ -81,10 +83,10 @@ function hearth(w: World, land: LandId, c: Cell): Cell {
   const u = c % WIDE; const v = Math.floor(c / WIDE); const side = sideOf(w, land, c); const good = (du: number, dv: number): boolean => u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH && dry(w, land, c + dv * WIDE + du);
   const full = new Set<Cell>(); for (const x of thingsOf(w, land)) if (!x.puller && apart2(x.at, c) <= 16) { full.add(x.at); if (x.door !== undefined) full.add(x.door); }
   for (const p of peopleIn(w, land)) if (p.squad || (p.plan?.steps[0]?.do !== 'go' && !p.mask)) { const x = placeOf(w, p); if (apart2(x, c) <= 4) full.add(x); }
-  const { at } = landOf(w, land); const gone = felled(w, land); const near = thingsOf(w, land, 'hands/fire');
+  const { at } = landOf(w, land); const gone = felled(w, land); const near = thingsOf(w, land, 'hands/fire'); const sites = thingsOf(w, land, 'homes/site');
   for (const [du, dv] of HEARTH) {
     const x = c + dv * WIDE + du; if (!good(du, dv) || (Math.abs(du) === 2 || Math.abs(dv) === 2 ? !good(du / 2, dv / 2) : !good(du, 0) && !good(0, dv))) continue;
-    if (!full.has(x) && sideOf(w, land, x) === side && !at.get(x)?.some((t) => !gone.has(t[0])) && !near.some((y) => apart2(y.at, x) <= 9)) return x;
+    if (!full.has(x) && sideOf(w, land, x) === side && !at.get(x)?.some((t) => !gone.has(t[0])) && !near.some((y) => apart2(y.at, x) <= 9) && !sites.some((y) => bySite(y, x))) return x;
   }
   return c;
 }
@@ -93,7 +95,7 @@ function hearth(w: World, land: LandId, c: Cell): Cell {
 /** Why a fire or a cart cannot go there, or null. `here`: the spot is their own choice of the ground before them, and was looked at already. */
 function unfit(w: World, p: Person, k: Kind, at: Cell, here = false): Say | null {
   const { land } = p; if (!isCell(at)) return say('hands/no-room'); const things = thingsOf(w, land); const taken = (): boolean => things.some((x) => !x.puller && x.kind !== 'hands/path' && (x.at === at || x.door === at)) || !!landOf(w, land).at.get(at)?.some((t) => !felled(w, land).has(t[0]));
-  if (k === 'hands/fire') { if (!dry(w, land, at)) return say('hands/no-room'); if (things.some((x) => x.kind === 'hands/fire' && apart2(x.at, at) <= 9)) return say('hands/fire-near'); if (!here && taken()) return say('hands/in-the-way'); return standBy(w, p, at, here) === null ? say('hands/no-path') : null; }
+  if (k === 'hands/fire') { if (!dry(w, land, at)) return say('hands/no-room'); if (things.some((x) => x.kind === 'hands/fire' && apart2(x.at, at) <= 9)) return say('hands/fire-near'); if (things.some((x) => bySite(x, at))) return say('hands/site-near'); if (!here && taken()) return say('hands/in-the-way'); return standBy(w, p, at, here) === null ? say('hands/no-path') : null; }
   if (k !== 'hands/build-cart') return say('hands/no-room'); if (!openAt(w, land, at, 'cart')) return say('hands/no-room'); if ((!here && taken()) || things.some((x) => x.room && apart2(x.at, at) <= 4)) return say('hands/in-the-way');
   const by = standBy(w, p, at, true); return by === null ? say('hands/no-path') : sum(toHand(w, p, undefined, by), 'wood') < CART ? say('hands/too-far', 'wood') : null;
 }
@@ -131,7 +133,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const hand = toHand(w, p); const all = sum(hand, 'wood'); const no1 = lack(w, p, 'wood', 1); const arms: Partial<Offer> = { cost: { wood: 1 }, ...(no1 ? { whyNot: no1 } : {}) };
   add({ kind: 'hands/fire', on: hearth(w, land, c), need: 60, own: 1 }, isDark(w.t) ? 4 : 8, { ...arms, is: 'light', make: 'spot', give: { k: 'hands/fire', d: {} } });
   for (const [x, d] of fires) if (d <= 4 && low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...arms, is: 'light' });
-  if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 8, free);
+  if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
   if (!has(p, 'spear')) add({ kind: 'hands/spear', on: c, need: 160, own: 1 }, 9, { ...arms, make: 'hands' });
   if (letter === 'w') add({ kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 6, armed(p) ? free : { whyNot: say('hands/needs-spear') });
   if (p.hand !== 'sack' && p.back !== 'pack') add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9, { make: 'hands', ...(p.hand === 'torch' ? { say: say('hands/sack-out') } : {}), ...(p.pulls ? { whyNot: say('hands/let-go') } : letter !== '.' ? { whyNot: say('hands/no-grass') } : {}) }); // that the torch goes out is said before it is chosen
@@ -149,7 +151,7 @@ function told(w: World, p: Person, l: Offer[]): Offer[] {
   return l.map((o) => {
     const k = o.act.kind; if (k === 'hands/lift') return w.things[o.act.on as ThingId]?.kind === 'homes/barrel' ? { ...o, rank: 9 } : o;
     if (k === 'hands/build-cart') return o.make && others.jobs.makes(w, p.id, k) === 'rough' ? { ...o, say: { key: 'hands/build-cart-rough', with: { n: ROUGH } } } : o;
-    if (k !== 'hands/forage' && k !== 'hands/fell' && k !== 'hands/hunt') return o; his ??= others.boar.minds(w, p.land, c); const n = his ? others.boar.price(w, p.id, c, o.act.need) : 0; return n ? { ...o, say: { key: `${k}-his`, with: { n } } } : o;
+    if (k !== 'hands/forage' && k !== 'hands/fell' && k !== 'hands/hunt') return o; his ??= others.boar.minds(w, p.land, c); const n = his ? others.boar.price(w, p.id, c, o.act.need) : 0; return n ? { ...o, hurts: 1, say: { key: `${k}-his`, with: { n } } } : o;
   });
 }
 const no = (id: string): number => Number(id.slice(1));
@@ -234,7 +236,10 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 /* ---- by themselves ---- */
 /** Two cells round a fire, a place for each by their number. */
 const RING = [[2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]] as const;
-function beside(w: World, p: Person, at: Cell): Cell { const [du, dv] = RING[no(p.id) % 8]; const u = (at % WIDE) + du; const v = Math.floor(at / WIDE) + dv; const c = v * WIDE + u; return u >= 0 && u < WIDE && v >= 0 && v < HIGH && openAt(w, p.land, c) && sideOf(w, p.land, c) === sideOf(w, p.land, at) ? c : stand(w, p.land, at); }
+function beside(w: World, p: Person, at: Cell): Cell {
+  const fires = thingsOf(w, p.land, 'hands/fire'); for (const far of [2, 1]) for (let k = 0; k < 8; k++) { const [du, dv] = RING[(no(p.id) + k) % 8]; const u = (at % WIDE) + (du * far) / 2; const v = Math.floor(at / WIDE) + (dv * far) / 2; const c = v * WIDE + u; if (u >= 0 && u < WIDE && v >= 0 && v < HIGH && openAt(w, p.land, c) && sideOf(w, p.land, c) === sideOf(w, p.land, at) && !fires.some((x) => x.at === c)) return c; }
+  return stand(w, p.land, at); // nowhere else is there ground to stand on
+}
 const usable = (w: World, land: LandId, from: Cell, to: Cell): boolean => sideOf(w, land, from) === sideOf(w, land, to) && reach(w, land, from, to);
 /** Has their town, with what the others already have in the arms or are out for, as much as it wants of wood in loads or of food in portions? Two people never go for the same. It stops counting where that is reached. */
 function covered(w: World, p: Person, what: 'wood' | 'meals', want: number): boolean {

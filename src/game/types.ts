@@ -155,7 +155,7 @@ export interface Sighting {
 }
 export interface News { t: Tick; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
 /** The next step of the story, for one line and one mark on the page. Nothing in the rules waits for it. */
-export interface Goal { say: Say; land: LandId; at: Cell }
+export interface Goal { say: Say; land: LandId; at: Cell; now?: 1 } // `now`: something begun, or that holds just now. It goes before the next place
 
 /* ---- the log ---- */
 /** One thing a player did, at one tick. `world/*` is the foundation's; the rest belong to the part before the slash. */
@@ -234,6 +234,7 @@ export interface Offer {
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
   make?: 'hands' | 'spot'; // it can be made anywhere from what they have: it is behind "Make" and not among the buttons. 'spot': where it goes is picked first, and `give` is sent with that cell as `at`. Missing: it is for whoever stands next to something
   is?: Sort; // said by its part, for the order of the buttons
+  hurts?: 1; // it may cost health, and the button says how much: never the first one while anything harmless is offered
   uses?: Good; // it goes out of their arms, or off their cart, into something that stands there: a store, a barrel, a house that is being built
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }

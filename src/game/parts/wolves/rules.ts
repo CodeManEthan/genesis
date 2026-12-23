@@ -112,8 +112,8 @@ function offersFor(w: World, p: Person): Offer[] {
   if (r.state < 2 && apart2(wood.den, c) <= 9) {
     const by = toHand(w, land, wood.den); const late = !sleeps(w); const night = shuts(w); const when = late ? { data: 1 } : {}; const each = late ? 1 + AWAKE / 2 : 1; const q = second(w, p, wood.den);
     const smoke = (): Partial<Offer> => { const has = sum(by, 'wood'); return has < SMOKE ? short(has, SMOKE) : q ? {} : { whyNot: say('needs-second') }; };
-    add('smoke', { on: wood.den, need: 3200, trade: 'hunter', ...when }, 3, { say: say(q && fells([[p, each], [q, each]]) ? 'smoke-falls' : late ? 'smoke-late' : 'smoke', { n: smokeCost(p, q, each) }), cost: { wood: SMOKE }, ...smoke() });
-    const h = party(w, land, wood.den, late); add('hunt', { on: wood.den, need: 1200, trade: 'hunter', ...when }, 3, { say: h.enough ? say(fells(h.shares) ? 'hunt-falls' : late ? 'hunt-late' : 'hunt', { who: h.who.length, n: h.price }) : say('hunt-few'), ...(armed(p) && full(w, p) ? { whyNot: FULL } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) });
+    add('smoke', { on: wood.den, need: 3200, trade: 'hunter', ...when }, 3, { hurts: 1, say: say(q && fells([[p, each], [q, each]]) ? 'smoke-falls' : late ? 'smoke-late' : 'smoke', { n: smokeCost(p, q, each) }), cost: { wood: SMOKE }, ...smoke() });
+    const h = party(w, land, wood.den, late); add('hunt', { on: wood.den, need: 1200, trade: 'hunter', ...when }, 3, { hurts: 1, say: h.enough ? say(fells(h.shares) ? 'hunt-falls' : late ? 'hunt-late' : 'hunt', { who: h.who.length, n: h.price }) : say('hunt-few'), ...(armed(p) && full(w, p) ? { whyNot: FULL } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) });
     const stone = sum(by, 'stone'); const logs = sum(by, 'wood'); const what: Good = stone >= BLOCK || logs < BLOCK ? 'stone' : 'wood';
     add('block', { on: wood.den, need: 1200, trade: 'builder' }, 2, { cost: { [what]: BLOCK }, ...(!night ? { whyNot: say('by-night') } : p.hand !== 'torch' ? { whyNot: say('needs-torch') } : stone < BLOCK && logs < BLOCK ? { whyNot: say('needs-stone', { has: stone, wood: logs, need: BLOCK }) } : {}) });
   }
@@ -341,7 +341,7 @@ function tasks(w: World, town: Town): Task[] {
   return out;
 }
 /** The first of the three spots with no fire on it, the middle one before the others, as long as they have the bank. */
-function goal(w: World): Goal | null { const wood = w.lands[HOME] && sliceOf(w)[HOME]?.state === 0 ? woodOf(w, HOME) : null; if (!wood) return null; const dark = [1, 0, 2].map((i) => wood.spots[i]).filter((c) => { const x = postAt(w, HOME, c); return !x || !burns(w, x); }); return { say: say('far-wood', { n: 3 - dark.length }), land: HOME, at: dark[0] ?? wood.spots[1] }; }
+function goal(w: World): Goal | null { const wood = w.lands[HOME] && sliceOf(w)[HOME]?.state === 0 ? woodOf(w, HOME) : null; if (!wood) return null; const dark = [1, 0, 2].map((i) => wood.spots[i]).filter((c) => { const x = postAt(w, HOME, c); return !x || !burns(w, x); }); return { say: say('far-wood', { n: 3 - dark.length }), land: HOME, at: dark[0] ?? wood.spots[1], ...(dark.length < 3 ? { now: 1 as const } : {}) }; }
 
 /** Is there anybody left to fear in this land? */
 const roam = (w: World, land: LandId): boolean => { const r = sliceOf(w)[land]; return !!r && r.state < 3; };

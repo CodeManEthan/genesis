@@ -774,8 +774,8 @@ export function awayEnd(w: World): void { for (const p of peopleOf(w)) if (still
 export const MOST_AWAY = 480 * 24; // hours: a broken clock cannot ask for more
 export const offersOf = (w: World, p: Person, parts: readonly Part[]) => { const c = placeOf(w, p); const q0 = p.plan?.steps[0]?.do === 'go' ? { ...p, u: uOf(c), v: vOf(c) } : p; return parts.flatMap((q) => q.offers?.(w, q0) ?? []).sort((a, b) => (a.rank ?? 5) - (b.rank ?? 5)); }; // the page shows two, the rest behind 'more'
 export const landsOf = (w: World): LandId[] => Object.keys(w.lands).sort() as LandId[];
-/** The story's next step: the first part in STORY order that has one. */
-export const goalOf = (w: World, parts: readonly Part[]): Goal | null => { for (const n of STORY) { const g = parts.find((q) => q.name === n)?.goal?.(w); if (g) return g; } return null; };
+/** The story's next step: the first part in STORY order that has one, and before that whatever has been begun. */
+export const goalOf = (w: World, parts: readonly Part[]): Goal | null => { let first: Goal | null = null; for (const n of STORY) { const g = parts.find((q) => q.name === n)?.goal?.(w); if (g?.now) return g; first ??= g ?? null; } return first; };
 /** Bring one person up to a tick. */
 function lag(w: World, p: Person, to: Tick, bag: Bag): void {
   const now = w.t; const from = p.lived; if (from >= to) return;

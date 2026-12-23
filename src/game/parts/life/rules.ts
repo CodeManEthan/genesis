@@ -1,9 +1,9 @@
 /* Meals, hunger, being down, death, and the first step of the story: getting the two together. */
 import {
-  DAY, FEEDS, HOUR, MEAL, TRAITS, YEAR,
+  WIDE, DAY, FEEDS, HOUR, MEAL, TRAITS, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isDark, isGrown, loads, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
+import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { doorOf, houseSpot, wallsOf } from '../../land/house.ts';
 import { firstLooks, nameFor, text } from './words.ts';
@@ -22,7 +22,7 @@ const OPEN = { hunger: 4, hurts: true, decides: true, comes: true };
 const CLOSED: typeof OPEN = { hunger: 2, hurts: false, decides: false, comes: false };
 const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
 
-const TOIL = 12_000; // ticks at the shaft that cost a meal
+export const TOIL = 12_000; // ticks at the shaft that cost a meal
 const num = (id: string): number => Number(id.slice(1));
 const say = (key: Say['key'], who: Person): Say => ({ key, with: { name: who.name } });
 
@@ -92,16 +92,18 @@ function meals(w: World, land: LandId, who: readonly Person[]): Effect[] {
 const burning = (w: World, x: Thing): boolean => !!x.light && x.light.r >= 7 && (x.light.to < 0 || x.light.to > w.t);
 const warm = (w: World, x: Thing): boolean => !!x.beds || burning(w, x);
 const warmBy = (w: World, land: LandId, c: Cell): boolean => thingsOf(w, land).some((x) => warm(w, x) && apart2(x.at, c) <= 11 && sideOf(w, land, x.at) === sideOf(w, land, c));
-/** Where somebody who is down is carried to: their town's store if there is a bed or a burning fire by it, else the nearest of these that can be reached. */
-function bedFor(w: World, p: Person): Cell | null {
-  const c = placeOf(w, p); const s = w.things[storeOf(w, p.id)]; if (!p.trip && s && s.land === p.land && warmBy(w, p.land, s.at) && reach(w, p.land, s.at, c)) return stand(w, p.land, s.at);
-  let best: Cell | null = null; let n = 0; for (const x of thingsOf(w, p.land)) if (warm(w, x)) { const k = cost(w, p.land, x.at, c); if (reach(w, p.land, x.at, c) && (best === null || k < n)) { best = x.at; n = k; } }
-  return best === null ? null : stand(w, p.land, best);
+/** Where somebody who is down is carried to: before the door of a house with a bed for them, else beside the nearest fire that burns, the one by their store first; else to any house that can be reached. */
+function bedFor(w: World, p: Person): { at: Cell; bed: boolean } | null {
+  const c = placeOf(w, p); const { land } = p; const can = (x: Thing): boolean => reach(w, land, x.at, c); const own = others.homes.bedBy(w, p.id); if (own && own.land === land && can(own)) return { at: stand(w, land, own.at), bed: true };
+  const s = w.things[storeOf(w, p.id)]; const by = (x: Thing): number => (!p.trip && s && s.land === land && apart2(x.at, s.at) <= 36 && sideOf(w, land, x.at) === sideOf(w, land, s.at) ? 0 : 1); const l = thingsOf(w, land).filter((x) => warm(w, x) && can(x)).map((x) => ({ x, k: cost(w, land, x.at, c) })).sort((a, b) => Number(!!a.x.beds) - Number(!!b.x.beds) || by(a.x) - by(b.x) || a.k - b.k || num(a.x.id) - num(b.x.id));
+  return l.length ? { at: l[0].x.beds ? stand(w, land, l[0].x.at) : besideFire(w, land, l[0].x.at, c), bed: !!l[0].x.beds } : null;
 }
+/** Two cells from a fire, on the side they come from: nobody lies in it. */
+function besideFire(w: World, land: LandId, at: Cell, from: Cell): Cell { let best: Cell | null = null; for (const d of [2, -2, 2 * WIDE, -2 * WIDE]) { const c = at + d; if (openAt(w, land, c) && sideOf(w, land, c) === sideOf(w, land, at) && reach(w, land, c, from) && (best === null || apart2(c, from) < apart2(best, from))) best = c; } return best ?? stand(w, land, at); }
 const carry = (w: World, p: Person, to: Cell | null): Act => { const c = placeOf(w, p); return { kind: 'life/carry', on: c, need: to === null ? 40 : Math.ceil(cost(w, p.land, c, to) / 50) + 40, data: num(p.id), own: 1 }; };
 /** What somebody who is down needs from the others: to be fetched, or, where they cannot be or lie well already, a bite. */
 function needs(w: World, p: Person): Cell | 'food' | null {
-  if (!warmBy(w, p.land, placeOf(w, p))) { const to = bedFor(w, p); if (to !== null) return to; } return p.ate < dayOf(w.t) && !tables(w, p).some((g) => feeds(g)) ? 'food' : null;
+  if (!warmBy(w, p.land, placeOf(w, p))) { const to = bedFor(w, p); if (to) return to.at; } return p.ate < dayOf(w.t) && !tables(w, p).some((g) => feeds(g)) ? 'food' : null;
 }
 /** One for each: is somebody who can still walk on the way already? */
 const taken = (w: World, land: LandId, slot: string): boolean => peopleIn(w, land).some((q) => q.plan?.slot === slot);
@@ -179,14 +181,14 @@ export const part: Part = {
     if (p.down !== null || !isGrown(w, p)) return []; const c = placeOf(w, p); const side = sideOf(w, p.land, c); const out: Offer[] = [];
     for (const q of peopleIn(w, p.land)) {
       if (q.down === null || q.id === p.id) continue; const at = placeOf(w, q); if (apart2(at, c) > 5 || sideOf(w, p.land, at) !== side) continue; const lies = warmBy(w, p.land, at); const to = bedFor(w, q);
-      if (lies && to !== null && apart2(to, at) <= 11) continue; // they lie well where they are
-      out.push({ act: carry(w, q, to), say: say('life/carry', q), rank: 1, ...(p.pulls ? { whyNot: { key: 'life/pulling' } as Say } : to === null ? { whyNot: { key: 'life/nowhere' } as Say } : {}) });
+      if (lies && to && (apart2(to.at, at) <= 11 || !to.bed)) continue; // they lie well where they are
+      out.push({ act: carry(w, q, to?.at ?? null), say: say(to && !to.bed ? 'life/carry-fire' : 'life/carry', q), rank: 1, ...(p.pulls ? { whyNot: { key: 'life/pulling' } as Say } : !to ? { whyNot: { key: 'life/nowhere' } as Say } : {}) });
     }
     return out;
   },
   done(w, p, act) {
     if (act.kind !== 'life/carry') return []; const q = w.people[`p${act.data ?? 0}`]; if (!q || q.down === null || q.land !== p.land || p.pulls || apart2(placeOf(w, q), placeOf(w, p)) > 5) return [];
-    const to = bedFor(w, q); if (to === null) return []; return [{ do: 'move', who: q.id, land: p.land, at: to }, { do: 'move', who: p.id, land: p.land, at: to }, { do: 'deed', who: p.id, n: 1, say: say('life/carried', q) }];
+    const to = bedFor(w, q)?.at; if (to === undefined) return []; return [{ do: 'move', who: q.id, land: p.land, at: to }, { do: 'move', who: p.id, land: p.land, at: to }, { do: 'deed', who: p.id, n: 1, say: say('life/carried', q) }];
   },
   next(w, q) {
     for (const i of sliceOf(w).down) {
