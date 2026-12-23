@@ -1234,6 +1234,32 @@ The copy is 1.8 MB, and that hangs on no machine. The longest tick was 1.4 times
 
 The first two are the seconds in which the far lands live their hour. Some 280 people a second are asked then, and each takes two to three times as long as before: they fetch water, lay ways, make things and haul all day, where they used to sit by the fire. No single sum stands out any more. By the numbers above it would take about half of what is left. Far towns that live by the town and not by the person might do it; that was not tried.
 
+**A second round**
+
+`big.mjs`, the game before the join and the joined one in turn, on a machine with little else to do. The first two columns were measured before this round, the third and fourth after all of it but the last step; there each number is the worse of two runs. In milliseconds:
+
+| | Before the join | Joined | Before the join | Joined, after | Limit |
+|---|---|---|---|---|---|
+| A second, half | 3.4 | 4.3 | 4.9 | 6.2 | 4 |
+| A second, 95 in 100 | 14 | 27 | 19 | 29 | 15 |
+| Everybody far, worst second | 49 | 40 | 77 | 78 | 50 |
+| Closed for 36 hours | 1545 | 2960 | 1696 | 2906 | 2500 |
+| A day more | 1482 | 2966 | 1189 | 1853 | 2000 |
+| 500 in squads by day, 99 in 100 | 3.1 | 4.3 | 3.1 | 4.8 | 4 |
+| 100 at their own work by day, 99 in 100 | 3.2 | 4.9 | 3.6 | 6.5 | 4 |
+| 100 at their own work at night, 99 in 100 | 3.1 | 3.9 | 3.6 | 3.5 | 4 |
+| 200 in a line, worst second | 2.5 | 3.6 | 3.0 | 3.6 | 4 |
+
+The last step, the end of an hour piece by piece, was measured tick by tick against the code without it, the least of three runs: 100 at their own work by day went from 5.7 to 3.5 (2.4 before the join), everybody far from 58 to 44 (40 before the join). `big.mjs` was not run on it on a quiet machine.
+
+- **Who took up a job by themselves** was looked for in a list of thousands, once for every answer of `work`: a fifth of the closed game.
+- **Whoever works or sleeps on past an hour** is lived in one sum.
+- **The far lands go by cost.** Counting only heads, a busy hour made seconds twice as full as a quiet one.
+- **The end of an hour, piece by piece.** All parts one after the other in one tick were three to five milliseconds, and in a crowd more than one tick in a hundred was such a one.
+- **Far off, one plan does more:** wood is carried home by whoever felled it, and water is fetched up to six times in one go. What is nearest goes as the crow flies there, and is weighed by the walk as before.
+- **Left out:** letting whoever finds nothing rest for two hours. When the player comes back they would stand about for a minute.
+- **Not done:** the list of what `homes` asks for is made anew for everybody who asks, 9 in 100 of a week closed with 120 people. It hangs on what is being built, on the store and on the hour, and could be kept for a town.
+
 **Fails, and did before this as well:** `200 random letters changed in a tail` in `laws` (it measures time); in `homes` `rough, sound, and made sound` (no house in 2 of 6) and `a house, a bed and water by touch alone` (1 of 2); in `work` `a week away with 120 people` (it measures time) and `30 people for 64 days` (34 of 40, now 39); in `traits` `beside somebody charismatic` (33 of 40). In `lead`, `fifty-nine along a hundred headings` held for 97 of 100: three went over a time limit on a busy machine, and it was not run on the game as it was.
 
 **A check that ran out of time used to count as held.** `run.mjs` stops one after 600 seconds, and took that for no fault. `work` takes longer than that on a busy machine, and `All hold` stood under it with not one line printed. It says `stopped before it was done` now, and fails.
