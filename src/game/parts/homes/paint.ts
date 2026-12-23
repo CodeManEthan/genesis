@@ -1,11 +1,11 @@
 import type { PersonState } from '../../../art-people.ts';
-import { fills, loads, peopleIn, placeOf } from '../../core.ts';
+import { BUILDS, builtOf } from '../../building.ts';
+import { filled, fills, peopleIn, placeOf } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { GOODS, type Person, type PersonId, type Thing, type ThingId, type TownId, type World } from '../../types.ts';
-import { layable } from './rules.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
-import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, planPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
+import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, shelterPic, signPic, sitePic, smallSitePic, stackPic, sticksPic, type Fill, type HouseLook } from './art.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 /** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
@@ -46,26 +46,32 @@ function house(v: View, x: Thing): Stamp[] {
   const [px, py] = spot(v, x); const n = num(x.id); const lit = v.dark > 0.35; const asleep = Math.min(3, seen(v).within.get(x.id) ?? 0); const look: HouseLook = { seed: n, lit, asleep, smoke: asleep && v.reach !== 'wide' ? Math.floor(v.clock * 8 + n * 3) % 8 : -1, rough: x.n.grade === 'rough' };
   const { down, dust } = dropped(v, x, 12, true, px, py); return [{ pic: housePic(look), x: px, y: py - down, foot: py }, ...dust];
 }
+/** Anything but a house: what of it is up, what lies there for it, and chips while somebody is at it. */
+function smallSite(v: View, x: Thing): Stamp[] {
+  const what = builtOf(x); if (what === 'house') return []; const { of, n: all } = BUILDS[what]; const [px, py] = spot(v, x); const n = Math.max(0, Math.min(all - 1, Number(x.n.built ?? 0))); const { down, dust } = dropped(v, x, n, false, px, py); const has = x.holds?.[of] ?? 0; const hands = seen(v).busy.get(x.id) ?? 0;
+  return [{ pic: smallSitePic(what, n, all), x: px, y: py - down, foot: py }, ...dust, ...(has ? [{ pic: of === 'wood' ? stackPic(Math.min(12, has)) : sticksPic(has), x: px - 34, y: py + 8 }] : []), ...(hands && v.reach === 'close' ? [{ pic: chipsPic(Math.floor(v.clock * 10) % 8), x: px + 10, y: py + 4, foot: py + 9 }] : [])];
+}
 function site(v: View, x: Thing): Stamp[] {
+  if (builtOf(x) !== 'house') return smallSite(v, x);
   const [px, py] = spot(v, x); const n = Math.max(0, Math.min(11, Number(x.n.built ?? 0))); const { down, dust } = dropped(v, x, n, false, px, py); const wood = Math.min(12, x.holds?.wood ?? 0); const out: Stamp[] = [{ pic: sitePic(n, num(x.id)), x: px, y: py - down, foot: py }, ...dust];
   if (wood) out.push({ pic: stackPic(wood), x: px - 40, y: py + 14 }); const hands = seen(v).busy.get(x.id) ?? 0; if (hands && v.reach === 'close') for (let i = 0; i < Math.min(2, hands); i++) out.push({ pic: chipsPic(Math.floor(v.clock * 10 + i * 4) % 8), x: px + (i ? -20 : 12), y: py + (i ? 4 : 8), foot: py + 9 }); return out;
 }
-export const fillOf = (x: Thing): Fill => { const n = loads(x.holds ?? {}); return !n ? 'dry' : n * 3 < (x.room ?? 20) ? 'low' : n * 5 < (x.room ?? 20) * 4 ? 'half' : 'full'; };
+export const fillOf = (x: Thing): Fill => { const n = filled(x); const all = x.room ?? 40; return !n ? 'dry' : n * 3 < all ? 'low' : n * 5 < all * 4 ? 'half' : 'full'; };
 
 /** How somebody without a bed, without rest or without water is to be known: a roll on their back, a bent back and a slow drag of the feet, an empty pail. */
 function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
   if (p.down !== null) return {}; const w = v.w; const at = lying(p); const dry = thirsty(w, p);
   if (at !== undefined) {
-    const x = at ? w.things[at] : null; if (x?.beds) return { hide: true }; const cold = !x || (!!x.light && x.light.to >= 0 && x.light.to <= w.t); const beat = Math.floor(v.clock * 9 + num(p.id) * 5);
+    const x = at ? w.things[at] : null; if (x?.beds) return { hide: true }; const cold = !x || (x.kind !== 'homes/shelter' && !!x.light && x.light.to >= 0 && x.light.to <= w.t); const beat = Math.floor(v.clock * 9 + num(p.id) * 5);
     return { act: 'sleep', ...(dry ? { over: PAIL } : {}), ...(cold && beat % 27 < 8 ? { dx: beat % 2 } : {}) }; // whoever is cold shivers now and then
   }
   if (p.pulls) return {}; /* drawn as one with the cart, by `hands` */ const s = p.mask ? undefined : p.plan?.steps[0]; const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); const bag = p.back === 'pack' || p.hand === 'sack';
   let sign = seen(v).roofless.has(p.id) ? (p.back === 'pack' ? ROLL_HIGH : ROLL) : undefined; if (dry) sign = both(sign, n ? PAIL_HUNG : PAIL);
   if (s?.do === 'act') {
     const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 }; const over = sign ? { over: sign } : {};
-    if (s.act.kind === 'homes/draw') return { act: 'tired', over: DIPPING, faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt') return over; if (s.act.kind === 'hands/pack') return {}; /* their sewing is laid over them, and only one of the two would be seen */
+    if (s.act.kind === 'homes/draw' || s.act.kind === 'homes/drink') return { act: 'tired', ...(s.act.kind === 'homes/draw' ? { over: DIPPING } : {}), faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt') return over; if (s.act.kind === 'hands/pack') return {}; /* their sewing is laid over them, and only one of the two would be seen */
     if (p.worn && (v.clock + num(p.id) * 1.7) % 4 < 1.4) return { act: 'tired', grass: undefined, ...over }; // every few seconds they have to stop and lean on their knees
-    if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') return { act: Number(w.things[on as ThingId]?.n.built ?? 0) < 2 ? 'dig' : 'hammer', ...turn, ...over }; return over;
+    if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') return { act: Number(w.things[on as ThingId]?.n.built ?? 0) < 2 && builtOf(w.things[on as ThingId]) !== 'basket' ? 'dig' : 'hammer', ...turn, ...over }; return over;
   }
   if (p.worn) { if (p.load.wood || p.back === 'pack') sign = both(sign, burden(p.back === 'pack' ? 'pack' : 'wood', n)); return { act: 'tired', load: undefined, ...(sign ? { over: sign } : {}) }; }
   return sign ? { over: sign } : {};
@@ -77,14 +83,8 @@ function waterRight(v: View, p: Person): boolean { const c = placeOf(v.w, p); fo
 function mats(v: View): Stamp[] {
   if (v.reach === 'wide') return []; const out: Stamp[] = []; for (const p of v.shown) { const at = lying(p); const x = at ? v.w.things[at] : null; if (!x || x.beds) continue; const { gx, gy } = v.where(p); const [px, py] = pxOfTile(gx, gy); out.push({ pic: matPic(v.how(p).faceRight !== false), x: px, y: py }); } return out;
 }
-/** Where the stakes would go, while whoever is controlled stands on ground that will do and has the button. */
-const laying = new WeakMap<object, { t: number; at: number; c: number | null }>();
-function plan(v: View): Stamp[] {
-  const p = v.me; if (!p || v.reach !== 'close' || p.land !== v.land || p.down !== null || p.plan || p.mask) return []; const at = placeOf(v.w, p); let m = laying.get(v.w);
-  if (!m || m.at !== at || v.w.t - m.t > 10 || v.w.t < m.t) { m = { t: v.w.t, at, c: layable(v.w as World, p) }; laying.set(v.w, m); } if (m.c === null) return []; const { gx, gy } = v.at(m.c); const [px, py] = pxOfTile(gx, gy); return [{ pic: planPic(), x: px, y: py }];
-}
 export const painters: Painter[] = [{
-  kinds: ['homes/house', 'homes/site', 'homes/barrel'],
-  things: (v, x): Stamp[] => { if (x.kind === 'homes/house') return house(v, x); if (x.kind === 'homes/site') return site(v, x); const [px, py] = spot(v, x); return [{ pic: barrelPic(fillOf(x)), x: px, y: py }]; },
-  ground: (v) => [...plan(v), ...mats(v)], person: drawnAs,
+  kinds: ['homes/house', 'homes/site', 'homes/barrel', 'homes/shelter', 'homes/sign'],
+  things: (v, x): Stamp[] => { if (x.kind === 'homes/house') return house(v, x); if (x.kind === 'homes/site') return site(v, x); const [px, py] = spot(v, x); if (x.kind === 'homes/shelter') return [{ pic: shelterPic(), x: px, y: py, foot: py - 4 }]; /* whoever lies there lies before it */ return [{ pic: x.kind === 'homes/sign' ? signPic(!!(x.town && v.w.towns[x.town]?.name)) : barrelPic(fillOf(x)), x: px, y: py }]; },
+  ground: mats, person: drawnAs,
 }];

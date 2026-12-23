@@ -1,6 +1,6 @@
 /* What is in something, how full it is, and what is left of a tool: the same few rows on the card of a person, a basket, a store and a cart. */
 import type { ReactNode } from 'react';
-import { filled, fills } from '../core.ts';
+import { borne, filled } from '../core.ts';
 import { SIZE, type Goods, type Made, type Offer, type Thing, type Tool } from '../types.ts';
 import type { PanelProps } from './types.ts';
 import { holdings } from './words.ts';
@@ -12,7 +12,7 @@ export function roomWords(free: number): string {
 }
 /** How full, as a line that fills up, and in words. */
 export const Full = ({ has, room }: { has: number; room: number }) => { const k = room > 0 ? Math.min(1, has / room) : 1; return <><span className={`gl-fill${room - has < SIZE.withies ? ' full' : ''}`} aria-hidden="true"><i style={{ width: `${Math.round(k * 100)}%` }} /></span><span>{roomWords(room - has)}</span></>; };
-export const Holding = ({ is, of, room }: { is: string; of: Goods; room: number }) => <><Row is={is}>{holdings(of) || 'nothing'}</Row>{room > 0 && <Row is="How full"><Full has={fills(of)} room={room} /></Row>}</>;
+export const Holding = ({ is, of, room }: { is: string; of: Goods; room: number }) => <><Row is={is}>{holdings(of) || 'nothing'}</Row>{room > 0 && <Row is="How full"><Full has={borne(of)} room={room} /></Row>}</>;
 
 const USES: Partial<Record<Tool, readonly [one: string, more: string]>> = { axe: ['tree', 'trees'], spear: ['hunt', 'hunts'] };
 /** 'Stone axe: 7 trees left'. */
