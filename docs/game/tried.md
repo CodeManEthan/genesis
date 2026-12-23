@@ -592,3 +592,118 @@ A reader who had not seen it made found three more, each shown by a script and p
 
 - `homes.check.mjs`, `elbows`: 16 of 20. Two are at the yard when the site appears, since every other site was taken away before. With `for (const i of l.slice(2)) p.w.people[i].plan = null;` before `p.be(l[9]); let most = 0;` it is 20 of 20.
 - `night.check.mjs`, `town` near: 4 of 5 with the line above. Two people come free at 19 on the dot, `hands/tend` and `night/watch` each put a load on the same fire, and the three loads are gone at 3. No line was found that puts it right; the two rules would have to know of each other.
+
+## Jobs
+
+Lines that somebody else has to change. Each was tried on a copy of the repository, and is not changed here.
+
+### Work that is lost when the wrong one of several finishes it (`core.ts`)
+
+Three beginners build a cart, 15 loads of wood on the ground and one in the arms of the first. If one of the others finishes it, the work is gone, the wood lies there and there is no cart. `advance` clears the plans of whoever helped before it asks the part's
+`done`, and `hands` counts the arms only of those who are at the same work. It was there before `jobs`; at 100 in 100 the sum happened to come out with the right one last, at 67 it does not. On the copy the cart stands after this change, in the branch of `advance` for `act`:
+
+```ts
+delete w.done[key]; step(); const made = q?.done ? q.done(w, p, act) : null; if (!act.own) for ( /* as it is */ ) /* whoever helped is done too */
+if (made) apply(w, q!.name, made, bag); }
+```
+
+### Checks whose builders have to be good at it
+
+A beginner builds at 67 in 100 and a house alone comes out rough. Rows about how long something takes, or that ask for three beds, need people who can build; and a stone bridge is only for a master. On the copy all of these rows hold with these lines.
+
+`hands.check.mjs`, *a cart, by one and by three*, before `const act = { kind: 'hands/build-cart', …`: 10 of 10, 3199 and 1067 ticks.
+
+```js
+for (const i of l) p.p(i).practice = { builder: 60 };
+```
+
+`homes.check.mjs`, *a house by one, two and four* (6 of 6), *four with timber for five pieces* (20 of 20), *left at every piece* (4 of 4): this before `noSites`, and `able(p);` after `full(p);` in `time`, `short` and `leave`.
+
+```js
+/** Everybody builds well: for rows about how long it takes. */
+const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 60 }; };
+```
+
+And in `hand`, for *a house, a bed and water by the keys alone* (alone a beginner has 10 of 12 pieces by dusk, by touch as well, where the row does not ask for the whole), after `const me = __genesis.steered();` where the two have met:
+
+```js
+me.practice = { builder: 60 };
+```
+
+With that line in *by the keys*, and in `hand` for *by touch alone* too, a night in valley 2 takes 12.8 to 14.5 s of real time, where it took 8.0 to 8.5 before. No tick costs more: the other one feeds the fire until half past eight, and the page only goes faster once everybody sleeps. Without the line it stays under twelve (10.0 to 11.2 s). The limit would then be:
+
+```js
+if (morning - from > 16_000) throw new Error(`a night of ${(morning - from) / 1000} s`);
+```
+
+`river.check.mjs`, *the raft, four*, *a bridge, one*, *a bridge, four* and *both starts, by either, by three ways*, 200 of 200 each: a rough raft takes two and not three, and `river` itself says that a bridge needs a master. In `byRaft` and in `byBridge` after
+`const ids = people(…);` the first line, in `starts` the second in place of the `p.set` that is there:
+
+```js
+for (const i of ids) p.p(i).practice = { builder: 300 };
+p.set(me, { load: {}, ate: 1e6, practice: { builder: 300 } });
+```
+
+`night.check.mjs`, *a trip in the dark, alone and in a squad*, after `more(p, 7, at);` in `trip`. Over 60 valleys, and not 10, the row fails in 1 without `jobs`, in 4 with it and in 1 with this line:
+
+```js
+for (const k of G.peopleOf(p.w)) k.practice = { builder: 60 };
+```
+
+What is behind it belongs to `night`: slower builders are still at it at dusk, one of them has a torch in the hand, lies down with it, and is then the head of a squad. The torch of somebody asleep counts as the squad's light, so nobody else lights one, and the squad walks in the
+dark for 375 to 450 of 600 ticks.
+
+*A bed too few and 3 wood, 5 nights, near* fails in 1 of its 5 valleys now, and that is chance: over 40 valleys it fails in 3 without `jobs` and in 4 with it. The fire goes out at 3 at night in the hands of whoever sits up. It needs no line but a cure, or more valleys and a number that may fail.
+
+`tidy.mjs`, *food by name only*: fish is food as berries are, and the draught is brewed from them. Two rows for `FOOD`:
+
+```js
+['src/game/parts/jobs/rules.ts', /HAUL|jobs\/(line|reach)/, 'what the line and the net give'], ['src/game/parts/jobs/table.ts', /draught:/, 'the berries in the draught'],
+```
+
+### What the others could ask or say
+
+| Who | What |
+| --- | --- |
+| `hands` | A hunt takes only a spear in the hand. A bow should do as well: `p.hand === 'spear'` in the offer, in `ready` and in `done` of `hands/hunt`. Until then a bow is only quicker at snares. `hands/build-cart` never asks `makes`, so a cart is never rough |
+| `homes` | It could say on the button, and not only on the card of the site, that a house comes out rough; and draw water at a `jobs/well` as at a barrel |
+| `river` | There is no `river/sound`, so a rough raft stays rough |
+| `lead` | An order to work hands out a master's act to anybody in the ranks: they get practice and it moves on, though only a master can end it. Only those for whom `makes` is not null should get it |
+| `river` | With a boat that takes four loads the goal still asks for a way over that carries more than one load. A flood turns the river brown for a day, and nothing on the screen says so once the note is gone |
+| `life`, `lead` | Whoever is carried stays on the ground until they are suddenly there |
+| `work` | Nobody goes fishing, sets snares, mends or does a master's work by themselves until its list has them. The choice of a trade on somebody's card is there from the day `work` is on, because until then it would change nothing |
+| The page | Tab goes to the next person, so a part's button in a card cannot be reached by it: `jobs` has keys of its own (J, then a number). The outline round whoever is steered is cut from the body alone, so an apron and a hat lie under it, and at night the lit copy of them is drawn without either (`markPic` gets `over`). The picture on a card is drawn without what the parts put on somebody. Fish in the arms looks like a crate of berries, because both are `food`. A panel in the slot `line` is drawn nowhere. A card stays while the speed test is open, and with it the keys of `jobs` |
+
+### What was tried
+
+| | What came out |
+| --- | --- |
+| Game that fills up as fast as fish | 5.9 hunters among thirty after 64 days. No trade is empty in any of 40 towns |
+| Thirty people, 64 days, two of them at the yard | 0 of 556 houses are rough at the end, 27 or 28 are good at something, nobody is a master yet |
+| The next master builder beside the first, when all builders have work | Day 24. When the only master dies on day 4, the next one on day 62 (61 to 64) |
+| The same with two places at the yard, whoever asks first | Day 104 (99 to 105): the master hardly ever gets a place. With one of the two kept for somebody better it is day 58 (45 to 59). `work` should put the best builder there, and the same learner day after day |
+| No yard while there is less than 60 wood | 112 of 585 houses stay rough: in some towns nobody ever gets good at building |
+| Somebody at the same trade for ten days, near and far | 0 points apart when they are kept at it. Left to choose, a town learns 1 in 100 apart, and one person up to 78 points: they choose other work |
+| Learning in a yard far from the teacher | The next master on day 65. The yard has to be by the store |
+| A long house only on bare ground | Hardly any place in a valley. Trees may stand in the ring now, not under the walls |
+
+### Speed
+
+`big.mjs` in turn on one machine with nothing else running, milliseconds, lowest, the two in the middle, highest. First four whole rounds, the version without `jobs` always first; then four of the world of 5,000 alone, taking turns at being first, after `helps` was made a little cheaper.
+
+| | Limit | Without, first | With, first | Without, second | With, second |
+| --- | --- | --- | --- | --- | --- |
+| 5,000 by day, half of all seconds | 4 | 1.9, 2.8, 3.1, 3.4 | 3.4, 3.4, 4.5, 5.2 | 2.7, 3.0, 3.5, 3.7 | 2.4, 3.5, 4.0, 4.8 |
+| 95 in 100 | 15 | 8.6, 11, 11, 13 | 8.8, 13, 15, 16 | 9.9, 11, 12, 14 | 7.9, 9.2, 12, 17 |
+| 6 in the morning, the longest tick | | 14, 17, 17, 20 | 17, 22, 23, 48 | 17, 18, 18, 18 | 13, 17, 17, 35 |
+| Everybody far, the worst second | 50 | 37, 42, 43, 53 | 29, 37, 38, 43 | 28, 44, 57, 60 | 38, 42, 59, 67 |
+| Closed, 36 hours | 2500 | 968, 1155, 1583, 1610 | 1337, 1505, 1589, 1870 | 1165, 1587, 1682, 1688 | 1195, 1231, 1803, 1960 |
+
+These clocks cannot tell a tenth of a limit from the machine's own ups and downs: the middle of the second turn is half a millisecond higher with `jobs`, where a tenth is 0.4. Counted by a profile of the same 26 seconds of work, both versions take the same, and what `jobs` does itself is about 0.2 s of
+it, under 1 in 100. The crowds in one spot did not differ. Everybody far is on the edge with and without.
+
+### The page, after it had been played by somebody who had not seen it
+
+What was changed: a master's hat sits on the head and has a golden feather, because some people wear a white one of their own; a fisher sits right by the water with the line in it, and the net hangs in the river; the boat goes over the water with whoever is in it; the walls of a long house go
+up; what a place is for is the first button there; a master's work says what it takes to whoever cannot do it, too; a well keeps away from the store; a bow and the first catch of a net are told; the choice of a trade fits on a phone and is answered, and is not offered for somebody who is down.
+Left as it was: bent over their work nobody wears the apron, and a hat only sits on whoever stands or sits.

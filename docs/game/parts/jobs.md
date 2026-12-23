@@ -19,7 +19,8 @@ Owns `src/game/parts/jobs/` (`rules.ts`, `table.ts`, `words.ts`, `art.ts`, `pain
 | `makes(w, who, kind): Grade \| null` | How a thing of this kind turns out if they finish it. Null: they cannot | `'sound'` |
 
 **Sets:** `Person.practice` and `Person.aim`, and nobody else does. It reads `Person.today`, which the core counts and empties after every part's `dawn`.
-**Slice:** `{ beside: Record<PersonId, Partial<Record<Job, number>>>; hands: Record<string, [good: number, all: number]>; self: PersonId[] }`. A missing slice reads as empty.
+**Slice:** `{ beside: Record<PersonId, Partial<Record<Job, number>>>; hands: Record<string, [good: number, all: number]>; self: PersonId[]; top; laid; brewed }`: `top` the masters of each town, `laid` where the places to
+fish and hunt are out already, `brewed` the day of a master's last draught. A missing slice reads as empty.
 
 ## How somebody gets good
 
@@ -42,7 +43,7 @@ Owns `src/game/parts/jobs/` (`rules.ts`, `table.ts`, `words.ts`, `art.ts`, `pain
    whoever has been good stays good, and a master who leaves the trade is one for about a month more.
 5. **Taking up a job.** At dawn, by number: somebody with no `aim` who is not good at anything gets the job the town is most short of, against 3 foragers, 2 hunters, 2 fishers and 3 builders
    in ten, as their `aim`, and is noted in `self`. When they are good at it, an aim they took themselves goes again. An aim from the player stays until the player takes it away.
-6. **Entry** `jobs/aim`, `d: { who, job }`, `job` null to take it away. Only for somebody of the player's own towns. Anything else gives `[]`.
+6. **Entry** `jobs/aim`, `d: { who, job }`, `job` null to take it away. Only for somebody of the town of whoever the player steers, and nobody whom somebody else steers. Anything else gives `[]`.
    **Entry** `jobs/knows`, `d: { who, job, points }`, from `u0` only: practice somebody already has when they come. The water's fisher, the tower's traveller and newcomers get theirs by it. It only adds, to 384 at most.
 7. **`helps`,** by the kind's row in `table.ts` and the level in its trade:
 
@@ -59,32 +60,34 @@ Owns `src/game/parts/jobs/` (`rules.ts`, `table.ts`, `words.ts`, `art.ts`, `pain
 10. **Making a rough thing sound.** Act `jobs/mend` on a thing with `n.grade === 'rough'`, for somebody who is good at its trade: a third of the ticks it took to build, no material. `done`
     asks the owner with an `ask` of `<part>/sound`, `d` the thing, and the owner sets the grade and what goes with it. **When** they do this by themselves is one line in the list in
     [work](work.md).
-11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Only a master builder can."* They can bring what it needs. What is done stays done when the master leaves,
-    and waits for another.
+11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Only a master builder can. It takes 10 wood, 2 hide."* They can bring what it needs. What is done stays done when the master leaves,
+    and waits for another, who goes on with it from anywhere within reach of the hands. When something stands in the way at the end it waits too.
 12. **Closed**, by this part's own rule: the same. Nobody forgets faster and nobody learns faster.
 
 ## What each can make
 
-| | Simple, by hand | Middle: rough, or sound | **Top: only a master** |
+| | Simple, by hand | Middle: rough, or sound | **Top: only a master.** What it takes, and ticks of work |
 | --- | --- | --- | --- |
-| **Forager** | Berries, roots, dead wood, withies | Dried food: half keeps, or all. Dressing a wound: 1 health, or 2 | **The waking draught:** somebody down gets up where they lie, with 3 health. One a day. **Kept seed:** one of it sows a field in place of a load of food |
-| **Hunter** | Snares | Hide clothes: last half as long, or whole. In a hunt a good one takes 1 off the price | **The bow.** The boar costs no health and a wolf hunt needs two and not three. **The winter coat** |
-| **Fisher** | A line | Trap: 4 food or 6. By torch: 6 food and 2 oil, or 10 and 4. Smoked fish | **The boat:** two people or four loads over anywhere. **The great net:** 8 food a day |
-| **Builder** | Felling, fence, lean-to, yoke | House: sleeps 2 or 3. Raft: the cart and 1, or 3 people. Hoist: 16 stone or 24. Tower roof: 3 beds or 4. Cart: 10 or 14 | **The stone bridge. The well**, 6 stone. **The long house**, sleeps 8 |
+| **Forager** | Berries | | **The waking draught:** somebody down gets up where they lie, with 3 health. 1 food, 400. One a day from each master |
+| **Hunter** | Snares, a hunt | | **The bow:** game a quarter quicker for whoever has it in their hand. 1 wood and 1 hide, 1,600 |
+| **Fisher** | A line | Trap | **The boat:** the rower and one other, or the rower and four loads, to the nearest shore over the water. 10 wood and 2 hides, 6,000. **The great net:** 8 food lie beside it every morning. 6 withies, 4,800 |
+| **Builder** | Felling, clearing, making something sound | House: sleeps 2 or 3. Raft, cart, hoist, tower roof | **The well,** 6 stone, 4,800. **The long house,** sleeps 8, 28 wood, 12,000. **The stone bridge,** in `river` |
+
+**Not made, because nothing in the game would use it yet:** kept seed (no fields), dried and smoked food (nothing spoils), hide clothes and the winter coat (`night` knows only the pelt), dressing a wound. Each is a row in `table.ts` and an act when
+its other half is there.
 
 **The thing belongs to the part that already makes it.** This part only answers for its grade and its speed. A raft stays in `river`, a house in `homes`, a trap in `water`. Those parts ask
 `makes`; one that does not ask makes sound things, as now.
-**This part makes itself:** the draught, the seed, dried and smoked food, clothes, bow, coat, boat, net, well and long house, as `jobs/<name>`. Build them in the order draught, well, bow,
-boat, long house, and the rest after.
+**This part makes itself:** the draught, bow, boat, net, well and long house, as `jobs/<name>`.
 **None of the places needs a master.** Every way to them stays open to anybody. The stone bridge asks for one, and it is only the best of three ways over.
 
 ## Places to hunt and fish
 
-Laid once by this part's `land`, `stand`, a `jobs/reach` with `n: { left: 6 }`, in loads, a `jobs/run` with `n: { left: 12, taken: 0 }`, `left` in portions of `FEEDS`, so that both hold as many meals:
+Laid once in each land by the first `tick` or `hour` after there is a town, so that what the game begins with keeps its numbers: `stand`, a `jobs/reach` with `n: { left: 6, taken: 0 }`, in loads, a `jobs/run` with `n: { left: 12, taken: 0 }`, `left` in portions of `FEEDS`, so that both hold as many meals:
 
 | Kind | Where | Holds | The act |
 | --- | --- | --- | --- |
-| `jobs/reach` | Open cells by water, nearest home first, 7 cells apart, up to 14 | 6 loads, **2 back every dawn** | `jobs/line`, 2,200 ticks a load, 2 food at most. One oil for every fourth load |
+| `jobs/reach` | Open cells with water right beside them, nearest home first, 7 cells apart, up to 14 | 6 loads, **2 back every dawn** | `jobs/line`, 2,200 ticks a load, 2 food at most. One oil for every fourth load |
 | `jobs/run` | `w` cells at least 11.4 cells from home and from the meadow, 13 apart, up to 5 | 12 portions, which are 4 loads of meat, **4 back every dawn** | `jobs/snare`, 3,000 ticks a load, 2 meat at most, 3 portions each, and 1 hide with every second load `taken` there |
 
 **A place with game now fills up like a place with fish.** In the first trial it held 4 and got one back in three days, and nobody stayed a hunter: there was not enough to learn on.
@@ -92,8 +95,8 @@ The trials counted game as food, 2,000 ticks a load. A load of meat is one and a
 
 ## How it shows
 
-The tool in the hand is the trade. Good: an apron or a belt. Master: the hat too. A rough house has gaps in the thatch and one prop, a sound one has none. On the card, after the trait: *"A
-good builder, learning to fish."*
+The tool in the hand is the trade. Good: an apron with the sign of the trade. Master: the hat too. A rough house has gaps in the thatch and one prop, a sound one has none; both are drawn by `homes`. On the card: *"A good builder, learning to
+fish"*, what they can make, and, once `work` is on, the choice of a trade for them, its price said first. On a keyboard J opens it and a number chooses. The card of a site says how the house turns out as it goes, and the town's who is good at what.
 Becoming good is `news` of weight 1, becoming a master 2. When the only master of a trade dies or leaves, 2, with what nobody can make now. All of it goes on `sheet.tsx`: four trades by
 three levels, every rough and sound pair, every top thing, with coverage.
 
