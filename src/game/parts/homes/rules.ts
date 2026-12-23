@@ -49,7 +49,7 @@ const bedless = (w: World, town: TownId): number => Math.max(0, lives(w, town) -
 function lies(p: Person): ThingId | null | undefined { for (const s of p.plan?.steps ?? []) if (s.do === 'sleep') return s.at; else if (s.do === 'act' && s.act.kind === 'homes/rested') return s.act.on as ThingId; return undefined; }
 /** How many beds of each house are taken. In the evening a bed is kept for whoever it was given to. */
 function taken(w: World, p: Person): Map<ThingId, number> {
-  const m = new Map<ThingId, number>(); const { beds } = sliceOf(w); const h = hourOf(w.t); const kept = h >= 18 && h < 21; const own = beds[p.id];
+  const { beds } = sliceOf(w); const h = hourOf(w.t); const kept = h >= 18 && h < 21; const own = beds[p.id]; if (!kept) { const m = new Map(tally(w, p.land, 'homes', lies)) as Map<ThingId, number>; const me = lies(p); if (me) m.set(me, (m.get(me) ?? 0) - 1); return m; } const m = new Map<ThingId, number>();
   for (const q of peopleIn(w, p.land)) { if (q === p) continue; let at = lies(q); if (at === undefined && kept && beds[q.id] !== own) at = beds[q.id]; if (at) m.set(at, (m.get(at) ?? 0) + 1); }
   return m;
 }
@@ -61,9 +61,9 @@ function mine(w: World, p: Person, at: Cell): boolean {
 function bedFor(w: World, p: Person): Thing | null {
   const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const x0 = own ? w.things[own] : undefined;
   if (x0?.beds && x0.land === p.land) { const n = (tally(w, p.land, 'homes', lies).get(own!) ?? 0) - (lies(p) === own ? 1 : 0); if (n < x0.beds && mine(w, p, x0.at) && (!isDark(w.t) || others.river.dry(w, p.land, c, x0.at)) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
-  const houses = lampsOf(w, p.land).filter((x) => x.beds); if (!houses.length) return null; const full = taken(w, p); const side = sideOf(w, p.land, c); const town = homeOf(p); const first = (x: Thing) => (x.id === own ? 0 : x.town === town ? 1 : 2);
-  const l = houses.filter((x) => x.beds! > (full.get(x.id) ?? 0) && (sideOf(w, p.land, x.at) === side || (x.id === own && (!isDark(w.t) || others.river.dry(w, p.land, c, x.at)))) && mine(w, p, x.at)).sort((a, b) => first(a) - first(b) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id));
-  for (const x of l.slice(0, 6)) if (cost(w, p.land, c, x.at) <= NEAR_BED) return x; return null;
+  const houses = lampsOf(w, p.land); let full: Map<ThingId, number> | null = null; const side = sideOf(w, p.land, c); const town = homeOf(p); const l: { x: Thing; k: number }[] = [];
+  for (const x of houses) if (x.beds && x.beds > ((full ??= taken(w, p)).get(x.id) ?? 0) && (sideOf(w, p.land, x.at) === side || (x.id === own && (!isDark(w.t) || others.river.dry(w, p.land, c, x.at)))) && mine(w, p, x.at)) l.push({ x, k: (x.id === own ? 0 : x.town === town ? 1 : 2) * 1e6 + apart2(x.at, c) }); // theirs, then their town's, then the others, each the nearest first
+  for (let n = 0; n < 6 && l.length; n++) { let i = 0; for (let j = 1; j < l.length; j++) if (l[j].k < l[i].k || (l[j].k === l[i].k && num(l[j].x.id) < num(l[i].x.id))) i = j; const { x } = l[i]; if (cost(w, p.land, c, x.at) <= NEAR_BED) return x; l[i] = l[l.length - 1]; l.pop(); } return null;
 }
 /** A little shelter with room, the nearest one they can get to dry. */
 function shelterFor(w: World, p: Person): Thing | null {
