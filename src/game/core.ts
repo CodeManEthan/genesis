@@ -437,10 +437,11 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       }
       case 'gone': {
         const x = w.things[e.id]; if (!x) { no('no such thing'); break; }
-        if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
+        if (!x.kind.startsWith(part + '/') && !(part === 'homes' && x.kind === 'life/store')) { no('not your thing'); break; }
         if (x.way || x.shut) shaken(w, x.land); const at = whereIs(w, x); if (x.puller && w.people[x.puller]) { settle(w, w.people[x.puller]); w.people[x.puller].pulls = null; }
         lifted(w, x);
         if (x.holds && loads(x.holds)) { laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: x.land, at, town: x.town, ...(x.trip ? { trip: x.trip } : {}), holds: x.holds, n: {} }); }
+        for (const m of x.tools ?? []) laid(w, { id: `x${w.next++}`, kind: 'hands/lying', land: x.land, at, town: x.town, tools: [m], n: { what: m.what } }); // and the tools that lay in it
         break;
       }
       case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; break; }
