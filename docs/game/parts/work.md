@@ -186,4 +186,5 @@ Where this says something else than the text above, this holds.
 - **A town nobody lives in** keeps nothing back: whoever lacks it fetches it.
 - **A road far off** opens once, in the night, and near at the next full hour.
 - **Whoever is within ten cells of the store** is reckoned to stand at it, so that people alike get the same answer.
-- **Speed**: more than a tenth of a limit, and over seven of them with 5,000 people. The numbers are in `tried.md`.
+- **Water** is fetched in up to two walks in one plan.
+- **Speed**: with 5,000 people all limits hold but one, a second with 500 people near. The numbers are in `tried.md`.

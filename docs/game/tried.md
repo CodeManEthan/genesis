@@ -540,25 +540,53 @@ Walks between two towns are in `work.check.mjs`: 762 long ones, 95 in 100 with f
 
 **The art.** `hands/paint.ts` still draws the water in the arms of somebody with a yoke, and `yokeOn` paints over it; a charismatic carrier may lose part of the sash. In `drawnAs` it would have to leave the armful out when `p.back === 'yoke'` and the load is water. The last two stages of a stretch use the hammer even where it is stone. The painter takes 0.02 to 0.04 ms a frame.
 
-**Speed: over the limits, and not solved.** `big.mjs`, three runs each in turn on one machine, without this part and with it:
+**Speed: within the limits, but for a second near.** `big.mjs`. The first two columns are three runs each, without this part and with it as it was first built. The last is two runs of it as it is now, on another day and perhaps another machine:
 
-| | limit | before | with it |
-| --- | --- | --- | --- |
-| a second near, half | 4 ms | 2.5, 3.1, 3.2 | 8.3, 12, 10 |
-| 95 in 100 | 15 ms | 11, 12, 12 | 43, 52, 47 |
-| the longest tick | 16 ms | 13, 12, 11 | 29, 17, 27 |
-| a minute to live again | 1000 ms | 269, 381, 323 | 1285, 1004, 1314 |
-| everybody far, the worst second | 50 ms | 38, 30, 41 | 111, 130, 241 |
-| closed, 36 hours | 2500 ms | 1423, 1742, 1544 | 6591, 6108, 5576 |
-| closed, a day more | 2000 ms | 1218, 1166, 1039 | 4492, 5847, 4702 |
-| 500 in squads by day, 99 in 100 | 4 ms | 2.9, 2.7, 2.3 | 9.8, 13, 9.5 |
-| 100 at their own work by day, 99 in 100 | 4 ms | 2.5, 3.1, 3.1 | 16, 9.3, 8.2 |
-| 200 walking in a line, the worst second | 4 ms | 1.7, 3.1, 2.5 | 9.3, 10, 8.1 |
+| | limit | without it | as first built | now |
+| --- | --- | --- | --- | --- |
+| a second near, half | 4 ms | 2.5, 3.1, 3.2 | 8.3, 12, 10 | **4.6, 4.8** |
+| 95 in 100 | 15 ms | 11, 12, 12 | 43, 52, 47 | **26, 26** |
+| the longest tick | 16 ms | 13, 12, 11 | 29, 17, 27 | 11, 10 |
+| a minute to live again | 1000 ms | 269, 381, 323 | 1285, 1004, 1314 | 557, 540 |
+| everybody far, the worst second | 50 ms | 38, 30, 41 | 111, 130, 241 | 20, 22 |
+| closed, 36 hours | 2500 ms | 1423, 1742, 1544 | 6591, 6108, 5576 | 1839, 1979 |
+| closed, a day more | 2000 ms | 1218, 1166, 1039 | 4492, 5847, 4702 | 1520, 1555 |
+| 500 in squads by day, 99 in 100 | 4 ms | 2.9, 2.7, 2.3 | 9.8, 13, 9.5 | 3.9, 3.7 |
+| 100 at their own work by day, 99 in 100 | 4 ms | 2.5, 3.1, 3.1 | 16, 9.3, 8.2 | 3.6, 3.9 |
+| 200 walking in a line, the worst second | 4 ms | 1.7, 3.1, 2.5 | 9.3, 10, 8.1 | 2.4, 2.4 |
 
-- It was 9.5 to 12.6 s for the closed night before the ground about a store was looked up once, the promises were counted on, and whoever finds nothing to do answered for the next like them. That last answer is exact: 29,908 of them searched for again, none different.
-- What is left, in the two busiest minutes of 5,000 people: 2.5 s, where it was 0.5. A good half is this part choosing. About a fifth is the core reckoning a map of walks for every single tree and berry patch somebody goes to, thrown away whenever a road or a house changes. With this part at nothing it would still be about twice what it was.
-- What might bring it under: in far lands one answer for several people of a town at once, an hour at a time; walks to a tree read from the map of the store; fewer than 18 far people in a tick after a full hour. None of it was tried.
-- A town alone is quick: a week away with 120 people 0.7 s, with 400 people 2.8 s; near 120 people 0.035 ms a tick.
+The time a machine takes swings by up to two for the same code. In a slow hour the closed night of a version just before this one took 3465 ms, so compare only runs made in turn. The two crowds by day and the size of a copy (2.49 MB of 2.5) have next to nothing to spare: the next part that is joined may put them over.
+
+*Where the time went, as first built.* Closed, half of 231,000 askings were by people for whom there was nothing to do. Choosing was about 45%, maps of walks about 13%, the core bringing people up to date 12%.
+
+*Where it goes now, near.* In 14 of 30 seconds the far lands live their hour as well. In such a second about 60% is far people, 36% the choosing of this part (near and far), 9% the index of promises in it, 6% single walks, 3% maps of walks. No single line is as much as a tenth. In the other seconds most of it is the plain tick of 500 people.
+
+*What does not hold, and why.* In the full hours of the morning and the afternoon the far lands alone take 15 to 35 ms a second. For 95 in 100 to be under 15 ms, a far person's hour would have to cost less than half of what it does. Spreading the far hour over more seconds lowers 95 in 100 and raises the half, which is over its limit too; fewer seconds do the opposite. 16 people a tick and not 18 gave 6.6 and 26 in one run, so it was put back.
+
+*What was done, in the order of what it gained:* who finds nothing answers for the next like them until something changes; promises are undone one by one and not counted again; nobody looks at a task that can no longer be the best; a walk keeps its own path, and a map is only made for a place asked for six times; lists of people and things by land and kind; two walks for water in one go; with nobody near the far hour takes the whole hour.
+
+*What was tried and left out:* four walks for water in one go, which made a copy 2.6 MB.
+
+*Not explained:* 5 to 10% is booked at the one line in `advance` that calls `lives`. It is not `stir`, not memory and not the names of the work.
+
+*Not tried:* one answer for several people of a far town at once. That is the likeliest way to halve a far hour.
+
+**What was changed in `core.ts`,** for whoever joins the parts. Every rule comes out the same but for the three marked *other*, which make another world of the same seed:
+
+- `listsOf`: things by land and kind (`thingsOf`), how many live in a town (`headsOf`), and whose plan, steps, hands or home changed (`stir`, `stirredIn`; `shuffled` when it may be anybody). **Code that changes one of these on a person outside `apply` has to call `stir`.**
+- `moves`: `all` goes up with every effect and every good that changes hands, `sets` with what is neither somebody's own nor in a town's store. Whoever keeps an answer compares them.
+- `gridOf`: a new grid takes over the maps that the change does not touch (`spared`).
+- `cost`: a single search until a place was asked for six times, then a map; a walk once found is kept in `walks`. `field` works out the same numbers faster.
+- `pathOf`, `trekOf`: a walk keeps its cells. *Other*: of several ways of the same length it may be another one.
+- `share`: *other*: with nobody near the far lands take the whole hour and not half of it.
+- `advance`: `goesOn` is the plain tick, `lives` is all the rest, as it was.
+- `take`: whoever is steered gets a new plan object, so that what the old one promised is let go.
+- Shared work that is done is compared by kind and place and no longer by a text.
+- Of this part and not of the core: *other*: two walks for water in one plan.
+
+**What is kept never changes the world.** `work.check.mjs`, "what is kept beside a world changes nothing": one world keeps everything, another by the same log is a new copy or an opened save every few ticks, 12 valleys near and 12 far. It was tried with one kept thing at a time left out of date (whose plan changed, the felled trees, the maps taken over, the heads of a town) and failed each time. With `moves` not going up when goods change hands it still held, so that one case is not proven by it.
+
+A reader who had not seen it made found three more, each shown by a script and put right: somebody steered and let go before the next choice kept a promise that a copy did not have (62 of 126 went another way; the check has that case now); a trip's heap that becomes the town's; goods put on a heap in the middle of a far hour. No part does the last two yet.
 
 **Two more rows of others.**
 
