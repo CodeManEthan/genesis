@@ -35,7 +35,7 @@ function landOf(w: World, land: LandId): Kept {
 /** The trees and the cells with berries on one bank, the nearest first. Left out: a tall tree by the narrows, which may be wanted across them. */
 function woodsBy(w: World, land: LandId, c: Cell): Woods {
   const k = landOf(w, land); let l = k.from.get(c); if (l) return l; const s = w.lands[land].survey; const side = sideOf(w, land, c); const na = s.places.narrows; let trees: Survey['trees'] | null = null; let cells: Cell[] | null = null;
-  /* Each is put in order when it is first asked for. The distance goes in front of the number: so they are sorted as plain numbers, which takes a tenth of the time. */
+  /* Each is put in order when it is first asked for. The distance goes in front of the number: so they are sorted as plain numbers, which takes half of the time. */
   l = {
     get trees() {
       if (trees) return trees; const by = new Map<number, Survey['trees'][number]>(); const l: number[] = []; for (const t of s.trees) if (sideOf(w, land, t[1]) === side && !(t[2] && na !== undefined && apart2(t[1], na) <= 11)) { by.set(t[0], t); l.push(apart2(t[1], c) * 1e6 + t[0]); }
