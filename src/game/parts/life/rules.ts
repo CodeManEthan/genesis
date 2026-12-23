@@ -3,7 +3,7 @@ import {
   DAY, FEEDS, HOUR, MEAL, TRAITS, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, cost, dayOf, feeds, guestsIn, isGrown, loads, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
+import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isGrown, loads, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
 import { doorOf, houseSpot, wallsOf } from '../../land/house.ts';
 import { firstLooks, nameFor, text } from './words.ts';
 
@@ -201,9 +201,6 @@ export const part: Part = {
   },
 };
 export const offers = {
-  eats: (w: World, town: TownId): number => {
-    const t = w.towns[town]; if (!t) return 0; let n = 0; for (const p of peopleOf(w, town)) if (p.stays === null || p.stays === town) n++;
-    for (const p of guestsIn(w, t.land)) if (p.stays === town && p.town !== town) n++; return n;
-  },
+  eats: (w: World, town: TownId): number => headsOf(w, town),
   met, storeOf,
 };

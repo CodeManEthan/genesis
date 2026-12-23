@@ -7,7 +7,7 @@ import { heads } from './claims.ts';
 export interface Way { to: PlaceName | null; told: 0 | 1; done: PlaceName[]; wide: 0 | 1 | 2 | 3; laid: Cell[] }
 export interface Slice { did: Record<TownId, Record<string, number>>; line: Record<TownId, Say>; by: Record<TownId, Partial<Record<Good, 1 | 2>>>; way: Record<TownId, Way> }
 const NEW: Slice = { did: {}, line: {}, by: {}, way: {} };
-export const sliceOf = (w: Readonly<World>): Slice => ({ ...NEW, ...(w.slices.work as Slice | undefined) });
+export const sliceOf = (w: Readonly<World>): Slice => { const s = w.slices.work as Slice | undefined; return !s ? NEW : s.did && s.line && s.by && s.way ? s : { ...NEW, ...s }; };
 export const wayOf = (w: Readonly<World>, town: TownId): Way => sliceOf(w).way[town] ?? { to: null, told: 0, done: [], wide: 0, laid: [] };
 
 export const STRETCH = 9600; export const LOADS = 4; export const HANDS = 4; const CROWD = 12; // ticks; loads; how many have room at one stretch; people before a town begins by itself
