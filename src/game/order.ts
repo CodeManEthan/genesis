@@ -33,7 +33,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
     if (last && !lifted && !put && !full && lifts(o) && (o.rank ?? 5) <= 3 && far(w, c, o.act.on) <= 1) return 3; // what the last piece of work left at their feet
     if (laden && !deep && (dark || p.worn) && onThing(o) && takes(p, o)) return 3 / 2 + rank / 100; if (sleeps(o)) { if (rank <= 1 || blind || p.worn) return 2; } else if (rank <= 1 && !takes(p, o)) return 1;
     if (o === down) return lifted ? 4 : full ? (busy ? 5 : 14) : 80; /* beside a tree it is what frees the hands for the axe */ if (lays(o)) return 81;
-    if (takes(p, o) && (full || lifted || rank <= 1)) return 4 + rank / 100 + 1 / 1000;
+    if (takes(p, o) && rank < 9 && (full || lifted || rank <= 1)) return 4 + rank / 100 + 1 / 1000;
     if (lifts(o)) return put ? 70 + rank : 10 + Math.min(rank, o.say.with?.what === 'water' ? 9 : 5) + 1 / 2; return 10 + rank; // what was just laid down is not the next thing to pick up
   };
   const sorted = (l: Offer[]): [o: Offer, n: number][] => l.map((o): [Offer, number] => [o, level(o)]).sort((a, b) => a[1] - b[1]); // equal ones stay as they were given

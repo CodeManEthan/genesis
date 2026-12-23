@@ -35,7 +35,7 @@ export interface Ui {
 interface Glide { from: Cam; to: Cam; at: number; ms: number; then?: () => void }
 const HEADS: Record<string, [number, number]> = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
 /** Why a tap did not go all the way to where it was. */
-const WHY: Record<Why, string> = { shallows: 'Too much to carry through the shallow water. One load is the most.', far: 'There is no way there from here. This is as near as it gets.', cart: 'The cart cannot get there. This is as near as it gets.', deep: 'Too deep to walk there. The river can be crossed where it is pale.', edge: 'The valley ends there.' };
+const WHY: Record<Why, string> = { shallows: 'Too much to carry through the shallow water. One load is the most.', far: 'There is no way there from here. This is as near as it gets.', cart: 'The cart cannot get there. This is as near as it gets.', deep: 'Too deep to walk there. The river can be crossed where it is pale.', edge: 'The valley ends there.', boar: 'There is no way round the boar. This one goes over his ground.' };
 /** How much of a piece of work is done, 0 to 1: of all of it, when it is one of the pieces something is built of. */
 export function howFar(w: World, p: Person, act: Act): { k: number; piece?: string } {
   const k = Math.min(1, (w.done[doneKey(p, act)] ?? 0) / (act.need * 100)); const x = typeof act.on === 'string' ? w.things[act.on as ThingId] : undefined; const had = x?.n.built; if (typeof had !== 'number' || !x?.room) return { k }; const all = had + x.room; return { k: (had + k) / all, piece: `piece ${had + 1} of ${all}` };
@@ -136,7 +136,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** A spot next to somebody, on their bank, so that nobody walks into them. */
   function beside(q: Person): Cell { const c = placeOf(w!, q); const p = me(); const side = p && feet(p)[0] < feet(q)[0] ? -2 : 2; for (const d of [side, -side, side / 2, -side / 2]) if (openAt(w!, q.land, c + d) && sideOf(w!, q.land, c + d) === sideOf(w!, q.land, c)) return c + d; return c; }
   function walkTo(c: Cell): void {
-    const p = me(); if (!w || !p) return; const go = tapGo(w, p, c); if (picked) pick(null); const here = go.to === placeOf(w, p); hint = null; if (!here) { give('world/go', go.to as Cell); bound = { to: go.to, plan: null }; } if (go.why) say(WHY[go.why], 5); else if (here) say('Already there.', 2); spot = { x: cellPx(go.to)[0], y: cellPx(go.to)[1], till: now() + 700 };
+    const p = me(); if (!w || !p) return; const go = tapGo(w, p, c); if (picked) pick(null); const here = go.to === placeOf(w, p); hint = null; if (!here) { give('world/go', go.by ? [...go.by, go.to] : go.to); bound = { to: go.to, plan: null }; } if (go.why) say(WHY[go.why], 5); else if (here) say('Already there.', 2); spot = { x: cellPx(go.to)[0], y: cellPx(go.to)[1], till: now() + 700 };
   }
   /** Before the game has begun a tap can only choose one of the two. */
   function choose(px: number, py: number): void { if (!lens) return; const x = cam.cx + px / cam.zoom, y = cam.cy + py / cam.zoom; const m = marks.filter((q) => q.id && q.id[0] === 'p').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (m && Math.hypot(m.x - x, m.y - y) < 60 / cam.zoom) o.chose(m.id as PersonId); }

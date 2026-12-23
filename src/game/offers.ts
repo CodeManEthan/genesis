@@ -14,7 +14,7 @@ export interface Offers {
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null }; // bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
-  boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
+  boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: 'foot' | 'cart' | 'beast'): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
   wolves: { roam(w: World, land: LandId): boolean; after(w: World, who: PersonId): boolean }; // are there any left to fear; do they growl at this one now
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' };
   food: { fields(w: World, town: TownId): Thing[] };
@@ -56,7 +56,7 @@ const PLAIN: Offers = {
   },
   work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1) },
   lead: { mayLead: () => false, keepsUp: () => false },
-  boar: { minds: () => false, price: () => 0, before: (_w, _land, _from, to) => to },
+  boar: { minds: () => false, price: () => 0, before: (_w, _land, _from, to) => to, round: (_w, _land, _from, to) => [to], eats: () => false },
   wolves: { roam: () => false, after: () => false },
   away: { marks: () => ({ roof: true, nights: 9, closed: true }), says: () => 'holds' },
   food: { fields: () => [] },

@@ -1,6 +1,7 @@
 /* Cells, world pixels and taps. A cell is 16 x 8 pixels, a grain is a 4096th of one; the rules know neither pixels nor tiles. */
 import type { GenesisMap } from '../../types.ts';
 import { HEAD, apart2, field, fills, modeOf, openAt, placeOf, ranked, reach, sideOf, stand, thingsOf, type Mode } from '../core.ts';
+import { offers } from '../offers.ts';
 import { CELL, HIGH, WIDE, type Cell, type LandId, type Person, type World } from '../types.ts';
 
 export type Px = [x: number, y: number];
@@ -46,8 +47,13 @@ export function spotOf(w: World, p: Person): Px {
 }
 
 /** What a tap on the ground asks for: a cell to walk to, and why it is not the one that was tapped, if it is not. */
-export type Why = 'shallows' | 'far' | 'cart' | 'deep' | 'edge';
-export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
+export type Why = 'shallows' | 'far' | 'cart' | 'deep' | 'edge' | 'boar';
+/** `by`: the places to go by before, when the straight way leads over the boar's ground and there is one round it. */
+export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: Why; by?: Cell[] } {
+  const go = reaches(w, p, c); const mode = modeOf(p); const at = stand(w, p.land, placeOf(w, p), mode); const way = offers.boar.round(w, p.land, at, go.to, mode); const wet = way && way.length > 1 && fills(p.load) > 1 && [at, ...way].some((q, i, l) => i > 0 && nearEnd(w, p.land, l[i - 1], q, mode) !== null);
+  return !way || wet ? { ...go, why: go.why ?? 'boar' } : way.length > 1 ? { ...go, by: way.slice(0, -1) } : go;
+}
+function reaches(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
   const letter = letterAt(w, p.land, c); const go = besideFire(w, p, goTo(w, p, c)); if (go.why || go.to === c) return go; const wet = (q: Cell): boolean => '~='.includes(letterAt(w, p.land, q)); const river = (): boolean => [-2, -1, 0, 1, 2].some((v) => [-2, -1, 0, 1, 2].some((u) => wet(c + v * WIDE + u)));
   return openAt(w, p.land, c) ? go : letter === '#' ? { ...go, why: river() ? 'deep' : 'edge' } : wet(c) ? { ...go, why: 'deep' } : go; // the river goes on past the last cell anybody can stand on
 }
