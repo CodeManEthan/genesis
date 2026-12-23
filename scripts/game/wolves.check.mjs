@@ -1,8 +1,9 @@
 // The wolves' part: the numbers of docs/game/parts/wolves.md, against real valleys. Each row says what would have to go wrong for it to fail.
 // `node scripts/game/wolves.check.mjs [part of a row's name]`, after a build. The valleys are numbers 1 to n.
-import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
+import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
+import { Settled as Play, T } from './settled.mjs';
 
-const { apart2, isDark, hourOf, litAt, openAt, peopleIn, reach, sideOf, thingsOf } = G; const T = 't2'; const N = WIDE * G.HIGH;
+const { apart2, isDark, hourOf, litAt, openAt, peopleIn, reach, sideOf, thingsOf } = G; const N = WIDE * G.HIGH;
 const places = (p) => surveyFor(p.w.seed).places; const of = (p, kind) => thingsOf(p.w, L, kind); const rec = (p) => p.w.slices.wolves[L]; const den = (p) => of(p, 'wolves/den')[0]; const pack = (p) => of(p, 'wolves/wolf');
 const move = (p, id, at) => p.put(['life', { do: 'move', who: id, land: L, at }]); const shot = (w) => G.worldFrom(G.worldText(w));
 const letters = new Map(); const groundOf = (seed) => { let g = letters.get(seed); if (!g) letters.set(seed, g = G.unrun(surveyFor(seed).ground)); return g; }; const grass = (p, c) => groundOf(p.w.seed)[c] === '.' && openAt(p.w, L, c) === 100;
@@ -17,8 +18,8 @@ const spotsOf = (p) => G.PARTS.wolves.woodOf(p.w, L).spots;
 const news = (p, key, id) => p.w.news.filter((n) => n.say.key === `wolves/${key}` && (!id || n.who.includes(id)));
 /** Whatever stands and burns is taken away, and nobody but the two is about. */
 const bare = (p) => { for (const x of thingsOf(p.w, L)) if (x.light) p.put([x.kind.split('/')[0], { do: 'gone', id: x.id }]); return p; };
-/** Open ground on the far bank near a place, with room round it. */
-const farBy = (p, at, test = () => true) => p.near(at, (c) => grass(p, c) && sideOf(p.w, L, c) === 'f' && reach(p.w, L, den(p).at, c, 'beast') && [3, -3, 3 * WIDE, -3 * WIDE].every((d) => openAt(p.w, L, c + d)) && test(c));
+/** Open ground on the far bank near a place, with room round it, and not where nobody is ever hunted. */
+const farBy = (p, at, test = () => true) => p.near(at, (c) => grass(p, c) && !G.quietAt(p.w, L, c) && sideOf(p.w, L, c) === 'f' && reach(p.w, L, den(p).at, c, 'beast') && [3, -3, 3 * WIDE, -3 * WIDE].every((d) => openAt(p.w, L, c + d)) && test(c));
 
 /** A torch in the hand that burns so long. */
 const burnsFor = (p, id, ticks) => { const had = p.w.slices.night ?? { torch: {}, watched: {}, peat: {}, ties: {} }; p.w.slices.night = { ...had, torch: { ...had.torch, [id]: p.w.t + ticks } }; };
@@ -101,7 +102,7 @@ const homeBank = (seed) => {
 /* ---- the ways to settle it ---- */
 const carry = (p, id, load, hand = null) => { for (const k in p.p(id).load) p.put(['hands', { do: 'goods', at: id, what: k, n: -p.p(id).load[k] }]); for (const k in load) p.put(['hands', { do: 'goods', at: id, what: k, n: load[k] }]); p.set(id, { hand }); if (hand === 'torch') burnsFor(p, id, 9000); };
 const byDen = (p, ids) => ids.forEach((i, k) => { move(p, i, k ? G.stand(p.w, L, den(p).at + 1 + k) : den(p).at); held(p, i); well(p, i); }); const lost = (p, ids) => ids.map((i) => 10 - p.p(i).health);
-const settled = (p, state) => rec(p).state !== state ? `state ${rec(p).state}` : p.w.news.filter((n) => n.weight === 3 && n.say.key.startsWith('wolves/')).length !== 1 ? 'no news of it' : null;
+const settled = (p, state) => rec(p).state !== state ? `state ${rec(p).state}` : p.w.news.filter((n) => n.weight === 3 && n.say.key.startsWith('wolves/') && n.say.key !== 'wolves/warned').length !== 1 ? 'no news of it' : null;
 const ways = (seed) => {
   { /* the edge, by one alone, by the buttons */ const p = new Play(seed).met(); const s = spotsOf(p); p.be(p.a); held(p, p.b); p.to(7); if (G.goalOf(p.w, G.parts)?.say.key === 'wolves/far-wood' && G.goalOf(p.w, G.parts).at !== s[1]) return { bad: 'the story points elsewhere' };
     for (const c of s) p.put(heap({ wood: 3 }, c + 1)); for (const c of s) { move(p, p.a, c); p.set(p.a, { load: {}, ate: 1e6, hunger: 0 }); p.run(1); if (rec(p).state) return { bad: 'settled too soon' }; if (!p.press('wolves/post')) return { bad: `no post at ${c}` }; } const bad = settled(p, 1); if (bad) return { bad: `light: ${bad}` }; if (lost(p, [p.a])[0] || p.p(p.a).rep < 3) return { bad: 'light: it cost health, or is not remembered' }; const w0 = of(p, 'wolves/post'); if (w0.length !== 3 || w0.some((x) => x.light.r !== 5)) return { bad: 'light: three posts' }; if (thingsOf(p.w, L, 'hands/heap').some((x) => s.some((c) => x.at === c + 1) && x.holds.wood)) return { bad: 'light: not nine wood' };
@@ -143,8 +144,8 @@ const farTown = (seed) => {
       G.offers.away.marks = () => ({ roof: how === 'roof', nights: how === 'roof' ? 1 : 0, closed: true }); const p = new Play(seed).met(); p.watch(); const t = second(p); dark(p, p.w.things[p.w.towns[t].store]); p.to(20); if (how === 'known') p.run(2 * HOUR); const seen = p.w.sightings.length; if (seen !== (how === 'known' ? 1 : 0)) return { bad: `${how}: ${seen} seen` }; p.watch(false);
       const s = p.w.things[p.w.towns[t].store]; dark(p, s); const ids = G.peopleOf(p.w).filter((q) => q.town === t).map((q) => q.id); const eats = []; const took = () => p.bag.flow; void took; let steps = 0; const before = { ...s.holds }; const gone = {}; const real = G.EDIBLE;
       G.awayBegin(p.w, p.bag); for (let h = 0; h < 200 * 24; h += pieces === 1 ? 200 * 24 : 24) { s.holds.food = 9; s.holds.meat = 5; const was = p.w.sightings[0]?.step ?? -1; if (pieces === 1) { G.awayOn(p.w, 200 * 24, p.bag); } else { const g = { ...s.holds }; G.awayOn(p.w, 24, p.bag); const now = p.w.sightings[0]?.step ?? -1; if (now > was) steps++; if (now === 2 && was < 2) { gone.food = (gone.food ?? 0) + g.food - (s.holds.food ?? 0); gone.n = (gone.n ?? 0) + 1; } else if (g.food - (s.holds.food ?? 0) > 3) return { bad: `${how}: ${g.food - (s.holds.food ?? 0)} food gone in a day without a raid` }; } } G.awayEnd(p.w); void eats; void before; void real;
-      const step = p.w.sightings[0]?.step ?? -1; if (step !== { fresh: 0, known: 2, roof: -1 }[how]) return { bad: `${how}: step ${step}` }; if (p.w.news.some((n) => n.say.key === 'wolves/raid-hurt') || p.w.dead.length) return { bad: `${how}: somebody was hurt` }; if (how === 'known' && pieces > 1 && gone.n !== 1) return { bad: `${gone.n} raids` };
-      if (how === 'known' && pieces === 1) { /* open again: the third step, and the healthiest pays */ p.watch(); dark(p, p.w.things[p.w.towns[t].store]); for (const i of ids) if (p.p(i)) well(p, i); p.to(20); p.run(HOUR - 1); dark(p, p.w.things[p.w.towns[t].store]); for (const i of ids) if (p.p(i)) p.set(i, { hand: null }); p.run(5); if ((p.w.sightings[0]?.step ?? 0) !== 3) return { bad: `with somebody there, step ${p.w.sightings[0]?.step}` }; if (!p.w.news.some((n) => n.say.key === 'wolves/raid-hurt')) return { bad: 'nobody was hurt at the last step' }; G.offers.away.marks = () => ({ roof: true, nights: 1, closed: true }); p.to(21); p.run(5); if (p.w.sightings.length) return { bad: 'a light does not end it' }; }
+      const step = p.w.sightings[0]?.step ?? -1; if (step !== { fresh: 3, known: 3, roof: -1 }[how]) return { bad: `${how}: step ${step}` }; if (p.w.dead.length) return { bad: `${how}: ${p.w.dead[0].how.key}` }; if (how !== 'roof' && pieces > 1 && gone.n !== 1) return { bad: `${gone.n} raids` };
+      if (how === 'known' && pieces === 1) { /* and it ends with a roof and a light */ p.watch(); G.offers.away.marks = () => ({ roof: true, nights: 1, closed: true }); p.to(21); p.run(5); if (p.w.sightings.length) return { bad: 'a roof and a light do not end it' }; }
     } return {}; } finally { G.offers.away.marks = old; }
 };
 /** How much a raid takes: half of each, rounded up, and at once. */
@@ -187,9 +188,9 @@ const litTown = (seed) => {
   const old = G.offers.away.marks; try { G.offers.away.marks = () => ({ roof: false, nights: 0, closed: false }); const p = new Play(seed).met(); p.watch(); const t = second(p); const s = p.w.things[p.w.towns[t].store]; fire(p, s.at, 30 * DAY); const ids = G.peopleOf(p.w).map((q) => q.id);
     for (let d = 0; d < 8; d++) { for (const i of ids) if (p.p(i)) { well(p, i); p.set(i, { ate: 1e6, hunger: 0 }); } p.to(21); p.run(2); if ((p.w.sightings.find((x) => x.id.startsWith('wolves/'))?.step ?? 0) > 0) return { bad: `it got worse on day ${d}` }; } return p.w.sightings.some((x) => x.id.startsWith('wolves/')) ? {} : { bad: 'no tracks at all' }; } finally { G.offers.away.marks = old; }
 };
-/** The game closed in the middle of the hunt and of the smoke: nobody is hurt and nothing is settled; the work is still there after. And what the smoke takes from whoever is adventurous stands on the button. */
+/** The game closed in the middle of the hunt and of the smoke: it goes on, and ends at the price that stood on the button. And what the smoke takes from whoever is adventurous stands on it too. */
 const closing = (seed) => {
-  for (const kind of ['hunt', 'smoke']) { const p = new Play(seed).met(); const [c] = more(p, 1); p.be(p.a); p.to(8); byDen(p, [p.a, p.b, c]); for (const i of [p.a, p.b, c]) p.set(i, { hand: 'spear', trait: 'hardy' }); if (kind === 'smoke') { carry(p, p.b, {}, 'torch'); p.put(heap({ wood: 9 }, den(p).at + WIDE)); } p.run(1); const o = p.offer(`wolves/${kind}`); if (!o) return { bad: `no ${kind}` }; p.give('world/act', o.act).run(400); p.away(5); p.watch(); if (rec(p).state !== 0) return { bad: `${kind}: settled while closed` }; if ([p.a, p.b, c].some((i) => p.p(i).health < 9)) return { bad: `${kind}: hurt while closed` }; }
+  for (const kind of ['hunt', 'smoke']) { const p = new Play(seed).met(); const [c] = more(p, 1); p.be(p.a); p.to(8); const ids = [p.a, p.b, c]; byDen(p, ids); for (const i of ids) p.set(i, { hand: 'spear', trait: 'hardy' }); if (kind === 'smoke') { carry(p, p.b, {}, 'torch'); p.put(heap({ wood: 9 }, den(p).at + WIDE)); } p.run(1); const o = p.offer(`wolves/${kind}`); if (!o) return { bad: `no ${kind}` }; p.give('world/act', o.act).run(400); p.away(5); if (p.sums().length) return { bad: `loads lost ${p.sums()}` }; if (rec(p).state !== 0 && rec(p).state !== 3) return { bad: `${kind}: state ${rec(p).state}` }; if (p.w.dead.length) return { bad: `${kind}: dead of it` }; const cost = lost(p, ids).reduce((a, b) => a + b); if (rec(p).state === 3 && cost > o.say.with.n) return { bad: `${kind}: it cost ${cost} and not ${o.say.with.n}` }; if (rec(p).state === 0 && cost) return { bad: `${kind}: ${cost} lost for nothing` }; if (kind === 'hunt' && rec(p).state !== 3) return { bad: 'the hunt does not end while closed' }; }
   const p = new Play(seed).met(); for (const i of [p.a, p.b]) p.set(i, { trait: 'adventurous' }); p.be(p.a); p.to(8); byDen(p, [p.a, p.b]); carry(p, p.b, {}, 'torch'); p.put(heap({ wood: 9 }, den(p).at + WIDE)); p.run(1); const o = p.offer('wolves/smoke'); if (o?.say.with?.n !== 4) return { bad: `the button says ${JSON.stringify(o?.say)}` }; if (!p.press('wolves/smoke')) return { bad: 'no smoke' }; const l = lost(p, [p.a, p.b]); return l[0] + l[1] !== 4 ? { bad: `it took ${l}` } : {};
 };
 /** After a long time closed with a way over, the first prints that somebody can see still come before the first bite on the home bank. */
@@ -200,6 +201,28 @@ const stubborn = (seed) => {
   const p = new Play(seed).met(); p.watch(); const c = farBy(p, places(p).over); p.to(20); bare(p); move(p, p.a, c); held(p, p.a); well(p, p.a); p.set(p.a, { hand: null, trait: 'hardy' }); const lie = () => plan(p, p.a, [{ do: 'sleep', at: null }]); lie(); let was = 10; let n = 0;
   for (let t = 0; t < 100 * 20 && n < 3; t++) { p.run(1); const q = p.p(p.a); if (q.health < was) { n++; was = q.health; if (q.plan?.steps[0]?.do === 'sleep') return { bad: 'bitten and still asleep' }; } if (t % 40 === 0 && q.plan?.steps[0]?.do !== 'sleep') lie(); } if (n < 3) return { bad: `${n} bites` };
   const h = new Play(seed).met(); const [x] = more(h, 1); h.be(h.a); h.to(9); byDen(h, [h.a, h.b, x]); for (const i of [h.a, h.b, x]) h.set(i, { hand: 'spear' }); h.run(1); h.give('world/act', h.offer('wolves/hunt').act).run(200); move(h, x, h.store().at); held(h, x); h.run(100); return news(h, 'hunt-waits').length === 1 ? {} : { bad: `said ${news(h, 'hunt-waits').length} times that somebody is missing` };
+};
+
+/** Two people left on the far bank while the game is closed, from 17 on. `how`: bare, each hour with nothing in their arms and no fire, they stand there; left, they see to themselves; else with a fire that burns through, or a shelter, and food. */
+const leftOver = (how, days) => (seed) => {
+  const p = new Play(seed).met(); const s = places(p); const c = farBy(p, s.over ?? den(p).at); if (c === null) return { skip: 1 }; p.to(17); for (const i of [p.a, p.b]) { move(p, i, c); carry(p, i, {}); p.set(i, { health: how === 'bare' ? 4 : 10, hunger: 0 }); held(p, i); }
+  if (how === 'roof') p.put(['homes', { do: 'thing', kind: 'homes/shelter', land: L, at: c, more: { town: null } }]); if (how === 'fire') fire(p, c + 1, days * DAY); if (how === 'roof' || how === 'fire') p.put(heap({ food: 40 }, c + 2)); const from = p.w.t; p.away(days * 24);
+  const told = p.w.news.filter((n) => n.t >= from); const hurt = told.some((n) => ['wolves/bitten', 'life/down', 'life/died'].includes(n.say.key)) || [p.a, p.b].some((i) => !p.p(i) || p.p(i).health < (how === 'bare' ? 4 : 10)) || p.w.dead.length > 0; /* they are well again after a day, so what is told is counted */ const say = told.filter((n) => n.weight >= 2 && ['wolves/bitten', 'life/down', 'life/died'].includes(n.say.key)).length; if (p.sums().length && !p.w.dead.length) return { bad: `loads lost ${p.sums()}` };
+  return how === 'bare' ? { hurt: hurt ? 1 : 0, dead: p.w.dead.length, ...(hurt && !say ? { bad: 'hurt, and the account does not say so' } : {}) } : p.w.dead.length || [p.a, p.b].some((i) => p.p(i).down !== null) ? { bad: `${p.w.dead[0]?.how.key ?? 'down'} with a ${how}` } : hurt && how !== 'left' ? { bad: `hurt with a ${how}` } : {};
+};
+/** A week closed at home, with no food anywhere and none growing in reach of the count: hungry, and nobody dies or is hurt. */
+const weekHome = (seed) => { const p = new Play(seed).met(); const s = p.store(); for (const k in s.holds) p.put(['life', { do: 'goods', at: s.id, what: k, n: -s.holds[k] }]); for (const i of [p.a, p.b]) { carry(p, i, {}); p.set(i, { hunger: 2, health: 3 }); } const was = p.w.people[p.a].health; p.away(7 * 24); const l = [p.a, p.b].map((i) => p.p(i)); return p.w.dead.length || l.some((q) => !q || q.down !== null || q.health < was) ? { bad: `${p.w.dead[0]?.how.key ?? 'down or hurt'}` } : l.some((q) => q.hunger > 2) ? { bad: 'hungrier than it slows' } : {}; };
+/** The first time anybody is where somebody left can be hurt it is said once for the area, open or closed; not for the ground where one of the two begins. */
+const saidOnce = (seed) => {
+  for (const shut of [false, true]) { const p = new Play(seed).met(); const c = farBy(p, places(p).over ?? den(p).at); if (c === null) return { skip: 1 }; p.to(9); p.run(HOUR); if (news(p, 'warned').length) return { bad: 'said before anybody went there' }; for (let k = 0; k < 3; k++) { for (const i of [p.a, p.b]) { move(p, i, c); held(p, i); } if (shut) p.away(2); else { p.watch(); p.run(2 * HOUR); } for (const i of [p.a, p.b]) move(p, i, p.store().at); p.run(HOUR); } const l = news(p, 'warned'); if (l.length !== 1 || l[0].weight !== 3) return { bad: `${shut ? 'closed' : 'open'}: said ${l.length} times` }; } return {};
+};
+/** Whoever begins over there and stands still: nothing growls at them or bites, open or closed, on any day; the word comes only when they leave that ground. */
+const quietGround = (seed) => {
+  const { camp } = places({ w: { seed } }); let at = null; for (const shut of [false, true]) {
+    const p = new Plain(seed).watch().run(HOUR).watch(false); if (camp === undefined || sideOf(p.w, L, camp) !== 'f') return { none: 1 }; const who = [p.a, p.b].reduce((x, y) => (apart2(p.at(y), camp) < apart2(p.at(x), camp) ? y : x)); at = p.at(who); if (apart2(den(p).at, camp) <= 196) return { bad: 'the den is on it' };
+    for (let d = 0; d < 3; d++) { p.to(19); for (let h = 0; h < 11; h++) { bare(p); held(p, who); well(p, who); move(p, who, h % 2 ? at : p.near(camp, (x) => grass(p, x) && G.quietAt(p.w, L, x) && apart2(x, camp) > 64) ?? at); if (shut) p.away(1); else { p.watch(); p.run(HOUR); } if (p.p(who).health < 10 || news(p, 'growl', who).length || news(p, 'bitten', who).length) return { bad: `${shut ? 'closed' : 'open'}: hunted on it on night ${d}` }; } }
+    if (news(p, 'warned').length) return { bad: 'said on the quiet ground' }; const c = farBy(p, places(p).over ?? den(p).at); if (c !== null) { move(p, who, c); held(p, who); p.watch(); p.run(40); if (news(p, 'warned').length !== 1) return { bad: 'not said past it' }; }
+  } return { began: 1 };
 };
 
 const every = (l) => Math.max(...l.map((x) => x.skip ? 1 : 0)) ? `${total(l, 'skip')} had no such ground. ` : '';
@@ -219,15 +242,19 @@ await rows(import.meta.url, [
   ['what a hunt costs', 20, prices, () => 'Three 6, with a good hunter 5, two with a bow 6, four 5, five 4, with a torch 2 less; one hurt each.'],
   ['something missing as the work ends', 20, missing, () => 'The work is kept, nothing is taken, and nobody is hurt.'],
   ['the three spots and the great trees', 200, lands, () => 'All can be reached.'],
-  ['a town over there, closed for 200 days', 10, farTown, () => 'New tracks stay tracks; known ones take half the food once; nobody is hurt; a roof and a light keep them off.'],
+  ['a town over there, closed for 200 days', 10, farTown, () => 'As when open: tracks, half the food once, and one of them hurt once; nobody dies of it; a roof and a light keep them off.'],
   ['a raid', 20, raid, () => 'Half of the food and half of the meat, rounded up.'],
   ['a day of theirs', 60, theirDay, (l) => `Home by day, ${middle(l.map((x) => x.cells ?? 0))} cells walked in a night.`],
   ['those who follow, and those who go on with it', 20, follow, () => 'Spears join the hunt; one alone sets the second post, a walk after another.'],
   ['two together in the dark', 20, pair, () => 'Five bites in two minutes for one of them, after one growl.'],
   ['a town over there with a light and no roof', 10, litTown, () => 'Tracks, and nothing worse.'],
-  ['closed in the middle of a hunt and of the smoke', 10, closing, () => 'Nobody is hurt, nothing is settled. The smoke says what it takes from the adventurous.'],
+  ['closed in the middle of a hunt and of the smoke', 10, closing, () => 'It goes on to its end, for no more than the button said. The smoke says what it takes from the adventurous.'],
   ['nights over the river while the game is closed', 10, unseen, () => 'The first prints that can be seen are the warning.'],
   ['lying down again after every bite, and a hunter who goes', 20, stubborn, () => 'Every bite wakes them; the one who is missing is said once.'],
   ['the second basket, by one alone over a trunk', 20, second1, (l) => `In ${l.filter((x) => x.round).length} the shortest way goes through the shallows.`], ['while they are awake', 20, late],
+  ['left over there with nothing, closed', 40, leftOver('bare', 2), (l) => { const n = total(l, 'hurt'); const of = l.filter((x) => !x.skip).length; if (n * 2 < of) process.exitCode = 1; return `${n * 2 < of ? 'FAILS: it must be half of them. ' : ''}Hurt in ${n} of ${of}, somebody dead in ${l.filter((x) => x.dead).length}, and the account says so.`; }],
+  ['left over there with a fire that burns and food, closed', 40, leftOver('fire', 6), () => 'Alive and unhurt after six days.'], ['left over there with a shelter and food, closed', 40, leftOver('roof', 6), () => 'Alive and unhurt after six days.'],
+  ['left over there and they see to themselves, closed', 40, leftOver('left', 4), () => 'Nobody is down or dead after four days.'], ['a week at home without food, closed', 40, weekHome, () => 'Hungry, and nobody hurt or dead.'],
+  ['the word about that bank', 40, saidOnce, () => 'Said once, open or closed.'], ['the ground where the second begins over there', 40, quietGround, (l) => `${total(l, 'began')} of them begin there: never hunted on it, open or closed.`],
   ['the same log again, paths forgotten, a copy in the middle', 20, replay, () => 'Same, and nothing refused.'],
 ]);

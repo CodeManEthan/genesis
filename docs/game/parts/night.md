@@ -1,5 +1,7 @@
 # Night
 
+A world begins with nothing: [beginning.md](../beginning.md). What is said there goes before what is said here.
+
 Wave 1. The dark can be walked in. It is slower and riskier, and whatever is lit is safer ground. A light helps whoever stands in it, a lit town does better, and both can be seen from far off.
 
 ![A fire on the far bank and a torch on this side](../pictures/3-night-across.png)
@@ -65,7 +67,11 @@ What happens to whoever is steered (`night/burnt-out`, `night/laid-out`, `night/
     A fire away from any town, with somebody asleep within 5 cells, gets 1 wood from what they carry (not out of the arms of somebody steered) or what lies near whenever an hour or less is left. That is paid at the hour and wakes nobody: whoever is steered would not be asked by `next`. Until the first two have met only somebody steered has this: the wood sent the other to farther trees, and past the first.
 11. **Posts of a town.** A task for `work`, rank 2, 1 hand, `night/post-<thing>`: when a post of the town with `n.oil` 1 has under 14,400 ticks left and the store has oil: go to the store, take 1 oil, go to the post, fill it. A post lit with wood is only filled by somebody who is steered or in a squad.
 12. **Somebody alone** can do all of it. They feed their own fire and are worn the next day.
-13. **Closed:** the same rules by the hour, but wet and cold take no health: this part's own rule, since the core holds no hurt back.
+13. **Closed:** the same rules by the hour. Wet and cold take health only where harm may come at all: `harms` in `src/game/closed.ts`.
+14. **Fires of the night.** Somebody nobody steers goes to a fire a player made, feeds it and lights it again when it is out and they have what it takes. Only when they can get to none do they light their own: `n.night` 1, gone at 6 whatever is left of it, near and far, open and closed. A fire of a player's stays when it is out. Whoever is within 12 cells of somebody who is lighting one waits for that one.
+15. **Sticks do.** 4 sticks feed a fire like 1 wood, sticks first. From 15 to 18 one of those near each other without a bed or a shelter lays by what the night needs, beside the fire, or at the edge of the wood where one will be lit. Whoever sleeps by a fire burns the pile nearest to it.
+16. **A shelter keeps as warm as a fire:** no cold for whoever is within 3 cells of a roof (`isRoof`). It gives no light.
+17. **Without a store** a camp has a fire of its middle all the same (`heartOf`), and the two before they have met each keep to their own half.
 
 In the early trial, before unsteered people did what rules 7 to 9 say, careful players lost somebody in most valleys. Afterwards none did in 100 (**measured** there, wolves were a stand-in). There a torch of sticks lasted until morning; the check below must show the same for 1,800 ticks.
 
