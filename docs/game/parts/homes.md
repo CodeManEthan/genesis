@@ -26,7 +26,7 @@ Owns `src/game/parts/homes/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pan
 | `homes/barrel` | As marked | `holds` the town's water, `room` 40: twenty loads |
 
 **What it takes**, how long a piece is and what stands there in the end is one table, `BUILDS` in `src/game/building.ts`. **For a house** it takes a plot: a cell whose walls and door are all `.`, with no water and no shut cell within 2 cells, no standing tree within 1, more than 5 cells from every thing with beds, every other mark of a house and every `food/field`, more than 2 from any store or barrel, more than 4 from a fire, since whoever builds stands 2 cells from it, and where `fitsHouse` says that whoever could get by still can. Ground where trees have been felled will do as well.
-**Anything smaller** takes one dry cell that is open and has no standing tree, a step from whatever else stands there, 2 cells from a fire, and off every way, doorstep and place. People walk round it, so it shuts nobody in.
+**Anything smaller** takes one dry cell that is open and has no standing tree, a step from whatever else stands there, 3 cells from a fire, and off every way, doorstep and place. People walk round it, so it shuts nobody in.
 
 | Act | Offered when | `on` | Ticks | Result, rank |
 | --- | --- | --- | --- | --- |

@@ -4,7 +4,7 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, bedded, borne, byHand, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, storesOf, tally, thingsOf, whereIs } from '../../core.ts';
-import { FULL, armed, frees, full, fuelOf, goAnd, has, isCell, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
+import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
 import { isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
@@ -158,7 +158,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const tree = treeBy(w, land, c); if (tree) add({ kind: 'hands/fell', on: tree[1], need: 120, data: tree[0], trade: 'builder' }, 5, has(p, 'axe') ? free : { whyNot: say('hands/needs-axe') });
   const fires = by.filter(([x]) => x.kind === 'hands/fire'); const { cost: fuel, no: none } = kindling(w, p); const lit: Partial<Offer> = { cost: fuel, ...(none ? { whyNot: none } : {}) };
   add({ kind: 'hands/fire', on: hearth(w, land, c), need: 60, own: 1, data: 1 }, isDark(w.t) ? 4 : 8, { ...lit, is: 'light', make: 'spot', give: { k: 'hands/fire', d: {} } });
-  for (const [x, d] of fires) if (d <= 4) { if (low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...lit, is: 'light' }); if (p.by) add({ kind: 'hands/fire-away', on: x.id, need: 60 }, 40); }
+  for (const [x, d] of fires) if (d <= 4) { if (low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...lit, is: 'light', ...(burning(w, x) ? { say: say('hands/stoke') } : {}) }); if (p.by) add({ kind: 'hands/fire-away', on: x.id, need: 60 }, 40); }
   if (p.load.meat) { const f = fires.find(([x, d]) => d <= NEXT && burning(w, x))?.[0]; add({ kind: 'hands/cook', on: f?.id ?? c, need: 100, own: 1 }, 3, f ? {} : { whyNot: say('hands/needs-fire') }); }
   if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
   for (const what of ['axe', 'spear'] as const) if (!has(p, what)) { const cost = TOOLED[what]!; const lack = lacks(w, p, cost); add({ kind: `hands/${what}`, on: c, need: 160, own: 1 }, 9, { make: 'hands', cost, ...(lack ? { whyNot: lack } : {}) }); }
@@ -357,14 +357,15 @@ function next(w: World, p: Person): Plan | null {
   /* food, sticks, stones, wood. With a store so much as the camp wants, never over its share of the room; when nothing more goes in, and without one, only what they need themselves */
   const has1: Goods = {}; let total = 0; for (const x of stores) { total += x.room ?? 1e9; for (const k in x.holds) has1[k as Good] = (has1[k as Good] ?? 0) + x.holds[k as Good]!; } const goes = (g: Good): boolean => stores.some((x) => fitsIn(x, g) > 0);
   const short = (g: keyof typeof SHARE, want: number, n: number): number => Math.min(want, Math.floor((total * SHARE[g]) / SIZE[g]) * n); const open = (what: 'wood' | 'withies' | 'stone' | 'meals', want: number): boolean => want > 0 && (h.own || !covered(w, p, what, want)); // before the first two have met each counts on nobody but themselves
-  const barred = [places.landing, places.narrows]; const lying = (what: (g: Goods) => Good | undefined): Plan | null => {
+  const barred = [places.landing, places.narrows].filter((b) => b !== undefined); const toBuild = (x: Cell): boolean => barred.some((b) => apart2(x, b) <= 25); const eaten = (g: Good): boolean => g === 'meat' || EDIBLE.includes(g); const lying = (what: (g: Goods) => Good | undefined): Plan | null => {
     let best: Thing | null = null; let k: Good | undefined;
-    for (const x of thingsOf(w, land, 'hands/heap')) { const g = x.town === mine && !x.trip && x.holds ? what(x.holds) : undefined; if (!g || !goes(g) || !ours(x.at) || (best && apart2(x.at, c) >= apart2(best.at, c)) || barred.some((b) => b !== undefined && apart2(x.at, b) <= 25) || others.boar.minds(w, land, x.at)) continue;
+    for (const x of thingsOf(w, land, 'hands/heap')) { const g = x.town === mine && !x.trip && x.holds ? what(x.holds) : undefined; if (!g || !goes(g) || !ours(x.at) || (best && apart2(x.at, c) >= apart2(best.at, c)) || (toBuild(x.at) && !eaten(g)) || others.boar.minds(w, land, x.at)) continue;
       let free = x.holds![g]!; for (const q of peopleOf(w, mine)) if (q !== p) for (const s of q.plan?.steps ?? NONE) if (s.do === 'take' && s.at === x.id && s.what === g) free -= s.n; if (free <= 0 || peopleIn(w, land).some((q) => q.down !== null && apart2(placeOf(w, q), x.at) <= 5) || !usable(w, land, c, x.at)) continue; best = x; k = g; }
-    if (!best || !k) return null; let room = space(w, p); const g: Goods = {}; for (const y of [k, ...kinds(best.holds!).filter((y) => y !== k && y !== 'water')]) { const n = Math.min(best.holds![y]!, Math.floor(room / SIZE[y])); if (n > 0) { g[y] = n; room -= n * SIZE[y]; } } if (!g[k]) return null;
+    if (!best || !k) return null; let room = space(w, p); const g: Goods = {}; for (const y of [k, ...kinds(best.holds!).filter((y) => y !== k && y !== 'water' && (eaten(y) || !toBuild(best!.at)))]) { const n = Math.min(best.holds![y]!, Math.floor(room / SIZE[y])); if (n > 0) { g[y] = n; room -= n * SIZE[y]; } } if (!g[k]) return null;
     return plan('hands/home', [{ do: 'go', to: best.at }, ...kinds(g).map((what): Step => ({ do: 'take', at: best!.id, what, n: g[what]! })), ...stow(h, g, best.at)]);
   };
   const errand = (why: Kind, to: Cell, act: Act, times: number, g: Goods): Plan => plan(why, [{ do: 'go', to }, ...Array.from({ length: Math.max(1, times) }, () => ({ do: 'act', act }) as const), ...stow(h, g, to)]);
+  if (kept && !dark && hour >= 6 && hour < 18) { const l = lying((g) => GOODS.find((k) => g[k] && k !== 'water' && !FUEL.some(([f]) => f === k))); if (l) return l; } // whatever else of theirs lies about: meat, hides. Sticks and wood beside a fire are for the night
   if (!dark && hour >= 6 && hour < (kept ? 15 : 18)) {
     const got = feeds(has1); const want = kept && goes('food') ? short('food', FOOD * (h.own ? 1 : headsOf(w, mine)), FEEDS.food!) - got : 0; // berries, up to their share
     if (open('meals', want)) { const l = lying((g) => EDIBLE.find((k) => g[k])); if (l) return l; const n = holdsYet(w, p, 'food'); const to = n > 0 ? bushBy(w, p, h, 'hands/forage') : null; if (to !== null) { const k = hour < 12 ? Math.min(n, Math.ceil(want / FEEDS.food!)) : 1; return errand('hands/gather', to, { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' }, k, { food: k }); } }

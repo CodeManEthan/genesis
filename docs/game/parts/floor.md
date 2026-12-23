@@ -1,5 +1,7 @@
 # Wave 0: the floor
 
+**Where this differs from [the beginning](../beginning.md), that page is right:** nothing stands at the start, a load has a size, tools wear out, felling takes an axe, raw meat is cooked before it is eaten, and a fire that is out stays where it is.
+
 Built alone, before anything else. Everything else is built on what this leaves behind. Read [the foundation](../foundation.md) first; every type and rule named here is there. The code is in `src/game`, and the documents show it.
 
 ## What a player can do afterwards
