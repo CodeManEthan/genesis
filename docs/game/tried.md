@@ -1272,6 +1272,27 @@ Whoever fells, gathers or fetches from a heap far off goes up to four times in o
 - **Two stretches of the great way in one plan** were left out: a tenth less was laid in a week.
 - **The hour is spread evenly over 13 seconds** and ends there. Fitted by the clock, somebody who is asked nothing costs 14 thousandths of a millisecond, an answer of `work` 83 more, any other 31 more, a piece of an hour's end 0.8 for each person: near enough to the numbers in `share`.
 
-**Fails, and did before this as well:** `200 random letters changed in a tail` in `laws` (it measures time); in `homes` `rough, sound, and made sound` (no house in 2 of 6) and `a house, a bed and water by touch alone` (1 of 2); in `work` `a week away with 120 people` (it measures time) and `30 people for 64 days` (34 of 40, now 39); in `traits` `beside somebody charismatic` (33 of 40). In `lead`, `fifty-nine along a hundred headings` held for 97 of 100: three went over a time limit on a busy machine, and it was not run on the game as it was.
+**Where it stands**
+
+`big.mjs` three times in turn, before the join and now, with nothing else running but one page in the first of them. In milliseconds:
+
+| | Before the join | Now | Limit | |
+|---|---|---|---|---|
+| A second, half | 2.6 / 2.5 / 3.4 | 6.0 / 5.4 / 4.5 | 4 | does not hold |
+| A second, 95 in 100 | 9.9 / 9.9 / 10 | 26 / 26 / 19 | 15 | does not hold |
+| Everybody far, worst second | 51 / 38 / 65 | 21 / 34 / 29 | 50 | holds |
+| Closed for 36 hours | 1356 / 1201 / 1300 | 2764 / 2577 / 2254 | 2500 | once of three |
+| A day more | 1273 / 905 / 953 | 1873 / 1738 / 1770 | 2000 | holds |
+| 500 in squads by day, 99 in 100 | 3.2 / 3.0 / 2.5 | 4.0 / 3.7 / 3.6 | 4 | twice of three |
+| 100 at their own work by day, 99 in 100 | 3.0 / 2.9 / 3.0 | 4.9 / 4.5 / 3.4 | 4 | once of three |
+| 100 at their own work at night, 99 in 100 | 2.7 / 2.4 / 3.4 | 3.3 / 3.5 / 3.7 | 4 | holds |
+| 200 in a line, worst second | 2.9 / 2.1 / 2.0 | 2.7 / 2.4 / 2.0 | 4 | holds |
+| A minute lived again | 385 / 310 / 330 | 677 / 594 / 613 | 1000 | holds |
+| The copy, in MB | 1.9 | 1.8 | 2.5 | holds |
+
+- **Tried and dropped:** a most that the far lands may take in one tick, so that a busy hour runs on longer. At 34, 42 and 50 pieces a tick the 95 in 100 stayed at 18 and more than half of the seconds were full, so the other limit broke further.
+- **What is left** is the busy hours of the morning, in which everybody far off asks for work anew. Making single answers cheaper has given what it can. The next step is that a town nobody looks at lives as a town, and its people are given their places when somebody comes near.
+
+**Fails:** besides the limits above, in `traits` one valley of twenty in `thirty people, 64 days`: a charismatic person did 126 in 100 of the mean, where 125 is the most. The middle of all twenty is within one of the mean.
 
 **A check that ran out of time used to count as held.** `run.mjs` stops one after 600 seconds, and took that for no fault. `work` takes longer than that on a busy machine, and `All hold` stood under it with not one line printed. It says `stopped before it was done` now, and fails.
