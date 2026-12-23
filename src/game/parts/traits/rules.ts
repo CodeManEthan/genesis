@@ -127,9 +127,10 @@ function dawn(w: World, land: LandId): Effect[] {
   }
   return [...out, ...given(s, land, rows, gone, kept)];
 }
+const again = (p: Person, day: number): boolean => p.trait === 'hardy' && (day + num(p.id)) % EVERY === 0;
 /** The hardy eat once more every fourth day, in the hour after the morning's meal, so that nobody goes without theirs for it: what is left of the last second meal, then loads from the first table that has any, the plainest first. With nothing there they go without, and nothing comes of it. */
 function second(w: World, land: LandId, here: readonly Person[], rows: Rows): Effect[] {
-  const today = dayOf(w.t); const out: Effect[] = []; const who = here.filter((p) => p.trait === 'hardy' && (today + num(p.id)) % EVERY === 0 && !still(w, p) && p.lived <= w.t); if (!who.length) return out; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
+  const today = dayOf(w.t); const out: Effect[] = []; const who = here.filter((p) => p.trait === 'hardy' && again(p, today) && !still(w, p) && p.lived <= w.t); if (!who.length) return out; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
   const rest = (g: Goods): Goods => { let r = left.get(g); if (!r) left.set(g, r = { ...g }); return r; };
   for (const p of who) {
     let l: Goods[]; if (p.trip) l = tables(w, p); else { const key = `${placeOf(w, p)}|${p.stays}|${p.town}`; let at = spots.get(key); if (!at) spots.set(key, at = tables(w, p).slice(0, -1)); l = [...at, p.load]; }
@@ -145,4 +146,4 @@ export const part: Part = {
   name: 'traits', version: 1, things: {}, text, hour, dawn,
   helps: (w, p, kind) => (kind === 'homes/rested' ? 100 : liftOf(w, p)), // nobody sleeps faster for company
 };
-export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; } };
+export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; }, again: (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && holds(w).eats && again(p, dayOf(w.t) + 1); } };

@@ -13,7 +13,7 @@ Owns `src/game/parts/traits/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pa
 **Reads:** the world, core. **Offers:** `traits: { level(w, who): 1 | 2 | 3 }`. Plain answer 1.
 **Sets:** `Person.traitPoints`, and nobody else does. `Person.trait` is set when somebody joins, by the foundation, and never changes. The quicker walk of the adventurous is in the core,
 from the same points.
-**Slice:** `{ lands: Record<LandId, string>; gone: Record<PersonId, string> }`. Each land has one text with a row for everybody there is something to say about: `hours`, `dusk`, `lift`, `over` (portions left from a second meal) and `told` (the highest level that has been news).
+**Offers:** `level`, and `again(w, who)`: do they eat a second meal the next morning. The line of the food counts it. **Slice:** `{ lands: Record<LandId, string>; gone: Record<PersonId, string> }`. Each land has one text with a row for everybody there is something to say about: `hours`, `dusk`, `lift`, `over` (portions left from a second meal) and `told` (the highest level that has been news).
 `gone` holds the rows of whoever has left a land until they are met in another. Records of people were tried first: a slice is copied whole each time it is given back, and that took a third of the time of the world of 5,000. A missing slice reads as empty.
 
 ## The three

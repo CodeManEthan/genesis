@@ -130,7 +130,7 @@ function barred(w: World, land: LandId, c: Cell, cleared: boolean): 'open' | 'tr
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 5 || v < 5 || u > WIDE - 6 || v > HIGH - 6) return 'open'; const g = gridOf(w, land).ground; const k = landOf(w, land); const { felled } = w.lands[land];
   for (const x of [...wallsOf(c), doorOf(c)]) if (g[x] !== '.' && !(cleared && g[x] === 'w')) return g[x] === 'w' ? 'trees' : 'open';
   for (const x of about(c, 2, 2, 2)) if (apart2(x, c) <= 4 && (!openAt(w, land, x) || '~:='.includes(g[x]))) return 'open'; for (const x of about(c, 1, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return 'trees';
-  for (const x of thingsOf(w, land)) { const d = apart2(x.at, c); if (d <= 25 && (x.beds || x.kind === 'homes/site' || x.kind === 'food/field')) return 'near'; if (d <= 4 && (x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind === 'homes/barrel')) return 'near'; }
+  for (const x of thingsOf(w, land)) { const d = apart2(x.at, c); if (d <= 25 && (x.beds || x.kind === 'homes/site' || x.kind === 'food/field')) return 'near'; if (d <= 4 && (x.kind === 'life/store' || x.kind === 'homes/barrel')) return 'near'; if (d <= 16 && x.kind === 'hands/fire') return 'near'; } // whoever builds stands two cells from it, and not in a fire
   for (const x of thingsOf(w, land, 'work/road')) if (x.way && apart2(x.at, c) <= 900) { const walls = new Set([...wallsOf(c), doorOf(c)]); if (x.way.cells.some((q) => walls.has(q))) return 'way'; } // people have laid a way there
   if (!fitsHouse(w, land, c)) return 'way'; if (w.rules.jobs) for (let dv = -5; dv <= 5; dv++) for (let du = -5; du <= 5; du++) if (du * du + dv * dv <= 25 && w.done[`${land}|jobs/longhouse|${c + dv * WIDE + du}`]) return 'near'; // a long house is begun there, and whoever can end it may come later
   return null;
@@ -142,7 +142,7 @@ function spotFor(w: World, t: Town): Cell {
   const at = w.things[t.store]?.at ?? t.at; const side = sideOf(w, t.land, at); const { not } = sliceOf(w); const su = at % WIDE; const sv = Math.floor(at / WIDE);
   const k = landOf(w, t.land); const { felled } = w.lands[t.land]; const hidden = (c: Cell): boolean => about(c, 2, 0, 5).some((x) => x > c && k.at.get(x)?.some((id) => !felled.includes(id))); // behind a tree nobody sees it go up
   const shut = new Uint8Array(WIDE * HIGH); const close = (c: Cell, r: number): void => { const u = c % WIDE; const v = Math.floor(c / WIDE); for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) shut[c + dv * WIDE + du] = 1; };
-  for (const x of thingsOf(w, t.land)) if (x.beds || x.kind === 'homes/site' || x.kind === 'food/field') close(x.at, 5); else if (x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind === 'homes/barrel') close(x.at, 2); // too near to those for `barred`, whatever else there is
+  for (const x of thingsOf(w, t.land)) if (x.beds || x.kind === 'homes/site' || x.kind === 'food/field') close(x.at, 5); else if (x.kind === 'hands/fire') close(x.at, 4); else if (x.kind === 'life/store' || x.kind === 'homes/barrel') close(x.at, 2); // too near to those for `barred`, whatever else there is
   for (const [cleared, seen, from, to] of [[false, true, 0, 196], [false, false, 0, 196], [true, false, 0, 196], [true, false, 197, 484]] as const) for (const [du, dv] of AROUND) {
     const far = du * du + dv * dv; if (far < from) continue; if (far > to) break;
     const u = su + du; const v = sv + dv; const c = v * WIDE + u; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || shut[c] || apart2(c, t.at) > to || sideOf(w, t.land, c) !== side || not.some(([l, x]) => l === t.land && apart2(x, c) <= 9)) continue;
@@ -366,11 +366,11 @@ export const part: Part = {
   tick(w) { if (seen.has(peopleOf(w))) return []; const s = sliceOf(w); const beds = stillThere(w, s.beds); return beds === s.beds ? [] : [{ do: 'slice', value: { ...s, beds } }]; },
   goal(w) {
     if (!w.lands.l0_0 || !others.life.met(w)) return null;
-    const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: 'l0_0', at });
+    const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const go = (k: Kind, at: Cell, begun = true): Goal => ({ say: say(k), land: 'l0_0', at, ...(begun ? { now: 1 } : {}) });
     if (me?.load.water) { const l = thingsOf(w, 'l0_0', 'homes/barrel').filter((x) => x.town === homeOf(me) && loads(x.holds ?? {}) < (x.room ?? BARREL) && sideOf(w, 'l0_0', x.at) === sideOf(w, 'l0_0', placeOf(w, me))); if (l.length) return go('homes/to-barrel', l[0].at); }
     for (const t of townsIn(w, 'l0_0')) {
-      const x = sitesOf(w, 'l0_0', t.id)[0]; const short = bedless(w, t.id) > 0; if (!short && !(x && built(x))) continue; const spot = sliceOf(w).spots[t.id] ?? -1; if (!x) return go('homes/roof', spot >= 0 ? spot : t.at); const front = x.door ?? x.at; // before it, so that nothing lies over what is being built
-      if (wood(x)) return go(short ? 'homes/roof' : 'homes/go-on', front); const store = w.things[t.store]; return !me?.load.wood && store && wood(store) ? go('homes/from-store', store.at) : go('homes/to-stack', front);
+      const x = sitesOf(w, 'l0_0', t.id)[0]; const short = bedless(w, t.id) > 0; const begun = !!x && (built(x) > 0 || wood(x) > 0); if (!short && !begun) continue; const spot = sliceOf(w).spots[t.id] ?? -1; if (!x) return go('homes/roof', spot >= 0 ? spot : t.at, false); const front = x.door ?? x.at; // before it, so that nothing lies over what is being built
+      if (wood(x)) return go('homes/go-on', front); const store = w.things[t.store]; return !me?.load.wood && store && wood(store) ? go('homes/from-store', store.at, begun) : go('homes/to-stack', front, begun);
     }
     return null;
   },

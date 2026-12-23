@@ -5,7 +5,7 @@ export const text: Record<string, string> = {
   meet: 'Bring the two together.',
   met: '{a} and {b} have met.',
   /* a button, and the small line below it */
-  carry: 'Carry {name} to bed', 'carry+': 'Or to a fire',
+  carry: 'Carry {name} to bed', 'carry-fire': 'Carry {name} to fire', 'carry-fire+': 'No bed in reach',
   carried: 'Carried {name} home.',
   fetching: 'Going to get {name}',
   feeding: 'Bringing food to {name}',

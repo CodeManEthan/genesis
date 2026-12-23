@@ -10,7 +10,8 @@ function spots(kind: Label['kind'], x: number, y: number, w: number, h: number):
   const mid = x - w / 2, up = y - h - 5, under = y + 6, level = y - h / 2; const out: Px[] = kind === 'who' ? [[mid, up], [x + 9, level], [x - w - 9, level], [mid, under]] : kind === 'town' ? [[mid, up], [x + 9, level], [x - w - 9, level]] : [[mid, under], [mid, up], [x + 9, level], [x - w - 9, level]];
   for (const far of [0.6, 1.2, 1.9, 2.7]) out.push([mid, up - h * far], [mid, under + h * far], [x + 9, up - h * (far - 0.6)], [x - w - 9, up - h * (far - 0.6)], [x + 9, under + h * (far - 0.6)], [x - w - 9, under + h * (far - 0.6)]); return out;
 }
-const meets = (a: Box, b: Box): boolean => a[0] < b[2] + 2 && a[2] + 2 > b[0] && a[1] < b[3] + 1 && a[3] + 1 > b[1];
+const AIR = { x: 8, y: 4 } as const; // pixels between two names, or they read as one
+const meets = (a: Box, b: Box): boolean => a[0] < b[2] + AIR.x && a[2] + AIR.x > b[0] && a[1] < b[3] + AIR.y && a[3] + AIR.y > b[1];
 export function makeLabels(host: HTMLElement) {
   const tags = new Map<string, { el: HTMLElement; w: number; h: number; spot: number; since: number; box?: Box }>(); let laidFor = '';
   return {
@@ -23,10 +24,10 @@ export function makeLabels(host: HTMLElement) {
         let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.className = `gw-tag ${x.kind}`; if (x.kind === 'place') el.dataset.place = x.key; host.append(el); t = { el, w: 0, h: 0, spot: 0, since: -1 }; tags.set(x.key, t); }
         if (t.el.textContent !== x.text || !t.w) { t.el.textContent = x.text; if (x.size) t.el.style.fontSize = `${x.size}px`; t.w = t.el.offsetWidth || 60; t.h = t.el.offsetHeight || 20; }
         const { w, h } = t; const at = spots(x.kind, (x.x - cam.cx) * cam.zoom, (x.y - cam.cy) * cam.zoom, w, h); const box = (i: number): Box => { const px = Math.max(6, Math.min(lens.vw - w - 6, at[i][0])); return [px, at[i][1], px + w, at[i][1] + h]; };
-        const free = (i: number): boolean => { const b = box(i); return b[1] >= top && b[3] <= bottom && !taken.some((q) => meets(b, q)) && !solid.some((q) => meets(b, q)); };
-        const now = performance.now(); const ok = x.kind !== 'who' || free(t.spot); if (ok) t.since = -1; else if (t.since < 0) t.since = now; // somebody who walks past something keeps their side of it
-        if (anew || (!ok && now - t.since > 700)) { t.since = -1; let i = 0; while (i < at.length && !free(i)) i++; t.spot = i < at.length ? i : -1; }
-        const show = t.spot >= 0 || x.kind !== 'place'; const b = box(Math.max(0, t.spot)); t.el.style.visibility = show ? 'visible' : 'hidden'; t.box = b; if (show) { taken.push(b); t.el.style.transform = `translate(${Math.round(b[0])}px, ${Math.round(b[1])}px)`; } // a place whose name has no room anywhere near is left without, and can still be tapped
+        const over = (i: number): boolean => taken.some((q) => meets(box(i), q)); const free = (i: number): boolean => { const b = box(i); return b[1] >= top && b[3] <= bottom && !taken.some((q) => meets(b, q)) && !solid.some((q) => meets(b, q)); };
+        const now = performance.now(); const ok = x.kind !== 'who' || (t.spot >= 0 && free(t.spot)); if (ok) t.since = -1; else if (t.since < 0) t.since = now; // somebody who walks past something keeps their side of it
+        if (anew || (!ok && (now - t.since > 700 || over(Math.max(0, t.spot))))) { t.since = -1; let i = 0; while (i < at.length && !free(i)) i++; t.spot = i < at.length ? i : -1; }
+        const show = t.spot >= 0 || x.kind !== 'place'; const b = box(Math.max(0, t.spot)); if (show) for (const q of all) { const o = q.kind === 'place' && q !== x ? tags.get(q.key) : null; if (o?.box && taken.includes(o.box) && meets(b, o.box)) { taken.splice(taken.indexOf(o.box), 1); o.el.style.visibility = 'hidden'; } } /* no room for somebody: a place gives way */ t.el.style.visibility = show ? 'visible' : 'hidden'; t.box = b; if (show) { taken.push(b); t.el.style.transform = `translate(${Math.round(b[0])}px, ${Math.round(b[1])}px)`; } // a place whose name has no room anywhere near is left without, and can still be tapped
       }
     },
     clear(): void { for (const t of tags.values()) t.el.remove(); tags.clear(); laidFor = ''; },

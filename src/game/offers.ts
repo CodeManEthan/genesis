@@ -14,14 +14,14 @@ export interface Offers {
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null }; // bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
-  boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes
+  boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
   wolves: { roam(w: World, land: LandId): boolean; after(w: World, who: PersonId): boolean }; // are there any left to fear; do they growl at this one now
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' };
   food: { fields(w: World, town: TownId): Thing[] };
-  traits: { level(w: World, who: PersonId): 1 | 2 | 3 };
+  traits: { level(w: World, who: PersonId): 1 | 2 | 3; again(w: World, who: PersonId): boolean }; // do they eat a second meal the next morning
   /** Who is on it; what they have with them and what they eat in a day, in meals. */
   trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null };
-  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
+  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
 }
 
 const lit = (w: World, x: Thing) => !!x.light && (x.light.to < 0 || x.light.to > w.t);
@@ -56,11 +56,11 @@ const PLAIN: Offers = {
   },
   work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1) },
   lead: { mayLead: () => false, keepsUp: () => false },
-  boar: { minds: () => false, price: () => 0 },
+  boar: { minds: () => false, price: () => 0, before: (_w, _land, _from, to) => to },
   wolves: { roam: () => false, after: () => false },
   away: { marks: () => ({ roof: true, nights: 9, closed: true }), says: () => 'holds' },
   food: { fields: () => [] },
-  traits: { level: (w, who) => (w.people[who] ? traitLevel(w.people[who]) : 1) },
+  traits: { level: (w, who) => (w.people[who] ? traitLevel(w.people[who]) : 1), again: () => false },
   trips: {
     crew: (w, trip) => peopleOf(w).filter((p) => p.trip === trip),
     food: (w, trip) => {
@@ -69,7 +69,7 @@ const PLAIN: Offers = {
     },
     weather: () => 'fair', slept: () => null,
   },
-  jobs: { level: () => 1, jobOf: () => null, makes: () => 'sound' },
+  jobs: { level: () => 1, jobOf: () => null, asked: () => false, makes: () => 'sound' },
 };
 
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */

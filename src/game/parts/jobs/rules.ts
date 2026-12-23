@@ -274,7 +274,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const p = typeof d.who === 'string' && Object.hasOwn(w.people, d.who) ? w.people[d.who] : null; const job = JOBS.find((j) => j === d.job); if (!p) return [];
   if (e.k === 'jobs/aim') {
     if ((!job && d.job !== null) || !isGrown(w, p) || (e.by !== 'u0' && ((p.by && p.by !== e.by) || !steered(w).some((q) => q.by === e.by && q.town === p.town)))) return []; const s = sliceOf(w); const own = s.self.includes(p.id); if (p.aim === (job ?? null) && !own) return []; // asked for what they do anyway: now it holds
-    return [{ do: 'person', who: p.id, set: { aim: job ?? null } }, ...(own ? [{ do: 'slice', value: { ...s, self: s.self.filter((i) => i !== p.id) } satisfies Slice } as const] : [])];
+    return [{ do: 'person', who: p.id, set: { aim: job ?? null } }, ...(job && !p.by && p.plan?.from === 'work' && !loads(p.load) ? [{ do: 'plan', who: p.id, plan: null } as const] : []), ...(own ? [{ do: 'slice', value: { ...s, self: s.self.filter((i) => i !== p.id) } satisfies Slice } as const] : [])];
   }
   if (e.k === 'jobs/knows') { const n = d.points; if (e.by !== 'u0' || !job || !Number.isInteger(n) || n! < 1 || pts(p, job) >= MOST) return []; return [{ do: 'person', who: p.id, set: { practice: { ...p.practice, [job]: Math.min(MOST, pts(p, job) + n!) } } }]; }
   return [];
@@ -299,6 +299,7 @@ export const part: Part = {
 };
 export const offers = {
   level: (w: World, who: PersonId, job: Job): Level => { const p = w.people[who]; return p ? levelOf(p, job) : 0; },
+  asked: (w: World, who: PersonId): boolean => !!w.people[who]?.aim && !sliceOf(w).self.includes(who), // the player gave it to them
   jobOf: (w: World, who: PersonId): Job | null => { const p = w.people[who]; return p ? jobOf(p) : null; },
   makes: (w: World, who: PersonId, kind: Kind): Grade | null => { const p = w.people[who]; return p ? makes(w, p, kind) : null; },
 };

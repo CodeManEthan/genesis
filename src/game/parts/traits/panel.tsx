@@ -7,7 +7,7 @@ import { ABOUT, LIKE, goodAt } from './words.ts';
 function Nature({ v, picked }: PanelProps) {
   const p = v.w.people[picked as PersonId]; if (!p) return null; const level = offers.traits.level(v.w, p.id); const a = ABOUT[p.trait];
   return (
-    <dl className="gl">
+    <dl className="gl gw-rest">
       <div><dt>Nature</dt><dd>{[LIKE[p.trait][level - 1], ...goodAt(p.trait, level, v.w.rules)].join('. ')}</dd></div>
       <div><dt>But</dt><dd>{a.price}</dd></div>
       <div><dt>Stronger</dt><dd>{a.grows}</dd></div>

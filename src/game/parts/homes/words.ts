@@ -2,10 +2,10 @@
 export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it: what it takes and what it gives */
   mark: 'Start a house', 'mark+': '{n} wood, sixteen hours alone', build: 'Build the house', 'build+': 'One wood for each piece', draw: 'Get water', clear: 'Cancel this house', stack: 'Add wood to house', pour: 'Put water in barrel',
-  lie: 'Sleep in the house', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'It may go out: then no rest', 'lie-low-wolves': 'Sleep by the fire', 'lie-low-wolves+': 'It may go out, and wolves are near', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-out-wolves': 'Sleep outside', 'lie-out-wolves+': '{n} health, and wolves are near', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
-  nap: 'Sleep in the house', 'nap+': 'Over five hours of daylight', 'nap-fire': 'Sleep by the fire', 'nap-fire+': 'Over five hours of daylight',
+  lie: 'Sleep in the house', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'No rest if it goes out', 'lie-low-wolves': 'Sleep by the fire', 'lie-low-wolves+': 'If it goes out: wolves', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-out-wolves': 'Sleep outside', 'lie-out-wolves+': '{n} health, wolves near', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
+  nap: 'Sleep in the house', 'nap+': 'Over five hours', 'nap-fire': 'Sleep by the fire', 'nap-fire+': 'Over five hours',
   'to-bed': 'Go to bed', 'to-bed+': 'In the house', 'to-fire': 'Go sleep by fire',
-  'mark-rough': 'Start a house', 'mark-rough+': '{n} wood, sixteen hours alone. Rough: two beds, not three',
+  'mark-rough': 'Start a house', 'mark-rough+': '{n} wood, 16 hours, two beds',
   growl: 'Wolves too close. Go to a light first',
   /* why not */
   'needs-timber': 'Add wood to it first', elbows: 'Enough people here',
@@ -17,5 +17,5 @@ export const text: Record<string, string> = {
   up: 'A new house stands in {town}.', 'up-alone': 'A new house stands. Anybody can use it.', sounder: 'The rough house in {town} is fixed.', 'no-room': 'There is no good place for another house near {town}.', 'cold-night': 'Slept outside.', mended: 'Slept well.',
   'woke-dry': 'There was no water last evening. {name} is tired.', 'woke-dry-all': 'There was not enough water last evening. {name} is tired, and others are too.', 'water-short': 'The barrel in {town} has water for {n} of {all}. Whoever gets none wakes up tired.', 'water-none': 'The barrel in {town} is empty. Whoever gets no water at dusk wakes up tired.', 'woke-up': '{name} hardly slept and is tired.', 'woke-cold': 'The fire went out in the night. {name} is tired.', 'woke-out': '{name} slept on the bare ground and is tired.',
   /* the story */
-  roof: 'Build a house, so that everybody has a bed.', 'go-on': 'There is wood at the new house. It can be built on.', 'from-store': 'The new house needs wood. There is some in the store.', 'to-stack': 'The new house needs wood.', 'to-barrel': 'Put the water in the barrel.',
+  roof: 'Build a house, so that everybody has a bed.', 'go-on': 'Go on building the new house. There is wood at it.', 'from-store': 'Bring wood from the store to the new house.', 'to-stack': 'Bring wood to the new house.', 'to-barrel': 'Put the water in the barrel.',
 };

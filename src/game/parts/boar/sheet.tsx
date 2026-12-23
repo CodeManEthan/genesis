@@ -4,7 +4,7 @@ import { drawGood } from '../../page/goods.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { drawBow } from './art.ts';
-import { boarPic, bushPic, deerPic, eyesPic, groundPic, hidePic, holePic, hurdlePic, linePic, nextPic, rimPic, spotPic } from './paint.ts';
+import { boarPic, bushPic, deerPic, eyesPic, groundPic, hidePic, holePic, hurdlePic, linePic, nextPic, rimPic, spotPic, starsPic } from './paint.ts';
 import { buttonsOf } from '../../page/Picture.tsx';
 import { icons } from './icons.ts';
 
@@ -15,7 +15,7 @@ const both = (l: (Tile & { shine?: Pic })[]): Tile[] => [...l, ...l.map(dark)];
 const pic = (key: string, w: number, h: number, up: number, draw: Pic['draw']): Pic => ({ key: `sheet|boar|${key}`, w, h, ax: w >> 1, ay: Math.round(h * up), draw });
 
 const POSES: [BoarPose, string, string?][] = [['stand', 'he stands', 'and as he walks'], ['warn', 'he scrapes', 'he will charge'], ['charge', 'he charges'], ['dazed', 'dazed', 'a spear gets in now'], ['root', 'he eats'], ['run', 'driven off'], ['down', 'dead']];
-const Him = () => <Shelf of={both([...POSES.map(([p, name, note]) => ({ name, note, pic: boarPic(p, true, 0), shine: eyesPic(p, true) })), ...[1, 2, 3].map((f) => ({ name: `running, ${f + 1} of 4`, pic: boarPic('charge', false, f, 4), shine: eyesPic('charge', false) }))])} />;
+const Him = () => <Shelf of={both([...POSES.map(([p, name, note]) => ({ name, note, pic: boarPic(p, true, 0), shine: eyesPic(p, true) })), { name: 'stars over him', note: 'while he is dizzy, over the trees and the dark', pic: { ...starsPic(0), key: 'sheet|boar|stars', draw: (c, x, y) => { boarPic('dazed', true, 0).draw(c, x - 6, y); starsPic(0).draw(c, x, y); } } as Pic, shine: starsPic(0) }, ...[1, 2, 3].map((f) => ({ name: `running, ${f + 1} of 4`, pic: boarPic('charge', false, f, 4), shine: eyesPic('charge', false) }))])} />;
 
 const CELLS: [number, number][] = []; for (let v = -4; v <= 4; v++) for (let u = -4; u <= 4; u++) if (u * u + v * v <= 20) CELLS.push([u, v]); const his = CELLS.filter(([u]) => u <= 0); const free = CELLS.filter(([u]) => u > 0);
 const line = (n: number, u = 0): Pic['draw'] => (c, x, y) => { for (let v = -4; v <= 4; v++) if (Math.abs(v) > 4 - n) hurdlePic(false, 5).draw(c, x + u * 16, y + v * 8); };
