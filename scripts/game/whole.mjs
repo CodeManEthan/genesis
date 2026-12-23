@@ -37,7 +37,7 @@ function steps(h, seed) {
   const heart = () => { const { me } = { me: Object.values(h.w.people).find((q) => q.by === 'u1') }; return G.heartOf(h.w, h.w.towns[me.town]); };
   /** Once a day to the river, for as long as there is no barrel. */
   const drink = async (s, from = 13) => {
-    if (s.hour < from || s.hour >= 17.9 || !G.offers.life.met(h.w) || things('homes/barrel').length) return; const { drank } = h.w.slices.homes; if (drank.day === G.dayOf(h.w.t) && drank.who[s.me.id]) return; const { ground } = G.gridOf(h.w, L); const wet = (c) => around(c, 4).some((q) => '~:='.includes(ground[q] ?? ' '));
+    if (s.hour < from || s.hour >= 17.9 || !G.offers.life.met(h.w) || things('homes/barrel').length) return; const drank = h.w.slices.homes?.drank; if (drank?.day === G.dayOf(h.w.t) && drank.who[s.me.id]) return; const { ground } = G.gridOf(h.w, L); const wet = (c) => around(c, 4).some((q) => '~:='.includes(ground[q] ?? ' '));
     const bank = h.w.lands[L].survey && [...ground].map((_, c) => c).filter((c) => (ground[c] === '.' || ground[c] === 'w') && openAt(h.w, L, c) && !his(c) && side(c) === side(s.at) && wet(c)).sort((a, b) => apart2(a, s.at) - apart2(b, s.at)).slice(0, 40).find((c) => reaches(s.at, c)); if (bank === undefined || !await goTo(bank, 0.5)) await stop('no way to the river'); if (await act('homes/drink')) { await over(200); did.drank = (did.drank ?? 0) + 1; }
   };
   /** When it is late: to a bed, else to a shelter, else by the fire, until morning. True when a night went by. */
@@ -76,7 +76,7 @@ function steps(h, seed) {
   /* ---- the first day ---- */
   /** Berries, sticks and a stone, in an order that goes by the valley's number. Sticks last: they fill what room there is. */
   const gather = async () => {
-    const l = [['food', 'stone', 'withies'], ['stone', 'food', 'withies']][seed % 2]; for (const g of l) await fetch(g, 1, undefined, l); const { me } = await see(); for (const g of l) if (!load({ me }, g)) await stop(`${g} was picked up, and it is not in the hands: ${JSON.stringify(me.load)}`); await shot('gathered'); return l.join(', ');
+    const l = [['food', 'stone', 'withies'], ['stone', 'food', 'withies']][seed % 2]; for (const g of l) await fetch(g, 1, undefined, l); const { me } = await see(); for (const g of l) if (!load({ me }, g) && !(g === 'food' && me.ate >= G.dayOf(h.w.t))) await stop(`${g} was picked up, and it is not in the hands: ${JSON.stringify(me.load)}`); await shot('gathered'); return l.join(', ');
   };
   /** Marked by its button, on the spot the page shows first, then brought and put in piece by piece until it stands. Whoever else is free may do some of it. */
   const raise = async (what) => {
