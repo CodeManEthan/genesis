@@ -25,7 +25,7 @@ const noSites = (p) => { for (const x of of(p, 'site')) p.put(['homes', { do: 'g
 /** The nearest good place for a house, or -1. */
 const spot = (p) => spotBy(p, 'house') ?? -1;
 const site = (p, at, wood) => { for (const x of [...of(p, 'house'), ...of(p, 'site')]) if (G.apart2(x.at, at) <= 11) p.put(['homes', { do: 'gone', id: x.id }]); return mark(p, 'house', at, { holds: { wood } }); };
-const act = (id) => ({ kind: 'homes/build', on: id, need: 800, trade: 'builder' }); const toil = (who, id, n) => ['homes', { do: 'plan', who, plan: { from: 'homes', why: { key: 'homes/building' }, steps: Array.from({ length: n }, () => ({ do: 'act', act: act(id) })), gone: 0, start: 0 } }];
+const act = (id) => ({ kind: 'homes/build', on: id, need: G.BUILDS.house.piece, trade: 'builder' }); const toil = (who, id, n) => ['homes', { do: 'plan', who, plan: { from: 'homes', why: { key: 'homes/building' }, steps: Array.from({ length: n }, () => ({ do: 'act', act: act(id) })), gone: 0, start: 0 } }];
 
 /* ---- building ---- */
 const time = (seed, many) => {
