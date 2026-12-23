@@ -1007,3 +1007,39 @@ This part's own share, by a clock around each of its functions: in the world of 
 "Everybody far" is at its limit with or without him. The same build with his rules switched off and on, ten runs each in turn: off 23 to 61 ms, 43 on average, over 50 in 3; on 26 to 58 ms, 46 on average, over 50 in 4. What makes it is the hour's work of all parts, which falls into the seconds 39 to 42 of that row. The last run of all, on the rules as they are now: 44 ms. Whoever owns `core` could spread it over more ticks.
 
 By touch alone at 390 x 844, 30 valleys: 30 played through, 15 by the fence and 15 by the spear, all with the person on their feet at the end, health 6 to 10. In 10 of them the script came to the bush when he had already eaten too much for a whole picking, the button said so, and it did not press. On an earlier turn somebody worn out went down in valley 22: they fought in the open at 2 health a charge, as the button said.
+
+## Nine parts in one game
+
+### What the parts had asked of the page
+
+| Asked | What came of it |
+| --- | --- |
+| The slot `line`: whether somebody may lead, without opening a card | Under the goal at the top. Its own row asked for 420 pixels to the side; in a column that was 420 pixels of height |
+| A squad's banner opens the card of its leader | In the wide view, by a tap and by Enter. The banner is asked before the marker of whoever leads |
+| A key for one's own card | C |
+| Tab in the wide view | Goes from mark to mark, Enter goes there |
+| A panel's own buttons by keys | Space goes into the card, Tab round in it, Escape out of it. The keys of the parts (J, the digits) stay |
+| A refused button keeps an old reason | The reason is gone as soon as the offer has none, or another |
+| The wide view names the far wood | It does, and the camp |
+| Signs and price of a trait on the start screen and on cards | `cardPic` and `figureOf` draw them as in the valley, the price stands below as "But" |
+| Signs, aprons and hats vanish at night on whoever is steered | The lit copy has them |
+| The outline round whoever is steered | **In part.** What a part lays over somebody is lit with them. The outline itself is still cut from the body, since what lies over it has no picture of its own to cut from |
+| Health when it is not full | Beside the day at the top, in red at 4 and under |
+| General tips wait | While the boar is within 12 cells or wolves are about |
+| Trees before the boar turn part clear | Within 12 cells |
+| What is laid over whoever pulls a cart | Drawn, one pixel before the cart |
+| Somebody asleep in a house by day | The marker is over the roof, no outline and no bar over the door |
+| "It is getting dark" at first light | Taken back as soon as it is light |
+| A card covers the news at 1280 x 800 | The news stands on the left, the card on the right |
+| A long name of a town breaks the card | It breaks inside the name |
+| The card of a den says only its name | One line: whose it is, and that they stay by it in the day |
+| Fish in the arms looks like a crate of berries | **Not done.** `load` knows only `food`; a fish would have to be a good of its own, for all parts |
+
+### What was tried on the page
+
+- Long words and a price of three lines ran out of the squares at 390 pixels. A square with much to say has a smaller picture and closer lines, and a gray one shows its reason and no price.
+- The thing being placed drawn among the others: at night it was not to be seen. After dark it is drawn with what gives light.
+
+### How the checks find a button
+
+`scripts/game/press.mjs`, for all of them: by what it does (`data-do`, or the key of its line in `data-line`), and with what (`data-what`), never by its words. It opens More or Make when the button is behind one of them, and puts what was picked for a spot where it is shown first. `data-key` is the key a square listens to.

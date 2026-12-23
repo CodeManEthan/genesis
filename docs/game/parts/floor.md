@@ -50,6 +50,7 @@ Nothing is taken from `claude/genesis-game-design` or any `sketch/` branch now. 
 | `src/game/page/Speed.tsx`, `site/src/pages/speed.astro` | The speed pages, section 6 here. `Speed` comes out of the same entry as `TheGame` |
 | `src/game/land/house.ts` | The walls of a house, its place, and the test that they cut nothing off |
 | `src/game/page/edge.ts` | What lies past the last cell: hills, wood and the river running out into mist, painted once for each valley |
+| `src/game/page/Buttons.tsx`, `icon.ts`, `icon-of.ts`, `placing.ts`, `src/game/parts/<name>/icons.ts` | The squares and where they stand; what their pictures are made of; which offer has which; the ground under a thing that is being put somewhere. The parts' own pictures |
 | `src/game/page/steady.ts`, `labels.ts`, `tips.ts` | Buttons that hold still; the names over the wide view; the hints, and the How to |
 | `src/game/parts/life/larder.ts` | What a store has to eat and what is eaten from it in a day, counted once for the line at the top and the cards |
 | `src/game/big.ts` | The made-up world and the crowds in one spot, for the checks and for `/speed` |
@@ -192,7 +193,8 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 - **A press belongs to one button:** the one the finger came down on. Lifted from any other it does nothing, and for a third of a second neither does a second tap on the same spot. After a press the buttons change at once.
 - **One valley, one window:** the window that opened a valley last goes on with it. Any other finds, before it next writes, that the text is not its own, stands still, says so and offers to take it back. In the app there is only one.
 - **For whoever is new:** four lines, each once on a phone and only when it is of use: walking, being somebody else, the wide view, the dark; with keys the same four in their own words. "How to" in the menu has the same and a little more.
-- One act button and one line of words, from the first of `offersOf`; a second button when there are two; the rest behind "more". A tree, a rock or a build has places for a few, and with none free the offer goes to the next one: where it is crowded the reason is room, and nobody is refused with a number. An offer with `whyNot` is shown grey with that line. At least 48 pixels each. Keys: E or Enter the first, Q the second, Tab the next person, B **Be them**, Escape closes. Of two offers that read the same only the nearer is shown, and one that cannot be done gets a button of its own only when nothing else can. A tap on a thing shows its name and what it holds. A card has **Go there** too (G), so that a thumb can walk up to somebody with one tap. V is the whole valley and back, + and - the zoom, F the rest of what can be done, N what has happened. A town's store shows what there is to eat, food and meat, and what is eaten in a day, never how long it lasts. The card: name, trait, job, one line; health, hunger, reputation, gear.
+- An offer with `whyNot` is shown gray with that line. A tap on a thing shows its name and what it holds. A card has **Go there** too, so that a thumb can walk up to somebody with one tap. A town's store shows what there is to eat, food and meat, and what is eaten in a day, never how long it lasts. The card: name, trait with its price, job, one line; health, hunger, reputation, gear. Its last row, with **Be**, stays in sight however long the card is.
+- **Keys:** E Q R T Y the squares in their order, F more, M make; arrows or WASD walk; Tab the next person, C one's own card, Space into the buttons of a card and Tab from one to the next there, G go there, B be them; V the whole valley, + and - the zoom, H back, O where the line points; N what has happened, K what the town keeps, Escape closes or opens the menu. While a place is picked: arrows, E here, Q or Escape stop. The digits belong to the panels.
 - People are drawn by `drawPerson` with a look from `townLooks`, through a `Pic`. The trait shows on them: a feather, bare arms, a sash. Those three are new art, in `hands/art.ts`, and go on its sheet. Once `traits` has a version above 0 its painter draws them, and `hands` leaves them out.
 - Somebody in the ranks of a squad slides towards where `placeOf` puts them, at walking pace and at most half as fast again. That is the page's, never the world's.
 - Whoever is controlled goes down: "cannot walk", and a button for the nearest who can. Somebody who is down counts as asleep.
@@ -200,6 +202,21 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 - The land: `renderGenesis` paints a night of its own, so keep `snap.t` at 12, let its `clock` run on for water and flames, and give it `untamed` with no `pan`, `strike` or `fire`, as `src/TheValley.tsx` does. Extras stand among the trees; `Frame.flat` goes through `under`.
 - The night: `paintNight` from `src/light.ts`, with the lights of every `Thing.light`; radius `35 * r` and squash a half, see section 6 of the foundation. A torch counts as r 3.46 cells.
 - Everybody in the near land asleep: 840 ticks a second, about 8 seconds a night whatever the screen's own rate, until somebody wakes or something is seen.
+- **Three ways to walk,** in the menu under "How to walk": the ring in its corner; a ring that comes up under the thumb; a finger that is held, and they walk toward it. It counts at once and is kept on the device, beside the other switches. A tap on the ground walks there in all three; a line says so once, after some walking by hand, and the spot that was tapped stays marked until they are there.
+- **Where these get in each other's way** (`engine.ts`):
+
+  | A finger that | Ring in the corner | Ring under the thumb | A finger that is held |
+  | --- | --- | --- | --- |
+  | comes up within half a second, not moved | a tap | a tap | a tap |
+  | moves at once, in the lower half | pulls the view | is the ring | pulls the view |
+  | moves at once, in the upper half | pulls the view | pulls the view | pulls the view |
+  | rests first, then moves | pulls the view | the ring, anywhere, after 0.25 seconds | they walk toward it after 0.3 seconds, and follow it |
+  | is joined by a second one | the zoom | walking ends, the zoom | walking ends, the zoom |
+
+  In the wide view and while a place is being picked every finger pulls the view or taps, whatever is set. With the last two there is no ring in the corner, so the buttons have the whole width.
+- **Where the buttons are,** the second switch: a row along the bottom, a column down the right side, a curve round the right thumb; "left hand" turns each of them over. Six squares at most (`BUTTONS_CSS` in `Buttons.tsx`), each with a number that keeps its place. Beside the ring a row is three wide and two high. None of them lies over the ring, over whoever is controlled, or over another.
+- **Every square** has the picture its part gives (`parts/<name>/icons.ts`, by kind or by the key of the line; `kind good` for one with a good), two or three words, and the price or the reason below. Which there are and in what order is said by `shown` in `order.ts` alone; the page hands it the kind of the last button whose act was done. "More" comes only when there are more.
+- **Make** (M) is always the sixth square. It opens what `shown().make` has. `make: 'hands'` begins at once. `make: 'spot'` closes the page and shows the thing on the nearest spot that will do, green, or red with the reason of `fits`; a tap moves it, "Here" or a second tap on the spot sends `give.k` with `at`, "Stop" ends it.
 - A button or a tap ends a held heading. If the thumb is still down when the work ends, the page writes the heading again.
 - Saves as the foundation says, through `src/phone-bridge.ts` alone. Coming back after 20 minutes or more writes `world/away` by `u0`, packs, and gives `world/be` for whoever it was. A long one is shown passing.
 
