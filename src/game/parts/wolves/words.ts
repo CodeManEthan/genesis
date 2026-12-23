@@ -21,7 +21,8 @@ export const text: Record<string, string> = {
   'hunt-waits': 'The hunt has to wait: too few spears near {name}.', 'smoke-waits': 'The smoke has to wait: a second person with a torch must be near {name}.',
   howl: 'Wolves howl in the far woods. They are out.', growl: 'A wolf growls close to {name}. Step into light and it stops.', bitten: 'Wolves bit {name}: health {n} of ten. In the light they let go.',
   prints: 'Wolf tracks on this side: they came over the river the dry way. A light where the river is narrow keeps them back.',
-  tracks: 'Wolf tracks round the store of {town}. A light all night keeps them out. With a roof too they stay away.', closer: 'The wolves come closer to {town}. Next they take food, unless a light burns all night.', raid: 'Wolves were in the store of {town}. Half the food is gone.', 'raid-hurt': 'Wolves came into {town} and bit {name}.',
+  warned: 'Wolves live on this side of the river. Whoever is left here at night without a fire or a roof can die, also while the game is closed.',
+  tracks: 'Wolf tracks round {town}. A light all night keeps them out. With a roof too they stay away.', closer: 'The wolves come closer to {town}. Next they take food, unless a light burns all night.', raid: 'Wolves took half the food of {town}.', 'raid-hurt': 'Wolves came into {town} and bit {name}.',
   lit: 'Three fires burn along the far woods. The wolves stay behind them, and the big trees can be cut down.', smoked: 'Smoke fills the wolf den, and both wolves run for the hills.', hunted: 'Both wolves are dead. Two furs lie by the den.', shut: 'The wolf den is closed. The big trees can be cut down. On most nights the wolves still hunt here.',
   /* how somebody was hurt */
   bite: 'Bitten by wolves in the dark.', 'hunt-hurt': 'Hurt in the wolf hunt.', 'smoke-hurt': 'Breathed the smoke.',

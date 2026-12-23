@@ -7,7 +7,7 @@ export * from './big.ts';
 export { SHEETS } from './parts/sheets.ts';
 export { doorOf, houseSpot, wallsOf } from './land/house.ts';
 export { BUILDS, builtOf, isRoof } from './building.ts';
-export { canHurt, threatens } from './closed.ts';
+export { canHurt, quiet as quietAt, threatens } from './closed.ts';
 export { makeSteady } from './page/steady.ts';
 export { tapGo } from './page/ground.ts';
 export { LINE, linesOf, plain, small, under, words } from './page/words.ts';
