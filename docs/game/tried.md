@@ -707,3 +707,81 @@ it, under 1 in 100. The crowds in one spot did not differ. Everybody far is on t
 What was changed: a master's hat sits on the head and has a golden feather, because some people wear a white one of their own; a fisher sits right by the water with the line in it, and the net hangs in the river; the boat goes over the water with whoever is in it; the walls of a long house go
 up; what a place is for is the first button there; a master's work says what it takes to whoever cannot do it, too; a well keeps away from the store; a bow and the first catch of a net are told; the choice of a trade fits on a phone and is answered, and is not offered for somebody who is down.
 Left as it was: bent over their work nobody wears the apron, and a hat only sits on whoever stands or sits.
+
+## Traits
+
+### What was tried and dropped
+
+- **Records of people in the slice.** A slice is copied whole each time it is given back, and this one is given back every hour for every land. Hours, dusk and lift as three records of 5,000 names took 31.9% of all the time of the big world. One short text for each land takes 3%.
+- **Counting work after dark in far lands as in near ones.** A far land lives an hour at once, so work begun at 19 was still there at 20, and the hardy were up to 6 points ahead where nobody looked. Now a far land counts only the hour of 20, and only from level 2: at most 4 apart in ten days.
+- **Three sizes of each sign.** Level 2 could not be told from 3 on somebody 14 pixels tall. Two are left.
+- **The line for a new level with weight 1.** The page never shows it. With weight 2 and no more to it, it covered whatever else had happened that morning.
+- **The second meal at the dawn itself.** `dawn` comes before the meals of the morning, so a hardy person ate the last load as the extra one and went without the real one, or somebody beside them did.
+- **A small sign for everybody one step out.** It is painted over everything, so a sash hung on the pile of the store with nobody in it. Leaving it out in every wood took it away nearly everywhere. Now each tree, bush and thing is asked whether it stands before them.
+- **A small sign for each of 500 by night, and every sign looking at what lies under it.** Each of the first that moves has a patch of the night painted anew, and the second reads the picture back. Together 2 to 4 ms of a frame of 18, and the crowd check failed three times out of three. Now the small ones are for those nearest the middle, and of more than 100 on the screen only whoever carries something or is at work is looked at first.
+
+### Measured
+
+| What | Number |
+| --- | --- |
+| Thirty people of one trait, 64 days, a mixed town being 100, 40 valleys | Adventurous 91 to 94, hardy 93 to 101, charismatic 97 to 99 |
+| One of them in a mixed town, the mean being 100 | 99, 105, 96 |
+| Past level 1 after 64 days with work that never ends | 50, 100 and 100 in 100. The hardy and the charismatic get there by themselves; when `work` is in, measure it again, and ask for 5 hours of the charismatic and not 3 if it stays so |
+| Adventurous, kept within 10 cells of home, from 60 points | 2 at most after 60 days |
+| Hardy, at work until dusk and past it | Level 2 on day 24, level 3 on day 57 to 60 |
+| Chosen on the first screen, read on the card, grown and taken over | 30 of 30 valleys by touch at 390 x 844, 3 of 3 by keys |
+| Crossing between two lands at random for 24 days, whichever is watched | Each of 528 days judged once |
+| Three people in a picture: who walks fastest, who stands the cold, whom would people follow | 29 of 30 by somebody who had not seen the part, 12 of the pictures by night |
+
+Time, three runs of each in turn on one machine with nothing else running, milliseconds:
+
+| | Before | After |
+| --- | --- | --- |
+| 5,000 by day, half of all seconds, limit 4 | 3.6, 3.8, 4.4 | 3.3, 3.8, 3.3 |
+| 95 in 100, limit 15 | 12, 15, 15 | 12, 12, 10 |
+| 100 at work in deep night, half of all ticks, limit 1 | 0.27, 0.42, 0.32 | 0.28, 0.22, 0.38 |
+| Work for a frame, 500 in squads by night, close by, five runs, the middle one | 21.8 with nothing of this part drawn | 21.7 |
+| The same with all of them on the screen | 17.6 with nothing of this part drawn | 18.0 |
+
+This part by itself: 3.3% of the time of the 5,000, 27 ms of 1,326 for 100 at work by night, 0.06 ms for an hour of 120 people. **On the edge:** on this machine the crowd by night on the page fails in one run of three, before as after, and so did the big world once before (4.4) and once after (4.3 of 4).
+
+`work` was not there, so the numbers of points and work are with a stand-in inside the check: a walk, an hour and a half of work, and the way home.
+
+### Lines that others would have to change
+
+Each was tried in a copy; none is in the code.
+
+**`scripts/game/life.check.mjs`, six rows.** Their people are hardy and now eat a second meal every fourth day, so the counts of food are off by it. With these lines all six hold, 10 of 10 and 8 of 8:
+
+```js
+const plain = (p) => { for (const q of G.peopleOf(p.w)) p.set(q.id, { trait: 'charismatic' }); }; // nobody with a second meal or a deeper hurt
+// in `plenty`, before `bare(p)`:       plain(p); bare(p);
+// in `puller`, after the world:        const p = new Play(seed); plain(p); if (near) p.watch();
+```
+
+**`scripts/game/river.check.mjs:125`, twelve over the trunk, 199 of 200.** In valley 23 the squad sets off a little later, because its charismatic leader works alone at 95, and the second target lies beside the shallows, where they may wade back. The target has to be clear of them:
+
+```js
+p.near(to, (c) => openAt(p.w, L, c) && apart2(c, to) >= 100 && [0, -5, 5, -5 * WIDE, 5 * WIDE].every((d) => !':='.includes(lettersOf(seed)[c + d])))
+```
+
+**`src/game/page/crowd.ts`, `markPic`.** By night whoever is steered is painted once more at half strength, without what lies over them, and the sash and the bare arms all but go. In place of its `draw`:
+
+```ts
+draw: (c, x, y) => { drawMarker(c, x, y, s, up ? 0.3 : 1.1, lift); if (over && lift) { c.save(); c.globalAlpha *= lift; over.draw(c, x, y, s); c.restore(); } }
+```
+
+**`src/game/page/crowd.ts`, `figureOf`,** so that the simple figures wear the sign themselves and it need not be painted over everything (`import { signedFigure } from '../parts/traits/art.ts';`):
+
+```ts
+export const figureOf = (w: World, p: Person, frame: 0 | 1): Pic => { const small = ageOf(w, p) !== 'grown'; const pic = simplePic(p.look, frame, small); return w.rules.traits ? signedFigure(pic, p.trait, small) : pic; };
+```
+
+**`src/game/parts/hands/paint.ts:87`.** The tunic of the hardy is only worn while this part is off. Without `&& !v.w.rules.traits` whoever pulls a cart has bare arms in the cart's own picture; until then this part paints them over the sleeves. The carts on a raft, in `src/game/parts/river/paint.ts:77` and `:150`, draw their crew with no sign at all.
+
+**`src/game/types.ts`, `OWNERS`.** With `fed: ['life', 'traits']` what is over from a second meal could stay with the rest of what somebody has eaten, and this part would not have to keep it.
+
+**The start screen and the card's head** draw the signs of the first art, a red feather and a pink sash. `SIGNS` and `hardyLook` in `src/game/parts/traits/art.ts` have the ones of the valley. `GIFT` in `src/game/page/TheGame.tsx` says what each trait gives and not what it costs; `ABOUT[trait].price` in `words.ts` is that line. *"People like to come along"* is true once `lead` is there, and the card says it from then on.
+
+**For `work`:** a far land asks `next` with the time at which the hour began. Whoever stops at dusk has to be sent home by that, or they work an hour longer where nobody looks.
+
