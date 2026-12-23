@@ -314,35 +314,35 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
 | `work/day-heap` | line | Yesterday they mostly carried in what lay about. Nothing was short this morning. | Yesterday they mostly picked up what lay around. Nothing was missing this morning. |
-| `work/day-heap-short` | line | Yesterday they mostly carried in what lay about. This morning {n} of {of} {what} were missing. | Yesterday they mostly picked up what lay around. This morning {n} of {of} {what} were missing. |
+| `work/day-heap-short` | line | Yesterday they mostly carried in what lay about. This morning {n} of {of} {what} were missing. | Yesterday they mostly picked up what lay around. Missing this morning: {n} of {of} {what}. |
 | `work/day-fell` | line | Yesterday they mostly felled trees. Nothing was short this morning. | Yesterday they mostly cut down trees. Nothing was missing this morning. |
-| `work/day-fell-short` | line | Yesterday they mostly felled trees. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut down trees. This morning {n} of {of} {what} were missing. |
+| `work/day-fell-short` | line | Yesterday they mostly felled trees. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut down trees. Missing this morning: {n} of {of} {what}. |
 | `work/day-gather` | line | Yesterday they mostly gathered berries. Nothing was short this morning. | Yesterday they mostly picked berries. Nothing was missing this morning. |
-| `work/day-gather-short` | line | Yesterday they mostly gathered berries. This morning {n} of {of} {what} were missing. | Yesterday they mostly picked berries. This morning {n} of {of} {what} were missing. |
+| `work/day-gather-short` | line | Yesterday they mostly gathered berries. This morning {n} of {of} {what} were missing. | Yesterday they mostly picked berries. Missing this morning: {n} of {of} {what}. |
 | `work/day-line` | line | Yesterday they mostly fished. Nothing was short this morning. | Yesterday they mostly fished. Nothing was missing this morning. |
-| `work/day-line-short` | line | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. |
+| `work/day-line-short` | line | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. | Yesterday they mostly fished. Missing this morning: {n} of {of} {what}. |
 | `work/day-snare` | line | Yesterday they mostly set snares. Nothing was short this morning. | Yesterday they mostly set traps. Nothing was missing this morning. |
-| `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. This morning {n} of {of} {what} were missing. |
+| `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. Missing this morning: {n} of {of} {what}. |
 | `work/day-water` | line | Yesterday they mostly fetched water. Nothing was short this morning. | Yesterday they mostly got water. Nothing was missing this morning. |
-| `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. This morning {n} of {of} {what} were missing. |
+| `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. Missing this morning: {n} of {of} {what}. |
 | `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly cut twigs. Nothing was missing this morning. |
-| `work/day-withies-short` | line | Yesterday they mostly cut withies. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut twigs. This morning {n} of {of} {what} were missing. |
+| `work/day-withies-short` | line | Yesterday they mostly cut withies. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut twigs. Missing this morning: {n} of {of} {what}. |
 | `work/day-haul` | line | Yesterday they mostly hauled between the towns. Nothing was short this morning. | Yesterday they mostly carried goods between towns. Nothing was missing this morning. |
-| `work/day-haul-short` | line | Yesterday they mostly hauled between the towns. This morning {n} of {of} {what} were missing. | Yesterday they mostly carried goods between towns. This morning {n} of {of} {what} were missing. |
+| `work/day-haul-short` | line | Yesterday they mostly hauled between the towns. This morning {n} of {of} {what} were missing. | Yesterday they mostly carried goods between towns. Missing this morning: {n} of {of} {what}. |
 | `work/day-way` | line | Yesterday they mostly laid the great way. Nothing was short this morning. | Yesterday they mostly built the big road. Nothing was missing this morning. |
-| `work/day-way-short` | line | Yesterday they mostly laid the great way. This morning {n} of {of} {what} were missing. | Yesterday they mostly built the big road. This morning {n} of {of} {what} were missing. |
+| `work/day-way-short` | line | Yesterday they mostly laid the great way. This morning {n} of {of} {what} were missing. | Yesterday they mostly built the big road. Missing this morning: {n} of {of} {what}. |
 | `work/day-yard` | line | Yesterday they mostly worked on the yard. Nothing was short this morning. | Yesterday they mostly worked on the yard. Nothing was missing this morning. |
-| `work/day-yard-short` | line | Yesterday they mostly worked on the yard. This morning {n} of {of} {what} were missing. | Yesterday they mostly worked on the yard. This morning {n} of {of} {what} were missing. |
+| `work/day-yard-short` | line | Yesterday they mostly worked on the yard. This morning {n} of {of} {what} were missing. | Yesterday they mostly worked on the yard. Missing this morning: {n} of {of} {what}. |
 | `work/day-mend` | line | Yesterday they mostly made rough things sound. Nothing was short this morning. | Yesterday they mostly fixed rough things. Nothing was missing this morning. |
-| `work/day-mend-short` | line | Yesterday they mostly made rough things sound. This morning {n} of {of} {what} were missing. | Yesterday they mostly fixed rough things. This morning {n} of {of} {what} were missing. |
+| `work/day-mend-short` | line | Yesterday they mostly made rough things sound. This morning {n} of {of} {what} were missing. | Yesterday they mostly fixed rough things. Missing this morning: {n} of {of} {what}. |
 | `work/day-gear` | line | Yesterday they mostly made things to carry with. Nothing was short this morning. | Yesterday they mostly made things to carry with. Nothing was missing this morning. |
-| `work/day-gear-short` | line | Yesterday they mostly made things to carry with. This morning {n} of {of} {what} were missing. | Yesterday they mostly made things to carry with. This morning {n} of {of} {what} were missing. |
+| `work/day-gear-short` | line | Yesterday they mostly made things to carry with. This morning {n} of {of} {what} were missing. | Yesterday they mostly made things to carry with. Missing this morning: {n} of {of} {what}. |
 | `work/day-build` | line | Yesterday they mostly built houses. Nothing was short this morning. | Yesterday they mostly built houses. Nothing was missing this morning. |
-| `work/day-build-short` | line | Yesterday they mostly built houses. This morning {n} of {of} {what} were missing. | Yesterday they mostly built houses. This morning {n} of {of} {what} were missing. |
+| `work/day-build-short` | line | Yesterday they mostly built houses. This morning {n} of {of} {what} were missing. | Yesterday they mostly built houses. Missing this morning: {n} of {of} {what}. |
 | `work/day-river` | line | Yesterday they mostly built at the river. Nothing was short this morning. | Yesterday they mostly built at the river. Nothing was missing this morning. |
-| `work/day-river-short` | line | Yesterday they mostly built at the river. This morning {n} of {of} {what} were missing. | Yesterday they mostly built at the river. This morning {n} of {of} {what} were missing. |
+| `work/day-river-short` | line | Yesterday they mostly built at the river. This morning {n} of {of} {what} were missing. | Yesterday they mostly built at the river. Missing this morning: {n} of {of} {what}. |
 | `work/day-other` | line | Yesterday they mostly saw to other work. Nothing was short this morning. | Yesterday they mostly did other work. Nothing was missing this morning. |
-| `work/day-other-short` | line | Yesterday they mostly saw to other work. This morning {n} of {of} {what} were missing. | Yesterday they mostly did other work. This morning {n} of {of} {what} were missing. |
+| `work/day-other-short` | line | Yesterday they mostly saw to other work. This morning {n} of {of} {what} were missing. | Yesterday they mostly did other work. Missing this morning: {n} of {of} {what}. |
 | `work/heap` | line | Fetching what lies there | Picking up what lies there |
 | `work/fell` | line | Going to fell a tree | Going to cut down a tree |
 | `work/gather` | line | Gathering berries | Picking berries |
@@ -485,7 +485,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/picking` | line | Picking from the thicket | Picking berries near the boar |
 | `boar/filling` | line | Filling a hole in the field | Filling a hole in the field |
 | `boar/berries` | line | The most berries grow where a boar stands. Nobody on the grass round him comes to harm. | The most berries grow where a boar stands. On the grass round him everybody is safe. |
-| `boar/edge` | line | The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs. | The dug-up ground is his, the grass is safe. Tap the boar to see what can be done, and what it costs. |
+| `boar/edge` | line | The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs. | The dug-up ground is his, the grass is safe. Tap the boar to see what can be done. |
 | `boar/on-his` | line | This torn ground is his. Off it, on the grass, he lets everybody be. | This dug-up ground is his. On the grass he leaves everybody alone. |
 | `boar/begun` | line | The fence goes on from both ends to the middle. From behind it he can be left alone. | The fence grows from both ends to the middle. Behind it everybody is safe from him. |
 | `boar/seen` | line | {name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm. | {name} sees a boar in the berries. The dug-up ground is his. On the grass everybody is safe. |
@@ -504,6 +504,13 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/card-eat` | line | He eats, and looks up only for somebody close by. | He eats, and only looks up for somebody close by. |
 | `boar/card-back` | line | He goes back to where he lies. | He goes back to where he sleeps. |
 | `boar/card-fenced` | line | He is fenced off. Behind the hurdles is nobody’s but his. | He is behind the fence. The ground on his side is still his. |
+| `boar/brief-leave` | line |  | costs nothing |
+| `boar/brief-feed` | line |  | one load of food |
+| `boar/brief-fence` | line |  | {n} wood, nobody gets hurt |
+| `boar/brief-spear` | line |  | {n} hits, up to {h} health each |
+| `boar/brief-torch` | line |  | {n} hits, then a torch |
+| `boar/brief-torch-now` | line |  | hold a torch close |
+| `boar/brief-bow` | line |  | takes time, nobody gets hurt |
 | `boar/to-the-edge` | line | Go to the edge of his ground | Go to the edge |
 | `boar/way-leave` | line | Leave him be | Leave him alone |
 | `boar/cost-leave` | line | Costs nothing. Other berries grow in the woods. | Costs nothing. Other berries grow in the woods. |
