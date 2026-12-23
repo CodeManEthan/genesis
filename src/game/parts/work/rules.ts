@@ -181,10 +181,12 @@ const NOTHINGS: readonly Thing[] = []; const heapsOf = (a: Ask): readonly Thing[
 /** Is it on this bank, can it be got to, and does nobody lie there? What waits by the landing or the narrows stays until something crosses. */
 function yields(a: Ask, x: Thing): boolean {
   const { w, land, ix } = a; if (x.town !== a.t.id || x.trip || !x.holds) return false; const { stamp } = w.lands[land]; let k = ix.by.get(x);
-  if (!k || k.stamp !== stamp || k.at !== x.at || k.store !== a.at || k.side !== a.side) { const { landing, narrows } = w.lands[land].survey.places; const by = (c?: Cell): boolean => c !== undefined && apart2(x.at, c) <= 25; ix.by.set(x, k = { stamp, at: x.at, store: a.at, side: a.side, near: sideOf(w, land, x.at) === a.side && home(a, x.at) < NONE, waits: by(landing) || by(narrows) }); }
+  if (!k || k.stamp !== stamp || k.at !== x.at || k.store !== a.at || k.side !== a.side) { ix.by.set(x, k = { stamp, at: x.at, store: a.at, side: a.side, near: sideOf(w, land, x.at) === a.side && home(a, x.at) < NONE, waits: waits(w, land, x.at) }); }
   if (!k.near || !allowed(a, x.at)) return false; if (ix.down.size) for (const q of ix.down) if (apart2(placeOf(w, q), x.at) <= 5) return false;
   return !k.waits || !TIMBERS.some((g) => x.holds![g]) || others.river.crossings(w, land).length > 0;
 }
+/** By the landing or the narrows, where what a way over is made of is brought together. A tree a little further off falls there. */
+function waits(w: World, land: LandId, c: Cell, far = 25): boolean { const { landing, narrows } = w.lands[land].survey.places; return (landing !== undefined && apart2(c, landing) <= far) || (narrows !== undefined && apart2(c, narrows) <= far); }
 const TIMBERS: readonly Good[] = ['wood', 'stone', 'withies']; // what a way over is made of: anything else is only lying there
 const lying = (a: Ask): Thing[] => a.lies ??= heapsOf(a).filter((x) => loads(x.holds ?? {}) > 0 && yields(a, x));
 /** Go there, take what fits and is wanted, what they came for first; then more of the same from close by, so that nobody turns back half full; then home. */
@@ -232,9 +234,9 @@ function source(a: Ask, g: Good, want: number): Source | null {
     }
   }
   if (g === 'wood' && a.grown && has(p, 'axe')) { // a trunk is only cut down where all of it is wanted, with what lies about already
-    const some = wanted(a, 'wood'); if (some >= 2) {
-      for (const t of others.hands.trees(w, land)) { if (some < yieldOf(t) || fellers(ix, t[0]) || sideOf(w, land, t[1]) !== a.side || home(a, t[1]) >= TOO_FAR || !allowed(a, t[1])) continue; const ticks = felling(a, t); if (fits(a, ticks) && beats(weigh(Math.floor((ticks * 12) / (MEAL * 2)), t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t), t[1]); }
-      for (const t of nearest(a)) { if (some < yieldOf(t) || !allowed(a, t[1])) continue; const ticks = felling(a, t); const raw = Math.floor((ticks * 12) / (MEAL * 2)); if (past(raw)) break; if (fits(a, ticks) && beats(weigh(raw, t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t), t[1]); }
+    const some = Math.min(wanted(a, 'wood'), lacked(a, 'wood') + brings(a, 'wood') - (a.much >= ENDLESS ? 0 : Math.ceil(strewn(a)))); if (some >= 2) {
+      for (const t of others.hands.trees(w, land)) { if (some < yieldOf(t) || waits(w, land, t[1], 49) || fellers(ix, t[0]) || sideOf(w, land, t[1]) !== a.side || home(a, t[1]) >= TOO_FAR || !allowed(a, t[1])) continue; const ticks = felling(a, t); if (fits(a, ticks) && beats(weigh(Math.floor((ticks * 12) / (MEAL * 2)), t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t), t[1]); }
+      for (const t of nearest(a)) { if (some < yieldOf(t) || waits(w, land, t[1], 49) || !allowed(a, t[1])) continue; const ticks = felling(a, t); const raw = Math.floor((ticks * 12) / (MEAL * 2)); if (past(raw)) break; if (fits(a, ticks) && beats(weigh(raw, t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t), t[1]); }
     }
   }
   const heaps = heapsOf(a); for (const x of heaps) if (ALL[g].some((k) => free(a, x, k) > 0)) { const b = best as Source | null; if ((!b || Math.floor((atLeast(a, x, arms) * like) / 10) <= b.score) && yields(a, x)) offer(fetch(a, x, g, heaps), x.at); }
@@ -255,7 +257,7 @@ function whole(a: Ask, g: Good, s: Source, want: number, every = false): Source 
   const { w, land } = a; const end = s.load ? drop(a, s.end, s.load) : []; const one = { ...s, steps: [...s.steps, ...end] }; const last = end[end.length - 1]; if (isNear(w, land) || hasty(a) || laden(a.p) || last?.do !== 'put') return one; const S = a.stores.find((x) => x.id === last.at); if (!S) return one;
   const cap = room(a, g); const unit = g === MEALS ? MEAL : 1; let open = roomIn(a.ix, S); let lacks = every ? ENDLESS : want * unit; for (const x of end) if (x.do === 'put') { if (x.at === S.id) open -= x.n * SIZE[x.what]; if (ALL[g].includes(x.what)) lacks -= x.n * (g === MEALS ? worth(x.what) : 1); }
   const { steps } = one; let { ticks } = s; let n = 1; const add = (more: number, what: Good, k: number, l: Step[]): void => { steps.push(...l, go(S.at), { do: 'put', at: S.id, what, n: k }); ticks += more; lacks -= k * (g === MEALS ? worth(what) : 1); open -= k * SIZE[what]; n++; }; const goes = (what: Good): number => Math.floor(open / SIZE[what]);
-  if (s.why === 'work/fell') { for (const t of nearest(a)) { if (n >= ROUNDS || lacks <= 0 || goes('wood') < yieldOf(t)) break; if (s.slot.startsWith(`tree/${t[0]}/`) || !allowed(a, t[1])) continue; const more = 2 * at75(home(a, t[1])) + 150; if (fits(a, ticks + more)) add(more, 'wood', 2, [go(t[1]), cuts(t)]); } }
+  if (s.why === 'work/fell') { for (const t of nearest(a)) { if (n >= ROUNDS || lacks <= 0 || goes('wood') < yieldOf(t)) break; if (waits(w, land, t[1], 49) || s.slot.startsWith(`tree/${t[0]}/`) || !allowed(a, t[1])) continue; const more = 2 * at75(home(a, t[1])) + 150; if (fits(a, ticks + more)) add(more, 'wood', 2, [go(t[1]), cuts(t)]); } }
   else if (s.why === 'work/gather') { const act = s.steps.find((x) => x.do === 'act'); if (act?.do === 'act') while (n < ROUNDS && lacks > 0) { const there = 2 * at75(home(a, act.act.on as Cell)) + 20; const k = Math.min(cap, goes(MEALS), Math.ceil(lacks / MEAL), Math.floor((a.end - w.t - ticks - there) / act.act.need)); if (k < 1) break; add(there + k * act.act.need, MEALS, k, [go(act.act.on as Cell), ...Array.from({ length: k }, () => act)]); } }
   else if (s.why === 'work/heap') {
     const went = new Map<ThingId, Goods>(); for (const x of s.steps) if (x.do === 'take') { const l = went.get(x.at) ?? {}; l[x.what] = (l[x.what] ?? 0) + x.n; went.set(x.at, l); }
