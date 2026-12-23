@@ -286,9 +286,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/mark-house-rough` | button |  | House |
 | `homes/mark-house-rough+` | below |  | Only two beds |
 | `homes/mark-cart` | button |  | Cart |
-| `homes/mark-cart+` | below |  | Brings 24 wood at once |
+| `homes/mark-cart+` | below |  | Holds twelve armfuls |
 | `homes/mark-cart-rough` | button |  | Cart |
-| `homes/mark-cart-rough+` | below |  | Brings 16 wood at once |
+| `homes/mark-cart-rough+` | below |  | Holds eight armfuls |
 | `homes/build-shelter` | line |  | Build the shelter |
 | `homes/build-basket` | line |  | Weave the basket |
 | `homes/build-store` | line |  | Build the store |
@@ -298,7 +298,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/build-cart` | line |  | Build the cart |
 | `homes/draw` | button | Draw water | Get water |
 | `homes/drink` | button |  | Drink |
-| `homes/drink+` | below |  | Once a day |
+| `homes/drink+` | below |  | Lasts until morning |
 | `homes/clear` | button | Take the stakes out | Take the mark away |
 | `homes/stack` | button | Stack the wood here | Add {what} |
 | `homes/pour` | button | Pour the water in | Put water in barrel |

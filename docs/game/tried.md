@@ -1297,3 +1297,257 @@ Whoever fells, gathers or fetches from a heap far off goes up to four times in o
 **Fails:** besides the limits above, in `traits` one valley of twenty in `thirty people, 64 days`: a charismatic person did 126 in 100 of the mean, where 125 is the most. The middle of all twenty is within one of the mean.
 
 **A check that ran out of time used to count as held.** `run.mjs` stops one after 600 seconds, and took that for no fault. `work` takes longer than that on a busy machine, and `All hold` stood under it with not one line printed. It says `stopped before it was done` now, and fails.
+
+## The beginning
+
+Two people begin with nothing: see [the beginning](beginning.md). Below is which lines of the checks changed and why, which small rules were taken because something had to be, and what was measured. All of these may change.
+
+### The whole of it
+
+#### Checks that are new
+
+| Line | What would have to go wrong |
+| --- | --- |
+| evening: sticks and a fire; sticks and a shelter; left alone, looked at and far; closed on the first morning | Anybody of the two is down or dead within two days, in 100 valleys each |
+| evening: who does nothing is cold and hungry, and alive | Somebody who stands still for a day is well fed and rested, or dead, on the first morning |
+
+#### Small rules taken
+
+- **Nobody has eaten yet when a game begins.** The first berries are a meal, and whoever finds none is hungry the next morning.
+- **The ground within 12 cells of where the second one begins is quiet** when that is on the far bank: no wolves there, open or closed. In those valleys somebody who stood still was bitten down on the first evening. At 14 cells a den lay on it in 5 of 77 valleys.
+- **The two are in one camp in the code from the first moment** and act as one only from when they have met. No card says so before.
+- **Until the two have met, whoever nobody steers stays in their own half,** also to lie down by a fire: beside it they take a place clear of the line between, where there is one. Before, one walked over to the fire of the other in 21 of 200 runs of ten days.
+- **A tool at the belt is with somebody besides the load,** and one thing in the hand and one on the back. Nothing else.
+
+### Hands and life
+
+#### Checks changed
+
+| Line | What | Reason |
+| --- | --- | --- |
+| hands: every offer | Lays out a lived-in place (`homestead`); new spots: a tree with an axe, a stone, a fire that burns, one that is out, a store with a tool. `build-cart` is out, eight new buttons are in | The start has nothing, a cart is a site now |
+| hands: every offer, a line fed | 2,400 ticks from now when it was out | A fire that is out can be lit again |
+| hands: why not | Spear asks for sticks and a stone, fire for sticks first, a tree for an axe | New prices |
+| hands: why not, both hands full of wood | The tree is not beside water | By the river one can fish and drink too, and those came first |
+| hands: full loads | Cart of 24 with 23 or 24 wood in it, was 8 with 7 or 8 | New room |
+| hands: a cart by one and by three; by three whoever ends it | Gone | `homes` builds the cart and checks it |
+| hands: home over the river | Two stores stay two, was: the pile is emptied and gone. Where the camp is over the river (11 of 40) there is one store only | All stores of a camp are one, none goes by itself; with a store over there nobody has to go home |
+| hands: home over the river, the cart | The cart is empty and nothing is lost, was: five more stones in the store | Stones are used for tools by then, or lie in the other store |
+| hands: thirty people | 200 food is spread over four stores | 200 in a store for 80 kept every stick and every wood out, and somebody was cold |
+| life: ten hours at the shaft | The other one stands by without eating; meals are counted as they are eaten | One store for both, and berries of the evening go into it |
+| life: what was in their arms as they fell | 20 wood in the store, was 40 | The store was full to the brim, so nothing could be brought in |
+| hands: no room and no store | New. Early in the afternoon at most eight wood's worth of sticks may lie there, and no food | Sticks for the night are laid down beside the fire |
+| land | New: two stones and a bush close to each beginning, on their own side of what lies between | Bare hands need them |
+| hands: hunting against berries | A new spear each morning, raw meat counted as the cooked meat it becomes | Wear, cooking |
+| life: the start | Nothing but the two; the rows of the house lay one out | The start has nothing |
+| life: alone, 10 days | Asks for food in the arms, not for wood in a store | There is no store |
+| life: hunger, a bite, the shaft | Cooked meat where it was raw | Raw meat feeds nobody |
+| life: missed days, food over the river | Whoever is looked at has eaten on the day it begins | Nobody has eaten yet when a game begins now, and the row counts from a day with a meal |
+| life: missed days, plenty | The other one stands at the store and not at the camp | With the camp over the river they died there on the second day and somebody new came with food |
+| life: a house begun again | Nothing is there when it is begun or begun again | The start has nothing |
+| life: nobody left | The two who come begin with nothing | The same |
+
+No limit was loosened.
+
+#### Small rules taken
+
+- **Up to sixteen tree seeds are in a pocket** and take no room on a person. Whoever cuts a tree could else not lift all of its wood.
+- **Too much on somebody from an older game stays on them.** A load only spills when their room gets less, and never on opening.
+- **A planted tree gives two wood**, never four, and a seed. None beside another planted one, none on a way or where a house is marked.
+- **Four sticks before one wood** when somebody has both.
+- **A store keeps to shares:** by themselves people fill it to half with food, a fifth with sticks, a fifth with wood, a tenth with stone.
+- **A tool out of a store** is the best there is, and of equal ones the most worn.
+- **Somebody not steered who has the pocket full of seeds** leaves the one of the tree they cut.
+- **Who has to fight with full arms** and is not steered still lays the load down, as before. That is danger and not want of room.
+- **Sticks beside a fire for the night** lie on the ground (`night`): they are laid there to be burnt.
+- **Food and meat are fetched from the landing and the narrows too.** Only what a raft or a bridge is made of is left lying there.
+- **Stoke the fire** is what a player does with sticks from the arms to a fire that burns, **Light it again** to one that is out. "Feed the fire" is said by `night` for what lies beside it.
+- **Whatever else of the town's lies about** (meat, hides) is brought in by day when there is room; sticks and wood lying by a fire are left for it.
+
+#### Measured
+
+- **Days until a planted tree can be cut: 12.** `node scripts/game/woods.mjs`: of 80 valleys the smallest has 784 trees in reach, 2,418 wood, 199 trees within ten tiles of home. By the real rules ten people burn no wood at all but sticks, worth 3.0 wood a day, and those grow by themselves. What is built takes 84 wood in the first ten days and 2.4 a day after that. So it is reckoned three times: as it is, with every fire burning wood, and with twice as much as that.
+
+| 200 days | Trees near home, fewest of 199, as it is | Every fire with wood | Twice that |
+| --- | --- | --- | --- |
+| plants nothing | 15 left, 77 in 100 of all stand at the end | none on day 96, 52 in 100 | none on day 61, 27 in 100 |
+| 4 days | 187 | 182 | 178 |
+| 8 days | 177 | 168 | 159 |
+| **12 days** | **169** | **157** | **145** |
+| 16 days | 165 | 150 | 132 |
+| 24 days | 158 | 133 | 101 |
+
+  Nobody is ever wholly without wood in 200 days, but whoever plants nothing walks 13 to 26 tiles for a tree. With twelve days seven of ten near trees still stand at the heaviest use. The real rules cut 46 trees in 24 days; reckoned were 44 and 42.
+- **Before fires were fed with sticks first** the same run burnt 2.8 wood a day.
+- **Iron** makes a tree in 81 ticks where stone takes 121. Nothing makes it yet.
+
+### Homes
+
+#### Checks changed, and why
+
+All rows of `homes` and `together` that are about something else than the beginning stand on `scripts/game/settled.mjs`: `homestead.mjs`, a barrel, and room for 5,000 in the store, so that no row is about a full store by accident. A new world has none of these any more.
+
+| Row | Changed | Reason |
+| --- | --- | --- |
+| nobody stands in a fire | The check marks a house, a shelter and a barrel each day; small marks need 3 cells to a fire (builders stand 2 off), houses still 4 | Nobody marks anything unsteered |
+| four with timber for five pieces | The four are stopped once the fifth piece is done | They now fetch more wood by themselves and would build on |
+| two, and two who join | A house is marked for them at the start; 98 of 100 as before | Nobody marks a house unsteered |
+| water for five of eight | The barrel is given room for five loads | A barrel holds 20 loads, was 10 |
+| a site by hand, two are quicker than one | Marked with `{ what: 'house' }`; "the same spot is not chosen again by the town" is gone | No town chooses a spot |
+| the hours a house takes a beginner | Gone | The button says pieces and what it needs, no hours. The price of every mark is looked at in "everything that can be marked" |
+| barrels for a great town | Gone; in its place "nothing is begun by itself", 30 people, four days | No barrel comes by itself |
+| together: a house, a fire and a torch at dusk | The last button is `hands/stoke`, was `hands/relight` | The same act: a fire that still burns low now has a line of its own |
+| page: a house, a bed and water | Homestead laid out; the house is picked behind Make and set down | New way of marking |
+| page: the night | Homestead laid out | No house at the start |
+| together: two and six alone for thirty days | A house is marked in the morning whenever somebody has no bed and none is marked | Nobody marks unsteered |
+| together: a house over the river | "Could be laid out for the town within 14 cells" is gone; instead nobody is sent through the shallows with timber, and somebody is over a trunk where that is the shorter way (31 of 40 valleys) | Belonging goes by 22 cells now |
+
+Not changed, though they were for a while: a house is 12 pieces of 800 ticks (9,600 for one), and a store is left no less than 4 wood.
+
+New rows: the first day; everything that can be marked; the only basket taken away; a sign, a second town, and who lives there; two in a little shelter; where small things may stand; a drink at the river once a day; a camp of two with only a fire (fails in 16 of 16 valleys when the tired are not asked whether they are thirsty); four marks at once; nothing is begun by itself; from before; what the story says.
+
+#### Small rules taken
+
+- A piece of the shelter and the basket takes 20 ticks, was 60 in the table: one beginner alone needs 252 and 192 ticks for stacking and building (12.6 and 9.6 s), middle of 40 valleys.
+- A mark in a town where nobody lives yet is worked on by the camp of whoever marked it, until something stands there.
+- "Live here" at the sign of another town, or at its store when it has none, moves whoever is steered and whoever they lead. **Open:** there is no other way to send people to a second town.
+- A town whose sign is taken away keeps its name and its people.
+- What is taken away gives nothing back. A wooden store, a house and a cart cannot be taken away.
+- Without a barrel nobody goes thirsty who is on a trip, on the way with a squad, down, or lives more than 1,500 ticks from water.
+- A mark reached only through the shallows gets no tasks; whoever is steered can still bring what it takes.
+
+### Night, river, wolves, boar, traits
+
+#### Lines of the checks that changed, and why
+
+All rows of night, river, wolves, boar, traits and wave-2 that are about something else than the beginning stand on a place that is lived in (`Settled` in settled.mjs, out of homestead.mjs): a world has no store, house or fire of its own any more.
+
+| Check | Line | Changed to | Reason |
+| --- | --- | --- | --- |
+| river | what is swept off | 3 stones and 6 sticks lose what is over one load; 2 stones, 4 sticks, 1 wood, 1 water come through whole | One load is said in room now: what a hand holds |
+| river | nobody touches it, open and closed | The row lays the timber itself | It is not laid in new worlds; one of an older world must stay |
+| river | both starts, by either | Begins in a new world | It is about the beginning |
+| river | the first moment (new) | | The old trunk is there without a town, and no timber |
+| boar | a year closed, he has dug | No hole at all, where it was one at most | Near home nothing threatens while closed |
+| wolves | open ground on the far bank, for all rows | Never on the quiet ground | Nobody is hunted there now |
+| wolves | the four ways | The word about the bank is not counted as the news of the settling | It weighs 3 too |
+| wolves | a town over there, closed for 200 days | As when open: step 3, one raid | Harm goes on there while closed |
+| wolves | closed in the middle of a hunt and of the smoke | It ends, for no more than the button said | The same |
+| wolves | left over there: with nothing, with a fire, with a shelter, by themselves; a week at home without food; the word; the quiet ground (new) | | One for each new rule |
+| night | a bed too few and 3 wood | Sticks are taken away with the wood each evening, and whoever is out for some stops | Sticks burn first, so no wood was burnt; the row counts wood |
+| night | every button and its price | A stick and a stone for the spear | That is its price now |
+| night | the first nights with sticks (far, near, closed); a fire somebody made; four near each other; wet under a shelter (new) | | One for each new rule |
+| traits | every town with much food | Its store has room for all of it | A store of 80 was full from the start, nobody worked, and "thirty people" held for nothing |
+| traits | the level on the page | A fire until morning and food | A cold night is the line of that morning, and the level waits a day |
+| wave-2 | four and twelve by themselves | A house with a bed for each is laid out | A house is begun only by whoever is steered |
+| wave-2 | the long house | Arms are emptied so that it is counted | They carry water now, which the row threw away uncounted |
+| river, lead | who fells the tall tree | They have an axe with them | No tree without one |
+| wolves | a great tree falls | With an axe, and gray without one or with full arms | The same |
+| wolves | the quiet ground | 12 cells, not 14; by day whoever stands there is kept on it, and the word counts as wrong only when it is said on that ground | At 14 the den lies on it in 5 of 77 valleys (nearest 12.04 cells); by day they walk off it by themselves |
+| wolves | held there with nothing to burn; down there; great trees by themselves (new) | | Closed, somebody has to be able to die there; an axe |
+| night | fed from a pile; what lies about at 7 (new) | | A line for each rule |
+| traits | the near and far town | 30 beds, a tool for each, little in store and much to bring (2000 of six goods) | Nobody builds unasked now: most sat by the fire, nobody grew, and there was nothing to compare. The limit of 4 points is as it was |
+| laws | every load and every head | Somebody who joins in the same answer is passed over | They start with a meal one day back, set before they are there |
+| laws | on a trip through an absence | The wolves are gone | The far bank threatens while closed |
+#### Small rules taken
+
+- Quiet ground: 12 cells round `camp` when it is on the far bank. At 14 the den lay on it in 5 of 77 valleys; the nearest den is 12.04 cells off, which the row checks.
+- Closed, on the far bank, an hour of the dark is counted as the seconds the hunt has when open; one person is taken per hour, and whoever goes down is let be.
+- One load through the shallows is the room of one wood; a single piece of any size stays; tree seeds don't count.
+- Whoever sleeps by a fire lights it again when it went out, but never for somebody steered, who may have put it out.
+- A town keeps the wolves off (8.5 cells) only once it has a store or a house. A basket or a fire alone doesn't.
+- From 15 to 18 one of those near each other gathers what the night needs.
+- Raw meat is bait and wolves' food, and feeds nobody.
+
+### Work, jobs, lead
+
+#### Checks changed, and why
+
+All rows of `work`, `jobs` and `lead` that are about something else than the beginning stand on `scripts/game/settled.mjs`: a store, a house with three beds, a fire until dusk, a barrel. A new world has none of these any more. Page parts open a world made in the check as a save of its own (`scripts/game/saved.mjs`), for the same reason.
+
+| Row | Changed | Reason |
+| --- | --- | --- |
+| work: every row of the great way | Gone. In its place "an old road and an old yard stand" | Nobody lays one any more; what an old save has stays and is walked on |
+| work: thirty people, 64 days | A barrel for every twenty people is put there; the most rest is 80% of the daylight, was 70% | Nobody puts up a barrel unasked. The great way took up to a quarter of a town and houses came by themselves; both are gone. Measured: 76% |
+| work: the yard | Counted only as what somebody steered puts up | Nothing that stands somewhere is begun unasked |
+| work: a haul of four loads | A sack is made with a spear at the belt too; loads are counted in room | The belt holds tools; sizes differ by good |
+| work: a haul with empty arms home | `back` is counted only after a `haul` | Whoever slept in the other town walked home and was counted as a haul |
+| work: raw meat | It is no meal in any row; a keep, a haul and "hungry" go by what can be eaten | Meat has to be cooked first |
+| work: the page by the keys | The yard is pressed some steps from the store | Beside the store more than six things lie to hand and the last one is shown a step to the side |
+| work: new | A full basket for a week; a camp without a store; one axe at a time; thirty days of twelve people with nothing begun; the nearest store with room and that has it; marked with bare hands; raw meat; what a camp keeps fits; a seed that fits no pocket; supper from the nearest store that has it | One for each rule |
+| jobs: thirty people, 64 days | A house is marked in the morning while beds are missing, and a fire is kept burning. Limits as before | Nobody marks a house, and without a fire nobody hunts for meals |
+| jobs: asked to build, the house grows by dusk | The builder has an axe; one piece on and more wood there than in the morning, was two pieces | No tree falls without an axe; a piece of a house takes a beginner two hours, and the morning goes to food |
+| work: two towns alike haul nothing | Counted while the two hold the same | At 6 one of them has eaten before the other |
+| jobs: the next master beside the first, and when the only master dies | Two build from 7 to 17 by the real hours, no whole town; limits as before | A town builds a house in an hour and no more than is marked: nobody gets there by the way |
+| jobs: a day beside somebody better | Both are set by the water on one bank | Where they stood before was laid out by the old start |
+| jobs: new | Nobody digs a well unasked; on the hour, with the last step just taken | The well is only made by a steered master; the second was a fault that stopped the game |
+| lead: each of the orders | Everybody has an axe; twelve stones a head to carry; a tree that is down at once is no failure, the next one is told | Felling needs an axe; a stone is half a load; with fifty-nine at it the first tree is gone before anybody is told |
+| lead: told to pick | They eat while they pick, and stop when the basket is full | A basket has room for ten |
+| lead: the page by the keys | Whoever is too far off to be on the screen is set down beside the player; buttons of the card go before those of the page | They fish and gather further off than they did, and both have a "More" now |
+| laws: every third played log | Begins with a store, a house and a fire, laid out by entries of its log | The laws held on camps with nothing alone |
+| laws: looking in and out, squads inside squads, near and far | Stand on the homestead | They count wood and food in a store |
+| laws: on a trip through an absence | On this bank only, with cooked food | Over the river wolves threaten whoever waits, closed or open; raw meat is no meal |
+| lib: meals against portions | Somebody who joins in the same answer is passed over | It threw at the beginning, where the two only just come |
+| tidy: new | No part has its own choice of what closed hours change | It is said in `closed.ts` alone |
+
+#### Small rules taken
+
+- **One in four has an axe**, at most, by themselves, one being made at a time; more when somebody makes them by hand.
+- **A store is full for keeps at 17 of 20** of its room; a basket keeps a fifth free. The rest is for tools and for what is on its way out.
+- **Up to eight seeds in a pocket** are no reason to walk to a store.
+- **A tree is felled** only where all of its wood has room, or when a site lacks its last pieces; then what is over lies by the tree.
+- **Builders come first at a site:** as many places are left to them as there are builders with their hands free.
+- **Hunting for meals** only where a fire burns. For hides at any time.
+- **The big world:** 5,000 people and 50 towns as before, ten stores of 80 and four barrels for each town, a house marked, an axe for everybody with 1 to 10 trees left.
+
+#### Measured
+
+- A full basket for a week, 24 valleys, camps of 2, 5 and 9 people: 4 of room on the ground at most, for 24 hours at most, in all 24.
+- An axe: 3 in a camp after two days. A shelter and a store marked with bare hands stand after 48 hours, half of them.
+- Rough houses in a town of thirty on day 64: 7 of 481 in 40 valleys. A few hours earlier, before the last joining and before looking for work at a site was put in order: 530 of 584; which of the two did it was not looked into. The hunters among them, with a fire kept: 6.5; without one 2.7.
+- Speed, for ourselves and with other things running: the big world takes about one and a half times what it took at 5de0f90. `work` itself takes about a fifth more. 22% of the people there rest, before 14%, and whoever rests is asked more often.
+
+#### Left open
+
+- **Speed.** It is above a tenth more. What is left lies mostly outside `work`: the evening and the night cost about twice what they did.
+- `homes/drink` copies the whole record of who drank each time somebody drinks: slow for thousands without barrels.
+
+### The page
+
+| Line | Now | Why |
+| --- | --- | --- |
+| page: every row that calls `begin` | the page's own world gets a store, a house, a fire and a name from `homestead.mjs`, and whoever is played stands by the store | a new world has none of these; the rows are about buttons, cards and walking |
+| page: one thumb, keys alone (cutting a tree) | whoever cuts has an axe on the belt | a tree needs an axe now; how they come by one is played in whole.mjs |
+| page: a tap goes, or says why | starts by a store with 60 food | it runs through six days with nobody getting food; whoever was played did not live through them |
+| page: a button keeps its place; a key means what was there | the store stands where no stone or tree is in reach | stones never run out now, and one by the store holds the first place or is one button too many |
+| page: going to somebody | the other one stands and walks on ground that can be reached; the distance is asked of the rules | it measured from where somebody had set out, not from where they were; the limit of 5 cells is the same |
+| page: the fight with the boar | hitting him is a button that can be pressed, and what costs health is not the first | was: "is the first button". A stone or a berry bush in reach is now offered there, and by the rule what may cost health never comes first. This is a weaker line than before |
+| page: a house is counted as a whole | the cell is looked for with `homes.fits`, and the mark says `what` and `at` | a town no longer has a spot kept for its next house |
+| page: Make | the first four are fire, shelter, basket, spear (an axe is on the belt there; all five are looked at in the row of the first day); the spear is made of a stick and a stone | new order and new prices |
+| page: the one-page file, three days away | a lived-in place with a barrel begun, and 1 to 5 things told | the line only looked for "went by"; two who have not met have nothing to tell |
+| buttons: all rows | a settled world from `settled.mjs`, town `t1` | there was no store and no second town at the start |
+| buttons: the first button after each act | an axe in the hand before a tree; sapling instead of plant | names and tools changed |
+| buttons: what can be made is made | goes through all that is built, each by its own mark; a mark is bright with empty hands | one mark for a house became one for each build |
+| buttons: made anywhere, or only here | the open ground has no stone in reach either | picking up a stone is an offer now |
+| buttons: a tool on the belt, and full hands | with 2 food in the arms the tree is not cut, with 1 it is | was: with full arms it is cut and the load laid down. With full hands no tool can be used now |
+| words: what is read one after the other | feeding a fire and lighting it again count as one pair | two lines for one fire, never both on the screen |
+| whole: the first days | gather, meet, camp, dark, axe, house, bed, sign, and then what it did before | the beginning is another one |
+
+No limit was loosened but the one of the boar's row, which is named above.
+"500 people far off at night" was not repaired.
+Rows on frames were run while other work held the machine (load about 21 on 4 cores): their numbers say nothing.
+
+#### After the first two days were played by touch
+
+| Row | Now | Why |
+| --- | --- | --- |
+| buttons: everything within reach at once | the count leaves out what takes away (rank 40 and more) | it is only behind More or on a card now |
+| homes: the touch run | building stops in the evening | it built until deep night, and then nobody was rested |
+| page: the first day | the button a tip names has to be offered at its mark | was: only that there is a mark |
+| page: one thumb | "Put down" is chosen by what is put down | tree seeds have a "Put down" too |
+| river: the ring by the tree | silent before there is a house, or a shelter and a fire with nothing being built | the first day's lines come first |
+| together: a house, a fire and a torch at dusk | every house is full in the third step, not only the one beside them | a free bed in another house near by comes before the fire now |
+| night: asleep by a fire of their own | the button by the fire is pressed, not the first one that lies down | in 4 of 20 worlds a house with a free bed is 13 to 14 cells away and is offered first |
+
+New rows, each failing on the code before: "beside what is being built: wood, building, and then trees" (0 of 30), "what takes away is only behind More" (1 of 30), "a bed in a house, then a shelter, then a fire" (0 of 20), "nothing is hidden behind a house" (0 of 20).
+New rows on the page, not run on the code before: "the evening, from a card and in words", "berries that are eaten as they are picked are said".

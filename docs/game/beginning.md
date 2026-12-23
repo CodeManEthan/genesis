@@ -21,6 +21,8 @@ Berries, sticks off a bush, a stone from the ground. The two are brought togethe
 
 **A cart is worth its sixteen wood.** Sixteen wood are eight walks by hand. A cart then brings 24 at once: twelve walks by hand, five with a sack, three with a backpack. The second load has paid for it. A backpack costs two hides and holds a third of a cart, so both stay useful: one goes where wheels cannot.
 
+**A basket holds ten meals.** A piece of berries is two portions, and a meal is two. Of cooked meat, three portions a piece, it is up to fifteen.
+
 `loads(g)` counts pieces and only says whether there is anything. `fills(g)` is the room they take. `bears` is the room somebody has, `holdsYet(w, p, good)` how many pieces of it still fit on them, `fitsIn(thing, good)` how many still go into a store, a cart or a barrel, `filled(thing)` how full it is with the tools in it.
 
 ## The camp
@@ -47,6 +49,8 @@ Whatever stands somewhere is marked by somebody steered: picked on the Make page
 | house | 12 wood | `homes/house` |
 | cart | 16 wood | `hands/cart` |
 
+A house is 9,600 ticks of work for one rested pair of hands, a wooden store and a cart much less.
+
 A fire is made at once by whoever steers, from what is in the hands. Lamp posts, the well, fences, and the ways over the river keep their own acts, each only ever begun by somebody steered.
 
 ## Sticks, stones, axes, trees
@@ -67,11 +71,11 @@ A fire is made at once by whoever steers, from what is in the hands. Lamp posts,
 
 ## The town sign
 
-Until a sign stands there is only the camp, and it lacks nothing. A sign by a camp without a name names it. A sign further than 22 cells from every camp and town begins another town there. Whatever is built nearer to one of them than to any other belongs to it.
+Until a sign stands there is only the camp, and it lacks nothing. A sign by a camp without a name names it. A sign further than 22 cells from every camp and town begins another town there. Whatever is built nearer to one of them than to any other belongs to it. Somebody steered who stands by the sign of another town can live there from then on (`homes/live`), and a squad with its leader.
 
 ## While the game is closed
 
-Near home people look after themselves and nothing threatens them; nobody dies there. An area can be threatening: `threatens(w, land, cell)` in `src/game/closed.ts` is the one place that says so. The far bank is, while wolves roam there. Whoever is left in one without a burning fire, a roof or food can be hurt and die, closed as well as open. The first time anybody enters one, the game says so once.
+Near home people look after themselves and nothing threatens them; nobody dies there. An area can be threatening: `threatens(w, land, cell)` in `src/game/closed.ts` is the one place that says so. The far bank is, while wolves roam there. Whoever is left in one without a burning fire, a roof or food can be hurt and die, closed as well as open. In some valleys the second one begins on the far bank: there the ground within 12 cells of that place is quiet, open and closed. The first time anybody enters one, the game says so once.
 
 ## Open
 
