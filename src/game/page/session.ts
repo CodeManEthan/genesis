@@ -89,7 +89,7 @@ export function makeSession(phone: PhoneBridge, clock: Clock, w: World, save: Sa
       if (busy) await busy; const from = s.w.t; const who = steered(s.w)[0]?.id ?? null; const e: Entry = { t: from, by: 'u0', k: 'world/away', d: hours } as Entry; passing = true; next = [];
       awayBegin(s.w, bag); for (let h = 0; h < hours; h += 24) { awayOn(s.w, Math.min(24, hours - h), bag); if (!(await show(Math.floor(h / 24) + 1, Math.ceil(hours / 24)))) return null; } awayEnd(s.w); // left again halfway: it is lived from the beginning the next time
       passing = false; fresh.push(e); await s.store(true); const p = who && s.w.people[who]; const can = (x: Person): boolean => x.down === null && isGrown(s.w, x); const be = p && can(p) ? p : peopleOf(s.w).find(can); if (be) s.give('world/be', be.id as PersonId);
-      return { hours, days: dayOf(s.w.t) - dayOf(from), news: s.w.news.filter((n) => n.t >= from && n.weight >= 2) };
+      return { hours, days: dayOf(s.w.t) - dayOf(from), news: s.w.news.filter((n) => n.t >= from && n.weight >= 1) };
     },
   };
   return s;
