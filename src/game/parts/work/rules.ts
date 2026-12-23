@@ -5,7 +5,7 @@ import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, PART_NAMES, ROOM, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type Keep, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tool, type Town, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, borne, cost, costTo, dayOf, feeds, filled, fills, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, moves, openAt, peopleIn, peopleOf, placeOf, reach, shelvesBy, shelvesOf, sideOf, soughtIn, stand, steered, stock, storesOf, thingsOf, type Shelves } from '../../core.ts';
+import { EDIBLE, apart2, bears, borne, cost, costTo, dayOf, feeds, filled, fills, fitsIn, gridOf, hasLoad, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, moves, openAt, peopleIn, peopleOf, placeOf, reach, shelvesBy, shelvesOf, sideOf, soughtIn, stand, steered, stock, storesOf, thingsOf, type Shelves } from '../../core.ts';
 import { armed, fuelOf, has, lack } from '../../having.ts';
 import { BUILDS, builtOf } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
@@ -177,7 +177,7 @@ function drop(a: Ask, c: Cell, load: Goods): Step[] {
 /** What goes home of what they have: all but the meal they still have to eat today. */
 function spare(a: Ask): Goods { const g = { ...a.p.load }; delete g.water; if (a.p.ate < dayOf(a.w.t)) { const k = EDIBLE.find((x) => g[x]); if (k) g[k]!--; } return g; }
 /** Is there something in their arms? A few seeds are in the pocket. */
-const laden = (p: Person): boolean => borne(p.load) > 0;
+const laden = (p: Person): boolean => hasLoad(p.load);
 
 /* ---- where to fetch it ---- */
 /** The heaps of a town: looked through again when one is put down or taken up, or is somebody else's. */

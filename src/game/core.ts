@@ -302,6 +302,8 @@ export const fills = (g: Goods): number => { let s = 0; for (const k in g) s += 
 /** The room of what somebody has on them. Up to sixteen tree seeds are in a pocket and take none, so that whoever has cut a tree can still lift all of its wood. */
 export const borne = (g: Goods): number => fills(g) - Math.min(POCKET, g.seed ?? 0) * SIZE.seed;
 const POCKET = 16;
+/** Have they anything on them that takes room? */
+export const hasLoad = (g: Goods): boolean => { for (const k in g) if (g[k as Good]! > (k === 'seed' ? POCKET : 0)) return true; return false; };
 /** The same for a store or a cart, with the tools in it. */
 export const filled = (x: Thing): number => fills(x.holds ?? {}) + (x.tools?.length ?? 0) * ROOM.tool;
 /** How many pieces of it still go into a store, a cart or a barrel. */
@@ -741,7 +743,7 @@ function goesOn(w: World, p: Person, bag: Bag): boolean {
 interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; kit: Person['kit']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
 function beatOf(w: World, p: Person, bag: Bag, dark: boolean): Beat | undefined {
   const plan = p.plan; const step = plan?.steps[0]; if (!step || p.down !== null || (step.do !== 'wait' && step.do !== 'sleep' && step.do !== 'go' && step.do !== 'act')) return undefined;
-  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, kit: p.kit, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: borne(p.load) > 0 };
+  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, kit: p.kit, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: hasLoad(p.load) };
   if (step.do === 'wait') k.top = step.ticks * 100; if (step.do === 'wait' || step.do === 'sleep') return k; if (dark) return undefined;
   if (step.do === 'go') { const t = trekOf(w, p.land, plan!, step.to, modeOf(p)); if (t.all >= FAR) return undefined; k.trek = t; k.top = t.all; k.pace = paceOf(w, p, 'walk', true) || 1; return k; }
   const { act } = step; k.trade ??= act.trade; k.skill = k.trade ? p.practice[k.trade] ?? 0 : 0; k.key = nameOf(p, plan!, act); k.top = act.need * 100; k.pace = Math.floor((paceOf(w, p, 'work', true) * helped(w, p, act.kind, bag)) / 100) || 1; return k;
@@ -753,7 +755,7 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
   else {
     if (dark || k.tempo !== tempo || k.hunger !== p.hunger || k.worn !== p.worn || k.health !== p.health) return false;
     if (what === 'go') {
-      if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== borne(p.load) > 0) return false; k.moved = moves.all + begun; }
+      if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== hasLoad(p.load)) return false; k.moved = moves.all + begun; }
       if (k.top - plan.gone <= k.pace) return false; if (p.pulls) p.toil++; plan.gone += k.pace;
     } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.kit !== p.kit || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
   }
