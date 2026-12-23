@@ -925,3 +925,65 @@ A profile of that scene gives the part 0.01 ms of a tick's 0.39, once warm. Some
 
 - No real phone and no person. How much a bite frightens and whether a hunt is worth it to somebody is unknown.
 - The other parts made at the same time were not there: `offers` gave its plain answers.
+
+## Boar
+
+### What was tried, and what stands
+
+| Tried | What stands now |
+| --- | --- |
+| The boar and the bushes made with the survey, in `land` | Made on the first tick or hour that is lived there: the first town and the first two people keep the numbers other checks name |
+| He went for whoever stood on his ground, again and again: one press and a minute without a hand on it, and somebody was down in 13 of 60 valleys | Whoever he has run into and who stays there and does nothing he lets be, until somebody thrusts at him or they move. One press costs one charge |
+| Everybody on his ground counted | Only whoever is being controlled, whoever follows them, and whoever does work of this part: `hands` sends people into that wood for berries and does not ask where his ground is |
+| Food had to lie on his ground, so feeding him began with a charge | It is laid from the grass beside it |
+| "While he eats", with a quarter of a load left | The button counts what is before him against the work at that person's pace, and names the price when it will not do |
+| The fence always from the same end | Where water lies beside that end there is no grass to set it from, in 3 of 200 valleys: then the next cell with a safe place comes first |
+| A hurdle set while standing on its cell: the work went by and nothing came of it | The button says that somebody stands where it goes |
+| Dazed for 60 ticks, a thrust taking 40 | 80, and a thrust that has begun is let finish: with a tree between, the walk to him alone takes half of it |
+| He charged from where he lay. The thicket is full of trees, so 1,454 of 1,660 pickings beside him went through untouched while the button named a price | He goes round to where nothing stands between. The price is true at 1,844 places tried, 30 of which he cannot get at, and there the button names none. The tree is still the careful way: a step behind one while he scrapes |
+| Going round to any cell with a clear line, chosen again each second | Within three cells of them, or he forgets them on arriving; and he stays with whom he set out for, or he walks to and fro between two people for ever |
+| He ran into whoever stood in his line, also whom he meant to let be: aiming at one, he hit another again and again, up to 8 health for one press | Whom he lets be he runs past, unless it is them he is after |
+| The price while he walks to food, from where he is | From every cell he still comes by |
+| Food thrown from his own ground, with no price: he came to their feet and charged | Only from the grass, and the button says so |
+| Food for him only through `hands/down`, last in "More" | A button of this part, `boar/feed` |
+| The card with "Go there", the only button on it, which walked them onto him | To the edge of his ground |
+| The next hurdle shown only within reach | The whole line, and a ring where to stand |
+| The line he will run along, drawn to where a walk had begun | To where they are now |
+| The prices only on buttons, one at a time as one comes near | All of them on his card as well, leaving him be first |
+
+He does not stop for a bow yet in play, because nobody makes one before `jobs`; the rules for it are lived in `boar.check.mjs`. The same goes for a good hunter, and for holes, which wait for the fields of `food`.
+
+### Lines for other parts
+
+| Where | Line | Why |
+| --- | --- | --- |
+| `hands/rules.ts`, where people who are not being controlled are sent for berries or to a tree | leave a cell out when `others.boar.minds(w, land, cell)` | So that nobody is seen picking beside him. Until then he lets them be |
+| `hands/rules.ts`, the offers `hands/forage` and `hands/fell` | not offered, or with what a charge costs, where `others.boar.minds(w, land, cell)` | On his ground they stand beside this part's buttons without a price, and a charge there costs the same |
+| `work` | hands out `boar/fence-`, `boar/pick-` and `boar/fill-` | No part asks for `tasks` yet, so until then only whoever is being controlled sets hurdles |
+| `river.check.mjs`, `swept`, after `p.alone();` | `for (const x of thingsOf(p.w, L, 'boar/boar')) p.put(['boar', { do: 'gone', id: x.id }]);` | In valleys 105 and 147 a load of food comes ashore beside his ground, and he eats it. With the line 200 of 200 |
+| `night.check.mjs`, `trip` | `(p.p(i).hand !== 'torch' && !litAt(p.w, L, p.at(i)))` for `p.p(i).hand !== 'torch'` | In valley 8 they walk in the light of the squad beside them and need none of their own. Without this part the same happens in valley 47. With the line 10 of 10 |
+| The page | health where it can be seen whenever it is not full; the general tips held back while a boar is within 12 cells | Prices are named in health, and it shows only on somebody's card. Somebody who played it in a browser missed it, and had a tip come up during a charge |
+| `src/Catalog.tsx`, "The wolf is a picture of a wolf" | for "he is no more alive than the wolf is": "on the homepage he is no more alive than the wolf is, and in the game he stands, goes round, charges, eats and runs (`parts/boar`)" | The note was written before he was |
+| `src/Catalog.tsx`, "The early places are drawn in every state…" | after its first sentence: "In the game the boar's thicket is lived in: six bushes, his ground, the hurdles (`parts/boar`)." | The same |
+| `page/frame.ts`, `see` | the feet of `boar/boar`, when he is within 12 cells of whoever is being controlled | So that the trees before him turn part clear, as they do before people. Until then his own picture is laid over them, faintly |
+
+### Measured
+
+`big` before and after, in turn on the same machine, with nothing else running. Three runs before and three after, milliseconds; the third after is the one within `check:game`.
+
+| Row | Limit | Before | After |
+| --- | --- | --- | --- |
+| 5,000 people, a second, half | 4 | 2.8, 2.0, 3.3 | 2.3, 3.8, 3.4 |
+| The same, 95 in 100 | 15 | 13, 8.4, 13 | 9.0, 15, 13 |
+| The same, the longest tick | 16 | 15, 11, 10 | 10, 7.8, 12 |
+| Everybody far, the worst second | 50 | 29, 27, 48 | 61, 40, 62 |
+| A night closed | 2,500 | 1,357, 1,645, 1,534 | 1,428, 1,148, 1,674 |
+| 500 in squads by day, 99 in 100 | 4 | 3.1, 1.7, 3.0 | 2.3, 2.4, 2.8 |
+| The same, the beginning of an hour | 16 | 14, 7.2, 9.7 | 7.5, 14, 8.8 |
+| 100 at work in deep night, 99 in 100 | 4 | 2.5, 2.4, 2.7 | 2.0, 3.3, 3.2 |
+
+This part's own share, by a clock around each of its functions: in the world of 5,000 a second costs it 0.06 ms at half and 1.2 ms at worst; with everybody far it is 0.4 ms or less of the worst second.
+
+"Everybody far" is at its limit with or without him. The same build with his rules switched off and on, ten runs each in turn: off 23 to 61 ms, 43 on average, over 50 in 3; on 26 to 58 ms, 46 on average, over 50 in 4. What makes it is the hour's work of all parts, which falls into the seconds 39 to 42 of that row. The last run of all, on the rules as they are now: 44 ms. Whoever owns `core` could spread it over more ticks.
+
+By touch alone at 390 x 844, 30 valleys: 30 played through, 15 by the fence and 15 by the spear, all with the person on their feet at the end, health 6 to 10. In 10 of them the script came to the bush when he had already eaten too much for a whole picking, the button said so, and it did not press. On an earlier turn somebody worn out went down in valley 22: they fought in the open at 2 health a charge, as the button said.
