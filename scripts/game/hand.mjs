@@ -98,14 +98,14 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   /** The card of somebody: by a tap on them, or by keys with Tab, and C for whoever is steered. The view is drawn along until they are in the clear part of it. */
   const card = async (id) => {
     const { name } = h.w.people[id]; await shut(); if (keys && id === await p.evaluate(() => __genesis.steered()?.id)) { await key('KeyC'); await sleep(300); if (await title() === name) return; }
-    for (let i = 0; i < 24; i++) {
+    h.last = []; for (let i = 0; i < 24; i++) {
       if (keys) await key('Tab'); else {
-        const at = await spotOf(id); if (!at) { await run(20); continue; } const [x, y] = at; const top = Math.max(120, 20 + await p.evaluate(() => document.querySelector('.gw-lines')?.getBoundingClientRect().bottom ?? 0));
+        const at = await spotOf(id); if (!at) { await run(20); continue; } const [x, y] = at; h.last.push(at.map(Math.round).join()); const top = Math.max(120, 20 + await p.evaluate(() => document.querySelector('.gw-lines')?.getBoundingClientRect().bottom ?? 0));
         if (x < 30 || x > 360 || y < top || y > 600) { const cut = (d, most) => Math.max(-most, Math.min(most, d)); const mx = cut(195 - x, 150), my = cut((top + 600) / 2 - y, 90); h.presses++; const f = await p.touchscreen.touchStart(195 - mx / 2, 320 - my / 2); for (let k = 1; k <= 5; k++) await f.move(195 - mx / 2 + (mx * k) / 5, 320 - my / 2 + (my * k) / 5); await f.end(); await sleep(100); continue; }
         const [a, b] = [[0, 0], [0, -5], [7, 0], [-7, 0], [0, 6]][i % 5]; if (await free([[x + a, y + b]])) await tap(x + a, y + b); else await shut();
       }
-      await sleep(keys ? 120 : 260); if (await title() === name) { await sleep(320); return; } if (!keys) await shut(); if (i % 6 === 5) await run(40);
-    } await stop(`the card of ${name} never opens`);
+      await sleep(keys ? 120 : 260); if (await title() === name) { await sleep(320); return; } if (!keys) await shut(); if (i % 6 === 5) { /* whoever has work goes on with it, and is followed */ const { at } = await see(); const c = G.placeOf(h.w, h.w.people[id]); if (apart2(at, c) > 25 && reaches(at, c)) await goTo(c, 3); else await run(40); }
+    } await stop(`the card of ${name} never opens; seen at ${h.last.join(' ')}`);
   };
   /** "Tap where": one of these cells, seen, with nobody on it; by keys the arrows from the middle of the picture. The cell it was. */
   const aim = async (cells) => {
