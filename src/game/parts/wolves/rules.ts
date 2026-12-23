@@ -338,7 +338,7 @@ const roam = (w: World, land: LandId): boolean => { const r = sliceOf(w)[land]; 
 
 export const part: Part = {
   name: 'wolves', version: 1, text,
-  things: { den: { label: 'Wolves\u2019 den' }, wolf: { label: 'Wolf' }, great: { label: 'Great tree' }, post: { label: 'Fire basket' }, prints: { label: 'Wolf prints' }, pelt: { label: 'Something to wear' } },
+  things: { den: { label: 'Wolf den' }, wolf: { label: 'Wolf' }, great: { label: 'Big tree' }, post: { label: 'Fire basket' }, prints: { label: 'Wolf tracks' }, pelt: { label: 'Something to wear' } },
   offers: offersFor, ready, done, tasks, tick, hour, dawn, goal,
 };
 export const offers = { roam };

@@ -94,8 +94,8 @@ function offersFor(w: World, p: Person): Offer[] {
 
   /* with the hands alone */
   if (letter === 'w') add({ kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, 6, roomy(w, p, 'food') > 0 ? {} : { whyNot: say('hands/arms-full') });
-  for (const [x, d] of by) if (d <= 4 && x.holds && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind === 'hands/heap' ? 3 : 7, say('hands/lift', g)); }
-  if (p.pulls) { const x = w.things[p.pulls]; if (x?.holds) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, 7, say('hands/lift', g)); } }
+  for (const [x, d] of by) if (d <= 4 && x.holds && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind === 'hands/heap' ? 3 : 7, say(x.kind === 'life/store' ? 'hands/lift-store' : x.pull ? 'hands/lift-cart' : 'hands/lift', g)); }
+  if (p.pulls) { const x = w.things[p.pulls]; if (x?.holds) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, 7, say('hands/lift-cart', g)); } }
   const store = others.life.storeOf(w, p.id); const cart = p.pulls ? w.things[p.pulls] : null;
   for (const [x, d] of by) {
     if (d > 4 || x.id === p.pulls || x.puller || !(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue; const free = (x.room ?? 1e9) - loads(x.holds ?? {});
@@ -288,7 +288,7 @@ function next(w: World, p: Person): Plan | null {
 
 export const part: Part = {
   name: 'hands', version: 2, text,
-  things: { heap: { label: 'Heap' }, fire: { label: 'Fire' }, path: { label: 'Cleared way' }, cart: { label: 'Cart' }, lying: { label: 'Something left lying' } },
+  things: { heap: { label: 'Pile' }, fire: { label: 'Fire' }, path: { label: 'Path' }, cart: { label: 'Cart' }, lying: { label: 'Something lying here' } },
   offers: offersFor, ready, done, entry, next,
   hour: (w, land) => thingsOf(w, land, 'hands/heap').filter((x) => !x.holds || !loads(x.holds)).map((x) => ({ do: 'gone', id: x.id })),
   dawn(w, land) { // rest, as long as `homes` does not see to it

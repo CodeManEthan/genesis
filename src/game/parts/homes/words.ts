@@ -1,18 +1,18 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
-  /* what a button says */
-  mark: 'Lay out a house here. It takes {n} loads of wood and sixteen hours of work, less with help', build: 'Build on. Each piece takes a load of wood', draw: 'Draw water', clear: 'Take the stakes out', stack: 'Stack the wood here', pour: 'Pour the water in',
-  lie: 'Lie down in the house', 'lie-fire': 'Lie down by the fire', 'lie-low': 'Lie down by the fire. It may go out before morning, and then it gives no rest', 'lie-out': 'Lie down in the open. It takes {n} health and gives no rest', 'lie-bare': 'Lie down in the open. It gives no rest', 'lie-late': 'Lie down. Too little of the night is left for it to help',
-  nap: 'Sleep in the house. It takes over five hours of daylight', 'nap-fire': 'Sleep by the fire. It takes over five hours of daylight',
-  'to-bed': 'Go to bed in the house', 'to-fire': 'Go and lie down by the fire',
+  /* what a button says, and with a plus the small line below it: what it takes and what it gives */
+  mark: 'Start a house', 'mark+': '{n} wood, sixteen hours alone', build: 'Build the house', 'build+': 'One wood for each piece', draw: 'Get water', clear: 'Cancel this house', stack: 'Add wood to house', pour: 'Put water in barrel',
+  lie: 'Sleep in the house', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'It may go out: then no rest', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
+  nap: 'Sleep in the house', 'nap+': 'Over five hours of daylight', 'nap-fire': 'Sleep by the fire', 'nap-fire+': 'Over five hours of daylight',
+  'to-bed': 'Go to bed', 'to-bed+': 'In the house', 'to-fire': 'Go sleep by fire',
   /* why not */
-  'needs-timber': 'It takes a load of wood on the stack.', elbows: 'No elbow room just now.',
-  'no-open': 'It takes open ground, a few steps each way.', 'no-trees': 'There are trees in the way.', 'no-near': 'Too near what stands here already.', 'no-way': 'It would be in somebody’s way.',
+  'needs-timber': 'Add wood to it first', elbows: 'Enough people here',
+  'no-open': 'Needs more open ground', 'no-trees': 'Trees in the way', 'no-near': 'Too close to something', 'no-way': 'Blocks the way',
   /* what somebody is doing by themselves */
-  sleep: 'Asleep in a house', 'by-fire': 'Asleep by the fire', out: 'Asleep in the open', rested: 'Catching up on sleep', timber: 'Carrying timber', building: 'Putting up the next piece of a house', marking: 'Going to lay out a house', water: 'Fetching water', pouring: 'Filling the barrel',
+  sleep: 'Asleep in a house', 'by-fire': 'Asleep by the fire', out: 'Asleep outside', rested: 'Catching up on sleep', timber: 'Bringing wood for a house', building: 'Building a house', marking: 'Going to start a house', water: 'Getting water', pouring: 'Filling the barrel',
   /* what has happened */
-  up: 'A new house stands in {town}.', 'up-alone': 'A new house stands, and it is anybody’s.', sounder: 'The rough house in {town} is sound now.', 'no-room': 'There is no good ground for another house near {town}.', 'cold-night': 'Slept in the open.', mended: 'Slept well.',
-  'woke-dry': 'There was no water last evening. {name} is worn.', 'woke-dry-all': 'There was not enough water last evening. {name} is worn, and not alone in it.', 'water-short': 'The barrel in {town} holds water for {n} of {all}. Whoever gets none wakes worn.', 'water-none': 'The barrel in {town} is dry. Whoever gets no water at dusk wakes worn.', 'woke-up': 'No sleep to speak of. {name} is worn.', 'woke-cold': 'The fire went out in the night. {name} is worn.', 'woke-out': 'A night on the bare ground. {name} is worn.',
+  up: 'A new house stands in {town}.', 'up-alone': 'A new house stands. Anybody can use it.', sounder: 'The rough house in {town} is fixed.', 'no-room': 'There is no good place for another house near {town}.', 'cold-night': 'Slept outside.', mended: 'Slept well.',
+  'woke-dry': 'There was no water last evening. {name} is tired.', 'woke-dry-all': 'There was not enough water last evening. {name} is tired, and others are too.', 'water-short': 'The barrel in {town} has water for {n} of {all}. Whoever gets none wakes up tired.', 'water-none': 'The barrel in {town} is empty. Whoever gets no water at dusk wakes up tired.', 'woke-up': '{name} hardly slept and is tired.', 'woke-cold': 'The fire went out in the night. {name} is tired.', 'woke-out': '{name} slept on the bare ground and is tired.',
   /* the story */
-  roof: 'Build a house, so that everybody has a bed.', 'go-on': 'There is timber on the stack, and the house can go on.', 'from-store': 'The house needs timber. There is wood in the store.', 'to-stack': 'The house needs timber on its stack.', 'to-barrel': 'Take the water to the barrel.',
+  roof: 'Build a house, so that everybody has a bed.', 'go-on': 'There is wood at the new house. It can be built on.', 'from-store': 'The new house needs wood. There is some in the store.', 'to-stack': 'The new house needs wood.', 'to-barrel': 'Put the water in the barrel.',
 };

@@ -1,0 +1,642 @@
+# Words
+
+What a button says and what every line of the game says, in one place, so that the same thing is called the same everywhere.
+`node scripts/game/words.mjs` checks it, as part of `tidy`; with `--write` it writes the last column of the tables again and adds the rows that are missing.
+
+## Rules
+
+- **A button is two or three words** that a twelve-year-old knows at a glance: "Cut down tree", "Pull the cart", "Make a sack". Four words and 22 letters are the most, also with the longest name or thing in it.
+- **The price stands small below it**, in as few words: what it takes, what it costs, what is let go of. It is a line of its own under the same key with a plus: `lie-out` and `lie-out+`. It gets the same values. What it costs in goods is put there by the page (`Offer.cost`), so the line does not say it again. Every price is there before the choice is made.
+- **No old words and no words of a craft.** `scripts/game/words.mjs` has the list. A word that has to be explained is the wrong word.
+- **Two buttons that can be there together never read the same**, and are told apart by their few words alone: "Put wood in store", "Put wood on fire".
+- **Why something cannot be done is a few words**, without a full stop: "Hands full", "Needs 4 wood, 1 here".
+- **News, and what somebody is doing**, are short plain sentences. What a line says is true, always.
+- **Nobody is called "you"**, nobody is the main one, and no line says how long food or anybody will last.
+- **A key never changes** when its line does. Checks look for keys and not for words.
+
+## Names
+
+One name for each thing, here and on the screen. On the left is what the code calls it.
+
+| Goods | Shown | Why |
+| --- | --- | --- |
+| `wood`, `food`, `stone`, `oil`, `iron`, `water`, `meat` | the same | |
+| `withies` | twigs | "Sticks" could be taken for wood, and a stick torch needs none of them |
+| `hide` | leather | "Hide" is also what somebody does behind a tree |
+| `peat` | peat | There is no plainer word for it, and its picture is beside it |
+
+| Things and tools | Shown |
+| --- | --- |
+| `pack`, `sack` | backpack, sack |
+| `yoke` | water pole |
+| `pelt` (worn), `hide` (worn) | fur, leather |
+| `line`, `mallet` | fishing line, hammer |
+| `hands/heap`, `river/stack` | pile, pile of logs |
+| `river/trunk` | log over the river |
+| `boar/hurdle` | piece of fence |
+| `wolves/post`, `night/post` | fire basket, lamp post |
+| `wolves/den`, `wolves/great` | wolf den, big tree |
+| `jobs/snare`, `jobs/run` | traps, animal tracks |
+| `jobs/net`, `jobs/draught` | big net, medicine |
+| `work/way`, `work/road` | big road, a piece of it |
+| `homes/site` | house being built |
+
+| Places | On the map | In a line |
+| --- | --- | --- |
+| `landing`, `over` | | the river bank, the far river bank |
+| `narrows` | | the narrow river |
+| `shallows` | The shallow water | the shallow water |
+| `thicket` | | the berry bushes |
+| `den` | | the far woods |
+| `crag` | The rocks | the rocks |
+| `bog` | The swamp | the swamp |
+| `water`, `tower`, `meadow`, `camp` | The black water, The old tower, The far meadow, The camp | the same |
+
+| Trades | Shown |
+| --- | --- |
+| `forager` | gatherer |
+| `hunter`, `fisher`, `builder` | the same |
+| levels | beginner, good, master |
+
+| How something is | Said |
+| --- | --- |
+| `worn` | tired |
+| `rough`, `sound` | rough, well built; to mend it is to fix it |
+| `dazed` | dizzy |
+| a charge of the boar | he runs at them |
+
+The three traits keep their names, Adventurous, Hardy and Charismatic: they are the names of three gifts, and each stands with plain words for what it does.
+
+## The lines
+
+### life
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `life/meet` | line | Get the two together. | Bring the two together. |
+| `life/met` | line | {a} and {b} have met. | {a} and {b} have met. |
+| `life/carry` | button | Carry {name} to a bed or a fire | Carry {name} to bed |
+| `life/carry+` | below |  | Or to a fire |
+| `life/carried` | line | Carried {name} home. | Carried {name} home. |
+| `life/fetching` | line | Going to fetch {name} | Going to get {name} |
+| `life/feeding` | line | Taking food to {name} | Bringing food to {name} |
+| `life/nowhere` | why not | There is no bed and no burning fire to carry them to. | Needs a bed or a fire |
+| `life/pulling` | why not | Let go of the shaft first. | Let go of cart first |
+| `life/down` | line | {name} is down and cannot walk. | {name} cannot walk any more. |
+| `life/mended` | line | {name} is on their feet again. | {name} can walk again. |
+| `life/hungry` | line | {name} has had nothing to eat. | {name} has had nothing to eat. |
+| `life/starved` | line | Went without food for too long. | Had no food for too long. |
+| `life/lay-out` | line | Lay out all night, away from any bed or fire. | Nobody brought them to a bed or a fire all night. |
+| `life/died` | line | {name} has died. | {name} has died. |
+| `life/came` | line | {name} has come to live in {town}. | {name} has come to live in {town}. |
+
+### hands
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `hands/idle` | line | Nothing to do just now | Nothing to do right now |
+| `hands/tap` | line | On the way | On the way |
+| `hands/fell` | button | Fell the tree | Cut down tree |
+| `hands/forage` | button | Pick berries | Pick berries |
+| `hands/fire` | button | Light a fire | Light a fire |
+| `hands/relight` | button | Put wood on the fire | Put wood on fire |
+| `hands/clear` | button | Clear a way for a cart | Clear a path |
+| `hands/clear+` | below |  | Then a cart can get through |
+| `hands/spear` | button | Cut a spear | Make a spear |
+| `hands/hunt` | button | Hunt | Hunt animals |
+| `hands/sack` | button | Plait a sack from long grass | Make a sack |
+| `hands/sack+` | below |  | Out of long grass |
+| `hands/pack` | button | Sew a backpack | Make a backpack |
+| `hands/build-cart` | button | Build a cart | Build a cart |
+| `hands/lift` | button | Pick up {what} | Pick up {what} |
+| `hands/lift-store` | button |  | Get {what} from store |
+| `hands/lift-cart` | button |  | Take {what} off cart |
+| `hands/put` | button | Put {what} in | Put {what} on pile |
+| `hands/put-store` | button | Put {what} in the store | Put {what} in store |
+| `hands/put-cart` | button | Put {what} in the cart | Put {what} in cart |
+| `hands/lay` | button | Put {what} on the ground | Put down {what} |
+| `hands/hitch` | button | Take the shaft | Pull the cart |
+| `hands/unhitch` | button | Let go of the shaft | Let go of cart |
+| `hands/rest` | button | Lie down here | Sleep here |
+| `hands/rest-out` | button | Lie down on the bare ground | Sleep on the ground |
+| `hands/take-up` | button | Take the {what} | Take the {what} |
+| `hands/spear-out` | button | Cut a spear, the torch goes out | Make a spear |
+| `hands/spear-out+` | below |  | The torch goes out |
+| `hands/sack-out` | button | Plait a sack, the torch goes out | Make a sack |
+| `hands/sack-out+` | below |  | Out of long grass, the torch goes out |
+| `hands/take-up-out` | button | Take the {what}, the torch goes out | Take the {what} |
+| `hands/take-up-out+` | below |  | The torch goes out |
+| `hands/full` | why not |  | Hands full |
+| `hands/arms-full` | why not | Both arms are full. | Hands full |
+| `hands/needs-wood` | why not | Wood here: {has} of {need}. | Needs {need} wood, {has} here |
+| `hands/needs-hide` | why not | Hides here: {has} of {need}. | Needs {need} leather, {has} here |
+| `hands/wood-in-arms` | why not | It takes wood in the arms. | Carry wood first |
+| `hands/needs-spear` | why not | It takes a spear. | Needs a spear |
+| `hands/no-way` | why not | There is no way there with this much to carry. | Too much to carry that way |
+| `hands/home` | line | Carrying things home | Carrying things home |
+| `hands/gather` | line | Out for berries | Picking berries |
+| `hands/wood` | line | Getting wood | Getting wood |
+| `hands/home-again` | line | Going home | Going home |
+| `hands/cart` | line | Bringing the cart home | Bringing the cart home |
+| `hands/pile` | line | Emptying the pile at the camp | Emptying the pile at the camp |
+| `hands/tend` | line | Seeing to the fire | Looking after the fire |
+| `hands/sleep` | line | Asleep | Asleep |
+| `hands/up` | line | Getting up | Getting up |
+| `hands/by-fire` | line | By the fire | By the fire |
+
+### river
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `river/way-over` | line | The river cuts the valley in two. Find a way over that carries more than one load. | The river cuts the valley in two. Find a way over that carries more than one load. |
+| `river/trunk-lies` | line | A trunk lies over the river. Walk across it. | A log lies over the river. Walk across it. |
+| `river/raft-lies` | line | A raft lies at the landing. Ride it over. | A raft is ready at the river bank. Ride it over. |
+| `river/bridge-stands` | line | A bridge stands over the river. Walk across it. | There is a bridge over the river. Walk across it. |
+| `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe. The river takes the rest. |
+| `river/too-high` | line | The river runs high. Nobody can wade before the next morning. | The river is high. Nobody can walk through it before the next morning. |
+| `river/lay` | button | Fell it across, for feet but no cart | Drop tree over river |
+| `river/lay+` | below |  | To walk on, but no carts |
+| `river/drag` | button | Drag a trunk across, for feet but no cart | Pull log over river |
+| `river/drag+` | below |  | To walk on, but no carts |
+| `river/roll` | button | Roll the trunk away, and nobody gets over by it | Roll the log away |
+| `river/roll+` | below |  | Then nobody can cross on it |
+| `river/withies` | button | Cut withies to tie a raft with | Cut twigs |
+| `river/withies+` | below |  | For tying a raft |
+| `river/lay-down` | button | Lay down all but one load | Put down extra loads |
+| `river/lay-down+` | below |  | Only one load is safe in the river |
+| `river/tie` | button | Tie a raft, seven hours alone | Build a raft |
+| `river/tie+` | below |  | Seven hours alone |
+| `river/ride` | button | Ride the raft over, three at most | Ride the raft |
+| `river/ride+` | below |  | Three at most |
+| `river/ride-rough` | button | Ride the raft over, two at most | Ride the raft |
+| `river/ride-rough+` | below |  | Two at most |
+| `river/bridge` | button | Build a bridge, twenty hours alone | Build a bridge |
+| `river/bridge+` | below |  | Twenty hours alone |
+| `river/wrong-side` | why not | It falls away from whoever fells it: go round to the side away from the water. | Stand on its other side |
+| `river/needs-wood` | why not | Wood by the narrows: {has} of {need}. | Needs {need} wood, {has} here |
+| `river/needs-raft` | why not | By the landing: {wood} of {woods} wood, {withies} of {rods} withies. | Here: {wood} of {woods} wood, {withies} of {rods} twigs |
+| `river/four-at-it` | why not | Four are at it already. | Enough people here |
+| `river/needs-stone` | why not | Stone by the narrows: {has} of {need}. | Needs {need} stone, {has} here |
+| `river/needs-master` | why not | It takes a master builder. | Needs a master builder |
+| `river/on-it` | why not | Somebody is on it. | Somebody is on it |
+| `river/tying` | line | Tying the raft | Building the raft |
+| `river/building` | line | Building the bridge | Building the bridge |
+| `river/landed` | line | Just over the river | Just over the river |
+| `river/too-high-now` | line | Back from the high water | Back from the high water |
+| `river/crossed` | line | {name} is over the river, by a way that carries more than one load. | {name} is over the river. The way there carries more than one load. |
+| `river/raft-ready` | line | A raft lies ready at the landing. | A raft is ready at the river bank. |
+| `river/way-stands` | line | A way over the river stands. | There is a way over the river now. |
+| `river/rising` | line | The river is rising. In the morning nobody can wade. | The river is rising. In the morning nobody can walk through it. |
+
+### night
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `night/sticks` | button | Tie a light from sticks | Make a stick torch |
+| `night/sticks+` | below |  | Needs no wood |
+| `night/sticks-lay` | button | Tie a light, lay down the {what} | Make a stick torch |
+| `night/sticks-lay+` | below |  | Puts down the {what} |
+| `night/sticks-lay-load` | button | Tie a light, lay down sack and load | Make a stick torch |
+| `night/sticks-lay-load+` | below |  | Puts down sack and load |
+| `night/torch` | button | Light a torch | Light a torch |
+| `night/torch-until` | button | Light a torch until morning | Light a torch |
+| `night/torch-until+` | below |  | Burns until morning |
+| `night/torch-lay` | button | Light a torch, lay down the {what} | Light a torch |
+| `night/torch-lay+` | below |  | Puts down the {what} |
+| `night/douse` | button | Put the torch out | Put out torch |
+| `night/feed` | button | Feed the fire from what lies here | Burn nearby wood |
+| `night/feed+` | below |  | Keeps this fire going |
+| `night/feed-peat` | button | Put peat on the fire | Put peat on fire |
+| `night/out` | button | Put the fire out | Put out fire |
+| `night/out-post` | button | Put the lamp out | Put out lamp |
+| `night/post` | button | Set a lamp post and light it | Set up a lamp |
+| `night/post-oil` | button | Set a lamp post, light it with oil | Set up oil lamp |
+| `night/fill` | button | Put wood in the lamp | Put wood in lamp |
+| `night/fill-oil` | button | Fill the lamp with oil | Put oil in lamp |
+| `night/two-wood` | why not | It takes two wood in the arms. | Carry two wood first |
+| `night/no-wood` | why not | There is no wood here for it. | No wood here |
+| `night/home` | line | Going to the light | Going to the light |
+| `night/dry` | line | Drying by the fire | Drying by the fire |
+| `night/camp` | line | Making a fire for the night | Making a fire for the night |
+| `night/by-fire` | line | Asleep by the fire | Asleep by the fire |
+| `night/wait` | line | Staying by their light | Staying by their light |
+| `night/watch` | line | Sitting up with the fire | Sitting up with the fire |
+| `night/tend` | line | Seeing to the fire | Looking after the fire |
+| `night/filling` | line | Filling a lamp | Filling a lamp |
+| `night/cold` | line | Was wet through in the cold of the night. | Was wet in the cold of the night. |
+| `night/chilled` | line | {name} is wet and cold. A fire dries and warms. | {name} is wet and cold. A fire dries and warms. |
+| `night/burnt-out` | line | {name}’s torch has burnt down. | {name}’s torch has burnt down. |
+| `night/laid-out` | line | {name}’s torch went out as it was laid down. | {name} put the torch down, and it went out. |
+| `night/stirred` | line | {name} woke and put wood on the fire. | {name} woke up and put wood on the fire. |
+
+### homes
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `homes/mark` | button | Lay out a house here. It takes {n} loads of wood and sixteen hours of work, less with help | Start a house |
+| `homes/mark+` | below |  | {n} wood, sixteen hours alone |
+| `homes/build` | button | Build on. Each piece takes a load of wood | Build the house |
+| `homes/build+` | below |  | One wood for each piece |
+| `homes/draw` | button | Draw water | Get water |
+| `homes/clear` | button | Take the stakes out | Cancel this house |
+| `homes/stack` | button | Stack the wood here | Add wood to house |
+| `homes/pour` | button | Pour the water in | Put water in barrel |
+| `homes/lie` | button | Lie down in the house | Sleep in the house |
+| `homes/lie-fire` | button | Lie down by the fire | Sleep by the fire |
+| `homes/lie-low` | button | Lie down by the fire. It may go out before morning, and then it gives no rest | Sleep by the fire |
+| `homes/lie-low+` | below |  | It may go out: then no rest |
+| `homes/lie-out` | button | Lie down in the open. It takes {n} health and gives no rest | Sleep outside |
+| `homes/lie-out+` | below |  | {n} health, no rest |
+| `homes/lie-bare` | button | Lie down in the open. It gives no rest | Sleep outside |
+| `homes/lie-bare+` | below |  | No rest |
+| `homes/lie-late` | button | Lie down. Too little of the night is left for it to help | Lie down |
+| `homes/lie-late+` | below |  | Too late for a good rest |
+| `homes/nap` | button | Sleep in the house. It takes over five hours of daylight | Sleep in the house |
+| `homes/nap+` | below |  | Over five hours of daylight |
+| `homes/nap-fire` | button | Sleep by the fire. It takes over five hours of daylight | Sleep by the fire |
+| `homes/nap-fire+` | below |  | Over five hours of daylight |
+| `homes/to-bed` | button | Go to bed in the house | Go to bed |
+| `homes/to-bed+` | below |  | In the house |
+| `homes/to-fire` | button | Go and lie down by the fire | Go sleep by fire |
+| `homes/needs-timber` | why not | It takes a load of wood on the stack. | Add wood to it first |
+| `homes/elbows` | why not | No elbow room just now. | Enough people here |
+| `homes/no-open` | why not | It takes open ground, a few steps each way. | Needs more open ground |
+| `homes/no-trees` | why not | There are trees in the way. | Trees in the way |
+| `homes/no-near` | why not | Too near what stands here already. | Too close to something |
+| `homes/no-way` | why not | It would be in somebody’s way. | Blocks the way |
+| `homes/sleep` | line | Asleep in a house | Asleep in a house |
+| `homes/by-fire` | line | Asleep by the fire | Asleep by the fire |
+| `homes/out` | line | Asleep in the open | Asleep outside |
+| `homes/rested` | line | Catching up on sleep | Catching up on sleep |
+| `homes/timber` | line | Carrying timber | Bringing wood for a house |
+| `homes/building` | line | Putting up the next piece of a house | Building a house |
+| `homes/marking` | line | Going to lay out a house | Going to start a house |
+| `homes/water` | line | Fetching water | Getting water |
+| `homes/pouring` | line | Filling the barrel | Filling the barrel |
+| `homes/up` | line | A new house stands in {town}. | A new house stands in {town}. |
+| `homes/up-alone` | line | A new house stands, and it is anybody’s. | A new house stands. Anybody can use it. |
+| `homes/sounder` | line | The rough house in {town} is sound now. | The rough house in {town} is fixed. |
+| `homes/no-room` | line | There is no good ground for another house near {town}. | There is no good place for another house near {town}. |
+| `homes/cold-night` | line | Slept in the open. | Slept outside. |
+| `homes/mended` | line | Slept well. | Slept well. |
+| `homes/woke-dry` | line | There was no water last evening. {name} is worn. | There was no water last evening. {name} is tired. |
+| `homes/woke-dry-all` | line | There was not enough water last evening. {name} is worn, and not alone in it. | There was not enough water last evening. {name} is tired, and others are too. |
+| `homes/water-short` | line | The barrel in {town} holds water for {n} of {all}. Whoever gets none wakes worn. | The barrel in {town} has water for {n} of {all}. Whoever gets none wakes up tired. |
+| `homes/water-none` | line | The barrel in {town} is dry. Whoever gets no water at dusk wakes worn. | The barrel in {town} is empty. Whoever gets no water at dusk wakes up tired. |
+| `homes/woke-up` | line | No sleep to speak of. {name} is worn. | {name} hardly slept and is tired. |
+| `homes/woke-cold` | line | The fire went out in the night. {name} is worn. | The fire went out in the night. {name} is tired. |
+| `homes/woke-out` | line | A night on the bare ground. {name} is worn. | {name} slept on the bare ground and is tired. |
+| `homes/roof` | line | Build a house, so that everybody has a bed. | Build a house, so that everybody has a bed. |
+| `homes/go-on` | line | There is timber on the stack, and the house can go on. | There is wood at the new house. It can be built on. |
+| `homes/from-store` | line | The house needs timber. There is wood in the store. | The new house needs wood. There is some in the store. |
+| `homes/to-stack` | line | The house needs timber on its stack. | The new house needs wood. |
+| `homes/to-barrel` | line | Take the water to the barrel. | Put the water in the barrel. |
+
+### work
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `work/day-heap` | line | Yesterday they mostly carried in what lay about. Nothing was short this morning. | Yesterday they mostly picked up what lay around. Nothing was missing this morning. |
+| `work/day-heap-short` | line | Yesterday they mostly carried in what lay about. This morning {n} of {of} {what} were missing. | Yesterday they mostly picked up what lay around. This morning {n} of {of} {what} were missing. |
+| `work/day-fell` | line | Yesterday they mostly felled trees. Nothing was short this morning. | Yesterday they mostly cut down trees. Nothing was missing this morning. |
+| `work/day-fell-short` | line | Yesterday they mostly felled trees. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut down trees. This morning {n} of {of} {what} were missing. |
+| `work/day-gather` | line | Yesterday they mostly gathered berries. Nothing was short this morning. | Yesterday they mostly picked berries. Nothing was missing this morning. |
+| `work/day-gather-short` | line | Yesterday they mostly gathered berries. This morning {n} of {of} {what} were missing. | Yesterday they mostly picked berries. This morning {n} of {of} {what} were missing. |
+| `work/day-line` | line | Yesterday they mostly fished. Nothing was short this morning. | Yesterday they mostly fished. Nothing was missing this morning. |
+| `work/day-line-short` | line | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. |
+| `work/day-snare` | line | Yesterday they mostly set snares. Nothing was short this morning. | Yesterday they mostly set traps. Nothing was missing this morning. |
+| `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. This morning {n} of {of} {what} were missing. |
+| `work/day-water` | line | Yesterday they mostly fetched water. Nothing was short this morning. | Yesterday they mostly got water. Nothing was missing this morning. |
+| `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. This morning {n} of {of} {what} were missing. |
+| `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly cut twigs. Nothing was missing this morning. |
+| `work/day-withies-short` | line | Yesterday they mostly cut withies. This morning {n} of {of} {what} were missing. | Yesterday they mostly cut twigs. This morning {n} of {of} {what} were missing. |
+| `work/day-haul` | line | Yesterday they mostly hauled between the towns. Nothing was short this morning. | Yesterday they mostly carried goods between towns. Nothing was missing this morning. |
+| `work/day-haul-short` | line | Yesterday they mostly hauled between the towns. This morning {n} of {of} {what} were missing. | Yesterday they mostly carried goods between towns. This morning {n} of {of} {what} were missing. |
+| `work/day-way` | line | Yesterday they mostly laid the great way. Nothing was short this morning. | Yesterday they mostly built the big road. Nothing was missing this morning. |
+| `work/day-way-short` | line | Yesterday they mostly laid the great way. This morning {n} of {of} {what} were missing. | Yesterday they mostly built the big road. This morning {n} of {of} {what} were missing. |
+| `work/day-yard` | line | Yesterday they mostly worked on the yard. Nothing was short this morning. | Yesterday they mostly worked on the yard. Nothing was missing this morning. |
+| `work/day-yard-short` | line | Yesterday they mostly worked on the yard. This morning {n} of {of} {what} were missing. | Yesterday they mostly worked on the yard. This morning {n} of {of} {what} were missing. |
+| `work/day-mend` | line | Yesterday they mostly made rough things sound. Nothing was short this morning. | Yesterday they mostly fixed rough things. Nothing was missing this morning. |
+| `work/day-mend-short` | line | Yesterday they mostly made rough things sound. This morning {n} of {of} {what} were missing. | Yesterday they mostly fixed rough things. This morning {n} of {of} {what} were missing. |
+| `work/day-gear` | line | Yesterday they mostly made things to carry with. Nothing was short this morning. | Yesterday they mostly made things to carry with. Nothing was missing this morning. |
+| `work/day-gear-short` | line | Yesterday they mostly made things to carry with. This morning {n} of {of} {what} were missing. | Yesterday they mostly made things to carry with. This morning {n} of {of} {what} were missing. |
+| `work/day-build` | line | Yesterday they mostly built houses. Nothing was short this morning. | Yesterday they mostly built houses. Nothing was missing this morning. |
+| `work/day-build-short` | line | Yesterday they mostly built houses. This morning {n} of {of} {what} were missing. | Yesterday they mostly built houses. This morning {n} of {of} {what} were missing. |
+| `work/day-river` | line | Yesterday they mostly built at the river. Nothing was short this morning. | Yesterday they mostly built at the river. Nothing was missing this morning. |
+| `work/day-river-short` | line | Yesterday they mostly built at the river. This morning {n} of {of} {what} were missing. | Yesterday they mostly built at the river. This morning {n} of {of} {what} were missing. |
+| `work/day-other` | line | Yesterday they mostly saw to other work. Nothing was short this morning. | Yesterday they mostly did other work. Nothing was missing this morning. |
+| `work/day-other-short` | line | Yesterday they mostly saw to other work. This morning {n} of {of} {what} were missing. | Yesterday they mostly did other work. This morning {n} of {of} {what} were missing. |
+| `work/heap` | line | Fetching what lies there | Picking up what lies there |
+| `work/fell` | line | Going to fell a tree | Going to cut down a tree |
+| `work/gather` | line | Gathering berries | Picking berries |
+| `work/line` | line | Fishing | Fishing |
+| `work/snare` | line | Looking to the snares | Checking the traps |
+| `work/water` | line | Fetching water | Getting water |
+| `work/withies` | line | Cutting withies | Cutting twigs |
+| `work/home` | line | Bringing it home | Bringing it home |
+| `work/pack` | line | Making a backpack for the walk | Making a backpack for the walk |
+| `work/sack` | line | Tying a sack for the walk | Making a sack for the walk |
+| `work/yoke` | line | Making a yoke | Making a water pole |
+| `work/mend` | line | Making it sound | Fixing it |
+| `work/yard` | line | Working on the yard | Working on the yard |
+| `work/way` | line | Laying the great way | Building the big road |
+| `work/way-load` | line | Getting loads for the great way | Getting loads for the big road |
+| `work/haul` | line | Taking {what} to {town} | Taking {what} to {town} |
+| `work/haul-for` | line | Going to {town} for {what} | Going to {town} for {what} |
+| `work/back` | line | Bringing {what} home | Bringing {what} home |
+| `work/back-empty` | line | Walking home | Walking home |
+| `work/stay` | line | Staying on this bank until it is light | Staying on this side until it is light |
+| `work/yoke-make` | button | Make a yoke. It carries twice the water | Make a water pole |
+| `work/yoke-make+` | below |  | Carries twice the water |
+| `work/way-lay` | button | Lay this stretch of the great way | Build the big road |
+| `work/way-lay+` | below |  | One piece: four wood or stone |
+| `work/yard-more` | button | Put up a piece of the yard | Work on the yard |
+| `work/yard-more+` | below |  | Adds one piece |
+| `work/needs-wood` | why not | A yoke takes wood as well. | Carry wood too |
+| `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs four wood or four stone, {n} here |
+| `work/elbows` | why not | No elbow room just now. | Enough people here |
+
+### lead
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `lead/back` | line | Going back to the others | Going back to the others |
+| `lead/work` | line | At work with the others | Working with the others |
+| `lead/fell` | line | Felling with the others | Cutting down trees with the others |
+| `lead/forage` | line | Picking berries with the others | Picking berries with the others |
+| `lead/carry` | line | Carrying with the others | Carrying with the others |
+| `lead/act` | line | At work with the others | Working with the others |
+| `lead/lift` | line | Taking up a load with the others | Picking up a load with the others |
+| `lead/put` | line | Laying down a load with the others | Putting down a load with the others |
+| `lead/lay-down` | line | Laying down what the river would take | Putting down what the river would take |
+| `lead/wait` | line | Waiting for the others | Waiting for the others |
+| `lead/home` | line | Going in before dark | Going in before dark |
+| `lead/goes-none` | line | They do as {name} does. When nobody steers {name}, they go home. | They do as {name} does. When {name} is left alone, they go home. |
+| `lead/goes-fell` | line | When nobody steers {name}, the squad goes on felling by {where}. | When {name} is left alone, the squad goes on cutting down trees by {where}. |
+| `lead/goes-fell-lies` | line | When nobody steers {name}, the squad goes on felling by {where}. The wood is left lying there. | When {name} is left alone, the squad goes on cutting down trees by {where}. The wood stays there. |
+| `lead/goes-forage` | line | When nobody steers {name}, the squad goes on picking berries by {where}. | When {name} is left alone, the squad goes on picking berries by {where}. |
+| `lead/goes-carry` | line | When nobody steers {name}, the squad goes on carrying {what} to {where}. | When {name} is left alone, the squad goes on carrying {what} to {where}. |
+| `lead/goes-act` | line | When nobody steers {name}, the squad finishes the work by {where}. | When {name} is left alone, the squad finishes the work by {where}. |
+| `lead/goes-go` | line | When nobody steers {name}, the squad goes to {where} and stays. | When {name} is left alone, the squad goes to {where} and stays. |
+| `lead/goes-hold` | line | When nobody steers {name}, the squad stays by {where}. | When {name} is left alone, the squad stays by {where}. |
+| `lead/is-none` | line | Back to what the town needs | Back to what the town needs |
+| `lead/is-fell` | line | Felling by {where} | Cutting down trees by {where} |
+| `lead/is-fell-lies` | line | Felling by {where}. The wood is left lying there | Cutting down trees by {where}. The wood stays there |
+| `lead/is-forage` | line | Picking berries by {where} | Picking berries by {where} |
+| `lead/is-carry` | line | Carrying {what} to {where} | Carrying {what} to {where} |
+| `lead/is-act` | line | At work by {where} | Working by {where} |
+| `lead/is-go` | line | On the way to {where} | On the way to {where} |
+| `lead/is-hold` | line | Staying by {where} | Staying by {where} |
+| `lead/is-apart` | line | In for the night. Together again in the morning | Home for the night. Together again in the morning |
+| `lead/is-with` | line | Going with {name}'s squad | Going with {name}'s squad |
+| `lead/should` | line | Should {name} lead? | Should {name} lead? |
+| `lead/too-far` | why not | {name} is too far off to hear. | Too far away |
+| `lead/young` | why not | {name} is still a child. | Still a child |
+| `lead/is-down` | why not | {name} cannot walk. | Cannot walk |
+| `lead/steered` | why not | Somebody is with {name} already. | Somebody is with {name} already |
+| `lead/in-squad` | why not | {name} goes with somebody else. | With somebody else |
+| `lead/hungry` | why not | {name} is too hungry. | Too hungry |
+| `lead/weak` | why not | {name} is not well enough. | Not well enough |
+| `lead/away` | why not | {name} is away with others. | Away with others |
+| `lead/follows` | why not | {name} goes with others and asks nobody along. | {name} follows somebody else |
+| `lead/full` | why not | No more would follow {name}. | No more will follow {name} |
+| `lead/behind` | why not | {name} goes with this squad already. | Already with this squad |
+| `lead/no-way` | why not | There is no way there. | No way there |
+| `lead/nobody` | why not | Nobody there is free to come. | Nobody there is free |
+| `lead/no-leader` | why not | Whoever could lead is out already, or not here. | No leader is free here |
+| `lead/came-home` | line | {name}'s squad came home. | {name}'s squad came home. |
+| `lead/finished` | line | {name}'s squad is done. | {name}'s squad is done. |
+| `lead/leads` | line | {name} leads from now on. | {name} is a leader now. |
+| `lead/leads-no-more` | line | {name} leads no more. | {name} is no leader any more. |
+| `lead/hurt` | line | {who} lost health. | {who} got hurt. |
+| `lead/fallen` | line | {who} cannot walk. | {who} cannot walk. |
+| `lead/died` | line | {who} died. | {who} died. |
+| `lead/no-tree` | line | No tree is left to fell there. | No trees are left there. |
+| `lead/no-berries` | line | No berries grow there. | No berries grow there. |
+| `lead/all-carried` | line | All the {what} was taken to {where}. | All the {what} is at {where} now. |
+| `lead/nowhere-to-put` | line | There is no room left for the {what}. | There is no room left for the {what}. |
+| `lead/work-done` | line | The work by {where} is done. | The work by {where} is done. |
+| `lead/lacking` | line | Goods are lacking for the work by {where}. | Something is missing for the work by {where}. |
+| `lead/no-leader-left` | line | Nobody is left to lead it. | Nobody is left to lead it. |
+
+### boar
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `boar/pick` | button | Pick two loads of berries | Pick from berry bush |
+| `boar/pick+` | below |  | Two loads |
+| `boar/pick-eats` | button | Pick two loads of berries while he eats | Pick from berry bush |
+| `boar/pick-eats+` | below |  | Two loads, while the boar eats |
+| `boar/pick-short` | button | Pick berries. He has nearly eaten, and then a charge costs {n} health | Pick from berry bush |
+| `boar/pick-short+` | below |  | The boar is nearly done eating. If he runs at them: {n} health |
+| `boar/pick-his` | button | Pick on his ground. A charge ends it and costs {n} health | Pick from berry bush |
+| `boar/pick-his+` | below |  | If the boar runs at them: {n} health |
+| `boar/withies` | button | Cut withies here | Cut twigs off bush |
+| `boar/withies-short` | button | Cut withies. He has nearly eaten, and then a charge costs {n} health | Cut twigs off bush |
+| `boar/withies-short+` | below |  | The boar is nearly done eating. If he runs at them: {n} health |
+| `boar/withies-his` | button | Cut withies on his ground. A charge ends it and costs {n} health | Cut twigs off bush |
+| `boar/withies-his+` | below |  | If the boar runs at them: {n} health |
+| `boar/hurdle` | button | Set a hurdle against him, {n} to go | Put up a fence |
+| `boar/hurdle+` | below |  | {n} pieces to go |
+| `boar/hurdle-last` | button | Set the last hurdle | Put up a fence |
+| `boar/hurdle-last+` | below |  | The last piece |
+| `boar/hurdle-short` | button | Set a hurdle. He has nearly eaten, and then a charge costs {n} health | Put up a fence |
+| `boar/hurdle-short+` | below |  | The boar is nearly done eating. If he runs at them: {n} health |
+| `boar/hurdle-his` | button | Set a hurdle from his ground. A charge ends it and costs {n} health | Put up a fence |
+| `boar/hurdle-his+` | below |  | If the boar runs at them: {n} health |
+| `boar/strike` | button | Thrust the spear, he needs {n} more | Hit boar with spear |
+| `boar/strike+` | below |  | {n} hits to go |
+| `boar/strike-his` | button | Thrust the spear, he needs {n} more. Then he charges whoever stays: {h} health | Hit boar with spear |
+| `boar/strike-his+` | below |  | {n} hits to go. Then he runs at whoever stays: {h} health |
+| `boar/strike-last` | button | Thrust the spear, the last one | Hit boar with spear |
+| `boar/strike-last+` | below |  | The last hit |
+| `boar/shoot` | button | Shoot from out of his reach, he needs {n} more | Shoot the boar |
+| `boar/shoot+` | below |  | {n} hits to go, he cannot reach them |
+| `boar/wear` | button | Put on the {what} | Wear the {what} |
+| `boar/wear-instead` | button | Put on the {what}, leave the {old} here | Wear the {what} |
+| `boar/wear-instead+` | below |  | Puts down the {old} |
+| `boar/fill` | button | Fill the hole in | Fill the hole |
+| `boar/feed` | button | Throw {what} to him | Throw {what} to boar |
+| `boar/stunned` | line | The boar ran against something hard and is dazed. A spear gets in now. | The boar ran into something hard and is dizzy. A spear can hit him now. |
+| `boar/arms-full` | why not | Both arms are full. | Hands full |
+| `boar/needs-wood` | why not | It takes wood in the arms, one load for each of the {n}. | Carry wood first, one for each of {n} |
+| `boar/needs-spear` | why not | It takes a spear in the hand. | Needs a spear |
+| `boar/in-the-way` | why not | Somebody stands where it goes. | Somebody stands in the way |
+| `boar/from-the-grass` | why not | It is thrown from the grass. Here he would come right up. | Step onto the grass first |
+| `boar/at-the-ring` | why not | It is set from the ring on the ground. | Go to the ring first |
+| `boar/not-dazed` | why not | Only while he is dazed, after he has run against something or somebody. | Only while he is dizzy |
+| `boar/going-in` | line | Going in with a spear | Going in with a spear |
+| `boar/fencing` | line | Fencing the boar off | Putting a fence round the boar |
+| `boar/picking` | line | Picking from the thicket | Picking berries near the boar |
+| `boar/filling` | line | Filling a hole in the field | Filling a hole in the field |
+| `boar/berries` | line | The most berries grow where a boar stands. Nobody on the grass round him comes to harm. | The most berries grow where a boar stands. On the grass round him everybody is safe. |
+| `boar/edge` | line | The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs. | The dug-up ground is his, the grass is safe. Tap the boar to see what can be done, and what it costs. |
+| `boar/on-his` | line | This torn ground is his. Off it, on the grass, he lets everybody be. | This dug-up ground is his. On the grass he leaves everybody alone. |
+| `boar/begun` | line | The fence goes on from both ends to the middle. From behind it he can be left alone. | The fence grows from both ends to the middle. Behind it everybody is safe from him. |
+| `boar/seen` | line | {name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm. | {name} sees a boar in the berries. The dug-up ground is his. On the grass everybody is safe. |
+| `boar/ran-into` | line | The boar ran into {name}: {n} health. | The boar ran into {name}: {n} health. |
+| `boar/turned` | line | The boar ran at {name}, and a good hunter turned him aside. | The boar ran at {name}, and a good hunter turned him away. |
+| `boar/charged` | line | The boar ran into them on his ground. | The boar ran into them on his ground. |
+| `boar/fenced` | line | {name} has set the last hurdle. The bushes on this side of it are free. | {name} put up the last piece of the fence. The bushes on this side are free. |
+| `boar/dead` | line | The boar is dead. {name} was there, and there is meat and a hide. | The boar is dead. {name} was there. There is meat and leather. |
+| `boar/gone` | line | {name} drove the boar off with a torch. He does not come back. | {name} chased the boar off with a torch. He does not come back. |
+| `boar/dug` | line | Something has dug up a field in the night. | Something dug up a field in the night. |
+| `boar/card-stand` | line | He charges whoever stays on the torn ground, and nobody on the grass. | He runs at whoever stays on the dug-up ground, and at nobody on the grass. |
+| `boar/card-round` | line | He goes round, to where nothing stands between him and somebody. | He goes round, to where nothing stands between him and somebody. |
+| `boar/card-scrape` | line | He scrapes the ground, and will charge. On the grass nobody comes to harm. | He scrapes the ground and is about to run. On the grass everybody is safe. |
+| `boar/card-charge` | line | He runs straight on, and does not turn. | He runs straight on and does not turn. |
+| `boar/card-dazed` | line | He is dazed. A spear gets in now. | He is dizzy. A spear can hit him now. |
+| `boar/card-eat` | line | He eats, and looks up only for somebody close by. | He eats, and only looks up for somebody close by. |
+| `boar/card-back` | line | He goes back to where he lies. | He goes back to where he sleeps. |
+| `boar/card-fenced` | line | He is fenced off. Behind the hurdles is nobody’s but his. | He is behind the fence. The ground on his side is still his. |
+| `boar/to-the-edge` | line | Go to the edge of his ground | Go to the edge |
+| `boar/way-leave` | line | Leave him be | Leave him alone |
+| `boar/cost-leave` | line | Costs nothing. Other berries grow in the woods. | Costs nothing. Other berries grow in the woods. |
+| `boar/cost-leave-field` | line | A hole in a field some mornings, to be filled in. | Some mornings there is a hole in a field to fill. |
+| `boar/way-feed` | line | Feed him | Feed him |
+| `boar/cost-feed` | line | A load of food or meat at a time. While he eats, the bushes away from him are free. | One load of food or meat at a time. While he eats, the bushes away from him are free. |
+| `boar/way-fence` | line | Fence him off | Fence him in |
+| `boar/cost-fence` | line | {n} wood, each set from the ring on the ground, where nobody is hurt. Then three bushes are free. | {n} wood, each put up from the ring on the ground, where nobody gets hurt. Then three bushes are free. |
+| `boar/way-spear` | line | Thrust a spear | Use a spear |
+| `boar/cost-spear` | line | {n} to go, one each time he is dazed. Each up to {h} health, or none for whoever steps behind a tree as he scrapes: he runs into it. Meat and a hide. | {n} hits to go, one each time he is dizzy. Each up to {h} health, or none for whoever steps behind a tree when he scrapes: he runs into it. Gives meat and leather. |
+| `boar/way-torch` | line | Drive him off | Chase him off |
+| `boar/cost-torch` | line | {n} thrusts to go, each up to {h} health, then a torch held close. No meat, no hide. | {n} hits with a spear to go, each up to {h} health, then a torch held close. No meat, no leather. |
+| `boar/cost-torch-now` | line | A torch in the hand, held close. No meat, no hide. | A torch in the hand, held close. No meat, no leather. |
+| `boar/way-bow` | line | Shoot him | Shoot him |
+| `boar/cost-bow` | line | Time. He keeps away from a bow, and nobody is hurt. There is meat and a hide. | Takes time. He stays away from a bow, and nobody gets hurt. Gives meat and leather. |
+
+### wolves
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `wolves/far-wood` | line | Wolves hunt from the far wood at night. Three fire baskets along its edge hold them: {n} of three burn. | Wolves come out of the far woods at night. Three fire baskets along the edge keep them in: {n} of three burn. |
+| `wolves/post` | button | Set a fire basket: {n} of three burn | Set up fire basket |
+| `wolves/post+` | below |  | {n} of three burn |
+| `wolves/fill` | button | Put wood in the fire basket | Put wood in basket |
+| `wolves/fill+` | below |  | Keeps its fire going |
+| `wolves/smoke` | button | Smoke the wolves out: {n} health between two | Smoke out the wolves |
+| `wolves/smoke+` | below |  | {n} health between two |
+| `wolves/hunt` | button | Hunt the wolves, {who} together: {n} health between them | Hunt the wolves |
+| `wolves/hunt+` | below |  | {who} together, {n} health between them |
+| `wolves/hunt-few` | button | Hunt the wolves | Hunt the wolves |
+| `wolves/block` | button | Shut the den: it saves the big trees, not the nights | Close the wolf den |
+| `wolves/block+` | below |  | Big trees are free, nights are not safe |
+| `wolves/fell` | button | Fell the great tree: it gives {n} wood | Cut down big tree |
+| `wolves/fell+` | below |  | Gives {n} wood |
+| `wolves/wear` | button | Put on the {what}: wolves are slower to bite | Put on {what} |
+| `wolves/wear+` | below |  | Wolves bite less quickly |
+| `wolves/wear-lay` | button | Put on the {what}, lay down the {old} | Put on {what} |
+| `wolves/wear-lay+` | below |  | Wolves bite less quickly. Puts down {old} |
+| `wolves/needs-wood` | why not | Wood at hand, in arms, heaps and carts: {has} of {need}. | Needs {need} wood, {has} here |
+| `wolves/needs-stone` | why not | Stone at hand: {has} of {need}. Wood does too: {wood} of {need}. | Needs {need} stone or wood. Here: {has} stone, {wood} wood |
+| `wolves/no-wood` | why not | There is no wood here for it. | No wood here |
+| `wolves/needs-second` | why not | It takes a second one near the den with a burning torch. | Needs a second person here with a torch |
+| `wolves/needs-torch` | why not | It takes a torch in the hand, or they come back. | Needs a torch in the hand |
+| `wolves/needs-spears` | why not | It takes three in good health with spears, or two with a bow among them: {has} here. | Needs three with spears, or two and a bow. Here: {has} |
+| `wolves/asleep-under-it` | why not | The wolves still have this wood. Set lights along its edge, or see to the den. | Wolves still live here |
+| `wolves/by-day` | why not | Too early or too late. Smoke or spears: from eight in the morning until four in the afternoon. | Only from eight to four, in daylight |
+| `wolves/by-night` | why not | They are in there. The den can be shut from eight in the evening until four, while they are out. | Only from eight to four, at night |
+| `wolves/posting` | line | Setting a fire basket | Setting up a fire basket |
+| `wolves/filling` | line | Filling a fire basket | Filling a fire basket |
+| `wolves/felling` | line | Felling a great tree | Cutting down a big tree |
+| `wolves/hunting` | line | Hunting with {name} | Hunting with {name} |
+| `wolves/howl-held` | line | A howl from the far wood. They stay by their den, behind the fires. | Wolves howl in the far woods. The fires keep them in. |
+| `wolves/hunt-waits` | line | The hunt waits: not enough spears near {name} any more. | The hunt has to wait: too few spears near {name}. |
+| `wolves/smoke-waits` | line | The smoke waits: it needs a second one near {name}, with a burning torch. | The smoke has to wait: a second person with a torch must be near {name}. |
+| `wolves/howl` | line | A howl from the far wood. They are out. | Wolves howl in the far woods. They are out. |
+| `wolves/growl` | line | A growl, close to {name}. A step into light ends it. | A wolf growls close to {name}. Step into light and it stops. |
+| `wolves/bitten` | line | Wolves bit {name}: health {n} of ten. In the light they let go. | Wolves bit {name}: health {n} of ten. In the light they let go. |
+| `wolves/prints` | line | Wolf prints on this bank: they came over by the dry way. A light at the narrows keeps them back. | Wolf tracks on this side: they came over the river the dry way. A light where the river is narrow keeps them back. |
+| `wolves/tracks` | line | Wolf tracks round the store of {town}. A light all night holds them, a roof too and they stay away. | Wolf tracks round the store of {town}. A light all night keeps them out. With a roof too they stay away. |
+| `wolves/closer` | line | The wolves come closer to {town}. Next they take food, unless a light burns all night. | The wolves come closer to {town}. Next they take food, unless a light burns all night. |
+| `wolves/raid` | line | Wolves were in the store of {town}. Half the food is gone. | Wolves were in the store of {town}. Half the food is gone. |
+| `wolves/raid-hurt` | line | Wolves came into {town} and bit {name}. | Wolves came into {town} and bit {name}. |
+| `wolves/lit` | line | Three fires burn along the far wood. The wolves stay behind them, and the big trees can be felled. | Three fires burn along the far woods. The wolves stay behind them, and the big trees can be cut down. |
+| `wolves/smoked` | line | Smoke fills the den, and both wolves run for the hills. | Smoke fills the wolf den, and both wolves run for the hills. |
+| `wolves/hunted` | line | Both wolves are dead. Two pelts lie by the den. | Both wolves are dead. Two furs lie by the den. |
+| `wolves/shut` | line | The den is shut. The big trees can be felled. On most nights the wolves still hunt here. | The wolf den is closed. The big trees can be cut down. On most nights the wolves still hunt here. |
+| `wolves/bite` | line | Bitten by wolves in the dark. | Bitten by wolves in the dark. |
+| `wolves/hunt-hurt` | line | Hurt in the wolf hunt. | Hurt in the wolf hunt. |
+| `wolves/smoke-hurt` | line | Breathed the smoke. | Breathed the smoke. |
+| `wolves/deed-lit` | line | Lit the edge of the far wood. | Lit the edge of the far woods. |
+| `wolves/deed-smoked` | line | Smoked the wolves out. | Smoked out the wolves. |
+| `wolves/deed-hunted` | line | Hunted the wolves. | Hunted the wolves. |
+| `wolves/deed-shut` | line | Shut the wolves out of their den. | Closed the wolf den. |
+
+### traits
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `traits/adventurous-2` | line | {name} is known for going far. | {name} is known for going far. |
+| `traits/adventurous-3` | line | Nobody goes farther than {name}. | Nobody goes farther than {name}. |
+| `traits/hardy-2` | line | {name} is known for keeping on. | {name} is known for not giving up. |
+| `traits/hardy-3` | line | Nothing wears {name} down. | Nothing stops {name}. |
+| `traits/charismatic-2` | line | People like to work beside {name}. | People like to work beside {name}. |
+| `traits/charismatic-3` | line | People do their best beside {name}. | People do their best beside {name}. |
+
+### jobs
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `jobs/line` | button | Fish with a line | Catch fish |
+| `jobs/snare` | button | Set snares | Set traps |
+| `jobs/mend` | button | Make it sound | Fix this house |
+| `jobs/mend+` | below |  | Then it has one more bed |
+| `jobs/draught` | button | Give {name} the waking draught | Give {name} medicine |
+| `jobs/draught+` | below |  | Then they can walk again |
+| `jobs/bow` | button | Make a bow | Make a bow |
+| `jobs/bow-out` | button | Make a bow, the torch goes out | Make a bow |
+| `jobs/bow-out+` | below |  | The torch goes out |
+| `jobs/bow-spear` | button | Make a bow, the spear is laid down | Make a bow |
+| `jobs/bow-spear+` | below |  | Puts down the spear |
+| `jobs/boat` | button | Build a boat | Build a boat |
+| `jobs/net` | button | Knot the great net | Make a big net |
+| `jobs/well` | button | Dig a well | Dig a well |
+| `jobs/longhouse` | button | Build a long house | Build a long house |
+| `jobs/row` | button | Row over | Row over river |
+| `jobs/row-with` | button | Row over with {name} | Row with {name} |
+| `jobs/row-with+` | below |  | Over the river |
+| `jobs/stow` | button | Put {what} in the boat | Put {what} in boat |
+| `jobs/arms-full` | why not | Both arms are full. | Hands full |
+| `jobs/fished-out` | why not | No fish are left here. Some come back every morning. | No fish left until morning |
+| `jobs/no-game` | why not | No game is left here. Some comes back every morning. | No animals left until morning |
+| `jobs/only-forager` | why not | Only a master forager can. It takes {need}. | Needs a master gatherer |
+| `jobs/only-hunter` | why not | Only a master hunter can. It takes {need}. | Needs a master hunter |
+| `jobs/only-fisher` | why not | Only a master fisher can. It takes {need}. | Needs a master fisher |
+| `jobs/only-builder` | why not | Only a master builder can. It takes {need}. | Needs a master builder |
+| `jobs/only-good` | why not | It takes a good builder. | Needs a good builder |
+| `jobs/short` | why not | Here: {has}. It takes {need}. | Needs {need}. Here: {has} |
+| `jobs/one-a-day` | why not | They have brewed one today. | Already made one today |
+| `jobs/no-room` | why not | There is no room for it here. | No room here |
+| `jobs/no-cart` | why not | A cart does not fit in the boat. | No carts in the boat |
+| `jobs/no-shore` | why not | There is nowhere to land over there. | Nowhere to land over there |
+| `jobs/has-net` | why not | There is a net here already. | There is a net already |
+| `jobs/fishing` | line | Out fishing | Out fishing |
+| `jobs/snaring` | line | Seeing to the snares | Checking the traps |
+| `jobs/mending` | line | Making a rough house sound | Fixing a rough house |
+| `jobs/brewing` | line | Bringing the waking draught | Bringing medicine |
+| `jobs/making` | line | At work only a master can do | Doing master work |
+| `jobs/emptying` | line | Bringing in the net | Emptying the big net |
+| `jobs/good-forager` | line | {name} is a good forager now. | {name} is a good gatherer now. |
+| `jobs/good-hunter` | line | {name} is a good hunter now. | {name} is a good hunter now. |
+| `jobs/good-fisher` | line | {name} is a good fisher now. | {name} is a good fisher now. |
+| `jobs/good-builder` | line | {name} is a good builder now. | {name} is a good builder now. |
+| `jobs/good-many` | line | {n} people in {town} have become good at their work. | {n} people in {town} are good at their work now. |
+| `jobs/master-forager` | line | {name} is a master forager now, and can brew the waking draught. | {name} is a master gatherer now, and can make medicine. |
+| `jobs/master-hunter` | line | {name} is a master hunter now, and can make a bow. | {name} is a master hunter now, and can make a bow. |
+| `jobs/master-fisher` | line | {name} is a master fisher now, and can build a boat and knot the great net. | {name} is a master fisher now, and can build a boat and make a big net. |
+| `jobs/master-builder` | line | {name} is a master builder now, and can build a well, a long house and a stone bridge. | {name} is a master builder now, and can build a well, a long house and a stone bridge. |
+| `jobs/master-many` | line | {n} people in {town} have become masters. | {n} people in {town} are masters now. |
+| `jobs/lost-forager` | line | {name} was the only master forager in {town}. Nobody there can brew the waking draught now. | {name} was the only master gatherer in {town}. Nobody there can make medicine now. |
+| `jobs/lost-hunter` | line | {name} was the only master hunter in {town}. Nobody there can make a bow now. Those that were made are still there. | {name} was the only master hunter in {town}. Nobody there can make a bow now. The bows they have are still there. |
+| `jobs/lost-fisher` | line | {name} was the only master fisher in {town}. Nobody there can build a boat or knot a great net now. Those that were made are still there. | {name} was the only master fisher in {town}. Nobody there can build a boat or make a big net now. Those they have are still there. |
+| `jobs/lost-builder` | line | {name} was the only master builder in {town}. Nobody there can build a well, a long house or a stone bridge now. Those that were built still stand. | {name} was the only master builder in {town}. Nobody there can build a well, a long house or a stone bridge now. Those that were built still stand. |
+| `jobs/woken` | line | {name} drank the waking draught and is up again. | {name} got medicine and is up again. |
+| `jobs/drank` | line | The waking draught. | Got medicine. |
+| `jobs/boat-ready` | line | A boat lies ready. | A boat is ready. |
+| `jobs/bow-ready` | line | {name} has made a bow. | {name} has made a bow. |
+| `jobs/hauled` | line | The great net is full: {n} loads of fish lie beside it. | The big net is full: {n} loads of fish lie beside it. |
+| `jobs/net-ready` | line | The great net is out. | The big net is in the water. |
+| `jobs/well-ready` | line | There is water in the new well. | There is water in the new well. |
+| `jobs/longhouse-ready` | line | A long house stands in {town}. | A long house stands in {town}. |
+| `jobs/longhouse-alone` | line | A long house stands, and it is anybody’s. | A long house stands. Anybody can use it. |
