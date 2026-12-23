@@ -1,7 +1,7 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* what a button says */
-  mark: 'Lay out a house here. It takes {n} loads of wood and sixteen hours of work, less with help', build: 'Build on, piece by piece. Each takes a load from the stack', draw: 'Draw water', clear: 'Take the stakes out', stack: 'Stack the wood here', pour: 'Pour the water in',
+  mark: 'Lay out a house here. It takes {n} loads of wood and sixteen hours of work, less with help', build: 'Build on. Each piece takes a load of wood', draw: 'Draw water', clear: 'Take the stakes out', stack: 'Stack the wood here', pour: 'Pour the water in',
   lie: 'Lie down in the house', 'lie-fire': 'Lie down by the fire', 'lie-low': 'Lie down by the fire. It may go out before morning, and then it gives no rest', 'lie-out': 'Lie down in the open. It takes {n} health and gives no rest', 'lie-bare': 'Lie down in the open. It gives no rest', 'lie-late': 'Lie down. Too little of the night is left for it to help',
   nap: 'Sleep in the house. It takes over five hours of daylight', 'nap-fire': 'Sleep by the fire. It takes over five hours of daylight',
   'to-bed': 'Go to bed in the house', 'to-fire': 'Go and lie down by the fire',
