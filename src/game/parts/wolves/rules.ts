@@ -6,7 +6,7 @@ import {
 import { EDIBLE, HEAD, along, apart2, dayOf, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, litAt, mayWorsen, near as nearLands, openAt, peopleIn, pickOf, placeOf, reach, sideOf, stand, steered, storeBy, storesOf, thingsOf, whereIs } from '../../core.ts';
 import { isRoof } from '../../building.ts';
 import { harms, quiet, threatens } from '../../closed.ts';
-import { FULL, armed, free, frees, full, has as hasTool, needs } from '../../having.ts';
+import { FULL, armed, felled, free, frees, full, has as hasTool, needs, noAxe } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -114,7 +114,7 @@ function offersFor(w: World, p: Person): Offer[] {
     add('block', { on: wood.den, need: 1200, trade: 'builder' }, 2, { cost: { [what]: BLOCK }, ...(!night ? { whyNot: say('by-night') } : p.hand !== 'torch' ? { whyNot: say('needs-torch') } : stone < BLOCK && logs < BLOCK ? { whyNot: say('needs-stone', { has: stone, wood: logs, need: BLOCK }) } : {}) });
   }
   let tree: Thing | null = null; for (const x of thingsOf(w, land, 'wolves/great')) if (apart2(x.at, c) <= 5 && (!tree || apart2(x.at, c) < apart2(tree.at, c))) tree = x;
-  if (tree) add('fell', { on: tree.id, need: 360, trade: 'builder' }, 4, { say: say('fell', { n: TIMBER }), ...(!r.state ? { whyNot: say('asleep-under-it') } : full(w, p) ? { whyNot: FULL } : {}) });
+  if (tree) add('fell', { on: tree.id, need: 360, trade: 'builder' }, 4, { say: say('fell', { n: TIMBER }), ...(!r.state ? { whyNot: say('asleep-under-it') } : noAxe(w, p) ? { whyNot: noAxe(w, p)! } : {}) });
   for (const x of thingsOf(w, land, 'wolves/pelt')) if (apart2(x.at, c) <= 5 && x.n.what !== p.wear) { add('wear', { on: x.id, need: 40, own: 1 }, 3, { say: p.wear ? say('wear-lay', { what: x.n.what, old: p.wear }) : say('wear', { what: x.n.what }) }); break; }
   return out;
 }
@@ -129,7 +129,7 @@ function ready(w: World, p: Person, act: Act): boolean {
     case 'wolves/smoke': return r.state > 1 || (sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
     case 'wolves/hunt': { const h = party(w, p.land, wood.den); return r.state > 1 || (h.enough && h.who.some((q) => q.id === p.id)); }
     case 'wolves/block': return r.state > 1 || (shuts(w) && p.hand === 'torch' && (sum(by(wood.den), 'stone') >= BLOCK || sum(by(wood.den), 'wood') >= BLOCK));
-    case 'wolves/fell': return r.state > 0 && free(w, p);
+    case 'wolves/fell': return r.state > 0 && !noAxe(w, p);
   }
   return true;
 }
@@ -170,7 +170,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
       const l = by(wood.den); const what: Good = sum(l, 'stone') >= BLOCK ? 'stone' : 'wood'; if (r.state > 1 || !den || !near(den.at, 16) || !shuts(w) || p.hand !== 'torch' || sum(l, what) < BLOCK) return [];
       return [...pay(l, what, BLOCK), { do: 'set', id: den.id, set: { n: { shut: 1, used: 0, with: what } } }, ...settled(w, p, land, 2, 'shut', about(w, land, den.at, 9))];
     }
-    case 'wolves/fell': { const x = w.things[act.on as ThingId]; return !r.state || x?.kind !== 'wolves/great' || x.land !== land || !near(x.at, 11) ? [] : [...frees(w, p), { do: 'gone', id: x.id }, { do: 'thing', kind: 'hands/heap', land, at: c, more: { ...mine(p), holds: { wood: TIMBER } } }]; }
+    case 'wolves/fell': { const x = w.things[act.on as ThingId]; return !r.state || x?.kind !== 'wolves/great' || x.land !== land || !near(x.at, 11) || noAxe(w, p) ? [] : [{ do: 'gone', id: x.id }, { do: 'thing', kind: 'hands/heap', land, at: c, more: { ...mine(p), holds: { wood: TIMBER } } }, ...felled(w, p)]; }
     case 'wolves/wear': {
       const x = w.things[act.on as ThingId]; if (x?.kind !== 'wolves/pelt' || x.land !== land || !near(x.at, 11)) return []; const old = p.wear;
       return [{ do: 'gone', id: x.id }, { do: 'person', who: p.id, set: { wear: x.n.what as Person['wear'] } }, ...(old ? [{ do: 'thing', kind: 'wolves/pelt', land, at: x.at, more: { n: { what: old } } } as const] : [])];
@@ -207,8 +207,8 @@ function round(w: World, land: LandId, p: PersonId, c: Cell, far: number, n: num
 /** Everybody they could get at now, and where each of them is. */
 function within(w: World, land: LandId, r: Rec, wood: Wood): [Person, Cell][] {
   if (w.t < r.rest) return []; const all = peopleIn(w, land); if (!all.length) return []; const may = range(w, land, r, wood); if (!may) return [];
-  const l: [Person, Cell][] = []; for (const p of all) if (p.down === null) { const c = placeOf(w, p); if (may(c)) l.push([p, c]); } if (!l.length) return [];
-  const full = l.length > 3 ? new Map<number, Cell[]>() : null; if (full) for (const [, c] of l) { const k = (Math.floor(c / WIDE) >> 2) * WIDE + ((c % WIDE) >> 2); const o = full.get(k); if (o) o.push(c); else full.set(k, [c]); }
+  const l: [Person, Cell][] = []; const up: Cell[] = []; for (const p of all) if (p.down === null) { const c = placeOf(w, p); up.push(c); if (may(c)) l.push([p, c]); } if (!l.length) return [];
+  const full = up.length > 3 ? new Map<number, Cell[]>() : null; /* whoever is beside them counts, also on ground where nobody is hunted */ if (full) for (const c of up) { const k = (Math.floor(c / WIDE) >> 2) * WIDE + ((c % WIDE) >> 2); const o = full.get(k); if (o) o.push(c); else full.set(k, [c]); }
   const alone = (c: Cell): boolean => { if (!full) return true; const u = (c % WIDE) >> 2; const v = Math.floor(c / WIDE) >> 2; let n = -1; for (let dv = -1; dv <= 1; dv++) for (let du = -1; du <= 1; du++) for (const x of full.get((v + dv) * WIDE + u + du) ?? []) if (apart2(x, c) <= 16 && ++n >= 3) return false; return true; };
   const beds = thingsOf(w, land).filter(isRoof);
   return l.filter(([p, c]) => alone(c) && !litAt(w, land, c) && !beds.some((x) => apart2(x.at, c) <= 9) && openAt(w, land, c, 'beast') > 0 && reach(w, land, wood.den, c, 'beast') && round(w, land, p.id, c, 1, 1).length > 0);
@@ -350,7 +350,7 @@ function tasks(w: World, town: Town): Task[] {
     const act: Act = lack > n ? { kind: 'wolves/lay', on: to, need: 0, own: 1 } : x ? { kind: 'wolves/fill', on: x.id, need: 20 } : { kind: 'wolves/post', on: spot, need: 933, trade: 'builder' }; const go = (c: Cell): Step => ({ do: 'go', to: c });
     out.push({ ...task(`post-${land}`, x ? 'filling' : 'posting', [go(store.at), ...(n ? [{ do: 'take', at: store.id, what: 'wood', n } as const] : []), ...via.map(go), go(to), { do: 'act', act }, ...[...via].reverse().map(go)], 5), hands: 1 }); break;
   }
-  if (r.state > 0 && sideOf(w, land, middle) === sideOf(w, land, wood.den) && others.work.lacks(w, town.id).wood) for (const x of thingsOf(w, land, 'wolves/great')) if (apart2(x.at, middle) <= 1600) out.push(task(`fell-${x.id}`, 'felling', [{ do: 'go', to: stand(w, land, x.at) }, { do: 'act', act: { kind: 'wolves/fell', on: x.id, need: 360, trade: 'builder' } }], 6));
+  if (r.state > 0 && sideOf(w, land, middle) === sideOf(w, land, wood.den) && others.work.lacks(w, town.id).wood) for (const x of thingsOf(w, land, 'wolves/great')) if (apart2(x.at, middle) <= 1600) out.push({ ...task(`fell-${x.id}`, 'felling', [{ do: 'go', to: stand(w, land, x.at) }, { do: 'act', act: { kind: 'wolves/fell', on: x.id, need: 360, trade: 'builder' } }], 6), tool: 'axe' });
   return out;
 }
 /** The first of the three spots with no fire on it, the middle one before the others, as long as they have the bank. */

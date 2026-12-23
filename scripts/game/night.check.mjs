@@ -154,7 +154,20 @@ const oneFire = (seed) => { const p = new Plain(seed).met(); cold(p); const l = 
 const roofed = (seed) => { const lost = [true, false].map((roof) => { const p = new Play(seed, { trait: 'charismatic' }).alone(); cold(p.to(19).run(300)); const c = close(p, surveyFor(seed).places.home, (x) => apart2(x, surveyFor(seed).places.home) > 250 && open(p, x)); p.put(move(p.a, c)); if (roof) p.put(['homes', { do: 'thing', kind: 'homes/shelter', land: L, at: c, more: { town: null } }]); for (let i = 0; i < 4; i++) { p.set(p.a, { wetTo: p.w.t + 1200, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 9e6 }], gone: 0, start: c } }); p.run(HOUR); } return 10 - p.p(p.a).health; }); return lost[0] || !lost[1] ? { bad: `lost ${lost[0]} under it and ${lost[1]} without` } : {}; };
 
 const top = (l, k) => Math.max(...l.map((x) => x[k] ?? 0)); const total = (l, k) => l.reduce((n, x) => n + (x[k] ?? 0), 0);
+/** A fire for the night that somebody steered feeds from a pile is theirs from then on, as when it is fed from the arms; one that is let be is gone at 6. */
+const fedStays = (seed) => {
+  const stands = (how) => { const p = new Plain(seed).met(); p.be(p.a); p.to(22); for (const x of fires(p)) p.put(['hands', { do: 'gone', id: x.id }]); const at = close(p, p.at(p.a), (c) => open(p, c) && open(p, c + 1) && apart2(c, p.at(p.b)) >= 400 && [surveyFor(seed).places.landing, surveyFor(seed).places.narrows].every((q) => q === undefined || apart2(c, q) > 36)); /* wood by the river is for the river; or the other one feeds it first */ p.put(move(p.a, at), ['hands', { do: 'thing', kind: 'hands/fire', land: L, at: at + 1, more: { town: p.me.town, light: { r: 7, to: p.w.t + 500 }, n: { night: 1, by: 1 } } }]); const { id } = fires(p).find((x) => x.at === at + 1); p.set(p.a, { plan: null }); load(p, p.a, how === 'arms' ? { wood: 1 } : {}); if (how === 'pile') p.put(heap({ wood: 2 }, at));
+    if (how && !p.press(how === 'pile' ? 'night/feed' : 'hands/relight', (o) => o.act.on === id)) return 'not offered'; p.to(7).run(300); return !!p.w.things[id]; };
+  const got = [stands('pile'), stands('arms'), stands(null)].join(); return got === 'true,true,false' ? {} : { bad: `fed from a pile, from the arms, and not at all, it stands: ${got}` };
+};
+/** Two whom nobody steers and who have not met: at 7 nothing of what they broke off for their fires lies about, or one feeding now and then. */
+const noTrace = (seed) => {
+  const p = new Plain(seed); let most = 0; let some = 0; for (let d = 0; d < 24; d++) { p.run(DAY); const n = thingsOf(p.w, L, 'hands/heap').reduce((k, x) => k + (x.holds.withies ?? 0) + 4 * (x.holds.wood ?? 0), 0); most = Math.max(most, n); if (n) some++; }
+  const low = Math.min(...G.peopleOf(p.w).map((q) => q.health)); return most > 4 ? { bad: `${most} sticks lie there at 7` } : low < 10 ? { bad: `cold: ${low} health` } : { some };
+};
 await rows(import.meta.url, [
+  ['a fire for the night that is fed from a pile', 20, fedStays, () => 'It stays, as when it is fed from the arms; one nobody feeds is gone.'],
+  ['two who have not met, 24 mornings, what lies about', 24, noTrace, (l) => { const n = total(l, 'some'); if (n * 20 > l.length * 24) process.exitCode = 1; return `${n * 20 > l.length * 24 ? 'FAILS: it must be under one morning in 20. ' : ''}Four sticks on ${n} of ${l.length * 24} mornings, never more.`; }],
   ['careful with light, a biter on the far bank, six days', 100, careful, (l) => `Bitten ${total(l, 'bites')} times in all, ${total(l, 'torches')} lights tied, ${Math.round(total(l, 'far') / HOUR)} hours in the dark on the far bank by torch, the lowest health at the end ${Math.min(...l.map((x) => x.health ?? 0))}.`],
   ['two people nobody touches, on the far bank at 20, four nights', 100, nobody, () => 'Bitten 0 times, all asleep by a fire there at 2.'],
   ['the biter bites whoever has no light', 20, bitten, () => 'Within two hours without, never with one.'],

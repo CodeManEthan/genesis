@@ -199,7 +199,7 @@ export type Effect =
   | { do: 'thing'; kind: Kind; land: LandId; at: Cell; more?: Partial<Omit<Thing, 'id' | 'kind' | 'land' | 'at'>> } // a new one
   | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'door' | 'town' | 'room' | 'n'> } // your own things only
   | { do: 'gone'; id: ThingId } // your own; what it held lies there as a heap
-  | { do: 'burn'; id: ThingId; ticks: number } // anybody may feed anything that gives light
+  | { do: 'burn'; id: ThingId; ticks: number; stays?: 1 } // anybody may feed anything that gives light. `stays`: a fire for the night is from now on one that is there in the morning
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
   | { do: 'tool'; at: ThingId; put?: Made; take?: number } // a tool into a store, or the one with this number out of it
   | { do: 'pay'; at: ThingId | PersonId; cost: Goods; then: Effect[] } // all of it, or nothing happens
@@ -232,7 +232,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs'], belt: ['hands', 'jobs'], kit: ['hands', 'jobs'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves'], belt: ['hands', 'jobs', 'river', 'wolves'], kit: ['hands', 'jobs', 'river', 'wolves'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['homes', 'meadow'], store: ['life', 'homes'], at: ['life', 'homes'], keeps: ['work'], leader: ['chiefs'],
@@ -252,7 +252,7 @@ export interface Offer {
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */
-export interface Task { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number; trade?: Job } // rank: lower is first
+export interface Task { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number; trade?: Job; tool?: Tool } // rank: lower is first; `tool`: only for somebody who has it with them
 export interface Part {
   name: PartName;
   version: number; // 0 is a stub. Raise it whenever the same log could give another world

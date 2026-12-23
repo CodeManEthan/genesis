@@ -2,6 +2,7 @@
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
 import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type Squad, type ThingId, type Trait, type World } from '../../types.ts';
 import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, ranked, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
+import { seen } from '../../closed.ts';
 import { text } from './words.ts';
 
 /* ---- what is kept ----
@@ -52,13 +53,6 @@ function rowsIn(s: Slice, land: LandId): Rows { const text = s.lands[land] ?? ''
 /** How well somebody works until the next hour. */
 export function liftOf(w: Readonly<World>, p: Person): number { const s = w.slices.traits as Slice | undefined; return s?.lands ? rowsIn(s, p.land).get(p.id)?.lift ?? 100 : 100; }
 
-/* ---- what traits do while the game is closed ----
- * The foundation decides nothing about it. This is a choice, it stands here and nowhere else, and it may change. */
-const OPEN = { grows: true, shrinks: true, eats: true, says: true };
-/** All of it goes on as it is, but nothing is said: a new level is news once somebody is back. Only for whoever stands still with a trip nothing passes, open or closed. */
-const CLOSED: typeof OPEN = { grows: true, shrinks: true, eats: true, says: false };
-const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
-
 const BESIDE = 72; // 8.5 cells, squared
 const FAR = 289; // 17 cells, squared
 const LIFTS = [110, 115, 120] as const; const ALONE = 95; // a charismatic person's own work with nobody beside them
@@ -90,31 +84,31 @@ function moves(w: World, q: Squad, deep = 8): boolean {
 /** In the ranks of a squad that is under way: no plan of their own, but their legs know it. */
 const marches = (w: World, p: Person): boolean => !!p.squad && ranked(w, p) && moves(w, w.squads[p.squad]);
 function hour(w: World, land: LandId, near: boolean): Effect[] {
-  const s = sliceOf(w); const late = lateBy(hourOf(w.t), near); const grows = holds(w).grows; const here = peopleIn(w, land); const { rows, gone, had } = rowsOf(w, s, land);
+  const s = sliceOf(w); const late = lateBy(hourOf(w.t), near); const here = peopleIn(w, land); const { rows, gone, had } = rowsOf(w, s, land);
   for (const r of rows.values()) r.lift = 100; const row = (p: Person): Row => { let r = rows.get(p.id); if (!r) rows.set(p.id, r = { ...NEW }); return r; };
-  const all: At[] = []; const busy = new Map<number, At[]>(); const led: Map<number, At[]>[] = [new Map(), new Map(), new Map()]; const more = (p: Person): void => { if (grows) row(p).hours++; };
+  const all: At[] = []; const busy = new Map<number, At[]>(); const led: Map<number, At[]>[] = [new Map(), new Map(), new Map()]; const more = (p: Person): void => { row(p).hours++; };
   for (const p of here) {
     if (p.down !== null || still(w, p)) continue; const does = p.plan?.steps[0]?.do; const at = does === 'act'; const active = (does !== undefined && does !== 'wait' && does !== 'sleep') || p.mask !== 0 || marches(w, p); // walking by hand and in the ranks is doing something too
     if (active && (p.trait === 'hardy' || (p.trait === 'adventurous' && !at && away(w, p)))) more(p);
     if (!at) { if (p.trait === 'charismatic') row(p).lift = ALONE; continue; }
     const a: At = { p, c: placeOf(w, p) }; all.push(a); put(busy, a);
     if (p.trait === 'charismatic') put(led[traitLevel(p) - 1], a);
-    else if (p.trait === 'hardy') { if (grows && late(p)) row(p).dusk++; }
+    else if (p.trait === 'hardy') { if (late(p)) row(p).dusk++; }
     else { const t = w.towns[p.town]; if (away(w, p) || !t || t.land !== land || apart2(a.c, t.at) > FAR) more(p); }
   }
   for (const a of all) {
     const by = beside(led[2], a) ? 3 : beside(led[1], a) ? 2 : beside(led[0], a) ? 1 : 0; const p = a.p; if (by) row(p).lift = LIFTS[by - 1];
     if (p.trait === 'charismatic') { if (by || beside(busy, a)) more(p); else row(p).lift = ALONE; }
   }
-  const fed = holds(w).eats ? second(w, land, hourOf(w.t) === 6 ? here : here.filter((p) => had.has(p.id)), rows) : []; /* at 6, and whoever was between two lands then when they arrive */ return [...fed, ...given(s, land, rows, gone)];
+  const fed = second(w, land, hourOf(w.t) === 6 ? here : here.filter((p) => had.has(p.id)), rows); /* at 6, and whoever was between two lands then when they arrive */ return [...fed, ...given(s, land, rows, gone)];
 }
 
 /* ---- every morning ---- */
 /** What a day is worth. */
 const worth = (r: Row, p: Person): number => Math.min(MOST, (r.hours >= NEEDS[p.trait] ? 1 : 0) + (p.trait === 'hardy' ? r.dusk : 0));
 function dawn(w: World, land: LandId): Effect[] {
-  const kept = sliceOf(w); const here = peopleIn(w, land); const now = holds(w); const out: Effect[] = []; const old = [...rowsIn(kept, land).keys()]; const { rows, gone, had } = rowsOf(w, kept, land); const s = fetched(w, kept, land, rows);
-  const judge = (p: Person, r: Row): number => { const n = worth(r, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0))); r.hours = r.dusk = 0; if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } }); return points; };
+  const kept = sliceOf(w); const here = peopleIn(w, land); const out: Effect[] = []; const old = [...rowsIn(kept, land).keys()]; const { rows, gone, had } = rowsOf(w, kept, land); const s = fetched(w, kept, land, rows);
+  const judge = (p: Person, r: Row): number => { const n = worth(r, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? n : -1))); r.hours = r.dusk = 0; if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } }); return points; };
   /* Whoever left has this morning here, if the land they are in has not fetched their row by now. It is marked, so that they do not have it there once more. */
   for (const i of old) { const p = w.people[i]; const r = p && p.land !== land && !still(w, p) ? read(`0 ${gone[i]}`).get('p0') : undefined; if (r) { judge(p, r); gone[i] = `${write(r)} ${dayOf(w.t)}`; } }
   /* The page shows the newest line of weight 2 or more. So in a town that is being played one is said a morning, and only when that morning has nothing else to say; the others wait for theirs. Of everybody else it is only noted: thousands of lines that nobody sees would push out the ones somebody does. */
@@ -122,7 +116,7 @@ function dawn(w: World, land: LandId): Effect[] {
   for (const p of here) {
     if (still(w, p) || p.lived > w.t || had.has(p.id)) continue; /* they had this morning in the land they came from */ const r = rows.get(p.id) ?? { ...NEW }; const points = judge(p, r);
     const level = traitLevel({ ...p, traitPoints: points }); if (level > r.told) { // once for each level: it may go down and up again
-      const own = played.includes(p.stays ?? p.town); if (now.says && !(own && said)) { r.told = level; rows.set(p.id, r); if (own) { said = true; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); } }
+      const own = played.includes(p.stays ?? p.town); if (seen(w) && !(own && said)) { r.told = level; rows.set(p.id, r); if (own) { said = true; out.push({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land, say: { key: `traits/${p.trait}-${level}`, with: { name: p.name } } }); } }
     }
   }
   return [...out, ...given(s, land, rows, gone, kept)];
@@ -148,4 +142,4 @@ export const part: Part = {
   name: 'traits', version: 2, things: {}, text, hour, dawn,
   helps: (w, p, kind) => (kind === 'homes/rested' ? 100 : liftOf(w, p)), // nobody sleeps faster for company
 };
-export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; }, again: (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && holds(w).eats && again(p, dayOf(w.t) + 1); } };
+export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; }, again: (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && again(p, dayOf(w.t) + 1); } };

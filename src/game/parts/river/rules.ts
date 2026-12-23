@@ -4,7 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, cost, dayOf, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, loads, openAt, pathOf, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
-import { FULL, frees, full, needs } from '../../having.ts';
+import { felled, needs, noAxe } from '../../having.ts';
 import { seen } from '../../closed.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -214,7 +214,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (drags(w, p, c)) { const has = sum(forDrag(w, c), 'wood'); add({ kind: 'river/drag', on: narrows!, need: 400, trade: 'builder' }, 2, { cost: { wood: DRAG }, ...(has < DRAG ? { whyNot: needs('wood', DRAG) } : {}) }); }
   if (byNarrows(w, p, c, 40)) {
     const way = wayOf(w, land); const tree = treeFor(w, p, c); const close = byNarrows(w, p, c, 11);
-    if (tree) add({ kind: 'river/lay', on: narrows!, need: 160, data: tree[0], trade: 'builder' }, 2, full(w, p) ? { whyNot: FULL } : {});
+    if (tree) add({ kind: 'river/lay', on: narrows!, need: 160, data: tree[0], trade: 'builder' }, 2, noAxe(w, p) ? { whyNot: noAxe(w, p)! } : {});
     else if (!way) { const by = tallLeft(w, HOME).find((t) => apart2(t[1], c) <= 5); if (by) add({ kind: 'river/lay', on: narrows!, need: 160, data: by[0], trade: 'builder' }, 9, { whyNot: say('wrong-side') }); }
     if (way?.kind === 'river/trunk' && close) add({ kind: 'river/roll', on: way.id, need: 200 }, 9, onLine(w) ? { whyNot: say('on-it') } : {});
     if (way?.kind !== 'river/bridge' && byNarrows(w, p, c, 25)) { const has = sum(forBridge(w), 'stone'); // a button of its own only once there is stone in the valley
@@ -229,6 +229,7 @@ function offersFor(w: World, p: Person): Offer[] {
 function ready(w: World, p: Person, act: Act): boolean {
   if (p.land !== HOME) return true;
   switch (act.kind) {
+    case 'river/lay': return !!wayOf(w, HOME) || !noAxe(w, p);
     case 'river/drag': return !!wayOf(w, HOME) || sum(forDrag(w, placeOf(w, p)), 'wood') >= DRAG;
     case 'river/roll': return !onLine(w);
     case 'river/tie': return enough(forRaft(w), RAFT);
@@ -241,7 +242,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
   if (act.kind === 'river/lay-down') { const g = sweeps(p.load); return loads(g) ? [...GOODS.filter((k) => g[k]).map((what): Effect => ({ do: 'goods', at: p.id, what, n: -g[what]! })), { do: 'thing', kind: 'hands/heap', land: p.land, at: c, more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: g } }] : []; }
   if (p.land !== HOME) return []; const { places } = w.lands[HOME].survey;
   switch (act.kind) {
-    case 'river/lay': { const t = treeFor(w, p, c); return t ? [...frees(w, p), { do: 'fell', land: HOME, tree: t[0] }, trunk(w, t[1])] : []; }
+    case 'river/lay': { const t = treeFor(w, p, c); return t && !noAxe(w, p) ? [{ do: 'fell', land: HOME, tree: t[0] }, trunk(w, t[1]), ...felled(w, p)] : []; }
     case 'river/drag': { const l = drags(w, p, c) ? forDrag(w, c) : []; return sum(l, 'wood') < DRAG ? [] : [...pay(l, { wood: DRAG }), trunk(w, places.narrows!)]; }
     case 'river/roll': { const x = w.things[act.on as ThingId]; return x?.kind === 'river/trunk' && !onLine(w) ? [{ do: 'gone', id: x.id }] : []; }
     case 'river/tie': {

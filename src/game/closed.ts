@@ -4,7 +4,7 @@ import type { Cell, LandId, Person, World } from './types.ts';
 import { apart2, placeOf, sideOf } from './core.ts';
 import { offers } from './offers.ts';
 
-const QUIET = 196; // 14 cells, squared
+const QUIET = 144; // 12 cells, squared: at 14 the den lies on it in one valley of sixteen that begin there
 /** The ground round the place where the second of the first two begins, when that is on the far bank: no wolf growls at anybody there or bites them, ever. It hangs on the place, not on who is there or since when. */
 export const quiet = (w: World, land: LandId, c: Cell): boolean => { const { camp } = w.lands[land].survey.places; return camp !== undefined && apart2(c, camp) <= QUIET && sideOf(w, land, camp) === 'f' && sideOf(w, land, c) === 'f'; };
 /** Is this a place where somebody left without a fire, a roof or food can be hurt and die, open or closed? The far bank is, while wolves roam there, but for that quiet ground. */
