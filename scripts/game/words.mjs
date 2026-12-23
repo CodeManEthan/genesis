@@ -13,7 +13,7 @@ const MOST = { words: 4, letters: 22 }; // on a button, spaces counted, with the
 const NEVER = /\b(withy|withies|hurdles?|plait\w*|thrusts?|sounder|draughts?|great net|knotted|elbows?|elbow room|lay out|laid out|shafts?|fell|fells|felled|felling|timbers?|thatch\w*|daub\w*|yokes?|sinews?|snares?|pelts?|hides?|crag|bog|narrows|thicket|forager|foraging|dazed|worn|sound|brew\w*|stretch(es)?|hearth|hew\w*)\b/i;
 const isOld = (t) => NEVER.test(t.replace(/\{\w+\}/g, '')); // what stands in a line for a value is not shown
 /** Buttons with the same words, of which only one can be there at a time: by day or by night. Those with the same first word in their key take turns as well ('torch', 'torch-lay'). */
-const TURNS = [['homes/lie', 'homes/nap'], ['homes/lie-fire', 'homes/nap-fire'], ['homes/lie-low', 'homes/nap-fire'], ['homes/lie-low-wolves', 'homes/nap-fire']];
+const TURNS = [['night/feed', 'hands/relight'], ['homes/lie', 'homes/nap'], ['homes/lie-fire', 'homes/nap-fire'], ['homes/lie-low', 'homes/nap-fire'], ['homes/lie-low-wolves', 'homes/nap-fire']];
 const takeTurns = (a, b) => a.split('-')[0] === b.split('-')[0] || TURNS.some((l) => l.includes(a) && l.includes(b));
 
 const real = () => Object.entries(G.PARTS).filter(([, x]) => x.part.version);
@@ -38,7 +38,7 @@ function scan(seeds = [1, 2, 3]) {
       for (const c of spots) for (const h of pulls ? hold.slice(0, 2) : hold) {
         Object.assign(me, { back: null, wear: null, health: 10 }, structuredClone(h)); me.u = (c % WIDE) * G.CELL + G.CELL / 2; me.v = Math.floor(c / WIDE) * G.CELL + G.CELL / 2;
         const l = G.offersOf(now, me, G.parts); const by = new Map(); n++;
-        for (const o of l) { const t = words(o.say); buttons.add(o.say.key); if (o.make) makes.add(o.say.key); if (o.whyNot) nos.add(o.whyNot.key); long(o.say.key, t).forEach((x) => bad.add(x)); const same = by.get(t); if (same && same !== o.say.key) bad.add(`"${t}" is said by ${same} and by ${o.say.key} at once`); by.set(t, o.say.key); tall(o).forEach((x) => bad.add(x)); if (NEVER.test(small(o.say))) bad.add(`below ${o.say.key}: ${small(o.say)}`); }
+        for (const o of l) { const t = words(o.say); buttons.add(o.say.key); if (o.make) makes.add(o.say.key); if (o.whyNot) nos.add(o.whyNot.key); long(o.say.key, t).forEach((x) => bad.add(x)); const same = by.get(t); if (same && same.say.key !== o.say.key && !(o.is === 'light' && same.act.on === o.act.on && !!o.whyNot !== !!same.whyNot)) /* the gray one of the two is not shown then: see order.ts */ bad.add(`"${t}" is said by ${same.say.key} and by ${o.say.key} at once`); by.set(t, o); tall(o).forEach((x) => bad.add(x)); if (NEVER.test(small(o.say))) bad.add(`below ${o.say.key}: ${small(o.say)}`); }
       }
     }
   }

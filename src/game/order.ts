@@ -24,7 +24,8 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
   const over = (a: Offer, b: Offer): number => Number(!!a.whyNot) - Number(!!b.whyNot) || (a.rank ?? 5) - (b.rank ?? 5) || far(w, c, a.act.on) - far(w, c, b.act.on);
   const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${lifts(o) ? `lift${String(o.say.with?.what)}` : `${o.say.key}${JSON.stringify(o.say.with ?? 0)}`}`; const had = one.get(k); if (!had || over(o, had) < 0) one.set(k, o); }
   const bush = offers.some((o) => o.is === 'pick' && onThing(o) && !o.whyNot); // it gives more than the ground it stands on
-  const all = [...one.values()].filter((o) => !bush || o.is !== 'pick' || onThing(o)); const down = all.find((o) => lays(o)); const busy = all.find((o) => o.whyNot?.key === 'hands/full' && !o.make);
+  const lit = offers.filter((o) => lights(o) && !o.whyNot).map((o) => o.act.on); // the same fire can be fed from what lies near: nothing in the hands is missing then
+  const all = [...one.values()].filter((o) => (!bush || o.is !== 'pick' || onThing(o)) && !(o.whyNot && lights(o) && lit.includes(o.act.on))); const down = all.find((o) => lays(o)); const busy = all.find((o) => o.whyNot?.key === 'hands/full' && !o.make);
   const deep = all.some((o) => sleeps(o) && !o.whyNot && (o.rank ?? 5) <= 1); const laden = all.some((o) => onThing(o) && !o.make && !o.whyNot && takes(p, o)); // only deep in the night does a bed come before what they have in the arms
   /** Danger, somebody in need, bed, light; then what follows from what they hold; then everything else as its part ranks it. */
   const level = (o: Offer): number => {
