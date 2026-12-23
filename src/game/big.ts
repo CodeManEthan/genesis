@@ -2,8 +2,9 @@
  * Every scene is a world, the parts to live it with, and a log of ten minutes. `live(s.world, s.log, s.world.t + 20, s.parts)` is one second of it. */
 import { generateMap } from '../gen.ts';
 import { apart2, apply, dayOf, isGrown, live, newWorld, openAt, peopleIn, peopleOf, pickOf, reach, roll, sideOf, stand, toll, type Bag } from './core.ts';
+import { BUILDS } from './building.ts';
 import { landSeed, surveyOf } from './land/survey.ts';
-import { HIGH, HOUR, NEXT, WIDE, type Cell, type Effect, type Entry, type LandId, type Order, type Part, type Person, type PersonId, type Plan, type SquadId, type Survey, type World } from './types.ts';
+import { HIGH, HOUR, NEXT, ROOM, SIZE, WIDE, type Cell, type Effect, type Entry, type Goods, type LandId, type Order, type Part, type Person, type PersonId, type Plan, type SquadId, type Survey, type World } from './types.ts';
 
 export interface Scene {
   world: World; parts: readonly Part[]; log: Entry[]; bag: Bag; // `bag`: what came into the world while it was made
@@ -11,7 +12,8 @@ export interface Scene {
 }
 export const BIG_SEED = 20_260; export const BIG_LANDS: readonly LandId[] = ['l0_0', 'l1_0', 'l2_0', 'l3_0', 'l4_0', 'l0_1', 'l1_1', 'l2_1', 'l3_1', 'l4_1'];
 export const NOON = 5 * HOUR; export const DEEP_NIGHT = 17 * HOUR; // hours since 7 in the morning: 12 and midnight
-const TOWNS = 5; const HEADS = 100; const LONG = 12_000;
+const TOWNS = 5; const HEADS = 100; const STORES = 10; const BARRELS = 4; const MARKED = 3; // in each town. The stores begin with the food of three days and have room for as much as a hundred people want; three houses are marked, as somebody who plays would have done
+const LONG = 12_000;
 const NAMES = ['Ansa', 'Birk', 'Cato', 'Dalla', 'Edda', 'Finn', 'Gerda', 'Holm', 'Ina', 'Jory', 'Kaja', 'Lund', 'Mika', 'Nils', 'Oda', 'Pell', 'Runa', 'Sten', 'Tove', 'Ulf'];
 
 /* ---- orders and a stand-in for a fight, for these scenes and the checks. The game has neither ---- */
@@ -70,18 +72,21 @@ export function bigWorld(own: readonly Part[], at = 0): Scene {
   live(w, BIG_LANDS.map((land): Entry => ({ t: at, by: 'u0', k: 'world/survey', d: surveyed(land) })), at + 1, parts, bag);
   const heads: Effect[] = [];
   for (const land of BIG_LANDS) sites(w, land).forEach((c, i) => {
-    const town = `t${w.next + 1}` as const;
-    apply(w, 'life', [{ do: 'thing', kind: 'life/store', land, at: c, more: { holds: { food: 3 * HEADS, wood: 6 } } }, { do: 'found', name: `${NAMES[(i * 7 + heads.length) % 20]}stead`, land, at: c, store: `x${w.next}` }], bag);
+    const town = `t${w.next + 1}` as const; const store = (k: number): { room: number; holds: Goods } => ({ room: ROOM.store, holds: { food: (3 * HEADS) / STORES, ...(k ? {} : { wood: 6, withies: 8 }) } });
+    apply(w, 'life', [{ do: 'thing', kind: 'life/store', land, at: c, more: store(0) }, { do: 'found', name: `${NAMES[(i * 7 + heads.length) % 20]}stead`, land, at: c, store: `x${w.next}` }], bag);
     const near = disc(w, land, c, 12); const free = near.filter((x) => apart2(x, c) >= 9 && ((x % WIDE) - (c % WIDE)) % 3 === 0 && (Math.floor(x / WIDE) - Math.floor(c / WIDE)) % 3 === 0);
     const house = (x: Cell): Effect => ({ do: 'thing', kind: 'homes/house', land, at: x, more: { town, beds: 3, light: { r: 3, to: -1 } } });
     const fire = (x: Cell): Effect => ({ do: 'thing', kind: 'hands/fire', land, at: x, more: { town, light: { r: 7, to: -1 } } });
-    apply(w, 'life', [...free.slice(0, 34).map(house), ...near.filter((x) => apart2(x, c) === 4).slice(0, 2).map(fire)], bag);
+    const homes = free.slice(0, 34); const open = near.filter((x) => apart2(x, c) >= 16 && apart2(x, c) <= 64 && !homes.includes(x)); apply(w, 'life', Array.from({ length: STORES - 1 }, (_, k): Effect => ({ do: 'thing', kind: 'life/store', land, at: open[Math.floor((k * open.length) / (STORES - 1))], more: { town, ...store(k + 1) } })), bag);
+    const spots = near.filter((x) => apart2(x, c) >= 5 && apart2(x, c) <= 13 && !homes.includes(x)); apply(w, 'homes', [...spots.slice(0, BARRELS).map((x): Effect => ({ do: 'thing', kind: 'homes/barrel', land, at: x, more: { town, room: 40, holds: { water: HEADS / 10 } } })), ...free.slice(34, 34 + MARKED).map((x): Effect => ({ do: 'thing', kind: 'homes/site', land, at: x, more: { town, holds: {}, room: BUILDS.house.n * SIZE.wood, n: { what: 'house', built: 0 } } }))], bag);
+    apply(w, 'life', [...homes.map(house), ...near.filter((x) => apart2(x, c) === 4).slice(0, 2).map(fire)], bag);
     for (let k = 0; k < HEADS; k++) {
       const n = heads.length; const child = k % 12 === 11; const where = near[(k * 5) % near.length];
       heads.push({ do: 'join', name: NAMES[pickOf(BIG_SEED, 'name', String(n), 0, 20)], born: dayOf(at) - (child ? 100 + (n % 90) : 300 + (n % 700)), look: n, trait: (['adventurous', 'hardy', 'charismatic'] as const)[n % 3], land, at: where, town });
     }
   });
-  apply(w, 'life', heads, bag); // and then each is in the middle of something, so that they do not all think in the same tick
+  apply(w, 'life', heads, bag); apply(w, 'hands', peopleOf(w).filter((p) => isGrown(w, p)).map((p): Effect => ({ do: 'person', who: p.id, set: { belt: ['axe'], kit: { axe: { level: 1, left: 1 + (roll(BIG_SEED, 'axe', p.id, 0) % 10) } } } })), bag); // an axe each, some nearly new and some nearly worn
+  // and then each is in the middle of something, so that they do not all think in the same tick
   apply(w, 'hands', peopleOf(w).map((p): Effect => ({ do: 'plan', who: p.id, plan: { from: 'hands', why: { key: 'hands/idle' }, gone: 0, start: 0, steps: [{ do: 'wait', ticks: 1 + (roll(BIG_SEED, 'middle', p.id, 0) % HOUR) }] } })), bag);
   const me = peopleIn(w, 'l0_0').find((p) => isGrown(w, p))!;
   return { world: w, parts, bag, land: 'l0_0', spot: w.towns[me.town].at, crowd: peopleIn(w, 'l0_0').map((p) => p.id), log: [{ t: w.t, by: 'u1', k: 'world/be', d: me.id }, ...stroll(w.t + 20)] };
