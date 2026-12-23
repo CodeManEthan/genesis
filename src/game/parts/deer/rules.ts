@@ -69,13 +69,23 @@ const rounds = new WeakMap<Survey, Map<string, Cell[]>>();
 function round(w: World, x: Thing): Cell[] {
   const { survey, stamp } = w.lands[x.land]; let m = rounds.get(survey); if (!m || m.size > 300) rounds.set(survey, m = new Map()); const k = `${stamp}|${x.at}`; let l = m.get(k); if (!l) { l = DISC.map(([du, dv]) => x.at + dv * WIDE + du); if (l.some((c) => !openAt(w, x.land, c) || !'.w'.includes(gridOf(w, x.land).ground[c]))) l = [stand(w, x.land, x.at)]; m.set(k, l); } return l;
 }
+/** Between which two of its cells one is, kept until the next of them: this is asked of all of them at every tick. */
+const paces = new WeakMap<Thing, { survey: Survey; stamp: number; at: Cell; k: number; a: Cell; b: Cell }>();
+function pace(w: World, x: Thing, k: number): { a: Cell; b: Cell } {
+  const { survey, stamp } = w.lands[x.land]; const had = paces.get(x); if (had && had.k === k && had.at === x.at && had.stamp === stamp && had.survey === survey) return had; const l = round(w, x);
+  const spot = (n: number): Cell => l[roll(w.seed, 'deer/spot', x.id, n) % l.length]; const p = { survey, stamp, at: x.at, k, a: spot(k - 1), b: spot(k) }; paces.set(x, p); return p;
+}
+/** Where one stands or walks at a moment when it does not run. */
+function graze(w: World, x: Thing, t: Tick): Omit<Where, 'pose'> & { still: boolean } {
+  const at = t + no(x.id) * 137; const r = at % STAY; const { a, b } = pace(w, x, Math.floor(at / STAY)); const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const all = Math.max(Math.abs(du), Math.abs(dv)) * STEP; if (r >= all) return { c: b, from: a, to: b, f: 1, still: true };
+  const part = (d: number): number => Math.floor((2 * d * r + all) / (2 * all)); return { c: a + part(dv) * WIDE + part(du), from: a, to: b, f: r / all, still: false };
+}
 /** It follows from its number and the time alone while nobody comes near, so that nothing is written for it. */
 export function whereAt(w0: Readonly<World>, x: Thing, t: Tick = w0.t): Where {
   const w = w0 as World; if (x.n.down) return { c: x.at, from: x.at, to: x.at, f: 1, pose: 'down' };
   if (running(w, x, t)) { const { cells } = pathOf(w, x.land, Number(x.n.from), Number(x.n.to), 'beast'); const k = Math.max(0, Math.min(cells.length - 1, (t - Number(x.n.t0)) / RUN)); const i = Math.floor(k); return { c: cells[i], from: cells[i], to: cells[Math.min(cells.length - 1, i + 1)], f: k - i, pose: 'run' }; }
-  const l = round(w, x); const at = t + no(x.id) * 137; const k = Math.floor(at / STAY); const r = at % STAY; const spot = (n: number): Cell => l[roll(w.seed, 'deer/spot', x.id, n) % l.length]; const a = spot(k - 1); const b = spot(k); const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const all = Math.max(Math.abs(du), Math.abs(dv)) * STEP; const up = alarm(w, x.land, String(x.n.g)) > 0; /* until it is quite calm, or the head would go up and down with each step */
-  if (r < all) { const part = (d: number): number => Math.floor((2 * d * r + all) / (2 * all)); return { c: a + part(dv) * WIDE + part(du), from: a, to: b, f: r / all, pose: 'walk' }; }
-  return { c: b, from: a, to: b, f: 1, pose: up ? 'up' : pickOf(w.seed, 'deer/eat', x.id, Math.floor(at / 80), 4) ? 'eat' : 'calm' };
+  const { still, ...g } = graze(w, x, t); if (!still) return { ...g, pose: 'walk' }; const up = alarm(w, x.land, String(x.n.g)) > 0; /* until it is quite calm, or the head would go up and down with each step */
+  return { ...g, pose: up ? 'up' : pickOf(w.seed, 'deer/eat', x.id, Math.floor((t + no(x.id) * 137) / 80), 4) ? 'eat' : 'calm' };
 }
 
 /* ---- made, once ---- */
@@ -130,7 +140,7 @@ const ran = (p: Person, land: LandId, at: Cell): Effect[] => (p.by ? [{ do: 'new
 /** A tenth of the people each tick, so that everybody is looked at twice a second. */
 function tick(w: World, land: LandId): Effect[] {
   const made = first(w, land); if (made.length) return made; const out: Effect[] = w.t % BEAT ? [] : [...settled(w, land, false)]; const people = peopleIn(w, land); if (w.t % BEAT >= people.length) return out;
-  const l = deerIn(w, land).filter((x) => alive(x) && !running(w, x)); let u0 = WIDE; let u1 = 0; let v0 = HIGH; let v1 = 0; for (const x of l) { const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); u0 = Math.min(u0, u - 15); u1 = Math.max(u1, u + 15); v0 = Math.min(v0, v - 15); v1 = Math.max(v1, v + 15); } /* whoever is farther than that from all of them is out of their hearing */ const spots = new Map<Thing, Cell>(); /* where one is now is only asked when somebody is near its place */ const spot = (x: Thing): Cell => { let c = spots.get(x); if (c === undefined) spots.set(x, c = whereAt(w, x).c); return c; }; const h = plotOf(w, land)!; const heard = new Set<string>(); const off = new Set<string>(); const nowH: Plot['h'] = {};
+  const l = deerIn(w, land).filter((x) => alive(x) && !running(w, x)); let u0 = WIDE; let u1 = 0; let v0 = HIGH; let v1 = 0; for (const x of l) { const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); u0 = Math.min(u0, u - 15); u1 = Math.max(u1, u + 15); v0 = Math.min(v0, v - 15); v1 = Math.max(v1, v + 15); } /* whoever is farther than that from all of them is out of their hearing */ const spots = new Map<Thing, Cell>(); /* where one is now is only asked when somebody is near its place */ const spot = (x: Thing): Cell => { let c = spots.get(x); if (c === undefined) spots.set(x, c = graze(w, x, w.t).c); return c; }; const h = plotOf(w, land)!; const heard = new Set<string>(); const off = new Set<string>(); const nowH: Plot['h'] = {};
   for (let i = w.t % BEAT; i < people.length; i += BEAT) {
     const p = people[i]; if (!p.by && p.plan?.slot?.startsWith('hunt/')) out.push(...hunts(w, p)); if (!l.length) continue; const c = placeOf(w, p); const cu = c % WIDE; const cv = Math.floor(c / WIDE); if (cu < u0 || cu > u1 || cv < v0 || cv > v1) continue; let noisy: boolean | null = null;
     for (const x of l) {
