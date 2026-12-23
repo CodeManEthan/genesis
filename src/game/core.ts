@@ -317,7 +317,7 @@ export const storesOf = (w: World, town: TownId): readonly Thing[] => shelvesOf(
 /** What is in all of them together. Only to be read. */
 export const stock = (w: World, town: TownId): Goods => shelvesOf(w, town).sum;
 /** Some stores as one: what is in all of them, the room each has left, by its place in the list, and the most that any of them has; the room of all of them, full or not. `at`: another number whenever anything of it may be another. Only to be read. */
-export interface Shelves { all: readonly Thing[]; sum: Goods; left: readonly number[]; most: number; room: number; at: number; holds: readonly (Goods | undefined)[]; by: Map<number, Shelves>; stamp: number }
+export interface Shelves { all: readonly Thing[]; sum: Goods; left: number[]; most: number; room: number; at: number; holds: (Goods | undefined)[]; by: Map<number, Shelves>; stamp: number }
 const shelves = new WeakMap<World, Map<TownId, Shelves>>(); let lived: World | null = null; let laidOut = 0; const OPEN = 1e9; // the room of a store from an older game
 export function shelved(all: readonly Thing[]): Shelves {
   const sum: Goods = {}; const left: number[] = []; const holds: (Goods | undefined)[] = []; let most = 0; let room = 0;
@@ -337,7 +337,15 @@ export function shelvesBy(w: World, town: TownId, c: Cell): Shelves {
   const piece = (g.pieces.foot ??= piecesOf(g.pace.foot))[stand(w, land, c)]; const key = piece * 2 + (side === 'f' ? 1 : 0); const old = piece ? k.by.get(key) : undefined; if (old) return old;
   const l = k.all.filter((x) => sideOf(w, land, x.at) === side && reach(w, land, c, x.at)); const r = l.length === k.all.length ? k : l.length ? shelved(l) : EMPTY; if (piece) k.by.set(key, r); return r;
 }
-/** Something goes in or out of a thing, or it is another's now. */
+/** So much has just gone into a thing, or out of it. */
+function put(w: World, x: Thing | undefined, what: Good, n: number): void {
+  if (!x || !x.town || x.kind !== 'life/store') return; const k = shelves.get(w)?.get(x.town); if (!k) return; reckon(k, x, what, n); for (const l of k.by.values()) if (l !== k) reckon(l, x, what, n);
+}
+function reckon(k: Shelves, x: Thing, what: Good, n: number): void {
+  const i = k.all.indexOf(x); if (i < 0) return; k.holds[i] = x.holds; k.at = laidOut++; if (!n) return; const now = (k.sum[what] ?? 0) + n; if (now) k.sum[what] = now; else delete k.sum[what];
+  if (x.room !== undefined) { k.left[i] -= n * SIZE[what]; let most = 0; for (const m of k.left) if (m > most) most = m; k.most = most; }
+}
+/** Something about a thing is another, or it is another's now. */
 const dealt = (w: World, x: Thing | undefined): void => { if (x && x.town && x.kind === 'life/store') shelves.get(w)?.delete(x.town); };
 /** While this runs, what is kept of the stores may be used. */
 function living<T>(w: World, f: () => T): T { const was = lived; lived = w; try { return f(); } finally { lived = was; } }
@@ -470,11 +478,11 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         break;
       }
       case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; if (e.stays && x.n.night) x.n = { ...x.n, night: 0 }; break; }
-      case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); else dealt(w, w.things[e.at as ThingId]); count(bag, e.what, shift(g, e.what, e.n)); break; }
+      case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); const n = shift(g, e.what, e.n); if (e.at[0] !== 'p') put(w, w.things[e.at as ThingId], e.what, n); count(bag, e.what, n); break; }
       case 'tool': { const x = w.things[e.at]; if (!x || (e.take !== undefined && !x.tools?.[e.take])) { no('no such store or tool'); break; } dealt(w, x); if (e.take !== undefined) x.tools!.splice(e.take, 1); if (e.put) (x.tools ??= []).push({ ...e.put }); if (!x.tools?.length) delete x.tools; break; }
       case 'pay': {
-        const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); else dealt(w, w.things[e.at as ThingId]);
-        for (const k of GOODS) if (e.cost[k]) count(bag, k, shift(g, k, -e.cost[k]!)); apply(w, part, e.then, bag); break;
+        const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); const x = e.at[0] === 'p' ? undefined : w.things[e.at as ThingId];
+        for (const k of GOODS) if (e.cost[k]) { const n = shift(g, k, -e.cost[k]!); put(w, x, k, n); count(bag, k, n); } apply(w, part, e.then, bag); break;
       }
       case 'fell': { const l = w.lands[e.land]; if (l.felled.includes(e.tree)) { no('already down'); break; } l.felled.push(e.tree); break; }
       case 'undone': if (e.key.split('|')[1]?.startsWith(part + '/')) delete w.done[e.key]; else no('not your work'); break;
@@ -489,7 +497,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        const room = bears(w, p); const pails = bears(w, p, 'water'); Object.assign(p, e.set); if ('belt' in e.set || 'kit' in e.set) { const { belt, kit } = p; delete p.kit; delete p.belt; if (belt?.length) p.belt = belt; if (kit && Object.keys(kit).length) p.kit = kit; } /* in the order a save has them, and the last goes first: with one taken out of the middle everything about them would be slow to look up from then on */ if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
+        const room = bears(w, p); const pails = bears(w, p, 'water'); const { belt, kit } = p; Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if (p.kit && !Object.keys(p.kit).length) delete p.kit; if (p.kit && p.belt && !belt && (kit || Object.keys(e.set).find((k) => k === 'belt' || k === 'kit') === 'kit')) { const { kit: all } = p; delete p.kit; p.kit = all; } /* after the belt, in the order a save has them; only when it is not, since whoever has had something deleted is slow to look up from then on */ if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
       }
       case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } if (p.land !== e.land) { const o = p.squad && w.squads[p.squad]; /* at camp a squad may be in two lands: it is where its leader is */ if (o && o.order.do !== 'camp') outOf(w, p); p.land = e.land; recount(w); if (o && o.who[0] === p.id) o.land = e.land; } const q = p.squad && w.squads[p.squad]; if (q && q.who[0] === p.id) scatter(w, q, e.at); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = q && !p.by ? back(w, q, p) : null; const c = p.pulls && w.things[p.pulls]; if (c) { lifted(w, c); c.land = e.land; c.at = e.at; laid(w, c); } break; }
       case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; recount(w); break; }
@@ -787,9 +795,9 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
-      if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { dealt(w, x); const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
-        if (s.do === 'take') { const own = holdsYet(w, p, s.what); const cart = c && c !== g ? fitsIn(w.things[p.pulls!], s.what) : 0; const room = own + cart; const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = Math.min(n, cart); if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
-        else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, fitsIn(x, s.what)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
+      if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
+        if (s.do === 'take') { const own = holdsYet(w, p, s.what); const cart = c && c !== g ? fitsIn(w.things[p.pulls!], s.what) : 0; const room = own + cart; const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); put(w, x, s.what, -n); const inCart = Math.min(n, cart); if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
+        else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, fitsIn(x, s.what)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); put(w, x, s.what, n); } } }
       step();
     } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || x.puller || !isGrown(w, p) || !byHand(w, p, x.at, at)) { pause(); continue; } unhitch(w, p); if (p.squad && !leads(w, p) && w.squads[p.squad].order.do !== 'camp') outOf(w, p); p.pulls = s.at; x.puller = p.id; p.u = uOf(x.at); p.v = vOf(x.at); spill(w, p); step(); } // whoever takes a shaft is out of the ranks, unless they lead
     else if (s.do === 'unhitch') { unhitch(w, p); step(); }
