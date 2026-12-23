@@ -3,7 +3,7 @@ export const text: Record<string, string> = {
   /* what the core says in this part's name */
   idle: 'Nothing to do right now', tap: 'On the way',
   /* what a button says, and with a plus the small line below it: what it takes besides the goods, which the page shows by itself */
-  fell: 'Cut down tree', forage: 'Pick berries', break: 'Break off sticks', stone: 'Pick up a stone', fire: 'Light a fire', relight: 'Feed the fire', 'fire-away': 'Take the fire away', cook: 'Cook the meat', plant: 'Plant a tree', 'plant+': 'It grows slowly', axe: 'Make an axe', clear: 'Clear a path', 'clear+': 'Lets a cart through', spear: 'Make a spear', hunt: 'Hunt animals',
+  fell: 'Cut down tree', forage: 'Pick berries', break: 'Break off sticks', stone: 'Pick up a stone', fire: 'Light a fire', relight: 'Light it again', stoke: 'Stoke the fire', 'fire-away': 'Take the fire away', cook: 'Cook the meat', plant: 'Plant a tree', 'plant+': 'It grows slowly', axe: 'Make an axe', clear: 'Clear a path', 'clear+': 'Lets a cart through', spear: 'Make a spear', hunt: 'Hunt animals',
   sack: 'Make a sack', 'sack+': 'Out of long grass', pack: 'Make a backpack', 'pack-yoke': 'Make a backpack', 'pack-yoke+': 'No more water pole',
   lift: 'Pick up {what}', 'lift-store': 'Get {what} from store', 'lift-store+': '{n} of {all}', 'lift-cart': 'Take {what} off cart', put: 'Put {what} on pile', 'put-store': 'Put {what} in store', 'put-cart': 'Put {what} in cart', lay: 'Put down {what}', 'tool-put': 'Put away {what}', 'tool-take': 'Get the {what}', hitch: 'Pull the cart', unhitch: 'Let go of cart',
   rest: 'Sleep here', 'rest-out': 'Sleep on the ground', 'take-up': 'Take the {what}',

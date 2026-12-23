@@ -3,7 +3,7 @@ import {
   HIGH, HOUR, NO_STORE, ROOM, SIZE, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { apart2, bears, bedded, cost, dayOf, feeds, fitsIn, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, stock, storeBy, storesOf, tally, thingsOf } from '../../core.ts';
+import { apart2, borne, bears, bedded, cost, dayOf, feeds, fitsIn, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, stock, storeBy, storesOf, tally, thingsOf } from '../../core.ts';
 import { BUILDS, builtOf, type Built, type Plan0 } from '../../building.ts';
 import { canHurt } from '../../closed.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
@@ -154,7 +154,7 @@ const PASSES: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolv
 function small(w: World, land: LandId, c: Cell): 'open' | 'trees' | 'near' | 'way' | null {
   if (!'.w'.includes(gridOf(w, land).ground[c]) || !openAt(w, land, c)) return 'open'; const { felled, survey } = w.lands[land]; if (landOf(w, land).at.get(c)?.some((id) => !felled.includes(id))) return 'trees';
   for (const [k, x] of Object.entries(survey.places)) if (x === c && k !== 'home' && k !== 'camp') return 'way';
-  for (const x of thingsOf(w, land)) { if (x.way?.cells.includes(c) || (x.door !== undefined && apart2(x.door, c) <= 1)) return 'way'; if (x.pull || PASSES.includes(x.kind)) continue; if (apart2(x.at, c) <= (x.kind === 'hands/fire' ? 4 : x.shut ? 5 : 2)) return 'near'; }
+  for (const x of thingsOf(w, land)) { if (x.way?.cells.includes(c) || (x.door !== undefined && apart2(x.door, c) <= 1)) return 'way'; if (x.pull || PASSES.includes(x.kind)) continue; if (apart2(x.at, c) <= (x.kind === 'hands/fire' ? 8 : x.shut ? 5 : 2)) return 'near'; }
   return null;
 }
 const barred = (w: World, land: LandId, c: Cell, what: Built) => (BUILDS[what].walls ? walled(w, land, c) : small(w, land, c));
@@ -198,7 +198,7 @@ function offersFor(w: World, p: Person): Offer[] {
   /* water */
   const at0 = (kinds: readonly Kind[]): Thing | undefined => by.find((x) => kinds.includes(x.kind) && apart2(x.at, c) <= 5); const river = wet(gridOf(w, land).ground, c) || by.some((x) => x.kind === 'jobs/well' && apart2(x.at, c) <= 4);
   if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && fitsIn(x, 'water') > 0) give('homes/pour', x.id, { at: x.id }, 1, say('homes/pour'), { is: 'put', uses: 'water' });
-  if (river && !loads(p.load) && water(w, p) > 0 && barrelsOf(w, homeOf(p)).length) out.push({ act: { kind: 'homes/draw', on: c, need: 60, own: 1 }, say: say('homes/draw'), rank: 6 });
+  if (river && !borne(p.load) && water(w, p) > 0 && barrelsOf(w, homeOf(p)).length) out.push({ act: { kind: 'homes/draw', on: c, need: 60, own: 1 }, say: say('homes/draw'), rank: 6 });
   if (river && !drunk(w, p) && !barrelsOf(w, homeOf(p)).length) out.push({ act: { kind: 'homes/drink', on: c, need: 40, own: 1 }, say: say('homes/drink'), rank: 4 });
   /* what is being put up */
   for (const x of by) {
@@ -255,7 +255,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
       if (t?.store === x.id) { const rest = storesOf(w, t.id).filter((y) => y !== x).sort((a, b2) => Number(!!a.n.basket) - Number(!!b2.n.basket) || apart2(a.at, x.at) - apart2(b2.at, x.at) || num(a.id) - num(b2.id))[0]; out.push({ do: 'town', id: t.id, set: rest ? { store: rest.id } : { store: NO_STORE, at: x.at } }); } return out;
     }
     case 'homes/drink': { if (!wet(gridOf(w, land).ground, c) && !thingsOf(w, land, 'jobs/well').some((x) => apart2(x.at, c) <= 4)) return []; const s = sliceOf(w); const day = dayOf(w.t); const dry = { ...s.dry }; delete dry[p.id]; return [{ do: 'slice', value: { ...s, dry, drank: { day, who: { ...(s.drank.day === day ? s.drank.who : {}), [p.id]: 1 } } } satisfies Slice }]; }
-    case 'homes/draw': { const n = water(w, p); return n > 0 && !loads(p.load) ? [{ do: 'goods', at: p.id, what: 'water', n }] : []; }
+    case 'homes/draw': { const n = water(w, p); return n > 0 && !borne(p.load) ? [{ do: 'goods', at: p.id, what: 'water', n }] : []; }
     case 'homes/clear': { const x = siteAt(w, p, act); return x && !built(x) ? [{ do: 'gone', id: x.id }, ...downTools(w, x, p)] : []; }
     case 'homes/rested': { const x = w.things[act.on as ThingId]; if (!x || !reachable(w, land, x.at, c, HAND)) return []; const r = night(w, p, x.id); return [{ do: 'person', who: p.id, set: { woke: w.t, worn: r.worn } }, ...health(p, Math.max(0, r.health))]; }
   }
