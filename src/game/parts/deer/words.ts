@@ -7,8 +7,8 @@ export const text: Record<string, string> = {
   /* what somebody is doing */
   hunting: 'Hunting deer', waiting: 'Waiting for the deer',
   /* what has happened */
-  seen: 'There are deer here. They run from anybody who comes fast.', hit: '{name} got a deer.', miss: 'Missed. The deer ran off.',
+  seen: 'There are deer here. They run from anybody who comes fast.', hit: '{name} got a deer.', 'hit-rest': '{name} got a deer. What was too much lies on the ground.', miss: 'Missed. The deer ran off.', ran: 'The deer heard {name} and ran off.',
   /* on the card */
   'card-eat': 'It is eating. Now is the time to move.', 'card-up': 'It heard something. Stand still until it eats again.', 'card-calm': 'It is looking around.', 'card-walk': 'It is walking.', 'card-run': 'It is running away. Let it calm down.', 'card-dark': 'It is too dark to hunt here.',
-  'way-near': 'Get near', 'near-does': 'Walk a little, stop, walk again. Or press “Sneak closer”.', 'way-fast': 'Walk fast', 'fast-does': 'They all run away.', 'way-get': 'A deer gives', 'get-does': 'two meat and one leather', 'go-near': 'Go near them',
+  'way-near': 'Get near', 'near-does': 'Walk a little, stop, walk again.', 'near-sneak': 'Or press “Sneak closer”.', 'card-over': 'It is on the other side of the river.', 'way-fast': 'Walk fast', 'fast-does': 'They all run away.', 'way-get': 'A deer gives', 'get-does': 'two meat and one leather', 'go-near': 'Go near them',
 };

@@ -10,7 +10,7 @@ const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <di
 /** What it does now, and how to get near it. */
 function Card({ v, picked, words }: PanelProps) {
   const w = v.w as World; const x = deerOf(w, picked); if (!x) return null; const say = (key: string): string => words({ key: `deer/${key}` }); const { pose, c } = whereAt(w, x); const me = steered(w)[0]; if (isDark(w.t) && !litAt(w, x.land, c)) return <p>{say('card-dark')}</p>;
-  return <><p>{say(`card-${pose}`)}</p><dl className="gl deer-ways"><Row is={say('way-near')}>{say('near-does')}</Row><Row is={say('way-fast')}>{say('fast-does')}</Row><Row is={say('way-get')}>{say('get-does')}</Row></dl>{me && !armed(me) && <p>{say('needs-spear')}</p>}</>;
+  const over = me && me.land === x.land && sideOf(w, x.land, placeOf(w, me)) !== sideOf(w, x.land, c); return <><p>{say(over ? 'card-over' : `card-${pose}`)}</p><dl className="gl deer-ways"><Row is={say('way-near')}>{say('near-does')}{me && armed(me) ? ` ${say('near-sneak')}` : ''}</Row><Row is={say('way-fast')}>{say('fast-does')}</Row><Row is={say('way-get')}>{say('get-does')}</Row></dl>{me && !armed(me) && <p>{say('needs-spear')}</p>}</>;
 }
 /** As far as they do not hear anybody, and no further. */
 const go: Panel['go'] = (v, picked) => {

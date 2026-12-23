@@ -32,7 +32,7 @@ const beside: Record<Job, (c: Ctx, x: number, y: number) => void> = {
 /** In the hand of whoever has nothing else to do with it. */
 const held: Record<Job, (c: Ctx, x: number, y: number) => void> = {
   builder: (c, x, y) => { rect(c, x + 5, y - 13, 2, 9, PAL.woodDark); rect(c, x + 3, y - 16, 6, 4, '#8b857b'); rect(c, x + 3, y - 16, 6, 1, '#d9d3c8'); }, hunter: () => {},
-  fisher: (c, x, y) => { line(c, x + 6, y - 7, x + 15, y - 29, PAL.woodDark); line(c, x + 7, y - 7, x + 16, y - 29, PAL.woodLight); line(c, x + 16, y - 28, x + 17, y - 14, '#f0f4f8'); rect(c, x + 16, y - 14, 2, 2, '#c4304a'); }, forager: (c, x, y) => { rect(c, x + 5, y - 24, 2, 24, PAL.wood); rect(c, x + 2, y - 26, 9, 2, '#8b857b'); for (const dx of [2, 5, 8]) rect(c, x + dx, y - 24, 1, 3, '#8b857b'); },
+  fisher: (c, x, y) => { line(c, x + 6, y - 7, x + 15, y - 29, PAL.woodDark); line(c, x + 7, y - 7, x + 16, y - 29, PAL.woodLight); line(c, x + 16, y - 28, x + 10, y - 13, '#f0f4f8'); rect(c, x + 9, y - 13, 2, 2, '#c4304a'); }, forager: (c, x, y) => { rect(c, x + 5, y - 24, 2, 24, PAL.wood); rect(c, x + 2, y - 26, 9, 2, '#8b857b'); for (const dx of [2, 5, 8]) rect(c, x + dx, y - 24, 1, 3, '#8b857b'); },
 };
 export type Mood = 'work' | 'rest' | 'wave' | 'walk';
 /** One of them, alone. `mood`: at their trade by day, sitting by the fire, waving at whoever comes, or on the way to the next spot. */

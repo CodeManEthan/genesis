@@ -24,6 +24,8 @@ const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what grows in the 
 /** By trade: what is taken for it, the first they have enough of. A cooked good goes in here beside the raw one. */
 export const WISHES: Readonly<Record<Job, readonly Good[]>> = { builder: ['wood'], hunter: ['meat'], fisher: ['fish'], forager: [BERRIES] };
 export const CALLED: Readonly<Record<Job, string>> = { builder: 'wood', hunter: 'meat', fisher: 'fish', forager: 'berries' };
+/** So many of it, in words. */
+export const called = (l: Loner): string => (l.trade === 'forager' && l.wants === 1 ? 'berry' : CALLED[l.trade]);
 
 /** `pairs`: the couples, the lower number first. `of`: the parents of whoever was born here. `with`: whom a child goes along with. `close`: by land, whom somebody without a partner is most near to, and for how many looks. `laid`: the lands whose people to be found are set down. */
 interface Slice { pairs: [PersonId, PersonId][]; of: Record<PersonId, [PersonId, PersonId]>; with: Record<PersonId, PersonId>; close: Record<LandId, Record<PersonId, [PersonId, number]>>; laid: Partial<Record<LandId, 1>> }
@@ -79,7 +81,7 @@ function laysOut(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); if (land !== HOME || s.laid[land]) return []; const used = new Set(peopleOf(w).map((p) => p.name.split(' ')[0])); const names = founderNames(roll(w.seed, 'family/names', land, 0), 24).filter((n) => !n.includes(' ') && !used.has(n) && used.add(n));
   const pick = (what: string, i: number, n: number): number => pickOf(w.seed, `family/${what}`, `${land}|${i}`, 0, n); const day = dayOf(w.t);
   const l = spotsOf(w, land).map(({ at, over, trade }, i): Effect => {
-    const n: Thing['n'] = { trade, wants: over ? 1 : 2, name: names[i] ?? 'Wren', look: roll(w.seed, 'family/look', `${land}|${i}`, 0) % 1_000_000, born: day - 5 * YEAR - pick('born', i, 6 * YEAR + 1), trait: TRAITS[pick('trait', i, TRAITS.length)], points: 48 + pick('points', i, 103), asked: 0 };
+    const n: Thing['n'] = { trade, wants: over || trade === 'fisher' ? 1 : 2, /* a fish takes two minutes */ name: names[i] ?? 'Wren', look: roll(w.seed, 'family/look', `${land}|${i}`, 0) % 1_000_000, born: day - 5 * YEAR - pick('born', i, 6 * YEAR + 1), trait: TRAITS[pick('trait', i, TRAITS.length)], points: 48 + pick('points', i, 103), asked: 0 };
     const roams = i === 3 || i === 5 ? legsOf(w, land, at) : null; if (roams) Object.assign(n, { a: at, b: roams[0], c: roams[1], from: at, t0: w.t });
     return { do: 'thing', kind: 'family/loner', land, at, more: { light: { r: 3, to: roams ? w.t : -1 }, n } };
   });
@@ -113,9 +115,9 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const out: Offer[] = [];
   for (const y of thingsOf(w, p.land, 'family/loner')) {
     const x = reached(w, p, y.id); if (!x) continue; const l = lonerOf(x); const { name } = l;
-    if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: loads(p.load) ? 5 : 2 }); continue; }
-    const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: CALLED[l.trade], name };
-    out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(bedFree(w, homeOf(p)) ? 'give' : 'give-no-bed', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: say('bring', at) }) });
+    if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: loads(p.load) ? 5 : isDark(w.t) ? 2 : 1 }); continue; }
+    const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: called(l), name, had: p.load[good] ?? 0 };
+    out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(bedFree(w, homeOf(p)) ? 'give' : 'give-no-bed', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: say(at.had ? 'bring-more' : 'bring', at) }) });
   }
   return out;
 }
@@ -124,7 +126,7 @@ function given(w: World, p: Person, act: Act): Effect[] {
   return [{ do: 'pay', at: p.id, cost: { [good]: l.wants }, then: [
     { do: 'join', name, born: l.born, look: l.look, trait: l.trait, land: x.land, at: x.at, town: t.id }, { do: 'gone', id: x.id }, { do: 'ask', k: 'jobs/knows', d: { who: id, job: l.trade, points: l.points } },
     ...(l.trade === 'hunter' ? [{ do: 'person', who: id, set: { hand: 'spear' } } as const] : []), // the one that was seen beside them
-    { do: 'deed', who: p.id, n: 1, say: say('found', { name }) }, { do: 'news', weight: 2, who: [p.id, id], at: x.at, land: x.land, say: say('joined', { name, town: t.name }) },
+    { do: 'deed', who: p.id, n: 1, say: say('found', { name }) }, 
     { do: 'ask', k: 'lead/come', d: { who: id, with: p.id } }, { do: 'ask', k: 'family/home', d: { who: id } },
   ] }];
 }
@@ -204,11 +206,11 @@ function hour(w: World, land: LandId): Effect[] {
 function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const d = e.d as { at?: unknown; who?: unknown; child?: unknown } | null; if (!d || typeof d !== 'object') return []; const person = (i: unknown): Person | null => (typeof i === 'string' && Object.hasOwn(w.people, i) ? w.people[i as PersonId] : null);
   if (e.k === 'family/home') { // from this part alone: whoever could not be taken along goes to the camp by themselves
-    const p = e.by === 'u0' ? person(d.who) : null; if (!p || p.squad || p.by || p.plan || p.down !== null) return []; const S = w.things[others.life.storeOf(w, p.id)]; const c = placeOf(w, p); if (!S || S.land !== p.land || !reach(w, p.land, c, S.at)) return [];
-    const by = others.river.by(w, p.land, c, S.at) ?? []; return [{ do: 'plan', who: p.id, plan: { from: 'family', why: say('to-camp'), steps: [...by.map((to) => ({ do: 'go', to }) as const), { do: 'go', to: S.at }], gone: 0, start: c, slot: 'family/home' } }];
+    const p = e.by === 'u0' ? person(d.who) : null; if (!p || p.by || p.plan || p.down !== null) return []; const told = (key: string): Effect => ({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land: p.land, say: say(key, { name: p.name, town: w.towns[p.town].name }) }); if (p.squad) return [told('joined')]; const S = w.things[others.life.storeOf(w, p.id)]; const c = placeOf(w, p); if (!S || S.land !== p.land || !reach(w, p.land, c, S.at)) return [told('joined-stays')];
+    const by = others.river.by(w, p.land, c, S.at) ?? []; return [told('joined-walks'), { do: 'plan', who: p.id, plan: { from: 'family', why: say('to-camp'), steps: [...by.map((to) => ({ do: 'go', to }) as const), { do: 'go', to: S.at }], gone: 0, start: c, slot: 'family/home' } }];
   }
   const me = peopleOf(w).find((p) => p.by === e.by); if (!me || me.down !== null) return [];
-  if (e.k === 'family/ask') { const x = isGrown(w, me) ? reached(w, me, d.at) : null; if (!x || x.n.asked === 1) return []; const l = lonerOf(x); return [{ do: 'set', id: x.id, set: { n: { asked: 1 } } }, { do: 'news', weight: 2, who: [], at: x.at, land: x.land, say: say(`wants-${l.trade}`, { name: l.name, n: l.wants }) }]; }
+  if (e.k === 'family/ask') { const x = isGrown(w, me) ? reached(w, me, d.at) : null; if (!x || x.n.asked === 1) return []; const l = lonerOf(x); return [{ do: 'set', id: x.id, set: { n: { asked: 1 } } }, { do: 'news', weight: 2, who: [], at: x.at, land: x.land, say: say(`wants-${l.trade}`, { name: l.name, n: l.wants, what: called(l) }) }]; }
   if (e.k === 'family/with') { const p = person(d.child); const q = person(d.who); if (!p || !q || isGrown(w, p) || !isGrown(w, q) || p.town !== q.town || p.town !== homeOf(me)) return []; const s = sliceOf(w); return s.with[p.id] === q.id ? [] : [{ do: 'slice', value: { ...s, with: { ...s.with, [p.id]: q.id } } satisfies Slice }, ...(p.plan?.slot?.startsWith('family/with-') && !p.by && !loads(p.load as Goods) ? [{ do: 'plan', who: p.id, plan: null } as const] : [])]; }
   return [];
 }
