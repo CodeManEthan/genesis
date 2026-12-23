@@ -203,7 +203,7 @@ const ROWS = {
       if (byKeys) { await key(z, 'Escape'); await sleep(300); must(!(await put()), 'Escape does not stop it'); await open(); await choose('hands/fire'); await sleep(400); } else { await z.do('unplace'); await sleep(300); must(!(await put()), 'Stop does not stop it'); await open(); await choose('hands/fire'); await sleep(400); }
       q = await put(); must(q && !q.why, 'the second time it begins nowhere'); if (byKeys) await key(z, 'KeyE'); else await z.do('here'); await sleep(200); const got = await z.p.evaluate(() => window.__gave.filter(([k]) => k === 'hands/fire').at(-1)); must(got?.[1]?.at === q.at, `it goes to ${got?.[1]?.at} and not to ${q.at}`); must(!(await put()), 'its place is still being picked');
       // by hand
-      await sleep(900); await open(); await choose('hands/spear'); await z.until(() => __genesis.steered().plan?.steps[0]?.act?.kind === 'hands/spear', 'being at it', 4); must(!(await z.p.$('.gw-over')), 'the page stays open'); await z.done(); out.push(size);
+      await z.p.evaluate(() => { __genesis.steered().load = { wood: 1 }; }); await sleep(900); await open(); await choose('hands/spear'); await z.until(() => __genesis.steered().plan?.steps[0]?.act?.kind === 'hands/spear', 'being at it', 4); must(!(await z.p.$('.gw-over')), 'the page stays open'); await z.done(); out.push(size);
     } finally { await z.b.close(); } } return [`${out.join(' and ')}: gray with a reason, made at once, put on a spot, refused where it will not go, stopped`, z0]; },
   'one valley in two windows': async () => { // they used to write over each other's copies until none was the one the save spoke of
     const z = await fresh('phone'); try {
