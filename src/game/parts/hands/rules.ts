@@ -3,7 +3,7 @@ import {
   FEEDS, GOODS, HIGH, HOUR, MEAL, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, loads, near, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
 import { FULL, armed, frees, full, goAnd, has, isCell, lack, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -262,9 +262,9 @@ function next(w: World, p: Person): Plan | null {
     }
     const f = others.night.fireBy(w, land, c); return f && ours(f.at) && usable(w, land, c, f.at) ? plan('hands/sleep', [{ do: 'go', to: beside(w, p, f.at) }, { do: 'sleep', at: f.id }]) : plan('hands/sleep', [...(bedded(w, land, c) === c ? [] : [{ do: 'go', to: bedded(w, land, c) } as const]), { do: 'sleep', at: null }]);
   };
-  const idle = (): Plan => { const f = way && same ? fireOf(w, p, S.at) : null; const to = f ? beside(w, p, f.at) : way && same ? S.at : c; return plan('hands/by-fire', [...(apart2(to, c) > 2 && usable(w, land, c, to) ? [{ do: 'go', to } as const] : []), { do: 'wait', ticks: near(w).includes(land) ? 100 : HOUR }]); }; // a far land lives an hour at a time, and nothing changes for them within it
+  const idle = (): Plan => { const f = way && same ? fireOf(w, p, S.at) : null; const to = f ? beside(w, p, f.at) : way && same ? S.at : c; return plan('hands/by-fire', [...(apart2(to, c) > 2 && usable(w, land, c, to) ? [{ do: 'go', to } as const] : []), { do: 'wait', ticks: isNear(w, land) ? 100 : HOUR }]); }; // a far land lives an hour at a time, and nothing changes for them within it
   /* they get up one after another. Five hundred who all began to think on one tick would hold it up for 14 ms; far lands spread it out anyway */
-  if (hour === 6 && w.t % HOUR < RISE && no(p.id) % 16 && near(w).includes(land)) return plan('hands/up', [{ do: 'wait', ticks: (no(p.id) % 16) * RISE }]);
+  if (hour === 6 && w.t % HOUR < RISE && no(p.id) % 16 && isNear(w, land)) return plan('hands/up', [{ do: 'wait', ticks: (no(p.id) % 16) * RISE }]);
   if (dayOf(w.t) - p.born < 2 * YEAR) return dark ? lie() : idle();
 
   /* a cart, and what is in the arms */

@@ -3,7 +3,7 @@ import {
   HIGH, HOUR, MEAL, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { apart2, bears, bedded, cost, dayOf, feeds, gridOf, guestsIn, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, thingsOf } from '../../core.ts';
+import { apart2, bears, bedded, cost, dayOf, feeds, gridOf, guestsIn, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, tally, thingsOf } from '../../core.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
 import { goAnd, isCell, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -55,7 +55,7 @@ function mine(w: World, p: Person, at: Cell): boolean {
 /** Their own bed if it is free and near, else the nearest other one that is, of any town or none. */
 function bedFor(w: World, p: Person): Thing | null {
   const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const x0 = own ? w.things[own] : undefined;
-  if (x0?.beds && x0.land === p.land) { let n = 0; for (const q of peopleIn(w, p.land)) if (q !== p && lies(q) === own) n++; if (n < x0.beds && mine(w, p, x0.at) && (!isDark(w.t) || others.river.dry(w, p.land, c, x0.at)) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
+  if (x0?.beds && x0.land === p.land) { const n = (tally(w, p.land, 'homes', lies).get(own!) ?? 0) - (lies(p) === own ? 1 : 0); if (n < x0.beds && mine(w, p, x0.at) && (!isDark(w.t) || others.river.dry(w, p.land, c, x0.at)) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
   const houses = lampsOf(w, p.land).filter((x) => x.beds); if (!houses.length) return null; const full = taken(w, p); const side = sideOf(w, p.land, c); const town = homeOf(p); const first = (x: Thing) => (x.id === own ? 0 : x.town === town ? 1 : 2);
   const l = houses.filter((x) => x.beds! > (full.get(x.id) ?? 0) && (sideOf(w, p.land, x.at) === side || (x.id === own && (!isDark(w.t) || others.river.dry(w, p.land, c, x.at)))) && mine(w, p, x.at)).sort((a, b) => first(a) - first(b) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id));
   for (const x of l.slice(0, 6)) if (cost(w, p.land, c, x.at) <= NEAR_BED) return x; return null;
@@ -336,16 +336,16 @@ function barrelSpot(w: World, t: Town): Cell | null {
 }
 /** The beds of the evening: first whoever had one last night and it is still there; then children; then the worn; then by health, the lowest first; then by number. */
 function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['beds'] {
-  const beds: Slice['beds'] = {}; for (const i of Object.keys(s.beds) as PersonId[]) if (w.people[i] && w.people[i].land !== land) beds[i] = s.beds[i];
-  const homes = new Map<TownId, Person[]>(); for (const p of peopleIn(w, land)) if (!p.trip) { const l = homes.get(homeOf(p)); if (l) l.push(p); else homes.set(homeOf(p), [p]); }
+  const now = new Map<PersonId, ThingId>(); const homes = new Map<TownId, Person[]>(); for (const p of peopleIn(w, land)) if (!p.trip) { const l = homes.get(homeOf(p)); if (l) l.push(p); else homes.set(homeOf(p), [p]); }
   for (const t of towns) {
     const who = homes.get(t.id); if (!who) continue; const free = new Map<ThingId, number>(); for (const x of thingsOf(w, land)) if (x.beds && x.town === t.id && others.river.dry(w, land, w.things[t.store]?.at ?? t.at, x.at)) free.set(x.id, x.beds); // a trunk may be gone again: nobody is sent through the river to bed
-    const take = (p: Person, x: ThingId) => { beds[p.id] = x; free.set(x, free.get(x)! - 1); }; const rest: Person[] = [];
+    const take = (p: Person, x: ThingId) => { now.set(p.id, x); free.set(x, free.get(x)! - 1); }; const rest: Person[] = [];
     for (const p of who) { const had = s.beds[p.id]; if (had && (free.get(had) ?? 0) > 0) take(p, had); else rest.push(p); }
     rest.sort((a, b) => Number(isGrown(w, a)) - Number(isGrown(w, b)) || Number(b.worn) - Number(a.worn) || a.health - b.health || num(a.id) - num(b.id));
     for (const p of rest) { const x = [...free].find(([, n]) => n > 0)?.[0]; if (!x) break; take(p, x); }
   }
-  return beds;
+  if (peopleIn(w, land).every((p) => s.beds[p.id] === now.get(p.id))) return s.beds; // most evenings
+  const beds: Slice['beds'] = {}; for (const i of Object.keys(s.beds) as PersonId[]) if (w.people[i] && w.people[i].land !== land) beds[i] = s.beds[i]; for (const [i, x] of now) beds[i] = x; return beds;
 }
 
 export const part: Part = {

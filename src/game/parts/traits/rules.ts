@@ -27,7 +27,7 @@ function read(text: unknown): Rows {
 }
 /** The rows of a land, once its people are known: whoever has left it goes to `gone`, whoever has come is taken from there, and nobody is kept who is no more. */
 function rowsOf(w: World, s: Slice, land: LandId): { rows: Rows; gone: Slice['gone']; had: Set<PersonId> } {
-  const had = new Set<PersonId>(); const rows = read(s.lands[land]); let gone = s.gone; const own = (): void => { if (gone === s.gone) gone = { ...gone }; };
+  const had = new Set<PersonId>(); const rows = rowsIn(s, land); last.delete(land); /* they are changed now, and no longer what the text says */ let gone = s.gone; const own = (): void => { if (gone === s.gone) gone = { ...gone }; };
   for (const [i, r] of rows) if (w.people[i]?.land !== land) { rows.delete(i); if (w.people[i]) { own(); const old = read(`0 ${gone[i] ?? write(NEW)}`).get('p0') ?? NEW; gone[i] = write(both(old, r)); } }
   for (const k in gone) { const i = k as PersonId; const p = w.people[i]; if (p && p.land !== land) continue; const r = p && read(`0 ${gone[i]}`).get('p0'); if (r) rows.set(i, both(rows.get(i) ?? NEW, r)); if (r && Number(gone[i].split(' ')[FIELDS]) === dayOf(w.t)) had.add(i); own(); delete gone[i]; }
   return { rows, gone, had };
@@ -41,17 +41,16 @@ function fetched(w: World, s: Slice, land: LandId, rows: Rows): Slice {
   return lands === s.lands ? s : { lands, gone: s.gone };
 }
 const both = (a: Row, b: Row): Row => ({ hours: a.hours + b.hours, dusk: a.dusk + b.dusk, lift: 100, over: a.over + b.over, told: Math.max(a.told, b.told) });
-function textOf(rows: Rows): string { let text = ''; for (const [i, r] of rows) if (!plain(r)) text += `${text ? ',' : ''}${i.slice(1)} ${write(r)}`; return text; }
+/** Whoever there is nothing to say about goes out of the rows as well: read again from the text they would not be there. */
+function textOf(rows: Rows): string { let text = ''; for (const [i, r] of rows) if (plain(r)) rows.delete(i); else text += `${text ? ',' : ''}${i.slice(1)} ${write(r)}`; return text; }
 function given(s: Slice, land: LandId, rows: Rows, gone: Slice['gone'], was = s): Effect[] {
-  const text = textOf(rows); if (s === was && text === (s.lands[land] ?? '') && gone === s.gone) return []; const lands = { ...s.lands }; if (text) lands[land] = text; else delete lands[land]; return [{ do: 'slice', value: { lands, gone } }];
+  const text = textOf(rows); last.set(land, { text, rows }); if (s === was && text === (s.lands[land] ?? '') && gone === s.gone) return []; const lands = { ...s.lands }; if (text) lands[land] = text; else delete lands[land]; return [{ do: 'slice', value: { lands, gone } }];
 }
-/** How well somebody works until the next hour. It is asked on every tick of work, so each text is read once; what is kept here only ever repeats what the slice says. */
-const seen = new WeakMap<object, Map<LandId, Map<PersonId, number>>>(); const last = new Map<LandId, { text: string; lift: Map<PersonId, number> }>();
-export function liftOf(w: Readonly<World>, p: Person): number {
-  const s = w.slices.traits as Partial<Slice> | undefined; if (!s?.lands) return 100; let m = seen.get(s); if (!m) seen.set(s, m = new Map()); let l = m.get(p.land);
-  if (!l) { const text = s.lands[p.land] ?? ''; const had = last.get(p.land); if (had && had.text === text) l = had.lift; else { l = new Map(); for (const [i, r] of read(text)) if (r.lift !== 100) l.set(i, r.lift); last.set(p.land, { text, lift: l }); } m.set(p.land, l); }
-  return l.get(p.id) ?? 100;
-}
+/** The rows of a land as they were last written or read: only the text says what they are, so with another text they are read again. */
+const last = new Map<LandId, { text: string; rows: Rows }>();
+function rowsIn(s: Slice, land: LandId): Rows { const text = s.lands[land] ?? ''; const had = last.get(land); if (had && had.text === text) return had.rows; const rows = read(text); last.set(land, { text, rows }); return rows; }
+/** How well somebody works until the next hour. */
+export function liftOf(w: Readonly<World>, p: Person): number { const s = w.slices.traits as Slice | undefined; return s?.lands ? rowsIn(s, p.land).get(p.id)?.lift ?? 100 : 100; }
 
 /* ---- what traits do while the game is closed ----
  * The foundation decides nothing about it. This is a choice, it stands here and nowhere else, and it may change. */
@@ -114,10 +113,10 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
 /** What a day is worth. */
 const worth = (r: Row, p: Person): number => Math.min(MOST, (r.hours >= NEEDS[p.trait] ? 1 : 0) + (p.trait === 'hardy' ? r.dusk : 0));
 function dawn(w: World, land: LandId): Effect[] {
-  const kept = sliceOf(w); const here = peopleIn(w, land); const now = holds(w); const out: Effect[] = []; const old = read(kept.lands[land]); const { rows, gone, had } = rowsOf(w, kept, land); const s = fetched(w, kept, land, rows);
+  const kept = sliceOf(w); const here = peopleIn(w, land); const now = holds(w); const out: Effect[] = []; const old = [...rowsIn(kept, land).keys()]; const { rows, gone, had } = rowsOf(w, kept, land); const s = fetched(w, kept, land, rows);
   const judge = (p: Person, r: Row): number => { const n = worth(r, p); const was = p.traitPoints; const points = Math.max(0, Math.min(100, was + (n > 0 ? (now.grows ? n : 0) : now.shrinks ? -1 : 0))); r.hours = r.dusk = 0; if (points !== was) out.push({ do: 'person', who: p.id, set: { traitPoints: points } }); return points; };
   /* Whoever left has this morning here, if the land they are in has not fetched their row by now. It is marked, so that they do not have it there once more. */
-  for (const i of old.keys()) { const p = w.people[i]; const r = p && p.land !== land && !still(w, p) ? read(`0 ${gone[i]}`).get('p0') : undefined; if (r) { judge(p, r); gone[i] = `${write(r)} ${dayOf(w.t)}`; } }
+  for (const i of old) { const p = w.people[i]; const r = p && p.land !== land && !still(w, p) ? read(`0 ${gone[i]}`).get('p0') : undefined; if (r) { judge(p, r); gone[i] = `${write(r)} ${dayOf(w.t)}`; } }
   /* The page shows the newest line of weight 2 or more. So in a town that is being played one is said a morning, and only when that morning has nothing else to say; the others wait for theirs. Of everybody else it is only noted: thousands of lines that nobody sees would push out the ones somebody does. */
   const played = steered(w).map((p) => p.stays ?? p.town); let said = w.news.some((n) => n.t === w.t && n.weight > 1);
   for (const p of here) {
