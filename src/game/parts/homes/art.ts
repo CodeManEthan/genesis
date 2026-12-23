@@ -1,8 +1,9 @@
-/* A house from its stakes to its smoke, the timber beside it, the barrel, and what tells from afar who slept badly, who has no bed and who went without water. Everything stands on its anchor and is drawn once. */
+/* A house from its stakes to its smoke, the timber beside it, the little shelter, the town sign, whatever small is being put up, the barrel, and what tells from afar who slept badly, who has no bed and who went without water. Everything stands on its anchor and is drawn once. */
 import { PAL, diamond, mulberry32, poly, rect, shade, type Ctx } from '../../../art.ts';
 import { drawBeam, type PersonState } from '../../../art-people.ts';
 import { drawHouse } from '../../../art-homes.ts';
 import { drawGood } from '../../page/goods.ts';
+import type { Built } from '../../building.ts';
 import type { Good } from '../../types.ts';
 import type { Pic, Shift } from '../../page/types.ts';
 
@@ -65,9 +66,47 @@ export const barrelPic = (fill: Fill): Pic => ({ key: `homes/barrel|${fill}`, w:
   else { line(c, x + 3, y - 19, x + 8, y - 25, 1, PAL.woodDark); rect(c, x + 7, y - 26, 3, 2, PAL.woodLight); }
 } });
 
-/** Where the walls would stand, before anything is done: a mark for each corner and a broken line between. */
-export const planPic = (): Pic => ({ key: 'homes/plan|0', w: 110, h: 60, ax: 55, ay: 34, draw: (c, x, y) => { const l = diamond(x, y + 1, 60); for (let i = 0; i < 4; i++) { const [ax, ay] = l[i], [bx, by] = l[(i + 1) % 4]; for (let k = 0; k < 12; k += 2) rect(c, Math.round(ax + ((bx - ax) * k) / 12), Math.round(ay + ((by - ay) * k) / 12), 3, 1, '#fdf8ee'); rect(c, Math.round(ax) - 1, Math.round(ay) - 1, 3, 3, '#f0c75e'); } } });
+/* ---- the little shelter ---- */
+const STICK = '#a9794a'; const STICK_DARK = '#6d4a30'; const LEAF = '#7f9a4f'; const LEAF_DARK = '#5f7a3f'; const LEAF_LIGHT = '#a3b866';
+/** A slope of sticks and leaves on two forked poles, open to the front, where two lie side by side. `k`: how much of it is up, 0 to 8. */
+export function drawShelter(c: Ctx, x: number, y: number, k: number): void {
+  const up = k >= 8; if (up || k > 4) poly(c, [[x - 24, y + 1], [x - 2, y - 9], [x + 30, y + 1], [x + 8, y + 9]], PAL.shadow); else poly(c, diamond(x, y + 1, 36), 'rgba(65,58,85,0.14)');
+  if (up) poly(c, [[x - 19, y], [x + 3, y - 8], [x + 24, y], [x + 4, y + 7]], '#8a7350'); // dry leaves to lie on
+  const pole = (px: number, h: number): void => { rect(c, px, y - h, 2, h, STICK_DARK); rect(c, px, y - h, 1, h, STICK); rect(c, px - 1, y - h - 2, 1, 3, STICK); rect(c, px + 2, y - h - 2, 1, 3, STICK_DARK); };
+  if (k >= 1) pole(x - 18, 19); if (k >= 2) pole(x + 20, 19); if (k >= 3) { line(c, x - 21, y - 20, x + 23, y - 20, 2, STICK_DARK); line(c, x - 21, y - 21, x + 23, y - 21, 1, STICK); }
+  const ribs = up ? 9 : k <= 3 ? 0 : (k - 3) * 2; for (let i = 0; i < ribs; i++) { const a = x - 18 + i * 5; line(c, a, y - 20, a + 3, y - 6, 1, i % 2 ? STICK : STICK_DARK); } // they lean back from the ridge to the ground behind
+  if (!up) return; for (let row = 0; row < 5; row++) for (let i = 0; i < 12; i++) { const a = x - 21 + i * 4 + (row % 2) * 2 + (row >> 1); const b = y - 22 + row * 3; rect(c, a, b, 4, 3, (i + row) % 3 ? LEAF : LEAF_DARK); if ((i * 3 + row) % 4 === 0) rect(c, a + 1, b, 2, 1, LEAF_LIGHT); if (row === 4 && i % 2) rect(c, a + 1, b + 3, 1, 2, LEAF_DARK); }
+  rect(c, x - 22, y - 23, 48, 1, STICK); for (const a of [-20, -3, 15]) { rect(c, x + a, y - 26, 1, 4, STICK_DARK); rect(c, x + a + 2, y - 25, 1, 3, STICK); }
+}
+export const shelterPic = (): Pic => ({ key: 'homes/shelter|8', w: 72, h: 48, ax: 34, ay: 34, draw: (c, x, y) => drawShelter(c, x, y, 8) });
 
+/* ---- the town sign ---- */
+const ROPE = '#d9c08a';
+/** Two posts and a wide board between them: the page writes the name over it. `named`: a board with nothing on it yet hangs crooked. */
+export const signPic = (named: boolean): Pic => ({ key: `homes/sign|${named ? 1 : 0}`, w: 64, h: 48, ax: 32, ay: 38, draw: (c, x, y) => {
+  poly(c, diamond(x + 2, y, 40), PAL.shadow); for (const d of [-18, 15]) { rect(c, x + d, y - 30, 4, 31, PAL.wood); rect(c, x + d, y - 30, 1, 31, PAL.woodLight); rect(c, x + d + 3, y - 30, 1, 31, PAL.woodDark); rect(c, x + d - 1, y - 31, 6, 2, PAL.woodDark); }
+  for (let i = 0; i < 40; i++) { const b = y - 26 + (named ? 0 : Math.floor(i / 10)); rect(c, x - 19 + i, b, 1, 12, i === 0 || i === 39 ? PAL.woodDark : PAL.woodLight); rect(c, x - 19 + i, b, 1, 1, shade(PAL.woodLight, 0.35)); rect(c, x - 19 + i, b + 11, 1, 1, PAL.woodDark); if (i % 7 < 4) rect(c, x - 19 + i, b + 7, 1, 1, PAL.wood); }
+  for (const d of [-14, 13]) rect(c, x + d, y - 29, 1, 3 + (named || d < 0 ? 0 : 3), ROPE); if (named) for (const [d, w] of [[-13, 6], [-5, 9], [6, 7]] as const) rect(c, x + d, y - 21, w, 2, PAL.woodDark);
+} });
+
+/* ---- something small, half made ---- */
+/** `k`: how many of its `n` pieces are in. A stake and a cord first, and each stage grows out of the one before. */
+export const smallSitePic = (what: Exclude<Built, 'house'>, k: number, n: number): Pic => ({ key: `homes/small|${what}|${k}`, w: 72, h: 52, ax: 34, ay: 38, draw: (c, x, y) => {
+  const at = k / n; const wide = what === 'store' || what === 'cart' || what === 'shelter' ? 44 : 28; const l = diamond(x, y, wide); for (let i = 0; i < 4; i++) { const [ax, ay] = l[i], [bx, by] = l[(i + 1) % 4]; for (let q = 0; q < 8; q += 2) rect(c, Math.round(ax + ((bx - ax) * q) / 8), Math.round(ay + ((by - ay) * q) / 8), 2, 1, '#fdf8ee'); rect(c, Math.round(ax), Math.round(ay) - 4, 2, 5, PAL.wood); rect(c, Math.round(ax), Math.round(ay) - 4, 2, 1, PAL.woodLight); }
+  if (what === 'shelter') return drawShelter(c, x, y, k); if (!k) return;
+  if (what === 'basket') { poly(c, diamond(x, y + 1, 22), PAL.shadow); const high = 1 + Math.round(at * 10); for (let i = 0; i < 7; i++) rect(c, x - 9 + i * 3, y - 11 - (i % 2), 1, 11, STICK_DARK); for (let b = 0; b < high; b++) { const half = 7 + Math.floor(b / 3); for (let i = -half; i <= half; i++) rect(c, x + i, y - b, 1, 1, (i + b * 2 + 40) % 4 < 2 ? ROPE : STICK); } return; }
+  if (what === 'store') { poly(c, diamond(x + 1, y + 2, 44), PAL.shadow); const logs = Math.min(5, k); for (let i = 0; i < logs; i++) { const d = (i - 2) * 4; poly(c, [[x + d - 10, y + d / 2 + 5], [x + d + 10, y + d / 2 - 5], [x + d + 14, y + d / 2 - 3], [x + d - 6, y + d / 2 + 7]], i % 2 ? PAL.woodLight : PAL.wood); } const posts = [[0, -9], [-18, 0], [18, 0], [0, 10]]; posts.slice(0, Math.max(0, k - 5)).forEach(([dx, dy]) => { rect(c, x + dx - 1, y + dy - 7, 3, 8, PAL.woodDark); rect(c, x + dx - 1, y + dy - 7, 1, 8, PAL.woodLight); }); return; }
+  if (what === 'barrel') { poly(c, diamond(x + 1, y, 22), PAL.shadow); const staves = Math.round(at * 6); poly(c, diamond(x, y - 1, 15), PAL.woodDark); for (let i = 0; i < staves; i++) { rect(c, x - 9 + i * 3, y - 16 + (i % 2), 2, 15, i % 2 ? PAL.wood : PAL.woodLight); } rect(c, x - 9, y - 5, staves * 3, 2, '#5a5566'); return; }
+  if (what === 'sign') { poly(c, diamond(x, y, 30), PAL.shadow); for (const d of [-18, 15]) { rect(c, x + d, y - 30, 4, 31, PAL.wood); rect(c, x + d, y - 30, 1, 31, PAL.woodLight); } return; }
+  /* a cart: the floor, then its wheels, then the sides and the pole to pull it by */
+  poly(c, diamond(x, y + 2, 40), PAL.shadow); const boards = Math.min(5, k); const lift = k > 7 ? 7 : 2; for (let i = 0; i < boards; i++) { const d = (i - 2) * 4; poly(c, [[x + d - 10, y + d / 2 + 5 - lift], [x + d + 10, y + d / 2 - 5 - lift], [x + d + 14, y + d / 2 - 3 - lift], [x + d - 6, y + d / 2 + 7 - lift]], i % 2 ? PAL.woodLight : PAL.wood); }
+  for (const [d, on] of [[-11, k > 5], [12, k > 7]] as const) if (on) for (let r = -5; r <= 5; r++) { const w = Math.round(Math.sqrt(30 - r * r)); rect(c, x + d - w, y + 2 + r, w * 2, 1, Math.abs(r) > 3 ? PAL.woodDark : PAL.wood); if (Math.abs(r) < 2) rect(c, x + d - 1, y + 2 + r, 2, 1, PAL.woodDark); }
+  if (k > 10) { rect(c, x - 16, y - 13, 1, 8, PAL.woodDark); rect(c, x + 16, y - 13, 1, 8, PAL.woodDark); line(c, x - 16, y - 12, x + 1, y - 3, 1, PAL.woodLight); line(c, x + 1, y - 3, x + 16, y - 12, 1, PAL.wood); } if (k > 13) line(c, x + 14, y - 3, x + 32, y + 4, 2, PAL.woodDark);
+} });
+/** The sticks for it, in a bundle that grows. */
+export const sticksPic = (n: number): Pic => ({ key: `homes/sticks|${Math.min(8, n)}`, w: 40, h: 24, ax: 20, ay: 16, draw: (c, x, y) => { if (!n) return; poly(c, diamond(x, y, 24), PAL.shadow); for (let i = 0; i < Math.min(8, n); i++) line(c, x - 11 + (i % 3), y - 1 - Math.floor(i / 3) * 2 + (i % 3), x + 9 + (i % 3), y - 5 - Math.floor(i / 3) * 2 + (i % 3), 1, i % 2 ? STICK : STICK_DARK); } });
+
+/* ---- where somebody lies ---- */
 /* ---- where somebody lies ---- */
 export const matPic = (right: boolean): Pic => ({ key: `homes/mat|${right ? 1 : 0}`, w: 48, h: 24, ax: 24, ay: 14, draw: (c, x, y) => { rect(c, x - 19, y + 2, 39, 2, PAL.shadow); for (const [dy, col] of [[-5, '#e3cb98'], [-4, '#cdb079'], [2, '#a08650']] as const) rect(c, x - 19, y + dy, 38, dy === -4 ? 6 : 1, col); for (let i = 0; i < 6; i++) rect(c, x + (right ? -15 + i * 6 : 14 - i * 6), y - 4, 1, 6, '#b89a63'); } });
 

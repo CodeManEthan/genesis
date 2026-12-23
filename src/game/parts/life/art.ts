@@ -11,17 +11,26 @@ const seen = (n: number): number => (n <= 4 ? n : Math.min(9, 4 + Math.ceil((n -
 const ORDER: readonly Good[] = ['stone', 'iron', 'wood', 'peat', 'withies', 'hide', 'oil', 'water', ...GOODS.filter((g) => FEEDS[g])];
 /** A floor of split logs, off the wet, with four corner posts, and on it what there is: what does not feed anybody at the back, and food in front.
  * It fits between a house three cells above it and a fire two cells beside it. */
-export function drawStore(c: Ctx, x: number, y: number, holds: Goods): void {
+export function drawStore(c: Ctx, x: number, y: number, holds: Goods, full = false): void {
   const W = 40; poly(c, diamond(x + 1, y + 2, W + 6), PAL.shadow); poly(c, diamond(x, y + 2, W), shade(PAL.woodDark, -0.2)); poly(c, diamond(x, y, W), PAL.wood);
   for (let i = -2; i <= 2; i++) for (let k = -9; k <= 9; k++) rect(c, x + i * 4 + k, y + i * 2 - (k >> 1), 1, 1, i % 2 ? PAL.woodDark : shade(PAL.wood, -0.1));
   const post = (px: number, py: number): void => { rect(c, px - 1, py - 7, 3, 8, PAL.woodDark); rect(c, px - 1, py - 7, 1, 8, PAL.woodLight); rect(c, px - 1, py - 8, 3, 1, PAL.woodLight); };
   post(x, y - W / 4 + 1); post(x - W / 2 + 2, y);
   const l: Good[] = ORDER.flatMap((g) => Array<Good>(seen(holds[g] ?? 0)).fill(g)); const back = l.filter((g) => !FEEDS[g]), front = l.filter((g) => FEEDS[g]);
   const lay = (list: Good[], cx: number, cy: number): void => { list.slice(0, 8).forEach((g, i) => { const col = i % 2, row = Math.floor(i / 2); drawGood(c, cx + (col ? 7 : -3), cy + (col ? 2 : -1) - row * 7, g); }); };
-  lay(back, x + 3, y - 1); lay(front, x - 7, y + 5); post(x + W / 2 - 2, y); post(x, y + W / 4);
+  lay(back, x + 3, y - 1); lay(front, x - 7, y + 5); post(x + W / 2 - 2, y); post(x, y + W / 4); if (full) tied(c, x, y - 12, 20);
 }
+/** A cord over the top, crossed, with a knot: nothing more goes in. */
+function tied(c: Ctx, x: number, y: number, half: number): void { for (let i = -half; i <= half; i++) { const d = Math.floor(Math.abs(i) / 3); rect(c, x + i, y + d, 1, 2, '#fdf0c4'); rect(c, x + i, y + d + 2, 1, 1, PAL.woodDark); } rect(c, x - 2, y - 2, 5, 4, '#ef7f93'); rect(c, x - 2, y - 2, 5, 1, '#fdf8ee'); }
 const some = (g: Goods): string => GOODS.map((k) => seen(g[k] ?? 0)).join('');
-export const storePic = (g: Goods): Pic => ({ key: `life/store|${some(g)}`, w: 64, h: 64, ax: 32, ay: 44, draw: (c, x, y) => drawStore(c, x, y, g) });
+export const storePic = (g: Goods, full = false): Pic => ({ key: `life/store|${some(g)}${full ? '|full' : ''}`, w: 64, h: 64, ax: 32, ay: 44, draw: (c, x, y) => drawStore(c, x, y, g, full) });
+/** A round basket of sticks. Empty one looks down into it; then what is in it stands over the rim; full it is heaped and tied down. */
+export const basketPic = (g: Goods, full: boolean): Pic => { const l = ORDER.flatMap((k) => Array<Good>(Math.min(3, Math.ceil((g[k] ?? 0) / (k === 'withies' ? 4 : 1)))).fill(k)).slice(-5); return { key: `life/basket|${l.join('-')}|${full ? 1 : 0}`, w: 48, h: 52, ax: 24, ay: 40, draw: (c, x, y) => {
+  poly(c, diamond(x + 1, y + 1, 32), PAL.shadow); const rim = y - 13; ring(c, x, rim, 13, 5, '#6d4a30'); ring(c, x, rim, 11, 4, '#3b2c33');
+  l.forEach((k, i) => drawGood(c, x + [-5, 5, 0, -4, 4][i], rim + [0, 1, 3, -5, -4][i] - (full ? 3 : 0), k));
+  for (let b = 0; b < 13; b++) { const half = 13 - Math.floor(b / 4); for (let i = -half; i <= half; i++) { const under = b < 4 && Math.abs(i) < half - 2 && b < Math.round(4 * Math.sqrt(1 - (i * i) / (half * half + 1))); if (!under) rect(c, x + i, rim + b, 1, 1, i > half - 3 ? '#8a6238' : (i + 40 + (b >> 1) * 3) % 6 < 3 ? '#d9b878' : '#b98a50'); } }
+  for (const s of [-1, 1]) { rect(c, x + s * 14 - 1, rim - 2, 3, 6, '#6d4a30'); rect(c, x + s * 14, rim, 1, 2, '#d9b878'); } if (full) tied(c, x, rim - 11, 13);
+} }; };
 
 /** An oval lying on the ground, `rx` to each side and `ry` up and down, and with `hx` and `hy` a hole in it. */
 function ring(c: Ctx, x: number, y: number, rx: number, ry: number, col: string, hx = -1, hy = -1): void {

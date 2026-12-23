@@ -1,7 +1,8 @@
 import { LOOKS, drawPerson, type PersonState } from '../../../art-people.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet, Shift } from '../../page/types.ts';
-import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, SITE_WORDS, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, planPic, sitePic, stackPic } from './art.ts';
+import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, SITE_WORDS, shelterPic, signPic, smallSitePic, sticksPic, barrelPic, both, burden, chipsPic, dustPic, housePic, inArms, matPic, sitePic, stackPic } from './art.ts';
+import { BUILDS } from '../../building.ts';
 import { buttonsOf } from '../../page/Picture.tsx';
 import { icons } from './icons.ts';
 
@@ -12,7 +13,12 @@ const Houses = () => <><Shelf of={[
 ]} /><Shelf of={[
   { name: 'evening, nobody in yet', pic: housePic({ seed: 1, lit: true, asleep: 0, smoke: -1 }), ground: NIGHT }, ...[1, 2, 3].map((n) => ({ name: `night, ${n} asleep`, pic: housePic({ seed: 1, lit: true, asleep: n, smoke: n }), ground: NIGHT })), { name: 'rough, night, 2 asleep', pic: housePic({ seed: 1, lit: true, asleep: 2, smoke: 5, rough: true }), ground: NIGHT },
 ]} /></>;
-const Site = () => <><Shelf of={[{ name: 'before the stakes', note: 'where it would stand', pic: planPic() }, { name: 'before the stakes, night', pic: planPic(), ground: NIGHT }]} /><Shelf of={SITE_WORDS.map((name, n) => ({ name: `${n}: ${name}`, pic: sitePic(n, 1) }))} /><Shelf of={[0, 3, 8, 11].map((n) => ({ name: `night, ${n}`, pic: sitePic(n, 1), ground: NIGHT }))} /><Shelf of={[...Array.from({ length: 12 }, (_, i) => ({ name: `timber, ${i + 1}`, pic: stackPic(i + 1) })), { name: 'timber, night', pic: stackPic(7), ground: NIGHT }]} /><Shelf of={[...[0, 2, 4].map((f) => ({ name: `a piece drops in, ${f + 1}`, pic: dustPic(f, false) })), { name: 'the last one', pic: dustPic(1, true) }, ...[1, 4, 6].map((f) => ({ name: `chips, ${f}`, pic: chipsPic(f) }))]} /></>;
+const Site = () => <><Shelf of={SITE_WORDS.map((name, n) => ({ name: `${n}: ${name}`, pic: sitePic(n, 1) }))} /><Shelf of={[0, 3, 8, 11].map((n) => ({ name: `night, ${n}`, pic: sitePic(n, 1), ground: NIGHT }))} /><Shelf of={[...Array.from({ length: 12 }, (_, i) => ({ name: `timber, ${i + 1}`, pic: stackPic(i + 1) })), { name: 'timber, night', pic: stackPic(7), ground: NIGHT }]} /><Shelf of={[...[0, 2, 4].map((f) => ({ name: `a piece drops in, ${f + 1}`, pic: dustPic(f, false) })), { name: 'the last one', pic: dustPic(1, true) }, ...[1, 4, 6].map((f) => ({ name: `chips, ${f}`, pic: chipsPic(f) }))]} /></>;
+/** Two asleep in it, as they lie there: before the slope, and each on their own cell. */
+const slept: Pic = { key: 'sheet|homes|slept', w: 80, h: 56, ax: 36, ay: 40, draw: (c, x, y) => { shelterPic().draw(c, x, y); drawPerson(c, x - 6, y, { look: LOOKS.kerchief, act: 'sleep', phase: 0, faceRight: true }); drawPerson(c, x + 10, y + 2, { look: LOOKS.hood, act: 'sleep', phase: 0, faceRight: true }); } };
+const Shelters = () => <Shelf scale={3} of={[{ name: 'empty', pic: shelterPic() }, { name: 'two asleep', pic: slept }, { name: 'empty, night', pic: shelterPic(), ground: NIGHT }, { name: 'two asleep, night', pic: slept, ground: NIGHT }]} />;
+const Signs = () => <Shelf scale={3} of={[{ name: 'no name yet', note: 'the board hangs crooked', pic: signPic(false) }, { name: 'with a name', note: 'the page writes it above', pic: signPic(true) }, { name: 'with a name, night', pic: signPic(true), ground: NIGHT }]} />;
+const Small = () => <>{(['shelter', 'basket', 'store', 'barrel', 'sign', 'cart'] as const).map((what) => { const { n } = BUILDS[what]; return <Shelf key={what} scale={3} of={[...new Set([0, 1, Math.floor(n / 2), n - 1])].map((k) => ({ name: `${what}, ${k} of ${n}`, pic: smallSitePic(what, k, n) }))} />; })}<Shelf scale={3} of={[1, 4, 8].map((n) => ({ name: `sticks for it, ${n}`, pic: sticksPic(n) }))} /></>;
 const Barrels = () => <Shelf scale={4} of={[...(['dry', 'low', 'half', 'full'] as const).map((f) => ({ name: f, pic: barrelPic(f) })), ...(['dry', 'full'] as const).map((f) => ({ name: `${f}, night`, pic: barrelPic(f), ground: NIGHT }))]} />;
 
 const who = (key: string, s: Partial<PersonState>, over?: Shift['over'], mat = false): Pic => ({ key: `sheet|homes|${key}`, w: 64, h: 48, ax: 32, ay: 38, draw: (c, x, y) => { const p: PersonState = { look: LOOKS.kerchief, phase: 0, faceRight: true, ...s }; if (mat) matPic(p.faceRight !== false).draw(c, x, y); drawPerson(c, x, y, p); over?.draw(c, x, y, p); } });
@@ -27,8 +33,11 @@ const People = () => <><Shelf scale={4} of={[
 ]} /></>;
 export const sheets: Sheet[] = [
   { title: 'Houses', kinds: ['homes/house'], note: 'Sound and rough, by day and by night. Smoke comes from the chimney only while somebody is lying down inside, and a pair of boots stands by the door for each of them; whoever sleeps in it is not seen from outside. The houses of a new valley are sound ones.', Show: Houses },
-  { title: 'A house going up', kinds: ['homes/site'], note: 'While somebody stands where a house can be laid out, a broken line shows its walls. Then twelve pieces, each to be told from the one before it, and the timber as a beam for each load. When a piece drops into its place the whole gives a little and dust comes out at its foot, more for the last; chips fly while somebody is at work.', Show: Site },
+  { title: 'A house going up', kinds: ['homes/site'], note: 'Stakes where somebody has marked it. Then twelve pieces, each to be told from the one before it, and the timber as a beam for each load. When a piece drops into its place the whole gives a little and dust comes out at its foot, more for the last; chips fly while somebody is at work.', Show: Site },
+  { title: 'The little shelter', kinds: ['homes/shelter'], note: 'A slope of sticks and leaves, open to the front. Two can sleep in it, side by side.', Show: Shelters },
+  { title: 'The town sign', kinds: ['homes/sign'], note: 'It names the place. The page writes the name over the board.', Show: Signs },
+  { title: 'Small things going up', kinds: ['homes/site'], note: 'Everything but a house, from the first stake to the last piece but one, with what lies there for it.', Show: Small },
   { title: 'The water barrel', kinds: ['homes/barrel'], note: 'Dry with its staves split and the dipper thrown down, low, half and full. Water in the arms is on the sheet of goods.', Show: Barrels },
   { title: 'Rested, worn, and without a bed', kinds: [], note: 'What can be told of somebody before anything is opened: worn is a bent back and a slow drag, no bed is a roll on the back, no water an empty pail. Somebody worn stops their work every few seconds to lean on their knees. Whoever sleeps in the open shivers. Not shown yet: any of it on whoever pulls a cart, who is one picture with it, or sews a backpack.', Show: People },
-  { title: 'On the buttons: homes', kinds: [], note: 'A house, the bed in it, and water.', Show: buttonsOf(icons) },
+  { title: 'On the buttons: homes', kinds: [], note: 'All that can be marked, the bed, and water.', Show: buttonsOf(icons) },
 ];

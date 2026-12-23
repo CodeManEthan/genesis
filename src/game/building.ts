@@ -13,8 +13,8 @@ export interface Plan0 {
 }
 /** In the order somebody would need them, which is the order of the Make page. */
 export const BUILDS: Record<Built, Plan0> = {
-  shelter: { of: 'withies', n: 8, piece: 60, kind: 'homes/shelter' },
-  basket: { of: 'withies', n: 6, piece: 60, kind: 'life/store', room: ROOM.basket, basket: 1 },
+  shelter: { of: 'withies', n: 8, piece: 20, kind: 'homes/shelter' },
+  basket: { of: 'withies', n: 6, piece: 20, kind: 'life/store', room: ROOM.basket, basket: 1 },
   store: { of: 'wood', n: 10, piece: 200, kind: 'life/store', room: ROOM.store },
   barrel: { of: 'wood', n: 4, piece: 200, kind: 'homes/barrel' },
   sign: { of: 'wood', n: 2, piece: 120, kind: 'homes/sign' },

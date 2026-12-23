@@ -13,7 +13,8 @@ import type { Entry, LandId, News, Person, PersonId, Survey, Trait, World } from
 import type { Clock } from './clock.ts';
 
 export interface Listed { id: string; name: string; when: number }
-export interface Begin { town: string; names: [string, string]; who: 0 | 1; trait: Trait }
+/** The two, which of them is played, and the gift. What they build has no name until somebody puts up a sign. */
+export interface Begin { names: [string, string]; who: 0 | 1; trait: Trait }
 /** What came of a long absence, told once. */
 export interface Passed { days: number; hours: number; news: News[] }
 /** Why a world is not there: written by a newer version, or none of its copies is whole. `texts`: what there is of it, to be kept. */
@@ -28,7 +29,7 @@ export function mapOf(w: World, land: LandId): GenesisMap {
 const firstEntries = (seed: number, map: GenesisMap, d: Begin): Entry[] => [{ t: 0, by: 'u0', k: 'world/survey', d: surveyOf(map) }, { t: 0, by: 'u0', k: 'life/begin', d }];
 /** A valley before anybody has been chosen, for the first screen to show. Nothing of it is ever kept. */
 export function preview(seed: number): { w: World; map: GenesisMap; begin: Omit<Begin, 'who' | 'trait'>; two: [Person, Person] } {
-  const map = generateMap(seed); const begin = { town: map.sites[0].name, names: firstNames(seed) }; const w = newWorld(seed, parts); live(w, firstEntries(seed, map, { ...begin, who: 0, trait: 'hardy' }), 2, parts);
+  const map = generateMap(seed); const begin = { names: firstNames(seed) }; const w = newWorld(seed, parts); live(w, firstEntries(seed, map, { ...begin, who: 0, trait: 'hardy' }), 2, parts);
   const l = peopleOf(w); drawn.set(`${seed} l0_0`, wildMap(map, w.lands.l0_0.survey)); return { w, map, begin, two: [l[0], l[1]] };
 }
 
@@ -98,7 +99,7 @@ export function makeSession(phone: PhoneBridge, clock: Clock, w: World, save: Sa
 export function newGame(phone: PhoneBridge, clock: Clock, seed: number, d: Begin): Session {
   const id = clock.id(), dev = clock.id(); const map = generateMap(seed); const w = newWorld(seed, parts); const first = newSave(id, dev, w).save; const log = firstEntries(seed, map, d); drawn.set(`${seed} l0_0`, wildMap(map, log[0].d as Survey));
   live(w, log, 1, parts); const l = peopleOf(w); const be: Entry = { t: 1, by: 'u1', k: 'world/be', d: l[d.who].id }; live(w, [be], 2, parts);
-  const full = pack(put({ ...first, closedAt: clock.now() }, w, [...log, be]).save, w); const s = makeSession(phone, clock, w, full.save, d.town); return s;
+  const full = pack(put({ ...first, closedAt: clock.now() }, w, [...log, be]).save, w); const s = makeSession(phone, clock, w, full.save, d.names.join(' and ')); return s; // a valley is listed by the two it began with
 }
 export async function worlds(phone: PhoneBridge): Promise<Listed[]> { try { return list(await phone.load('worlds')).sort((a, b) => b.when - a.when); } catch { return []; } }
 export async function remember(phone: PhoneBridge, x: Listed): Promise<void> { const l = await worlds(phone); await phone.save('worlds', JSON.stringify([x, ...l.filter((y) => y.id !== x.id)])); }

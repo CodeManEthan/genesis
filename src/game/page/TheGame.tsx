@@ -22,13 +22,17 @@ import { BUTTONS, SPEAKS } from './settings.ts';
 import { Speed, measured } from './Speed.tsx';
 import { makeSteady } from './steady.ts';
 import { HOW, makeTips } from './tips.ts';
+import { account } from './account.ts';
+import { inOrder, makes } from './making.ts';
+import { NAMING_CSS, Naming } from './Naming.tsx';
 import type { PanelProps } from './types.ts';
+import { isStore, townName, unnamed } from './towns.ts';
 import { TRAIT, jobOf, thingName, words } from './words.ts';
 
 export { Speed } from './Speed.tsx';
 
 type Stage = 'opening' | 'first' | 'play' | 'passing' | 'lost';
-type Over = 'menu' | 'more' | 'make' | 'news' | 'how' | null;
+type Over = 'menu' | 'more' | 'make' | 'news' | 'how' | 'name' | null;
 const params = (): URLSearchParams => new URLSearchParams(window.location.search);
 const touchOnly = (): boolean => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 const STEPS = 9; // cells squared: from so far on the first button may be another
@@ -119,7 +123,12 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   }, []);
   useEffect(() => { const down = (): void => { meant.current = undefined; }, up = (): void => { setTimeout(() => { pressing.current = false; }, 60); }; window.addEventListener('pointerdown', down, true); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }; }, []);
   useEffect(() => { const o = free && !over && shown[0] && !shown[0].whyNot && shown[0].say.key !== 'hands/lay' ? shown[0] : null; engine.current?.point(o && !(o.act.own && !['hands/forage', 'hands/fire', 'life/carry'].includes(o.act.kind)) ? o.act.on : null); }, [ui]);
-  const tip = stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || placing || ui.asleep || ui.hint || ui.news || ui.danger), touch, walk) : null; const showTap = tips.now() === 'tap'; useEffect(() => { engine.current?.hintTap(showTap); }, [showTap]);
+  const tip = stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || placing || ui.asleep || ui.hint || ui.news || ui.danger), touch, walk) : null; const told0 = tips.now(); const showTap = told0 === 'tap'; const meansMake = tip ? tips.make() : null; const [lately, setLately] = useState<string | null>(null); useEffect(() => { if (told0) setLately(meansMake); }, [told0, meansMake]); /* also on the page behind Make, which hides the line */
+  const spotOn = tip && ui && told0 !== 'tap' ? tips.at(ui) : null; useEffect(() => { engine.current?.hintTap(showTap); }, [showTap]); useEffect(() => { if (!showTap) engine.current?.mark(spotOn); }, [showTap, spotOn, ui?.me && ui.v ? placeOf(ui.v.w as World, ui.me) : null]);
+  /* a sign that has just been put up is asked for a name, once; one that stood there when the game was opened can be named on its card */
+  const bare = stage === 'play' && ui?.v ? unnamed(ui.v.w as World)?.id ?? null : null; const signs = useRef<{ of: Session | null; asked: Set<string> }>({ of: null, asked: new Set() }); const [sign, setSign] = useState<ThingId | null>(null);
+  useEffect(() => { if (stage !== 'play' || !ui?.v) return; const q = signs.current; if (q.of !== session.current) { q.of = session.current; q.asked = new Set(bare ? [bare] : []); return; } if (!bare || q.asked.has(bare) || over || passed || picked || placing) return; q.asked.add(bare); setSign(bare); setOver('name'); }, [stage, bare, over, passed, picked, placing, !!ui?.v]);
+  const nameIt = (name: string): void => { const t = sign && engine.current?.world()?.things[sign]?.town; setOver(null); if (t) engine.current?.give('homes/name', { town: t, name }); };
   const nobody = ui?.nobody ?? null; const helper = useMemo(() => (ui?.me && ui.me.down !== null ? nearest(ui, ui.me) : null), [ui]);
   const press = (k: string, shift: boolean): boolean => {
     const e = engine.current; if (!e || !ui) return false; const o = (i: number): void => { const q = steady.key(i, performance.now()); if (q) doIt(q); else if (steady.young(i, performance.now())) changed(); };
@@ -139,8 +148,8 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   };
   const pressed = useRef(press); pressed.current = press;
   useEffect(() => {
-    const onButton = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && !!e.target.closest('button, input, a');
-    const down = (e: KeyboardEvent): void => { if (e.ctrlKey || e.metaKey || e.altKey || stageNow.current !== 'play') return; const k = e.key.toLowerCase(); if ((k === 'enter' || k === ' ') && onButton(e)) return; if (e.repeat && !k.startsWith('arrow')) return; if (pressed.current(k, e.shiftKey)) e.preventDefault(); };
+    const onButton = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && !!e.target.closest('button, input, a'); const writes = (e: KeyboardEvent): boolean => e.target instanceof HTMLInputElement;
+    const down = (e: KeyboardEvent): void => { if (e.ctrlKey || e.metaKey || e.altKey || stageNow.current !== 'play') return; const k = e.key.toLowerCase(); if ((k === 'enter' || k === ' ') && onButton(e)) return; if (writes(e) && k !== 'escape') return; /* a name is being written */ if (e.repeat && !k.startsWith('arrow')) return; if (pressed.current(k, e.shiftKey)) e.preventDefault(); };
     const up = (e: KeyboardEvent): void => { engine.current?.key(e.key.toLowerCase(), false); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, []);
@@ -192,16 +201,17 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           {free && <div className="gw-sq">
             {shown.map((o, i) => o && <Square key={i} slot={i} narrow={!pad && where === 'row' && window.innerWidth < 470} o={o} main={i === 0 && !o.whyNot} k={byKeys ? KEYS[i] : undefined} begun={begun(ui, o)} young={steady.young(i, performance.now())} hold={() => { pressing.current = true; meant.current = o; early.current = steady.young(i, performance.now()); }} act={(finger) => { if (!finger || !early.current) doIt((finger && meant.current) || o); else changed(); meant.current = undefined; }} />)}
             {rest.length > 0 && <Plain slot={BUTTONS - 1} id="more" name="More" pic={MORE} k={byKeys ? 'F' : undefined} young={steady.young(BUTTONS - 1, performance.now())} hold={() => { early.current = steady.young(BUTTONS - 1, performance.now()); }} act={(finger) => { if (!finger || !early.current) setOver('more'); else changed(); }} />}
-            {makeable.length > 0 && <Plain slot={BUTTONS} id="make" name="Make" pic={MAKE} k={byKeys ? 'M' : undefined} act={() => setOver('make')} />}
+            {makeable.length > 0 && <Plain slot={BUTTONS} id="make" name="Make" meant={!!meansMake} pic={MAKE} k={byKeys ? 'M' : undefined} act={() => setOver('make')} />}
           </div>}
         </div>
         <div className="gw-ring" ref={float} aria-hidden="true"><span /></div>
-        {picked && ui.v && engine.current?.world() && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} />}
+        {picked && ui.v && engine.current?.world() && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} name={(x) => { engine.current?.pick(null); setSign(x); setOver('name'); }} />}
         {nobody === 'left' && <Again e={engine.current!} s={session.current!} />}
         {over === 'more' && <Sheet title="What can be done here" close={() => setOver(null)}><div className="gb-grid">{rest.map((o) => <Square key={words(o.say)} o={o} begun={begun(ui, o)} act={() => { setOver(null); doIt(o); }} />)}</div></Sheet>}
-        {over === 'make' && <Sheet title="Make something" close={() => setOver(null)}><div className="gb-grid">{makeable.map((o) => <Square key={o.say.key + words(o.say)} o={o} begun={begun(ui, o)} act={() => make(o)} />)}</div>{!makeable.length && <p className="gw-none">Nothing can be made right now.</p>}</Sheet>}
+        {over === 'name' && <Sheet title="A name for this town" close={() => setOver(null)}><style>{NAMING_CSS}</style><Naming keys={byKeys} give={nameIt} close={() => setOver(null)} /></Sheet>}
+        {over === 'make' && <Sheet title="Make something" close={() => setOver(null)}><div className="gb-grid">{inOrder(makeable).map((o) => <Square key={makes(o) + words(o.say)} o={o} begun={begun(ui, o)} meant={makes(o) === lately} act={() => { setLately(null); make(o); }} />)}</div>{!makeable.length && <p className="gw-none">Nothing can be made right now.</p>}</Sheet>}
         {over === 'news' && <Sheet title="What has happened" close={() => setOver(null)}><NewsList news={[...(session.current?.w.news ?? [])].filter((n) => n.weight >= 2).slice(-8).reverse()} /></Sheet>}
-        {passed && <Sheet title={passed.days > 1 ? `${passed.days} days went by` : passed.days === 1 ? 'A day went by' : 'Some hours went by'} close={() => setPassed(null)}><NewsList news={passed.news.slice(-8)} /><div className="gw-row"><button className="main" onClick={() => setPassed(null)}>Go on</button></div></Sheet>}
+        {passed && <Sheet title={passed.days > 1 ? `${passed.days} days went by` : passed.days === 1 ? 'A day went by' : 'Some hours went by'} close={() => setPassed(null)}><NewsList news={account(passed.news)} /><div className="gw-row"><button className="main" onClick={() => setPassed(null)}>Go on</button></div></Sheet>}
       </>}
       {stage === 'passing' && passing && <div className="gw-mid" role="status"><h2>While nobody was here</h2><p>{passing[1] > 1 ? `Day ${Math.max(1, passing[0])} of ${passing[1]}` : 'The hours go by'}</p><span className="gw-bar"><u style={{ width: `${Math.round((passing[0] / passing[1]) * 100)}%` }} /></span></div>}
       {stage === 'lost' && lost && <div className="gw-mid" role="alert"><h2>{lost.name} cannot be opened</h2>
@@ -256,24 +266,25 @@ const NewsList = ({ news }: { news: News[] }): ReactNode => (news.length ? <ul c
 
 /** A panel over everything but the edge of the valley. The keys stay in it until it is closed. */
 function Sheet({ title, close, children }: { title: string; close(): void; children: ReactNode }) {
-  const el = useRef<HTMLElement>(null); useEffect(() => { const l = el.current?.querySelectorAll<HTMLElement>('button'); (l?.[1] ?? l?.[0])?.focus({ preventScroll: true }); }, []);
-  const keep = (e: ReactKey): void => { if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const l = [...(el.current?.querySelectorAll<HTMLElement>('button') ?? [])]; if (!l.length) return; e.preventDefault(); const i = l.indexOf(document.activeElement as HTMLElement); const d = e.key === 'ArrowUp' || e.shiftKey ? -1 : 1; l[(i + d + l.length) % l.length].focus(); };
+  const el = useRef<HTMLElement>(null); useEffect(() => { const l = el.current?.querySelectorAll<HTMLElement>('button'); if (!el.current?.contains(document.activeElement)) (l?.[1] ?? l?.[0])?.focus({ preventScroll: true }); }, []);
+  const keep = (e: ReactKey): void => { if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const l = [...(el.current?.querySelectorAll<HTMLElement>('button, input') ?? [])]; if (!l.length) return; e.preventDefault(); const i = l.indexOf(document.activeElement as HTMLElement); const d = e.key === 'ArrowUp' || e.shiftKey ? -1 : 1; l[(i + d + l.length) % l.length].focus(); };
   return <div className="gw-over" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}><section ref={el} role="dialog" aria-label={title} onKeyDown={keep}><header><h2>{title}</h2><button className="x" onClick={close} aria-label="Close"><Icon of="close" /></button></header>{children}</section></div>;
 }
 /** Somebody or something, as it is just now. */
-function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean }) {
+function Card({ ui, picked, e, keys, name }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean; name(sign: ThingId): void }) {
   const v = ui.v!; const w = e.world()!; const p = w.people[picked as PersonId]; const x = w.things[picked as ThingId]; const town = w.towns[picked as `t${number}`];
-  const pile = !!x && x.id === pileOf(w); const isStore = !!town || pile || Object.values(w.towns).some((t) => t.store === x?.id); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
+  const pile = !!x && x.id === pileOf(w); const isTown = !!town || (!!x && isStore(x)); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
   const line = p && (p.down !== null ? 'Cannot walk' : p === ui.me ? 'Played right now' : p.plan ? words(p.plan.why) : 'Nothing to do right now'); const job = p && jobOf(p);
   /* once a button of the card has been reached by the keys, Tab goes through them and leaves the valley alone */ const keep = (k: ReactKey): void => { if (k.key !== 'Tab') return; const l = [...(box.current?.querySelectorAll<HTMLElement>('button, input') ?? [])].filter((b) => b.offsetParent); if (!l.length) return; k.preventDefault(); k.stopPropagation(); l[(l.indexOf(document.activeElement as HTMLElement) + (k.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }; const den = x?.kind === 'wolves/den';
-  const title = p ? p.name : town ? town.name : pile ? 'The pile at the camp' : isStore ? `The store of ${Object.values(w.towns).find((t) => t.store === x!.id)!.name}` : x ? thingName(x) : '';
+  const title = p ? p.name : town ? townName(town) : pile ? 'The pile at the camp' : x ? thingName(x) : ''; const of = x && x.town && !pile && (isTown || x.kind === 'homes/sign') ? w.towns[x.town] : null; // whose basket, store or sign it is, once it has a name
   if (!p && !x && !town) return null; const go = goOf(e, picked);
   return (
     <aside ref={box} className={`gw-card${all ? ' all' : ''}`} role="dialog" aria-label={title} onKeyDown={keep}>
       <header>{p && <span className="gw-face"><Picture pic={cardPic(lookOf(w, p), p.trait, ask.traits.level(w, p.id))} scale={2} crop={[-11, -30, 22, 32]} /></span>}
-        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}{job ? ` ${job}` : ''} · {w.towns[p.stays ?? p.town]?.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
+        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}{job ? ` ${job}` : ''}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
         <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
-      {PANELS.filter((q) => q.slot === (isStore ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
+      {PANELS.filter((q) => q.slot === (isTown ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
+      {x?.kind === 'homes/sign' && x.town && w.towns[x.town] && !w.towns[x.town].name && <><p>No name is on it yet, so this is still a camp.</p><button className="main" data-do="name-sign" onClick={() => name(x.id)}>Name it</button></>}
       <button className="gw-andmore" data-do="and-more" onClick={() => setAll(true)}>And more</button>
       {(!p || p !== ui.me) && <div className="gw-row">
         {ui.me && ui.me.down === null && ui.me.land === v.land && go && <button className="quiet" onClick={() => lead(e, go)}><span>{go.say}{go.note && <small>{go.note}</small>}</span>{keys && <kbd>G</kbd>}</button>}
@@ -292,7 +303,7 @@ function First({ first, who, choose, give, engine, speed, back }: { first: Retur
   const look = (i: 0 | 1) => lookOf(first.w, first.two[i]);
   return (
     <section className="gw-first" ref={el}>
-      <h1>{first.begin.town}</h1><p>Two people in a valley, and what lies between them. Choose one of them and a gift, and the day begins.</p>
+      <h1>Two people in a valley</h1><p>Nothing is built yet, and something lies between them. Choose one of them and a gift, and the day begins.</p>
       <h2 id="gw-who">{trait && who === null ? 'Who gets it, and the day begins' : 'Who to play'}</h2>
       <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={cardPic(look(i), who === i && trait ? trait : null, 1)} scale={3} crop={[-12, -30, 24, 33]} /><span className={first.two[i].name.length > 7 ? 'long' : undefined}>{first.two[i].name}</span></button>)}</div>
       <h2 id="gw-gift">{who === null ? 'A gift for them' : `A gift for ${first.two[who].name}, and the day begins`}</h2>
@@ -303,8 +314,8 @@ function First({ first, who, choose, give, engine, speed, back }: { first: Retur
 }
 /** Nobody lives here any more: two more come into the same valley. */
 function Again({ e, s }: { e: Engine; s: Session }) {
-  const names = useMemo(() => firstNames(s.w.seed, Math.floor(s.w.t / 14400) + 1), [s]); const sites = mapOf(s.w, 'l0_0').sites; const n = Object.keys(s.w.towns).length; const [who, setWho] = useState<0 | 1>(0);
-  const come = (trait: Trait): void => { s.give('life/begin-again', { town: sites[n % sites.length].name, names, who, trait }, 'u0'); s.run(1); const p = peopleOf(s.w)[who]; if (p) { s.give('world/be', p.id); s.run(1); e.play(s, mapOf, true); void s.store(true); } };
+  const names = useMemo(() => firstNames(s.w.seed, Math.floor(s.w.t / 14400) + 1), [s]); const [who, setWho] = useState<0 | 1>(0);
+  const come = (trait: Trait): void => { s.give('life/begin-again', { names, who, trait }, 'u0'); s.run(1); const p = peopleOf(s.w)[who]; if (p) { s.give('world/be', p.id); s.run(1); e.play(s, mapOf, true); void s.store(true); } };
   return <div className="gw-mid" role="dialog" aria-label="Nobody lives here"><h2>Nobody lives in this valley any more</h2><p>What was built still stands. Two more people are on their way.</p>
     <div className="gw-row">{([0, 1] as const).map((i) => <button key={i} className={who === i ? 'main' : 'quiet'} aria-pressed={who === i} onClick={() => setWho(i)}>{names[i]}</button>)}</div>
     <div className="gw-gifts">{TRAITS.map((t) => <button key={t} onClick={() => come(t)}><Gift t={t} d={lookOf(s.w, { look: who, born: -400 } as Person)} /></button>)}</div></div>;
