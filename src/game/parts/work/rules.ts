@@ -66,13 +66,22 @@ const wet = (g: string, c: Cell): boolean => { const u = c % WIDE; for (let dv =
 /** What the land has about a cell, as the crow flies and whatever is built: looked up once. */
 interface About { trees: Survey['trees']; cells: Cell[]; banks: Cell[]; grass: Cell[] }
 const abouts = new WeakMap<Survey, Map<Cell, About>>();
-const apart = (l: readonly Cell[], gap: number, n: number): Cell[] => { const out: Cell[] = []; for (const c of l) if (!out.some((x) => apart2(x, c) < gap)) { out.push(c); if (out.length === n) break; } return out; };
+const apart = (l: readonly Cell[], gap: number, n: number): Cell[] => { // whatever is too close to one that was taken is marked, so that nobody asks each of them
+  const out: Cell[] = []; const shut = new Uint8Array(WIDE * HIGH); const r = Math.ceil(Math.sqrt(gap)); for (const c of l) if (!shut[c]) { out.push(c); if (out.length === n) break; const u = c % WIDE; const v = Math.floor(c / WIDE); for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv < gap && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) shut[c + dv * WIDE + du] = 1; } return out;
+};
+/** The same of a whole bank, in no order: a town after another begins from it. */
+interface Bank { trees: Survey['trees']; wood: Cell[]; banks: Cell[]; grass: Cell[] }
+const sides = new WeakMap<Survey, Map<string, Bank>>();
+function bankOf(w: World, land: LandId, side: 'h' | 'f'): Bank {
+  const s = w.lands[land].survey; let m = sides.get(s); if (!m) sides.set(s, m = new Map()); let k = m.get(side); if (k) return k; const na = s.places.narrows; const g = gridOf(w, land).ground; k = { wood: [], banks: [], grass: [], trees: s.trees.filter(([, c, tall]) => sideOf(w, land, c) === side && !(tall && na !== undefined && apart2(c, na) <= 11)) }; m.set(side, k);
+  for (let c = 0; c < g.length; c++) { if ((g[c] !== '.' && g[c] !== 'w') || sideOf(w, land, c) !== side) continue; (g[c] === 'w' ? k.wood : k.grass).push(c); if (wet(g, c)) k.banks.push(c); } return k;
+}
+/** The nearest first, and of two as near the one with the smaller number: the distance goes in front of the number and they are sorted as numbers, which takes a tenth of the time. */
+const nearFirst = (l: readonly Cell[], at: Cell): Cell[] => { const N = WIDE * HIGH; return Array.from(Float64Array.from(l, (c) => apart2(c, at) * N + c).sort(), (n) => n % N); };
 function aboutOf(w: World, land: LandId, at: Cell): About {
-  const s = w.lands[land].survey; let m = abouts.get(s); if (!m) abouts.set(s, m = new Map()); const old = m.get(at); if (old) return old;
-  const side = sideOf(w, land, at); const na = s.places.narrows; const g = gridOf(w, land).ground; const near0 = (a: Cell, b: Cell): number => apart2(a, at) - apart2(b, at) || a - b; const wood: Cell[] = []; const banks: Cell[] = []; const grass: Cell[] = [];
-  for (let c = 0; c < g.length; c++) { if ((g[c] !== '.' && g[c] !== 'w') || sideOf(w, land, c) !== side) continue; if (g[c] === 'w') wood.push(c); else if (apart2(c, at) <= 100) grass.push(c); if (wet(g, c)) banks.push(c); }
-  const trees = s.trees.filter(([, c, tall]) => sideOf(w, land, c) === side && !(tall && na !== undefined && apart2(c, na) <= 11)).sort((a, b) => near0(a[1], b[1]) || a[0] - b[0]);
-  const k = { trees, cells: apart(wood.sort(near0), 16, 96), banks: apart(banks.sort(near0), 4, 32), grass: grass.sort(near0) }; m.set(at, k); return k;
+  const s = w.lands[land].survey; let m = abouts.get(s); if (!m) abouts.set(s, m = new Map()); const old = m.get(at); if (old) return old; const all = bankOf(w, land, sideOf(w, land, at));
+  const of = new Map<Cell, Survey['trees']>(); for (const t of all.trees) { const l = of.get(t[1]); if (l) l.push(t); else of.set(t[1], [t]); } const trees = nearFirst([...of.keys()], at).flatMap((c) => of.get(c)!.sort((a, b) => a[0] - b[0]));
+  const k = { trees, cells: apart(nearFirst(all.wood, at), 16, 96), banks: apart(nearFirst(all.banks, at), 4, 32), grass: nearFirst(all.grass.filter((c) => apart2(c, at) <= 100), at) }; m.set(at, k); return k;
 }
 const TOO_FAR = 200_000; // a walk nobody sets out on to fetch something
 const downs = new WeakMap<readonly number[], Set<number>>(); const downOf = (l: readonly number[]): ReadonlySet<number> => { let s = downs.get(l); if (!s) downs.set(l, s = new Set()); for (let i = s.size; i < l.length; i++) s.add(l[i]); return s; };

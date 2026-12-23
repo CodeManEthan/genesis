@@ -3,7 +3,7 @@ import {
   FEEDS, GOODS, HIGH, HOUR, MEAL, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, carries, dayOf, doneKey, feeds, fills, gridOf, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, tally, thingsOf, whereIs } from '../../core.ts';
 import { FULL, armed, frees, full, goAnd, has, isCell, lack, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
@@ -34,10 +34,16 @@ function landOf(w: World, land: LandId): Kept {
 }
 /** The trees and the cells with berries on one bank, the nearest first. Left out: a tall tree by the narrows, which may be wanted across them. */
 function woodsBy(w: World, land: LandId, c: Cell): Woods {
-  const k = landOf(w, land); let l = k.from.get(c); if (l) return l; const s = w.lands[land].survey; const side = sideOf(w, land, c); const na = s.places.narrows; const ground = gridOf(w, land).ground;
-  const trees = s.trees.filter(([, at, tall]) => sideOf(w, land, at) === side && !(tall && na !== undefined && apart2(at, na) <= 11)).sort((a, b) => apart2(a[1], c) - apart2(b[1], c) || a[0] - b[0]);
-  const cells: Cell[] = []; for (let i = 0; i < ground.length; i++) if (ground[i] === 'w' && sideOf(w, land, i) === side) cells.push(i); cells.sort((a, b) => apart2(a, c) - apart2(b, c) || a - b);
-  k.from.set(c, l = { trees, cells }); return l;
+  const k = landOf(w, land); let l = k.from.get(c); if (l) return l; const s = w.lands[land].survey; const side = sideOf(w, land, c); const na = s.places.narrows; let trees: Survey['trees'] | null = null; let cells: Cell[] | null = null;
+  /* Each is put in order when it is first asked for. The distance goes in front of the number: so they are sorted as plain numbers, which takes a tenth of the time. */
+  l = {
+    get trees() {
+      if (trees) return trees; const by = new Map<number, Survey['trees'][number]>(); const l: number[] = []; for (const t of s.trees) if (sideOf(w, land, t[1]) === side && !(t[2] && na !== undefined && apart2(t[1], na) <= 11)) { by.set(t[0], t); l.push(apart2(t[1], c) * 1e6 + t[0]); }
+      return trees = Array.from(Float64Array.from(l).sort(), (n) => by.get(n % 1e6)!);
+    },
+    get cells() { if (cells) return cells; const { ground } = gridOf(w, land); const l: number[] = []; for (let i = 0; i < ground.length; i++) if (ground[i] === 'w' && sideOf(w, land, i) === side) l.push(apart2(i, c) * 1e6 + i); return cells = Array.from(Float64Array.from(l).sort(), (n) => n % 1e6); },
+  };
+  k.from.set(c, l); return l;
 }
 /** Trees that are down. The list only grows, so the set is brought up to its length. */
 function felled(w: World, land: LandId): Set<number> { const l = w.lands[land].felled; let s = downs.get(l); if (!s) downs.set(l, s = new Set()); for (let i = s.size; i < l.length; i++) s.add(l[i]); return s; }
@@ -155,11 +161,10 @@ function cartBy(w: World, p: Person, c: Cell): Cell | null {
   return best;
 }
 /** How many are at one kind of work, or on their way to it, on each cell. `but`: leave them out. */
-function atWork(w: World, land: LandId, kind: Kind, but: Person): Map<Cell, number> {
-  const m = new Map<Cell, number>();
-  for (const q of peopleIn(w, land)) if (q.plan && q !== but) for (const s of q.plan.steps) if (s.do === 'act') { if (s.act.kind === kind && typeof s.act.on === 'number') m.set(s.act.on, (m.get(s.act.on) ?? 0) + 1); break; }
-  return m;
+function atWork(w: World, land: LandId, kind: Kind, but: Person): { get(c: Cell): number | undefined } {
+  const all = tally(w, land, 'hands', outAt); const own = outAt(but); return { get: (c) => { const k = `${kind}|${c}`; const n = all.get(k); return n === undefined ? n : n - (own === k ? 1 : 0); } };
 }
+const outAt = (p: Person): string | undefined => { if (p.plan) for (const s of p.plan.steps) if (s.do === 'act') return typeof s.act.on === 'number' ? `${s.act.kind}|${s.act.on}` : undefined; return undefined; };
 
 /* ---- the work is done ---- */
 function ready(w: World, p: Person, act: Act): boolean {

@@ -141,9 +141,11 @@ const AROUND: readonly (readonly [number, number])[] = (() => { const l: [number
 function spotFor(w: World, t: Town): Cell {
   const at = w.things[t.store]?.at ?? t.at; const side = sideOf(w, t.land, at); const { not } = sliceOf(w); const su = at % WIDE; const sv = Math.floor(at / WIDE);
   const k = landOf(w, t.land); const { felled } = w.lands[t.land]; const hidden = (c: Cell): boolean => about(c, 2, 0, 5).some((x) => x > c && k.at.get(x)?.some((id) => !felled.includes(id))); // behind a tree nobody sees it go up
+  const shut = new Uint8Array(WIDE * HIGH); const close = (c: Cell, r: number): void => { const u = c % WIDE; const v = Math.floor(c / WIDE); for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) shut[c + dv * WIDE + du] = 1; };
+  for (const x of thingsOf(w, t.land)) if (x.beds || x.kind === 'homes/site' || x.kind === 'food/field') close(x.at, 5); else if (x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind === 'homes/barrel') close(x.at, 2); // too near to those for `barred`, whatever else there is
   for (const [cleared, seen, from, to] of [[false, true, 0, 196], [false, false, 0, 196], [true, false, 0, 196], [true, false, 197, 484]] as const) for (const [du, dv] of AROUND) {
     const far = du * du + dv * dv; if (far < from) continue; if (far > to) break;
-    const u = su + du; const v = sv + dv; const c = v * WIDE + u; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || apart2(c, t.at) > to || sideOf(w, t.land, c) !== side || not.some(([l, x]) => l === t.land && apart2(x, c) <= 9)) continue;
+    const u = su + du; const v = sv + dv; const c = v * WIDE + u; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || shut[c] || apart2(c, t.at) > to || sideOf(w, t.land, c) !== side || not.some(([l, x]) => l === t.land && apart2(x, c) <= 9)) continue;
     if ((!seen || !hidden(c)) && plot(w, t.land, c, cleared) && cost(w, t.land, c, at) < 100_000) return c;
   }
   return -1;
