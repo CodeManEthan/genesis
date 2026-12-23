@@ -47,7 +47,7 @@ Owns `src/game/parts/homes/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `pan
 
 `ready` for `homes/build` is false while nothing lies there to build with, so a piece waits for its load; the offer then has `whyNot: homes/needs-first`. With four at it or on their way the offer has `whyNot: homes/elbows`, which says no number, and whoever nobody steers does something else.
 A free bed is `beds` less everybody with a `sleep` or `rested` step for that thing in their plan. A thing with beds and `town: null` is anybody's.
-A house is **12 wood and 12 pieces of 300 ticks**, 180 hand-seconds. Each piece pays its own load, so the stack shows what is left. With the last piece of anything `done` gives `pay`, `gone` for the mark and `thing` for what stands there. The first basket or store becomes `Town.store`; a wooden one takes that place from a basket. Its `grade` is what `offers.jobs.makes(w, who, 'homes/build')` says of whoever ends it, and the beds go by it. Up to four people work on one site; whoever finishes a piece begins the next.
+A house is **12 wood and 12 pieces of 800 ticks**, 480 hand-seconds. Each piece pays its own load, so the stack shows what is left. With the last piece of anything `done` gives `pay`, `gone` for the mark and `thing` for what stands there. The first basket or store becomes `Town.store`; a wooden one takes that place from a basket. Its `grade` is what `offers.jobs.makes(w, who, 'homes/build')` says of whoever ends it, and the beds go by it. Up to four people work on one site; whoever finishes a piece begins the next.
 An easy way to house somebody is a fire: a little wood and one tired person, every night. The hard way is a house, once. A long house for eight is a master's work and belongs to [jobs](jobs.md).
 **Making a rough house sound** is `jobs/mend`. When it is done `jobs` sends the entry `homes/sound`, `d` the thing, from `u0` only: `grade` `'sound'`, `beds: 3`. For anything but a rough house it gives `[]`.
 
@@ -82,15 +82,15 @@ An easy way to house somebody is a fire: a little wood and one tired person, eve
 
    | Task | When | Steps | Hands |
    | --- | --- | --- | --- |
-   | `homes/timber-<site>` | It is short of `of`, and the stores have some, of wood more than 2 | Go to the nearest store that has it, take two arms full, go to the site, put | What is missing or can be spared by the armful, 3 at most |
+   | `homes/timber-<site>` | It is short of `of`, and the stores have some, of wood more than 4 | Go to the nearest store that has it, take two arms full, go to the site, put | What is missing or can be spared by the armful, 3 at most |
    | `homes/build-<site>-<k>`, `k` 0 to 3 | Something to build with lies there | Go to a place of their own about the site, `homes/build` for 2,400 ticks at most, a third of that after 15:00 | 1 each |
 
-   A mark is built whether or not somebody is bedless. A mark that is only reached through the shallows gets no tasks. The stores keep 2 wood for the fire, which takes one at a time.
+   A mark is built whether or not somebody is bedless. A mark that is only reached through the shallows gets no tasks. The stores keep 4 wood for the fire.
 8. **Whose house.** At each `hour` anything of this part but a sign with `town: null`, or of a town with nobody left in it, joins the nearest town where somebody lives whose middle is within 22 cells and no farther than that of its own. So whoever comes to an empty place finds its houses theirs. A thing of nobody's also joins a town that was just founded there.
 9. **Water.** Without a barrel everybody unsteered goes to the nearest bank once a day, from 8 to 12 on by their number, and drinks. Whoever is steered has the button, and is told at 16 (`homes/drink-yet`) if they have not. With a barrel at home, at the `hour` that is 19 everybody of the town who is in the land and has not drunk takes 1 water out of its barrels, each evening beginning with somebody else. Whoever has drunk nothing by then is in `dry` and wakes worn; not before `offers.life.met`, not on a town's first evening, and without a barrel not whoever is on a trip, in a squad on its way, down, or more than 1,500 ticks from water. How much is kept is `Town.keeps`, and carrying it is a task of `work`. No barrel comes by itself. The entry `homes/pour` `{ at }` is a plan with one `put`, offered with water in the arms or the cart within 2.4 cells of a barrel with room. Rank 1, before the `put` of `hands`.
 10. **Nothing is begun by itself.** Marks are only ever made by whoever is steered.
 11. **Closed:** all of it goes on by the hour. A night in the open takes health only where `canHurt` in `src/game/closed.ts` says so. Half a house stays half a house, and nothing falls down.
-12. **Somebody alone** can build a house: 180 seconds of work, over as many days as they like. If everybody has died, houses and sites stay as they are, until somebody lives there again.
+12. **Somebody alone** can build a house: 480 seconds of work, over as many days as they like. If everybody has died, houses and sites stay as they are, until somebody lives there again.
 13. **The story's step.** In `l0_0`, once `offers.life.met`, `goal` points to the first mark: `homes/go-on` when something lies there to build with, else `homes/from-store` at a store that has it, else `homes/to-stack` before the mark. Whoever is controlled and has water in the arms is shown the barrel first, `homes/to-barrel`. Nothing marked: null. Nothing waits for it.
 14. **The morning says why.** Whoever is controlled and wakes worn has one line of news: no water, no sleep, the fire went out, or the bare ground. At 16, where somebody is controlled, one line says so if the barrel does not hold enough for the evening.
 
@@ -110,7 +110,7 @@ Every state is on `sheet.tsx`, by day and by night, with its line of coverage.
 
 | Check | Fails when |
 | --- | --- |
-| A house by 1, 2 and 4 people, timber at hand | Not 3,600 ticks of work, give or take 1 in 100; four are under 3.5 times as fast as one |
+| A house by 1, 2 and 4 people, timber at hand | Not 9,600 ticks of work, give or take 1 in 100; four are under 3.5 times as fast as one |
 | Four on a site with timber for 5 pieces | More than 5 are built, or a load is lost from the sum |
 | Walk away at every piece and come back 10 days later, open and closed | `built` or the timber differs |
 | Two people and two who join, a house marked for them and nobody steering, 100 valleys, 10 days | Fewer than 98 have a bed for each of them |
@@ -133,10 +133,11 @@ Every state is on `sheet.tsx`, by day and by night, with its line of coverage.
 | A sign by the camp, one far off, names that are none, `homes/live` | It names or founds the wrong thing; nonsense changes a name; somebody else moves too |
 | Two in a little shelter, and a third | They wake other than rested and one health better, the third is let in, it counts as a bed, or goes before a free one |
 | 90 spots for small things in each of 20 valleys | `fits` and what is done differ, one stands on water, a way, a doorstep or another thing |
+| A camp of two with a fire and no house or barrel, six days | Anybody goes without water on an evening |
 | Six without a barrel, four days; one steered who does not drink, and then does | Somebody unsteered goes without; the steered one is not told, not tired, or tired after drinking |
 | Four marks at once; thirty people for four days with nothing marked | Not all stand after 60 hours; anything of `homes` or a store is there that was not |
 | A slice, a barrel and a mark from before | A house of theirs, twenty loads or a bed is lost |
-| Eight who only stay in a town | More than three fetch water at once, or the store is left under 2 wood |
+| Eight who only stay in a town | More than three fetch water at once, or the store is left under 4 wood |
 | A given bed; the fire by the store at dusk | Somebody else lies in it before 21; it goes out |
 | By touch alone at 390 x 844, and by the keys alone at 1280 x 800: lay out, stack, build, lie down, draw and pour; two valleys and one, or `touch 30` | Any step has no button, the page complains, or whoever slept in the house wakes worn |
 
