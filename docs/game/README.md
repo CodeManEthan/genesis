@@ -79,7 +79,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | **Still being decided:** what may happen to anybody while the game is closed. The core decides nothing, and each part says its own rule in its own brief. For now nobody dies, leaves, joins or is born then | Coming back is to people the player knows |
 | A year is 48 days; children help at 2 and are grown at 5 | A child grows up within a month of play. How long people live is not settled, and no rule asks |
 | Food by hand takes a minute and a half a load | With less, a town of thirty has nothing to do for half the day |
-| A town of twelve or more always lays the great way, with up to one in four of its people | Work that is never short, that anybody can see, and that ends in roads |
+| Nobody lays a road, puts up a yard or marks anything by themselves. They gather, carry, cook, make their tools and build what was marked | What stands in the valley is there because somebody wanted it |
 | A good builder makes a rough house sound before anything else | Every early house was rough, and stayed so |
 | Places with game fill up as quickly as places with fish | Hunters were scarce |
 | Hunting gives meat, all else that is eaten is food. A load of food is one meal, two loads of meat are three. A town has no beasts of its own | One table, `FEEDS`, says what feeds how much |

@@ -39,7 +39,7 @@ One name for each thing, here and on the screen. On the left is what the code ca
 | `wolves/den`, `wolves/great` | wolf den, big tree |
 | `jobs/snare`, `jobs/run` | traps, animal tracks |
 | `jobs/net`, `jobs/draught` | big net, medicine |
-| `work/way`, `work/road` | big road, a piece of it |
+| `work/road` | big road, only in older games |
 | `homes/site` | house being built |
 
 | Places | On the map | In a line |

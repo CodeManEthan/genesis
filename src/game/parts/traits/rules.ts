@@ -2,6 +2,7 @@
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
 import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type Squad, type ThingId, type Trait, type World } from '../../types.ts';
 import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, ranked, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
+import { seen } from '../../closed.ts';
 import { text } from './words.ts';
 
 /* ---- what is kept ----
@@ -52,12 +53,11 @@ function rowsIn(s: Slice, land: LandId): Rows { const text = s.lands[land] ?? ''
 /** How well somebody works until the next hour. */
 export function liftOf(w: Readonly<World>, p: Person): number { const s = w.slices.traits as Slice | undefined; return s?.lands ? rowsIn(s, p.land).get(p.id)?.lift ?? 100 : 100; }
 
-/* ---- what traits do while the game is closed ----
- * The foundation decides nothing about it. This is a choice, it stands here and nowhere else, and it may change. */
+/* Closed or open: what goes on is said in closed.ts. */
 const OPEN = { grows: true, shrinks: true, eats: true, says: true };
 /** All of it goes on as it is, but nothing is said: a new level is news once somebody is back. Only for whoever stands still with a trip nothing passes, open or closed. */
-const CLOSED: typeof OPEN = { grows: true, shrinks: true, eats: true, says: false };
-const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
+const UNSEEN: typeof OPEN = { grows: true, shrinks: true, eats: true, says: false };
+const holds = (w: World): typeof OPEN => (seen(w) ? OPEN : UNSEEN);
 
 const BESIDE = 72; // 8.5 cells, squared
 const FAR = 289; // 17 cells, squared
