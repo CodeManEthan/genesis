@@ -1017,7 +1017,7 @@ Every part offers what can be done by its own rules, and nine of them in one pla
 - **The same thing from two places is one button.** Wood from the pile, the store and the cart made three. What lies loose goes first; the others are there once it is gone.
 - **Past the sixth** only some stay: goods that can be picked up, or something in a store could not be reached; what has a high rank; putting down, and letting go of the cart. The rest shows after a step to the side. In the scenes of the check it is six at most.
 - **A belt.** A torch in the hand and a spear for the hunt ruled each other out, and each change of the hand left something lying about. Now a spear and a bow stay with whoever has them. The field is left out when it is empty, so that a copy of many people does not grow.
-- **Tried and dropped:** cutting off everything past the sixth. It hid what a store held, and the shaft of a cart could not be let go of beside a full store.
+- **Tried and dropped:** cutting off everything past the sixth. It hid what a store held, and one load in the arms could not be laid down beside a full store.
 
 ### Checks that were changed, and what each still catches
 
