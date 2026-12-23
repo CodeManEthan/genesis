@@ -9,7 +9,7 @@ export const text: Record<string, string> = {
   rest: 'Sleep here', 'rest-out': 'Sleep on the ground', 'take-up': 'Take the {what}',
   'sack-out': 'Make a sack', 'sack-out+': 'Out of long grass, the torch goes out', 'take-up-out': 'Take the {what}', 'take-up-out+': 'The torch goes out',
   'forage-his': 'Pick berries', 'forage-his+': 'If the boar runs at them: {n} health', 'fell-his': 'Cut down tree', 'fell-his+': 'If the boar runs at them: {n} health', 'hunt-his': 'Hunt animals', 'hunt-his+': 'If the boar runs at them: {n} health',
-  'build-cart-on': 'Finish the cart', 'build-cart-rough': 'Build a cart', 'build-cart-rough+': 'Rough: room for {n}, not 8',
+  'build-cart-on': 'Finish the cart', 'build-cart-rough': 'Build a cart', 'build-cart-rough+': 'Rough: room for {n}, not eight',
   /* why not */
   full: 'Hands full', needs: 'Needs {n} {what}', 'in-arms': 'Pick up {what} first', 'no-grass': 'Needs long grass', 'let-go': 'Let go of cart first', 'needs-spear': 'Needs a spear or bow', 'no-way': 'Too much to carry that way',
   /* why not on the spot that was picked */

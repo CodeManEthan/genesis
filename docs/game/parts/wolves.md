@@ -36,7 +36,7 @@ Owns `src/game/parts/wolves/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sh
 | `wolves/fell`, 4 | `state` over 0, within 2.4 cells of a great tree | The tree | 360 | | `gone`, and a `hands/heap` of 10 wood of the feller's town |
 | `wolves/wear`, 3, `own` | Within 2.4 cells of a pelt | The pelt | 40 | | `wear: 'pelt'`; what was worn before is left there |
 
-Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cells (`whereIs`). `ready` adds them up and asks again for the hour and the people; false keeps the work. Hunting and smoking are `trade: 'hunter'`, the post, the block and felling `'builder'`; the rest is nobody's. `done` takes one `goods` from each holder, nearest first, then by number. `whyNot` names what is missing; for `wolves/fell` in `state` 0, `wolves/asleep-under-it`.
+Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cells (`whereIs`). `ready` adds them up and asks again for the hour and the people; false keeps the work. Hunting and smoking are `trade: 'hunter'`, the post, the block and felling `'builder'`; the rest is nobody's. `done` takes one `goods` from each holder, nearest first, then by number. A spear or a bow on the belt counts like one in the hand, and full arms can use neither: `hands/full`. `whyNot` names what is missing, `hands/needs`; for `wolves/fell` in `state` 0, `wolves/asleep-under-it`.
 
 ## Rules
 

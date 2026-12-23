@@ -60,7 +60,7 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
 10. **Making a rough thing sound.** Act `jobs/mend` on a thing with `n.grade === 'rough'`, for somebody who is good at its trade: a third of the ticks it took to build, no material. `done`
     asks the owner with an `ask` of `<part>/sound`, `d` the thing, and the owner sets the grade and what goes with it. **When** they do this by themselves is one line in the list in
     [work](work.md).
-11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Needs a master builder"* They can bring what it needs. What is done stays done when the master leaves,
+11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Needs a master builder"* They can bring what it needs. A bow is `make: 'hands'`, the well and the long house are `make: 'spot'`, and one that is begun is a button for whoever stands by it, `jobs/well-on` and `jobs/longhouse-on`. The boat, the net and the draught are buttons where they can be made. What is done stays done when the master leaves,
     and waits for another, who goes on with it from anywhere within reach of the hands. When something stands in the way at the end it waits too.
 12. **Closed**, by this part's own rule: the same. Nobody forgets faster and nobody learns faster.
 

@@ -20,7 +20,7 @@ const SCENES = {
   gap: (p, s) => { const { gap } = surveyFor(p.w.seed); p.put(['life', { do: 'move', who: p.a, land: L, at: G.stand(p.w, L, gap.cells[gap.cells.length >> 1]) }]); },
   fallen: (p, s) => { const c = clear(p, s); p.put(['life', { do: 'move', who: p.a, land: L, at: c }], ['life', { do: 'move', who: p.b, land: L, at: c + 1 }], ['life', { do: 'hurt', who: p.b, n: 9, how: { key: 'life/lay-out' } }]); },
 };
-const clear = (p, s) => p.near(s.home, (i) => G.apart2(i, s.home) > 144 && G.apart2(i, s.camp) > 144 && (s.narrows === undefined || G.apart2(i, s.narrows) > 36) && [-2, -1, 0, 1, 2].every((d) => [0, WIDE, -WIDE].every((e) => letter(p, i + d + e) === '.' && G.openAt(p.w, L, i + d + e, 'cart'))));
+const clear = (p, s) => p.near(s.home, (i) => G.apart2(i, s.home) > 144 && G.apart2(i, s.camp) > 144 && (s.narrows === undefined || G.apart2(i, s.narrows) > 36) && !p.w.lands[L].survey.trees.some((t) => t[1] === i) && [-2, -1, 0, 1, 2].every((d) => [0, WIDE, -WIDE].every((e) => letter(p, i + d + e) === '.' && G.openAt(p.w, L, i + d + e, 'cart'))));
 /** What must have come of each. `o` is the offer, `was` the world before. */
 const CAME = {
   'hands/fell': (p, o, was) => p.w.lands[L].felled.length === was.lands[L].felled.length + 1 && count(p, 'hands/heap') > 0,
@@ -94,7 +94,7 @@ const spill = (seed) => {
 /** A cart by one and by three, with the wood on the ground; and what is there without enough of it. */
 const cart = (seed) => {
   const time = (many, wood) => { const p = new Play(seed); const c = clear(p, surveyFor(seed).places); p.alone(); for (let i = 1; i < many; i++) p.put(['life', { do: 'join', name: 'Reed', born: -400, look: i, trait: 'hardy', land: L, at: c, town: 't2' }]); const l = [p.a, ...G.peopleOf(p.w).slice(2).map((q) => q.id)]; for (const i of l) p.p(i).practice = { builder: 60 }; const act = { kind: 'hands/build-cart', on: c, need: 3200, trade: 'builder' };
-    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: wood - 1 }, c + 1)); const had = all(p, 'wood'); p.press(p.offer('hands/build-cart') ?? { act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
+    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: wood - 1 }, c + 1)); const had = all(p, 'wood'); if (p.offer('hands/build-cart')) p.give('hands/build-cart', { at: c }); else p.press({ act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
     const from = p.w.t; while (!count(p, 'hands/cart') && p.w.t - from < 4000) p.run(1); return [p.w.t - from, count(p, 'hands/cart'), had - all(p, 'wood') === (count(p, 'hands/cart') ? 16 : 0), p.w.done[`${L}|hands/build-cart|${c}`]]; };
   const [one, , ok1] = time(1, 16); const [three, , ok3] = time(3, 16); const short = time(3, 15); if (!ok1 || !ok3 || !short[2]) return { bad: `the wood does not add up: ${ok1} ${ok3} ${short[2]}` }; if (Math.abs(one - 3200) > 32 || one / three < 2.9) return { bad: `${one} and ${three} ticks` }; return short[1] ? { bad: 'a cart from 15 wood' } : { one, three };
 };
@@ -115,7 +115,7 @@ const squad = (seed) => {
 const together = (seed) => {
   for (const k of [0, 1, 2]) {
     const p = new Play(seed); const c = clear(p, surveyFor(seed).places); p.alone(); for (let i = 1; i < 3; i++) p.put(['life', { do: 'join', name: 'Reed', born: -400, look: i, trait: 'hardy', land: L, at: c, town: 't2' }]); const l = [p.a, ...G.peopleOf(p.w).slice(2).map((q) => q.id)]; const act = { kind: 'hands/build-cart', on: c, need: 3200, trade: 'builder' };
-    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: 15 }, c + 1)); const had = all(p, 'wood'); p.press({ act }, undefined, 0); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
+    p.put(['life', { do: 'move', who: p.a, land: L, at: c }], load(p.a, 'wood', 1), heap({ wood: 15 }, c + 1)); const had = all(p, 'wood'); p.give('hands/build-cart', { at: c }); for (const i of l.slice(1)) p.put(['life', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/build-cart' }, steps: [{ do: 'act', act }], gone: 0, start: c } }]);
     p.w.done[`${L}|hands/build-cart|${c}`] = 320_000 - 67 * k - 30; p.run(3); if (count(p, 'hands/cart') !== 1 || had - all(p, 'wood') !== 16) return { bad: `with number ${k + 1} doing the last of it: ${count(p, 'hands/cart')} carts, ${had - all(p, 'wood')} wood gone` }; if (G.thingsOf(p.w, L, 'hands/cart')[0].room !== 6) return { bad: 'beginners make a sound cart' };
   }
   return {};
