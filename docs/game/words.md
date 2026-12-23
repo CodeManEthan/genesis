@@ -242,7 +242,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `night/torch-lay` | button | Light a torch, lay down the {what} | Light a torch |
 | `night/torch-lay+` | below |  | Puts down {what} |
 | `night/douse` | button | Put the torch out | Put out torch |
-| `night/feed` | button | Feed the fire from what lies here | Burn nearby pile |
+| `night/feed` | button | Feed the fire from what lies here | Feed the fire |
 | `night/feed-peat` | button | Put peat on the fire | Put peat on fire |
 | `night/out` | button | Put the fire out | Put out fire |
 | `night/out-post` | button | Put the lamp out | Put out lamp |
@@ -299,7 +299,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/draw` | button | Draw water | Get water |
 | `homes/drink` | button |  | Drink |
 | `homes/drink+` | below |  | Once a day |
-| `homes/clear` | button | Take the stakes out | Cancel this |
+| `homes/clear` | button | Take the stakes out | Take the mark away |
 | `homes/stack` | button | Stack the wood here | Add {what} |
 | `homes/pour` | button | Pour the water in | Put water in barrel |
 | `homes/away-basket` | button |  | Take basket away |
@@ -337,7 +337,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/to-fire` | button | Go and lie down by the fire | Go sleep by fire |
 | `homes/growl` | line |  | Wolves too close. Go to a light first |
 | `homes/name-it` | line |  | Name it |
-| `homes/needs-first` | line |  | Add {what} first |
+| `homes/needs-first` | line |  | Needs {what} |
 | `homes/elbows` | why not | No elbow room just now. | Enough people here |
 | `homes/no-open` | why not | It takes open ground, a few steps each way. | Needs more open ground |
 | `homes/no-trees` | why not | There are trees in the way. | Trees in the way |
