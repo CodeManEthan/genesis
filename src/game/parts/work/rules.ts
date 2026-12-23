@@ -179,9 +179,11 @@ function water(a: Ask): Plan | null {
   const S = a.S.holds ?? {}; if (a.grown && p.back === null && (S.withies ?? 0) - taking(ix, a.S.id, 'withies') > 0 && (S.wood ?? 0) - taking(ix, a.S.id, 'wood') > 1 && yokes(a) < Math.floor(a.n / 8) && fits(a, at75(home(a, a.o)) + 420)) return plan(a, 'work/yoke', [go(a.S.at), { do: 'take', at: a.S.id, what: 'wood', n: 1 }, { do: 'take', at: a.S.id, what: 'withies', n: 1 }, { do: 'act', act: { kind: 'work/yoke', on: a.S.at, need: 400, own: 1 } }], `yoke/${t.id}`);
   const spilt = Math.min(cap, (S.water ?? 0) - taking(ix, a.S.id, 'water')); if (spilt > 0) return plan(a, 'work/water', [go(a.S.at), { do: 'take', at: a.S.id, what: 'water', n: spilt }, go(x.at), { do: 'put', at: x.id, what: 'water', n: spilt }], `water/${t.id}`); // it was put there while the barrels were full
   const wells = w.rules.jobs ? thingsOf(w, land, 'jobs/well').filter((q) => sideOf(w, land, q.at) === a.side).map((q) => stand(w, land, q.at)) : []; let to = spare(ix, 'homes/draw', groundOf(w, land, a.S.at).banks); for (const c of wells) if (to === null || home(a, c) < home(a, to)) to = c;
-  if (to === null || !allowed(a, to) || !fits(a, at75(walk(a, a.o, to)) + 80 + at75(home(a, to)))) return null;
-  return plan(a, 'work/water', [go(to), { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, go(x.at), { do: 'put', at: x.id, what: 'water', n: cap }], `water/${t.id}`);
+  if (to === null || !allowed(a, to)) return null; const back = at75(home(a, to)); const once = at75(walk(a, a.o, to)) + 80 + back; if (!fits(a, once)) return null;
+  const left = Math.floor(((x.room ?? 0) - loads(x.holds ?? {}) - coming(ix, x.id, 'water')) / cap); let n = 1; while (n < TRIPS && n < left && fits(a, once + n * (2 * back + 80))) n++; // and again, while the barrel has room and there is time
+  return plan(a, 'work/water', Array.from({ length: n }, (): Step[] => [go(to), { do: 'act', act: { kind: 'homes/draw', on: to, need: 60, own: 1 } }, go(x.at), { do: 'put', at: x.id, what: 'water', n: cap }]).flat(), `water/${t.id}`);
 }
+const TRIPS = 4; // walks for water in one go
 const yokes = (a: Ask): number => { let n = count(a.ix, `slot|yoke/${a.t.id}`); for (const q of peopleOf(a.w, a.t.id)) if (q.back === 'yoke') n++; return n; };
 
 /* ---- hauling ---- */
