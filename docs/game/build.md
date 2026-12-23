@@ -29,7 +29,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 1 | [river](parts/river.md) | Three ways over | life, jobs | The first challenge, with a beginning and an end |
 | 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes, lead, wolves, traits | Night matters |
 | 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water | life, night, lead, food, jobs, traits | A town that can grow |
-| 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, sacks and backpacks, the great way | life, river, night, boar, traits, jobs | People who can be trusted with the work |
+| 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, sacks and backpacks, room in the stores | life, river, night, boar, traits, jobs | People who can be trusted with the work |
 | 2 | [traits](parts/traits.md) | How the three traits grow, and what they do for others | | People who are not alike |
 | 2 | [jobs](parts/jobs.md) | Getting good, teaching, rough and sound, what only a master makes | | People worth keeping |
 | 2 | [lead](parts/lead.md) | Asking somebody along, squads, orders that stand | river, night, homes, boar, work, traits | Doing things with several people |
