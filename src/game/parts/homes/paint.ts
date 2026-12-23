@@ -5,7 +5,7 @@ import { GOODS, type Person, type PersonId, type Thing, type ThingId, type TownI
 import { layable } from './rules.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
-import { DIPPING, PAIL, ROLL, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, planPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
+import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, planPic, sitePic, stackPic, type Fill, type HouseLook } from './art.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 /** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
@@ -59,11 +59,11 @@ function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
     const x = at ? w.things[at] : null; if (x?.beds) return { hide: true }; const cold = !x || (!!x.light && x.light.to >= 0 && x.light.to <= w.t); const beat = Math.floor(v.clock * 9 + num(p.id) * 5);
     return { act: 'sleep', ...(dry ? { over: PAIL } : {}), ...(cold && beat % 27 < 8 ? { dx: beat % 2 } : {}) }; // whoever is cold shivers now and then
   }
-  if (p.pulls) return {}; const s = p.mask ? undefined : p.plan?.steps[0]; const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); const bag = p.back === 'pack' || p.hand === 'sack';
-  let sign = seen(v).roofless.has(p.id) && p.back !== 'pack' ? ROLL : undefined; if (dry && !n) sign = both(sign, PAIL);
+  if (p.pulls) return {}; /* drawn as one with the cart, by `hands` */ const s = p.mask ? undefined : p.plan?.steps[0]; const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); const bag = p.back === 'pack' || p.hand === 'sack';
+  let sign = seen(v).roofless.has(p.id) ? (p.back === 'pack' ? ROLL_HIGH : ROLL) : undefined; if (dry) sign = both(sign, n ? PAIL_HUNG : PAIL);
   if (s?.do === 'act') {
     const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 }; const over = sign ? { over: sign } : {};
-    if (s.act.kind === 'homes/draw') return { act: 'tired', over: DIPPING, faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt' || s.act.kind === 'hands/pack') return {};
+    if (s.act.kind === 'homes/draw') return { act: 'tired', over: DIPPING, faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt') return over; if (s.act.kind === 'hands/pack') return {}; /* their sewing is laid over them, and only one of the two would be seen */
     if (p.worn && (v.clock + num(p.id) * 1.7) % 4 < 1.4) return { act: 'tired', grass: undefined, ...over }; // every few seconds they have to stop and lean on their knees
     if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') return { act: Number(w.things[on as ThingId]?.n.built ?? 0) < 2 ? 'dig' : 'hammer', ...turn, ...over }; return over;
   }

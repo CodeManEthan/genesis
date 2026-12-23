@@ -360,12 +360,32 @@ The real part, by `scripts/game/homes.check.mjs`; the page by one thumb in Chrom
 | What | Measured |
 | --- | --- |
 | A house by one, two and four | 9,600, 4,800 and 2,400 ticks |
-| Two, and two who join | All with a bed on day 1.5 in the middle, day 2.2 at the latest, 100 valleys |
+| Two, and two who join | All with a bed on day 1.5 in the middle, day 2.1 at the latest, 100 valleys |
 | Ground for four houses | 200 of 200 valleys |
 | A night on the page, all asleep | 6.4 s |
-| Lay out, build, sleep, draw and pour by touch alone, 390 x 844 | 30 of 30 valleys, a night 8.5 s at most; by the keys alone in one |
+| Lay out, build, sleep, draw and pour by touch alone, 390 x 844 | 30 of 30 valleys; a night 7.6 s at most from when everybody lies down, and up to 9.8 s until they do; by the keys alone in one |
 
-**The made-up world of 5,000** costs more, because people who stood by a fire all day now walk for water. A second of it, six runs of each in turn: half 4.5 ms at best and 5.5 in the middle without this part, 5.2 and 7.9 with it, against a limit of 4; 95 in 100 were 11 and 15 ms without, 16 and 23 with it, against 15. About a seventh of the time is this part's own; the rest is the walking. Two things of its own were much dearer at first: sorting every bank for each trip, and counting everybody once for each task. Asking for light only after dark in `advance` made no difference that could be told from the noise.
+**The night begins when the last one lies down.** Where the fire by the store needs wood at dusk, whoever feeds it first goes there and then to bed, and until then the time goes by at its usual speed. From the button to the morning that made up to 18 s in a few valleys.
+
+**The made-up world of 5,000** is over its limits. A second of it, nine runs of each in turn on a quiet machine: half 2.2 to 2.6 ms without this part and 3.5 to 4.2 with it, against a limit of 4; 95 in 100 were 5 to 7 ms without and 10 to 13 with it, against 15. In `big.mjs` itself, on a slower moment of the same machine, it was 7.7 of 4 and 20 of 15, where 3.5 and 8.8 were measured before: it fails there. People who stood by a fire all day now walk for water, and that is most of it. The other scenes hold; a night of 36 hours closed takes 1.7 s of 2.5 where it took 0.7. A day closed was once 4.9 s of 2, and 1.2 to 1.6 in every later run.
+
+### What homes still asks of the page
+
+**`src/game/page/frame.ts`, `people`, the cart.** Whoever pulls one is drawn inside the cart's picture and hidden as a person, so worn, dry or without a bed cannot be told there. What is laid over them could still be drawn. Not tried yet. After `if (!sh.hide) standing.push(…)`:
+
+```ts
+else if (p.pulls && sh.over) { const o = sh.over; const st = s; standing.push({ pic: { key: `over|${o.key}|${st.faceRight}`, w: 64, h: 48, ax: 32, ay: 38, draw: (c, px, py) => o.draw(c, px, py, st) }, x, y, foot: at[1] + 1 }); }
+```
+
+`drawnAs` in `homes/paint.ts` would then give the roll and the pail there too, in place of `if (p.pulls) return {};`. A bent back at the shaft is a matter for `drawPerson`.
+
+**`src/game/page/frame.ts`, `people`, somebody asleep in a house by day.** They are hidden, but their outline and the bar are still drawn over the door. Not tried yet. In place of `if (p === me) mark(v, p, s, [x, y], shine, dd, sh.over);`:
+
+```ts
+if (p === me) { const inside = !!sh.hide && !p.pulls; mark(v, p, s, inside ? [x, y - HOUSE.up] : [x, y], shine, dd, sh.over, inside); }
+```
+
+**`src/game/page/`, what a new pair of eyes stumbled over and this part cannot reach.** A tap on a town's name in the wide view comes down there and opens no card (`engine.ts`), so beds against people are read from the store's card. The blue drops of `tired` (`art-people.ts`) are taken for thirst. "It is getting dark" is still there at first light when the night went by quickly (`TheGame.tsx`). While somebody builds, the percentage is that of the piece and begins again with each. A worn person stands upright in the picture on their card. A tap on two who stand behind each other opens the card of the one behind. A sleep by day goes by at the usual speed, nearly three minutes. After water is poured in, `hands` offers to pick it up again as the first thing (`hands/rules.ts`).
 
 ## River, night and homes in one valley
 

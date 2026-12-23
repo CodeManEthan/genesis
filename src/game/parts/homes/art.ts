@@ -76,18 +76,23 @@ const MAT = '#cdb079'; const RIM = '#a08650'; const WIND = '#7a6134'; const CORD
 const turned = (x: number, s: PersonState) => (c: Ctx, dx: number, y: number, w: number, h: number, col: string): void => rect(c, (s.faceRight ?? true) ? x + dx : x - dx - w + 1, y, w, h, col);
 const bent = (s: PersonState): number => (s.act === 'tired' ? 1 : 0);
 /** Their bed, rolled up on their back: they have nowhere to put it. */
-export const ROLL: Over = { key: 'roll', draw: (c, x, y, s) => {
+const roll = (high: boolean): Over => ({ key: high ? 'roll-high' : 'roll', draw: (c, x, y, s) => {
   if (s.act === 'sleep' || s.act === 'down') return; const v = s.act ? 'side' : s.view ?? 'side'; const r = turned(x, s);
   const end = (put: (dx: number, dy: number, w: number, h: number, col: string) => void): void => { put(2, 0, 4, 8, RIM); put(1, 1, 6, 6, RIM); put(0, 2, 8, 4, RIM); put(2, 1, 4, 6, MAT); put(1, 2, 6, 4, MAT); put(2, 2, 4, 1, WIND); put(5, 2, 1, 4, WIND); put(2, 5, 4, 1, WIND); put(2, 4, 1, 1, WIND); put(3, 3, 1, 1, WIND); }; // wound up, seen from its end
-  if (s.act === 'sit') y += 7; if (v === 'side') { const dx = bent(s) ? -10 : -11, top = y - (bent(s) ? 19 : 18); end((a, b, w, h, col) => r(c, dx + a, top + b, w, h, col)); r(c, dx + 7, top, 3, 1, CORD); r(c, dx + 9, top + 1, 2, 1, CORD); r(c, dx + 11, top + 2, 1, 3, CORD); return; }
-  if (v === 'back') { rect(c, x - 10, y - 17, 20, 7, MAT); rect(c, x - 10, y - 18, 20, 1, '#e3cb98'); rect(c, x - 10, y - 11, 20, 1, RIM); rect(c, x - 9, y - 14, 18, 1, WIND); for (const d of [-6, 4]) rect(c, x + d, y - 19, 2, 9, CORD); return; }
-  for (const d of [-10, 6]) { rect(c, x + d, y - 16, 4, 6, RIM); rect(c, x + d, y - 15, 4, 4, MAT); rect(c, x + d + 1, y - 14, 2, 2, WIND); } for (const d of [-4, 3]) rect(c, x + d, y - 17, 1, 5, CORD);
-} };
+  if (s.act === 'sit') y += 7; if (high) y -= bent(s) ? 8 : 9; if (v === 'side') { const dx = bent(s) ? -10 : -11, top = y - (bent(s) ? 19 : 18); end((a, b, w, h, col) => r(c, dx + a, top + b, w, h, col)); if (high) return; r(c, dx + 7, top, 3, 1, CORD); r(c, dx + 9, top + 1, 2, 1, CORD); r(c, dx + 11, top + 2, 1, 3, CORD); return; }
+  if (v === 'back') { rect(c, x - 10, y - 17, 20, 7, MAT); rect(c, x - 10, y - 18, 20, 1, '#e3cb98'); rect(c, x - 10, y - 11, 20, 1, RIM); rect(c, x - 9, y - 14, 18, 1, WIND); if (!high) for (const d of [-6, 4]) rect(c, x + d, y - 19, 2, 9, CORD); return; }
+  for (const d of [-10, 6]) { rect(c, x + d, y - 16, 4, 6, RIM); rect(c, x + d, y - 15, 4, 4, MAT); rect(c, x + d + 1, y - 14, 2, 2, WIND); } if (!high) for (const d of [-4, 3]) rect(c, x + d, y - 17, 1, 5, CORD);
+} });
+/** On their back by its cord, or on top of a backpack. */
+export const ROLL = roll(false); export const ROLL_HIGH = roll(true);
 /** An empty pail, upside down at the end of their arm. */
 export const PAIL: Over = { key: 'pail', draw: (c, x, y, s) => {
   const r = turned(x, s); const low = s.act === 'sleep' || s.act === 'sit'; if (low) { r(c, 20, y - 6, 7, 6, PAL.wood); r(c, 20, y - 6, 7, 1, PAL.woodLight); r(c, 26, y - 5, 2, 4, '#3b2c33'); return; } // on its side by their head
-  r(c, 6, y - 9, 1, 3, PAL.woodDark); r(c, 4, y - 7, 6, 6, PAL.wood); r(c, 3, y - 2, 8, 1, PAL.woodLight); r(c, 4, y - 7, 6, 1, shade(PAL.woodLight, 0.2)); r(c, 4, y - 4, 6, 1, PAL.woodDark);
+  /* held out on its side, so that everybody sees into it: dark, and a last drop at the rim */
+  r(c, 5, y - 13, 8, 1, PAL.woodDark); r(c, 4, y - 12, 10, 8, PAL.wood); r(c, 4, y - 12, 2, 8, PAL.woodDark); r(c, 6, y - 12, 8, 1, PAL.woodLight); r(c, 9, y - 11, 5, 6, '#2b2028'); r(c, 13, y - 12, 1, 8, PAL.woodLight); r(c, 14, y - 3, 1, 2, PAL.waterFoam);
 } };
+/** The pail hung from the belt while the arms hold something. */
+export const PAIL_HUNG: Over = { key: 'pail-hung', draw: (c, x, y, s) => PAIL.draw(c, x, y - 2, { ...s, faceRight: !(s.faceRight ?? true) }) };
 /** What a tired back is bent under: the page's own loads are for a straight one. */
 export const burden = (what: 'wood' | 'pack', n: number): Over => ({ key: `bent:${what}${Math.min(2, n)}`, draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; if (what === 'pack') { const r = turned(x, s); r(c, -9, y - 19, 8, 9, '#8a5f3f'); r(c, -9, y - 19, 8, 1, '#c99f74'); r(c, -9, y - 15, 8, 1, '#6d4a30'); return; } for (let i = 0; i < Math.min(2, n); i++) drawBeam(c, x - way * 14, y - 13 - i * 4, x + way * 8, y - 19 - i * 4, 4); } });
 /** Two pails at the water's edge, one going under and coming up full. */
