@@ -4,7 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tick, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, HEAD, along, apart2, dayOf, gridOf, hourOf, isDark, isGrown, lampsOf, litAt, mayWorsen, near as nearLands, openAt, peopleIn, pickOf, placeOf, reach, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
-import { FULL, armed, frees, full, has as hasTool, needs } from '../../having.ts';
+import { FULL, armed, free, frees, full, has as hasTool, needs } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -79,7 +79,7 @@ const about = (w: World, land: LandId, c: Cell, far: number): Person[] => people
 interface Party { who: Person[]; enough: boolean; shares: [Person, number][]; price: number }
 /** Those who would hunt from here, and what it takes from each of them. */
 export function party(w: World, land: LandId, den: Cell): Party {
-  const l = about(w, land, den, 64); const who = l.filter((p) => armed(p) && !full(w, p) && p.health > 4); const n = who.length; const enough = n >= (who.some((p) => hasTool(p, 'bow')) ? 2 : 3);
+  const l = about(w, land, den, 64); const who = l.filter((p) => armed(p) && free(w, p) && p.health > 4); const n = who.length; const enough = n >= (who.some((p) => hasTool(p, 'bow')) ? 2 : 3);
   let price = n >= 5 ? 4 : n === 4 ? 5 : 6; if (l.some((p) => p.hand === 'torch')) price -= 2; if (w.rules.jobs && who.some((p) => others.jobs.level(w, p.id, 'hunter') >= 1)) price--;
   const left = who.map((p) => ({ p, health: p.health, n: 0 })); if (n) for (let k = 0; k < price; k++) { const x = left.reduce((a, b) => (b.health > a.health || (b.health === a.health && no(b.p.id) < no(a.p.id)) ? b : a)); x.health--; x.n++; }
   const shares = left.filter((x) => x.n).map((x): [Person, number] => [x.p, x.n]); return { who, enough, shares, price: shares.reduce((k, [p, m]) => k + m + (p.trait === 'adventurous' ? 1 : 0), 0) }; // whoever is adventurous pays one more for every hurt, and the button says so
@@ -127,7 +127,7 @@ function ready(w: World, p: Person, act: Act): boolean {
     case 'wolves/smoke': return r.state > 1 || (holds(w).ends && smokes(w) && sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
     case 'wolves/hunt': { const h = party(w, p.land, wood.den); return r.state > 1 || (holds(w).ends && smokes(w) && h.enough && h.who.some((q) => q.id === p.id)); }
     case 'wolves/block': return r.state > 1 || (shuts(w) && p.hand === 'torch' && (sum(by(wood.den), 'stone') >= BLOCK || sum(by(wood.den), 'wood') >= BLOCK));
-    case 'wolves/fell': return r.state > 0 && (!p.by || !full(w, p));
+    case 'wolves/fell': return r.state > 0 && free(w, p);
   }
   return true;
 }
@@ -160,7 +160,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     }
     case 'wolves/hunt': {
       const h = party(w, land, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !holds(w).ends || !smokes(w) || !h.enough || !h.who.some((q) => q.id === p.id)) return [];
-      return [...h.shares.map(([q, n]): Effect => ({ do: 'hurt', who: q.id, n, how: say('hunt-hurt') })), ...settled(w, p, land, 3, 'hunted', h.who), { do: 'set', id: den.id, set: { n: { used: 0 } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'gone', id: x.id })),
+      return [...h.who.flatMap((q) => frees(w, q)), ...h.shares.map(([q, n]): Effect => ({ do: 'hurt', who: q.id, n, how: say('hunt-hurt') })), ...settled(w, p, land, 3, 'hunted', h.who), { do: 'set', id: den.id, set: { n: { used: 0 } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'gone', id: x.id })),
         ...[stand(w, land, den.at + 2), stand(w, land, den.at + WIDE - 1)].map((x): Effect => ({ do: 'thing', kind: 'wolves/pelt', land, at: x, more: { n: { what: 'pelt' } } }))];
     }
     case 'wolves/block': {

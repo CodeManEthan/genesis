@@ -10,8 +10,10 @@ export const armed = (p: Person): boolean => has(p, 'spear') || has(p, 'bow');
 /** Both arms are full, or what is on their back with them: no tool can be used. */
 export const full = (w: World, p: Person): boolean => loads(p.load) > 0 && fills(p.load) >= bears(w, p);
 export const FULL: Say = { key: 'hands/full' };
+/** Arms free for a tool: whoever nobody steers lays the load down when it comes to that. */
+export const free = (w: World, p: Person): boolean => !p.by || !full(w, p);
 /** A tool they have with them and the arms free to use it. */
-export const wields = (w: World, p: Person, what: Tool): boolean => has(p, what) && !full(w, p);
+export const wields = (w: World, p: Person, what: Tool): boolean => has(p, what) && free(w, p);
 /** Whoever nobody steers and comes to such work with full arms lays it all down first, where they stand. */
 export const frees = (w: World, p: Person): Effect[] => (p.by || !full(w, p) ? [] : [...GOODS.filter((k) => p.load[k]).map((what) => ({ do: 'goods', at: p.id, what, n: -p.load[what]! }) as const), { do: 'thing', kind: 'hands/heap', land: p.land, at: placeOf(w, p), more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: { ...p.load } } }]);
 /** A new tool, or one from the ground: into a free hand, else on the belt, so that a torch goes on burning. */
