@@ -3,7 +3,7 @@ import {
   CELL, DAY, HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
 } from '../../types.ts';
-import { along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
+import { aboutAt, along, apart2, carries, cellOf, cost, dayOf, fills, gridOf, hourOf, isDark, isGrown, isNear, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, thingsOf, traitLevel } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -257,10 +257,11 @@ function takes(w: World, p: Person): number {
 }
 const THEIRS = ['night', 'life', 'homes', 'lead'];
 function homeward(w: World, land: LandId): Effect[] {
-  const h = hourOf(w.t); if (h < 15 || h > 18) return []; const out: Effect[] = []; const lights = lampsOf(w, land); const lasts = (x: Thing): boolean => !!x.beds || x.light!.to < 0 || x.light!.to > w.t + (20 - h) * HOUR;
+  const h = hourOf(w.t); if (h < 15 || h > 18) return []; const out: Effect[] = []; const lasts = (x: Thing): boolean => !!x.beds || x.light!.to < 0 || x.light!.to > w.t + (20 - h) * HOUR; const here = isNear(w, land); const near = h === 18 ? HOME : 400;
+  const fires: Thing[] = []; const homes = new Map<TownId | null, Thing[]>(); for (const x of lampsOf(w, land)) if (x.beds) { const l = homes.get(x.town); if (l) l.push(x); else homes.set(x.town, [x]); } else if (isFire(w, x) && lasts(x)) fires.push(x);
   for (const p of peopleIn(w, land)) {
-    if (!alone(p) || p.squad || (p.plan && (THEIRS.includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const c = placeOf(w, p); const side = sideOf(w, land, c); const near = h === 18 ? HOME : 400;
-    if (lights.some((x) => apart2(x.at, c) <= near && lasts(x) && (x.beds ? x.town === mineOf(p) || x.town === p.town : isFire(w, x)) && sideOf(w, land, x.at) === side && ours(w, p)(x.at))) continue; // most are there, and nothing more has to be looked at
+    if (!alone(p) || p.squad || (p.plan && (THEIRS.includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const c = here ? placeOf(w, p) : aboutAt(w, p); const side = sideOf(w, land, c); const by = (x: Thing): boolean => apart2(x.at, c) <= near && sideOf(w, land, x.at) === side && ours(w, p)(x.at);
+    if (fires.some(by) || homes.get(mineOf(p))?.some(by) || homes.get(p.town)?.some(by)) continue; // most are there, and nothing more has to be looked at
     const all = shelters(w, p, false); const lasting = all.filter(lasts); const l = lasting.length ? lasting : all; // not to one that is out by the time it is dark
     if (l.some((x) => apart2(x.at, c) <= near && sideOf(w, land, x.at) === side)) continue; const to = toLight(w, p, c, l); if (!to) continue; const walk = Math.floor(to.k / 70);
     const extra = p.trait === 'hardy' ? EXTRA[others.traits.level(w, p.id) - 1] : 0; if (walk <= (18 - h) * HOUR + extra) continue;
