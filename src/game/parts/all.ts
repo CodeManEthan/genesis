@@ -24,8 +24,9 @@ import * as family from './family/rules.ts';
 import * as chiefs from './chiefs/rules.ts';
 import * as lands from './lands/rules.ts';
 import * as trips from './trips/rules.ts';
+import * as deer from './deer/rules.ts';
 
 /** Every part with what it answers to the others. A version above 0 is what turns one on. */
-export const PARTS: Record<PartName, { part: Part; offers: Partial<Offers[keyof Offers]> }> = { life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips };
+export const PARTS: Record<PartName, { part: Part; offers: Partial<Offers[keyof Offers]> }> = { life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer };
 /** For `live`, `open` and `offersOf`. */
-export const parts: readonly Part[] = [life.part, hands.part, river.part, night.part, homes.part, work.part, lead.part, boar.part, wolves.part, crag.part, bog.part, water.part, tower.part, carts.part, meadow.part, away.part, food.part, traits.part, jobs.part, family.part, chiefs.part, lands.part, trips.part];
+export const parts: readonly Part[] = [life.part, hands.part, river.part, night.part, homes.part, work.part, lead.part, boar.part, wolves.part, crag.part, bog.part, water.part, tower.part, carts.part, meadow.part, away.part, food.part, traits.part, jobs.part, family.part, chiefs.part, lands.part, trips.part, deer.part];

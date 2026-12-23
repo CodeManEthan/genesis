@@ -16,7 +16,7 @@ export type PlayerId = `u${number}`; // u0 is the page itself, u1 the first play
 /* ---- the parts ---- */
 export const PART_NAMES = [
   'life', 'hands', 'river', 'night', 'homes', 'work', 'lead', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower',
-  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands', 'trips',
+  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands', 'trips', 'deer',
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 export type Kind = `${PartName}/${string}`;
