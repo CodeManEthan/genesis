@@ -15,34 +15,11 @@ const put = (who, at) => ['life', { do: 'move', who, land: L, at }]; const near 
 const more = (p, n, at = p.store().at, town = T) => { const from = p.w.next; for (let i = 0; i < n; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: G.TRAITS[i % 3], land: L, at, town }]); return Array.from({ length: n }, (_, i) => `p${from + i}`); };
 const knows = (p, who, job, points) => p.give('jobs/knows', { who, job, points }, 'u0'); const wait = (who, ticks = 9e6) => ['hands', { do: 'plan', who, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks }], gone: 0, start: 0 } }];
 
-/* ---- a stand-in for `work`, until it is there: everybody does their own job by day, and learns beside whoever is better if that is no detour ---- */
-const need = { forager: 1800, fisher: 2200, hunter: 3000 };
-/** How many the yard takes: two, as in the brief of `work`. The rows about the next master give every builder work, so that they measure learning and not who gets the place. */
-let yard = 2;
-const placesOf = new WeakMap();
-function berries(w, S) { let l = placesOf.get(S); if (l) return l; const g = G.gridOf(w, S.land).ground; l = []; for (let c = 0; c < g.length; c++) if (g[c] === 'w' && G.apart2(c, S.at) <= 500 && G.sideOf(w, S.land, c) === G.sideOf(w, S.land, S.at) && G.reach(w, S.land, c, S.at)) l.push(c); l.sort((a, b) => G.apart2(a, S.at) - G.apart2(b, S.at) || a - b); placesOf.set(S, l = l.filter((_, i) => i % 5 === 0).slice(0, 24)); return l; }
-function workNext(w, p) {
-  const h = G.hourOf(w.t); const S = w.things[G.offers.life.storeOf(w, p.id)]; if (h < 6 || h >= 17 || G.loads(p.load) || p.pulls || p.by || !S || !G.isGrown(w, p) || G.sideOf(w, L, S.at) !== G.sideOf(w, L, G.placeOf(w, p))) return null;
-  const n = G.peopleOf(w, p.town).length; const has = S.holds ?? {}; let job = J.jobOf(w, p.id); if (!job) return null; const plan = (key, steps, slot) => ({ from: 'hands', why: { key }, steps, gone: 0, start: G.placeOf(w, p), slot });
-  if (G.feeds(has) < 4 * n && job === 'builder') job = 'forager';
-  if (job === 'builder') {
-    if (level(p, 'builder')) for (const x of G.thingsOf(w, L, 'homes/house')) if (x.n.grade === 'rough' && !G.peopleIn(w, L).some((q) => q.plan?.slot === `mend/${x.id}`)) return plan('jobs/mending', [{ do: 'go', to: x.at }, { do: 'act', act: { kind: 'jobs/mend', on: x.id, need: 3200, trade: 'builder' } }], `mend/${x.id}`);
-    if ((has.wood ?? 0) < 12) return null; // `hands` fells, below twelve
-    if (G.peopleIn(w, L).filter((q) => q !== p && q.plan?.slot === 'yard').length >= yard) return null;
-    return plan('hands/idle', [...(near(G.placeOf(w, p), S.at, 9) ? [] : [{ do: 'go', to: S.at }]), { do: 'act', act: { kind: 'work/yard', on: S.at, need: 900, own: 1, trade: 'builder' } }], 'yard');
-  }
-  if (G.feeds(has) >= 32 * n) return null; const kind = { fisher: 'jobs/reach', hunter: 'jobs/run' }[job]; const spots = kind ? G.thingsOf(w, L, kind).map((x) => [x.at, x.id, kind === 'jobs/reach' ? x.n.left : Math.floor(x.n.left / 3)]) : berries(w, S).map((c) => [c, c, 9]);
-  const others = G.peopleIn(w, L).filter((q) => q !== p && q.plan); let best = null; let bd = Infinity; const mine = level(p, job); const teachers = others.filter((q) => level(q, job) > mine).map((q) => { const s = q.plan.steps.find((x) => x.do === 'act'); return s && (typeof s.act.on === 'string' ? w.things[s.act.on]?.at : s.act.on); }).filter((c) => c !== undefined && c !== null && c !== false);
-  for (const [c, on, left] of spots) { const slot = `${job}/${on}`; const taken = others.filter((q) => q.plan.slot === slot).length; if (left - taken * 2 < 1 || taken >= 3 || G.sideOf(w, L, c) !== G.sideOf(w, L, S.at)) continue; let d = 2 * G.cost(w, L, S.at, c) / 100 + 2 * need[job]; if (teachers.some((x) => near(x, c, 72))) d *= 0.75; if (d < bd) { bd = d; best = [c, on, slot, Math.min(2, left - taken * 2)]; } }
-  if (!best) return null; const act = { kind: { forager: 'hands/forage', fisher: 'jobs/line', hunter: 'jobs/snare' }[job], on: best[1], need: need[job], own: 1, trade: job };
-  return plan(job === 'forager' ? 'hands/gather' : job === 'fisher' ? 'jobs/fishing' : 'jobs/snaring', [{ do: 'go', to: best[0] }, ...Array.from({ length: best[3] }, () => ({ do: 'act', act })), { do: 'go', to: S.at }, ...['food', 'meat', 'oil', 'hide'].map((what) => ({ do: 'put', at: S.id, what, n: 9 }))], best[2]);
-}
-const withWork = (f) => { const { part } = G.PARTS.work; const had = part.next; part.next = workNext; try { return f(); } finally { part.next = had; } };
 const thirty = (seed) => { const p = new Play(seed).met(); more(p, 28); p.store().holds.food = 60; p.bag.flow = {}; p.start = p.count = undefined; return p; };
 const stock = (p) => { const n = {}; const add = (g) => { for (const k in g ?? {}) n[k] = (n[k] ?? 0) + g[k]; }; for (const x of Object.values(p.w.things)) add(x.holds); for (const q of Object.values(p.w.people)) add(q.load); return n; };
 
 /* ---- a town of thirty, 64 days ---- */
-const town = (seed) => withWork(() => {
+const town = (seed) => {
   const p = thirty(seed); const was = stock(p); let bad = ''; let start = new Map(); let hunters = 0; let days = 0; let share = 0; const none = {}; let teach = 0;
   for (let h = 0; h < 64 * 24 && !bad; h++) {
     p.run(HOUR); const dawned = G.hourOf(p.w.t) === 7 || G.hourOf(p.w.t) === 6; // a far land closes its hour within half an hour
@@ -52,7 +29,7 @@ const town = (seed) => withWork(() => {
   const now = stock(p); for (const g of G.GOODS) if ((now[g] ?? 0) - (was[g] ?? 0) !== (p.bag.flow[g] ?? 0)) bad ||= `${g}: ${(now[g] ?? 0) - (was[g] ?? 0)} there, ${p.bag.flow[g] ?? 0} counted`;
   const l = G.peopleOf(p.w); const last = Object.fromEntries(JOBS.map((j) => [j, l.filter((q) => { let b = null; for (const k of JOBS) if (pts(q, k) > (b ? pts(q, b) : 0)) b = k; return b === j; }).length])); const houses = of(p, 'homes/house'); if (p.bag.refused.length) bad ||= `refused ${JSON.stringify(p.bag.refused[0]).slice(0, 160)}`;
   return { bad: bad || undefined, hunters: hunters / days, empty: JOBS.filter((j) => !last[j]), share, rough: houses.filter((x) => x.n.grade === 'rough').length, houses: houses.length, masters: l.filter((q) => JOBS.some((j) => level(q, j) === 2)).length, good: l.filter((q) => JOBS.some((j) => level(q, j))).length, people: l.length };
-});
+};
 
 /* ---- one person at one job ---- */
 const days = (seed) => { // full days by hand: ten hours of ticks at the trade, nothing else
@@ -69,7 +46,7 @@ const fading = (seed) => { const p = new Play(seed).met(); const [a, b, c] = mor
 
 /* ---- teaching ---- */
 /** Builders only: how long until there is another master. */
-const next = (alive) => (seed) => withWork(() => { yard = 99; try { return nextOf(alive, seed); } finally { yard = 2; } });
+const next = (alive) => (seed) => nextOf(alive, seed);
 const nextOf = (alive, seed) => {
   const p = thirty(seed); const [b] = more(p, 1); p.run(1); knows(p, b, 'builder', 330); p.run(1); const others = new Set([b]); if (!alive) { p.run(4 * DAY); p.put(['life', { do: 'die', who: b, how: { key: 'jobs/drank' } }]); p.run(2 * HOUR); if (!p.w.news.some((n) => n.say.key === 'jobs/lost-builder')) return { bad: 'nobody was told' }; }
   for (let d = 0; d < 160; d++) { p.store().holds.wood = Math.max(p.store().holds.wood ?? 0, 60); p.run(DAY); if (G.peopleOf(p.w).some((q) => !others.has(q.id) && level(q, 'builder') === 2)) return { day: Math.floor(p.w.t / DAY) }; } return { bad: 'none within 160 days' };
@@ -119,7 +96,7 @@ const tops = (seed) => {
 
 /* ---- the rest ---- */
 /** Everybody at a trade for the whole of ten days, near and far: practice hangs on the hours alone. */
-const farNear = (seed) => withWork(() => { const run = (isNear) => { const p = thirty(seed); if (isNear) p.watch(); p.run(10 * DAY); return p.w.people; }; const [a, b] = [run(true), run(false)]; let most = 0; const sums = [0, 0]; for (const i in a) if (b[i]) for (const j of JOBS) { most = Math.max(most, Math.abs(pts(a[i], j) - pts(b[i], j))); sums[0] += pts(a[i], j); sums[1] += pts(b[i], j); } return { most, off: Math.abs(sums[0] - sums[1]) / Math.max(1, sums[0]) }; });
+const farNear = (seed) => { const run = (isNear) => { const p = thirty(seed); if (isNear) p.watch(); p.run(10 * DAY); return p.w.people; }; const [a, b] = [run(true), run(false)]; let most = 0; const sums = [0, 0]; for (const i in a) if (b[i]) for (const j of JOBS) { most = Math.max(most, Math.abs(pts(a[i], j) - pts(b[i], j))); sums[0] += pts(a[i], j); sums[1] += pts(b[i], j); } return { most, off: Math.abs(sums[0] - sums[1]) / Math.max(1, sums[0]) }; };
 const steady = (seed) => { // the same work, hour for hour, in a near and a far land
   const run = (isNear) => { const p = new Play(seed).met(); p.run(HOUR); const x = of(p, 'jobs/reach')[0]; const l = more(p, 6, x.at); knows(p, l[0], 'fisher', 300); knows(p, l[1], 'fisher', 60); p.run(1); for (const i of l) p.put(wait(i)); if (isNear) p.watch(); for (let d = 0; d < 10; d++) { p.to(7); p.run(HOUR / 2 + 20); for (const i of l) { p.set(i, { hunger: 0, worn: false, health: 10, down: null }); p.put(put(i, x.at), ['hands', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'act', act: { kind: 'work/none', on: x.id, need: 9e6, own: 1, trade: 'fisher' } }], gone: 0, start: 0 } }]); } p.to(17); p.run(HOUR / 2 + 20); for (const i of l) p.put(wait(i)); } p.to(7); p.run(HOUR); return l.map((i) => JOBS.map((j) => pts(p.p(i), j))); };
   const [a, b] = [run(true), run(false)]; let most = 0; a.forEach((q, i) => { most = Math.max(most, Math.abs(q[2] - b[i][2])); }); // the trade they are kept at: what they turn to of an evening is their own choice return most > 6 ? { bad: `${most} points apart, ${JSON.stringify([a, b])}`, most } : { most };

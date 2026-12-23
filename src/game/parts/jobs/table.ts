@@ -28,4 +28,4 @@ export const FINE: Record<Fine, { trade: Job; cost: Goods; need: number }> = {
   well: { trade: 'builder', cost: { stone: 6 }, need: 4800 }, longhouse: { trade: 'builder', cost: { wood: 28 }, need: 12_000 },
 };
 /** What was made rough and can be made sound: a third of the ticks it took to build, and whom to tell. */
-export const MENDS: Partial<Record<Kind, { trade: Job; need: number; ask: Kind }>> = { 'homes/house': { trade: 'builder', need: 3200, ask: 'homes/sound' } };
+export const MENDS: Partial<Record<Kind, { trade: Job; need: number; ask: Kind }>> = { 'homes/house': { trade: 'builder', need: 3200, ask: 'homes/sound' }, 'river/raft': { trade: 'builder', need: 1300, ask: 'river/sound' }, 'hands/cart': { trade: 'builder', need: 1000, ask: 'hands/sound' } };

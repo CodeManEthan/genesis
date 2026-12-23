@@ -3,6 +3,8 @@ import { GOODS } from '../../types.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet, Shift } from '../../page/types.ts';
 import { PEG_WORDS, PIECE_WORDS, PLAITING, STAGE_WORDS, flying, goodPic, knotPic, pegPic, piecePic, roadPic, stretchPic, yoke, type Stage } from './art.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 const NIGHT = '#33405f'; const CREAM = '#fdf8ef'; const STAGES = [0, 1, 2, 3] as const satisfies readonly Stage[];
 const Yard = () => <>{[false, true].map((done) => <Shelf key={String(done)} of={PIECE_WORDS.map((name, k) => ({ name: `${k + 1}: ${name}`, note: done ? 'done over' : undefined, pic: piecePic(k, done) }))} />)}<Shelf of={PIECE_WORDS.map((name, k) => ({ name: `night, ${name}`, pic: piecePic(k, k % 2 === 1), ground: NIGHT }))} /></>;
@@ -36,4 +38,5 @@ export const sheets: Sheet[] = [
   { title: 'The yoke', kinds: [], note: 'Along one shoulder from the side, across both from the front and from behind. The pails hang empty or full. Whoever sits, sleeps or works has set it down behind them.', Show: Yoke },
   { title: 'At work for the town', kinds: [], note: 'Winding withies round a yoke, sitting; at a piece of the yard, with chips; digging a stretch of the way and bedding it, with dust.', Show: Working },
   { title: 'Goods, small', kinds: [], note: 'Twelve pixels each, for a line of the panel, at three and at two times their size. The knot marks a number that somebody has set.', Show: Small },
+  { title: 'On the buttons: work', kinds: [], note: 'What a town is paved and carried with.', Show: buttonsOf(icons) },
 ];

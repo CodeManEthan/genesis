@@ -21,10 +21,10 @@ const far = (w: World, c: Cell, on: ThingId | Cell): number => { if (typeof on =
 
 /** `last`: the kind of the last button that was pressed and done, or null: also once they have gone some steps since. */
 export function shown(w: World, p: Person, offers: readonly Offer[], last: string | null): Shown {
-  const c = placeOf(w, p); const full = arms(w, p); const dark = isDark(w.t); const blind = dark && p.hand !== 'torch' && !litAt(w, p.land, c); const growl = blind && ask.wolves.growls(w, p.id); const lifted = last === 'hands/lift'; const put = last === 'hands/put';
-  /* two with the same words: one that can be pressed, what lies loose before what is put away, and then the nearest */
+  const c = placeOf(w, p); const full = arms(w, p); const dark = isDark(w.t); const blind = dark && p.hand !== 'torch' && !litAt(w, p.land, c); const growl = blind && ask.wolves.after(w, p.id); const lifted = last === 'hands/lift'; const put = last === 'hands/put';
+  /* two with the same words, or the same thing from two places: one that can be pressed, what lies loose before what is put away, and then the nearest */
   const over = (a: Offer, b: Offer): number => Number(!!a.whyNot) - Number(!!b.whyNot) || (a.rank ?? 5) - (b.rank ?? 5) || far(w, c, a.act.on) - far(w, c, b.act.on);
-  const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${o.say.key}${JSON.stringify(o.say.with ?? 0)}`; const had = one.get(k); if (!had || over(o, had) < 0) one.set(k, o); }
+  const one = new Map<string, Offer>(); for (const o of offers) { const k = `${o.make ? 1 : 0}${lifts(o) ? 'lift' : o.say.key}${JSON.stringify(o.say.with ?? 0)}`; const had = one.get(k); if (!had || over(o, had) < 0) one.set(k, o); }
   const berries = offers.some((o) => o.act.trade === 'forager' && o.act.kind !== 'hands/forage' && !o.whyNot); // a bush gives more than the wood it stands in
   const all = [...one.values()].filter((o) => !berries || o.act.kind !== 'hands/forage'); const down = all.find((o) => lays(o)); const busy = all.find((o) => o.whyNot?.key === 'hands/full' && !o.make);
   /** Danger, somebody in need, bed, light; then what follows from what they hold; then everything else as its part ranks it. */

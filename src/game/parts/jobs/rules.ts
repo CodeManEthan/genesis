@@ -1,7 +1,7 @@
 /* What somebody is good at. It comes from doing it, and it shows in what they make. */
 import {
   GOODS, HIGH, HOUR, JOBS, WIDE,
-  type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Thing, type ThingId, type Town, type TownId, type World,
+  type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
 import { apart2, bears, cellOf, dayOf, fills, gridOf, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
@@ -280,12 +280,21 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   return [];
 }
 
+/* ---- for people nobody steers ---- */
+/** A well by the store, once a town has a master, the stone and none within 14 cells: where it was begun, else the nearest dry cell from which the store is still in reach. */
+function tasks(w: World, town: Town): Task[] {
+  const S = w.things[town.store]; const { land } = town; if (!S || S.land !== land || (S.holds?.stone ?? 0) < FINE.well.cost.stone! || thingsOf(w, land, 'jobs/well').some((x) => apart2(x.at, S.at) <= 196) || !peopleOf(w, town.id).some((p) => levelOf(p, 'builder') === 2 && !p.by && p.land === land && p.down === null)) return [];
+  const g = gridOf(w, land).ground; const u = S.at % WIDE; const v = Math.floor(S.at / WIDE); let on: Cell | null = null; let bd = 1e9;
+  for (let dv = -4; dv <= 4; dv++) for (let du = -4; du <= 4; du++) { const d = du * du + dv * dv; const c = S.at + dv * WIDE + du; if (d < 9 || d > 20 || u + du < 0 || u + du >= WIDE || v + dv < 0 || v + dv >= HIGH || g[c] !== '.' || !near(w, land, S.at, c, 25)) continue; const k = w.done[`${land}|jobs/well|${c}`] ? 0 : d; if (k < bd && wellSpot(w, land, c) !== null && reach(w, land, c, S.at)) { bd = k; on = c; } }
+  return on === null ? [] : [{ id: `jobs/well-${town.id}`, town: town.id, why: say('jobs/making'), steps: [{ do: 'go', to: on }, { do: 'act', act: making('well', on) }], hands: 1, rank: 5, trade: 'builder' }];
+}
+
 /** Asked on every tick of everybody's work: looked up once. */
 const HELPS = new Map(Object.entries(TABLE).map(([kind, row]) => [kind, { job: row![0], k: FAST[row![1]] }] as const));
 export const part: Part = {
   name: 'jobs', version: 1, text,
-  things: { reach: { label: 'Fishing water' }, run: { label: 'A run with game' }, boat: { label: 'Boat' }, net: { label: 'The great net' }, well: { label: 'Well' }, longhouse: { label: 'Long house' } },
-  offers: offersFor, fits: unfit, ready, done, entry, dawn, hour, tick: layOut,
+  things: { reach: { label: 'Water with fish' }, run: { label: 'Animal tracks' }, boat: { label: 'Boat' }, net: { label: 'Big net' }, well: { label: 'Well' }, longhouse: { label: 'Long house' } },
+  offers: offersFor, fits: unfit, tasks, ready, done, entry, dawn, hour, tick: layOut,
   helps(w, p, kind) { const row = HELPS.get(kind); if (!row) return 100; const k = row.k[levelAt(p.practice[row.job] ?? 0)]; return holds(p, 'bow') && row.job === 'hunter' ? Math.floor((k * BOW) / 100) : k; },
 };
 export const offers = {

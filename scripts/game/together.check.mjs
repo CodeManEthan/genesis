@@ -19,8 +19,8 @@ const cloneOf = (p) => G.worldFrom(G.worldText(p.w));
 const chills = (p, id) => p.w.news.filter((n) => n.say.key === 'night/chilled' && n.who.includes(id)).length;
 
 /** Over by the shallows at dusk, by a tap, then all evening in the open: the cold costs whoever is wet health, and costs whoever came dry, or has a fire, nothing. */
-const wade = (seed) => {
-  const p = new Play(seed).met(); p.be(p.a); held(p, p.b); const s = places(p); if (of(p, 'river/high').length) return { skip: 1 }; const far = p.near(s.over, (c) => grass(p, c) && apart2(c, s.over) <= 100); if (far === null) return { bad: 'no grass over there' };
+const wade = (seed) => { // it is about the cold, so the wolves are dead in it
+  const p = new Play(seed).met(); if (p.w.slices.wolves?.[L]) p.w.slices.wolves[L].state = 3; p.be(p.a); held(p, p.b); const s = places(p); if (of(p, 'river/high').length) return { skip: 1 }; const far = p.near(s.over, (c) => grass(p, c) && apart2(c, s.over) <= 100); if (far === null) return { bad: 'no grass over there' };
   move(p, p.a, G.stand(p.w, L, s.home)); p.set(p.a, { health: 10, hunger: 0, ate: 1e6 }); p.to(18); p.run(HOUR / 2); for (const x of of(p, 'hands/fire')) p.put(['hands', { do: 'gone', id: x.id }]); const from = p.w; const out = {};
   for (const how of ['wet', 'dry', 'fire']) {
     p.w = G.worldFrom(G.worldText(from)); p.log = []; if (how === 'dry') move(p, p.a, far); else { let wet = false; p.give('world/go', far).run(1); for (let i = 0; i < 6000 && p.me?.plan; i++) { p.run(1); wet ||= p.p(p.a).wetTo > p.w.t; } if (!wet) return { bad: 'over the river and dry' }; if (p.at(p.a) !== far) return { bad: 'not over' }; }

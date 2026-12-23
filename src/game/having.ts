@@ -18,7 +18,7 @@ export const frees = (w: World, p: Person): Effect[] => (p.by || !full(w, p) ? [
 export const takes = (p: Person, what: Tool): Effect => ({ do: 'person', who: p.id, set: p.hand === null ? { hand: what } : { belt: [...(p.belt ?? []).filter((x) => x !== what), what] } });
 
 /** What is missing for making something: 'Needs 2 wood'. */
-export const needs = (what: Good, n: number): Say => ({ key: what === 'hide' && n > 1 ? 'hands/needs-hides' : 'hands/needs', with: { what, n } });
+export const needs = (what: Good, n: number): Say => ({ key: 'hands/needs', with: { what, n } });
 
 /** The same for what has to be in the arms: when so much lies within 5 cells, or on what they pull, 'Pick up the wood first'. Null when they have it. */
 export function lack(w: World, p: Person, what: Good, n: number): Say | null {

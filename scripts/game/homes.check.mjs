@@ -15,6 +15,8 @@ const put = (who, at) => ['life', { do: 'move', who, land: L, at }]; const idle 
 const more = (p, n, trait = 'charismatic') => { const from = p.w.next; for (let i = 0; i < n; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait, land: L, at: p.store().at, town: T }]); return Array.from({ length: n }, (_, i) => `p${from + i}`); };
 /** Nobody has a reason to go for food or water: for rows about something else. */
 const full = (p) => { const s = p.store().holds; s.food = 400; for (const x of of(p, 'barrel')) x.holds = { water: 20 }; };
+/** Everybody builds well: for rows about how long it takes. */
+const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 60 }; };
 const noSites = (p) => { for (const x of of(p, 'site')) p.put(['homes', { do: 'gone', id: x.id }]); };
 /** Where the town would build next: the hour writes it down once somebody has no bed. */
 const spot = (p) => { for (let i = 0; i < 3 && !(p.w.slices.homes?.spots?.[T] >= 0); i++) p.run(HOUR - (p.w.t % HOUR) + 1); return p.w.slices.homes?.spots?.[T] ?? -1; };
@@ -23,13 +25,13 @@ const act = (id) => ({ kind: 'homes/build', on: id, need: 800, trade: 'builder' 
 
 /* ---- building ---- */
 const time = (seed, many) => {
-  const p = new Play(seed).met(); const l = [p.a, p.b, ...more(p, 3)]; const c = spot(p); if (c < 0) return null; noSites(p); full(p); p.watch().to(7); const id = site(p, c, 6); p.w.things[id].n.built = 6; /* the second half of it, or one alone would be at it after dark */ for (const i of l) p.put(put(i, G.stand(p.w, L, c)), idle(i));
+  const p = new Play(seed).met(); const l = [p.a, p.b, ...more(p, 3)]; const c = spot(p); if (c < 0) return null; noSites(p); full(p); able(p); p.watch().to(7); const id = site(p, c, 6); p.w.things[id].n.built = 6; /* the second half of it, or one alone would be at it after dark */ for (const i of l) { p.set(i, { worn: false, hunger: 0, health: 10 }); p.put(put(i, G.stand(p.w, L, c)), idle(i)); }
   for (const i of l.slice(0, many)) p.put(toil(i, id, 6)); const t = p.w.t; const beds = G.offers.homes.beds(p.w, T); while (p.w.things[id] && p.w.t - t < 11_000) p.run(1);
   const h = of(p, 'house').find((x) => x.at === c); return { ticks: 2 * (p.w.t - t), ok: !!h && h.town === T && h.beds === 3 && G.offers.homes.beds(p.w, T) === beds + 3 && h.shut?.length === 5 };
 };
 const pace = (seed) => { const [a, b, c] = [1, 2, 4].map((n) => time(seed, n)); if (!a || !b || !c) return { bad: 'no spot' }; if (!a.ok || !b.ok || !c.ok) return { bad: 'no sound house at the end' }; return Math.abs(a.ticks - 9600) > 96 || Math.abs(b.ticks - 4800) > 48 || a.ticks / c.ticks < 3.5 ? { bad: `${a.ticks}, ${b.ticks}, ${c.ticks} ticks` } : { a: a.ticks, b: b.ticks, c: c.ticks }; };
 const short = (seed) => {
-  const p = new Play(seed).met(); const l = [p.a, p.b, ...more(p, 2)]; const c = spot(p); noSites(p); full(p); p.watch().to(7); const id = site(p, c, 5); for (const i of l) p.put(put(i, G.stand(p.w, L, c)), toil(i, id, 6)); p.store().holds.wood = 0; const used = p.bag.flow.wood; p.bag.flow.wood = stock(p); void used; p.run(1100);
+  const p = new Play(seed).met(); const l = [p.a, p.b, ...more(p, 2)]; const c = spot(p); noSites(p); full(p); able(p); p.watch().to(7); const id = site(p, c, 5); for (const i of l) p.put(put(i, G.stand(p.w, L, c)), toil(i, id, 6)); p.store().holds.wood = 0; const used = p.bag.flow.wood; p.bag.flow.wood = stock(p); void used; p.run(1100);
   const x = p.w.things[id]; return x?.n.built === 5 && !x.holds.wood && p.bag.flow.wood === stock(p) ? {} : { bad: `${x?.n.built} pieces, ${p.bag.flow.wood} loads counted and ${stock(p)} there` };
 };
 /** A far land closes its hour within half an hour: long enough for it to have done so. */
@@ -37,11 +39,11 @@ const settled = (p) => p.run(HOUR / 2 + 20);
 const stock = (p) => [...Object.values(p.w.things).map((x) => x.holds?.wood ?? 0), ...Object.values(p.w.people).map((q) => q.load.wood ?? 0)].reduce((a, b) => a + b, 0);
 /** By the button, piece after piece; away after each for ten days, the others held still: nothing falls down and nothing grows. */
 const leave = (seed) => {
-  const p = new Play(seed).met(); more(p, 2); const c = spot(p); noSites(p); full(p); p.to(7); const id = site(p, c, 12); p.be(p.a); const others = G.peopleOf(p.w).map((q) => q.id).filter((i) => i !== p.a); const { part } = G.PARTS.homes; const { next } = part; part.next = () => null;
+  const p = new Play(seed).met(); more(p, 2); const c = spot(p); noSites(p); full(p); able(p); p.to(7); const { part: work } = G.PARTS.work; const { next: listed } = work; work.next = () => null; const id = site(p, c, 12); p.be(p.a); const others = G.peopleOf(p.w).map((q) => q.id).filter((i) => i !== p.a); const { part } = G.PARTS.homes; const { next } = part; part.next = () => null;
   try { for (let k = 1; k <= 4; k++) {
     p.put(put(p.a, G.stand(p.w, L, c))); for (const i of others) p.put(idle(i)); if (!p.offer('homes/build')) return { bad: 'not offered' }; p.press('homes/build', undefined, 0); for (let t = 0; t < 1700 && (p.w.things[id]?.n.built ?? 12) < k; t++) p.run(1); if (p.w.things[id]?.n.built !== k) return { bad: `${p.w.things[id]?.n.built} pieces and not ${k}` }; p.give('world/stop', 0).run(1);
     p.w.done = {}; const was = JSON.stringify(p.w.things[id]); if (k % 2) p.away(240); else p.run(DAY * 10); if (JSON.stringify(p.w.things[id]) !== was) return { bad: `${was} is ${JSON.stringify(p.w.things[id])}` }; full(p); p.to(7); if (p.me?.id !== p.a) { p.set(p.a, { health: 10, down: null, hunger: 0 }); p.be(p.a); }
-  } } finally { part.next = next; } return {};
+  } } finally { part.next = next; work.next = listed; } return {};
 };
 /** Two, and two who join on the second day. Nobody is steered. */
 const housed = (seed) => {
@@ -134,7 +136,7 @@ const byHand = (seed) => {
 /** Four stand to a site whoever sent them, and the button says so to a fifth without a number. */
 const elbows = (seed) => {
   const p = new Play(seed).met(); const l = [p.a, p.b, ...more(p, 8)]; const c = spot(p); noSites(p); full(p); p.watch().to(8); const id = site(p, c, 12); const at = G.stand(p.w, L, c);
-  for (const i of l.slice(0, 2)) { p.be(i); p.put(put(i, at)); if (!p.press('homes/build', undefined, 0)) return { bad: 'not offered' }; } p.be(l[9]); let most = 0; const n = () => G.peopleOf(p.w).filter((q) => q.plan?.steps.some((s) => s.do === 'act' && s.act.on === id)).length;
+  for (const i of l.slice(0, 2)) { p.be(i); p.put(put(i, at)); if (!p.press('homes/build', undefined, 0)) return { bad: 'not offered' }; } for (const i of l.slice(2)) p.w.people[i].plan = null; /* some were at the yard */ p.be(l[9]); let most = 0; const n = () => G.peopleOf(p.w).filter((q) => q.plan?.steps.some((s) => s.do === 'act' && s.act.on === id)).length;
   for (let k = 0; k < 30; k++) { p.run(20); most = Math.max(most, n()); } if (most !== 4) return { bad: `${most} at one site` }; p.put(put(l[9], at)); const o = p.offers().find((x) => x.act.kind === 'homes/build'); return o?.whyNot?.key === 'homes/elbows' && !o.whyNot.with ? {} : { bad: `a fifth is told ${JSON.stringify(o?.whyNot)}` };
 };
 /** Two lay out a house at the same moment, and the stakes are taken out under somebody's hands. */
@@ -164,7 +166,7 @@ const crowd = (seed) => { const p = new Play(seed).met(); more(p, 220); p.store(
 
 /** One of four who build is steered in the middle of it, and no fifth comes; and whoever is left at it after dark goes to bed. */
 const taken = (seed) => {
-  const p = new Play(seed).met(); more(p, 8); const c = spot(p); noSites(p); full(p); p.watch().to(8); const id = site(p, c, 12); const at = () => G.peopleOf(p.w).filter((q) => q.plan?.steps.some((s) => s.do === 'act' && s.act.on === id)); const there = () => at().filter((q) => q.plan.steps[0].do === 'act').length; for (let k = 0; k < 600 && there() < 4; k++) p.run(2); if (there() !== 4) return { bad: `${there()} came` };
+  const p = new Play(seed).met(); more(p, 8); const c = spot(p); noSites(p); full(p); p.watch().to(8); noSites(p); for (const q of G.peopleOf(p.w)) p.put(idle(q.id, 5)); const id = site(p, c, 12); const at = () => G.peopleOf(p.w).filter((q) => q.plan?.steps.some((s) => s.do === 'act' && s.act.on === id)); const there = () => at().filter((q) => q.plan.steps[0].do === 'act').length; for (let k = 0; k < 600 && there() < 4; k++) p.run(2); if (there() !== 4) return { bad: `${there()} came` };
   const who = at()[seed % 4].id; p.be(who); if (!p.press('homes/build', undefined, 0)) return { bad: 'not offered' }; let most = 0; for (let k = 0; k < 30; k++) { p.run(20); most = Math.max(most, at().length); } if (most > 4) return { bad: `${most} at one site` };
   p.to(19).run(60); noSites(p); const late = site(p, c, 12); p.put(put(who, G.stand(p.w, L, c))); if (!p.press('homes/build', undefined, 0)) return { bad: 'not offered in the dark' }; p.run(100); p.be(p.w.people[p.a] && who !== p.a ? p.a : p.b); if (seed % 2) p.watch(false); p.run(3 * HOUR); settled(p); return p.p(who).plan?.steps.some((s) => s.do === 'act' && s.act.on === late) ? { bad: 'builds all night' } : {};
 };
@@ -210,7 +212,7 @@ async function hand(b, url, seed, shots, keys = false) {
   const until = async (f, what, seconds, ...arg) => { const end = Date.now() + seconds * 1000; while (Date.now() < end) { const r = await p.evaluate(f, ...arg); if (r) return r; await sleep(60); } throw new Error(`${what} never came. On the screen: ${(await text()).slice(0, 400)}`); };
   const place = (t) => p.evaluate((t) => { for (const e of [...document.querySelectorAll('.gw button')].filter((e) => `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t))) { const r = e.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width && e.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; }, t);
   const own = (t) => p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].findIndex((e) => e.innerText.includes(t)), t); const focused = (t) => p.evaluate((t) => document.activeElement?.closest('button')?.innerText.includes(t) ?? false, t);
-  const byKeys = async (t, seconds) => { const end = Date.now() + seconds * 1000; let i = -1; while ((i = await own(t)) < 0 && Date.now() < end - seconds * 600) await sleep(80); await sleep(380); i = await own(t); if (i >= 0 && !await p.$('.gw-two')) { await p.keyboard.press(i ? 'KeyQ' : 'KeyE'); await sleep(260); return; } if (!await place(t) && !await p.$('.gw-over')) { await p.keyboard.press('KeyF'); await sleep(250); } for (let k = 0; k < 40; k++) { if (await focused(t)) { await p.keyboard.press('Enter'); await sleep(260); return; } await p.keyboard.press('Tab'); await sleep(20); } throw new Error(`the keys never get to "${t}". On the screen: ${(await text()).slice(0, 400)}`); };
+  const byKeys = async (t, seconds) => { const end = Date.now() + seconds * 1000; let i = -1; while ((i = await own(t)) < 0 && Date.now() < end - seconds * 600) await sleep(80); await sleep(380); i = await own(t); if (i >= 0 && !await p.$('.gw-two')) { await p.keyboard.press(`Key${'EQRTY'[i]}`); await sleep(260); return; } if (!await place(t) && !await p.$('.gw-over')) { await p.keyboard.press('KeyF'); await sleep(250); } for (let k = 0; k < 40; k++) { if (await focused(t)) { await p.keyboard.press('Enter'); await sleep(260); return; } await p.keyboard.press('Tab'); await sleep(20); } throw new Error(`the keys never get to "${t}". On the screen: ${(await text()).slice(0, 400)}`); };
   const grey = (t) => p.evaluate((t) => { const e = [...document.querySelectorAll('.gw button')].find((e) => e.innerText.includes(t)); return /Too near|trees in the way|open ground|somebody’s way/.test(e?.innerText ?? ''); }, t); // it says why not
   /** What lies over the page goes away again. */
   const shut = async () => { if (keys) { if (await p.$('.gw-over, .gw-card')) await p.keyboard.press('Escape'); } else { const x = await place('Close'); if (x) await p.touchscreen.tap(x.x, x.y); } await sleep(200); };

@@ -218,7 +218,7 @@ function treeBy(w: World, land: LandId, c: Cell, d: number, ok: (x: Cell) => boo
 }
 /** Is there wood by a camp fire to burn it until morning? */
 function lastsAll(w: World, p: Person, f: Thing): boolean {
-  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && burnable(w, x) && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 64) n += x.holds.wood;
+  let n = p.load.wood ?? 0; for (const x of thingsOf(w, p.land)) if (x.holds?.wood && burnable(w, x) && !x.trip && !x.puller && (!x.town || x.town === mineOf(p)) && apart2(x.at, f.at) <= 32) n += x.holds.wood;
   return f.light!.to < 0 || f.light!.to + n * FED.wood >= morning(w.t);
 }
 /** Nothing that is lit can be reached: a fire of their own, from what is there. */
@@ -305,7 +305,7 @@ function fires(w: World, land: LandId, slice: Slice): Effect[] {
     const f = townFire(w, t); if (f) own.add(f.id); const s = w.things[t.store]; if (!s || (f && (f.light!.to < 0 || f.light!.to >= end || (!first && left(w, f) > LOW)))) continue;
     if (peopleIn(w, land).some((p) => p.plan?.slot === slotOfWatch(t)) || !keptIn(w, t)) continue; const last = slice.watched[t.id]; const wasLast = last && last[1] >= today - 1 ? last[0] : null;
     if (f && s.holds?.peat) { const p = sitters(w, t, null, true).filter((q) => !q.plan?.slot).map((q) => ({ q, d: apart2(placeOf(w, q), f.at) })).sort((a, b) => a.d - b.d || num(a.q.id) - num(b.q.id))[0]?.q; if (p) { out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/tend', [{ do: 'go', to: beside(w, p, f) }, { do: 'act', act: { kind: 'night/feed', on: f.id, need: 20, data: 1 } }], `night/peat-${t.id}`) }); continue; } }
-    if ((s.holds?.wood ?? 0) < (first ? 3 : 1)) continue; for (const p of sitters(w, t, wasLast, false)) { const q = watch(w, p, t); if (q) { out.push({ do: 'plan', who: p.id, plan: q }); slice.watched = { ...slice.watched, [t.id]: [p.id, today] }; break; } }
+    /* enough for the whole night at 19, what is on the fire already counted */ const lack = Math.ceil((end - Math.max(w.t, f?.light!.to ?? 0)) / FED.wood); if ((s.holds?.wood ?? 0) < (first ? Math.min(3, lack) : 1)) continue; for (const p of sitters(w, t, wasLast, false)) { const q = watch(w, p, t); if (q) { if (f) for (const o of peopleIn(w, land)) if (o !== p && !o.by && o.plan?.slot === `hands/tend-${f.id}`) out.push({ do: 'plan', who: o.id, plan: null }); /* one load is enough: what they hold goes back to the store */ out.push({ do: 'plan', who: p.id, plan: q }); slice.watched = { ...slice.watched, [t.id]: [p.id, today] }; break; } }
   }
   /* away from any town whoever sleeps by it wakes, puts wood on and lies down again: it is done in a moment, and whoever is steered would not be asked. Until the first two have met, those nobody steers leave it: the wood it takes would send them farther out, and past each other */
   for (const x of thingsOf(w, land, 'hands/fire')) {

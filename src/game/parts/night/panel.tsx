@@ -9,7 +9,7 @@ function Glow({ v, picked }: PanelProps) {
   if (p && p.down === null) {
     const left = torchLeft(v.w, p); const dark = isDark(v.w.t);
     if (p.hand === 'torch') rows.push(['Torch', left > 600 ? 'high' : 'low']);
-    else if (dark && p.plan?.steps[0]?.do !== 'sleep' && !litAt(v.w, p.land, placeOf(v.w, p))) rows.push(['Light', 'none, so walking and work are slower']);
+    else if (dark && p.plan?.steps[0]?.do !== 'sleep' && !litAt(v.w, p.land, placeOf(v.w, p))) rows.push(['Light', 'none, so they walk and work slower']);
     if (p.wetTo > v.w.t) rows.push(['Wet', isCold(v.w, p) ? 'and cold, a fire dries and warms' : 'a fire dries']);
   }
   return rows.length ? <dl className="gl">{rows.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl> : null;

@@ -203,7 +203,7 @@ function round(w: World, land: LandId, st: Stand, h: Hand, c: Claims, most: numb
       return { steps, ticks, at, load: {} };
     }
     case 'act': {
-      const act = st.act; if (!act || (c.n.at.get(`${act.kind}|${act.on}`) ?? 0) >= PLACES || spotOf(w, act) === null) return null; const l = stands(w, land, st.at, act); const at = l.find((x) => !c.cells.has(x)) ?? st.at; c.cells.add(at);
+      const act = st.act; if (!act || (c.n.at.get(`${act.kind}|${act.on}`) ?? 0) >= PLACES || spotOf(w, act) === null || (w.rules.jobs && others.jobs.makes(w, p.id, act.kind) === null)) return null; /* what only a master can end is not for the others */ const l = stands(w, land, st.at, act); const at = l.find((x) => !c.cells.has(x)) ?? st.at; c.cells.add(at);
       const thing = typeof act.on === 'string'; const k = thing ? Math.max(1, Math.min(8, Math.floor((most * PLACES) / act.need))) : 1; return { steps: [go(at), ...Array.from({ length: k }, (): Step => ({ do: 'act', act }))], ticks: 1e6, at, load: h.load };
     }
   }

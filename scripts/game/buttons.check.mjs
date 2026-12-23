@@ -70,15 +70,15 @@ const rich = (p, c) => p.put(move(p.a, c), heap(RICH, c + 2)).set(p.a, { load: {
 const make = (p, o, on) => { if (on === undefined) p.send(o); else p.give(o.give.k, { ...o.give.d, at: on }); p.run(1); if (!p.me.plan) return false; while (p.me?.plan?.steps[0].do === 'go') p.run(1); const s = p.me?.plan?.steps[0]; if (s?.do === 'act') { p.w.done[G.doneKey(p.me, s.act)] = Math.max(0, s.act.need * 100 - 1000); for (let i = 0; i < 200 && p.me.plan; i++) p.run(1); } return true; };
 const fresh = (p, was, kind) => Object.values(p.w.things).filter((x) => !was.has(x.id) && x.kind === kind);
 const made = (seed) => {
-  const p = new Play(seed).alone(); const c = bare(p); if (c === null) return { skip: 1 }; let n = 0; const seen = new Set();
+  const p = new Play(seed).alone(); const c = bare(p); if (c === null) return { skip: 1 }; let n = 0; let none = 0; const seen = new Set();
   for (const hour of [10, 21]) {
     p.to(hour); const back = G.worldText(p.w); rich(p, c); const all = p.offers().filter((o) => o.make); p.w = G.worldFrom(back); p.set(p.a, { load: {} }); p.put(move(p.a, c)); const poor = p.offers(); // with nothing at all they are there too, and say what is missing
     for (const o of all) { if (o.act.kind === 'hands/sack') continue; const q = poor.find((x) => x.act.kind === o.act.kind && x.make); if (o.act.kind === 'jobs/well' && !q) continue; if (!q) return { bad: `${o.act.kind} is not there without its goods` }; if (o.cost && o.act.kind !== 'homes/mark' && !q.whyNot) return { bad: `${o.act.kind} for nothing` }; }
     for (const kind of [...all.map((o) => o.act.kind), ...(hour === 21 ? ['night/sticks'] : [])]) {
-      p.w = G.worldFrom(back); p.log = []; rich(p, c); if (kind === 'night/post') p.set(p.a, { load: { wood: 2 } }); if (kind === 'night/sticks') p.set(p.a, { load: {} }); const o = p.offers().find((x) => x.act.kind === kind && x.make); if (o?.whyNot) return { bad: `${kind} with everything at hand: ${o.whyNot.key}` }; if (o?.make === 'spot' && p.spot(o) === null) continue;
+      p.w = G.worldFrom(back); p.log = []; rich(p, c); if (kind === 'night/post') p.set(p.a, { load: { wood: 2 } }); if (kind === 'night/sticks') p.set(p.a, { load: {} }); const o = p.offers().find((x) => x.act.kind === kind && x.make); if (o?.whyNot) return { bad: `${kind} with everything at hand: ${o.whyNot.key}` }; if (o?.make === 'spot' && p.spot(o) === null) { if (kind !== 'homes/mark' && kind !== 'jobs/longhouse') return { bad: `${kind} fits nowhere near` }; seen.add(kind); none++; continue; } /* a house may be too far from home there */
       const was = new Set(Object.keys(p.w.things)); make(p, o); if (HOLDS[kind] ? !HOLDS[kind](p.me) : !fresh(p, was, MADE[kind]).length) return { bad: `${kind} is not made` }; seen.add(kind); n++;
     } p.w = G.worldFrom(back); p.log = [];
-  } const no = Object.keys({ ...MADE, ...HOLDS }).filter((k) => !seen.has(k) && k !== 'jobs/longhouse'); return no.length ? { bad: `never offered: ${no}` } : { n };
+  } const no = Object.keys({ ...MADE, ...HOLDS }).filter((k) => !seen.has(k)); return no.length ? { bad: `never offered: ${no}` } : { n, none };
 };
 /** A spot that will do gets it, and one that will not says why and gets nothing. */
 const spots = (seed) => {
@@ -111,6 +111,6 @@ const belt = (seed) => {
 await rows(import.meta.url, [
   ['everything within reach at once, by day, at dusk, at night', 30, crowded, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} scenes, ${l.reduce((n, x) => n + (x.ring ?? 0), 0)} valleys with a hurdle, ${Math.max(...l.map((x) => x.most ?? 0))} buttons at most.`],
   ['danger, somebody down, the dark by a bed', 30, need], ['the first button after each act', 30, after],
-  ['what can be made is made', 30, made, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} things.`], ['on a spot that was picked', 30, spots, (l) => `${l.reduce((n, x) => n + (x.yes ?? 0), 0)} built, ${l.reduce((n, x) => n + (x.no ?? 0), 0)} refused.`],
+  ['what can be made is made', 30, made, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} things, ${l.reduce((n, x) => n + (x.none ?? 0), 0)} times no ground for a house.`], ['on a spot that was picked', 30, spots, (l) => `${l.reduce((n, x) => n + (x.yes ?? 0), 0)} built, ${l.reduce((n, x) => n + (x.no ?? 0), 0)} refused.`],
   ['made anywhere, or only here', 30, sides], ['a tool on the belt, and full hands', 30, belt],
 ]);
