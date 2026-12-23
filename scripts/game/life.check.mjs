@@ -144,6 +144,18 @@ const ranks = (seed) => {
 /** What somebody carried as they fell is their town's, and comes home. */
 const loads = (seed) => { const { p, l, at } = town(seed); p.to(8); p.be(l[0]); p.set(l[5], { load: {} }).put(['life', { do: 'goods', at: l[5], what: 'meat', n: 2 }]); falls(p, l[5], at); const h = G.thingsOf(p.w, L, 'hands/heap').find((x) => x.holds.meat); if (h?.town !== 't2') return { bad: `it belongs to ${h?.town}` }; for (let i = 0; i < 48; i++) { p.run(HOUR); if (!p.w.things[h.id]?.holds?.meat) return p.sums().length ? { bad: `loads lost: ${p.sums()}` } : {}; } return { bad: 'it lies there after two days' }; };
 
+/** Somebody down beside a house, a store and a fire that is out: to the bed, before its door. Without a house beside a fire, and the button says so. Nobody lies in it. */
+const beds = (seed) => {
+  for (const house of [true, false]) { const p = new Play(seed).met(); p.alone(); p.to(9); const S = p.store(); if (!house) for (const x of G.thingsOf(p.w, L)) if (x.beds) p.put(['homes', { do: 'gone', id: x.id }]); const at = p.near(S.at, (c) => G.openAt(p.w, L, c) && G.apart2(c, S.at) >= 100 && G.apart2(c, S.at) <= 240); if (!house) { for (const x of G.thingsOf(p.w, L, 'hands/fire')) p.put(['hands', { do: 'gone', id: x.id }]); p.put(['hands', { do: 'thing', kind: 'hands/fire', land: L, at: p.near(S.at, (c) => G.openAt(p.w, L, c) && G.apart2(c, S.at) >= 8), more: { town: 't2', light: { r: 7, to: p.w.t + DAY } } }]); }
+    falls(p, p.b, at); p.put(['life', { do: 'move', who: p.a, land: L, at }]); const o = p.offers().find((x) => x.act.kind === 'life/carry'); if (o?.say.key !== (house ? 'life/carry' : 'life/carry-fire') || o.whyNot) return { bad: `${house ? 'a bed' : 'a fire'}: ${o?.say.key} ${o?.whyNot?.key}` }; p.press(o); const c = p.at(p.b); const things = G.thingsOf(p.w, L); if (things.some((x) => (x.kind === 'hands/fire' || x.kind === 'life/store') && x.at === c)) return { bad: 'they lie in the fire or on the store' };
+    if (house ? !things.some((x) => x.beds && G.stand(p.w, L, x.at) === c) : !warm(p, p.b)) return { bad: `not at ${house ? 'a bed' : 'a fire'}` }; }
+  return {};
+};
+/** The meals that are said to be eaten at dawn are the ones that are: five mornings, a hardy one among them, near. */
+const count = (seed) => {
+  const p = new Play(seed).met(); const S = p.store(); p.watch(); for (let d = 0; d < 5; d++) { p.to(5); p.run(HOUR - 5); S.holds; p.put(['life', { do: 'goods', at: p.store().id, what: 'food', n: 30 }]); if (d === 2) p.set(p.b, { hunger: 1 }); if (d === 3) p.set(p.b, { toil: 12_000 }); const id = p.store().id; const said = G.larderOf(p.w, id); const had = food(p); p.run(12); const gone = (had - food(p)) / 2; if (said.day !== gone) return { bad: `day ${d}: said ${said.day}, eaten ${gone}` }; } return {};
+};
+
 const t = (l) => `middle ${sec(middle(l.filter((x) => x.ticks).map((x) => x.ticks)))} s, worst ${sec(Math.max(...l.map((x) => x.ticks ?? 0)))} s`;
 await rows(import.meta.url, [
   ['the start from either side', 200, start, (l) => `Beside each other: ${t(l)}`],
@@ -159,6 +171,6 @@ await rows(import.meta.url, [
   ['five hungry days, then plenty of food', 10, plenty('food')], ['five hungry days, then plenty of meat', 10, plenty('meat')],
   ...['food', 'meat'].flatMap((g) => [true, false].map((n) => [`ten hours at the shaft, ${g}, ${n ? 'near' : 'far'}`, 8, puller(n, g)])),
   ...[12, 20, 1, 4].map((h) => [`down 20 cells from home at ${h}`, 100, lost(h), (l) => `By a bed or a fire after: ${t(l)}`]),
-  ['somebody falls beside a squad', 20, ranks], ['what was in their arms as they fell', 20, loads],
+  ['to a bed, or to a fire', 40, beds], ['meals said and meals eaten', 40, count], ['somebody falls beside a squad', 20, ranks], ['what was in their arms as they fell', 20, loads],
   ['closed for a month, nothing to eat, both down', 10, closed], ['one left', 20, left], ['nobody left, and two come again', 20, again], ['a bite for somebody who lies far off', 20, bite], ['two new games', 10, games],
 ]);

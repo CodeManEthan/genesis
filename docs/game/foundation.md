@@ -220,7 +220,7 @@ export interface Sighting {
 }
 export interface News { t: Tick; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
 /** The next step of the story, for one line and one mark on the page. Nothing in the rules waits for it. */
-export interface Goal { say: Say; land: LandId; at: Cell }
+export interface Goal { say: Say; land: LandId; at: Cell; now?: 1 } // `now`: something begun, or that holds just now. It goes before the next place
 
 /* ---- the log ---- */
 /** One thing a player did, at one tick. `world/*` is the foundation's; the rest belong to the part before the slash. */
@@ -299,6 +299,7 @@ export interface Offer {
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
   make?: 'hands' | 'spot'; // it can be made anywhere from what they have: it is behind "Make" and not among the buttons. 'spot': where it goes is picked first, and `give` is sent with that cell as `at`. Missing: it is for whoever stands next to something
   is?: Sort; // said by its part, for the order of the buttons
+  hurts?: 1; // it may cost health, and the button says how much: never the first one while anything harmless is offered
   uses?: Good; // it goes out of their arms, or off their cart, into something that stands there: a store, a barrel, a house that is being built
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
@@ -491,11 +492,12 @@ Shown is what is there and what is eaten in a day. Nowhere is it said how long i
 - **What is missing** is said with the same words by every part: `needs` and `lack`. `lack` is for what has to be in the arms, and says whether it lies near.
 - **What can be made anywhere** has `make`. For `'spot'` the part has `fits`, and its `entry` takes `{ at }`: `standBy` finds where to stand, `goAnd` makes the steps. Without `at` it is their own cell or the ground before them.
 - **`Offer.is`** says what an offer comes to, where the order asks for it: picking up, putting into something, laying down, sleeping, light, picking food. The part sets it. The order knows no kind and no part by its name.
+- **`Offer.hurts`** marks what may cost health. The button says how much, and it is never the first one while anything harmless can be pressed.
 - **`offersOf` gives everything**, by rank. `shown(w, p, offers, last)` picks the buttons out of it and says in which order, once for all parts: danger, somebody in need, a bed in the dark, light, then what follows from the last act, then the ranks. A part never sorts, and gives `rank` only against its own kind of thing. `last` is what was pressed and done last, by the same words, or 'work', and null once they have walked on.
 
 ### The story's next step
 
-Each part may answer `goal` with one step: a line, a land and a cell. `goalOf` takes the first in `STORY` order, and the page shows the line and a mark at the place, near and from far off. **Nothing waits for it.** No rule reads it, nothing is locked behind it, and anybody can build beside it for as long as they like. A part that has no step left answers null.
+Each part may answer `goal` with one step: a line, a land and a cell. `goalOf` takes the first in `STORY` order, one that says `now` before the others: something that was begun, or that holds just now. The line says what can be done and not only what is so, and the page shows the line and a mark at the place, near and from far off. **Nothing waits for it.** No rule reads it, nothing is locked behind it, and anybody can build beside it for as long as they like. A part that has no step left answers null.
 
 ### Traits, jobs and levels
 
@@ -716,13 +718,13 @@ export interface Offers { // src/game/offers.ts                                 
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods }; // read off Town.keeps and the store
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // false; false. keepsUp: do not send them to bed. Who follows whom is in World.squads
-  boar: { minds(w: World, land: LandId, c: Cell): boolean }; // is this his ground     // false
+  boar: { minds(w: World, land: LandId, c: Cell): boolean; before(w: World, land: LandId, from: Cell, to: Cell): Cell }; // is this his ground     // false
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'
   food: { fields(w: World, town: TownId): Thing[] }; // none
-  traits: { level(w: World, who: PersonId): 1 | 2 | 3 }; // read off traitPoints
+  traits: { level(w: World, who: PersonId): 1 | 2 | 3; again(w: World, who: PersonId): boolean }; // read off traitPoints
   trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null }; // whoever has that `trip`; what they carry and what they eat in a day, in meals; 'fair'; null: homes' own table holds
-  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // 1, null, 'sound'. makes: null is "cannot"
+  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // 1, null, 'sound'. makes: null is "cannot"
 }
 export declare const offers: Offers;
 ```

@@ -102,7 +102,7 @@ function treesBy(w: World, land: LandId, at: Cell): Survey['trees'] {
 }
 
 /* ---- somebody who asks ---- */
-interface Ask { w: World; p: Person; t: Town; S: Thing; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; by: boolean; sought: number[]; tops: number; asks: Task[] | null; all: readonly Thing[] | null; lies: Thing[] | null; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; held: Cell[][] | null; have: Partial<Record<Good, number>> }
+interface Ask { w: World; p: Person; t: Town; S: Thing; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; by: boolean; sought: number[]; tops: number; asks: Task[] | null; all: readonly Thing[] | null; lies: Thing[] | null; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; held: Cell[][] | null; told: boolean; have: Partial<Record<Good, number>> }
 interface Source { key: string; score: number; steps: Step[]; ticks: number; why: Kind; slot: string; trade?: Job }
 const STRAIGHT = 643; const SLANT = 266; // hundredths of a tick over one cell, and what a slant is more
 const bird = (a: Cell, b: Cell): number => { const du = Math.abs((a % WIDE) - (b % WIDE)); const dv = Math.abs(Math.floor(a / WIDE) - Math.floor(b / WIDE)); return Math.max(du, dv) * STRAIGHT + Math.min(du, dv) * SLANT; };
@@ -358,9 +358,9 @@ function next(w: World, p: Person): Plan | null {
   /* a far land lives its hour in one go, by the clock of its beginning: the hour in hand counts as gone, or what is begun last would end in the dark */
   const by = apart2(c, S.at) <= ABOUT && side === sideOf(w, land, S.at); // whoever is about the store is reckoned to stand at it: they all get the same answer
   const n = eatsOf(w, t.id); const weak = !grown || p.health <= 6; const sought = n < FEW ? [] : soughtIn(w, land);
-  const tops = n < FEW ? 0 : topsOf(w, p, t, n); const none = nothingFor(w, p, sought, num(t.id), tops, grown, weak); if (none && !loads(p.load) && (apart2(c, S.at) <= 4 || !atHand(w, t, S, c))) return null; // the same answer as the one before them, and nothing at their feet
+  const tops = n < FEW ? 0 : topsOf(w, p, t, n); const told = !!w.rules.jobs && grown && others.jobs.asked(w, p.id); const none = !told && nothingFor(w, p, sought, num(t.id), tops, grown, weak); if (none && !loads(p.load) && (apart2(c, S.at) <= 4 || !atHand(w, t, S, c))) return null; // the same answer as the one before them, and nothing at their feet
   const ix = claimsOf(w, land); const end = w.t - past + until - (here ? 0 : HOUR) - (by ? 85 : 0);
-  const a: Ask = { w, p, t, S, c, o: by ? S.at : c, land, grown, weak, side, ix, by, sought, tops, asks: null, all: null, lies: null, end, n, job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, S.at), minds: others.boar.minds, held: null, have: {} };
+  const a: Ask = { w, p, t, S, c, o: by ? S.at : c, land, grown, weak, side, ix, by, sought, tops, asks: null, all: null, lies: null, end, n, job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, S.at), minds: others.boar.minds, held: null, have: {}, told };
   if (!loads(p.load) && grown) { const l = homeward(a, false); if (l) return l; } if (home(a, c) >= NONE) return null; if (sideOf(w, land, S.at) !== side) return grown && !loads(p.load) ? homeward(a, true) : null; if (!loads(p.load) && forHands(a)) return null;
   return some(a, none) ?? (grown && !loads(p.load) ? homeward(a, true) : null);
 }
@@ -417,6 +417,8 @@ function listed(a: Ask): Plan | null {
 
   /* what the town is short of */
   const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ const lines = linesOf(w, t).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); const none = new Set<Good>(); const bring = (g: Good): Plan | null => { if (none.has(g)) return null; const q = line(a, GOODS.indexOf(g), () => (g === 'water' ? (grown ? water(a) : null) : give(a, source(a, g)))); if (!q) none.add(g); return q; }; // what there was none of is not looked for twice
+  /* whoever was given a job begins with it as soon as there is work of that sort, and the next morning's food is there */
+  if (a.told && feeds(a.S.holds ?? {}) >= a.n * MEAL) { const up = (g: Good): Plan | null => (have(a, g) < 2 * keepOf(w, t, g) ? bring(g) : null); let q: Plan | null = null; for (const k of asked(a)) if (k.trade === a.job && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? mend(a) : a.job === 'hunter' ? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
   for (const { g, k, h } of lines) if (h * 2 < k && (g === MEALS || g === 'water' || g === 'wood')) { const q = bring(g); if (q) return q; }
   const asks = (q: number, from: number, to: number): Plan | null => (grown ? line(a, q, () => { for (const k of asked(a)) if (k.rank >= from && k.rank < to) { const r = takeOn(a, k); if (r) return r; } return null; }) : null);
   const first0 = asks(FIRST, -99, 4); if (first0) return first0;

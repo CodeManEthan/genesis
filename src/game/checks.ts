@@ -10,3 +10,4 @@ export { ICONS } from './parts/icons.ts';
 export { armed, full, has } from './having.ts';
 export { miscounted } from './parts/work/claims.ts';
 export { uncounted } from './parts/hands/carried.ts';
+export { larderOf } from './parts/life/larder.ts';

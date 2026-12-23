@@ -76,7 +76,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `life/meet` | line | Get the two together. | Bring the two together. |
 | `life/met` | line | {a} and {b} have met. | {a} and {b} have met. |
 | `life/carry` | button | Carry {name} to a bed or a fire | Carry {name} to bed |
-| `life/carry+` | below |  | Or to a fire |
+| `life/carry-fire` | button |  | Carry {name} to fire |
+| `life/carry-fire+` | below |  | No free bed can be reached |
 | `life/carried` | line | Carried {name} home. | Carried {name} home. |
 | `life/fetching` | line | Going to fetch {name} | Going to get {name} |
 | `life/feeding` | line | Taking food to {name} | Bringing food to {name} |
@@ -141,6 +142,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/needs-spear` | why not | It takes a spear. | Needs a spear or bow |
 | `hands/no-way` | why not | There is no way there with this much to carry. | Too much to carry that way |
 | `hands/no-room` | line |  | Not on this ground |
+| `hands/site-near` | line |  | Too close to the new house |
 | `hands/fire-near` | line |  | A fire is near |
 | `hands/in-the-way` | line |  | Something in the way |
 | `hands/too-far` | line |  | Too far from the {what} |
@@ -160,13 +162,15 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
-| `river/way-over` | line | The river cuts the valley in two. Find a way over that carries more than one load. | The river cuts the valley in two. Find a way over that carries more than one load. |
+| `river/way-over` | line | The river cuts the valley in two. Find a way over that carries more than one load. | The river cuts the valley in two. Drop the big tree over it, or build a raft. |
+| `river/way-raft` | line |  | The river cuts the valley in two. Build a raft at its bank. |
 | `river/trunk-lies` | line | A trunk lies over the river. Walk across it. | A log lies over the river. Walk across it. |
 | `river/raft-lies` | line | A raft lies at the landing. Ride it over. | A raft is ready at the river bank. Ride it over. |
 | `river/boat-lies` | line |  | There is a boat by the water. Row it over. |
 | `river/bridge-stands` | line | A bridge stands over the river. Walk across it. | There is a bridge over the river. Walk across it. |
 | `river/one-load` | line | Through the pale water one load is safe. The river takes the rest. | In the pale water only one load is safe. The river takes the rest. |
-| `river/too-high` | line | The river runs high. Nobody can wade before the next morning. | The river is high. Nobody can walk through it before the next morning. |
+| `river/high` | line |  | The river is high and brown. Nobody can walk through it. It goes down the next morning. |
+| `river/rises` | line |  | The river is rising. In the morning nobody can walk through it. |
 | `river/lay` | button | Fell it across, for feet but no cart | Drop tree over river |
 | `river/lay+` | below |  | To walk on, but no carts |
 | `river/drag` | button | Drag a trunk across, for feet but no cart | Pull log over river |
@@ -194,7 +198,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/building` | line | Building the bridge | Building the bridge |
 | `river/landed` | line | Just over the river | Just over the river |
 | `river/too-high-now` | line | Back from the high water | Back from the high water |
-| `river/crossed` | line | {name} is over the river, by a way that carries more than one load. | {name} is over the river. The way there carries more than one load. |
+| `river/crossed` | line | {name} is over the river, by a way that carries more than one load. | {name} is over the river. Loads can be brought over there now. |
 | `river/raft-ready` | line | A raft lies ready at the landing. | A raft is ready at the river bank. |
 | `river/way-stands` | line | A way over the river stands. | There is a way over the river now. |
 | `river/rising` | line | The river is rising. In the morning nobody can wade. | The river is rising. In the morning nobody can walk through it. |
@@ -307,9 +311,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/woke-cold` | line | The fire went out in the night. {name} is worn. | The fire went out in the night. {name} is tired. |
 | `homes/woke-out` | line | A night on the bare ground. {name} is worn. | {name} slept on the bare ground and is tired. |
 | `homes/roof` | line | Build a house, so that everybody has a bed. | Build a house, so that everybody has a bed. |
-| `homes/go-on` | line | There is timber on the stack, and the house can go on. | There is wood at the new house. It can be built on. |
-| `homes/from-store` | line | The house needs timber. There is wood in the store. | The new house needs wood. There is some in the store. |
-| `homes/to-stack` | line | The house needs timber on its stack. | The new house needs wood. |
+| `homes/go-on` | line | There is timber on the stack, and the house can go on. | Go on building the new house. There is wood at it. |
+| `homes/from-store` | line | The house needs timber. There is wood in the store. | Bring wood from the store to the new house. |
+| `homes/to-stack` | line | The house needs timber on its stack. | Bring wood to the new house. |
 | `homes/to-barrel` | line | Take the water to the barrel. | Put the water in the barrel. |
 
 ### work
@@ -370,8 +374,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/yoke-make+` | below |  | Carries twice the water |
 | `work/way-lay` | button | Lay this stretch of the great way | Build the big road |
 | `work/way-lay+` | below |  | One piece: four wood or stone |
-| `work/yard-more` | button | Put up a piece of the yard | Work on the yard |
-| `work/yard-more+` | below |  | Adds one piece |
+| `work/yard-more` | button | Put up a piece of the yard | Make the yard nicer |
+| `work/yard-more+` | below |  | Practice for a builder |
 | `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs four wood or four stone, {n} here |
 | `work/elbows` | why not | No elbow room just now. | Enough people here |
 
@@ -486,10 +490,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/fencing` | line | Fencing the boar off | Putting a fence round the boar |
 | `boar/picking` | line | Picking from the thicket | Picking berries near the boar |
 | `boar/filling` | line | Filling a hole in the field | Filling a hole in the field |
-| `boar/berries` | line | The most berries grow where a boar stands. Nobody on the grass round him comes to harm. | The most berries grow where a boar stands. On the grass round him everybody is safe. |
-| `boar/edge` | line | The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs. | The dug-up ground is his, the grass is safe. Tap the boar to see what can be done, and what it costs. |
-| `boar/on-his` | line | This torn ground is his. Off it, on the grass, he lets everybody be. | This dug-up ground is his. On the grass he leaves everybody alone. |
-| `boar/begun` | line | The fence goes on from both ends to the middle. From behind it he can be left alone. | The fence grows from both ends to the middle. Behind it everybody is safe from him. |
+| `boar/berries` | line | The most berries grow where a boar stands. Nobody on the grass round him comes to harm. | Go and see the boar in the berries. On the grass round him everybody is safe. |
+| `boar/edge` | line | The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs. | Throw the boar food or fence him in, then pick his berries. Tap him to see every way and its price. |
+| `boar/on-his` | line | This torn ground is his. Off it, on the grass, he lets everybody be. | Step back onto the grass. This dug-up ground is the boar's. |
+| `boar/begun` | line | The fence goes on from both ends to the middle. From behind it he can be left alone. | Go on with the fence round the boar, from both ends to the middle. |
 | `boar/seen` | line | {name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm. | {name} sees a boar in the berries. The dug-up ground is his. On the grass everybody is safe. |
 | `boar/ran-into` | line | The boar ran into {name}: {n} health. | The boar ran into {name}: {n} health. |
 | `boar/turned` | line | The boar ran at {name}, and a good hunter turned him aside. | The boar ran at {name}, and a good hunter turned him away. |
@@ -526,7 +530,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
-| `wolves/far-wood` | line | Wolves hunt from the far wood at night. Three fire baskets along its edge hold them: {n} of three burn. | Wolves come out of the far woods at night. Three fire baskets along the edge keep them in: {n} of three burn. |
+| `wolves/far-wood` | line | Wolves hunt from the far wood at night. Three fire baskets along its edge hold them: {n} of three burn. | Light three fire baskets along the far woods, to keep the wolves in at night. {n} of three burn. |
 | `wolves/post` | button | Set a fire basket: {n} of three burn | Set up fire basket |
 | `wolves/post+` | below |  | {n} of three burn |
 | `wolves/fill` | button | Put wood in the fire basket | Put wood in basket |

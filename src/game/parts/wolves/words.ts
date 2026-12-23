@@ -1,7 +1,7 @@
 /** The lines the `Say`s of this part point at. A button says what it takes before it is pressed. */
 export const text: Record<string, string> = {
   /* the one line */
-  'far-wood': 'Wolves come out of the far woods at night. Three fire baskets along the edge keep them in: {n} of three burn.',
+  'far-wood': 'Light three fire baskets along the far woods, to keep the wolves in at night. {n} of three burn.',
   /* what a button says, and with a plus the small line below it: what it takes besides the goods */
   post: 'Set up fire basket', 'post+': '{n} of three burn', fill: 'Put wood in basket', 'fill+': 'Keeps its fire going',
   smoke: 'Smoke out the wolves', 'smoke+': '{n} health between two', hunt: 'Hunt the wolves', 'hunt+': '{who} together, {n} health between them',
