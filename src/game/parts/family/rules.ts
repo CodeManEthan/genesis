@@ -64,9 +64,11 @@ const near = (c: Cell, r: number): Cell[] => { const u = c % WIDE; const v = Mat
 function spotsOf(w: World, land: LandId): { at: Cell; over: 0 | 1; trade: Job }[] {
   const { places, gap, trees } = w.lands[land].survey as Survey; const home = places.home; if (home === undefined) return []; const { ground } = gridOf(w, land); const side = sideOf(w, land, home); const first = stand(w, land, home); const other = places.over ?? places.landing ?? first;
   const wooded = new Set(trees.map((t) => t[1])); const shut = new Set(gap.cells); const keep: [Cell | undefined, number][] = [[home, 144], [places.camp, 144], [places.thicket, 144], [places.den, 196], [places.landing, 25], [places.over, 25], [places.narrows, 25], [places.shallows, 25]]; const taken = thingsOf(w, land).map((x) => x.at);
-  const good: Cell[] = []; for (let c = 0; c < ground.length; c++) {
-    if (ground[c] !== '.' || !openAt(w, land, c) || wooded.has(c) || shut.has(c) || keep.some(([x, d]) => x !== undefined && apart2(x, c) < d) || taken.some((x) => apart2(x, c) <= 16) || others.boar.minds(w, land, c)) continue;
-    if (near(c, 1).every((x) => ground[x] === '.' && openAt(w, land, x)) && reach(w, land, c, sideOf(w, land, c) === side ? first : other)) good.push(c);
+  const bare = new Uint8Array(ground.length); for (let c = 0; c < bare.length; c++) if (ground[c] === '.' && openAt(w, land, c)) bare[c] = 1; const off = new Uint8Array(bare.length); /* too near to one of those */
+  const mark = (at: Cell, d: number): void => { const r = Math.ceil(Math.sqrt(d)); for (const c of near(at, r)) if (apart2(at, c) < d) off[c] = 1; }; for (const [x, d] of keep) if (x !== undefined) mark(x, d); for (const x of taken) mark(x, 17);
+  const good: Cell[] = []; for (let c = 0; c < bare.length; c++) { // the cheapest is asked first
+    if (!bare[c] || off[c] || wooded.has(c) || shut.has(c)) continue; const u = c % WIDE; const v = Math.floor(c / WIDE); let round = true; for (let dv = -1; dv <= 1 && round; dv++) for (let du = -1; du <= 1; du++) if (isCell(u + du, v + dv) && !bare[c + dv * WIDE + du]) { round = false; break; }
+    if (round && !others.boar.minds(w, land, c) && reach(w, land, c, sideOf(w, land, c) === side ? first : other)) good.push(c);
   }
   const by = (c: Cell, what: string, r: number): boolean => near(c, r).some((x) => what.includes(ground[x])); const pick = (what: string, i: number, n: number): number => pickOf(w.seed, `family/${what}`, `${land}|${i}`, 0, n);
   const trades = [...JOBS]; for (let i = trades.length - 1; i > 0; i--) { const j = pick('trades', i, i + 1); [trades[i], trades[j]] = [trades[j], trades[i]]; } const many = 4 + pick('many', 0, 3); const out: { at: Cell; over: 0 | 1; trade: Job }[] = [];

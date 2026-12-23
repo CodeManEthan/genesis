@@ -46,10 +46,16 @@ function pasture(w: World, land: LandId): Cell[] {
   }
   pastures.set(s, out); return out;
 }
-const lived = new WeakMap<readonly Thing[], Cell[]>(); // by the list of things, which is another as soon as one is put down or gone
+const near = new WeakMap<readonly Thing[], Uint8Array>(); // by the list of things, which is another as soon as one is put down or gone
+/** The cells within ten of a house, a store or a house begun. */
+function lived(w: World, land: LandId): Uint8Array {
+  const things = thingsOf(w, land); const had = near.get(things); if (had) return had; const out = new Uint8Array(WIDE * HIGH);
+  for (const x of things) if (x.beds || x.kind === 'life/store' || x.kind === 'homes/site') { const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); for (let b = Math.max(0, v - 9); b <= Math.min(HIGH - 1, v + 9); b++) for (let a = Math.max(0, u - 9); a <= Math.min(WIDE - 1, u + 9); a++) if ((a - u) * (a - u) + (b - v) * (b - v) < 100) out[b * WIDE + a] = 1; }
+  near.set(things, out); return out;
+}
 /** Those of them on one bank that can be walked to and where nobody lives. `fits` is asked first: it costs less than the way there. */
 function free(w: World, land: LandId, side: 'h' | 'f', from: Cell, fits: (c: Cell) => boolean = () => true): Cell[] {
-  const things = thingsOf(w, land); let homes = lived.get(things); if (!homes) lived.set(things, homes = things.filter((x) => x.beds || x.kind === 'life/store' || x.kind === 'homes/site').map((x) => x.at)); return pasture(w, land).filter((c) => fits(c) && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && !homes.some((h) => apart2(h, c) < 100) && reach(w, land, from, c));
+  const homes = lived(w, land); return pasture(w, land).filter((c) => fits(c) && !homes[c] && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && reach(w, land, from, c));
 }
 /** A place for each of a group about one cell. */
 function beds(w: World, land: LandId, c: Cell, n: number): Cell[] {
