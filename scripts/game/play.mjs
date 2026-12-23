@@ -31,6 +31,8 @@ export class Play {
     const c = this.at(this.me.id); const part = G.parts.find((q) => q.name === o.give.k.split('/')[0]); const ok = (i) => !part.fits(this.w, this.me, o.give.k, i); if (ok(o.act.on)) return o.act.on;
     const l = []; for (let v = -9; v <= 9; v++) for (let u = -9; u <= 9; u++) { const i = c + v * WIDE + u; if (i >= 0 && i < WIDE * G.HIGH && G.apart2(i, c) <= 81) l.push(i); } return l.sort((a, b) => G.apart2(a, c) - G.apart2(b, c) || a - b).find(ok) ?? null;
   }
+  /** May it be made on the very cell they stand on? */
+  here(kind) { const o = this.offer(kind, (x) => !!x.make); return !!o && !G.parts.find((q) => q.name === kind.split('/')[0]).fits(this.w, this.me, kind, this.at(this.me.id)); }
   /** What the button sends. */
   send(o) { if (o.make === 'spot') { const at = this.spot(o); return this.give(o.give.k, at === null ? o.give.d : { ...o.give.d, at }); } return o.give ? this.give(o.give.k, o.give.d) : this.give('world/act', o.act); }
   /** The button, pressed: the offer's own entry, or its act. Then until it is done, or `most` ticks have gone. */

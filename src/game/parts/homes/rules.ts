@@ -1,7 +1,7 @@
 /* A bed for everybody: sleep and what it is worth, houses built a piece at a time, and the barrel beside the store. */
 import {
   HIGH, HOUR, MEAL, WIDE,
-  type Act, type Cell, type Effect, type Goal, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
+  type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
 import { apart2, bears, bedded, cost, dayOf, feeds, gridOf, guestsIn, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, thingsOf } from '../../core.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
