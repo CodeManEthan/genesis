@@ -389,7 +389,7 @@ done to; of an `own` act under who, the kind and `data`, so a step to one side l
 `pay` takes from one holder. When goods come from several, `ready` adds them all up first and `done` returns one `goods` for each.
 
 **What a button sends.** Usually `world/act` with the offer's act. An offer with `give` sends that entry to its part instead, and its `act`, with `need: 0`, only says what and where it is, and is never done; the part answers with effects, and there it may give a `plan`
-to the person of the player who sent it. So lifting is a plan with one `take`, putting down a `put`, hitching a `hitch`, sleeping a `sleep`. The page shows the first two offers by `rank` and the rest behind "more".
+to the person of the player who sent it. So lifting is a plan with one `take`, putting down a `put`, hitching a `hitch`, sleeping a `sleep`. Which of the offers the page shows, and in what order, is said by `shown` in `src/game/order.ts`; the rest is behind "More", and what can be made anywhere behind "Make".
 
 **Sleep** is a step that ends at 6, for everybody. Each part's `dawn` runs just before that and can still see who slept, and where.
 
