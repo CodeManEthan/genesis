@@ -9,7 +9,7 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type Keep, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PlaceName, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, cost, costTo, dayOf, feeds, fills, gridOf, headsOf, hourOf, isDark, isGrown, isNear, loads, moves, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, soughtIn, stand, steered, thingsOf } from '../../core.ts';
-import { lack } from '../../having.ts';
+import { armed, lack } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
 import { besides, claimsOf, coming, count, fellers, pickers, taking, type Claims } from './claims.ts';
@@ -182,6 +182,7 @@ function source(a: Ask, g: Good): Source | null {
   if (w.rules.jobs && a.grown) {
     if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, 2), MEAL, 'work/line', `line/${x.id}`, { oil: 1 }, MEALS); }
     if (g === MEALS || g === 'hide') for (const x of thingsOf(w, land, 'jobs/run')) { const left = Math.floor(Number(x.n.left ?? 0) / 3) - count(ix, `jobs/snare|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/snare', on: x.id, need: 3000, own: 1, trade: 'hunter' }, Math.min(cap, left, 2), 3, 'work/snare', `snare/${x.id}`, { hide: 1 }, ALL[MEALS][0]); }
+    if ((g === MEALS || g === 'hide') && (armed(p) || (a.job === 'hunter' && (a.S.holds?.wood ?? 0) > 0))) { let n = 0; for (const x of others.deer.game(w, land, a.side)) { if (count(ix, `slot|hunt/${x.id}`)) continue; toil(x.at, { kind: 'hands/hunt', on: x.id, need: HUNT, own: 1, trade: 'hunter' }, 1, 3, 'work/hunt', `hunt/${x.id}`, {}, 'meat'); const b = best as Source | null; if (b?.slot === `hunt/${x.id}`) b.steps = [...(armed(p) ? [] : [go(a.S.at), { do: 'take', at: a.S.id, what: 'wood', n: 1 } as const, { do: 'act', act: { kind: 'hands/spear', on: a.S.at, need: 160, own: 1 } } as const]), ...b.steps.slice(0, 3), ...puts(a.S.id, { ...p.load, hide: 1, meat: 2 + (p.load.meat ?? 0) })]; if (++n === 2) break; } } // a hunter without a spear makes one first, as anybody can
   }
   if (g === 'wood' && a.grown) for (const t of nearest(a)) { if (!allowed(a, t[1])) continue; const ticks = felling(a, t); const raw = Math.floor((ticks * 12) / (MEAL * 2)); if (past(raw)) break; if (fits(a, ticks) && beats(weigh(raw, t[1], 'builder'), () => `${10_000 + t[0]}`)) offer(fell(a, t, true), t[1]); }
   if (g === 'withies' && a.grown && count(ix, `slot|withies/${a.t.id}`) < 2) { const c = spare(ix, 'river/withies', banksBy(w, land, a.S.at)); if (c !== null) toil(c, { kind: 'river/withies', on: c, need: 100, own: 1 }, cap, MEAL, 'work/withies', `withies/${a.t.id}`, {}); }
@@ -390,6 +391,7 @@ const PACKED = 18; const HAUL = 20; const WAY = 21; const YARDS = 22; const SOON
 const noOf = (town: number, tops: number, q: number): number => -((town * 32 + tops) * 32 + q);
 /** What others cannot do and they can: the jobs they are a master of, and whether the yard is theirs. Such a person looks for themselves at what is asked for, and what they find nothing of nobody else would. */
 const topsOf = (w: World, p: Person, t: Town, n: number): number => { if (!w.rules.jobs) return 0; let k = 0; for (const j of JOBS) if ((p.practice[j] ?? 0) > 0) k = k * 2 + (others.jobs.level(w, p.id, j) === 2 ? 1 : 0); else k *= 2; return k * 2 + (ofYard(w, p, t, n) ? 1 : 0); };
+const HUNT = 2400; // ticks for one deer where nobody sees it
 const JOBS: readonly Job[] = ['forager', 'hunter', 'fisher', 'builder'];
 const lineNo = (a: Ask, q: number): number => noOf(num(a.t.id), q >= YARDS && q <= FOURTH ? a.tops : 0, q);
 const gone = (a: Ask, q: number): boolean => a.sought.includes(lineNo(a, q)) && (a.by || q !== 0); // further off there may be a tree by them
@@ -513,7 +515,7 @@ function hour(w: World, land: LandId): Effect[] {
   if (Object.keys(did).length || way !== s.way) out.push({ do: 'slice', value: { ...s, did: { ...s.did, ...did }, way } satisfies Slice }); return out;
 }
 /** What a town's hours went on, in the words of `words.ts`. Whatever another part asked for is told as that part's. */
-const TOLD: Readonly<Record<string, string>> = { heap: 'heap', home: 'heap', fell: 'fell', gather: 'gather', line: 'line', snare: 'snare', water: 'water', withies: 'withies', haul: 'haul', 'haul-for': 'haul', back: 'haul', 'back-empty': 'haul', way: 'way', 'way-load': 'way', yard: 'yard', mend: 'mend' };
+const TOLD: Readonly<Record<string, string>> = { heap: 'heap', home: 'heap', fell: 'fell', gather: 'gather', line: 'line', snare: 'snare', hunt: 'hunt', water: 'water', withies: 'withies', haul: 'haul', 'haul-for': 'haul', back: 'haul', 'back-empty': 'haul', way: 'way', 'way-load': 'way', yard: 'yard', mend: 'mend' };
 const reason = (key: string): string => { const [q, k] = key.split('/'); return q === 'work' ? TOLD[k] ?? 'gear' : q === 'homes' ? 'build' : q === 'river' ? 'river' : 'other'; };
 function dawn(w: World, land: LandId): Effect[] {
   if (!CLOSED.goes && w.away !== null) return [];

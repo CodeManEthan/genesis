@@ -4,7 +4,7 @@ import type { Goods, Grade, Job, Kind, Level } from '../../types.ts';
 export type Tier = 'simple' | 'middle' | 'top';
 export const TABLE: Partial<Record<string, readonly [trade: Job, tier: Tier]>> = {
   'hands/forage': ['forager', 'simple'], 'jobs/draught': ['forager', 'top'],
-  'jobs/snare': ['hunter', 'simple'], 'hands/hunt': ['hunter', 'simple'], 'jobs/bow': ['hunter', 'top'],
+  'jobs/snare': ['hunter', 'simple'], 'hands/hunt': ['hunter', 'simple'], 'deer/throw': ['hunter', 'simple'], 'jobs/bow': ['hunter', 'top'],
   'jobs/line': ['fisher', 'simple'], 'water/trap': ['fisher', 'middle'], 'jobs/boat': ['fisher', 'top'], 'jobs/net': ['fisher', 'top'],
   'hands/fell': ['builder', 'simple'], 'hands/clear': ['builder', 'simple'], 'river/tie': ['builder', 'middle'], 'river/raft': ['builder', 'middle'], 'homes/build': ['builder', 'middle'], 'hands/build-cart': ['builder', 'middle'],
   'crag/hoist': ['builder', 'middle'], 'tower/roof': ['builder', 'middle'], 'jobs/mend': ['builder', 'simple'], 'river/bridge': ['builder', 'top'], 'jobs/well': ['builder', 'top'], 'jobs/longhouse': ['builder', 'top'],

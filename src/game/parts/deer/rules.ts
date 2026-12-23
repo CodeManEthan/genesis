@@ -1,6 +1,184 @@
-import type { Part } from '../../types.ts';
+/* The deer in the woods: they graze, look up and run, and somebody with a spear or a bow who comes slowly gets one. */
+import {
+  HIGH, WIDE,
+  type Act, type Cell, type Effect, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PlayerId, type Say, type Step, type Survey, type Thing, type ThingId, type Tick, type World,
+} from '../../types.ts';
+import { apart2, bears, dayOf, fills, gridOf, isDark, isGrown, isNear, litAt, loads, openAt, pathOf, peopleIn, pickOf, placeOf, ranked, reach, roll, sideOf, stand, steered, thingsOf } from '../../core.ts';
+import { FULL, armed, frees, full, has } from '../../having.ts';
+import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
-/** Not built yet: version 0 is what keeps a part out. */
-export const part: Part = { name: 'deer', version: 0, things: {}, text };
-export const offers = {};
+/* ---- what goes on while the game is closed ----
+ * They come back by the same chance. That nobody meets one then follows from `tick`, which is not asked. */
+const CLOSED = { back: true };
+
+export const NEED = { throw: 20 } as const; // ticks
+export const MOST = 6; const HERD = 3; const HERDS = 2; const BACK = 3; // deer on one bank, in one group, groups at first; below the most, one comes back on one morning in so many
+export const REACH = { spear: 25, bow: 64 } as const; const HEARS = 132; const NOTICED = 196; const TOO_NEAR = 6; const TOUCHES = 4; // squares of cells
+const LOUD = 3; export const UP = 3; const OFF = 7; const SHY = 6; const BEAT = 10; // how much one look at somebody walking adds, from where they look up, from where they run, what is left when they have run; one goes off every BEAT ticks
+const STAY = 400; const STEP = 14; const RUN = 3; export const LIES = 60; // ticks: on one spot, a cell at a walk, a cell at a run, how long one that was hit is seen
+/** Hits in a hundred, by how good somebody is. */
+const HITS = { spear: [60, 80, 95], bow: [75, 90, 98] } as const;
+
+/** `h`: how alarmed a group was, and when. Left out while nobody has come near it. */
+interface Plot { h: Record<string, [much: number, at: Tick]>; seen?: 1 }
+type Slice = Partial<Record<LandId, Plot>>; const NONE: never[] = [];
+const plotOf = (w: Readonly<World>, land: LandId): Plot | undefined => (w.slices.deer as Slice | undefined)?.[land];
+const keep = (w: World, land: LandId, set: Partial<Plot>): Effect => ({ do: 'slice', value: { ...(w.slices.deer as Slice | undefined), [land]: { ...(plotOf(w, land) ?? { h: {} }), ...set } } });
+const say = (key: string, more?: Say['with']): Say => ({ key: `deer/${key}`, ...(more ? { with: more } : {}) });
+const no = (id: string): number => Number(id.slice(1));
+const deerIn = (w: Readonly<World>, land: LandId): readonly Thing[] => thingsOf(w as World, land, 'deer/deer');
+const alive = (x: Thing | undefined): x is Thing => x?.kind === 'deer/deer' && !x.n.down;
+const running = (x: Thing): boolean => !!x.n.t1;
+export const alarm = (w: Readonly<World>, land: LandId, g: string): number => { const h = plotOf(w, land)?.h[g]; return h ? Math.max(0, h[0] - Math.floor((w.t - h[1]) / BEAT)) : 0; };
+
+/* ---- where they live: from the survey, worked out once ---- */
+const DISC = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] as const;
+const pastures = new WeakMap<Survey, Cell[]>();
+/** Cells in the woods with dry ground all round and no tree close before them, away from where people begin, the thicket and the den. */
+function pasture(w: World, land: LandId): Cell[] {
+  const s = w.lands[land].survey; const had = pastures.get(s); if (had) return had; const g = gridOf(w, land).ground; const { home, camp, thicket, den, meadow } = s.places; const trees = new Set(s.trees.map((t) => t[1])); const out: Cell[] = [];
+  const far: [Cell | undefined, number][] = [[home, 196], [camp, 196], [meadow, 144], [thicket, 81], [den, 100]];
+  for (let c = 0; c < g.length; c++) {
+    const u = c % WIDE; const v = Math.floor(c / WIDE); if (g[c] !== 'w' || u < 5 || v < 5 || u > WIDE - 6 || v > HIGH - 6 || trees.has(c) || trees.has(c + WIDE) || trees.has(c + 2 * WIDE)) continue;
+    if (DISC.some(([du, dv]) => !'.w'.includes(g[c + dv * WIDE + du])) || far.some(([p, d]) => p !== undefined && apart2(p, c) < d)) continue; out.push(c);
+  }
+  pastures.set(s, out); return out;
+}
+/** Those of them on one bank that can be walked to and where nobody lives. */
+function free(w: World, land: LandId, side: 'h' | 'f', from: Cell): Cell[] {
+  const homes = thingsOf(w, land).filter((x) => x.beds || x.kind === 'life/store' || x.kind === 'homes/site').map((x) => x.at); return pasture(w, land).filter((c) => sideOf(w, land, c) === side && openAt(w, land, c) > 0 && !homes.some((h) => apart2(h, c) < 100) && reach(w, land, from, c));
+}
+/** A place for each of a group about one cell. */
+function beds(w: World, land: LandId, c: Cell, n: number): Cell[] {
+  const near = pasture(w, land).filter((x) => apart2(x, c) <= 25 && sideOf(w, land, x) === sideOf(w, land, c) && openAt(w, land, x) > 0 && reach(w, land, c, x)).sort((a, b) => apart2(a, c) - apart2(b, c) || a - b); const out: Cell[] = [c]; for (const x of near) { if (out.length >= n) break; if (out.every((y) => apart2(x, y) >= 5)) out.push(x); } while (out.length < n) out.push(c); return out;
+}
+
+/* ---- where one is now ---- */
+export interface Where { c: Cell; from: Cell; to: Cell; f: number; pose: 'eat' | 'calm' | 'walk' | 'run' | 'up' | 'down' }
+const rounds = new WeakMap<Survey, Map<string, Cell[]>>();
+/** The few cells it keeps to: every one of them can be stood on, and so can all between them. Else only the nearest that can. */
+function round(w: World, x: Thing): Cell[] {
+  const { survey, stamp } = w.lands[x.land]; let m = rounds.get(survey); if (!m || m.size > 300) rounds.set(survey, m = new Map()); const k = `${stamp}|${x.at}`; let l = m.get(k); if (!l) { l = DISC.map(([du, dv]) => x.at + dv * WIDE + du); if (l.some((c) => !openAt(w, x.land, c) || !'.w'.includes(gridOf(w, x.land).ground[c]))) l = [stand(w, x.land, x.at)]; m.set(k, l); } return l;
+}
+/** It follows from its number and the time alone while nobody comes near, so that nothing is written for it. */
+export function whereAt(w0: Readonly<World>, x: Thing, t: Tick = w0.t): Where {
+  const w = w0 as World; if (x.n.down) return { c: x.at, from: x.at, to: x.at, f: 1, pose: 'down' };
+  if (running(x)) { const { cells } = pathOf(w, x.land, Number(x.n.from), Number(x.n.to), 'beast'); const k = Math.max(0, Math.min(cells.length - 1, (t - Number(x.n.t0)) / RUN)); const i = Math.floor(k); return { c: cells[i], from: cells[i], to: cells[Math.min(cells.length - 1, i + 1)], f: k - i, pose: 'run' }; }
+  const l = round(w, x); const at = t + no(x.id) * 137; const k = Math.floor(at / STAY); const r = at % STAY; const spot = (n: number): Cell => l[roll(w.seed, 'deer/spot', x.id, n) % l.length]; const a = spot(k - 1); const b = spot(k); const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const all = Math.max(Math.abs(du), Math.abs(dv)) * STEP; const up = alarm(w, x.land, String(x.n.g)) >= UP;
+  if (r < all) { const f = r / all; return { c: a + Math.round(dv * f) * WIDE + Math.round(du * f), from: a, to: b, f, pose: 'walk' }; }
+  return { c: b, from: a, to: b, f: 1, pose: up ? 'up' : pickOf(w.seed, 'deer/eat', x.id, Math.floor(at / 80), 4) ? 'eat' : 'calm' };
+}
+
+/* ---- made, once ---- */
+/** With the first tick, hour or morning that is lived there and not with the survey: who and what the game begins with keep their numbers. The first group is the nearest to home, so that it is found. */
+function first(w: World, land: LandId): Effect[] {
+  if (plotOf(w, land) || !Object.keys(w.towns).length) return NONE; const out: Effect[] = [keep(w, land, { h: {} })]; let g = 0;
+  for (const side of ['h', 'f'] as const) { const from = anchor(w, land, side); if (from === null) continue; const l = free(w, land, side, from).sort((a, b) => apart2(a, from) - apart2(b, from) || a - b); const had: Cell[] = [];
+    for (const c of l) { if (had.length >= HERDS) break; if (had.some((x) => apart2(x, c) < 225)) continue; had.push(c); g++; for (const at of beds(w, land, c, HERD)) out.push({ do: 'thing', kind: 'deer/deer', land, at, more: { n: { g } } }); } }
+  return out;
+}
+/** From where a bank is walked. */
+function anchor(w: World, land: LandId, side: 'h' | 'f'): Cell | null { const p = w.lands[land].survey.places; for (const c of [p.home, p.camp, p.over, p.landing, p.meadow]) if (c !== undefined && sideOf(w, land, c) === side) return stand(w, land, c); return null; }
+
+/** Never more than there were, and never none for good. */
+function dawn(w: World, land: LandId): Effect[] {
+  const made = first(w, land); if (made.length || (w.away !== null && !CLOSED.back)) return made; const out: Effect[] = []; const all = deerIn(w, land).filter(alive);
+  for (const side of ['h', 'f'] as const) {
+    const here = all.filter((x) => sideOf(w, land, x.at) === side); const from = anchor(w, land, side); if (from === null || here.length >= MOST || pickOf(w.seed, 'deer/back', `${land}|${side}`, dayOf(w.t), BACK)) continue;
+    const herds = new Map<string, Thing[]>(); for (const x of here) { const k = String(x.n.g); const l = herds.get(k); if (l) l.push(x); else herds.set(k, [x]); } const few = [...herds].find(([, l]) => l.length < HERD);
+    if (few) { const to = few[1][0]; const c = running(to) ? Number(to.n.to) : to.at; const at = beds(w, land, c, HERD + 1).find((x) => !few[1].some((y) => (running(y) ? Number(y.n.to) : y.at) === x)) ?? c; out.push({ do: 'thing', kind: 'deer/deer', land, at, more: { n: { g: Number(few[0]) } } }); continue; }
+    const l = free(w, land, side, from).filter((c) => !here.some((x) => apart2(x.at, c) < 225)); if (!l.length) continue; const near = l.sort((a, b) => apart2(a, from) - apart2(b, from) || a - b); const at = near[roll(w.seed, 'deer/where', `${land}|${side}`, dayOf(w.t)) % Math.max(1, Math.ceil(near.length / 3))]; let g = 1; const used = new Set(all.map((x) => Number(x.n.g))); while (used.has(g)) g++;
+    out.push({ do: 'thing', kind: 'deer/deer', land, at, more: { n: { g } } });
+  }
+  return out;
+}
+/** Those that have run are where they ran to, and what was hit is gone. */
+function settled(w: World, land: LandId, now: boolean): Effect[] {
+  let out: Effect[] | null = null; for (const x of deerIn(w, land)) { if (x.n.down) { if (now || w.t - Number(x.n.down) >= LIES) (out ??= []).push({ do: 'gone', id: x.id }); } else if (running(x) && (now || w.t >= Number(x.n.t1))) (out ??= []).push({ do: 'set', id: x.id, set: { at: Number(x.n.to), n: { t1: 0 } } }); } return out ?? NONE;
+}
+
+/* ---- noticed, and off ---- */
+/** The whole group runs, away from somebody and to other woods on that bank, `RUN` ticks a cell. They come to rest a little shy. */
+function flee(w: World, land: LandId, g: string, by: Cell, but?: ThingId): Effect[] {
+  const herd = deerIn(w, land).filter((x) => alive(x) && x.id !== but && String(x.n.g) === g); if (!herd.length || herd.some(running)) return NONE; const at = whereAt(w, herd[0]).c; const d0 = apart2(at, by); const side = sideOf(w, land, at); const rest = deerIn(w, land).filter((x) => alive(x) && String(x.n.g) !== g);
+  const all = free(w, land, side, at); const good = (least: number, most: number): Cell[] => all.filter((c) => { const d = apart2(c, at); return d >= least && d <= most && apart2(c, by) > Math.max(d0, d) && !rest.some((x) => apart2(x.at, c) < 64); });
+  let l = good(81, 400); if (!l.length) l = good(36, 900); if (!l.length) l = all.filter((c) => apart2(c, by) >= 100); if (!l.length) l = [at]; const to = beds(w, land, l[roll(w.seed, 'deer/to', `${land}|${g}`, w.t) % l.length], herd.length); let last = w.t;
+  const out = herd.map((x, i): Effect => { const from = whereAt(w, x).c; const { cells } = pathOf(w, land, from, to[i], 'beast'); const t1 = w.t + Math.max(1, (cells.length - 1) * RUN); last = Math.max(last, t1); return { do: 'set', id: x.id, set: { n: { from, to: cells[cells.length - 1], t0: w.t, t1 } } }; });
+  return [...out, keep(w, land, { h: { ...plotOf(w, land)!.h, [g]: [SHY, last] } })];
+}
+/** Is somebody on their way so that it can be heard? Whoever sneaks is not, nor is anybody in the ranks: their leader is heard for them. */
+const loud = (w: World, p: Person): boolean => p.down === null && (p.mask > 0 || (p.plan?.steps[0]?.do === 'go' && !(p.plan.from === 'deer' && quiet(p)))) && !(p.squad && ranked(w, p) && w.squads[p.squad].who[0] !== p.id);
+const quiet = (p: Person): boolean => !!p.plan!.slot?.startsWith('sneak/') || !!p.plan!.slot?.startsWith('hunt/');
+
+let kept: { w: World; land: LandId; t: Tick; l: { x: Thing; c: Cell }[] } | null = null;
+/** Where all of them are this tick, worked out once for everybody who is looked at. */
+function spots(w: World, land: LandId): { x: Thing; c: Cell }[] { if (kept?.w === w && kept.land === land && kept.t === w.t) return kept.l; const l = deerIn(w, land).filter((x) => alive(x) && !running(x)).map((x) => ({ x, c: whereAt(w, x).c })); kept = { w, land, t: w.t, l }; return l; }
+/** A tenth of the people each tick, so that everybody is looked at twice a second. */
+function tick(w: World, land: LandId): Effect[] {
+  const made = first(w, land); if (made.length) return made; kept = null; const out: Effect[] = [...settled(w, land, false)]; const people = peopleIn(w, land); const l = spots(w, land); const h = plotOf(w, land)!; const heard = new Set<string>(); const off = new Set<string>(); const nowH: Plot['h'] = {};
+  for (let i = w.t % BEAT; i < people.length; i += BEAT) {
+    const p = people[i]; if (!p.by && p.plan?.slot?.startsWith('hunt/')) out.push(...hunts(w, p)); if (!l.length) continue; const c = placeOf(w, p); const noisy = loud(w, p);
+    for (const { x, c: at } of l) {
+      const d = apart2(at, c); if (d > HEARS || sideOf(w, land, c) !== sideOf(w, land, at)) continue; const g = String(x.n.g); if (off.has(g)) continue; if (!h.seen && p.by && visible(w, land, at)) return [...out, keep(w, land, { seen: 1 }), { do: 'news', weight: 1, who: [p.id], at, land, say: say('seen') }];
+      if (d <= (noisy ? TOO_NEAR : p.squad && !p.by ? 0 : TOUCHES)) { off.add(g); const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2]; continue; }
+      if (!noisy || heard.has(g)) continue; const had = h.h[g]; if (had && w.t - had[1] < BEAT) continue; heard.add(g); const much = alarm(w, land, g) + LOUD; if (much >= OFF) { const l2 = flee(w, land, g, c); if (l2.length) return [...out, ...l2]; } nowH[g] = [much, w.t];
+    }
+  }
+  if (Object.keys(nowH).length) out.push(keep(w, land, { h: { ...h.h, ...nowH } })); return out;
+}
+
+/* ---- the hunt ---- */
+const arm = (p: Person): 'spear' | 'bow' => (has(p, 'bow') ? 'bow' : 'spear');
+const visible = (w: World, land: LandId, c: Cell): boolean => !isDark(w.t) || litAt(w, land, c);
+/** Deer somebody could go for from here, the nearest first, and where each of them is. */
+function about(w: World, p: Person, most: number): { x: Thing; c: Cell; d: number }[] { const at = placeOf(w, p); const side = sideOf(w, p.land, at); return deerIn(w, p.land).filter((x) => alive(x) && !running(x) && apart2(x.at, at) <= most + 90).map((x) => { const { c } = whereAt(w, x); return { x, c, d: apart2(c, at) }; }).filter((q) => q.d <= most && sideOf(w, p.land, q.c) === side).sort((a, b) => a.d - b.d || no(a.x.id) - no(b.x.id)); }
+/** Two cells at a time and a stop after each: so nobody hears them. To the first place from which one of the group can be reached where it will be by then. Null when there is no way. */
+function creep(w: World, p: Person, x: Thing): Step[] | null {
+  const c = placeOf(w, p); const goal = whereAt(w, x).c; if (!reach(w, p.land, c, goal)) return null; const { cells } = pathOf(w, p.land, c, stand(w, p.land, goal), 'foot'); const herd = deerIn(w, p.land).filter((q) => alive(q) && q.n.g === x.n.g); const most = arm(p) === 'bow' ? 49 : 16; let n = 0;
+  for (; n < cells.length - 1; n++) { const then = w.t + n * 13 + 10; if (herd.some((q) => apart2(whereAt(w, q, then).c, cells[n]) <= most)) break; } const out: Step[] = []; for (let i = 2; i < n; i += 2) out.push({ do: 'go', to: cells[i] }, { do: 'wait', ticks: 10 }); if (n) out.push({ do: 'go', to: cells[n] }); return out;
+}
+const aims = (p: Person, x: Thing): Act => ({ kind: 'deer/throw', on: x.id, need: NEED.throw, own: 1, trade: 'hunter' });
+/** What is on the buttons. In the dark they are not seen beyond the light. */
+function offersFor(w: World, p: Person): Offer[] {
+  if (p.down !== null || !isGrown(w, p) || p.pulls) return NONE; const l = about(w, p, NOTICED).filter((q) => visible(w, p.land, q.c)); if (!l.length) return NONE; const [{ x, d }] = l; const how = arm(p); const why: Partial<Offer> = !armed(p) ? { whyNot: say('needs-spear'), rank: 9 } : full(w, p) ? { whyNot: FULL, rank: 9 } : {};
+  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 1, ...why }]; if (!armed(p) && d > HEARS) return NONE;
+  return [{ act: { kind: 'deer/sneak', on: x.id, need: 0 }, say: say('sneak'), give: { k: 'deer/sneak', d: { on: x.id } }, rank: 2, ...why }];
+}
+function entry(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[] {
+  if (e.k === 'deer/gone') { const x = e.by === 'u0' && typeof e.d === 'string' && Object.hasOwn(w.things, e.d) ? w.things[e.d as ThingId] : undefined; if (!alive(x)) return []; return [isNear(w, x.land) ? { do: 'set', id: x.id, set: { at: whereAt(w, x).c, n: { down: Math.max(1, w.t), t1: 0 } } } : { do: 'gone', id: x.id }]; }
+  const p = steered(w).find((q) => q.by === e.by); const d = e.d as { on?: ThingId } | null; if (e.k !== 'deer/sneak' || !p || !d || typeof d !== 'object') return []; const o = offersFor(w, p).find((q) => q.give?.k === e.k && !q.whyNot && q.act.on === d.on); const steps = o && creep(w, p, w.things[d.on!]); if (!steps?.length) return [];
+  return [{ do: 'plan', who: p.id, plan: { from: 'deer', why: o!.say, steps, gone: 0, start: placeOf(w, p), slot: `sneak/${d.on}`, trade: 'hunter' } }];
+}
+/** The one place where a hunt ends with an animal hit, near and far, by a throw, by a shot or as a sum: two meat and one hide, in the arms as far as they go and the rest at their feet. */
+function hit(w: World, p: Person, x: Thing): Effect[] {
+  const gone: Effect = { do: 'ask', k: 'deer/gone', d: x.id }; const lies = (g: Goods): Effect => ({ do: 'thing', kind: 'hands/heap', land: p.land, at: placeOf(w, p), more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: g } }); const down = frees(w, p); if (down.length) return [...down, lies({ meat: 2, hide: 1 }), gone];
+  const room = Math.max(0, bears(w, p) - fills(p.load)); const meat = Math.min(2, room); const hide = Math.min(1, room - meat); const rest: Goods = { ...(meat < 2 ? { meat: 2 - meat } : {}), ...(hide ? {} : { hide: 1 }) };
+  return [...(meat ? [{ do: 'goods', at: p.id, what: 'meat', n: meat } as const] : []), ...(hide ? [{ do: 'goods', at: p.id, what: 'hide', n: 1 } as const] : []), ...(loads(rest) ? [lies(rest)] : []), gone];
+}
+/** Does it hit? By how good they are, what they hold and the moment. */
+const strikes = (w: World, p: Person, x: Thing): boolean => pickOf(w.seed, 'deer/throw', `${p.id}|${x.id}`, w.t, 100) < HITS[arm(p)][w.rules.jobs ? others.jobs.level(w, p.id, 'hunter') : 0];
+function done(w: World, p: Person, act: Act): Effect[] {
+  const x = w.things[act.on as ThingId]; if (act.kind !== 'deer/throw' || !alive(x) || x.land !== p.land || !armed(p)) return []; const at = whereAt(w, x).c; const c = placeOf(w, p); if (running(x) || apart2(at, c) > REACH[arm(p)] + 20) return []; const got = strikes(w, p, x); const tell: Effect[] = p.by ? [{ do: 'news', weight: 1, who: [p.id], at, land: p.land, say: got ? say('hit', { name: p.name }) : say('miss') }] : [];
+  return [...(got ? hit(w, p, x) : []), ...flee(w, p.land, String(x.n.g), c, got ? x.id : undefined), ...tell];
+}
+/** A hunt that nobody saw, for `hands/hunt`: one of those on that bank, the one they went for if it is still there. */
+function hunt(w: World, p: Person, act: Act): Effect[] { if (!armed(p)) return []; const c = placeOf(w, p); const side = sideOf(w, p.land, c); const x = w.things[act.on as ThingId]; const y = alive(x) && x.land === p.land && sideOf(w, p.land, x.at) === side ? x : game(w, p.land, side)[0]; return y ? hit(w, p, y) : []; }
+
+/** Whoever nobody steers and is out for a deer, near: there by the shortest way, the last of it slowly, and a throw. The rest of their plan is what `work` would give them again: home with it. */
+function hunts(w: World, p: Person): Effect[] {
+  const own = p.plan!.from === 'deer'; const s = p.plan!.steps[0]; if (s?.do === 'act' && s.act.kind !== 'hands/hunt') return NONE; if (!p.plan!.steps.some((q) => q.do === 'act' && q.act.kind === 'hands/hunt') && !own) return NONE; // on the way home with it
+  const give = (why: string, steps: Step[], id: ThingId): Effect[] => [{ do: 'plan', who: p.id, plan: { from: 'deer', why: say(why), steps, gone: 0, start: placeOf(w, p), slot: `hunt/${id}`, trade: 'hunter' } }]; const stop: Effect[] = [{ do: 'plan', who: p.id, plan: null }];
+  if (!armed(p)) return own ? stop : NONE; if (isDark(w.t)) return stop; const c = placeOf(w, p); const [n] = about(w, p, 40_000); if (!n) return deerIn(w, p.land).some((x) => alive(x) && running(x)) ? (s?.do === 'wait' && own ? NONE : give('waiting', [{ do: 'wait', ticks: 40 }], p.plan!.slot!.slice(5) as ThingId)) : stop;
+  if (n.d <= REACH[arm(p)]) return give('hunting', [{ do: 'act', act: aims(p, n.x) }], n.x.id); if (n.d <= NOTICED) { if (own && p.plan!.steps.length > 1) return NONE; const l = creep(w, p, n.x); return l?.length ? give('hunting', [...l, { do: 'wait', ticks: 20 }], n.x.id) : stop; }
+  if (own ? s?.do === 'go' : s?.do !== 'act') return NONE; if (!reach(w, p.land, c, n.c)) return stop; const { cells } = pathOf(w, p.land, c, stand(w, p.land, n.c), 'foot'); const to = cells.find((q) => apart2(q, n.c) <= 169); return to === undefined ? stop : give('hunting', [{ do: 'go', to }, { do: 'wait', ticks: 20 }], n.x.id);
+}
+/** What can be hunted on one bank, the nearest to where it is walked from first: for whoever hands out the work. */
+const lists = new WeakMap<readonly Thing[], Record<string, readonly Thing[]>>();
+function game(w: World, land: LandId, side: 'h' | 'f'): readonly Thing[] { const all = deerIn(w, land); let m = lists.get(all); if (!m) lists.set(all, m = {}); return (m[side] ??= all.filter((x) => sideOf(w, land, x.at) === side)).filter(alive); }
+
+export const part: Part = {
+  name: 'deer', version: 1, text, things: { deer: { label: 'Deer' } }, offers: offersFor, entry, done, tick, dawn,
+  hour: (w, land, near) => { const made = first(w, land); return made.length ? made : near ? NONE : settled(w, land, true); },
+};
+export const offers = { hunt, game };
