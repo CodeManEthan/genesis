@@ -163,13 +163,13 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
             <button onClick={() => setOver('menu')} aria-label="Valley menu" title="Menu (Esc)"><Icon of="menu" /></button>
           </span>
           <div className="gw-lines">
-          {ui.goal && !passed && <button className="gw-goal" onClick={() => engine.current?.look(ui.goal!)} title={byKeys ? 'Show where (O)' : undefined}><i aria-hidden="true" />{words(ui.goal.say)}</button>}
+          {ui.goal && !passed && <button className="gw-goal" data-do="goal" onClick={() => engine.current?.look(ui.goal!)} title={byKeys ? 'Show where (O)' : undefined}><i aria-hidden="true" />{words(ui.goal.say)}</button>}
           {session.current?.elsewhere() && <button className="gw-goal bad" onClick={() => { if (listed.current) void openIt(listed.current); }}>This valley is open in another window, and it goes on there. Press here to go on with it in this one.</button>}
           {failed && !session.current?.elsewhere() && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
           {ui.news && !passed && <button className="gw-goal news" role="status" onClick={() => setOver('news')}>{told(ui.news)}</button>}
           {ui.hint && <p className="gw-line" role="status">{ui.hint}</p>}
-          {ui.asleep && !nobody && <p className="gw-line">Everybody is asleep. The night goes by.</p>}
-          {nobody === 'stands' && <p className="gw-line">Nobody here can walk just now.</p>}
+          {ui.asleep && !nobody && <p className="gw-line">Everybody is asleep. The night goes by quickly.</p>}
+          {nobody === 'stands' && <p className="gw-line">Nobody here can walk right now.</p>}
           {ui.v && !passed && !picked && !over && !placing && PANELS.filter((q) => q.slot === 'line').map((q, i) => <Fragment key={i}><style>{q.css}</style><q.Show v={ui.v!} offers={ui.offers} goal={ui.goal} picked={null} give={engine.current!.give} pick={engine.current!.pick} words={words} Picture={Picture} /></Fragment>)}
           {tip && <p className="gw-goal tip" data-tip={tips.now() ?? undefined} role="status" onClick={() => tips.drop((performance.now() - opened.current) / 1000)}>{tip}</p>}
           </div>
@@ -192,13 +192,13 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
         {picked && ui.v && engine.current?.world() && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} />}
         {nobody === 'left' && <Again e={engine.current!} s={session.current!} />}
         {over === 'more' && <Sheet title="What can be done here" close={() => setOver(null)}><div className="gb-grid">{rest.map((o) => <Square key={words(o.say)} o={o} begun={begun(ui, o)} act={() => { setOver(null); doIt(o); }} />)}</div></Sheet>}
-        {over === 'make' && <Sheet title="Make something" close={() => setOver(null)}><div className="gb-grid">{makeable.map((o) => <Square key={o.say.key + words(o.say)} o={o} begun={begun(ui, o)} act={() => make(o)} />)}</div>{!makeable.length && <p className="gw-none">Nothing can be made just now.</p>}</Sheet>}
+        {over === 'make' && <Sheet title="Make something" close={() => setOver(null)}><div className="gb-grid">{makeable.map((o) => <Square key={o.say.key + words(o.say)} o={o} begun={begun(ui, o)} act={() => make(o)} />)}</div>{!makeable.length && <p className="gw-none">Nothing can be made right now.</p>}</Sheet>}
         {over === 'news' && <Sheet title="What has happened" close={() => setOver(null)}><NewsList news={[...(session.current?.w.news ?? [])].filter((n) => n.weight >= 2).slice(-8).reverse()} /></Sheet>}
         {passed && <Sheet title={passed.days > 1 ? `${passed.days} days went by` : passed.days === 1 ? 'A day went by' : 'Some hours went by'} close={() => setPassed(null)}><NewsList news={passed.news.slice(-8)} /><div className="gw-row"><button className="main" onClick={() => setPassed(null)}>Go on</button></div></Sheet>}
       </>}
       {stage === 'passing' && passing && <div className="gw-mid" role="status"><h2>While nobody was here</h2><p>{passing[1] > 1 ? `Day ${Math.max(1, passing[0])} of ${passing[1]}` : 'The hours go by'}</p><span className="gw-bar"><u style={{ width: `${Math.round((passing[0] / passing[1]) * 100)}%` }} /></span></div>}
       {stage === 'lost' && lost && <div className="gw-mid" role="alert"><h2>{lost.name} cannot be opened</h2>
-        <p>{lost.why === 'newer' ? 'A newer version of the game wrote it. It will open again once the game is up to date. Nothing of it has been changed.' : 'None of its copies is whole. What there is has been left where it is.'}</p>
+        <p>{lost.why === 'newer' ? 'A newer version of the game wrote it. It will open again once the game is up to date. Nothing of it has been changed.' : 'All its copies are damaged. Nothing was deleted.'}</p>
         <div className="gw-row">{lost.texts.length > 0 && <button className="quiet" onClick={() => file(lost.texts, lost.name)}>Keep it as a file{kept && <small role="status">{kept}</small>}</button>}{list.filter((x) => x.id !== lost.id).slice(0, 1).map((x) => <button key={x.id} className="quiet" onClick={() => void openIt(x)}>Open {x.name}</button>)}<button className="main" onClick={() => { setLost(null); setStage('first'); }}>A new valley</button></div></div>}
       {over === 'menu' && stage === 'play' && <Sheet title={session.current?.name ?? 'Genesis'} close={() => setOver(null)}><div className="gw-list">
         <button onClick={() => setOver('how')}><span>How to</span></button>
@@ -209,7 +209,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
         {list.filter((x) => x.id !== session.current?.id).slice(0, 6).map((x) => <button key={x.id} onClick={() => void leave().then(() => openIt(x))}><span>Open {x.name}</span></button>)}
         {session.current && <button onClick={() => { const s = session.current!; const t = s.texts(); file([[s.id, t.log], [`${s.id}-copy`, t.state]], s.name); }}><span>Keep a copy as a file</span>{kept && <small role="status">{kept}</small>}</button>}
         {whole && <button onClick={() => { setOver(null); void leave().then(() => setSpeed(true)); }}><span>Test the drawing speed</span><small>How fast the pictures are drawn here</small></button>}
-      </div>{byKeys && <p className="gw-keys">Arrows or WASD walk · E, Q, R, T and Y press the buttons, F opens More and M opens Make · Tab picks the next person, or the next place in the whole valley, and Enter goes there · C opens the card of whoever is walking · B goes on as the person on the card, G walks to them · Space goes to the buttons of a card, Tab goes through them · K goes to the work of a town, J and a number picks a job, 1 to 9 answer a question or give an order · H goes back to whoever is walking · O shows what comes next · V shows the whole valley · + and − go nearer and farther · N shows what has happened · Esc closes. While a place is picked: arrows move it, E puts it there, Q stops</p>}</Sheet>}
+      </div>{byKeys && <p className="gw-keys">Arrows or WASD walk · E, Q, R, T and Y press the buttons, F opens More and M opens Make · Tab picks the next person, or the next place in the whole valley, and Enter goes there · C opens the card of whoever is played · B plays as the person on the card, G walks to them · Space goes to the buttons of a card, Tab goes through them · K goes to the work of a town, J and a number picks a job, 1 to 9 answer a question or give an order · H goes back to whoever is played · O shows what comes next · V shows the whole valley · + and − go nearer and farther · N shows what has happened · Esc closes. While a place is picked: arrows move it, E puts it there, Q stops</p>}</Sheet>}
       {over === 'how' && stage === 'play' && <Sheet title="How to" close={() => setOver(null)}><dl className="gw-how">{HOW.filter(([, , thumb]) => touch || !thumb).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></Sheet>}
       {speed && <Speed onClose={() => setSpeed(false)} phone={phone.current ?? undefined} />}
     </div>
@@ -238,7 +238,7 @@ const DOTS: Record<Walk | Where, readonly (readonly [number, number])[]> = { rin
 const Sketch = ({ of }: { of: Walk | Where }) => <svg viewBox="0 0 34 46" width="34" height="46" aria-hidden="true" shapeRendering="crispEdges"><rect x="3" y="1" width="28" height="44" fill="#4b3a35" /><rect x="5" y="4" width="24" height="38" fill="#8ed09f" />
   {of === 'ring' && <circle cx="12" cy="35" r="5" fill="#fdf8ef" stroke="#c23a4b" strokeWidth="2" shapeRendering="auto" />}{of === 'thumb' && <><circle cx="18" cy="25" r="6" fill="#fdf8ef" stroke="#c23a4b" strokeWidth="2" shapeRendering="auto" /><path d="M17 23h3v12h5v7h-11v-9h3z" fill="#f1d0ae" stroke="#4b3a35" /></>}
   {of === 'finger' && <><path d="M8 34h2M11 30h2M14 26h2M17 22h2" stroke="#fdf8ef" strokeWidth="2" /><path d="M20 15h3v10h5v7h-11v-8h3z" fill="#f1d0ae" stroke="#4b3a35" /></>}{DOTS[of].map(([x, y]) => <rect key={`${x} ${y}`} x={x - 2} y={y - 2} width="5" height="5" fill="#f4e8d0" stroke="#4b3a35" />)}</svg>;
-const NewsList = ({ news }: { news: News[] }): ReactNode => (news.length ? <ul className="gw-news">{news.map((n, i) => <li key={i}><small>Day {Math.floor((n.t + 1200) / 14400) + 1}</small>{told(n)}</li>)}</ul> : <p className="gw-none">Nothing out of the ordinary.</p>);
+const NewsList = ({ news }: { news: News[] }): ReactNode => (news.length ? <ul className="gw-news">{news.map((n, i) => <li key={i}><small>Day {Math.floor((n.t + 1200) / 14400) + 1}</small>{told(n)}</li>)}</ul> : <p className="gw-none">Nothing new.</p>);
 
 /** A panel over everything but the edge of the valley. The keys stay in it until it is closed. */
 function Sheet({ title, close, children }: { title: string; close(): void; children: ReactNode }) {
@@ -250,7 +250,7 @@ function Sheet({ title, close, children }: { title: string; close(): void; child
 function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean }) {
   const v = ui.v!; const w = e.world()!; const p = w.people[picked as PersonId]; const x = w.things[picked as ThingId]; const town = w.towns[picked as `t${number}`];
   const pile = !!x && x.id === pileOf(w); const isStore = !!town || pile || Object.values(w.towns).some((t) => t.store === x?.id); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture };
-  const line = p && (p.down !== null ? 'Down, and cannot walk' : p === ui.me ? 'Steered by hand just now' : p.plan ? words(p.plan.why) : 'Nothing to do just now'); const job = p && jobOf(p);
+  const line = p && (p.down !== null ? 'Cannot walk' : p === ui.me ? 'Played right now' : p.plan ? words(p.plan.why) : 'Nothing to do right now'); const job = p && jobOf(p);
   /* once a button of the card has been reached by the keys, Tab goes through them and leaves the valley alone */ const keep = (k: ReactKey): void => { if (k.key !== 'Tab') return; const l = [...(box.current?.querySelectorAll<HTMLElement>('button, input') ?? [])].filter((b) => b.offsetParent); if (!l.length) return; k.preventDefault(); k.stopPropagation(); l[(l.indexOf(document.activeElement as HTMLElement) + (k.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }; const den = x?.kind === 'wolves/den';
   const title = p ? p.name : town ? town.name : pile ? 'The pile at the camp' : isStore ? `The store of ${Object.values(w.towns).find((t) => t.store === x!.id)!.name}` : x ? thingName(x) : '';
   if (!p && !x && !town) return null;
@@ -268,7 +268,7 @@ function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e:
 }
 
 /* ---- the first screen ---- */
-const GIFT: Record<Trait, string> = { adventurous: 'Walks faster', hardy: 'Can go hungry longer', charismatic: 'Others work faster nearby' };
+const GIFT: Record<Trait, string> = { adventurous: 'Walks faster', hardy: 'Hunger slows them less', charismatic: 'Others near them work faster' };
 /** What a gift gives, and what it costs, with somebody who has it. */
 const Gift = ({ t, d }: { t: Trait; d: Dressed }) => <><Picture pic={cardPic(d, t, 1)} scale={2} crop={[-9, -29, 19, 30]} /><span><b>{TRAIT[t].name}</b><small>{GIFT[t]}</small><small className="but">But: {ABOUT[t].price.replace(/^./, (c) => c.toLowerCase())}</small></span></>;
 function First({ first, who, choose, give, engine, speed, back }: { first: ReturnType<typeof preview>; who: 0 | 1 | null; choose(i: 0 | 1): void; give(t: Trait): void; engine: Engine | null; speed?: () => void; back?: () => void }) {
@@ -278,7 +278,7 @@ function First({ first, who, choose, give, engine, speed, back }: { first: Retur
   return (
     <section className="gw-first" ref={el}>
       <h1>{first.begin.town}</h1><p>Two people in a valley, and what lies between them. Choose one of them and a gift, and the day begins.</p>
-      <h2 id="gw-who">{trait && who === null ? 'Who gets it, and the day begins' : 'Who to walk with'}</h2>
+      <h2 id="gw-who">{trait && who === null ? 'Who gets it, and the day begins' : 'Who to play'}</h2>
       <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={cardPic(look(i), who === i && trait ? trait : null, 1)} scale={3} crop={[-12, -30, 24, 33]} /><span>{first.two[i].name}</span></button>)}</div>
       <h2 id="gw-gift">{who === null ? 'A gift for them' : `A gift for ${first.two[who].name}, and the day begins`}</h2>
       <div className="gw-gifts" role="radiogroup" aria-labelledby="gw-gift">{TRAITS.map((t) => <button key={t} role="radio" aria-checked={trait === t} onClick={() => setTrait(t)}><Gift t={t} d={look(who ?? 0)} /></button>)}</div>
