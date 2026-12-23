@@ -517,7 +517,7 @@ const offCentre = (p: Person): number => { const c = cellOf(p.u, p.v); return Ma
 export function drop(w: World, p: Person): void {
   unhitch(w, p);
   if (!loads(p.load)) return;
-  laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: null, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }); p.load = {}; stir(w, p);
+  laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: p.trip ? null : p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }); p.load = {}; stir(w, p);
 }
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of steered(w)) if (q.by === by) letGo(w, q); // what they were told to do they finish, then they think for themselves

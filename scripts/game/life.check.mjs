@@ -132,6 +132,18 @@ const older = () => {
 const looks = (seed) => { const p = new Play(seed); const l = [p.a, p.b].map((i) => p.p(i).look); return l[0] === l[1] || l.some((x) => !(x >= 0 && x < 4)) ? { bad: `looks ${l}` } : { pair: l.join('') }; };
 const games = (seed) => { const a = new Play(seed).run(DAY); const b = new Play(seed).run(DAY); if (G.checksum(a.w) !== G.checksum(b.w)) return { bad: 'one seed, two worlds' }; const c = new Play(seed + 1); return G.run(surveyFor(seed).ground) === G.run(surveyFor(seed + 1).ground) || c.w.seed === a.w.seed ? { bad: 'two seeds, one valley' } : {}; };
 
+/** A town of ten, a leader among them, somewhere to lie by the store, and a spot out of sight of any light. */
+const town = (seed) => { const p = new Play(seed).met(); p.watch(); const S = p.store(); for (let i = 0; i < 8; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: 'hardy', land: L, at: S.at, town: 't2' }]); for (const what of ['food', 'wood']) p.put(['life', { do: 'goods', at: S.id, what, n: 40 }]); const l = G.peopleOf(p.w).map((q) => q.id); p.give('lead/yes', { who: l[0] }, 'u0').run(1); const at = p.near(S.at, (c) => G.openAt(p.w, L, c) && G.sideOf(p.w, L, c) === G.sideOf(p.w, L, S.at) && G.apart2(c, S.at) >= 100 && G.apart2(c, S.at) <= 240); return { p, S, l, at }; };
+const falls = (p, id, at) => p.put(['life', { do: 'move', who: id, land: L, at }], ['life', { do: 'hurt', who: id, n: 20, how: { key: 'life/starved' } }]);
+/** Everybody but one stands in a squad and was told to hold, and that one falls at 20: somebody comes out of the ranks, carries them and goes back. By day whoever is steered and up keeps the others. */
+const ranks = (seed) => {
+  { const { p, S, l, at } = town(seed); const v = l.at(-1); const [, me] = l; p.be(me); p.to(9); const who = l.filter((i) => i !== v && i !== me && i !== l[0]); p.put(['lead', { do: 'muster', leader: l[0], who, order: { do: 'follow' } }]); const id = p.p(l[0]).squad; p.give('lead/order', { squad: id, do: 'hold', at: G.stand(p.w, L, S.at + 6), night: 1 }).run(1); p.to(20); const size = p.w.squads[id]?.who.length; if (size !== who.length + 1) return { bad: `${size} in the ranks at 20` };
+    falls(p, v, at); let by = null; for (let i = 0; i < 6 * HOUR && p.p(v)?.down !== null && !warm(p, v); i += 20) { p.run(20); by ??= G.peopleOf(p.w).find((q) => q.plan?.slot === `life/carry-${v}`)?.id ?? null; } if (!by || !who.concat(l[0]).includes(by)) return { bad: `nobody of the ranks comes: ${by}` }; if (!warm(p, v)) return { bad: 'left lying' }; p.run(HOUR); if (p.w.squads[id] && (p.p(by).squad !== id || G.apart2(p.at(by), p.w.squads[id].trail[0]) > 100)) return { bad: 'whoever carried does not come back' }; if (!p.w.squads[id]) return { bad: 'the squad is gone' }; }
+  { const { p, l, at } = town(seed); const [me, , v] = l; p.be(me); p.to(9); const who = l.filter((i) => i !== v && i !== me); p.put(['lead', { do: 'muster', leader: me, who, order: { do: 'follow' } }]); p.run(1); falls(p, v, at); for (let i = 0; i < 2 * HOUR; i += 20) { p.run(20); if (G.peopleOf(p.w).some((q) => q.plan?.slot === `life/carry-${v}`)) return { bad: 'taken from beside whoever leads them by hand, by day' }; } p.to(20); p.run(2 * HOUR); return p.p(v) && warm(p, v) ? {} : { bad: 'nor by night' }; }
+};
+/** What somebody carried as they fell is their town's, and comes home. */
+const loads = (seed) => { const { p, l, at } = town(seed); p.to(8); p.be(l[0]); p.set(l[5], { load: {} }).put(['life', { do: 'goods', at: l[5], what: 'meat', n: 2 }]); falls(p, l[5], at); const h = G.thingsOf(p.w, L, 'hands/heap').find((x) => x.holds.meat); if (h?.town !== 't2') return { bad: `it belongs to ${h?.town}` }; for (let i = 0; i < 48; i++) { p.run(HOUR); if (!p.w.things[h.id]?.holds?.meat) return p.sums().length ? { bad: `loads lost: ${p.sums()}` } : {}; } return { bad: 'it lies there after two days' }; };
+
 const t = (l) => `middle ${sec(middle(l.filter((x) => x.ticks).map((x) => x.ticks)))} s, worst ${sec(Math.max(...l.map((x) => x.ticks ?? 0)))} s`;
 await rows(import.meta.url, [
   ['the start from either side', 200, start, (l) => `Beside each other: ${t(l)}`],
@@ -147,5 +159,6 @@ await rows(import.meta.url, [
   ['five hungry days, then plenty of food', 10, plenty('food')], ['five hungry days, then plenty of meat', 10, plenty('meat')],
   ...['food', 'meat'].flatMap((g) => [true, false].map((n) => [`ten hours at the shaft, ${g}, ${n ? 'near' : 'far'}`, 8, puller(n, g)])),
   ...[12, 20, 1, 4].map((h) => [`down 20 cells from home at ${h}`, 100, lost(h), (l) => `By a bed or a fire after: ${t(l)}`]),
+  ['somebody falls beside a squad', 20, ranks], ['what was in their arms as they fell', 20, loads],
   ['closed for a month, nothing to eat, both down', 10, closed], ['one left', 20, left], ['nobody left, and two come again', 20, again], ['a bite for somebody who lies far off', 20, bite], ['two new games', 10, games],
 ]);

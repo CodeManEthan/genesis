@@ -27,7 +27,7 @@ const LOOKS = 80; // ticks they look at whoever got into light, before they turn
 const LINGER = 160; // ticks they stay and watch the edge of a light
 
 /* ---- the sizes of things ---- */
-const BURNS = 6600; const LOW = HOUR; const POST = 3; const SMOKE = 9; const BLOCK = 3; const TIMBER = 10; const GREATS = 6;
+const BURNS = 6600; const LOW = HOUR; const POST = 3; const ARMS = 2; const SMOKE = 9; const BLOCK = 3; const TIMBER = 10; const GREATS = 6;
 const STEP = 1600; // hundredths of a tick a second: a cell every 8 ticks
 const EDGE = 196; const OVER = 128; const HOUSES = 72; // squared cells: behind the lights; about the narrows; never this near a town, or a store before the two have met
 
@@ -78,19 +78,25 @@ function pay(l: Holder[], what: Good, need: number): Effect[] { const out: Effec
 const about = (w: World, land: LandId, c: Cell, far: number): Person[] => peopleIn(w, land).filter((p) => p.down === null && isGrown(w, p) && apart2(placeOf(w, p), c) <= far && sideOf(w, land, placeOf(w, p)) === sideOf(w, land, c));
 interface Party { who: Person[]; enough: boolean; shares: [Person, number][]; price: number }
 /** Those who would hunt from here, and what it takes from each of them. */
-export function party(w: World, land: LandId, den: Cell): Party {
+export function party(w: World, land: LandId, den: Cell, awake = false): Party {
   const l = about(w, land, den, 64); const who = l.filter((p) => armed(p) && free(w, p) && p.health > 4); const n = who.length; const enough = n >= (who.some((p) => hasTool(p, 'bow')) ? 2 : 3);
-  let price = n >= 5 ? 4 : n === 4 ? 5 : 6; if (l.some((p) => p.hand === 'torch')) price -= 2; if (w.rules.jobs && who.some((p) => others.jobs.level(w, p.id, 'hunter') >= 1)) price--;
+  let price = n >= 5 ? 4 : n === 4 ? 5 : 6; if (l.some((p) => p.hand === 'torch')) price -= 2; if (awake) price += AWAKE; if (w.rules.jobs && who.some((p) => others.jobs.level(w, p.id, 'hunter') >= 1)) price--;
   const left = who.map((p) => ({ p, health: p.health, n: 0 })); if (n) for (let k = 0; k < price; k++) { const x = left.reduce((a, b) => (b.health > a.health || (b.health === a.health && no(b.p.id) < no(a.p.id)) ? b : a)); x.health--; x.n++; }
   const shares = left.filter((x) => x.n).map((x): [Person, number] => [x.p, x.n]); return { who, enough, shares, price: shares.reduce((k, [p, m]) => k + m + (p.trait === 'adventurous' ? 1 : 0), 0) }; // whoever is adventurous pays one more for every hurt, and the button says so
 }
 /** The second one for the smoke: the nearest with a torch who is not the one who lights it. */
 const second = (w: World, p: Person, den: Cell): Person | null => about(w, p.land, den, 64).filter((q) => q.id !== p.id && q.hand === 'torch').sort((a, b) => apart2(placeOf(w, a), den) - apart2(placeOf(w, b), den) || no(a.id) - no(b.id))[0] ?? null;
 
-/** What the smoke takes from the two of them: one each, and one more from whoever is adventurous. */
-const smokeCost = (p: Person, q: Person | null): number => 2 + (p.trait === 'adventurous' ? 1 : 0) + (q?.trait === 'adventurous' ? 1 : 0);
+/** What the smoke takes from the two of them: `each`, and one more from whoever is adventurous. */
+const smokeCost = (p: Person, q: Person | null, each = 1): number => 2 * each + (p.trait === 'adventurous' ? 1 : 0) + (q?.trait === 'adventurous' ? 1 : 0);
 
-const smokes = (w: World): boolean => { const h = hourOf(w.t); return h >= 8 && h < 16; };
+const AWAKE = 2; // health more, for a hunt or the smoke, while they are not asleep in the den
+/** From 8 to 16 they sleep. */
+const sleeps = (w: World): boolean => { const h = hourOf(w.t); return h >= 8 && h < 16; };
+/** `data` of a hunt or of the smoke is 1 when it was begun while they were awake: the price is the one that the button said, however late the work ends. */
+const awakeIn = (act: Act): boolean => act.data === 1;
+/** Would it leave somebody lying there? */
+const fells = (l: readonly [Person, number][]): boolean => l.some(([p, n]) => p.health - n - (p.trait === 'adventurous' ? 1 : 0) <= 2);
 const shuts = (w: World): boolean => { const h = hourOf(w.t); return h >= 20 || h < 4; };
 const postAt = (w: World, land: LandId, spot: Cell): Thing | null => thingsOf(w, land, 'wolves/post').find((x) => x.at === spot) ?? null;
 const lights = (w: World, land: LandId): number => thingsOf(w, land, 'wolves/post').filter((x) => burns(w, x)).length;
@@ -101,13 +107,13 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const { land } = p; const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); if (!wood) return []; const c = placeOf(w, p); if (!wood.bank.has(c)) return [];
   const out: Offer[] = []; const add = (what: string, act: Omit<Act, 'kind'>, rank: number, more: Partial<Offer> = {}): void => { out.push({ act: { kind: `wolves/${what}`, ...act }, say: say(what), ...more, rank: more.whyNot ? 9 : rank }); };
   const short = (has: number, need: number): Partial<Offer> => (has < need ? { whyNot: needs('wood', need) } : {});
-  for (const x of thingsOf(w, land, 'wolves/post')) if (apart2(x.at, c) <= 5 && x.light!.to - w.t < LOW) add('fill', { on: x.id, need: 20 }, r.state === 3 ? 7 : 2, { cost: { wood: 1 }, ...(sum(toHand(w, land, x.at), 'wood') ? {} : { whyNot: needs('wood', 1) }) });
+  for (const x of thingsOf(w, land, 'wolves/post')) if (apart2(x.at, c) <= 5 && x.light!.to - w.t < LOW) add('fill', { on: x.id, need: 20 }, r.state === 3 ? 7 : 2, { is: 'light', cost: { wood: 1 }, ...(sum(toHand(w, land, x.at), 'wood') ? {} : { whyNot: needs('wood', 1) }) });
   if (r.state === 0) for (const spot of wood.spots) if (apart2(spot, c) <= 5 && !postAt(w, land, spot)) add('post', { on: spot, need: 933, trade: 'builder' }, 2, { say: say('post', { n: lights(w, land) }), cost: { wood: POST }, ...short(sum(toHand(w, land, spot), 'wood'), POST) });
   if (r.state < 2 && apart2(wood.den, c) <= 9) {
-    const by = toHand(w, land, wood.den); const day = smokes(w); const night = shuts(w);
-    const smoke = (): Partial<Offer> => { const has = sum(by, 'wood'); return !day ? { whyNot: say('by-day') } : has < SMOKE ? short(has, SMOKE) : second(w, p, wood.den) ? {} : { whyNot: say('needs-second') }; };
-    if (!night) { add('smoke', { on: wood.den, need: 3200, trade: 'hunter' }, 3, { say: say('smoke', { n: smokeCost(p, second(w, p, wood.den)) }), cost: { wood: SMOKE }, ...smoke() });
-      const h = party(w, land, wood.den); add('hunt', { on: wood.den, need: 1200, trade: 'hunter' }, 3, { say: h.enough ? say('hunt', { who: h.who.length, n: h.price }) : say('hunt-few'), ...(!day ? { whyNot: say('by-day') } : armed(p) && full(w, p) ? { whyNot: FULL } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) }); }
+    const by = toHand(w, land, wood.den); const late = !sleeps(w); const night = shuts(w); const when = late ? { data: 1 } : {}; const each = late ? 1 + AWAKE / 2 : 1; const q = second(w, p, wood.den);
+    const smoke = (): Partial<Offer> => { const has = sum(by, 'wood'); return has < SMOKE ? short(has, SMOKE) : q ? {} : { whyNot: say('needs-second') }; };
+    add('smoke', { on: wood.den, need: 3200, trade: 'hunter', ...when }, 3, { say: say(q && fells([[p, each], [q, each]]) ? 'smoke-falls' : late ? 'smoke-late' : 'smoke', { n: smokeCost(p, q, each) }), cost: { wood: SMOKE }, ...smoke() });
+    const h = party(w, land, wood.den, late); add('hunt', { on: wood.den, need: 1200, trade: 'hunter', ...when }, 3, { say: h.enough ? say(fells(h.shares) ? 'hunt-falls' : late ? 'hunt-late' : 'hunt', { who: h.who.length, n: h.price }) : say('hunt-few'), ...(armed(p) && full(w, p) ? { whyNot: FULL } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) });
     const stone = sum(by, 'stone'); const logs = sum(by, 'wood'); const what: Good = stone >= BLOCK || logs < BLOCK ? 'stone' : 'wood';
     add('block', { on: wood.den, need: 1200, trade: 'builder' }, 2, { cost: { [what]: BLOCK }, ...(!night ? { whyNot: say('by-night') } : p.hand !== 'torch' ? { whyNot: say('needs-torch') } : stone < BLOCK && logs < BLOCK ? { whyNot: say('needs-stone', { has: stone, wood: logs, need: BLOCK }) } : {}) });
   }
@@ -124,8 +130,8 @@ function ready(w: World, p: Person, act: Act): boolean {
   switch (act.kind) {
     case 'wolves/post': return r.state !== 0 || !!postAt(w, p.land, act.on as Cell) || sum(by(act.on as Cell), 'wood') >= POST;
     case 'wolves/fill': { const x = w.things[act.on as ThingId]; return !x || sum(by(x.at), 'wood') >= 1; }
-    case 'wolves/smoke': return r.state > 1 || (holds(w).ends && smokes(w) && sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
-    case 'wolves/hunt': { const h = party(w, p.land, wood.den); return r.state > 1 || (holds(w).ends && smokes(w) && h.enough && h.who.some((q) => q.id === p.id)); }
+    case 'wolves/smoke': return r.state > 1 || (holds(w).ends && sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
+    case 'wolves/hunt': { const h = party(w, p.land, wood.den); return r.state > 1 || (holds(w).ends && h.enough && h.who.some((q) => q.id === p.id)); }
     case 'wolves/block': return r.state > 1 || (shuts(w) && p.hand === 'torch' && (sum(by(wood.den), 'stone') >= BLOCK || sum(by(wood.den), 'wood') >= BLOCK));
     case 'wolves/fell': return r.state > 0 && free(w, p);
   }
@@ -146,6 +152,7 @@ const denOf = (w: World, land: LandId): Thing | null => thingsOf(w, land, 'wolve
 function done(w: World, p: Person, act: Act): Effect[] {
   const { land } = p; const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); if (!wood) return []; const c = placeOf(w, p); const den = denOf(w, land); const near = (x: Cell, far: number): boolean => apart2(x, c) <= far && sideOf(w, land, x) === sideOf(w, land, c); const by = (x: Cell): Holder[] => toHand(w, land, x);
   switch (act.kind) {
+    case 'wolves/lay': return p.load.wood ? [{ do: 'goods', at: p.id, what: 'wood', n: -p.load.wood }, { do: 'thing', kind: 'hands/heap', land, at: c, more: { town: null, holds: { wood: p.load.wood } } }] : []; // nobody's, so that it is not carried home again
     case 'wolves/post': {
       const spot = act.on as Cell; const l = by(spot); if (r.state !== 0 || !wood.spots.includes(spot) || !near(spot, 9) || postAt(w, land, spot) || sum(l, 'wood') < POST) return [];
       return [...pay(l, 'wood', POST), { do: 'thing', kind: 'wolves/post', land, at: spot, more: { ...mine(p), light: { r: 5, to: w.t + BURNS }, n: { by: no(p.id) } } }, ...edgeLit(w, p, spot, wood)];
@@ -155,11 +162,11 @@ function done(w: World, p: Person, act: Act): Effect[] {
       return [...pay(l, 'wood', 1), { do: 'burn', id: x.id, ticks: BURNS }, { do: 'set', id: x.id, set: { n: { by: no(p.id) } } }, ...edgeLit(w, p, x.at, wood)];
     }
     case 'wolves/smoke': {
-      const l = by(wood.den); const q = second(w, p, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !q || !holds(w).ends || !smokes(w) || sum(l, 'wood') < SMOKE) return [];
-      return [...pay(l, 'wood', SMOKE), ...[p, q].map((x): Effect => ({ do: 'hurt', who: x.id, n: 1, how: say('smoke-hurt') })), ...settled(w, p, land, 3, 'smoked', [q]), { do: 'set', id: den.id, set: { n: { used: 0, smoke: w.t } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'set', id: x.id, set: { n: { is: 'run', from: x.at, t0: w.t, who: '' } } }))];
+      const l = by(wood.den); const q = second(w, p, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !q || !holds(w).ends || sum(l, 'wood') < SMOKE) return [];
+      return [...pay(l, 'wood', SMOKE), ...[p, q].map((x): Effect => ({ do: 'hurt', who: x.id, n: awakeIn(act) ? 1 + AWAKE / 2 : 1, how: say('smoke-hurt') })), ...settled(w, p, land, 3, 'smoked', [q]), { do: 'set', id: den.id, set: { n: { used: 0, smoke: w.t } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'set', id: x.id, set: { n: { is: 'run', from: x.at, t0: w.t, who: '' } } }))];
     }
     case 'wolves/hunt': {
-      const h = party(w, land, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !holds(w).ends || !smokes(w) || !h.enough || !h.who.some((q) => q.id === p.id)) return [];
+      const h = party(w, land, wood.den, awakeIn(act)); if (r.state > 1 || !den || !near(den.at, 16) || !holds(w).ends || !h.enough || !h.who.some((q) => q.id === p.id)) return [];
       return [...h.who.flatMap((q) => frees(w, q)), ...h.shares.map(([q, n]): Effect => ({ do: 'hurt', who: q.id, n, how: say('hunt-hurt') })), ...settled(w, p, land, 3, 'hunted', h.who), { do: 'set', id: den.id, set: { n: { used: 0 } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'gone', id: x.id })),
         ...[stand(w, land, den.at + 2), stand(w, land, den.at + WIDE - 1)].map((x): Effect => ({ do: 'thing', kind: 'wolves/pelt', land, at: x, more: { n: { what: 'pelt' } } }))];
     }
@@ -323,9 +330,12 @@ function joined(w: World, land: LandId, wood: Wood): Effect[] {
 function tasks(w: World, town: Town): Task[] {
   const { land } = town; const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); const store = w.things[town.store]; if (!wood || !store || store.land !== land) return []; const out: Task[] = [];
   const task = (id: string, key: string, steps: Step[], rank: number): Task => ({ id: `wolves/${id}`, town: town.id, why: say(key), steps, hands: 2, rank, trade: 'builder' }); const posts = thingsOf(w, land, 'wolves/post');
-  if (r.state === 0 && posts.length && (store.holds?.wood ?? 0) >= 2) for (const spot of wood.spots) {
-    const x = postAt(w, land, spot); if ((x && x.light!.to - w.t >= LOW) || !others.river.dry(w, land, store.at, spot) || !reach(w, land, store.at, spot)) continue; const act: Act = x ? { kind: 'wolves/fill', on: x.id, need: 20 } : { kind: 'wolves/post', on: spot, need: 933, trade: 'builder' };
-    out.push(task(`post-${land}`, x ? 'filling' : 'posting', [{ do: 'go', to: store.at }, { do: 'take', at: store.id, what: 'wood', n: x ? 1 : 2 }, { do: 'go', to: stand(w, land, spot) }, { do: 'act', act }], 5)); break;
+  if (r.state === 0 && posts.length) for (const spot of wood.spots) {
+    const x = postAt(w, land, spot); if (x && x.light!.to - w.t >= LOW) continue; const via = others.river.by(w, land, store.at, spot); if (!via || !reach(w, land, store.at, spot)) continue;
+    /* what is missing goes there first, two at a time, and nobody begins before it is all there */
+    const lies = toHand(w, land, spot).reduce((n, h) => n + (h.id[0] === 'x' ? h.g.wood ?? 0 : 0), 0); const lack = Math.max(0, (x ? 1 : POST) - lies); const n = Math.min(ARMS, lack); if ((store.holds?.wood ?? 0) < n) break; const to = stand(w, land, spot);
+    const act: Act = lack > n ? { kind: 'wolves/lay', on: to, need: 0, own: 1 } : x ? { kind: 'wolves/fill', on: x.id, need: 20 } : { kind: 'wolves/post', on: spot, need: 933, trade: 'builder' }; const go = (c: Cell): Step => ({ do: 'go', to: c });
+    out.push({ ...task(`post-${land}`, x ? 'filling' : 'posting', [go(store.at), ...(n ? [{ do: 'take', at: store.id, what: 'wood', n } as const] : []), ...via.map(go), go(to), { do: 'act', act }, ...[...via].reverse().map(go)], 5), hands: 1 }); break;
   }
   if (r.state > 0 && sideOf(w, land, store.at) === sideOf(w, land, wood.den) && others.work.lacks(w, town.id).wood) for (const x of thingsOf(w, land, 'wolves/great')) if (apart2(x.at, store.at) <= 1600) out.push(task(`fell-${x.id}`, 'felling', [{ do: 'go', to: stand(w, land, x.at) }, { do: 'act', act: { kind: 'wolves/fell', on: x.id, need: 360, trade: 'builder' } }], 6));
   return out;

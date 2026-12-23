@@ -174,24 +174,24 @@ const reachable = (w: World, land: LandId, a: Cell, b: Cell, d: number): boolean
 const water = (w: World, p: Person): number => Math.floor(bears(w, p, 'water') / 2); // a load fills both arms
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const out: Offer[] = []; const by = thingsOf(w, land).filter((x) => reachable(w, land, x.at, c, HAND)); const cart = p.pulls ? w.things[p.pulls] : null;
-  const give = (k: Kind, on: Act['on'], d: unknown, rank: number, s: Say = say(k), uses?: Good): void => { out.push({ act: { kind: k, on, need: 0 }, say: s, give: { k, d }, ...(uses ? { uses } : {}), rank }); };
+  const give = (k: Kind, on: Act['on'], d: unknown, rank: number, s: Say = say(k), more: Partial<Offer> = {}): void => { out.push({ act: { kind: k, on, need: 0 }, say: s, give: { k, d }, ...more, rank }); };
   /* to bed */
   const dark = isDark(w.t); if (!offers.asleep(w, p.id) && (dark ? w.t - p.woke >= RESTED : p.worn)) {
     const full = taken(w, p); const near = thingsOf(w, land).filter((x) => reachable(w, land, x.at, c, x.beds ? 16 : 9) && (x.beds || bedded(w, land, c) === c) && (x.beds ? x.beds > (full.get(x.id) ?? 0) : burns(w, x))).sort((a, b) => Number(!!b.beds) - Number(!!a.beds) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id))[0];
     const left = dawnAfter(w.t); const late = dark && left - w.t < FULL_NIGHT + 60; const cold = chill(w, p); // what it is worth, or takes, is said before it is chosen
     const deep = dark && (hourOf(w.t) >= 20 || hourOf(w.t) < 6); // by then it is the first thing to do
-    if (near) give('homes/lie', near.id, { at: near.id }, deep ? 1 : 4, say(!dark ? (near.beds ? 'homes/nap' : 'homes/nap-fire') : late ? 'homes/lie-late' : near.beds ? 'homes/lie' : near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire'));
-    const there = near || !dark || late ? null : bedFor(w, p) ?? fireFor(w, p); if (there) give('homes/lie', there.id, { at: there.id }, deep ? 3 : 6, say(there.beds ? 'homes/to-bed' : 'homes/to-fire'));
+    if (near) give('homes/lie', near.id, { at: near.id }, deep ? 1 : 4, say(!dark ? (near.beds ? 'homes/nap' : 'homes/nap-fire') : late ? 'homes/lie-late' : near.beds ? 'homes/lie' : near.light!.to >= 0 && near.light!.to <= left - HOUR ? 'homes/lie-low' : 'homes/lie-fire'), { is: 'sleep' });
+    const there = near || !dark || late ? null : bedFor(w, p) ?? fireFor(w, p); if (there) give('homes/lie', there.id, { at: there.id }, deep ? 3 : 6, say(there.beds ? 'homes/to-bed' : 'homes/to-fire'), { is: 'sleep' });
     if (!near && dark && bedded(w, land, c) === c) give('homes/lie', c, { at: null }, 8, late ? say('homes/lie-bare') : cold ? say('homes/lie-out', { n: cold + Number(p.trait === 'adventurous') }) : say('homes/lie-bare')); // not on a trunk over the river
     const o = out[out.length - 1]; if (!near && o?.act.on === c && others.wolves.after(w, p.id)) { o.whyNot = say('homes/growl'); o.rank = 9; } // they would bite whoever lies there
   }
   /* water */
-  if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? BARREL)) give('homes/pour', x.id, { at: x.id }, 1, say('homes/pour'), 'water');
+  if (p.load.water || cart?.holds?.water) for (const x of by) if (x.kind === 'homes/barrel' && apart2(x.at, c) <= 5 && loads(x.holds ?? {}) < (x.room ?? BARREL)) give('homes/pour', x.id, { at: x.id }, 1, say('homes/pour'), { is: 'put', uses: 'water' });
   if (!loads(p.load) && water(w, p) > 0 && (wet(gridOf(w, land).ground, c) || by.some((x) => x.kind === 'jobs/well' && apart2(x.at, c) <= 4))) out.push({ act: { kind: 'homes/draw', on: c, need: 60, own: 1 }, say: say('homes/draw'), rank: 6 });
   /* the site */
   const has = (p.load.wood ?? 0) + (cart?.holds?.wood ?? 0);
   for (const x of by) {
-    if (x.kind !== 'homes/site') continue; if (has && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2, say('homes/stack'), 'wood');
+    if (x.kind !== 'homes/site') continue; if (has && loads(x.holds ?? {}) < (x.room ?? 0)) give('homes/stack', x.id, { at: x.id }, 2, say('homes/stack'), { is: 'put', uses: 'wood' });
     if (!isGrown(w, p)) continue; const why = !wood(x) ? say('homes/needs-timber') : builders(w, x, p).length >= ELBOWS ? say('homes/elbows') : null;
     out.push({ act: piece(x), say: say('homes/build'), ...(why ? { whyNot: why } : {}), give: { k: 'homes/build', d: { at: x.id } }, rank: why ? 7 : 2 });
     if (!built(x)) out.push({ act: { kind: 'homes/clear', on: x.id, need: 20 }, say: say('homes/clear'), rank: 9 });
@@ -314,7 +314,7 @@ function hour(w: World, land: LandId): Effect[] {
     if (!x.kind.startsWith('homes/') || (x.town && (count.get(x.town) ?? 1) > 0)) continue; const own = x.town ? apart2(w.towns[x.town].at, x.at) : 196; let to: Town | null = null;
     for (const t of towns) if (count.get(t.id)! > 0 && apart2(t.at, x.at) <= Math.min(196, own) && (!to || apart2(t.at, x.at) < apart2(to.at, x.at))) to = t; if (to) out.push({ do: 'set', id: x.id, set: { town: to.id } });
   }
-  if (h === 18) next.beds = give(w, land, towns, s);
+  if (h === 18) next.beds = give(w, land, towns, s); else next.beds = stillThere(w, s.beds);
   if (isDark(w.t)) for (const p of people) if (!p.by && !p.trip && !p.mask) { const x = p.plan?.steps[0]; if (x?.do === 'act' && x.act.kind === 'homes/build') out.push({ do: 'plan', who: p.id, plan: null }); } // in the dark they put their tools down, also when whoever steered them has left; what is begun of a piece stays begun
   if (h === 19) { const l = people.filter((p) => next.thirsty[p.id]); if (l.length) { next.thirsty = { ...next.thirsty }; for (const p of l) delete next.thirsty[p.id]; } }
   for (const t of towns) {
@@ -341,6 +341,9 @@ const BARRELS: readonly (readonly [number, number])[] = [...SIDES, ...AROUND.fil
 function barrelSpot(w: World, t: Town): Cell | null {
   const at = w.things[t.store]?.at ?? t.at; const all = thingsOf(w, t.land); for (const [du, dv] of BARRELS) { const u = (at % WIDE) + du; const c = at + dv * WIDE + du; if (u >= 0 && u < WIDE && openAt(w, t.land, c) && sideOf(w, t.land, c) === sideOf(w, t.land, at) && '.w'.includes(gridOf(w, t.land).ground[c]) && !all.some((x) => x.at === c || x.door === c)) return c; } return null;
 }
+/** Whoever is gone has no bed: looked at when there are other people than before. The same list when nobody in it is gone. */
+const seen = new WeakSet<readonly Person[]>();
+function stillThere(w: World, beds: Slice['beds']): Slice['beds'] { const all = peopleOf(w); if (seen.has(all)) return beds; seen.add(all); const l = Object.entries(beds); const up = l.filter(([i]) => w.people[i as PersonId]); return up.length === l.length ? beds : Object.fromEntries(up) as Slice['beds']; }
 /** The beds of the evening: first whoever had one last night and it is still there; then children; then the worn; then by health, the lowest first; then by number. */
 function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['beds'] {
   const now = new Map<PersonId, ThingId>(); const homes = new Map<TownId, Person[]>(); for (const p of peopleIn(w, land)) if (!p.trip) { const l = homes.get(homeOf(p)); if (l) l.push(p); else homes.set(homeOf(p), [p]); }
@@ -358,6 +361,7 @@ function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['
 export const part: Part = {
   name: 'homes', version: 1, text, things: { house: { label: 'House' }, site: { label: 'House being built' }, barrel: { label: 'Water barrel' } },
   offers: offersFor, fits: unfit, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
+  tick(w) { if (seen.has(peopleOf(w))) return []; const s = sliceOf(w); const beds = stillThere(w, s.beds); return beds === s.beds ? [] : [{ do: 'slice', value: { ...s, beds } }]; },
   goal(w) {
     if (!w.lands.l0_0 || !others.life.met(w)) return null;
     const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: 'l0_0', at });

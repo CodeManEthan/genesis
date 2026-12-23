@@ -9,7 +9,7 @@ export interface Offers {
   /** Meals a day; have the first two met; where somebody carries to, of the town they stay in. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
-  river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean };
+  river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null }; // bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
@@ -40,7 +40,7 @@ function against(w: World, town: TownId, sign: 1 | -1): Goods {
 
 const PLAIN: Offers = {
   life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; } },
-  river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to) },
+  river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to), by: (w, land, from, to) => (sideOf(w, land, from) === sideOf(w, land, to) ? [] : null) },
   night: {
     fireBy: (w, land, c) => {
       let best: Thing | null = null;

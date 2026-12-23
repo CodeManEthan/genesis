@@ -129,8 +129,9 @@ function yields(a: Ask, x: Thing): boolean {
   const { w, land, ix } = a; if (!mineOf(a, x)) return false; const { stamp } = w.lands[land]; let k = ix.by.get(x);
   if (!k || k.stamp !== stamp || k.at !== x.at || k.store !== a.S.at || k.side !== a.side) { const { landing, narrows } = w.lands[land].survey.places; const by = (c?: Cell): boolean => c !== undefined && apart2(x.at, c) <= 25; ix.by.set(x, k = { stamp, at: x.at, store: a.S.at, side: a.side, near: sideOf(w, land, x.at) === a.side && home(a, x.at) < NONE, waits: x.kind === 'hands/heap' && (by(landing) || by(narrows)), way: null, clear: true }); }
   if (!k.near || !allowed(a, x.at)) return false; if (ix.down.size) for (const q of ix.down) if (apart2(placeOf(w, q), x.at) <= 5) return false; if (x.kind !== 'hands/heap') return true;
-  if (k.waits && !others.river.crossings(w, land).length) return false; const l = holds(a); if (k.way !== l) { k.way = l; k.clear = !l.some((s) => apart2(x.at, s[0]) <= 9); } return k.clear;
+  if (k.waits && TIMBERS.some((g) => x.holds![g]) && !others.river.crossings(w, land).length) return false; const l = holds(a); if (k.way !== l) { k.way = l; k.clear = !l.some((s) => apart2(x.at, s[0]) <= 9); } return k.clear;
 }
+const TIMBERS: readonly Good[] = ['wood', 'stone', 'withies']; // what a way over is made of: anything else is only lying there
 const lying = (a: Ask): Thing[] => a.lies ??= around(a).filter((x) => loads(x.holds ?? {}) > 0 && yields(a, x));
 /** Go there, take what fits, what they came for first; then more of the same from close by, so that nobody turns back half full; then home. */
 function fetch(a: Ask, x: Thing, g: Good, heaps: readonly Thing[] | null): Source | null {

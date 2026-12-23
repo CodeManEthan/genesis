@@ -60,8 +60,13 @@ const crossings = (w: World, land: LandId): Thing[] => [...thingsOf(w, land, 'ri
 /** Does the way on foot from one cell to the other stay out of the water: on one bank, or over a trunk or bridge that lies on the shortest way? */
 const dry = (w: World, land: LandId, from: Cell, to: Cell): boolean => {
   if (sideOf(w, land, from) === sideOf(w, land, to)) return true; const over = [...thingsOf(w, land, 'river/trunk'), ...thingsOf(w, land, 'river/bridge')].filter((x) => x.way?.cells.length); if (!over.length) return false;
-  const all = cost(w, land, from, to); return over.some((x) => { const m = x.way!.cells[x.way!.cells.length >> 1]; return cost(w, land, from, m) + cost(w, land, m, to) <= all + 300; }); // a step or two of play: going there and coming back do not count the same
+  const all = cost(w, land, from, to); return over.some((x) => { const l = x.way!.cells; const on = (m: Cell): boolean => cost(w, land, from, m) + cost(w, land, m, to) <= all + 300; return on(l[l.length >> 1]) || l.some(on); }); // over any cell of it: the middle one alone is off the shortest way where the river is wide; a step or two of play: going there and coming back do not count the same
 };
+/** The same with a detour: from one end of the trunk or bridge to the other, when the shortest way goes through the shallows. */
+function by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null {
+  if (dry(w, land, from, to)) return []; const { narrows } = w.lands[land].survey.places; const { far } = riverOf(w, land); if (narrows === undefined || far === null || !wayOf(w, land) || !dry(w, land, narrows, far)) return null;
+  return sideOf(w, land, from) === sideOf(w, land, narrows) ? [narrows, far] : [far, narrows];
+}
 const tallLeft = (w: World, land: LandId): Survey['trees'] => riverOf(w, land).tall.filter(([id]) => !w.lands[land].felled.includes(id));
 
 /* ---- what lies ready ---- */
@@ -294,4 +299,4 @@ export const part: Part = {
     if (land === HOME && w.t % 5 === 0) out.push(...watched(w), ...givenUp(w)); return out;
   },
 };
-export const offers = { crossings, dry };
+export const offers = { crossings, dry, by };

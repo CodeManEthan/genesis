@@ -14,7 +14,7 @@ Any of the three is enough, none is a step towards another, and nothing about it
 ## Files
 
 Owns `src/game/parts/river/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sheet.tsx`) and `scripts/game/river.check.mjs`.
-**Reads:** the world, core, `offers.life.met`, `offers.jobs.makes`, and the survey's places `landing`, `over`, `narrows`, `shallows` and its letters `:` and `=`. **Offers:** `crossings(w, land)`, every `river/trunk`, `river/raft` and `river/bridge` that stands. `dry(w, land, from, to)`: the walk stays out of the water, on one bank or over a trunk or bridge that lies on the shortest way; a raft is no way to walk.
+**Reads:** the world, core, `offers.life.met`, `offers.jobs.makes`, and the survey's places `landing`, `over`, `narrows`, `shallows` and its letters `:` and `=`. **Offers:** `crossings(w, land)`, every `river/trunk`, `river/raft` and `river/bridge` that stands. `dry(w, land, from, to)`: the walk stays out of the water, on one bank or over a trunk or bridge that lies on the shortest way, by any cell of it; `by(w, land, from, to)`: the cells to go by so that nobody wades, none when the shortest way is dry, both ends of the trunk or bridge when it leads through the shallows, `null` when there is no dry way; a raft is no way to walk.
 **Slice:** `{ over: 0 | 1; high: number; on: Record<PersonId, 'h' | 'f'> }`: is the challenge behind them; the day the river last ran high, -1 for never; who is on the water at the narrows or within two cells of the way over it, and the bank they came from. A missing slice reads as `{ over: 0, high: -1, on: {} }`, and says that the timber has not been laid yet.
 **Wading and `river/withies` hold in every land.** Everything else of this part is only in `l0_0`.
 
