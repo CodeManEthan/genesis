@@ -1,89 +1,150 @@
-// The first two days as they are played, in Chromium: from the first screen to the other one, a house from the first load of wood to the roof, the first night, and over the river. By one thumb at 390 x 844, or by keys alone at 1280 x 800.
-//   node scripts/game/whole.mjs touch 1 30 [--pictures <folder>]     the valleys 1 to 30
+// The whole game as it is played, in Chromium: from the first screen to the other one, a house, a night in a bed, a trade, a squad with an order, the boar's berries, over the river, a night over there, and home. By one thumb at 390 x 844, or by keys alone at 1280 x 800.
+//   node scripts/game/whole.mjs touch 1 30 [--pictures <folder>]     the valleys 1 to 30, two at a time
 //   node scripts/game/whole.mjs keys 1 6
-// Nothing in the world is set by hand. The world is read to know where to go, as somebody sees it on the screen; only the clock is helped on, for a piece of a house takes 40 seconds.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// Nothing in the world is set by hand. The world is read to know where to go, as somebody sees it on the screen; only the clock is helped on. The number of the valley says how it is played: how to walk, where the buttons are, which of the two and which gift, and which way past the boar.
+// Whoever plays is careful: in a bed or by a fire at night, a light in the dark, a step behind a tree when the boar scrapes, and no press that names a price. So nobody may come to harm beyond what the boar does before he is looked at.
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { PLACES, WALKS, around, makeHand, sleep } from './hand.mjs';
 import { onePage } from './one-page.mjs';
-import { bring, find, meant, settle } from './press.mjs';
 import { G, L, WIDE, middle } from './play.mjs';
 
-const args = process.argv.slice(2); const k = args.indexOf('--pictures'); const pictures = k < 0 ? null : args.splice(k, 2)[1]; if (pictures) mkdirSync(pictures, { recursive: true });
-const keys = args[0] === 'keys'; const [from = 1, to = keys ? 6 : 30] = args.slice(1).map(Number); const { apart2 } = G; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const args = process.argv.slice(2); const k = args.indexOf('--pictures'); const pictures = k < 0 ? null : args.splice(k, 2)[1];
+const keys = args[0] === 'keys'; const [from = 1, to = keys ? 6 : 30] = args.slice(1).map(Number); const { apart2, openAt, sideOf } = G;
 const site = createRequire(fileURLToPath(new URL('../../site/package.json', import.meta.url))); const chrome = process.env.CHROME ?? '/usr/bin/google-chrome'; let puppeteer; try { puppeteer = (await import(pathToFileURL(site.resolve('puppeteer-core')))).default; } catch { console.log('Not run: npm install in site/ first'); process.exit(1); } if (!existsSync(chrome)) { console.log(`Not run: no Chromium at ${chrome}`); process.exit(1); }
 
-async function play(b, url, seed) {
-  const c = await b.createBrowserContext(); const p = await c.newPage(); const faults = []; let presses = 0; let shots = 0; const wrong = []; const t0 = performance.now(); p.on('pageerror', (e) => faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });
-  await p.setViewport(keys ? { width: 1280, height: 800, deviceScaleFactor: 1 } : { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const text = () => p.evaluate(() => document.querySelector('.gw')?.innerText.replace(/\n+/g, ' | ') ?? ''); const shot = async (n) => { if (pictures) await p.screenshot({ path: join(pictures, `${seed}-${String(++shots).padStart(2, '0')}-${n}.png`) }); }; const stop = async (why) => { throw new Error(`${why}. On the screen: ${(await text()).slice(0, 420)}`); };
-  const place = (t) => find(p, t);
-  const run = async (n) => { await p.evaluate((n) => __genesis.session().run(n), n); await sleep(30); };
-  let w = null; const see = async () => { w = await p.evaluate(() => JSON.parse(JSON.stringify(__genesis.world()))); const me = Object.values(w.people).find((q) => q.by === 'u1'); return { me, at: G.placeOf(w, me), hour: (7 + w.t / 600) % 24 }; };
-  const tapAt = async (x, y) => { presses++; await p.touchscreen.tap(x, y); }; const key = async (k) => { presses++; await p.keyboard.press(k); };
-  const focus = async (t) => { for (let i = 0; i < 40; i++) { if (await p.evaluate((t) => { const e = document.activeElement?.closest('button'); return __is(e, t); }, t)) return true; await p.keyboard.press('Tab'); await sleep(15); } return false; };
-  const plain = async (t) => { for (let i = 0; i < 40; i++) { if (keys) { if (await place(t) && await focus(t)) { await key('Enter'); await sleep(120); return true; } } else { const at = await place(t); if (at) { await tapAt(at.x, at.y); await sleep(120); return true; } } await sleep(80); } return false; };
-  const shut = async () => { for (let i = 0; i < 3 && await p.$('.gw-over, .gw-card'); i++) { if (keys) await key('Escape'); else { const x = await place('Close'); if (x) await tapAt(x.x, x.y); } await sleep(180); } };
-  /** What can be done from here, by the button or from behind More. What came of a press is held against what was written on it. */
-  const act = async (t) => {
-    await shut(); for (let tries = 0; tries < 3; tries++) {
-      for (let i = 0; i < 14; i++) { if (await p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].some((e) => __is(e, t)), t)) break; await sleep(80); } for (let was = null, same = 0, i = 0; same < 3 && i < 14; i++) { const now = await p.evaluate(() => document.querySelector('.gw-acts')?.innerText ?? ''); same = now === was ? same + 1 : 0; was = now; await sleep(110); } await p.evaluate(() => { __did = null; });
-      const i = await p.evaluate((t) => { const e = [...document.querySelectorAll('.gw-acts button')].find((e) => __is(e, t) && e.getAttribute('aria-disabled') !== 'true'); return e ? e.dataset.key ?? 'touch' : null; }, t); let hit = false;
-      if (i) { if (keys) { await key(i); hit = true; } else { const at = await place(t); if (at) { await tapAt(at.x, at.y); hit = true; } } }
-      else if (await bring(p, t, keys)) { presses++; if (keys ? await focus(t) : await place(t)) { if (keys) await key('Enter'); else { const at = await place(t); await tapAt(at.x, at.y); } hit = true; } else await shut(); }
-      await sleep(120); if (hit) { if (await p.$('.gw-put')) presses++; await settle(p, keys); const did = await p.evaluate(() => __did); if (did) { const what = t.split(' ')[1]; if (what && did.with?.what && did.with.what !== what) wrong.push(`"${t}" did ${did.key} ${did.with.what}`); return true; } }
-    } return false; };
-  /** Until what they are at is over. */
-  const over = async (most = 14_000) => { for (let i = 0; i < most; i += 40) { const s = await p.evaluate(() => { const q = __genesis.steered(); return !__genesis.session().waiting() && (!q || !q.plan); }); if (s) { await sleep(230); return true; } await run(40); } return false; };
-  /** Along the way there, a stretch at a time: a tap where the ground can be seen, or the thumb on the ring for the last steps; by keys the arrows. */
-  const goTo = async (cell, near = 1.5, till = null) => {
-    let was = -1; let stuck = 0; for (let i = 0; i < (keys ? 260 : 70); i++) {
-      await shut(); if (await place('Back to')) { if (keys) await key('KeyH'); else await plain('Back to'); await sleep(550); } const s = await see(); if (!s.me) return false; if (Math.sqrt(apart2(s.at, cell)) <= near || (till && await till())) return true; const end = G.stand(w, L, cell); if (!G.reach(w, L, s.at, end)) return false; if (s.at === was) stuck++; else stuck = 0; was = s.at; if (stuck > 10) return false;
-      const way = []; for (let g = 0; g < 60_000 && way.at(-1) !== end; g += 400) { const q = G.along(w, L, s.at, end, g); if (q !== way.at(-1)) way.push(q); }
-      const { spots, me } = await p.evaluate((way) => { const e = __genesis.engine, c = e.cam(), a = e.framer.at(__genesis.steered()); return { spots: way.map((q) => [((((q % 80) - 40 + 0.5) * 16) - c.cx) * c.zoom, ((Math.floor(q / 80) - 46 + 0.5) * 8 - c.cy) * c.zoom]), me: [(a[0] - c.cx) * c.zoom, (a[1] - c.cy) * c.zoom] }; }, way); const ahead = spots[Math.min(3, spots.length - 1)]; const dx = ahead[0] - me[0], dy = ahead[1] - me[1]; const far = Math.hypot(dx, dy) || 1;
-      if (keys) { const l = [...(Math.abs(dx) / far > 0.38 ? [dx > 0 ? 'ArrowRight' : 'ArrowLeft'] : []), ...(Math.abs(dy) / far > 0.38 ? [dy > 0 ? 'ArrowDown' : 'ArrowUp'] : [])]; presses += l.length; for (const q of l) await p.keyboard.down(q); await sleep(40); await run(Math.min(10, 1 + Math.floor(way.length / 2)) + (stuck % 4)); for (const q of l) await p.keyboard.up(q); await sleep(50); continue; }
-      const free = await p.evaluate((l) => { for (let i = l.length - 1; i >= 0; i--) { const [x, y] = l[i]; if (x > 14 && x < 376 && y > 80 && y < 800 && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return [x, y]; } return null; }, spots.slice(0, Math.max(1, spots.length - (stuck > 1 ? stuck : 0))));
-      if (!free || stuck > 2 || Math.hypot(free[0] - me[0], free[1] - me[1]) < 44) { const r = await (await p.$('.gen-pad')).boundingBox(); const x = r.x + r.width / 2, y = r.y + r.height / 2; presses++; const h = await p.touchscreen.touchStart(x, y); await h.move(x + (dx / far) * 36, y + (dy / far) * 36); await sleep(170 + 50 * stuck); await h.end(); await sleep(130); continue; }
-      await tapAt(...free); await sleep(110); if (await p.$('.gw-card')) { await shut(); stuck++; continue; } for (let j = 0; j < 30 && !(await p.evaluate(() => !__genesis.session().waiting() && !__genesis.steered()?.plan)); j++) await run(20); await sleep(300);
-    } return false; };
-  const things = (kind) => Object.values(w.things).filter((x) => x.kind === kind && x.land === L); const wood = (s) => s.me.load.wood ?? 0;
-  /** Two loads of wood into the arms: from the store or a heap, or a tree is felled for it. */
-  const fetch = async () => {
-    for (let i = 0; i < 6; i++) {
-      let s = await see(); if (wood(s) > 1) return true; if (G.loads(s.me.load) > wood(s)) { const other = Object.keys(s.me.load).find((g) => g !== 'wood'); await act(`hands/put ${other}`); await over(200); continue; } const side = G.sideOf(w, L, s.at); const from = [...things('life/store'), ...things('hands/heap')].filter((x) => (x.holds?.wood ?? 0) > 0 && G.sideOf(w, L, x.at) === side && G.reach(w, L, s.at, G.stand(w, L, x.at))).sort((a, b) => apart2(a.at, s.at) - apart2(b.at, s.at))[0];
-      if (from) { if (!await goTo(from.at, 1.5)) await stop('no way to the wood'); await act('hands/lift wood'); await over(400); s = await see(); if (wood(s) < 2) { await act('hands/lift wood'); await over(400); } continue; }
-      const tree = w.lands[L].survey.trees.filter(([id, at, tall]) => tall && !w.lands[L].felled.includes(id) && G.sideOf(w, L, at) === side && G.reach(w, L, s.at, G.stand(w, L, at)) && apart2(at, w.lands[L].survey.places.narrows) > 64).sort((a, b) => apart2(a[1], s.at) - apart2(b[1], s.at))[0]; if (!tree) await stop('no tree left'); await goTo(tree[1], 1.6); if (!await act('hands/fell')) { await goTo(tree[1], 0.9); if (!await act('hands/fell')) await stop('a tree that cannot be felled'); } if (i < 1) await shot('felling'); await over(1500);
-    } return wood(await see()) > 0; };
-  /** When it is late: into the house, or by the fire, until morning. */
+const BOAR = ['fence', 'spear', 'eats'], TRADES = ['forager', 'hunter', 'fisher', 'builder'], TRADE = { forager: 'Gatherer', hunter: 'Hunter', fisher: 'Fisher', builder: 'Builder' };
+const WALK = { walk: (s) => WALKS[s % 3], where: (s) => PLACES[Math.floor(s / 3) % 3], flip: (s) => Math.floor(s / 9) % 2 === 1, boar: (s) => BOAR[Math.floor(s / 2) % 3] };
+
+/** Everything somebody does who plays it through. `h` is the hand that presses. */
+function steps(h, seed) {
+  const { see, act, goTo, over, run, till, stop, shot, press, card, things, nearest, reaches } = h; const did = { nights: 0, beds: 0, worn: 0 }; const places = () => h.w.lands[L].survey.places;
+  const his = (c) => !!G.offers.boar.minds(h.w, L, c); const load = (s, g) => s.me.load[g] ?? 0; const trees = () => h.w.lands[L].survey.trees.filter(([id, , tall]) => tall && !h.w.lands[L].felled.includes(id)); const side = (c) => sideOf(h.w, L, c);
+  const late = (s) => s.hour >= 18.6 || s.hour < 6; const mustGo = async (c, near, what) => { if (!await goTo(c, near)) await stop(`no way to ${what}`); };
+
+  /** Until they are up in the morning. What the wolves were seen at meanwhile, how near they came, and what was said of them. */
+  const asleep = async () => {
+    const all = { is: new Set(), near: 99 }; for (let i = 0; i < 12; i++) {
+      const r = await h.p.evaluate(() => { const is = {}; let near = 1e9; for (let i = 0; i < 20; i++) { const w = __genesis.world(), me = __genesis.steered(); const hour = (7 + w.t / 600) % 24; if (!me || (hour >= 6 && hour < 12 && !me.plan)) return { up: true, is: Object.keys(is), near }; __genesis.session().run(40); const at = Math.floor(me.v / 4096) * 80 + Math.floor(me.u / 4096); for (const x of Object.values(w.things)) if (x.kind === 'wolves/wolf') { is[x.n.is] = 1; near = Math.min(near, (x.at % 80 - at % 80) ** 2 + (Math.floor(x.at / 80) - Math.floor(at / 80)) ** 2); } } return { up: false, is: Object.keys(is), near }; });
+      r.is.forEach((x) => all.is.add(x)); all.near = Math.min(all.near, Math.round(Math.sqrt(r.near))); await sleep(60); if (r.up) break;
+    } await sleep(250); const s = await see(); if (s.hour < 6 || s.hour >= 12) await stop(`not up in the morning, but at ${s.hour.toFixed(1)}`); if (s.me.worn) did.worn++; did.nights++; return { ...all, s };
+  };
+  const lie = async () => { if (await h.place('stop')) await press('stop'); if (!await act('homes/lie|hands/rest')) return null; await run(4); const { me } = await see(); const at = me.plan?.steps.find((x) => x.do === 'sleep')?.at; return me.plan ? h.w.things[at]?.kind ?? 'the open' : null; };
+  /** When it is late: to a bed, else by the fire, until morning. True when a night went by. */
   const night = async () => {
-    const s = await see(); if (s.hour >= 6 && s.hour < 18.6) return false; const door = things('homes/house').filter((x) => G.reach(w, L, s.at, G.stand(w, L, x.at))).sort((a, b) => apart2(a.at, s.at) - apart2(b.at, s.at)); let in_ = false; if (!nights) await shot('dusk'); for (let i = 0; i < 40; i++) { const h = (await see()).hour; if (h >= 19 || h < 6) break; await run(60); }
-    for (const x of door) { if (await goTo(x.door ?? x.at, 1.6) && await act('homes/lie|hands/rest')) { in_ = true; break; } } if (!in_ && !await act('homes/lie|hands/rest')) await stop('nowhere to lie down'); await sleep(700); if (!nights) await shot('asleep'); for (let i = 0; i < 500; i++) { const [h, up] = await p.evaluate(() => [(7 + __genesis.world().t / 600) % 24, !__genesis.steered()?.plan]); if (h >= 6 && h < 12 && up) break; await sleep(60); if (i > 200) await run(60); } nights++; const m = await see(); if (m.me.down !== null || m.me.health < 5) await stop(`up with health ${m.me.health}`); if (m.me.worn) worn++; await sleep(300); if (nights === 1) await shot('morning'); return true; };
-  let nights = 0; let worn = 0; const t = {};
-  try {
-    await meant(p); await p.goto(`${url}?check=1&seed=${seed}`); await p.waitForSelector('.gw-two button', { timeout: 30_000 }); await sleep(700); await shot('begin'); const name = await p.evaluate(() => document.querySelector('.gw-two button span').innerText); await plain(name); await plain('Hardy'); for (let i = 0; i < 150 && !(await p.evaluate(() => !!window.__genesis?.steered() && __genesis.engine.cam().zoom >= 2)); i++) await sleep(100);
-    await p.evaluate(() => { window.__did = null; const e = __genesis.engine, { act } = e; e.act = (o) => { if (!o.whyNot) window.__did = o.say; act(o); }; }); await sleep(400); await shot('close');
-    for (let i = 0; i < 40; i++) { await see(); if (G.offers.life.met(w)) break; const s = await see(); const o = Object.values(w.people).find((q) => q !== s.me); await goTo(G.placeOf(w, o), 1.6); await run(20); } await see(); if (!G.offers.life.met(w)) await stop('they never meet'); t.met = w.t; await sleep(300); await shot('met');
-    if (await night()) t.nightBefore = 1; if (!await fetch()) await stop('no wood'); // a house: the nearest good ground to the store, as one walks about with wood in the arms and looks at the button
-    let s = await see(); const store = w.things[Object.values(w.towns).find((q) => q.id === s.me.town).store].at; const good = []; for (let v = -14; v <= 14; v++) for (let u = -14; u <= 14; u++) { const q = store + v * WIDE + u; if (q < 0 || !G.openAt(w, L, q) || !G.reach(w, L, s.at, q)) continue; const o = G.offersOf(w, { ...s.me, u: G.uOf(q), v: G.vOf(q), plan: null, mask: 0 }, G.parts).find((x) => x.act.kind === 'homes/mark'); if (o && !o.whyNot) good.push(q); }
-    good.sort((a, b) => apart2(a, s.at) - apart2(b, s.at)); if (!good.length) return { none: 1 }; for (let i = 0; i < good.length && i < 60; i += 7) { if (!await goTo(good[i], 0.5)) continue; if (await act('homes/mark')) { await over(300); await see(); if (things('homes/site').length) break; } } await see(); const plot = things('homes/site')[0]; if (!plot) await stop('no house can be laid out'); await sleep(300); await shot('stakes'); const mine = plot.id; t.laid = w.t;
+    let s = await see(); if (!late(s)) return false; if (await h.place('stop')) await press('stop'); if (!did.nights) await shot('dusk'); if (s.hour > 18 && s.hour < 19) await till(19); let where = null; s = await see();
+    for (const x of nearest(things('homes/house').filter((x) => reaches(s.at, x.door ?? x.at)), s.at)) { if (await goTo(x.door ?? x.at, 1.6) && (where = await lie())) break; } where ??= await lie(); if (!where) await stop('nowhere to lie down');
+    if (where === 'homes/house') did.beds++; else if (where === 'the open') await stop('only the open to lie in'); await sleep(400); if (!did.nights) await shot('asleep'); const health = (await see()).me.health; const { s: up } = await asleep(); if (up.me.health < health) await stop(`up with health ${up.me.health}, and it was ${health}`); if (did.nights === 1) await shot('morning'); return true;
+  };
+  const toMorning = async () => { if (!late(await see())) await till(19); await night(); };
+  const empty = async () => { for (let i = 0; i < 4; i++) { const { me } = await see(); const g = Object.keys(me.load).find((x) => me.load[x]); if (!g) return; if (!await act(`hands/put ${g}`)) await stop(`the ${g} cannot be put down`); await over(200); } };
+  /** So many loads of something into the arms: from a store or a heap, or a tree is felled, or berries are picked in the woods. */
+  const fetch = async (g = 'wood', n = 2) => {
+    for (let i = 0; i < 9; i++) {
+      await night(); const s = await see(); if (load(s, g) >= n) return; const other = Object.keys(s.me.load).find((x) => x !== g && s.me.load[x]); if (other) { await act(`hands/put ${other}`); await over(200); continue; }
+      const x = nearest([...things('life/store'), ...things('hands/heap')].filter((x) => (x.holds?.[g] ?? 0) > 0 && !his(x.at) && side(x.at) === side(s.at) && reaches(s.at, x.at)), s.at)[0];
+      if (x) { await mustGo(x.at, 1.5, `the ${g}`); const said = await act(`hands/lift ${g}`); if (said) { await over(400); const now = await see(); if (load(now, g) <= load(s, g)) await stop(`"${said}" gave none, ${JSON.stringify([now.me.plan?.why, now.me.load, x.kind, x.holds, h.w.things[x.id]?.holds, h.w.news.slice(-2).map((n) => n.say)])}`); } continue; }
+      if (g === 'food') { const q = around(s.at, 196).find((q) => openAt(h.w, L, q) && !his(q) && reaches(s.at, q) && G.offersOf(h.w, { ...s.me, u: G.uOf(q), v: G.vOf(q), plan: null, mask: 0 }, G.parts).some((o) => o.act.kind === 'hands/forage' && !o.whyNot)); if (q === undefined || !await goTo(q, 0) || !await act('hands/forage')) await stop('no berries in the woods'); await over(2500, true); continue; }
+      const T = places().thicket; const N = places().narrows; const tree = trees().filter(([, at]) => side(at) === side(s.at) && reaches(s.at, at) && (T === undefined || apart2(at, T) > 60) && (N === undefined || side(at) === 'f' || apart2(at, N) > 64)).sort((a, b) => apart2(a[1], s.at) - apart2(b[1], s.at))[0]; if (!tree) await stop('no tree left');
+      await goTo(tree[1], 1.6); if (!await act('hands/fell')) { await goTo(tree[1], 0.9); if (!await act('hands/fell')) await stop('a tree that cannot be felled'); } await over(1500);
+    } await stop(`no ${n} ${g} after nine tries`);
+  };
+
+  const meet = async () => { for (let i = 0; i < 40; i++) { const s = await see(); if (G.offers.life.met(h.w)) { await sleep(200); await shot('met'); return; } await goTo(G.placeOf(h.w, s.other), 1.6); await run(20); } await stop('they never meet'); };
+
+  /** Laid out on the nearest good ground to the store, then wood and work until the roof is on. */
+  const house = async () => {
+    await fetch(); let s = await see(); const at = h.w.things[h.w.towns[s.me.town].store].at; const homes = G.parts.find((q) => q.name === 'homes'); const good = around(at, 196).filter((q) => q >= 0 && openAt(h.w, L, q) && reaches(s.at, q) && !homes.fits(h.w, s.me, 'homes/mark', q)); if (!good.length) return 'no ground';
+    let id = null; for (let i = 0; i < good.length && i < 60 && !id; i += 7) { if (!await goTo(good[i], 3) || !await act('homes/mark')) continue; await over(300); await see(); id = things('homes/site')[0]?.id; } if (!id) await stop('no house can be laid out'); await shot('stakes');
     for (let i = 0; i < 60; i++) {
-      await see(); if (!w.things[mine] || w.things[mine].kind !== 'homes/site') break; if (await night()) continue; s = await see(); const x = w.things[mine]; if (!x) break; const front = x.door ?? x.at;
-      if (x.holds?.wood) { if (!await goTo(front, 2)) await stop('no way to the house'); if (!await act('homes/build')) { await run(200); continue; } await sleep(200); if (i === 3) await shot('building'); for (let j = 0; j < 260; j++) { const [idle, h] = await p.evaluate(() => [!__genesis.steered()?.plan, (7 + __genesis.world().t / 600) % 24]); if (idle || h >= 18.7 || h < 6) break; await run(40); } continue; }
-      if (!wood(s)) { await fetch(); continue; } if (!await goTo(front, 2)) await stop('no way back to the house'); if (!await act('homes/stack')) await stop('the wood cannot be stacked'); await over(300);
+      if (await night()) continue; s = await see(); const x = h.w.things[id]; if (!x) { await shot('house'); if (!things('homes/house').some((q) => apart2(q.at, x?.at ?? q.at) === 0)) await stop('the house is gone'); return 'built'; } const front = x.door ?? x.at;
+      if (x.holds?.wood) { await mustGo(front, 2, 'the house'); if (!await act('homes/build')) { await run(200); continue; } if (i === 3) { await run(60); await shot('building'); } await over(9600, true); continue; }
+      if (!load(s, 'wood')) { await fetch(); continue; } await mustGo(front, 2, 'the house'); if (!await act('homes/stack')) await stop('the wood cannot be stacked'); await over(300);
+    } await stop(`the house is not finished on day ${G.dayOf(h.w.t) + 1}`);
+  };
+
+  /** To the other one, by day and near enough to talk. */
+  const beside = async () => { for (let i = 0; i < 12; i++) { await night(); const s = await see(); const c = G.placeOf(h.w, s.other); if (apart2(c, s.at) <= 25 && side(c) === side(s.at) && s.other.plan?.steps[0]?.do !== 'sleep') return s.other; if (!await goTo(c, 4)) await run(200); } await stop('the other one is not to be got at'); };
+  const trade = async () => {
+    const other = await beside(); const want = TRADES[seed % 4]; await card(other.id); await press(`Give ${other.name} a job`); await shot('trades'); await press(TRADE[want]); await run(6); await see(); const { aim } = h.w.people[other.id]; if (aim !== want) await stop(`"${TRADE[want]}" was pressed, and ${other.name} takes up ${aim}`); await sleep(200); await shot('trade'); await h.shut(); return want;
+  };
+
+  /** The other one comes along to some trees and is told to go on felling; the player is the other one meanwhile, sees two trees go down, and sends them home. */
+  const squad = async () => {
+    await toMorningIf(16); let s = null; let other = null; for (let i = 0; ; i++) { other = await beside(); await empty(); await card(other.id); const b = await h.place('Come along'); if (b && !b.no) { await press('Come along'); await run(6); s = await see(); if (h.w.people[other.id].squad) break; } if (i > 5) await stop(`${other.name} does not come along`); await h.shut(); await run(300); if (i > 2) await toMorning(); } await shot('along'); await h.shut();
+    const lead = s.me.id; const wood = trees().filter(([, at]) => side(at) === side(s.at) && !his(at) && reaches(s.at, at)); const near = (at, r) => wood.filter(([, q]) => apart2(q, at) <= r).length; const tree = wood.filter(([, at]) => near(at, 30) >= 4).sort((a, b) => apart2(a[1], s.at) - apart2(b[1], s.at))[0] ?? wood[0]; await mustGo(tree[1], 3, 'the trees');
+    s = await see(); await card(lead); await press('Cut trees'); const at = await h.aim(around(s.at, 64).filter((q) => openAt(h.w, L, q) && side(q) === side(s.at) && reaches(s.at, q) && near(q, 20) >= 2 && Object.values(h.w.people).every((q2) => apart2(G.placeOf(h.w, q2), q) > 4))); await run(10); await see(); if (h.w.slices.lead?.stands[lead]?.do !== 'fell') await stop(`"Cut trees" at ${at} was told, and it is ${h.w.slices.lead?.stands[lead]?.do}`); await sleep(200); await shot('ordered');
+    const felled = h.w.lands[L].felled.length; await card(other.id); await press(`Be ${other.name}`); await sleep(500); s = await see(); if (s.me.id !== other.id) await stop(`"Be ${other.name}" was pressed, and ${s.me.name} is steered`); for (let i = 0; i < 40 && h.w.lands[L].felled.length < felled + 2; i++) { await run(60); await see(); } if (h.w.lands[L].felled.length < felled + 2) await stop(`two trees were to be felled, and ${h.w.lands[L].felled.length - felled} are down; ${JSON.stringify(h.w.news.filter((n) => n.say.key.startsWith('lead/')).at(-1)?.say)}`); await shot('order-done');
+    await beside(); await card(lead); await shot('squad'); await press('Send home'); await run(10); await see(); if (h.w.people[lead].squad) await stop('"Send home" was pressed, and they are a squad still'); await h.shut(); if (seed % 2) { await beside(); await card(lead); await press(`Be ${h.w.people[lead].name}`); await sleep(400); if ((await see()).me.id !== lead) await stop('not the one whose button it was'); } return 'felled';
+  };
+  const toMorningIf = async (hour) => { const s = await see(); if (s.hour >= hour || s.hour < 6) await toMorning(); };
+
+  /* ---- the boar ---- */
+  /** His line, and the side of it where home is: as `boar.check.mjs` works it out from the survey. */
+  const lineOf = () => { const { thicket: T, home } = places(); const du = (home % WIDE) - (T % WIDE), dv = Math.floor(home / WIDE) - Math.floor(T / WIDE); const byU = Math.abs(du) >= Math.abs(dv); const d = byU ? Math.sign(du) : Math.sign(dv) * WIDE; const q = byU ? WIDE : 1; return { T, home, d, q, line: Array.from({ length: 9 }, (_, i) => T + (i - 4) * q), near: (c) => (byU ? (c % WIDE - T % WIDE) * d >= 0 : (Math.floor(c / WIDE) - Math.floor(T / WIDE)) * Math.sign(d) >= 0) }; };
+  const boarNow = () => things('boar/boar')[0] ?? null; const state = () => h.w.slices.boar?.[L]?.state;
+  /** Would his line from `a` come at `b` before a tree or shut ground stops it? */
+  const clear = (a, b) => { const all = new Set(h.w.lands[L].survey.trees.filter(([id]) => !h.w.lands[L].felled.includes(id)).map(([, c]) => c)); const du = b % WIDE - a % WIDE, dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const m = Math.max(Math.abs(du), Math.abs(dv)); for (let i = 1; i < 12; i++) { const c = a + Math.trunc((i * du) / m) + Math.trunc((i * dv) / m) * WIDE; if (all.has(c) || !openAt(h.w, L, c, 'beast')) return false; if (apart2(c, b) <= 1) return true; } return false; };
+  const boar = async () => {
+    await toMorningIf(15); let s = await see(); const { T, home, d, q: across, line, near } = lineOf(); if (T === undefined) return 'none'; const lair = boarNow().at; const way = WALK.boar(seed); const grass = around(T, 196).find((q) => openAt(h.w, L, q) && !his(q) && reaches(s.at, q)); await empty(); await mustGo(grass, 1.5, 'the grass by the boar'); await run(40); await shot('boar');
+    const quiet = async () => { for (let i = 0; i < 60; i++) { await see(); const x = boarNow(); if (!x || (x.n.is === 'stand' && x.at === lair)) return; await run(20); } }; const byBush = (ok) => things('boar/bush').filter((x) => x.n.left > 0).flatMap((x) => around(x.at, 2)).filter((q) => openAt(h.w, L, q) && q !== lair && ok(q) && reaches(s.at, q));
+    const picked = async (line) => { const had = load(await see(), 'food'); if (!await act(line)) return false; await run(200); await shot('picking'); await over(1200); const now = load(await see(), 'food'); return now > had; };
+    if (way === 'fence') { for (let i = 0; i < 40; i++) {
+      await night(); s = await see(); if (state() !== 0) break; if (!load(s, 'wood')) { await fetch(); s = await see(); } let at = null;
+      for (const t of [4, -4, 3, -3, 2, -2, 1, -1, 0]) { const cell = line[t + 4]; if (at !== null || !openAt(h.w, L, cell)) continue; const want = cell + (t < 0 ? -across : across) + d; at = around(cell, 5).filter((z) => openAt(h.w, L, z) && !line.includes(z) && near(z) && !his(z) && reaches(s.at, z)).sort((a, b) => apart2(a, want) - apart2(b, want))[0] ?? null; }
+      if (at === null || !await goTo(at, 0.5)) { await run(60); continue; } if (i < 2) await shot('fence'); if (await act('boar/hurdle')) await over(900); } if (state() !== 1) await stop(`the fence is not closed: ${things('boar/hurdle').length} pieces`); await shot('fenced'); }
+    if (way === 'spear') {
+      const armed = async () => { if ((await see()).me.hand === 'spear') return; await fetch('wood', 1); if (!await act('hands/spear')) await stop('no spear can be made'); await over(400); await empty(); if ((await see()).me.hand !== 'spear') await stop('a spear was made, and it is not in the hand'); }; await armed(); let seen = 0;
+      for (let i = 0; i < 30 && state() === 0; i++) {
+        if (await night()) await armed(); s = await see(); if (s.me.health < 7) { await goTo(grass, 1.5); await toMorning(); await armed(); continue; } await quiet(); s = await see(); const hid = around(T, 20).filter((q) => q !== lair && openAt(h.w, L, q) && his(q) && apart2(q, lair) <= 9 && !clear(lair, q) && reaches(s.at, q)).sort((a, b) => apart2(b, lair) - apart2(a, lair)); if (!hid.length) await stop('no tree to stand behind'); await goTo(hid[i % hid.length], 0);
+        for (let j = 0, stepped = false; j < 50; j++) { s = await see(); const x = boarNow(); if (!x || x.n.is === 'dazed') break; if (x.n.is === 'scrape' && !stepped) { stepped = true; const to = around(s.at, 8).find((q) => q !== x.at && openAt(h.w, L, q) && his(q) && !clear(x.at, q)); if (to !== undefined && to !== s.at) await goTo(to, 0); } else await run(8); } /* a step behind a tree while he scrapes */
+        s = await see(); const x = boarNow(); if (x?.n.is !== 'dazed') continue; if (!seen++) await shot('dazed'); if (apart2(s.at, x.at) > 5) await goTo(around(x.at, 4).filter((q) => q !== x.at && openAt(h.w, L, q)).sort((a, b) => apart2(a, s.at) - apart2(b, s.at))[0], 0); if (await act('boar/strike')) await over(200); await goTo(grass, 1.5); await see();
+      } if (state() !== 2) await stop(`he lives, ${boarNow()?.n.hits} hits, health ${(await see()).me.health}`); await shot('dead');
     }
-    await see(); if (w.things[mine]) await stop(`the house is not finished on day ${G.dayOf(w.t) + 1}, ${w.things[mine].n.built} pieces`); t.house = w.t; await sleep(400); await shot('house'); if (!nights) { for (let i = 0; i < 300 && (await see()).hour < 18.6; i++) await run(60); await night(); } if (!nights) await stop('no night went by'); while (await night());
-    // over the river: the line at the top shows the place
-    const isOver = () => p.evaluate(() => !!__genesis.world().slices.river?.over); for (let i = 0; i < 10 && !await isOver(); i++) { await see(); if (w.lands[L].survey.places.narrows === undefined) break; s = await see(); if (G.loads(s.me.load) > 1) { const g = Object.keys(s.me.load)[0]; await act(`hands/put ${g}`); await over(200); continue; }
-      const way = things('river/trunk')[0]; if (!way) { const g = G.goalOf(w, G.parts); if (!g?.say.key.startsWith('river/')) await stop(`the line is ${g?.say.key}`); if (!await goTo(g.at, 1, async () => !!await place('river/lay')) || !await act('river/lay')) { if (await night()) continue; await stop('the tree is not to be felled across'); } await over(1200); await sleep(200); await shot('trunk'); continue; }
-      const g = G.gridOf(w, L).ground; const side = G.sideOf(w, L, s.at); let end = null; for (let q = 0; q < g.length; q++) if (g[q] === '.' && G.openAt(w, L, q) && G.sideOf(w, L, q) !== side && apart2(q, way.at) >= 9 && G.reach(w, L, s.at, q) && (end === null || apart2(q, way.at) < apart2(end, way.at))) end = q; if (end === null) await stop('nothing over there'); await goTo(end, 0.9, isOver); }
-    if (!await isOver()) await stop('not over the river'); await see(); t.over = w.t; await sleep(400); await shot('over'); if (faults.length) await stop(`the page complains: ${faults[0]}`); if (wrong.length) await stop(`a press did something else: ${wrong[0]}`); const ill = Object.values(w.people).find((q) => q.down !== null || q.health < 5); if (ill) await stop(`${ill.name} has health ${ill.health}`);
-    return { ...t, nights, worn, presses, secs: (performance.now() - t0) / 1000 };
-  } catch (e) { await shot('fault').catch(() => {}); return { bad: `${e.message.slice(0, 700)}${faults.length ? `; ${faults[0]}` : ''}` }; } finally { await c.close(); }
+    if (way === 'eats') {
+      for (let i = 0; i < 6; i++) {
+        await toMorningIf(16); await fetch('food'); s = await see(); const spots = byBush(his); let best = null; for (const q of around(T, 32)) { if (his(q) || !openAt(h.w, L, q) || !openAt(h.w, L, q, 'beast') || apart2(q, home) <= 72 || !G.reach(h.w, L, lair, q, 'beast') || !reaches(s.at, q)) continue; for (const x of spots) { const a = apart2(x, q); if (a > 25 && (!best || a > best[0])) best = [a, q, x]; } } if (!best) await stop('no spot to feed him from');
+        await mustGo(best[1], 0.5, 'where he is fed'); if (i % 2) { if (!await act('boar/feed')) await stop('no food can be thrown to him'); await over(100); } await empty(); for (let j = 0; j < 60; j++) { await see(); if (boarNow()?.n.is === 'eat') break; await run(20); } if (boarNow()?.n.is !== 'eat') await stop('he does not come to the food'); if (!i) await shot('eats');
+        const health = (await see()).me.health; if (await goTo(best[2], 0) && await picked('boar/pick-eats')) { if ((await see()).me.health < health) await stop('the button named no price, and it cost health'); return way; } await goTo(grass, 1.5); await quiet(); await empty();
+      } await stop('six times fed, and nothing picked');
+    }
+    await toMorningIf(17); await empty(); s = await see(); for (const q of byBush((c) => !his(c)).slice(0, 12)) if (await goTo(q, 0.5) && await picked('boar/pick')) return way; await stop('no berries from his bushes');
+  };
+
+  /* ---- the river, and the night behind it ---- */
+  const river = async () => {
+    const { narrows } = places(); if (narrows === undefined) return 'no narrows'; await toMorningIf(11); let s = null; await empty();
+    for (let i = 0; i < 6 && !things('river/trunk')[0]; i++) { await night(); s = await see(); const spot = around(narrows, 80).find((q) => openAt(h.w, L, q) && reaches(s.at, q) && G.offersOf(h.w, { ...s.me, load: {}, u: G.uOf(q), v: G.vOf(q), plan: null, mask: 0 }, G.parts).some((o) => o.act.kind === 'river/lay' && !o.whyNot)); if (spot === undefined) await stop('no tree can be dropped over the river'); await mustGo(spot, 0.5, 'the tree by the river'); if (await act('river/lay')) await over(1200); await see(); } const way = things('river/trunk')[0]; if (!way) await stop('no log lies over the river'); await shot('trunk');
+    await toMorningIf(13); await fetch(); s = await see(); const end = around(way.at, 196).find((q) => apart2(q, way.at) >= 25 && G.gridOf(h.w, L).ground[q] === '.' && openAt(h.w, L, q) && side(q) === 'f' && reaches(s.at, q)); if (end === undefined) await stop('nothing over there'); await mustGo(end, 0.5, 'the other bank'); await run(40); s = await see(); if (side(s.at) !== 'f' || !h.w.slices.river?.over) await stop(`not over the river: ${side(s.at)}, ${JSON.stringify([s.at, end, way.at, h.w.slices.river])}`); if (load(s, 'wood') < 2) await stop(`${load(s, 'wood')} of two wood came over the log`); await shot('over'); return 'over';
+  };
+  /** Wood by day, a fire before dark, a walk with a torch while the wolves are out, and sleep by the fire. */
+  const beyond = async () => {
+    let s = await see(); const { den, narrows } = places(); const w = h.w; const fits = (q) => !G.parts.find((x) => x.name === 'hands').fits(w, s.me, 'hands/fire', q); const all = around(narrows, 196).filter((q) => openAt(w, L, q) && side(q) === 'f' && apart2(q, narrows) >= 36 && fits(q) && reaches(s.at, q)); const camp = all.find((q) => (den === undefined || apart2(q, den) > 196) && trees().filter(([, t]) => side(t) === 'f' && apart2(t, q) <= 64).length > 1) ?? all[0]; if (camp === undefined) await stop('nowhere for a fire over there');
+    await mustGo(camp, 1.5, 'the camp'); await empty(); const tree = trees().filter(([, t]) => side(t) === 'f' && reaches(camp, t)).sort((a, b) => apart2(a[1], camp) - apart2(b[1], camp))[0]; await mustGo(tree[1], 1.5, 'a tree over there'); if (!await act('hands/fell')) await stop('no tree can be felled over there'); await over(1500);
+    await fetch(); await mustGo(camp, 1.5, 'the camp'); s = await see(); if (s.hour < 18 && s.hour >= 6) await till(18); if (!await act('hands/fire')) await stop('no fire can be made over there'); await over(400); await see(); const fire = nearest(things('hands/fire'), camp)[0]; if (!fire?.light || side(fire.at) !== 'f') await stop('no fire burns over there'); await mustGo(fire.at, 2, 'the fire'); await empty(); await shot('fire'); s = await see(); if (s.hour < 19.5 && s.hour > 6) await till(20); const health = (await see()).me.health;
+    if (!await act('night/torch|night/sticks')) await stop('no torch can be made'); await over(400); if ((await see()).me.hand !== 'torch') await stop('a torch was made, and it is not in the hand'); const out = around(fire.at, 196).filter((q) => openAt(h.w, L, q) && side(q) === 'f' && apart2(q, fire.at) >= 100 && reaches(fire.at, q)); if (out.length) { await goTo(out[seed % out.length], 1.5); await run(100); await shot('dark'); } await mustGo(fire.at, 2, 'the fire'); await see(); if (h.w.people[s.me.id].health < health) await stop('hurt with a torch in the hand');
+    const where = await lie(); if (where !== 'hands/fire') await stop(`they lie down by ${where} and not by the fire`); await sleep(300); await shot('over-there'); const t0 = h.w.t; const r = await asleep(); const bad = h.w.news.filter((n) => n.t >= t0 - 1200 && n.say.key === 'wolves/bitten')[0]; if (bad || r.s.me.health < health) await stop(`a night in the light cost health: ${health} and then ${r.s.me.health}`); if (den !== undefined && ![...r.is].some((x) => x !== 'sleep')) await stop('the wolves slept through the night'); did.wolves = r.near; await shot('morning-there');
+  };
+  const home = async () => { await empty(); const s = await see(); const { at } = h.w.things[h.w.towns[s.me.town].store]; await mustGo(at, 2, 'home'); if (side((await see()).at) === 'f' && side(at) !== 'f') await stop('not home'); await shot('home'); };
+  return { did, meet, house, bed: async () => { if (!did.nights) await toMorning(); if (!did.beds) await stop('no night in a bed'); }, trade, squad, boar, river, beyond, home };
+}
+
+async function play(b, url, seed) {
+  const c = await b.createBrowserContext(); const p = await c.newPage(); const t0 = performance.now(); await p.setViewport(keys ? { width: 1280, height: 800, deviceScaleFactor: pictures ? 2 : 1 } : { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const h = makeHand(p, { keys, url, seed, pictures }); const s = steps(h, seed); const out = { how: keys ? WALK.where(seed) : `${WALK.walk(seed)} ${WALK.where(seed)}${WALK.flip(seed) ? ' left' : ''}`, days: {}, secs: {} }; let now = 'begin';
+  try {
+    await h.begin(['Hardy', 'Charismatic', 'Adventurous'][seed % 3]); await h.ways(WALK.walk(seed), WALK.where(seed), WALK.flip(seed));
+    for (now of ['meet', 'house', 'bed', 'trade', 'squad', 'boar', 'river', 'beyond', 'home']) {
+      const t = performance.now(); const r = await s[now](); if (r) out[now] = r; out.secs[now] = Math.round((performance.now() - t) / 1000); await h.see(); out.days[now] = +(h.w.t / G.DAY).toFixed(1); if (h.faults.length) await h.stop(`the page complains: ${h.faults[0]}`); if (h.wrong.length) await h.stop(`a press did something else: ${h.wrong[0]}`); if (r === 'no narrows') break;
+    }
+  } catch (e) { await h.shot('fault').catch(() => {}); out.bad = `${now}: ${e.message.slice(0, 700)}${h.faults.length ? `; ${h.faults[0]}` : ''}`; } finally { await c.close(); }
+  return { ...out, ...s.did, presses: h.presses, missed: h.missed, all: Math.round((performance.now() - t0) / 1000) };
 }
 const dir = mkdtempSync(join(tmpdir(), 'genesis-whole-')); writeFileSync(join(dir, 'game.html'), await onePage({ big: true })); const url = pathToFileURL(join(dir, 'game.html')).href;
 const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }); const seeds = Array.from({ length: to - from + 1 }, (_, i) => from + i); const out = [];
-try { await Promise.all([0, 1, 2].map(async () => { for (let s = seeds.shift(); s !== undefined; s = seeds.shift()) { const r = await play(b, url, s); out.push({ s, ...r }); console.log(`  ${s}: ${JSON.stringify(r)}`); } })); } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
-const bad = out.filter((x) => x.bad); const good = out.filter((x) => !x.bad && !x.none); const day = (n) => (n / G.DAY).toFixed(1);
-console.log(`${bad.length ? 'FAIL' : 'ok  '} the first days by ${keys ? 'keys' : 'touch'} alone: ${good.length} of ${out.length - out.filter((x) => x.none).length} valleys to a finished house, through ${middle(good.map((x) => x.nights))} nights and over the river; a house after ${day(middle(good.map((x) => x.house)))} days, over after ${day(middle(good.map((x) => x.over)))}, ${middle(good.map((x) => x.presses))} presses${bad.length ? `. First: ${bad[0].s}: ${bad[0].bad}` : ''}`); if (bad.length) process.exitCode = 1;
+try { await Promise.all([0, 1].map(async () => { for (let s = seeds.shift(); s !== undefined; s = seeds.shift()) { const r = await play(b, url, s); out.push({ s, ...r }); console.log(`  ${s}: ${JSON.stringify(r)}`); } })); } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
+const bad = out.filter((x) => x.bad); const good = out.filter((x) => !x.bad);
+console.log(`${bad.length ? 'FAIL' : 'ok  '} the whole game by ${keys ? 'keys' : 'touch'} alone: ${good.length} of ${out.length} valleys${good.length ? `; a house after ${middle(good.map((x) => x.days.house))} days, home from over the river after ${middle(good.map((x) => x.days.home ?? x.days.river))}, ${middle(good.map((x) => x.nights))} nights, ${middle(good.map((x) => x.presses))} presses, ${middle(good.map((x) => x.all))} seconds` : ''}${bad.length ? `. First: ${bad[0].s}: ${bad[0].bad}` : ''}`); if (bad.length) process.exitCode = 1;
