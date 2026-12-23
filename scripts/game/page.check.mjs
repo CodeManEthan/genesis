@@ -184,11 +184,11 @@ const ROWS = {
     } finally { await z.b.close(); } },
   'nine ways to hold it': async () => { // three ways to walk and three places for the buttons, on two sizes, with and without a card, for either hand
     let n = 0; let most = 0; const all = []; for (const size of ['phone', 'small']) { const z = await fresh(size); try {
-      await begin(z); await byTree(z); await z.p.evaluate(() => { const m = __genesis.steered(); m.load = { wood: 1 }; __genesis.engine.home(); }); await sleep(900);
+      await begin(z); await z.p.evaluate(() => { const w = __genesis.world(), m = __genesis.steered(); m.load = { wood: 1 }; const x = w.things[w.towns[m.town].store]; x.holds = { food: 9, wood: 9, stone: 4 }; __genesis.engine.walkTo(x.at); }); await z.until(() => { __genesis.session().run(20); return !__genesis.steered().plan; }, 'being at the store', 15); await z.p.evaluate(() => __genesis.engine.home()); await sleep(900);
       for (const walk of ['ring', 'thumb', 'finger']) for (const where of ['row', 'column', 'curve']) { await switchTo(z, `walk-${walk}`, `where-${where}`); await z.until(() => !!document.querySelector('.gb.s0'), 'the buttons', 5); await sleep(250); const had = await z.p.evaluate(() => document.querySelectorAll('.gw-sq .gb').length); most = Math.max(most, had); must(had >= 4 && had <= 6, `${had} buttons at once`); await z.shot(`${walk}-${where}`);
         await z.p.evaluate(() => { __genesis.engine.pick(__genesis.steered().id); }); await sleep(750); await z.shot(`${walk}-${where}-card`); await z.p.evaluate(() => __genesis.engine.pick(null)); await sleep(650); n++; }
       await switchTo(z, 'flip'); for (const where of ['column', 'curve', 'row']) { await switchTo(z, 'walk-ring', `where-${where}`); await z.shot(`left-${where}`); } await z.done(); all.push(z); } finally { await z.b.close(); } }
-    return [`${n} of them, ${most} buttons at most, nothing covered`, all[0]]; },
+    must(most === 6, `never more than ${most} buttons: six were never tried`); return [`${n} of them, ${most} buttons at most, nothing covered`, all[0]]; },
   'Make: what there is, by hand and on a spot': async () => {
     const out = []; let z0; for (const size of ['phone', 'desk']) { const z = z0 = await fresh(size); try {
       await begin(z); await byTree(z); await z.p.evaluate(() => { __genesis.engine.home(); __genesis.steered().load = { wood: 1 }; const s = __genesis.session(); const { give } = s; window.__gave = []; s.give = (k, d, ...r) => { window.__gave.push([k, d]); return give.call(s, k, d, ...r); }; }); await sleep(900); const byKeys = size === 'desk';
@@ -203,7 +203,7 @@ const ROWS = {
       if (byKeys) { await key(z, 'Escape'); await sleep(300); must(!(await put()), 'Escape does not stop it'); await open(); await choose('hands/fire'); await sleep(400); } else { await z.do('unplace'); await sleep(300); must(!(await put()), 'Stop does not stop it'); await open(); await choose('hands/fire'); await sleep(400); }
       q = await put(); must(q && !q.why, 'the second time it begins nowhere'); if (byKeys) await key(z, 'KeyE'); else await z.do('here'); await sleep(200); const got = await z.p.evaluate(() => window.__gave.filter(([k]) => k === 'hands/fire').at(-1)); must(got?.[1]?.at === q.at, `it goes to ${got?.[1]?.at} and not to ${q.at}`); must(!(await put()), 'its place is still being picked');
       // by hand
-      await sleep(900); await open(); await choose('hands/spear'); await z.until(() => __genesis.steered().plan?.steps[0]?.act?.kind === 'hands/spear', 'being at it', 4); must(!(await z.p.$('.gw-over')), 'the page stays open'); await z.done(); out.push(size);
+      await z.until(() => { __genesis.session().run(20); return !__genesis.steered().plan; }, 'the end of it', 8); await z.p.evaluate(() => { __genesis.steered().load = { wood: 1 }; }); await sleep(900); await open(); await choose('hands/spear'); await z.until(() => __genesis.steered().plan?.steps[0]?.act?.kind === 'hands/spear', 'being at it', 4); must(!(await z.p.$('.gw-over')), 'the page stays open'); await z.done(); out.push(size);
     } finally { await z.b.close(); } } return [`${out.join(' and ')}: gray with a reason, made at once, put on a spot, refused where it will not go, stopped`, z0]; },
   'one valley in two windows': async () => { // they used to write over each other's copies until none was the one the save spoke of
     const z = await fresh('phone'); try {

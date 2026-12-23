@@ -18,7 +18,7 @@ function under(o: Offer): string {
 }
 /** One square. `slot`: its number; without one it stands in a list and is as high as it has to be. `narrow`: six in one row on a phone. `finger`: a thumb or a mouse, and not a key while the button had the focus. */
 export function Square({ o, slot, narrow, k, main, begun = 0, hold, act }: { o: Offer; slot?: number; narrow?: boolean; k?: string; main?: boolean; begun?: number; hold?(): void; act(finger: boolean): void }) {
-  const say = words(o.say); const no = o.whyNot ? words(o.whyNot) : ''; const line = under(o); const kind = kindOf(o); const high = lines(say, narrow ? 9 : 12) * 12.5 + lines(line, narrow ? 10 : 13) * 11; const longest = Math.max(...say.split(' ').map((x) => x.length));
+  const say = words(o.say); const no = o.whyNot ? words(o.whyNot) : ''; const line = under(o); const kind = kindOf(o); const high = lines(say, narrow ? 9 : 11) * 12.5 + lines(line, narrow ? 9 : 11) * 11; const longest = Math.max(...say.split(' ').map((x) => x.length));
   return (
     <button className={`gb${slot === undefined ? '' : ` s${slot}`}${no ? ' no' : main ? ' main' : ''}${longest > 8 ? ' tight' : ''}${slot !== undefined && high > (narrow ? 60 : 54) ? ' packed' : ''}`} aria-disabled={!!no} data-do={kind} data-what={goodOf(o) ?? undefined} data-line={o.say.key} data-key={k && `Key${k}`} data-plain={ownIcon(o) ? undefined : ''} onPointerDown={hold} onClick={(e) => act(e.detail > 0)}>
       <Picture pic={iconOf(o)} scale={slot !== undefined && high > 44 ? 1 : 2} /><b>{say}</b>{line && <small>{line}</small>}{begun > 0 && <i title={`${begun}% done`}><u style={{ width: `${begun}%` }} /></i>}{k && <kbd>{k}</kbd>}

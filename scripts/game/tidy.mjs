@@ -17,7 +17,7 @@ const imports = (f) => { const l = []; each(f, (n) => { if ((ts.isImportDeclarat
 const leads = (f, to) => (to.startsWith('.') ? new URL(to, `file:///${f}`).pathname.slice(1) : to);
 
 const game = under('src/game'); const parts = game.filter((f) => f.startsWith('src/game/parts/') && f.split('/').length > 4); const partOf = (f) => f.split('/')[3]; const lists = ['all', 'painters', 'panels', 'sheets', 'icons'].map((n) => `src/game/parts/${n}.ts`);
-const rules = [...['types', 'core', 'save', 'offers', 'index', 'big'].map((n) => `src/game/${n}.ts`), ...parts.filter((f) => /\/(rules|words)\.ts$/.test(f)), ...parts.filter((f) => /\.ts$/.test(f) && !/\/(paint|art)\.ts$/.test(f) && !/\/(rules|words)\.ts$/.test(f))];
+const rules = [...['types', 'core', 'save', 'offers', 'index', 'big'].map((n) => `src/game/${n}.ts`), ...parts.filter((f) => /\/(rules|words)\.ts$/.test(f)), ...parts.filter((f) => /\.ts$/.test(f) && !/\/(paint|art|icons)\.ts$/.test(f) && !/\/(rules|words)\.ts$/.test(f))];
 const strict = rules.filter((f) => !/\/(index|big)\.ts$/.test(f)); const pages = game.filter((f) => f.startsWith('src/game/page/') || /\/(panel|sheet)\.tsx$/.test(f) || /\/(words|paint)\.ts$/.test(f));
 const on = (n) => (G.PARTS[n]?.part.version ?? 0) > 0; const checks = [];
 const check = (name, find) => checks.push([name, find]);
