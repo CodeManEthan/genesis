@@ -11,7 +11,7 @@ export const WALKS = ['ring', 'thumb', 'finger'], PLACES = ['row', 'column', 'cu
 export const around = (c, r2) => { const l = []; for (let v = -14; v <= 14; v++) for (let u = -14; u <= 14; u++) if (u * u + v * v <= r2) l.push(c + v * WIDE + u); return l.sort((a, b) => apart2(a, c) - apart2(b, c)); };
 
 export function makeHand(p, { keys, url, seed, pictures }) {
-  const h = { p, keys, seed, presses: 0, missed: 0, faults: [], wrong: [], walk: 'ring', w: null }; let shots = 0; const kept = {};
+  const h = { p, keys, seed, presses: 0, missed: 0, slipped: 0, faults: [], wrong: [], walk: 'ring', w: null }; let shots = 0; const kept = {};
   p.on('pageerror', (e) => h.faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') h.faults.push(m.text()); }); if (pictures) mkdirSync(pictures, { recursive: true });
 
   /* ---- what is on the screen ---- */
@@ -55,13 +55,15 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   /** What can be done from here, by its button or from behind More or Make. Whether it was done. What the page did is held against what was written on the button. */
   const act = async (t) => {
     await shut(); for (let tries = 0; tries < 3; tries++) {
-      await calm(); await p.evaluate(() => { window.__did = null; });
+      await calm(); await p.evaluate(() => { window.__did = window.__down = null; });
       if (!await p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].some((e) => __is(e, t) && e.getAttribute('aria-disabled') !== 'true'), t)) { if (!await bring(p, t, keys)) { await run(4); continue; } h.presses++; await sleep(100); }
       const at = await find(p, t, true); if (!at) { await shut(); continue; }
       const said = await p.evaluate((t, x, y) => { const e = document.elementFromPoint(x, y)?.closest('button'); return e && __is(e, t) ? { do: e.dataset.do, line: e.dataset.line, what: e.dataset.what, text: e.innerText.replace(/\n+/g, ' | ') } : null; }, t, at.x, at.y); if (!said) continue;
       if (!keys) await tap(at.x, at.y); else if (at.key && !await p.$('.gw-over')) await key(at.key); else if (await focus(t)) await key('Enter'); else { await shut(); continue; }
       await sleep(120); if (await p.$('.gw-put')) { h.presses++; if (!await settle(p, keys)) { await run(4); continue; } }
-      const did = await p.evaluate(() => __did); if (!did) { h.missed++; continue; } if (did.kind !== said.do || (said.what && did.what && said.what !== did.what)) h.wrong.push(`"${said.text}" (${said.line}) did ${did.kind} ${did.what ?? ''}`); return said.text;
+      const { did, down } = await p.evaluate(() => ({ did: __did, down: __down })); if (!did) { h.missed++; continue; }
+      if (!keys && down && down.line !== said.line) { /* the button became another one as the thumb came down: it is held to what stood on it then */ h.slipped++; if (did.kind !== down.do || (down.what && did.what && down.what !== did.what)) h.wrong.push(`"${down.text}" (${down.line}) did ${did.kind} ${did.what ?? ''}`); await over(400); continue; }
+      if (did.kind !== said.do || (said.what && did.what && said.what !== did.what)) h.wrong.push(`"${said.text}" (${said.line}) did ${did.kind} ${did.what ?? ''}`); return said.text;
     } return null;
   };
 
@@ -118,7 +120,7 @@ export function makeHand(p, { keys, url, seed, pictures }) {
     await meant(p); await p.goto(`${url}?check=1&seed=${seed}`); await p.waitForSelector('.gw-two button', { timeout: 30_000 }); await sleep(500); await shot('begin'); const name = await p.evaluate((k) => document.querySelectorAll('.gw-two button span')[k].innerText, seed % 2);
     for (const t of [name, gift]) { if (keys) { if (!await focus(t)) await stop(`the keys never get to "${t}"`); await key('Enter'); } else { const at = await place(t); if (!at) await stop(`no button "${t}"`); await tap(at.x, at.y); } await sleep(200); }
     await p.evaluate(async () => { for (let i = 0; i < 150 && !(window.__genesis?.steered() && __genesis.engine.cam().zoom >= 2); i++) await new Promise((r) => setTimeout(r, 100)); }); await sleep(300);
-    await p.evaluate(() => { const e = __genesis.engine; for (const k of ['act', 'place']) { const f = e[k]; e[k] = (o) => { if (!o.whyNot) window.__did = { kind: o.give?.k ?? o.act.kind, line: o.say.key, what: o.say.with?.what ?? null }; f(o); }; } }); const { me } = await see(); if (me.name !== name) await stop(`"${name}" was chosen, and ${me.name} is steered`); await shot('close');
+    await p.evaluate(() => { window.addEventListener('pointerdown', (ev) => { const b = ev.target.closest?.('button[data-do]'); if (b) window.__down = { do: b.dataset.do, line: b.dataset.line, what: b.dataset.what, text: b.innerText.replace(/\n+/g, ' | ') }; }, true); const e = __genesis.engine; for (const k of ['act', 'place']) { const f = e[k]; e[k] = (o) => { if (!o.whyNot) window.__did = { kind: o.give?.k ?? o.act.kind, line: o.say.key, what: o.say.with?.what ?? null }; f(o); }; } }); const { me } = await see(); if (me.name !== name) await stop(`"${name}" was chosen, and ${me.name} is steered`); await shot('close');
   };
   /** How to walk and where the buttons are, in the menu. */
   const ways = async (walk, where, flip) => {
