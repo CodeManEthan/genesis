@@ -46,9 +46,9 @@ function pasture(w: World, land: LandId): Cell[] {
   }
   pastures.set(s, out); return out;
 }
-/** Those of them on one bank that can be walked to and where nobody lives. */
-function free(w: World, land: LandId, side: 'h' | 'f', from: Cell): Cell[] {
-  const homes = thingsOf(w, land).filter((x) => x.beds || x.kind === 'life/store' || x.kind === 'homes/site').map((x) => x.at); return pasture(w, land).filter((c) => sideOf(w, land, c) === side && openAt(w, land, c) > 0 && !homes.some((h) => apart2(h, c) < 100) && reach(w, land, from, c));
+/** Those of them on one bank that can be walked to and where nobody lives. `fits` is asked first: it costs less than the way there. */
+function free(w: World, land: LandId, side: 'h' | 'f', from: Cell, fits: (c: Cell) => boolean = () => true): Cell[] {
+  const homes = thingsOf(w, land).filter((x) => x.beds || x.kind === 'life/store' || x.kind === 'homes/site').map((x) => x.at); return pasture(w, land).filter((c) => fits(c) && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && !homes.some((h) => apart2(h, c) < 100) && reach(w, land, from, c));
 }
 /** A place for each of a group about one cell. */
 function beds(w: World, land: LandId, c: Cell, n: number): Cell[] {
@@ -103,8 +103,8 @@ function settled(w: World, land: LandId, now: boolean): Effect[] {
 /** The whole group runs, away from somebody and to other woods on that bank, `RUN` ticks a cell. They come to rest a little shy. */
 function flee(w: World, land: LandId, g: string, by: Cell, but?: ThingId): Effect[] {
   const herd = deerIn(w, land).filter((x) => alive(x) && x.id !== but && String(x.n.g) === g); if (!herd.length || herd.some((x) => running(w, x))) return NONE; const at = whereAt(w, herd[0]).c; const d0 = apart2(at, by); const side = sideOf(w, land, at); const rest = deerIn(w, land).filter((x) => alive(x) && String(x.n.g) !== g);
-  const all = free(w, land, side, at); const good = (least: number, most: number): Cell[] => all.filter((c) => { const d = apart2(c, at); return d >= least && d <= most && apart2(c, by) > Math.max(d0, d) && !rest.some((x) => apart2(x.at, c) < 64); });
-  let l = good(81, 400); if (!l.length) l = good(36, 900); if (!l.length) l = all.filter((c) => apart2(c, by) >= 100); if (!l.length) l = [at]; const to = beds(w, land, l[roll(w.seed, 'deer/to', `${land}|${g}`, w.t) % l.length], herd.length); let last = w.t;
+  const good = (least: number, most: number): Cell[] => free(w, land, side, at, (c) => { const d = apart2(c, at); return d >= least && d <= most && apart2(c, by) > Math.max(d0, d) && !rest.some((x) => apart2(x.at, c) < 64); });
+  let l = good(81, 400); if (!l.length) l = good(36, 900); if (!l.length) l = free(w, land, side, at, (c) => apart2(c, by) >= 100); if (!l.length) l = [at]; const to = beds(w, land, l[roll(w.seed, 'deer/to', `${land}|${g}`, w.t) % l.length], herd.length); let last = w.t;
   const out = herd.map((x, i): Effect => { const from = whereAt(w, x).c; const { cells } = pathOf(w, land, from, to[i], 'beast'); const t1 = w.t + Math.max(1, (cells.length - 1) * RUN); last = Math.max(last, t1); return { do: 'set', id: x.id, set: { at: cells[cells.length - 1], n: { from, to: cells[cells.length - 1], t0: w.t, t1 } } }; });
   return [...out, keep(w, land, { h: { ...plotOf(w, land)!.h, [g]: [SHY, last] } })];
 }

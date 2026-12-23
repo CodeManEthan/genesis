@@ -1401,6 +1401,7 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | `traits`, the same town near and far | 203 | One valley of forty is 4.7 points apart where 4 are allowed, by a child that is with other people near and far. With no births 3.5 at most |
 | `night`, six days near and far | 123 | It compares the numbers of the people. A child has the number that is next, and how many things were made before it is not the same near and far. `laws.mjs` compared so too |
 | `jobs`, fished and snared empty; what was found by reading; both hands on the page | 116, 127, 178 | They wait for `food` out of the water, where `fish` comes now |
+| `work`, the numbers; the great way of 16; two, twelve, 30 and 40 people | 39, 96, 112, 113 | They count nine, sixteen or two people from the first day to the last. Whoever is born is in the number of the next morning, a quarter of all is more people at the great way, and small ones who work at nothing count as at rest. With no births all six hold; no meal is missed and nobody lacks water with them either |
 | `night`, every button and its price; `wolves`, a day of theirs | 130, 155 | One valley each, 8 of 20 and 50 of 60: the small fire of somebody alone stands where the row wants it dark, and where the wolves walk by night |
 
 ### Open, with the rule taken

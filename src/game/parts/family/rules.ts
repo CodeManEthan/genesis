@@ -80,7 +80,7 @@ function spotsOf(w: World, land: LandId): { at: Cell; over: 0 | 1; trade: Job }[
 }
 /** Once for the home land, in the first moment that is lived there: whoever and whatever a game begins with keep their numbers. */
 function laysOut(w: World, land: LandId): Effect[] {
-  const s = sliceOf(w); if (land !== HOME || s.laid[land]) return []; const used = new Set(peopleOf(w).map((p) => p.name.split(' ')[0])); const names = founderNames(roll(w.seed, 'family/names', land, 0), 24).filter((n) => !n.includes(' ') && !used.has(n) && used.add(n));
+  if (land !== HOME || (w.slices.family as Partial<Slice> | undefined)?.laid?.[land]) return []; const s = sliceOf(w); const used = new Set(peopleOf(w).map((p) => p.name.split(' ')[0])); const names = founderNames(roll(w.seed, 'family/names', land, 0), 24).filter((n) => !n.includes(' ') && !used.has(n) && used.add(n));
   const pick = (what: string, i: number, n: number): number => pickOf(w.seed, `family/${what}`, `${land}|${i}`, 0, n); const day = dayOf(w.t);
   const l = spotsOf(w, land).map(({ at, over, trade }, i): Effect => {
     const n: Thing['n'] = { trade, wants: over || trade === 'fisher' ? 1 : 2, /* a fish takes two minutes */ name: names[i] ?? 'Wren', look: roll(w.seed, 'family/look', `${land}|${i}`, 0) % 1_000_000, born: day - 5 * YEAR - pick('born', i, 6 * YEAR + 1), trait: TRAITS[pick('trait', i, TRAITS.length)], points: 48 + pick('points', i, 103), asked: 0 };
