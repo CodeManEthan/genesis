@@ -18,6 +18,8 @@ export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
   return l.replace(/\{(\w+)\}/g, (_, k: string) => { const v = s.with?.[k]; return v === undefined ? '' : (GOOD as Record<string, string>)[v] ?? String(v); });
 }
+/** The small line below a button, the price or what it takes: in `words.ts` of a part it has the key of the button and a plus, 'lie-out' and 'lie-out+'. Empty when there is none. */
+export const small = (s: Say): string => { const [part, key] = s.key.split('/'); return (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}+`] === undefined ? '' : words({ ...s, key: `${s.key}+` as Say['key'] }); };
 export const thingName = (x: Thing): string => { const [part, kind] = x.kind.split('/'); if (kind === 'lying') return String(x.n.what ?? 'Something').replace(/^./, (c) => c.toUpperCase()); return (PARTS as Record<string, { part: { things?: Record<string, { label: string }> } }>)[part]?.part.things?.[kind]?.label ?? (kind === 'house' ? 'House' : kind.replace(/^./, (c) => c.toUpperCase())); };
 /** 'Early morning', for a line that has no room for a clock. */
 export const hourName = (h: number): string => (h < 5 ? 'Deep night' : h < 7 ? 'First light' : h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : h < 18 ? 'Evening' : h < 20 ? 'Dusk' : h < 23 ? 'Night' : 'Deep night');

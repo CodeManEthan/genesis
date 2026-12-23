@@ -292,6 +292,7 @@ export const OWNERS: Record<string, readonly PartName[]> = {
 export interface Offer {
   act: Act; say: Say; cost?: Goods; whyNot?: Say;
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
+  make?: 'hands' | 'spot'; // it can be made anywhere from what they have: it is behind "Make" and not among the buttons. 'spot': where it goes is picked first, and `give` is sent with that cell as `at`. Missing: it is for whoever stands next to something
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */
@@ -303,6 +304,7 @@ export interface Part {
   offers?(w: World, who: Person): Offer[];
   tasks?(w: World, town: Town): Task[];
   land?(w: World, land: LandId): Effect[]; // once: when a land is first measured, or this part is new to a world that has it
+  fits?(w: World, who: Person, k: Kind, at: Cell): Say | null; // may an offer with `make: 'spot'` go there? Null when it may, else why not
   ready?(w: World, who: Person, act: Act): boolean; // asked as the work ends. False keeps the work done and lets the person go
   done?(w: World, who: Person, act: Act): Effect[]; // the work an act needed is all there
   helps?(w: World, who: Person, kind: string): number; // how well they do this work, 100 is plain
