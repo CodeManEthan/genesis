@@ -218,7 +218,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (p && !s.waiting()) { if (want !== sent) { sent = want; if (want) { been.walked = true; bound = null; shifted = false; } if (want || p.mask) { s.give('world/walk', want); if (want) { if (p.plan) under = null; follows = true; touch(); if (isWide() && !glide) wide(); } } } else if (want && !p.mask && !p.plan) s.give('world/walk', want); } // what they were told to do is done, and the thumb is still down
     owed += dt * (asleep ? FAST : HZ); let n = Math.min(Math.floor(owed), asleep ? 60 : 8); owed = Math.min(owed - n, 1); if (n < 1) return; const until = now() + 12; // a slow machine takes the night more slowly, and never stands still
     if (!asleep) s.run(n); else while (n > 0 && now() < until) { s.run(1); n--; if (!sleeping()) break; }
-    asleep = sleeping(); eaten(me()); if (!known && hasMet(w)) { known = true; meet = null; const two = (w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []; if (two.includes(picked as PersonId)) pick(null); } /* a card of one of the two would lie over the moment they meet */ there(); arrived(); finished(me()); const l = loudest(w.news, heard); if (l && (!news || news.till < now() || l.weight >= news.n.weight)) news = { n: l, till: now() + (l.weight === 3 ? 2 : 1) * NEWS_FOR * 1000 }; heard = w.t; // what weighs most is read to its end
+    asleep = sleeping(); eaten(me()); if (!known) { if (!hasMet(w)) before = picked; else { known = true; meet = null; const two = (w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []; if (picked === before && two.includes(picked as PersonId)) pick(null); } } /* a card of one of the two would lie over the moment they meet */ there(); arrived(); finished(me()); const l = loudest(w.news, heard); if (l && (!news || news.till < now() || l.weight >= news.n.weight)) news = { n: l, till: now() + (l.weight === 3 ? 2 : 1) * NEWS_FOR * 1000 }; heard = w.t; // what weighs most is read to its end
   }
   /** A walk that was tapped and has ended anywhere else is said, never left silent. */
   function arrived(): void {
@@ -236,7 +236,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     const z = cam.zoom, l = lens!; const low = l.vh > 560 ? 236 : 24, side = l.vh > 560 ? 26 : 190; const x0 = cam.cx + side / z, x1 = cam.cx + (l.vw - side) / z, y0 = cam.cy + 150 / z, y1 = cam.cy + (l.vh - low) / z; if (x >= cam.cx + 8 / z && x <= cam.cx + (l.vw - 8) / z && y >= cam.cy + 118 / z && y <= y1) return null;
     const X = Math.max(x0, Math.min(x1, x)), Y = Math.max(y0, Math.min(y1, y)); const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; return { pic: offPic(Math.round(Math.atan2(y - my, x - mx) / (Math.PI / 4)) & 7), x: Math.round(X), y: Math.round(Y) };
   }
-  const hasMet = (w: World): boolean => ask.life.met(w); let known = true;
+  const hasMet = (w: World): boolean => ask.life.met(w); let known = true; let before: Picked = null; // whose card was open before they met
   /** Meals are eaten by themselves, and what is picked up is only a small picture in the arms: of whoever is played both are said, for a moment. */
   const EATEN: Partial<Record<Good, string>> = { food: 'berries' };
   let table: { who: PersonId; ate: number; load: Goods; gear: string[] } | null = null; let got: { text: string; till: number } | null = null; const tell1 = (text: string, seconds: number): void => { got = { text, till: now() + seconds * 1000 }; lastUi = -1e9; };
