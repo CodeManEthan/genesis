@@ -76,7 +76,7 @@ function bankOf(w: World, land: LandId, side: 'h' | 'f'): Bank {
   const s = w.lands[land].survey; let m = sides.get(s); if (!m) sides.set(s, m = new Map()); let k = m.get(side); if (k) return k; const na = s.places.narrows; const g = gridOf(w, land).ground; k = { wood: [], banks: [], grass: [], trees: s.trees.filter(([, c, tall]) => sideOf(w, land, c) === side && !(tall && na !== undefined && apart2(c, na) <= 11)) }; m.set(side, k);
   for (let c = 0; c < g.length; c++) { if ((g[c] !== '.' && g[c] !== 'w') || sideOf(w, land, c) !== side) continue; (g[c] === 'w' ? k.wood : k.grass).push(c); if (wet(g, c)) k.banks.push(c); } return k;
 }
-/** The nearest first, and of two as near the one with the smaller number: the distance goes in front of the number and they are sorted as numbers, which takes a tenth of the time. */
+/** The nearest first, and of two as near the one with the smaller number: the distance goes in front of the number and they are sorted as numbers, which takes half of the time. */
 const nearFirst = (l: readonly Cell[], at: Cell): Cell[] => { const N = WIDE * HIGH; return Array.from(Float64Array.from(l, (c) => apart2(c, at) * N + c).sort(), (n) => n % N); };
 function aboutOf(w: World, land: LandId, at: Cell): About {
   const s = w.lands[land].survey; let m = abouts.get(s); if (!m) abouts.set(s, m = new Map()); const old = m.get(at); if (old) return old; const all = bankOf(w, land, sideOf(w, land, at));
