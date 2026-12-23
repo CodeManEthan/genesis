@@ -811,9 +811,9 @@ function hour(w: World, bag: Bag): void {
   for (const l of landsOf(w)) if (here.includes(l)) close(w, l, w.begun, true, bag); else { w.lands[l].due = w.begun; w.lands[l].turn = 0; }
 }
 /** The far lands' share of a tick, by what it costs: an hour of somebody who goes on with what they are at is one, an answer of `work` so many times as much, and an hour's end in a land goes by its people. What is over the share is owed, and the next ticks do less: so no second is much fuller than another, and an hour in which much is asked takes longer than a quiet one. */
-const IDLE = 2; const BUSY = 5; const SHARE = 85; // SHARE: how many people there are to each one that is paid a tick
+const IDLE = 2; const BUSY = 5; const SHARE = 90; // SHARE: how many people there are to each one that is paid a tick
 function share(w: World, bag: Bag): void {
-  const all = peopleOf(w).length; let n = Math.ceil(all / SHARE) - (w.owed ?? 0); let least = Math.ceil(all / 400); const now = w.t; // whatever it costs, two thirds of an hour are enough for all of them
+  const all = peopleOf(w).length; let n = Math.ceil(all / SHARE) + 4 - (w.owed ?? 0); let least = Math.ceil(all / 400) + 2; const now = w.t; // whatever it costs, two thirds of an hour are enough for all of them, and a handful are done at once
   for (const l of landsOf(w)) { const d = w.lands[l]; while (d.due >= 0 && (n > 0 || least > 0)) { const p = peopleIn(w, l)[d.turn]; if (!p) { n -= Math.ceil((d.turn * 3) / 5); close(w, l, d.due, false, bag); least = 0; break; } d.turn++; least--; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; n -= 1 + asked - had; } if (n <= 0 && least <= 0) break; }
   w.owed = n < 0 ? Math.min(-n, all) : 0;
 }
