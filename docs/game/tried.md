@@ -1350,3 +1350,45 @@ Two rows lose one valley each, because the deer take twelve numbers and whoever 
 - **Closed** they come back too: one switch, `CLOSED` in `rules.ts`.
 - **The far bank** has its own, and whoever hunts only does so on the bank they are on.
 - **No young ones,** and none asleep at night: they go on as by day, unseen beyond the light.
+
+## Family
+
+### What was tried, and what stands
+
+| Tried | What stands now |
+| --- | --- |
+| Who is near whom, looked at four times a day at work and at home | At 6 and at 21, when everybody is home. Far off nobody knows where exactly somebody works, so the same town had its couples on the first day unwatched and on the fifth watched |
+| A chance of one morning in four, by couple, then by town | No chance: a bed, enough to eat, and four days since the couple's last one. Near and far have the same number of people again |
+| Two meals each in the store | It stopped at four people: a town of four holds eight and a half meals before breakfast |
+| One meal each | Nine and ten people, and somebody starved in three valleys of nine |
+| One and a half | 7 or 8 people. One starved in twelve valleys, by the ninth mouth, so there are three children at most for each grown person |
+| "Talk to" first with wood in the arms | Laying it down first, then talking |
+| Children alone after both parents died | Nobody could be steered for up to 240 days, and nobody came, because `life` counted heads. It counts grown people now: with one or none left somebody comes, as before to one alone |
+
+How a tribe of two grows is measured in [family](parts/family.md).
+
+### What was touched outside the part
+
+| File | What |
+| --- | --- |
+| `types.ts` | `fish` at the end of `GOODS` and in `FEEDS`; `family` may set `hand`, for the spear of a hunter who is found |
+| `page/goods.ts`, `page/icon.ts`, `page/words.ts`, `parts/work/panel.tsx` | One line each for `fish`; a thing with a name of its own is called by it; what can be eaten is one line in the keeps, so fish is none of its own |
+| `page/words.ts`, `parts/jobs/words.ts`, `parts/jobs/panel.tsx` | Farmer in place of gatherer. The code says `forager` still |
+| `parts/jobs/rules.ts` | The line and the great net give `fish`: four lines |
+| `parts/work/rules.ts` | What a line brings is `fish`; the nearest deer first; a land with deer has leather |
+| `parts/lead/rules.ts` | `lead/come` from the page takes `with`: whoever was found goes with whoever found them |
+| `parts/lead/sheet.tsx` | Fish laid down at the water |
+| `parts/life/rules.ts` | `few`, and three places that ask it |
+| `scripts/game/laws.mjs` | Near and far: a child is compared by health and town, and not by its number, which hangs on how many things were made before it |
+
+### Checks of other parts that this breaks
+
+`whole.mjs`, line 19: it looks for the word `Gatherer` on the card of jobs, which says `Farmer` now. That is every fourth valley, where the job is this one.
+
+### Open, with the rule taken
+
+- **Closed** couples and children go on, and nobody who was found joins: `CLOSED` in `rules.ts`.
+- **Three children for each grown person,** four days between two of one couple: `MOUTHS`, `APART`.
+- **Whoever is found over the river** wants one load, since the shallows let no more through.
+- **A cooked good** has its place in `WISHES` beside the raw one. There is none yet.
+- **A stranger comes to somebody left alone,** as `life` had it before. Whoever is to be found never does.
