@@ -5,6 +5,8 @@ import { DAY, G, HOUR, L, Play, WIDE, food, heap, middle, rows, surveyFor } from
 const sec = (t) => (t / G.HZ).toFixed(1); const store = (p, of) => p.store(of).holds ?? {};
 /** Take every bite there is out of the world. */
 const bare = (p) => { for (const x of Object.values(p.w.things)) if (x.holds) for (const k of G.EDIBLE) delete x.holds[k]; for (const q of Object.values(p.w.people)) for (const k of G.EDIBLE) delete q.load[k]; };
+/** Nobody with a second meal or a deeper hurt. */
+const plain = (p) => { for (const q of G.peopleOf(p.w)) p.set(q.id, { trait: 'charismatic' }); };
 const warm = (p, id) => { const c = p.at(id); return G.thingsOf(p.w, L).some((x) => (x.beds || (x.light && x.light.r >= 7 && (x.light.to < 0 || x.light.to > p.w.t))) && G.apart2(x.at, c) <= 11); };
 
 const start = (seed) => {
@@ -43,13 +45,13 @@ const missed = (trait) => (seed) => {
   if (pace.slice(0, 4).join() !== want) return { bad: `pace ${pace}` }; return down !== 6 - soon || dead !== 7 - soon ? { bad: `down at dawn ${down - 1} without food, dead at ${dead - 1}` } : { down: down - 1, dead: dead - 1 };
 };
 const plenty = (good) => (seed) => {
-  const p = new Play(seed).alone().set('p8', { ate: 1e6 }); bare(p); for (let d = 0; d < 6; d++) { p.set(p.a, { health: 10 }); p.to(6); p.run(1); } p.set(p.a, { health: 10 }); if (p.p(p.a).hunger !== 4) return { bad: `hunger ${p.p(p.a).hunger}` };
+  const p = new Play(seed).alone().set('p8', { ate: 1e6 }); plain(p); bare(p); for (let d = 0; d < 6; d++) { p.set(p.a, { health: 10 }); p.to(6); p.run(1); } p.set(p.a, { health: 10 }); if (p.p(p.a).hunger !== 4) return { bad: `hunger ${p.p(p.a).hunger}` };
   p.to(12).put(['life', { do: 'goods', at: p.store().id, what: good, n: 40 }]); const l = []; let had = food(p); for (let d = 0; d < 6; d++) { p.run(d ? DAY : 30); l.push(`${had - food(p)}:${p.p(p.a).hunger}`); had = food(p); }
   return l.join(' ') === '4:3 4:2 4:1 4:0 2:0 2:0' ? {} : { bad: `portions and hunger from day to day: ${l.join(' ')}` };
 };
 /** Ten hours at the shaft every day, between two spots by the door. What went off the store and is not in anybody's arms was eaten. */
 const puller = (near, good) => (seed) => {
-  const p = new Play(seed); if (near) p.watch(); const { w } = p; const at = p.at(p.a); bare(p); const id = `x${w.next}`; const got = [];
+  const p = new Play(seed); plain(p); if (near) p.watch(); const { w } = p; const at = p.at(p.a); bare(p); const id = `x${w.next}`; const got = [];
   p.put(['life', { do: 'goods', at: p.store().id, what: good, n: 60 }], ['hands', { do: 'thing', kind: 'hands/cart', land: L, at, more: { town: 't2', room: 8, pull: 1, puller: null, holds: {} } }], ['life', { do: 'plan', who: p.a, plan: null }]);
   const to = p.near(at, (i) => G.apart2(i, at) >= 16 && G.openAt(w, L, i, 'cart') && G.reach(w, L, i, at, 'cart')); const leg = Math.ceil(G.cost(w, L, at, to, 'cart') / 100); p.run(DAY - w.t); // 7 in the morning of the first whole day
   for (let d = 1; d <= 11; d++) {
