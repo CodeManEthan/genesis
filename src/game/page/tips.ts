@@ -40,10 +40,11 @@ const both = (text: string): { text: string; keys: string } => ({ text, keys: te
 
 const TIPS: readonly Tip[] = [
   { key: 'walk', text: 'Hold the ring and push it to walk, or tap the ground.', keys: 'Arrows or WASD walk, or click the ground. E and Q do what the buttons say.', when: (u, s) => s > 3.5 && !!u.me && u.me.down === null, done: (u) => u.been.walked || u.been.tapped },
+  { key: 'tap', text: 'Tap a spot on the ground, and they walk there by themselves.', keys: 'Click a spot on the ground, and they walk there by themselves.', when: (u) => u.been.far && !!u.me && u.me.down === null && u.reach !== 'wide' && u.held, done: (u) => u.been.tapped },
   /* the first day. What comes first in this list goes first when several can be done */
   { key: 'fire', step: 1, make: 'hands/fire', ...both('Before night: press Make and light a fire. Sleep beside it, and nobody gets cold.'), when: (_u, _s, f) => night(f) && f.makeable.has('hands/fire'), done: (_, f) => f.fire },
   { key: 'for-fire', step: 1, ...both('Nights are cold. Four sticks make a fire, and any bush in the woods has some.'), at: (_, f) => wood(f), when: (_u, _s, f) => night(f) && !f.roof && f.sticks < 4 && f.wood < 1, done: (_, f) => f.fire || f.roof || f.sticks >= 4 || f.wood > 0 },
-  { key: 'berries', step: 1, ...both('Berries grow in the woods. Go to the mark and press Pick berries.'), at: (_, f) => wood(f), when: (_u, _s, f) => early(f) && !f.food, done: (_, f) => f.food > 0 },
+  { key: 'berries', step: 1, ...both('Berries grow in the woods. Go to the mark and press Pick berries.'), at: (_, f) => wood(f), when: (_u, _s, f) => early(f) && !f.food, done: (_, f) => f.food > 0 || f.p.ate >= dayOf(f.w.t) }, // whoever is hungry eats them as they are picked
   { key: 'sticks', step: 1, ...both('Bushes in the woods have sticks too. Press Break off sticks.'), at: (_, f) => wood(f), when: (_u, _s, f) => early(f) && !f.sticks && f.wood < 2, done: (_, f) => f.sticks > 0 || f.fire || has(f.p, 'axe') },
   { key: 'stone', step: 1, ...both('A stick and a stone make an axe. Stones lie on the grass, at the mark.'), at: (_, f) => stones(f), when: (_u, _s, f) => early(f) && !f.stone && !has(f.p, 'axe'), done: (_, f) => f.stone > 0 || has(f.p, 'axe') },
   { key: 'axe', step: 1, make: 'hands/axe', ...both('Stick and stone in hand: press Make, then the axe.'), when: (_u, _s, f) => f.makeable.has('hands/axe'), done: (_, f) => has(f.p, 'axe') },
@@ -54,7 +55,6 @@ const TIPS: readonly Tip[] = [
   { key: 'tree', step: 1, ...both('The axe cuts trees. Go to one with empty hands and press Cut down tree.'), at: (_, f) => tree(f), when: (_u, _s, f) => early(f) && has(f.p, 'axe') && !f.felled, done: (_, f) => f.felled > 0 },
   { key: 'house', step: 1, make: 'house', ...both('There is wood now. Make has a house with beds: it costs nothing to mark where it goes.'), when: (_u, _s, f) => f.met && f.felled > 0 && f.stores > 0 && !f.sites.length && f.makeable.has('house'), done: (_, f) => f.sites.includes('house') || thingsOf(f.w, f.p.land, 'homes/house').length > 0 },
   /* the page itself */
-  { key: 'tap', text: 'Tap a spot on the ground, and they walk there by themselves.', keys: 'Click a spot on the ground, and they walk there by themselves.', when: (u) => u.been.far && !!u.me && u.me.down === null && u.reach !== 'wide' && u.held, done: (u) => u.been.tapped },
   { key: 'be', text: 'Tap somebody to see how they are, or to play as them.', keys: 'Tab picks the next person, and B plays as them.', when: (u, s) => s > 12 && !!u.v?.shown.some((p) => p !== u.me && p.down === null), done: (u) => u.been.picked },
   { key: 'wide', text: 'The button with the four corners shows the whole valley.', keys: 'V shows the whole valley.', when: (_, s) => s > 90, done: (u) => u.been.wide },
   { key: 'dark', ...both('It is getting dark. A fire or a torch gives light, and under a roof everybody sleeps well.'), when: (u) => u.dark > 0.15 && !!u.v && hourOf(u.v.w.t) >= 12, done: (u) => !!u.v && hourOf(u.v.w.t) < 12 },

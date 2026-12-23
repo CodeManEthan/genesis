@@ -71,7 +71,7 @@ function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
     const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 }; const over = sign ? { over: sign } : {};
     if (s.act.kind === 'homes/draw' || s.act.kind === 'homes/drink') return { act: 'tired', ...(s.act.kind === 'homes/draw' ? { over: DIPPING } : {}), faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt') return over; if (s.act.kind === 'hands/pack') return {}; /* their sewing is laid over them, and only one of the two would be seen */
     if (p.worn && (v.clock + num(p.id) * 1.7) % 4 < 1.4) return { act: 'tired', grass: undefined, ...over }; // every few seconds they have to stop and lean on their knees
-    if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') return { act: Number(w.things[on as ThingId]?.n.built ?? 0) < 2 && builtOf(w.things[on as ThingId]) !== 'basket' ? 'dig' : 'hammer', ...turn, ...over }; return over;
+    if (s.act.kind === 'homes/mark' || s.act.kind === 'homes/clear') return { act: 'hammer', ...turn, ...over }; if (s.act.kind === 'homes/build') { const x = w.things[on as ThingId]; /* gone in the moment it is finished */ return { act: x && Number(x.n.built ?? 0) < 2 && builtOf(x) !== 'basket' ? 'dig' : 'hammer', ...turn, ...over }; } return over;
   }
   if (p.worn) { if (p.load.wood || p.back === 'pack') sign = both(sign, burden(p.back === 'pack' ? 'pack' : 'wood', n)); return { act: 'tired', load: undefined, ...(sign ? { over: sign } : {}) }; }
   return sign ? { over: sign } : {};
