@@ -5,7 +5,7 @@ import { apart2, placeOf, roll, thingsOf, unrun } from '../../core.ts';
 import { WIDE, type Cell, type LandId, type Person, type Survey, type Thing, type World } from '../../types.ts';
 import { cellPx } from '../../page/ground.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
-import { drawBow, drawGround, drawHide, drawHole, drawRim, drawRunLine, drawSpot } from './art.ts';
+import { drawBow, drawGround, drawHide, drawHole, drawRim, drawRunLine, drawSpot, drawStars } from './art.ts';
 import { NEED, chargeOf, lieOf, minds, openLine, plotOf, standFor } from './rules.ts';
 
 /* ---- the pictures ---- */
@@ -21,6 +21,7 @@ export const linePic = (dx: number, dy: number, beat: number): Pic => ({ key: `b
 /** Where hurdles go: faint, and the next one less so. */
 export const nextPic = (flat: boolean, next = true): Pic => ({ key: `boar/next|${flat ? 1 : 0}|${next ? 1 : 0}`, ...box(48, 48, 0.68), draw: (c, x, y) => { c.save(); c.globalAlpha *= next ? 0.65 : 0.28; hurdlePic(flat, 5).draw(c, x, y); c.restore(); } });
 export const spotPic = (beat: number): Pic => ({ key: `boar/spot|${beat}`, ...box(32, 20, 0.5), draw: (c, x, y) => drawSpot(c, x, y, beat) });
+export const starsPic = (turn: number): Pic => ({ key: `boar/stars|${turn}`, ...box(56, 72, 0.92), draw: (c, x, y) => drawStars(c, x, y - 34, turn / 40) });
 export const rimPic = (cells: readonly (readonly [number, number])[], key: string): Pic => ({ key: `boar/rim|${key}`, ...box(176, 104, 0.5), draw: (c, x, y) => drawRim(c, x, y, cells) });
 const EYES: Partial<Record<BoarPose, readonly (readonly [number, number])[]>> = { stand: [[11, -12]], warn: [[8, -12], [14, -12]], charge: [[13, -9]] };
 /** What is left of him in the dark. Dazed, eating or making off he shows none. */
@@ -84,7 +85,7 @@ export const painters: Painter[] = [{
   shine: (v): Stamp[] => {
     if (v.reach === 'wide') return []; const out: Stamp[] = []; if (v.dark > 0.3) { const { rim } = ground(v); if (rim) out.push({ ...rim, fade: 0.4 }); }
     if (v.me?.load.wood && v.me.land === v.land) { const w = v.w as World; const k = lieOf(w, v.land); const mine = cellOf(v, v.me); const next = k && apart2(mine, k.at) <= 144 ? openLine(w, v.land)[0] : undefined; const from = next === undefined ? null : standFor(w, v.land, next); if (from !== null && from !== mine) { const [px, py] = cellPx(from); out.push({ pic: spotPic(beat(v, 4, 6)), x: px, y: py }); } }
-    const x = v.things.find((q) => q.kind === 'boar/boar'); if (!x || x.n.is === 'down' || x.n.is === 'run') return out; const h = him(v, x); out.push({ pic: boarPic(h.pose, h.right, h.frame, h.of), x: h.px, y: h.py, fade: x.n.is === 'stand' || x.n.is === 'back' ? 0.35 : 0.55 });
+    const x = v.things.find((q) => q.kind === 'boar/boar'); if (!x || x.n.is === 'down' || x.n.is === 'run') return out; const h = him(v, x); out.push({ pic: boarPic(h.pose, h.right, h.frame, h.of), x: h.px, y: h.py, fade: x.n.is === 'stand' || x.n.is === 'back' ? 0.35 : x.n.is === 'dazed' ? 0.85 : 0.55 }); if (x.n.is === 'dazed') out.push({ pic: starsPic(beat(v, 10, 8)), x: h.px + (h.right ? 6 : -6), y: h.py });
     if (v.dark >= 0.5 && EYES[h.pose]) out.push({ pic: eyesPic(h.pose, h.right), x: h.px, y: h.py }); return out;
   },
   person,

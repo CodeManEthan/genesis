@@ -44,7 +44,7 @@ export function makePictures() {
 export type Pictures = ReturnType<typeof makePictures>;
 
 /* ---- seeing through what grows before somebody ---- */
-const BODY = { w: 7, h: 30, foot: 3 } as const; const HIDES = 36; const FADE_STEPS = 5, FADE_MS = 200, LEFT = 0.2; // the part of somebody that has to be seen, how many of its pixels may be covered, and how it fades: in few steps, or every frame would be another picture
+const BODY = { w: 7, h: 30, foot: 3 } as const, FIGHT = { w: 26, h: 34, foot: 1 } as const; const HIDES = 36; const FADE_STEPS = 5, FADE_MS = 200, LEFT = 0.2; // the part of somebody that has to be seen, how many of its pixels may be covered, and how it fades: in few steps, or every frame would be another picture
 const solid = new WeakMap<HTMLCanvasElement, Uint8Array>();
 /** Which pixels of a sprite cover what is behind it: read once. */
 function solidOf(c: HTMLCanvasElement): Uint8Array {
@@ -55,8 +55,8 @@ function seeing() {
   /** Slots of the layer that are part clear in this frame, and how much of each is left. */
   return (s: GenesisScene, f: Frame): ReadonlyMap<number, number> => {
     const dt = last < 0 ? 0 : Math.max(0, Math.min(0.1, f.clock - last)); last = f.clock; const before = new Set<number>(); const l = s.veg.items;
-    for (const { x, y } of f.see ?? []) {
-      let a = 0, z = l.length; while (a < z) { const m = (a + z) >> 1; if (l[m].depth <= y) a = m + 1; else z = m; } const x0 = x - BODY.w, x1 = x + BODY.w, y0 = y - BODY.h, y1 = y - BODY.foot;
+    for (const { x, y, more } of f.see ?? []) { const box = more ? FIGHT : BODY;
+      let a = 0, z = l.length; while (a < z) { const m = (a + z) >> 1; if (l[m].depth <= y) a = m + 1; else z = m; } const x0 = x - box.w, x1 = x + box.w, y0 = y - box.h, y1 = y - box.foot;
       for (let i = a; i < l.length && l[i].depth < y + 110; i++) {
         const it = l[i]; const bx = Math.round(it.bx), by = Math.round(it.by); if (bx >= x1 || by >= y1 || bx + it.bw <= x0 || by + it.bh <= y0 || (!s.veg.on[i] && !s.faded?.has(i))) continue; const m = solidOf(it.sprite.c); let n = 0;
         for (let q = Math.max(y0, by); q < Math.min(y1, by + it.bh); q++) for (let p = Math.max(x0, bx); p < Math.min(x1, bx + it.bw); p++) n += m[(q - by) * it.bw + p - bx]; if (n >= HIDES) before.add(i);

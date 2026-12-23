@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { G, L, Play, WIDE, heap, surveyFor } from './play.mjs';
-import { plain, small, words } from '../../dist/game/checks.js';
+import { LINE, linesOf, plain, small, under, words } from '../../dist/game/checks.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)); const PAGE = 'docs/game/words.md';
 const MOST = { words: 4, letters: 22 }; // on a button, spaces counted, with the longest thing or name that can stand in it
@@ -23,7 +23,7 @@ const lines = () => Object.fromEntries(real().flatMap(([n, x]) => Object.entries
 const thing = (kind, at, more = {}) => [kind.split('/')[0], { do: 'thing', kind, land: L, at, more }];
 /** Somebody put down at many spots with different things in their arms, by day and by night. Nothing is lived: only what could be done is asked. */
 function scan(seeds = [1, 2, 3]) {
-  const buttons = new Set(); const nos = new Set(); const bad = new Set(); let n = 0;
+  const buttons = new Set(); const nos = new Set(); const makes = new Set(); const bad = new Set(); let n = 0;
   const hold = [{ load: {}, hand: null }, { load: { wood: 2 }, hand: 'spear' }, { load: { withies: 1, wood: 1 }, hand: 'torch' }, { load: { food: 1, hide: 1 }, hand: 'bow', back: 'pack', wear: 'hide' }, { load: { peat: 1, oil: 1, wood: 1 }, hand: 'sack' }, { load: { water: 1 }, hand: null, health: 7 }];
   for (const seed of seeds) {
     const s = surveyFor(seed).places; const p = new Play(seed).met(); p.be(p.a); const town = p.p(p.a).town; const at = (c) => G.stand(p.w, L, c);
@@ -38,13 +38,15 @@ function scan(seeds = [1, 2, 3]) {
       for (const c of spots) for (const h of pulls ? hold.slice(0, 2) : hold) {
         Object.assign(me, { back: null, wear: null, health: 10 }, structuredClone(h)); me.u = (c % WIDE) * G.CELL + G.CELL / 2; me.v = Math.floor(c / WIDE) * G.CELL + G.CELL / 2;
         const l = G.offersOf(now, me, G.parts); const by = new Map(); n++;
-        for (const o of l) { const t = words(o.say); buttons.add(o.say.key); if (o.whyNot) nos.add(o.whyNot.key); long(o.say.key, t).forEach((x) => bad.add(x)); const same = by.get(t); if (same && same !== o.say.key) bad.add(`"${t}" is said by ${same} and by ${o.say.key} at once`); by.set(t, o.say.key); if (NEVER.test(small(o.say))) bad.add(`below ${o.say.key}: ${small(o.say)}`); }
+        for (const o of l) { const t = words(o.say); buttons.add(o.say.key); if (o.make) makes.add(o.say.key); if (o.whyNot) nos.add(o.whyNot.key); long(o.say.key, t).forEach((x) => bad.add(x)); const same = by.get(t); if (same && same !== o.say.key) bad.add(`"${t}" is said by ${same} and by ${o.say.key} at once`); by.set(t, o.say.key); tall(o).forEach((x) => bad.add(x)); if (NEVER.test(small(o.say))) bad.add(`below ${o.say.key}: ${small(o.say)}`); }
       }
     }
   }
-  return { buttons, nos, bad: [...bad], n };
+  return { buttons, nos, makes, bad: [...bad], n };
 }
 const long = (key, t) => [...(t.split(' ').length > MOST.words ? [`${key} has ${t.split(' ').length} words: "${t}"`] : []), ...(t.length > MOST.letters ? [`${key} has ${t.length} letters: "${t}"`] : [])];
+/** Below a square there is room for two short lines, with the price in goods before it; on the pages behind More and Make for a little longer ones. */
+const tall = (o) => { const t = under(o); const most = o.make ? LINE.page : LINE.square; return linesOf(t, most) > LINE.most ? [`below ${o.say.key} there are ${linesOf(t, most)} lines: "${t}"`] : []; };
 /** The longest that can stand in a button. */
 const FULL = (key) => ({ what: /take-up/.test(key) ? 'line' : 'hide', name: 'Juniper', n: 9, old: 'hide' });
 
@@ -67,9 +69,10 @@ const ROW = /^\| `([a-z]+\/[\w+-]+)` \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$/;
 const rowsOf = (t) => t.split('\n').map((l) => ROW.exec(l)).filter(Boolean).map(([, key, what, old, now]) => ({ key, what: what.trim(), old: old.trim(), now: now.trim() }));
 
 export function plainWords() {
-  const bad = []; const say = lines(); const page = readFileSync(root + PAGE, 'utf8'); const rows = rowsOf(page); const { buttons, bad: said, n } = scan(); bad.push(...said);
+  const bad = []; const say = lines(); const page = readFileSync(root + PAGE, 'utf8'); const rows = rowsOf(page); const { buttons, nos, makes, bad: said, n } = scan(); for (const r of rows) if (r.what === 'why not') nos.add(r.key); bad.push(...said);
   const all = [...new Set([...rows.filter((r) => r.what === 'button').map((r) => r.key), ...buttons])].filter((k) => k in say); const by = new Map();
   for (const k of all) { const t = words({ key: k, with: FULL(k) }); bad.push(...long(k, t)); if (/[.,:]/.test(t)) bad.push(`${k} is more than a button says: "${t}"`); for (const o of by.get(say[k]) ?? []) if (!takeTurns(k, o)) bad.push(`${k} and ${o} both say "${say[k]}"`); by.set(say[k], [...(by.get(say[k]) ?? []), k]); }
+  for (const k of Object.keys(say)) if (/[^+]\+$/.test(k) || (nos.has(k) && !k.startsWith('lead/'))) { const made = makes.has(k.replace('+', '')); const t = words({ key: k, with: { n: 9, h: 9, who: 'three', need: k.startsWith('wolves/') ? 3 : 12, has: 9, wood: 9, ...FULL(k), ...(k.endsWith('+') ? { what: 'line', old: 'line' } : {}) } }); if (linesOf(t, made ? LINE.page : LINE.square) > LINE.most) bad.push(`${k} takes more than two small lines: "${t}"`); }
   for (const [k, t] of Object.entries(say)) if (isOld(t)) bad.push(`${k}: "${t}"`);
   for (const [, x] of real()) for (const [k, { label }] of Object.entries(x.part.things ?? {})) if (isOld(label)) bad.push(`the name of ${x.part.name}/${k}: "${label}"`);
   for (const [at, t] of texts()) if (!/\/parts\/\w+\/words\.ts/.test(at) || !Object.values(say).includes(t)) if (isOld(t)) bad.push(`${at}: "${t.slice(0, 70)}"`);
@@ -81,7 +84,7 @@ export function plainWords() {
 /** The tables again, in the order of the code. What a row was and what it is stay; a new row says of itself what it is, as far as that can be seen. */
 export function write(old = {}, what = {}) {
   const say = lines(); const page = readFileSync(root + PAGE, 'utf8'); const had = new Map(rowsOf(page).map((r) => [r.key, r])); const { buttons, nos } = scan();
-  const kind = (k) => what[k] ?? (k.endsWith('+') ? 'below' : had.get(k)?.what ?? (buttons.has(k) || `${k}+` in say ? 'button' : nos.has(k) ? 'why not' : 'line'));
+  const kind = (k) => what[k] ?? (k.endsWith('++') ? 'longer why not' : k.endsWith('+') ? 'below' : had.get(k)?.what ?? (buttons.has(k) || `${k}+` in say ? 'button' : nos.has(k) ? 'why not' : 'line'));
   const tables = real().filter(([, x]) => Object.keys(x.part.text ?? {}).length).map(([n]) => `### ${n}\n\n| Key | What it is | Before | Now |\n| --- | --- | --- | --- |\n${Object.keys(say).filter((k) => k.startsWith(`${n}/`)).map((k) => `| \`${k}\` | ${kind(k)} | ${old[k] ?? had.get(k)?.old ?? ''} | ${say[k]} |`).join('\n')}\n`).join('\n');
   const mark = '## The lines\n'; writeFileSync(root + PAGE, `${page.slice(0, page.indexOf(mark) + mark.length)}\n${tables}`);
 }

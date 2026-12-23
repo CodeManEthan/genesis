@@ -1,5 +1,5 @@
 /* A `Say` made into words, and the names of what the parts only number. Nobody here is called anything but their name, and nothing is said about how long anybody lives. */
-import { FEEDS, GOODS, type Good, type Goods, type Job, type Person, type PlaceName, type Say, type Thing, type Trait } from '../types.ts';
+import { FEEDS, GOODS, type Good, type Goods, type Job, type Offer, type Person, type PlaceName, type Say, type Thing, type Trait } from '../types.ts';
 import { PARTS } from '../parts/all.ts';
 
 const GOOD: Record<Good, string> = { wood: 'wood', food: 'food', withies: 'twigs', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'meat' };
@@ -28,6 +28,18 @@ export function words(s: Say): string {
 }
 /** The small line below a button, the price or what it takes: in `words.ts` of a part it has the key of the button and a plus, 'lie-out' and 'lie-out+'. Empty when there is none. */
 export const small = (s: Say): string => { const [part, key] = s.key.split('/'); return (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}+`] === undefined ? '' : words({ ...s, key: `${s.key}+` as Say['key'] }); };
+/** Why not, as a press on the gray button says it: with two pluses there is a longer line than fits on the button. */
+export const whyNot = (s: Say): string => { const [part, key] = s.key.split('/'); return words((PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}++`] === undefined ? s : { ...s, key: `${s.key}++` as Say['key'] }); };
+/** The small line of a square: why not, or the price: '1 wood · the torch goes out'. */
+export function under(o: Offer): string {
+  if (o.whyNot) return words(o.whyNot); const goods = GOODS.filter((g) => o.cost?.[g]).map((g) => `${o.cost![g]} ${goodName(g)}`).map(single).join(', '); const more = small(o.say); return goods && more ? `${goods} · ${more.replace(/^./, (c) => c.toLowerCase())}` : goods || more;
+}
+/** How wide a text is about, in letters as wide as an n: the page asks this many times a second, and the checks have no screen. */
+const wide = (t: string): number => { let n = 0; for (const c of t) n += 'ijlt.,:;\'!|'.includes(c) ? 0.55 : c === ' ' ? 0.5 : 'fr'.includes(c) ? 0.65 : 'mwMW'.includes(c) ? 1.5 : 1; return n; };
+/** How many lines a text takes when so many letters go into one. */
+export const linesOf = (t: string, most: number): number => { let n = t ? 1 : 0, at = 0; for (const w of t.split(' ')) { const k = wide(w); if (at && at + 0.5 + k > most) { n++; at = k; } else at += (at ? 0.5 : 0) + k; } return n; };
+/** So many letters go into a line below a square button, and into one on the pages behind More and Make; and so many lines there are at most. */
+export const LINE = { square: 11.5, page: 14.5, most: 2 } as const;
 export const thingName = (x: Thing): string => { const [part, kind] = x.kind.split('/'); if (kind === 'lying') return plain(x.n.what ?? 'Something').replace(/^./, (c) => c.toUpperCase()); return (PARTS as Record<string, { part: { things?: Record<string, { label: string }> } }>)[part]?.part.things?.[kind]?.label ?? (kind === 'house' ? 'House' : kind.replace(/^./, (c) => c.toUpperCase())); };
 /** 'Early morning', for a line that has no room for a clock. */
 export const hourName = (h: number): string => (h < 5 ? 'Deep night' : h < 7 ? 'Dawn' : h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : h < 18 ? 'Evening' : h < 20 ? 'Dusk' : h < 23 ? 'Night' : 'Deep night');

@@ -29,7 +29,8 @@ export function makeTips(seen: Set<string>, keep: () => void) {
 }
 /** The same and a little more, in the menu, for as long as anybody wants to read it. */
 export const HOW: readonly [head: string, text: string, thumb?: 1][] = [ // thumb: only where there are no keys, whose own line says it
-  ['Walk', 'Hold the ring and push it, or tap a spot on the ground.', 1],
+  ['Walk', 'Hold the ring and push it, or tap a spot on the ground. The menu has two more ways: a ring that comes up under the thumb, and a finger that they walk to.', 1],
+  ['Move the picture', 'With the ring in its corner one finger moves it. In the other two ways one finger walks, so two fingers move it. Two fingers together or apart go farther or nearer.', 1],
   ['Do something', 'The buttons say what can be done from here. A small mark on the ground shows what the first one is about. More shows the rest.'],
   ['Be somebody else', 'Tap them, then the button with Be and their name. The one before goes on working alone.', 1],
   ['See everything', 'The button with the four corners shows the whole valley. A tap there goes down to that spot.', 1],

@@ -16,7 +16,7 @@ export interface Frame {
   cam: Cam; land: LandId; hour: number; dark: number; clock: number; // dark 0 to 1, as in `View`; seconds, for flames and water
   flat: Stamp[]; standing: Stamp[]; // on the ground, under everybody; sorted by their feet with the trees
   lights: Light[]; shine: Stamp[]; // over the dark: flames, eyes, panes, the marker
-  see?: readonly { x: number; y: number }[]; // the feet of whoever has to be seen, the goal's person and a fire close by: what grows before them turns part clear. Not in the wide view
+  see?: readonly { x: number; y: number; more?: 1 }[]; // `more`: a fight, all round them is seen through as well; the feet of whoever has to be seen, the goal's person and a fire close by: what grows before them turns part clear. Not in the wide view
 }
 export interface Stage { // `stage-canvas.ts` now. Another one, for the graphics chip, has only this to answer
   size(vw: number, vh: number, dpr: number): void;
@@ -52,9 +52,10 @@ export interface Painter { // `paint.ts` of each part exports `painters`
 export interface PanelProps {
   v: View; offers: Offer[]; goal: Goal | null; picked: PersonId | ThingId | TownId | SquadId | null;
   give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string;
+  walk?(to: PersonId): void; // up to them, by whoever is steered
   Picture: ComponentType<{ pic: Pic; scale: number }>; // a picture inside a panel, painted by the page
 }
-export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string } // `panel.tsx` exports `panels`
+export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string; go?(v: View, picked: PanelProps['picked']): { to: Cell; say: string } | null | undefined } // `panel.tsx` exports `panels`. On a card a few short lines are seen at once; what has the class `gw-rest` comes behind "And more", and `gw-brief` goes away then. `go`: where "Go there" leads for this one, and what it says; null when they are there already, undefined when it is no matter of this part
 export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog
 /** `icons.ts` of each part exports `icons`: the picture on a button, by the kind of what it does, 'hands/fell'. With a good or a word of the line behind it for one of several: 'hands/lift wood', 'river/lay-down'. 'hands/fire here': what it looks like on the ground while its place is picked. */
 export type Icons = Record<string, Pic>;
