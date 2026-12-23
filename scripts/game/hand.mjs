@@ -68,7 +68,7 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   /* ---- getting about ---- */
   const onScreen = (cells) => p.evaluate((l) => { const c = __genesis.engine.cam(), e = __genesis.engine; const a = e.framer.at(__genesis.steered()); return { spots: l.map((q) => [(((q % 80) - 39.5) * 16 - c.cx) * c.zoom, ((Math.floor(q / 80) - 45.5) * 8 - c.cy) * c.zoom]), me: [(a[0] - c.cx) * c.zoom, (a[1] - c.cy) * c.zoom] }; }, cells);
   /** The last of these places where a finger comes down on nothing but the ground. A button less than a finger's width away takes the touch. */
-  const free = (l) => p.evaluate((l) => { for (let i = l.length - 1; i >= 0; i--) { const [x, y] = l[i]; if (x > 14 && x < innerWidth - 14 && y > 80 && y < innerHeight - 44 && [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]].every(([a, b]) => !document.elementFromPoint(x + a, y + b)?.closest('button, .gen-pad, .gw-card') && document.elementFromPoint(x, y)?.tagName === 'CANVAS')) return [x, y]; } return null; }, l);
+  const free = (l) => p.evaluate((l) => { for (let i = l.length - 1; i >= 0; i--) { const [x, y] = l[i]; if (x > 14 && x < innerWidth - 14 && y > 80 && y < innerHeight - 44 && [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([a, b]) => !document.elementFromPoint(x + a, y + b)?.closest('button, .gen-pad, .gw-card') && document.elementFromPoint(x, y)?.tagName === 'CANVAS')) return [x, y]; } return null; }, l);
   /** The heading held for so many ticks, in the way that was chosen: the arrows, the ring in its corner, a ring under the thumb, or a finger that rests on the ground. */
   const lean = async (dx, dy, ticks, me) => {
     const n = Math.hypot(dx, dy) || 1; const x = dx / n, y = dy / n; const going = async () => { await p.evaluate(async () => { for (let i = 0; i < 30 && !__genesis.steered()?.mask; i++) await new Promise((r) => setTimeout(r, 20)); }); await run(ticks); };
@@ -76,17 +76,17 @@ export function makeHand(p, { keys, url, seed, pictures }) {
     let from = null; let to = null;
     if (h.walk === 'ring') { const r = await (await p.$('.gen-pad')).boundingBox(); from = [r.x + r.width / 2, r.y + r.height / 2]; to = [from[0] + x * 36, from[1] + y * 36]; }
     else if (h.walk === 'thumb') { from = await free([[90, 480], [300, 480], [195, 440], [120, 560], [270, 560], [195, 620]]); if (from) to = [from[0] + x * 36, from[1] + y * 36]; }
-    else from = await free([48, 60, 75, 90, 120, 150, 180].map((k) => [me[0] + x * k, me[1] + y * k]));
+    else from = await free([32, 40, 48, 60, 75, 90, 120, 150, 180].map((k) => [me[0] + x * k, me[1] + y * k]));
     if (!from) { await run(6); return; } h.presses++; const f = await p.touchscreen.touchStart(...from); if (to) await f.move(...to); else await sleep(560); /* shorter is a tap */ await going(); await f.end(); await sleep(60);
   };
   /** Along the way there, a stretch at a time: a tap where the ground can be seen, and the heading held for the last steps. By keys all of it is held. True within `near` cells, or once `till` says so. */
   const goTo = async (cell, near = 1.5, till = null) => {
-    let was = -1; let stuck = 0; for (let i = 0; i < (keys ? 260 : 80); i++) {
+    let was = -1; let stuck = 0; h.last = []; for (let i = 0; i < (keys ? 260 : 80); i++) {
       await shut(); await answer(); if (await place('Back to')) { await press('Back to'); await sleep(450); } const { at } = await see(); if (apart2(at, cell) <= near * near + 0.01 || (till && await till())) return true; const end = G.stand(h.w, L, cell); if (at === end) return near >= 1; if (!G.reach(h.w, L, at, end)) return false; stuck = at === was ? stuck + 1 : 0; was = at; if (stuck > 10) return false;
       const way = []; for (let g = 0; g < 60_000 && way.at(-1) !== end; g += 400) { const q = G.along(h.w, L, at, end, g); if (q !== way.at(-1)) way.push(q); }
       const { spots, me } = await onScreen(way); const ahead = spots[Math.min(stuck > 3 ? 1 + (stuck % 2) : 3, spots.length - 1)]; const dx = ahead[0] - me[0], dy = ahead[1] - me[1]; const held = Math.min(10, 1 + Math.floor(way.length / 2)) + (stuck % 4); if (keys) { await lean(dx, dy, held, me); continue; }
-      const spot = await free(spots.slice(0, Math.max(1, spots.length - (stuck > 1 ? stuck : 0)))); if (!spot || stuck > 2 || Math.hypot(spot[0] - me[0], spot[1] - me[1]) < 44) { await lean(dx, dy, Math.min(5, held), me); continue; }
-      await tap(...spot); await sleep(90); if (await p.$('.gw-card')) { await shut(); stuck++; continue; } await over(400); await sleep(120);
+      const spot = await free(spots.slice(0, Math.max(1, spots.length - (stuck > 1 ? stuck : 0)))); if (!spot || stuck > 2 || Math.hypot(spot[0] - me[0], spot[1] - me[1]) < 44) { h.last.push(`${at} held ${Math.round(dx)} ${Math.round(dy)}`); await lean(dx, dy, Math.min(5, held), me); continue; }
+      h.last.push(`${at} tapped ${spot.map(Math.round)}`); await tap(...spot); await sleep(90); if (await p.$('.gw-card')) { await shut(); stuck++; continue; } await over(400); await sleep(120);
     } return false;
   };
 

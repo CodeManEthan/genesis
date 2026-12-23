@@ -13,7 +13,7 @@ const MOST = { words: 4, letters: 22 }; // on a button, spaces counted, with the
 const NEVER = /\b(withy|withies|hurdles?|plait\w*|thrusts?|sounder|draughts?|great net|knotted|elbows?|elbow room|lay out|laid out|shafts?|fell|fells|felled|felling|timbers?|thatch\w*|daub\w*|yokes?|sinews?|snares?|pelts?|hides?|crag|bog|narrows|thicket|forager|foraging|dazed|worn|sound|brew\w*|stretch(es)?|hearth|hew\w*)\b/i;
 const isOld = (t) => NEVER.test(t.replace(/\{\w+\}/g, '')); // what stands in a line for a value is not shown
 /** Buttons with the same words, of which only one can be there at a time: by day or by night. Those with the same first word in their key take turns as well ('torch', 'torch-lay'). */
-const TURNS = [['homes/lie', 'homes/nap'], ['homes/lie-fire', 'homes/nap-fire'], ['homes/lie-low', 'homes/nap-fire']];
+const TURNS = [['homes/lie', 'homes/nap'], ['homes/lie-fire', 'homes/nap-fire'], ['homes/lie-low', 'homes/nap-fire'], ['homes/lie-low-wolves', 'homes/nap-fire']];
 const takeTurns = (a, b) => a.split('-')[0] === b.split('-')[0] || TURNS.some((l) => l.includes(a) && l.includes(b));
 
 const real = () => Object.entries(G.PARTS).filter(([, x]) => x.part.version);

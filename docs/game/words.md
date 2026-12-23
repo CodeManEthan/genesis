@@ -256,8 +256,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/lie-fire` | button | Lie down by the fire | Sleep by the fire |
 | `homes/lie-low` | button | Lie down by the fire. It may go out before morning, and then it gives no rest | Sleep by the fire |
 | `homes/lie-low+` | below |  | It may go out: then no rest |
+| `homes/lie-low-wolves` | button |  | Sleep by the fire |
+| `homes/lie-low-wolves+` | below |  | It may go out, and wolves are near |
 | `homes/lie-out` | button | Lie down in the open. It takes {n} health and gives no rest | Sleep outside |
 | `homes/lie-out+` | below |  | {n} health, no rest |
+| `homes/lie-out-wolves` | button |  | Sleep outside |
+| `homes/lie-out-wolves+` | below |  | {n} health, and wolves are near |
 | `homes/lie-bare` | button | Lie down in the open. It gives no rest | Sleep outside |
 | `homes/lie-bare+` | below |  | No rest |
 | `homes/lie-late` | button | Lie down. Too little of the night is left for it to help | Lie down |

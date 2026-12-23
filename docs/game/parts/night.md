@@ -34,7 +34,7 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 | `night/fill` | A post within 2.4 cells with under 600 ticks left; oil or wood in the arms or near | The post | 40 | `data` 1: 1 oil. `data` 0: 1 wood | `burn` 43,200 or 2,400, and `n.oil`. Rank 3 |
 | `night/out` | A burning `hands/fire` or post within 2.4 cells, in the dark | It | 20 | | `burn` by minus what is left. Rank 9 |
 
-**Near** means the first by number of the stores, heaps and standing carts within 8 cells that has it. A heap within 5 cells of the landing or the narrows waits for a raft or a bridge and is left alone. Peat in the arms counts as near. Every `done` looks again: no fire, no wood or an older post in the way gives `[]`. A fire or a post with less than two hours in it still takes wood by then, and a post less than a day takes oil: far lands act once an hour.
+**Near** means the first by number of the stores, heaps and standing carts within 8 cells that has it. A heap within 5 cells of the landing or the narrows waits for a raft or a bridge and is left alone, at the narrows only until a trunk or a bridge lies there. Peat in the arms counts as near. Every `done` looks again: no fire, no wood or an older post in the way gives `[]`. A fire or a post with less than two hours in it still takes wood by then, and a post less than a day takes oil: far lands act once an hour.
 What happens to whoever is steered (`night/burnt-out`, `night/laid-out`, `night/chilled`, `night/stirred`) is news of weight 2, because the page shows no line for less.
 
 ## Rules
