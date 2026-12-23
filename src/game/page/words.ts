@@ -28,8 +28,8 @@ export function words(s: Say): string {
 }
 /** The small line below a button, the price or what it takes: in `words.ts` of a part it has the key of the button and a plus, 'lie-out' and 'lie-out+'. Empty when there is none. */
 export const small = (s: Say): string => { const [part, key] = s.key.split('/'); return (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}+`] === undefined ? '' : words({ ...s, key: `${s.key}+` as Say['key'] }); };
-/** Why not, as a press on the gray button says it: with two pluses there is a longer line than fits on the button. */
-export const whyNot = (s: Say): string => { const [part, key] = s.key.split('/'); return words((PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[`${key}++`] === undefined ? s : { ...s, key: `${s.key}++` as Say['key'] }); };
+/** Why not, as a press on the gray button says it: with two pluses there is a longer line than fits on the button, and one for a single good goes before it, 'needs-withies++'. */
+export const whyNot = (s: Say): string => { const [part, key] = s.key.split('/'); const text = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text; const more = [`${key}-${s.with?.what}++`, `${key}++`].find((k) => text?.[k] !== undefined); return words(more === undefined ? s : { ...s, key: `${part}/${more}` as Say['key'] }); };
 /** The small line of a square: why not, or the price: '1 wood · the torch goes out'. */
 export function under(o: Offer): string {
   if (o.whyNot) return words(o.whyNot); const goods = GOODS.filter((g) => o.cost?.[g]).map((g) => `${o.cost![g]} ${goodName(g)}`).map(single).join(', '); const more = small(o.say); return goods && more ? `${goods} · ${more.replace(/^./, (c) => c.toLowerCase())}` : goods || more;
