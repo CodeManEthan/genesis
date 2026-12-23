@@ -2,14 +2,15 @@
 //   node scripts/game/boar.check.mjs touch 1 10 [--pictures <folder>]     the valleys 1 to 10 in Chromium, by one thumb at 390 x 844; needs npm install in site/
 import { isMainThread } from 'node:worker_threads';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor as measured } from './play.mjs';
+import { DAY, G, HOUR, L, Play as New, WIDE, heap, middle, rows, surveyFor as measured } from './play.mjs';
+import { Settled, T } from './settled.mjs';
 import { bring, find, meant, settle } from './press.mjs';
 
 /** Measured once for all who ask, in the folder `run.mjs` names. */
 const surveys = new Map(); const dir = process.env.GENESIS_SURVEYS;
 const surveyFor = (seed) => { let s = surveys.get(seed); if (s) return s; const f = `${dir}/${seed}.json`; if (dir && existsSync(f)) s = JSON.parse(readFileSync(f, 'utf8')); else { s = measured(seed); if (dir) { const half = `${f}.${process.pid}.${seed}.${performance.now()}`; writeFileSync(half, JSON.stringify(s)); renameSync(half, f); } } surveys.set(seed, s); return s; };
 const { apart2, openAt, sideOf, thingsOf } = G; const minds = (p, c) => G.offers.boar.minds(p.w, L, c);
-class Play extends Plain { constructor(seed, more = {}) { super(seed, { survey: surveyFor(seed), ...more }); if (more.begin !== false) this.watch().run(1).watch(false); } }
+class Play extends Settled { constructor(seed, more = {}) { super(seed, { survey: surveyFor(seed), ...more }); if (more.begin !== false) this.watch().run(1).watch(false); } }
 
 /* Where things are meant to be, worked out here again from the survey and the brief. */
 const plan = (seed) => { const { thicket: T, home } = surveyFor(seed).places; const du = (home % WIDE) - (T % WIDE); const dv = Math.floor(home / WIDE) - Math.floor(T / WIDE); const byU = Math.abs(du) >= Math.abs(dv); const d = byU ? Math.sign(du) : Math.sign(dv) * WIDE; const q = byU ? WIDE : 1; return { T, home, d, q, line: Array.from({ length: 9 }, (_, i) => T + (i - 4) * q) }; };

@@ -1,5 +1,7 @@
 # Traits
 
+A world begins with nothing: [beginning.md](../beginning.md). What is said there goes before what is said here.
+
 What somebody is like, apart from what they do. Everybody has one of three, for life. It shows on the body, it grows by being used, and it shrinks when it is not.
 
 ## What a player can do afterwards
