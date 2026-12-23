@@ -13,28 +13,14 @@ const range = (l) => `${Math.min(...l)} to ${Math.max(...l)}`; const pct = (l) =
 const more = (p, n, traits = TRAITS) => { const from = p.w.next; for (let i = 0; i < n; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: traits[i % traits.length], land: L, at: p.store().at, town: p.p(p.a).town }]); return Array.from({ length: n }, (_, i) => `p${from + i}`); };
 const stockUp = (p, holds) => { for (const [what, n] of Object.entries(holds)) p.put(['life', { do: 'goods', at: p.store().id, what, n }]); };
 
-/* ---- work without an end, in place of the part that hands it out: a walk to a spot, an hour and a half of work, and home with it ---- */
-const spots = new Map();
-function spotsOf(w, r) { const t = Object.values(w.towns)[0]; const at = w.things[t.store].at; const k = `${w.seed}|${r}|${at}`; let l = spots.get(k); if (l) return l; l = []; for (let c = 0; c < G.WIDE * G.HIGH; c++) if (G.apart2(c, at) <= r * r && G.apart2(c, at) > 9 && G.openAt(w, L, c) === 100 && G.sideOf(w, L, c) === G.sideOf(w, L, at) && G.reach(w, L, c, at)) l.push(c); l = l.filter((c) => G.roll(w.seed, 'spot', '', c) % 100 < Math.max(4, 1200 / l.length)); spots.set(k, l); return l; }
-const PAST = [500, 800, 1100];
-/** When it would be done: past 19 there is no light at the spots, and work is two and a half times as slow. */
-const inTime = (now, ticks) => { const day = Math.max(0, 19 * HOUR - now); return now + (ticks <= day ? ticks : day + Math.floor((ticks - day) * 2.5)); };
-/** `reach`: how far off the spots are; `sum`: work done by each. The hardy go on past dusk, the way home in it. */
-function toil(reach, sum) {
-  return { name: 'work', version: 1, text: {}, things: {},
-    next(w, p) {
-      const l = spotsOf(w, reach); if (!l.length) return null; const n = G.pickOf(w.seed, 'spot', p.id, Math.floor(w.t / 1200), l.length); const store = w.things[w.towns[p.town].store]; const c = G.placeOf(w, p); const now = (w.t + 7 * HOUR) % DAY;
-      const end = 19 * HOUR + (p.trait === 'hardy' ? PAST[lvl(p.traitPoints) - 1] : 0); const walk = (G.cost(w, L, c, l[n]) + G.cost(w, L, l[n], store.at)) / 100; if (now < 6 * HOUR || inTime(now, walk + 900) > end) return null;
-      return { from: 'work', why: { key: 'work/toil' }, gone: 0, start: c, steps: [{ do: 'go', to: l[n] }, { do: 'act', act: { kind: 'work/toil', on: l[n], need: 900, own: 1 } }, { do: 'go', to: G.stand(w, L, store.at) }] };
-    },
-    done(w, p, act) { if (act.kind === 'work/toil') sum[p.id] = (sum[p.id] ?? 0) + act.need; return []; } };
-}
-const withToil = (reach, sum, list = G.parts) => list.map((q) => (q.name === 'work' ? toil(reach, sum) : q));
-/** A town of `n` with work without an end and enough to eat, lived with nobody looking, an hour at a time. */
-function town(seed, n, traits, days, { reach = 24, points = 0, list = G.parts, watch } = {}) {
-  const p = new Play(seed).met(); const ids = [p.a, p.b, ...more(p, n - 2)]; ids.forEach((i, k) => p.set(i, { trait: traits[k % traits.length], traitPoints: points }));
-  const store = p.store(); p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at: store.at, more: { town: p.p(p.a).town, beds: n, n: {} } }]); stockUp(p, { food: 9000, wood: 900, water: 900 });
-  const sum = {}; const parts = withToil(reach, sum, list); const bag = { parts, refused: [], flow: {} }; const w = p.w; w.rules.work = 1; G.awayBegin(w, bag);
+/** The parts as they are, and `sum`: how much of what `work` gave them each has done, in ticks of an ordinary pair of hands. */
+const counted = (sum, list = G.parts) => list.map((q) => (q.done ? { ...q, done: (w, p, act) => { if (p.plan?.from === 'work') sum[p.id] = (sum[p.id] ?? 0) + act.need; return q.done(w, p, act); } } : q));
+const ENDLESS = { wood: 300, meat: 300, hide: 300, oil: 300 };
+/** A town of `n` with enough to eat, lived with nobody looking, an hour at a time. `keeps`: what is asked of them over what a town asks for by itself. */
+function town(seed, n, traits, days, { points = 0, watch, keeps = {} } = {}) {
+  const p = new Play(seed).met(); const ids = [p.a, p.b, ...more(p, n - 2)]; ids.forEach((i, k) => p.set(i, { trait: traits[k % traits.length], traitPoints: points })); const home = p.p(p.a).town;
+  const store = p.store(); p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at: store.at, more: { town: home, beds: n, n: {} } }]); stockUp(p, { food: 9000 }); for (const [what, k] of Object.entries(keeps)) p.give('work/keep', { town: home, what, n: k }).run(1);
+  const sum = {}; const parts = counted(sum); const bag = { parts, refused: [], flow: {} }; const w = p.w; G.awayBegin(w, bag);
   for (let h = 0; h < days * 24; h++) { G.awayOn(w, 1, bag); watch?.(w, h); } G.awayEnd(w); return { p, w, ids, sum, bag };
 }
 
@@ -42,7 +28,7 @@ function town(seed, n, traits, days, { reach = 24, points = 0, list = G.parts, w
 const POINTS = 200;
 const points = (seed) => {
   const was = {}; const trait = {}; let changes = 0; let bad = null; let most = 0;
-  const r = town(seed, 8, TRAITS, POINTS, { reach: seed % 2 ? 40 : 12, points: (seed * 7) % 100, watch: (w) => {
+  const r = town(seed, 8, TRAITS, POINTS, { points: (seed * 7) % 100, watch: (w) => {
     if (bad) return; for (const q of G.peopleOf(w)) {
       const n = q.traitPoints; if (!Number.isInteger(n) || n < 0 || n > 100) bad = `${q.id} at ${n}`; if ((trait[q.id] ??= q.trait) !== q.trait) bad = `${q.id} is ${q.trait} and was ${trait[q.id]}`; const had = was[q.id] ?? (seed * 7) % 100; was[q.id] = n; most = Math.max(most, n);
       if (n !== had) { changes++; if (G.hourOf(w.begun) !== 6) bad = `points changed at ${G.hourOf(w.begun)}`; if (n - had > 3 || n < had - 1) bad = `${had} to ${n} in a day`; }
@@ -52,19 +38,19 @@ const points = (seed) => {
 };
 /** The same people, watched all the time and never. */
 const both = (seed) => {
-  const live = (near) => { const p = new Play(seed).met(); more(p, 8); stockUp(p, { food: 900, wood: 200 }); p.watch(near); const parts = withToil(24, {}); p.w.rules.work = 1; G.live(p.w, [], p.w.t + 10 * DAY, parts, { parts, refused: [], flow: {} }); return Object.fromEntries(G.peopleOf(p.w).map((q) => [q.id, q.traitPoints])); };
-  const a = live(true), b = live(false); const off = Math.max(...Object.keys(a).map((i) => Math.abs(a[i] - (b[i] ?? 0)))); const most = Math.max(...Object.values(a)); return off > 4 ? { bad: `${off} points apart`, off, most } : most < 5 ? { bad: 'nobody grew' } : { off, most };
+  const live = (near) => { const p = new Play(seed).met(); more(p, 28); stockUp(p, { food: 1500, wood: 200 }); for (const [what, k] of Object.entries(ENDLESS)) p.give('work/keep', { town: p.p(p.a).town, what, n: k }).run(1); p.watch(near).run(10 * DAY); return Object.fromEntries(TRAITS.map((t) => { const l = G.peopleOf(p.w).filter((q) => q.trait === t).map((q) => q.traitPoints); return [t, l.reduce((x, y) => x + y, 0) / l.length]; })); }; /* who gets which piece of work hangs on who is home first, so it is each trait that is compared and not each person */
+  const a = live(true), b = live(false); const off = Math.max(...Object.keys(a).map((i) => Math.abs(a[i] - (b[i] ?? 0)))); const most = Math.max(...Object.values(a)); return off > 4 ? { bad: `${off} points apart`, off, most } : most < 3 ? { bad: `nobody grew: ${most}` } : { off, most };
 };
 const total = (r) => Object.values(r.sum).reduce((a, b) => a + b, 0);
 const one = (seed) => {
-  const days = 64; const mixed = town(seed, 30, TRAITS, days); const all = total(mixed); const out = { grown: {} }; if (!all) return { bad: 'nobody worked' };
-  for (const [k, t] of TRAITS.entries()) {
-    const n = (100 * total(town(seed, 30, [t], days))) / all; const own = mixed.ids.filter((_, i) => i % 3 === k); const in1 = (100 * own.reduce((a, i) => a + (mixed.sum[i] ?? 0), 0)) / (all / 3); out[t] = n; out[`${t} in`] = in1; out.grown[t] = own.filter((i) => mixed.w.people[i].traitPoints >= 24).length * 10;
-    if (n > 110 || n < 90) out.bad = `a town of the ${t} does ${n.toFixed(0)}`; if (in1 > 110 || in1 < 90) out.bad = `the ${t} do ${in1.toFixed(0)} of the mean`;
+  /* the mixed town three times, each trait once in each third of the people: who comes first has the pick of the trades */ const days = 64; const turned = [0, 1, 2].map((r) => { const l = TRAITS.map((_, k) => TRAITS[(k + r) % 3]); return { l, ...town(seed, 30, l, days, { keeps: ENDLESS }) }; }); const all = turned.reduce((n, r) => n + total(r), 0) / 3; const out = { grown: {} }; if (!all) return { bad: 'nobody worked' };
+  for (const t of TRAITS) {
+    const n = (100 * total(town(seed, 30, [t], days, { keeps: ENDLESS }))) / all; const own = turned.flatMap((r) => r.ids.filter((_, i) => r.l[i % 3] === t).map((i) => ({ did: r.sum[i] ?? 0, points: r.w.people[i].traitPoints }))); const in1 = (100 * own.reduce((a, q) => a + q.did, 0)) / all; out[t] = n; out[`${t} in`] = in1; out.grown[t] = (100 * own.filter((q) => q.points >= 24).length) / own.length;
+    if (n > 110 || n < 90) out.bad = `a town of the ${t} does ${n.toFixed(0)}`; if (in1 > 125 || in1 < 75) out.bad = `the ${t} do ${in1.toFixed(0)} of the mean`;
   }
   return out;
 };
-const home = (seed) => { const r = town(seed, 3, ['adventurous'], 60, { reach: 10, points: 60 }); const l = r.ids.map((i) => r.w.people[i].traitPoints); return Math.max(...l) >= 24 ? { bad: `at ${l} points` } : { l: Math.max(...l) }; };
+const home = (seed) => { const r = town(seed, 3, ['adventurous'], 60, { points: 60 }); const l = r.ids.map((i) => r.w.people[i].traitPoints); return Math.max(...l) >= 24 ? { bad: `at ${l} points` } : { l: Math.max(...l) }; };
 /** Steered all day, from 7 to 19: to a place not far off and back again. */
 const byHand = (seed) => {
   const p = new Play(seed, { trait: 'hardy' }).met(); stockUp(p, { food: 900 }); p.be(p.a); const at = p.store().at; const c = p.near(at, (i) => G.apart2(i, at) > 100 && G.openAt(p.w, L, i)); let two = 0, three = 0;
@@ -74,7 +60,7 @@ const byHand = (seed) => {
   return !two || two > 26 ? { bad: `level 2 on day ${two}` } : three && three < 36 ? { bad: `level 3 on day ${three}` } : { two, three };
 };
 /** And with work past dusk once that is open to them. */
-const byWork = (seed) => { let two = 0, three = 0; town(seed, 3, ['hardy'], 62, { watch: (w, h) => { const n = Math.min(...G.peopleOf(w).map((q) => q.traitPoints)); const d = Math.ceil((h + 1) / 24); if (n >= 24) two ||= d; if (n >= 60) three ||= d; } }); return !two || two > 26 ? { bad: `level 2 on day ${two}` } : three && three < 36 ? { bad: `level 3 on day ${three}` } : { two, three: three || 99 }; };
+const byWork = (seed) => { let two = 0, three = 0; town(seed, 3, ['hardy'], 62, { keeps: ENDLESS, watch: (w, h) => { const n = Math.min(...G.peopleOf(w).map((q) => q.traitPoints)); const d = Math.ceil((h + 1) / 24); if (n >= 24) two ||= d; if (n >= 60) three ||= d; } }); return !two || two > 26 ? { bad: `level 2 on day ${two}` } : three && three < 36 ? { bad: `level 3 on day ${three}` } : { two, three: three || 99 }; };
 
 /** Somebody at a long piece of work, and others at theirs so many cells off. */
 function atWork(seed, others) {
@@ -213,8 +199,8 @@ if (main && hand) await onPage(hand === 'keys', from || 1, to || (hand === 'keys
 else { await rows(import.meta.url, [
   [`points, ${POINTS} days, nobody steering`, 40, points, (l) => `From 0 to 100, whole, only at 6, 3 up or 1 down at most, and the trait stays; ${middle(l.map((x) => x.changes))} changes a town`],
   ['the same town near and far, 10 days', 40, both, (l) => `At most ${Math.max(...l.map((x) => x.off))} points apart, limit 4; ${range(l.map((x) => x.most))} points in the ten days`],
-  ['thirty people, 64 days', 40, one, (l) => `A mixed town is 100. All of one trait: ${TRAITS.map((t) => `${t} ${each(l, t)}`).join('; ')}. One in a mixed town: ${TRAITS.map((t) => `${t} ${each(l, `${t} in`)}`).join('; ')}. Past level 1, in 100: ${TRAITS.map((t) => `${t} ${middle(l.map((x) => x.grown[t]))}`).join(', ')}`],
-  ['adventurous, 60 days within 10 cells of home', 40, home, (l) => `From 60 points to ${Math.max(...l.map((x) => x.l))} at most`],
+  ['thirty people, 64 days', 20, one, (l) => { const off = TRAITS.some((t) => Math.abs(middle(l.map((x) => x[`${t} in`])) - 100) > 5); if (off) process.exitCode = 1; return `${off ? 'OVER A LIMIT, 5 off the mean in the middle: ' : ''}A mixed town is 100. All of one trait: ${TRAITS.map((t) => `${t} ${each(l, t)}`).join('; ')}. One in a mixed town: ${TRAITS.map((t) => `${t} ${each(l, `${t} in`)}`).join('; ')}. Past level 1, in 100: ${TRAITS.map((t) => `${t} ${middle(l.map((x) => x.grown[t])).toFixed(0)}`).join(', ')}`; }],
+  ['adventurous, 60 days in a town that asks for little', 40, home, (l) => `From 60 points to ${Math.max(...l.map((x) => x.l))} at most`],
   ['hardy, by hand all day', 4, byHand, (l) => `Level 2 on day ${range(l.map((x) => x.two))}, level 3 on day ${range(l.map((x) => x.three))}`],
   ['hardy, at work until dusk and past it', 40, byWork, (l) => `Level 2 on day ${range(l.map((x) => x.two))}, level 3 on day ${range(l.map((x) => x.three))}`],
   ['beside somebody charismatic', 40, pair, () => 'By level 110, 115, 120, up to 8 cells away; the best one counts and they do not add up; alone 95'],

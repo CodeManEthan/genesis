@@ -126,7 +126,8 @@ function barred(w: World, land: LandId, c: Cell, cleared: boolean): 'open' | 'tr
   for (const x of about(c, 2, 2, 2)) if (apart2(x, c) <= 4 && (!openAt(w, land, x) || '~:='.includes(g[x]))) return 'open'; for (const x of about(c, 1, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return 'trees';
   for (const x of thingsOf(w, land)) { const d = apart2(x.at, c); if (d <= 25 && (x.beds || x.kind === 'homes/site' || x.kind === 'food/field')) return 'near'; if (d <= 4 && (x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind === 'homes/barrel')) return 'near'; }
   for (const x of thingsOf(w, land, 'work/road')) if (x.way && apart2(x.at, c) <= 900) { const walls = new Set([...wallsOf(c), doorOf(c)]); if (x.way.cells.some((q) => walls.has(q))) return 'way'; } // people have laid a way there
-  return fitsHouse(w, land, c) ? null : 'way';
+  if (!fitsHouse(w, land, c)) return 'way'; if (w.rules.jobs) for (let dv = -5; dv <= 5; dv++) for (let du = -5; du <= 5; du++) if (du * du + dv * dv <= 25 && w.done[`${land}|jobs/longhouse|${c + dv * WIDE + du}`]) return 'near'; // a long house is begun there, and whoever can end it may come later
+  return null;
 }
 /** Every cell from 4 to 22 cells away, the nearest first; not right below, where a house would hide what stands there. */
 const AROUND: readonly (readonly [number, number])[] = (() => { const l: [number, number][] = []; for (let v = -22; v <= 22; v++) for (let u = -22; u <= 22; u++) { const d = u * u + v * v; if (d >= 16 && d <= 484 && !(Math.abs(u) <= 3 && v > 0 && v < 8)) l.push([u, v]); } return l.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1] || a[1] - b[1] || a[0] - b[0]); })();
