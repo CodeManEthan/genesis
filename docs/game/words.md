@@ -536,6 +536,14 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `wolves/hunt` | button | Hunt the wolves, {who} together: {n} health between them | Hunt the wolves |
 | `wolves/hunt+` | below |  | {who} together, {n} health between them |
 | `wolves/hunt-few` | button | Hunt the wolves | Hunt the wolves |
+| `wolves/hunt-late` | button |  | Hunt the wolves |
+| `wolves/hunt-late+` | below |  | They are awake: {n} health for {who} |
+| `wolves/hunt-falls` | button |  | Hunt the wolves |
+| `wolves/hunt-falls+` | below |  | {n} health, and somebody falls |
+| `wolves/smoke-late` | button |  | Smoke out the wolves |
+| `wolves/smoke-late+` | below |  | They are awake: {n} health for two |
+| `wolves/smoke-falls` | button |  | Smoke out the wolves |
+| `wolves/smoke-falls+` | below |  | {n} health, and somebody falls |
 | `wolves/block` | button | Shut the den: it saves the big trees, not the nights | Close the wolf den |
 | `wolves/block+` | below |  | Big trees are free, nights are not safe |
 | `wolves/fell` | button | Fell the great tree: it gives {n} wood | Cut down big tree |
@@ -549,7 +557,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `wolves/needs-torch` | why not | It takes a torch in the hand, or they come back. | Needs a torch in the hand |
 | `wolves/needs-spears` | why not | It takes three in good health with spears, or two with a bow among them: {has} here. | Needs three with spears, or two and a bow. Here: {has} |
 | `wolves/asleep-under-it` | why not | The wolves still have this wood. Set lights along its edge, or see to the den. | Wolves still live here |
-| `wolves/by-day` | why not | Too early or too late. Smoke or spears: from eight in the morning until four in the afternoon. | Only from eight to four, in daylight |
 | `wolves/by-night` | why not | They are in there. The den can be shut from eight in the evening until four, while they are out. | Only from eight to four, at night |
 | `wolves/posting` | line | Setting a fire basket | Setting up a fire basket |
 | `wolves/filling` | line | Filling a fire basket | Filling a fire basket |

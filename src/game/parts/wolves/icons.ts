@@ -10,6 +10,6 @@ const WOLF = ['', '', '..j.j', '.jMjMj', '.jMMMMj', 'jMzMMMj....jj', 'jWWMMMMjjj
 const GREAT = ['....HHHHH', '..HHGGGGGHH', '.HGGGHGGGGgH', 'HGGGGGGGGgGgH', 'HGHGGGGHGGggH', 'HGGGGGGGGggHH', '.HgGgHGGgggH', '..HHgggggHH', '....kwwdk', '....kwwdk', '....kwwdk', '....kwwdk', '...kkwwddk', '..kwwkwdkddk', '..kk.kkk.kk'];
 
 export const icons: Icons = {
-  'wolves/post': icon('basket', BASKET), 'wolves/fill': icon('basket-fill', BASKET, LOG), 'wolves/smoke': icon('smoke', DEN, SMOKE), 'wolves/hunt': icon('wolf-hunt', WOLF, SPEAR.map((r) => (r ? `.${r}` : r))), 'wolves/block': icon('block', DEN, STONES), 'wolves/fell': icon('great', GREAT, AXE.map((r, i) => (i > 3 ? `....${r}` : '').slice(0, 16))),
+  'wolves/post': icon('basket', BASKET), 'wolves/fill': icon('basket-fill', BASKET, LOG), 'wolves/lay': icon('basket-wood', LOG), 'wolves/smoke': icon('smoke', DEN, SMOKE), 'wolves/hunt': icon('wolf-hunt', WOLF, SPEAR.map((r) => (r ? `.${r}` : r))), 'wolves/block': icon('block', DEN, STONES), 'wolves/fell': icon('great', GREAT, AXE.map((r, i) => (i > 3 ? `....${r}` : '').slice(0, 16))),
   'wolves/wear': icon('pelt', ['', '....jj...jj', '...jMMj.jMMj', '..jMMVMjMVMMj', '..jMVMMyMMVMVj', '.jMMVMMjMMMVVj', '.jMVMMMjMVMMMj', '.jMMMMVjMMVMMj', '.jMVMMMjMMMMVj', '.jMMMVMjMVMMMj', '.jVMMMMjMMMVMj', '..jMVMMjMMMMj', '..jVMMVjVMMVj', '...jV.jjj.Vj', '....j.....j']),
 };

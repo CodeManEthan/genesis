@@ -100,7 +100,7 @@ They never do these by themselves: start a fight, start one of the places, cross
    | `back/<from>/<to>/<good>/<n>` | Rule 7 |
 
    Only the first seven pieces of a `haul/` name are read: `carts`, `chiefs` and `lands` add one. Those that end in `/king` do not count for the one in three.
-   Only heaps with `town` this town are fetched. One put down by hand has none, and lies where it was put. While no crossing stands, felled heaps within 5 cells of `landing` or `narrows` are left alone as well, and so are heaps within 3 cells of a stretch in hand.
+   Only heaps with `town` this town are fetched. One put down by hand has none, and lies where it was put. While no crossing stands, heaps of wood, stone or withies within 5 cells of `landing` or `narrows` are left alone as well, since a way over is made of those, and so are heaps within 3 cells of a stretch in hand.
    Stone and peat come by hauling and by other parts' tasks. If nobody can bring one, the panel says so beside the number.
    **The yard matters more than it looks.** Without it nobody in a town of thirty becomes a good builder, and every house stays rough (**measured**).
 7. **Hauling, full both ways.** Between two towns of one land, for somebody grown, one in three of a town at once and at least one. Water is never hauled.

@@ -30,13 +30,13 @@ Owns `src/game/parts/wolves/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `sh
 | --- | --- | --- | --- | --- | --- |
 | `wolves/post`, 2 | `state` 0, within 2.4 cells of a spot | The spot | 933 | 3 wood | The post, burning 6,600 ticks: a deep basket packed close, one wood a night, slower than an open fire |
 | `wolves/fill`, 2 | Within 2.4 cells of a post with under 600 ticks left | The post | 20 | 1 wood | `burn` 6,600 |
-| `wolves/smoke`, 3 | `state` 0 or 1, hour 8 to 16, within 3 cells of the den | The den | 3,200 | 9 wood, rule 8 | Rule 8 |
+| `wolves/smoke`, 3 | `state` 0 or 1, at any hour, within 3 cells of the den | The den | 3,200 | 9 wood, rule 8 | Rule 8 |
 | `wolves/hunt`, 3 | The same | The den | 1,200 | Rule 9 | Rule 9 |
 | `wolves/block`, 2 | `state` 0 or 1, hour 20 to 4, within 3 cells, a torch in the hand | The den | 1,200 | 3 stone, or else 3 wood | Rule 10 |
 | `wolves/fell`, 4 | `state` over 0, within 2.4 cells of a great tree | The tree | 360 | | `gone`, and a `hands/heap` of 10 wood of the feller's town |
 | `wolves/wear`, 3, `own` | Within 2.4 cells of a pelt | The pelt | 40 | | `wear: 'pelt'`; what was worn before is left there |
 
-Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cells (`whereIs`). `ready` adds them up and asks again for the hour and the people; false keeps the work. Hunting and smoking are `trade: 'hunter'`, the post, the block and felling `'builder'`; the rest is nobody's. `done` takes one `goods` from each holder, nearest first, then by number. A spear or a bow on the belt counts like one in the hand, and full arms can use neither: `hands/full`. `whyNot` names what is missing, `hands/needs`; for `wolves/fell` in `state` 0, `wolves/asleep-under-it`.
+Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cells (`whereIs`). `ready` adds them up and asks again for the people, and for the hour at the block; false keeps the work. Hunting and smoking are `trade: 'hunter'`, the post, the block and felling `'builder'`; the rest is nobody's. `done` takes one `goods` from each holder, nearest first, then by number. A spear or a bow on the belt counts like one in the hand, and full arms can use neither: `hands/full`. `whyNot` names what is missing, `hands/needs`; for `wolves/fell` in `state` 0, `wolves/asleep-under-it`.
 
 ## Rules
 
@@ -69,9 +69,11 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 11. **Over** when `state` changes: news of weight 3; `deed` 3 for whoever finished it, 1 for the others who took part: whoever set the other baskets, the hunters, the second at the smoke, those within 3 cells at the block. From 1 it can still become 2 or 3. In 2 only light helps. When it is settled, whoever was still on the way to hunt with them stops.
 12. **Afterwards.** `state` 1: the howl says that they stay behind the fires. `state` 3: no howl, and four deer about the den at dusk.
 
+    **At any hour.** From 8 to 16 they sleep in the den. Outside of that the smoke and the hunt cost 2 health more in all, and the button says that they are awake (`-late`). The price is the one of the moment it was pressed (`data` 1), however late the work ends. When somebody would be left with 2 health or less, the button says that somebody falls (`-falls`).
+
 ### Those nobody is steering
 
-13. They begin none of this. Tasks, both `trade: 'builder'`: once one post stands, `wolves/post-<land>`, 2 hands, rank 5 (store, take 2 wood, go, build; two of them have enough), and the same work fills a basket that burnt out while the edge isn't lit yet. They go only over dry ways; `wolves/fell-<tree>`, 2 hands, rank 6, when `lacks` names wood, `state` is over 0 and the town's store is on that bank within 40 cells.
+13. They begin none of this. Tasks, both `trade: 'builder'`: once one post stands, `wolves/post-<land>`, 1 hand, rank 5: what is missing of the 3 wood goes there first, two at a time (`wolves/lay`, a heap of nobody's, so that it is not carried home again), and the last walk brings the rest and builds. The same work fills a basket that burnt out while the edge isn't lit yet. They go only over dry ways, round by the trunk or the bridge when the shortest way leads through the shallows (`offers.river.by`), and home the same way; `wolves/fell-<tree>`, 2 hands, rank 6, when `lacks` names wood, `state` is over 0 and the town's store is on that bank within 40 cells.
 14. **Alone:** the lights and the block.
 
     **The story's step.** While `state` is 0 in `l0_0`, `goal` answers `wolves/far-wood` with how many burn, and the first of the three spots of rule 7 without a fire, the middle one before the others; after that null. Nothing waits for it.

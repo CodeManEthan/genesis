@@ -89,18 +89,18 @@ function offersFor(w: World, p: Person): Offer[] {
   const add = (act: Act, rank: number, s: Say, more: Partial<Offer> = {}) => { out.push({ act, say: s, ...more, rank: more.whyNot ? 9 : rank }); };
   if (torchLeft(w, p) < LOW) {
     const rank = !dark ? (hourOf(w.t) === 18 && !litAt(w, land, c) ? 4 : 9) : p.hand === 'torch' ? 3 : litAt(w, land, c) ? 7 : 2;
-    add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { make: 'hands', cost: { wood: 1 }, ...(has.wood ? {} : { whyNot: lack(w, p, 'wood', 1)! }) }); if (dark && !has.wood) add(sticksAct(c), rank, swap(p, 'sticks'), { make: 'hands' });
+    add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { is: 'light', make: 'hands', cost: { wood: 1 }, ...(has.wood ? {} : { whyNot: lack(w, p, 'wood', 1)! }) }); if (dark && !has.wood) add(sticksAct(c), rank, swap(p, 'sticks'), { is: 'light', make: 'hands' });
   }
   if (p.hand === 'torch') add({ kind: 'night/douse', on: c, need: 10, own: 1 }, 9, say('night/douse'));
   for (const x of thingsOf(w, land)) {
     const fire = x.kind === 'hands/fire'; if (!fire && x.kind !== 'night/post') continue; const d = apart2(x.at, c); if (d > 5 || sideOf(w, land, x.at) !== side) continue;
     if (left(w, x) < LOW) {
-      if (fire) { if (!has.wood && nearBy(w, p, 'wood')) add({ kind: 'night/feed', on: x.id, need: 20, data: 0 }, 3, say('night/feed'), { cost: { wood: 1 } }); if (source(w, p, 'peat')) add({ kind: 'night/feed', on: x.id, need: 20, data: 1 }, 3, say('night/feed-peat'), { cost: { peat: 1 } }); }
-      else { const oil = source(w, p, 'oil'); const wood = source(w, p, 'wood'); if (oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 1 }, 3, say('night/fill-oil'), { cost: { oil: 1 } }); if (wood || !oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 0 }, 3, say('night/fill'), { cost: { wood: 1 }, ...(wood ? {} : { whyNot: say('night/no-wood') }) }); }
+      if (fire) { if (!has.wood && nearBy(w, p, 'wood')) add({ kind: 'night/feed', on: x.id, need: 20, data: 0 }, 3, say('night/feed'), { is: 'light', cost: { wood: 1 } }); if (source(w, p, 'peat')) add({ kind: 'night/feed', on: x.id, need: 20, data: 1 }, 3, say('night/feed-peat'), { is: 'light', cost: { peat: 1 } }); }
+      else { const oil = source(w, p, 'oil'); const wood = source(w, p, 'wood'); if (oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 1 }, 3, say('night/fill-oil'), { is: 'light', cost: { oil: 1 } }); if (wood || !oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 0 }, 3, say('night/fill'), { is: 'light', cost: { wood: 1 }, ...(wood ? {} : { whyNot: say('night/no-wood') }) }); }
     }
     if (dark && burns(w, x) && x.light!.to >= 0) add({ kind: 'night/out', on: x.id, need: 20 }, 9, say(fire ? 'night/out' : 'night/out-post'));
   }
-  const oil = has.oil ? 1 : 0; const wood = 2 - oil; add({ kind: 'night/post', on: c, need: 400, data: oil }, 8, say(oil ? 'night/post-oil' : 'night/post'), { make: 'spot', give: { k: 'night/post', d: {} }, cost: oil ? { wood, oil } : { wood }, ...((has.wood ?? 0) >= wood ? {} : { whyNot: lack(w, p, 'wood', wood)! }) });
+  const oil = has.oil ? 1 : 0; const wood = 2 - oil; add({ kind: 'night/post', on: c, need: 400, data: oil }, 8, say(oil ? 'night/post-oil' : 'night/post'), { is: 'light', make: 'spot', give: { k: 'night/post', d: {} }, cost: oil ? { wood, oil } : { wood }, ...((has.wood ?? 0) >= wood ? {} : { whyNot: lack(w, p, 'wood', wood)! }) });
   return out;
 }
 

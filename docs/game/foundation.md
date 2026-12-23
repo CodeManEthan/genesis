@@ -291,11 +291,14 @@ export const OWNERS: Record<string, readonly PartName[]> = {
 };
 
 /* ---- a part ---- */
+/** What an offer comes to, as far as the order of the buttons asks. `lift` picks goods up, `put` puts them into something, `lay` on the ground; `sleep` in a bed or by a fire; `light` gives light where it is dark; `pick` takes food from what grows there. */
+export type Sort = 'lift' | 'put' | 'lay' | 'sleep' | 'light' | 'pick';
 /** Something whoever is being controlled could do from where they stand: the mark, the button and the line. */
 export interface Offer {
   act: Act; say: Say; cost?: Goods; whyNot?: Say;
   give?: { k: Kind; d: unknown }; // the button sends this entry and not `world/act`: lifting, putting down, sleeping
   make?: 'hands' | 'spot'; // it can be made anywhere from what they have: it is behind "Make" and not among the buttons. 'spot': where it goes is picked first, and `give` is sent with that cell as `at`. Missing: it is for whoever stands next to something
+  is?: Sort; // said by its part, for the order of the buttons
   uses?: Good; // it goes out of their arms, or off their cart, into something that stands there: a store, a barrel, a house that is being built
   rank?: number; // lower is shown first. 1 a person in need, 2 something at this very spot, 5 plain (left out), 8 anywhere at all, 10 only when nothing better is left
 }
@@ -487,7 +490,8 @@ Shown is what is there and what is eaten in a day. Nowhere is it said how long i
 - **A tool they have with them is enough**, in the hand or on the belt (`has`, `armed`). Full arms cannot use it (`full`, `wields`): the offer stays, with `hands/full`. Whoever nobody steers lays the load down and does it (`frees`). A tool that is new goes into a free hand, else on the belt (`takes`).
 - **What is missing** is said with the same words by every part: `needs` and `lack`. `lack` is for what has to be in the arms, and says whether it lies near.
 - **What can be made anywhere** has `make`. For `'spot'` the part has `fits`, and its `entry` takes `{ at }`: `standBy` finds where to stand, `goAnd` makes the steps. Without `at` it is their own cell or the ground before them.
-- **`offersOf` gives everything**, by rank. `shown(w, p, offers, last)` picks the buttons out of it and says in which order, once for all parts: danger, somebody in need, a bed in the dark, light, then what follows from the last act, then the ranks. A part never sorts, and gives `rank` only against its own kind of thing. `last` is what was pressed and done last, and null once they have walked on.
+- **`Offer.is`** says what an offer comes to, where the order asks for it: picking up, putting into something, laying down, sleeping, light, picking food. The part sets it. The order knows no kind and no part by its name.
+- **`offersOf` gives everything**, by rank. `shown(w, p, offers, last)` picks the buttons out of it and says in which order, once for all parts: danger, somebody in need, a bed in the dark, light, then what follows from the last act, then the ranks. A part never sorts, and gives `rank` only against its own kind of thing. `last` is what was pressed and done last, by the same words, or 'work', and null once they have walked on.
 
 ### The story's next step
 

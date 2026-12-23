@@ -8,7 +8,7 @@ import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
 import { spotPic } from '../parts/life/art.ts';
 import { larderOf, pileOf, type Larder } from '../parts/life/larder.ts';
-import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type LandId, type News, type Offer, type Person, type PersonId, type Say, type SquadId, type ThingId, type TownId, type World } from '../types.ts';
+import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type LandId, type News, type Offer, type Person, type PersonId, type Say, type Sort, type SquadId, type ThingId, type TownId, type World } from '../types.ts';
 import { farGoal, makeFramer, seasonOf, type Seen } from './frame.ts';
 import { cellAt, cellPx, headToward, tapGo, type Px, type Why } from './ground.ts';
 import type { Session } from './session.ts';
@@ -41,7 +41,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   const { canvas, calm } = o; const stage = canvasStage(canvas); const framer = makeFramer(); const heading = { current: 0 }; const keys = new Set<string>();
   let s: Session | null = null; let w: World | null = null; let map: GenesisMap | null = null; let mapFor: (w: World, l: LandId) => GenesisMap = () => map!; let land: LandId = 'l0_0'; let lens: Lens | null = null; const cam: Cam = { zoom: 1, cx: 0, cy: 0 }; const hold: Hold = { ox: 0, oy: 0, lx: 0, ly: 0, held: false };
   let follows = true; let glide: Glide | null = null; let picked: Picked = null; let running = false; let covered = false; let raf = 0; let last = 0; let drawnAt = 0; let owed = 0; let touched = performance.now(); let sent = 0; let beat = 0; let told = 0; let lastUi = -1e9; let lift = 0; let first = true; let full = FULL_PEOPLE; let lateFor = 0;
-  let hint: { text: string; till: number } | null = null; let news: { n: News; till: number } | null = null; let heard = 0; let seen: Seen | null = null; let list: Offer[] = []; let goal: Goal | null = null; let asleep = false; let nobody: Ui['nobody'] = null; let putAt = 0; let held = false; let covers: DOMRect | null = null; let shifted = false; let means: Act['on'] | null = null; let bound: { to: Cell; plan: Person['plan'] } | null = null; const been = { walked: false, wide: false, picked: false, far: false, tapped: false }; let strode = 0; let walk: Walk = 'ring'; let placing: Placing | null = null; let tried: string | null = null; let doneLast: string | null = null; let doneAt: Cell = 0; let under: { kind: string; key: string; who: PersonId } | null = null; let hinting: Px | null = null; const marks: { x: number; y: number; id?: Picked; place?: string }[] = [];
+  let hint: { text: string; till: number } | null = null; let news: { n: News; till: number } | null = null; let heard = 0; let seen: Seen | null = null; let list: Offer[] = []; let goal: Goal | null = null; let asleep = false; let nobody: Ui['nobody'] = null; let putAt = 0; let held = false; let covers: DOMRect | null = null; let shifted = false; let means: Act['on'] | null = null; let bound: { to: Cell; plan: Person['plan'] } | null = null; const been = { walked: false, wide: false, picked: false, far: false, tapped: false }; let strode = 0; let walk: Walk = 'ring'; let placing: Placing | null = null; let tried: string | null = null; let doneLast: Sort | 'work' | null = null; let doneAt: Cell = 0; let under: { is?: Sort; kind: string; key: string; who: PersonId } | null = null; let hinting: Px | null = null; const marks: { x: number; y: number; id?: Picked; place?: string }[] = [];
   const me = (): Person | null => (s && w ? steered(w)[0] ?? null : null); const now = (): number => performance.now(); const touch = (): void => { touched = now(); };
 
   /* ---- the screen ---- */
@@ -73,12 +73,12 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** One thing to do among the others, however its words or its price change. */
   const nameOf = (x: Offer): string => `${x.give?.k ?? x.act.kind}|${x.say.key}|${x.say.with?.what ?? ''}`;
   function act(x: Offer): void {
-    if (x.whyNot) { say(words(x.whyNot)); tried = `${nameOf(x)}|${words(x.whyNot)}`; return; } const p = me(); if (x.give) { give(x.give.k, x.give.d); did(x.give.k); } else { give('world/act', x.act satisfies Act); if (p) under = { kind: x.act.kind, key: doneKey(p, x.act), who: p.id }; }
+    if (x.whyNot) { say(words(x.whyNot)); tried = `${nameOf(x)}|${words(x.whyNot)}`; return; } const p = me(); if (x.give) { give(x.give.k, x.give.d); did(x); } else { give('world/act', x.act satisfies Act); if (p) under = { is: x.is, kind: x.act.kind, key: doneKey(p, x.act), who: p.id }; }
   }
   /** The last button whose work was done: once the work is over and nothing of it is left half done. */
   /** The last button whose act was done, until they have gone some steps from there. */
-  function did(k: string): void { const p = me(); if (!p || !w) return; doneLast = k; doneAt = placeOf(w, p); }
-  function finished(p: Person | null): void { if (doneLast && p && w && apart2(placeOf(w, p), doneAt) > 4) doneLast = null; if (!under || !w || s?.waiting()) return; if (p?.id !== under.who) { under = null; return; } const q = p.plan?.steps.some((x) => x.do === 'act' && x.act.kind === under!.kind); if (q || p.plan) return; if (!w.done[under.key]) did(under.kind); under = null; }
+  function did(x: Pick<Offer, 'is'>): void { const p = me(); if (!p || !w) return; doneLast = x.is ?? 'work'; doneAt = placeOf(w, p); }
+  function finished(p: Person | null): void { if (doneLast && p && w && apart2(placeOf(w, p), doneAt) > 4) doneLast = null; if (!under || !w || s?.waiting()) return; if (p?.id !== under.who) { under = null; return; } const q = p.plan?.steps.some((x) => x.do === 'act' && x.act.kind === under!.kind); if (q || p.plan) return; if (!w.done[under.key]) did(under); under = null; }
 
   /* ---- where something goes ---- */
   const mayGo = (x: Offer, at: Cell): Say | null => { const p = me(); const k = x.give?.k ?? x.act.kind; return p && w ? parts.find((q) => k.startsWith(`${q.name}/`))?.fits?.(w, p, k as Parameters<NonNullable<(typeof parts)[number]['fits']>>[2], at) ?? null : null; };
@@ -88,7 +88,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (picked) pick(null); hint = null; placing = { offer: x, at, why: mayGo(x, at) }; follows = true; if (isWide()) home(); touch(); lastUi = -1e9;
   }
   function moveTo(at: Cell): void { if (!placing) return; const [col, row] = [at % WIDE, Math.floor(at / WIDE)]; if (col < 1 || row < 1 || col > WIDE - 2 || at >= WIDE * (HIGH - 1)) return; touch(); placing = { ...placing, at, why: mayGo(placing.offer, at) }; lastUi = -1e9; }
-  function here(): void { const q = placing; if (!q) return; const why = mayGo(q.offer, q.at); if (why) { moveTo(q.at); return; } placing = null; if (q.offer.give) { give(q.offer.give.k, { ...(q.offer.give.d as object | null), at: q.at }); did(q.offer.give.k); } else act({ ...q.offer, act: { ...q.offer.act, on: q.at } }); }
+  function here(): void { const q = placing; if (!q) return; const why = mayGo(q.offer, q.at); if (why) { moveTo(q.at); return; } placing = null; if (q.offer.give) { give(q.offer.give.k, { ...(q.offer.give.d as object | null), at: q.at }); did(q.offer); } else act({ ...q.offer, act: { ...q.offer.act, on: q.at } }); }
   function unplace(): void { placing = null; touch(); lastUi = -1e9; }
   function be(id: PersonId): void {
     if (!s || !w) return; const p = w.people[id]; if (!p) return; placing = null; const far = p.land !== land; if (far) { s.give('world/look', p.land); land = p.land; } give('world/be', id); const moved = shifted; shifted = false; pick(null); follows = true;
@@ -207,7 +207,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     let food: Ui['food'] = null; const who = p ?? all[0]; if (who) food = larderOf(w, ask.life.storeOf(w, who.id));
     const step = p?.plan?.steps[0]; let doing: Ui['doing'] = null; if (p?.plan && step) { if (step.do === 'act') doing = { text: words(p.plan.why), k: Math.min(1, (w.done[doneKey(p, step.act)] ?? 0) / (step.act.need * 100)) }; else if (step.do === 'sleep') doing = { text: 'Asleep', k: null }; }
     const offers = step?.do === 'act' ? list.filter((x) => x.act.kind !== step.act.kind) : list; const { near, make } = p && at ? shown(w, p, offers, doneLast) : { near: [], make: [] }; if (placing) { if (!at || isWide()) placing = null; else { const live = make.find((x) => nameOf(x) === nameOf(placing!.offer)); placing = { ...placing, offer: live ?? placing.offer, why: live?.whyNot ?? mayGo(placing.offer, placing.at) }; } }
-    if (hint && (hint.till < now() || (tried && !offers.some((x) => x.whyNot && `${nameOf(x)}|${words(x.whyNot)}` === tried)))) { hint = null; tried = null; } // a reason that no longer holds is not said if (news && news.till < now()) news = null;
+    if (hint && (hint.till < now() || (tried && !offers.some((x) => x.whyNot && `${nameOf(x)}|${words(x.whyNot)}` === tried)))) { hint = null; tried = null; } /* a reason that no longer holds is not said */ if (news && news.till < now()) news = null;
     if (picked && !(picked in w.people) && !(picked in w.things) && !(picked in w.towns) && !(picked in w.squads)) pick(null);
     o.ui({ beat, day: dayOf(w.t) + 1, hour: hourName((7 + w.t / HOUR) % 24), food, me: p, town: who ? w.towns[who.stays ?? who.town]?.name ?? '' : '', offers, near, make, placing, doing, goal, news: news?.n ?? null, hint: hint?.text ?? null, reach: isWide() ? 'wide' : reach(), held: follows, away: away(), been: { ...been }, dark: seen?.dark ?? 0, danger: !!p && (w.sightings.some((x) => x.land === land && x.step > 0) || !!seen?.things.some((x) => x.kind === 'boar/boar' && apart2(whereIs(w!, x), placeOf(w!, p)) <= 144)), picked, asleep, nobody, trouble: s.trouble(), v: seen });
   }
