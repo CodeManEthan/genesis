@@ -209,7 +209,7 @@ export const reach = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'fo
 function shaken(w: World, land: LandId): void { for (const p of peopleIn(w, land)) if (p.plan?.steps[0]?.do === 'go') settle(w, p); w.lands[land].stamp++; moves.all++; }
 /** Whoever stands where walls are now steps out of them. */
 function stepOut(w: World, x: Thing): void {
-  for (const p of peopleIn(w, x.land)) { const c = cellOf(p.u, p.v); if (!x.shut!.includes(c)) continue; const to = stand(w, x.land, c, modeOf(p)); p.u = uOf(to); p.v = vOf(to); if (p.plan) p.plan.start = to; }
+  for (const p of peopleIn(w, x.land)) { const c = cellOf(p.u, p.v); if (!x.shut!.includes(c)) continue; const to = stand(w, x.land, c, modeOf(p)); p.u = uOf(to); p.v = vOf(to); if (p.plan) p.plan.start = to; stir(w, p); }
   for (const q of Object.values(w.squads)) if (q.land === x.land && x.shut!.includes(q.trail[0])) q.trail[0] = stand(w, x.land, q.trail[0]);
 }
 /** How far along its way a walk was when somebody last asked. A walk is asked after many times a tick and only ever goes on, so the next answer begins where the last one ended and not at the start.
