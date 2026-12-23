@@ -245,7 +245,7 @@ function campHere(w: World, p: Person, c: Cell): Plan {
 function next(w: World, p: Person): Plan | null {
   if (!isDark(w.t) || p.trip || !isAble(w, p)) return null; const { land } = p; const c = placeOf(w, p); const torch = p.hand === 'torch'; const sits = sliceOf(w).watched[mineOf(p)];
   if (sits && sits[0] === p.id && sits[1] === dayOf(w.t)) { const t = w.towns[mineOf(p)]; const q = t.land === land ? watch(w, p, t) : null; if (q) return q; }
-  const by = thingLit(w, land, c); const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
+  const by = lampsOf(w, land).some((x) => burns(w, x) && apart2(x.at, c) <= x.light!.r * x.light!.r && sideOf(w, land, x.at) === sideOf(w, land, c)); /* a fire over the river is nothing to lie down by */ const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
   if (cold && warmAt(w, land, c, 5)) return plan(w, p, 'night/dry', [{ do: 'wait', ticks: 200 }]);
   if (by && !cold) { // home is over dark water: they lie down by this fire, or `hands` would send them through it
     const s = w.things[others.life.storeOf(w, p.id)]; const f = s?.land === land && sideOf(w, land, s.at) !== sideOf(w, land, c) && !others.river.dry(w, land, c, s.at) ? offers.fireBy(w, land, c) : null; if (f && others.homes.bedBy(w, p.id)) return null; // `homes` puts them to bed

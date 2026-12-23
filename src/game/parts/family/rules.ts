@@ -16,6 +16,7 @@ export const TOGETHER = 6; // looks, two a day: three days and nights at one pla
 export const STORED = 3; // portions in the store for each of them and for the child, before the meal of the morning: that meal, and half of the next. With one meal two people had more children than they could feed, and with two they stopped at four people
 export const MOUTHS = 3; // children at most for each grown person of a town: what is in the store one morning does not say who fills it, and with nine mouths two people went hungry
 export const APART = 4; // days at least from one child of a couple to their next
+const FIRE = 7; // how far the fire of whoever waits to be found lights: as any other, so somebody can spend the night beside it. With three cells it was light there and not warm
 const LOOKS: readonly number[] = [6, 21]; // the hours at which it is seen who is near whom: by day everybody is out at something, and where exactly is only known of a land that somebody looks at
 const BESIDE = 144; const SEARCH = 12; // squares of cells; how many of a crowd somebody looks at
 const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what grows in the woods
@@ -83,7 +84,7 @@ function laysOut(w: World, land: LandId): Effect[] {
   const l = spotsOf(w, land).map(({ at, over, trade }, i): Effect => {
     const n: Thing['n'] = { trade, wants: over || trade === 'fisher' ? 1 : 2, /* a fish takes two minutes */ name: names[i] ?? 'Wren', look: roll(w.seed, 'family/look', `${land}|${i}`, 0) % 1_000_000, born: day - 5 * YEAR - pick('born', i, 6 * YEAR + 1), trait: TRAITS[pick('trait', i, TRAITS.length)], points: 48 + pick('points', i, 103), asked: 0 };
     const roams = i === 3 || i === 5 ? legsOf(w, land, at) : null; if (roams) Object.assign(n, { a: at, b: roams[0], c: roams[1], from: at, t0: w.t });
-    return { do: 'thing', kind: 'family/loner', land, at, more: { light: { r: 3, to: roams ? w.t : -1 }, n } };
+    return { do: 'thing', kind: 'family/loner', land, at, more: { light: { r: FIRE, to: roams ? w.t : -1 }, n } };
   });
   return [...l, { do: 'slice', value: { ...s, laid: { ...s.laid, [land]: 1 } } satisfies Slice }];
 }
@@ -96,7 +97,7 @@ function legsOf(w: World, land: LandId, at: Cell): [Cell, Cell] | null {
 function roam(w: World, land: LandId): Effect[] {
   const h = hourOf(w.t); const out: Effect[] = []; if (h !== 18 && (h < 7 || h > 16 || h % 3 !== 1)) return out;
   for (const x of thingsOf(w, land, 'family/loner')) {
-    if (x.n.b === undefined) continue; if (h === 18) { out.push({ do: 'set', id: x.id, set: { light: { r: 3, to: w.t + 12 * HOUR } } }); continue; }
+    if (x.n.b === undefined) continue; if (h === 18) { out.push({ do: 'set', id: x.id, set: { light: { r: FIRE, to: w.t + 12 * HOUR } } }); continue; }
     if (x.n.asked === 1 || peopleIn(w, land).some((p) => apart2(aboutAt(w, p), x.at) <= 196)) continue; const spots = [x.n.a, x.n.b, x.n.c].map(Number); const to = spots[(spots.indexOf(x.at) + 1) % 3]; if (openAt(w, land, to) && reach(w, land, x.at, to)) out.push({ do: 'set', id: x.id, set: { at: to, n: { from: x.at, t0: w.t } } });
   }
   return out;

@@ -16,7 +16,7 @@ Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `ic
 
 | Kind | What it is |
 | --- | --- |
-| `family/loner` | Somebody alone by a small fire, `light: { r: 3, to: -1 }`. `n: { trade, wants, name, look, born, trait, points, asked }`, and for whoever is on the move `a`, `b`, `c`, `from`, `t0`. Not a person yet: they eat nothing, nothing happens to them, and they wait for as long as it takes |
+| `family/loner` | Somebody alone by a small fire, `light: { r: 7, to: -1 }`, a fire like any other: whoever is out there can sleep beside it. `n: { trade, wants, name, look, born, trait, points, asked }`, and for whoever is on the move `a`, `b`, `c`, `from`, `t0`. Not a person yet: they eat nothing, nothing happens to them, and they wait for as long as it takes |
 
 1. **Where.** Laid down in the first moment that is lived in the home land, so that whoever and whatever a game begins with keep their numbers. Four to six, all four trades among them: one near on the bank of `home` (12 to 26 cells from it), one further off, one over the river near and one far, and up to two more, one on each side. On open grass with room round it that can be reached, 12 cells from the first camps, the thicket and the den, 10 from each other, off the boar's ground. Farmers and hunters by the woods, fishers by the water. Of these the fourth and the sixth are on the move: three spots, 6 to 12 cells apart. By day they go on to the next every third hour, unless somebody is within 14 cells or they have been asked. At night they have a fire like the others.
 2. **What they want**, and the way to get it alone:
@@ -28,18 +28,18 @@ Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `ic
    | `fisher` | fisher | fish | a line, at the water |
    | `forager` | farmer | berries, `food` in the code | picking in the woods |
 
-   Two loads on the bank of home and one over the river, where one load is all that gets through the shallows. `WISHES` has a list for each trade: a cooked good goes in there beside the raw one.
-3. **`family/ask`** `{ at }`, an entry: "Talk to Wren", for somebody grown within 3.3 cells on that bank. They say who they are and what they want, as news of weight 2, and their card says it from then on. It costs nothing. With something in the arms it comes after laying that down.
-4. **`family/give`**, act, `own`, 30 ticks, on them: the price is on the button. When something is missing it is gray and says what. When the tribe has no free bed the small line says "No bed for Wren yet", and it can be pressed all the same. `join` to the town of whoever gave it, with the trait, the look, the age (5 to 11 years) and 48 to 150 points in their trade, which is good and not a master; a hunter has the spear that was seen beside them. Then `lead/come`: they go with whoever found them. Where they cannot be taken along they walk to the store of the tribe by themselves (`family/home`), over whatever way there is.
+   Two loads on the bank of home, and one of fish, which takes two minutes to catch. One over the river, where one load is all that gets through the shallows. Once they have been asked, their card says where it can be had. `WISHES` has a list for each trade: a cooked good goes in there beside the raw one.
+3. **`family/ask`** `{ at }`, an entry: "Talk to Wren", for somebody grown within 3.3 cells on that bank. They say who they are and what they want, as news of weight 2, and their card says it from then on. It costs nothing. It is the first button, but after a bed at night and a house begun close by, and with something in the arms after laying that down.
+4. **`family/give`**, act, `own`, 30 ticks, on them: the price is on the button. When something is missing it is gray and says how much there is of how much. When the tribe has no free bed the small line says "Comes, no bed yet", and it can be pressed all the same. `join` to the town of whoever gave it, with the trait, the look, the age (5 to 11 years) and 48 to 150 points in their trade, which is good and not a master; a hunter has the spear that was seen beside them. Then `lead/come`: they go with whoever found them. Where they cannot be taken along they walk to the store of the tribe by themselves (`family/home`), over whatever way there is. It is said which of the two it is.
 5. **Nobody comes by themselves,** open or closed.
 
 ## Couples and children
 
 6. **A couple.** At 6 and at 21, when everybody is home, it is looked at who is within 12 cells of whom. Whoever has nobody keeps one other of their town in mind, the nearest, and counts: one more when they are near, one less when not. At six looks (`TOGETHER`), three days, the two are a couple, and it is said. Any two grown people can be one, also whoever is being controlled, and nobody chooses it. Never a parent and their child, nor two who share a parent (`kin`). It ends when one dies or goes to live in another town.
    By day they are out at work, and where exactly is only known of a land that somebody looks at. With four looks a day the same town had its couples four days earlier when nobody watched.
-7. **A child.** At `dawn`, one for each town at most: a couple, both there and on their feet, whose last child is four days old or more (`APART`), the one with the fewest children first; a free bed; and enough to eat. No chance and no other wait.
+7. **A child.** In the hour of 6, after the meals of the morning, so that the store card and what is eaten agree; one for each town at most: a couple, both there and on their feet, whose last child is four days old or more (`APART`), the one with the fewest children first; a free bed; and enough to eat. No chance and no other wait.
    - **A free bed:** the beds of the houses of the town (`HOUSES`: the house and the long house, and nothing that is only a roof for a night) are more than all its people, wherever they are, and its guests.
-   - **Enough to eat:** three portions in the store for each of them and for the child, before the meal of the morning: that meal and half of the next (`STORED`). Nobody of the town is hungry. And no more than three children for each grown person (`MOUTHS`).
+   - **Enough to eat:** three portions in the store for each of them and for the child, counted with the meal the others have just had: that meal and half of the next (`STORED`). Nobody of the town is hungry. And no more than three children for each grown person (`MOUTHS`).
    The child has the look of one parent, the trait of one of them in three of four, and a name nobody living has.
 8. **Found people may be more than the beds.** Then no child comes until there is a bed for everybody and one more.
 9. **The player's part is the houses:** nobody else decides where one goes. A good one has three beds.
@@ -89,7 +89,7 @@ They are a couple on the third day. A free bed waits three days for a child. Two
 | Two together, 12 | A couple after a day, or none after ten; kin; two partners; a couple of one |
 | Who lives apart, 6 | A couple of two who are never at one place; a second child within four days; none in time |
 | No child without a bed, 18, open, far and closed | More people than beds of houses by birth, or a roof for a night counts, or nobody is born though one is free |
-| Enough to eat, 6 | One is born with four loads for three, while somebody is hungry, or as the seventh of two; or none is with five |
+| Enough to eat, 6 | One is born with two loads left for three, while somebody is hungry, or as the seventh of two; or none is with three |
 | Closed for a night, a week, a year | Somebody who waited joins or is gone, or more are born than beds |
 | Closed while something is given; a new partner; only children left | They join while it is closed; another child within four days; nobody grown is there after six days |
 | Grown at five; small ones; learning; nature; left alone | As each row says |
