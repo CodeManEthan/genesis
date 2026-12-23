@@ -483,8 +483,11 @@ No rule set changed its number: none of the three had been played outside these 
 | The fence always from the same end | Where water lies beside that end there is no grass to set it from, in 3 of 200 valleys: then the next cell with a safe place comes first |
 | A hurdle set while standing on its cell: the work went by and nothing came of it | The button says that somebody stands where it goes |
 | Dazed for 60 ticks, a thrust taking 40 | 80, and a thrust that has begun is let finish: with a tree between, the walk to him alone takes half of it |
-| He charged from where he lay. The thicket is full of trees, so 1,454 of 1,660 pickings beside him went through untouched while the button named a price | He goes round to where nothing stands between. The price is true at 1,844 places tried, 49 of which he cannot get at, and there the button names none. The tree is still the careful way: a step behind one while he scrapes |
+| He charged from where he lay. The thicket is full of trees, so 1,454 of 1,660 pickings beside him went through untouched while the button named a price | He goes round to where nothing stands between. The price is true at 1,844 places tried, 30 of which he cannot get at, and there the button names none. The tree is still the careful way: a step behind one while he scrapes |
 | Going round to any cell with a clear line, chosen again each second | Within three cells of them, or he forgets them on arriving; and he stays with whom he set out for, or he walks to and fro between two people for ever |
+| He ran into whoever stood in his line, also whom he meant to let be: aiming at one, he hit another again and again, up to 8 health for one press | Whom he lets be he runs past, unless it is them he is after |
+| The price while he walks to food, from where he is | From every cell he still comes by |
+| Food thrown from his own ground, with no price: he came to their feet and charged | Only from the grass, and the button says so |
 | Food for him only through `hands/down`, last in "More" | A button of this part, `boar/feed` |
 | The card with "Go there", the only button on it, which walked them onto him | To the edge of his ground |
 | The next hurdle shown only within reach | The whole line, and a ring where to stand |

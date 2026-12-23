@@ -4,11 +4,11 @@ export const text: Record<string, string> = {
   pick: 'Pick two loads of berries', 'pick-eats': 'Pick two loads of berries while he eats', 'pick-short': 'Pick berries. He has nearly eaten, and then a charge costs {n} health', 'withies-short': 'Cut withies. He has nearly eaten, and then a charge costs {n} health', 'hurdle-short': 'Set a hurdle. He has nearly eaten, and then a charge costs {n} health', 'pick-his': 'Pick on his ground. A charge ends it and costs {n} health',
   withies: 'Cut withies here', 'withies-his': 'Cut withies on his ground. A charge ends it and costs {n} health',
   hurdle: 'Set a hurdle against him, {n} to go', 'hurdle-last': 'Set the last hurdle', 'hurdle-his': 'Set a hurdle from his ground. A charge ends it and costs {n} health',
-  strike: 'Thrust the spear, he needs {n} more', 'strike-last': 'Thrust the spear, the last one', shoot: 'Shoot from out of his reach, he needs {n} more',
+  strike: 'Thrust the spear, he needs {n} more', 'strike-his': 'Thrust the spear, he needs {n} more. Then he charges whoever stays: {h} health', 'strike-last': 'Thrust the spear, the last one', shoot: 'Shoot from out of his reach, he needs {n} more',
   wear: 'Put on the {what}', 'wear-instead': 'Put on the {what}, leave the {old} here', fill: 'Fill the hole in',
   feed: 'Throw {what} to him', stunned: 'The boar ran against something hard and is dazed. A spear gets in now.',
   /* why not */
-  'arms-full': 'Both arms are full.', 'needs-wood': 'It takes wood in the arms, one load for each of the {n}.', 'needs-spear': 'It takes a spear in the hand.', 'in-the-way': 'Somebody stands where it goes.', 'at-the-ring': 'It is set from the ring on the ground.', 'not-dazed': 'Only while he is dazed, after he has run against something or somebody.',
+  'arms-full': 'Both arms are full.', 'needs-wood': 'It takes wood in the arms, one load for each of the {n}.', 'needs-spear': 'It takes a spear in the hand.', 'in-the-way': 'Somebody stands where it goes.', 'from-the-grass': 'It is thrown from the grass. Here he would come right up.', 'at-the-ring': 'It is set from the ring on the ground.', 'not-dazed': 'Only while he is dazed, after he has run against something or somebody.',
   /* what somebody is doing by themselves */
   'going-in': 'Going in with a spear', fencing: 'Fencing the boar off', picking: 'Picking from the thicket', filling: 'Filling a hole in the field',
   /* the one line at the top */
