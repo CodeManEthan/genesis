@@ -694,6 +694,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `family/ask` | button |  | Talk to {name} |
 | `family/give` | button |  | Give {n} {what} |
 | `family/give+` | below |  | Comes along |
+| `family/give-walks` | button |  | Give {n} {what} |
+| `family/give-walks+` | below |  | Walks to camp |
 | `family/give-no-bed` | button |  | Give {n} {what} |
 | `family/give-no-bed+` | below |  | Comes, no bed yet |
 | `family/gather` | line |  | Help gather |

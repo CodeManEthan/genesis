@@ -16,7 +16,7 @@ function facing(p, d, hand = 'spear') { const me = p.a; p.alone(); const x = ban
 /* ---- where they are ---- */
 const lie = (seed) => {
   const p = new Play(seed); const s = surveyFor(seed).places; const l = bank(p); const all = deer(p); if (l.length < 3) return { bad: `${l.length} on the bank of home` }; if (bank(p, 'h').length > MOST || bank(p, 'f').length > MOST) return { bad: 'too many' };
-  for (const x of all) { const c = near(p, x); if (!openAt(p.w, L, c)) return { bad: `${x.id} on shut ground` }; if (G.offers.boar.minds(p.w, L, c)) return { bad: 'on the ground of the boar' }; if (sideOf(p.w, L, c) === 'h' && !G.reach(p.w, L, s.home, c)) return { bad: 'out of reach' }; }
+  for (const x of all) { const c = near(p, x); if (!openAt(p.w, L, c)) return { bad: `${x.id} on shut ground` }; if (G.offers.boar.minds(p.w, L, c)) return { bad: 'on the ground of the boar' }; if (![s.home, s.camp, s.over, s.landing, s.meadow].some((k) => k !== undefined && G.reach(p.w, L, G.stand(p.w, L, k), c))) return { bad: 'out of reach' }; }
   return { n: all.length, far: Math.sqrt(Math.min(...l.map((x) => apart2(x.at, s.home)))) };
 };
 /** For two days with people at work there is never one in the water, in a wall or off its bank. */
@@ -88,10 +88,13 @@ const shared = (seed) => {
   const [x] = bank(p); if (x) { const a = p.a; p.be(a).watch(false); const had = p.p(a).load.meat ?? 0; const act = { kind: 'hands/hunt', on: x.id, need: 100, own: 1, trade: 'hunter' }; p.set(a, { hand: 'spear', load: {}, plan: { from: 'work', why: { key: 'work/hunt' }, steps: [{ do: 'act', act }], gone: 0, start: 0, slot: `hunt/${x.id}` } }).run(160); if ((p.p(a).load.meat ?? 0) > had) return { bad: 'a deer for standing there' }; } return { most };
 };
 
+/** Taken over in the middle of a hunt that nobody saw: free to do something else at once. */
+const taken = (seed) => { const p = new Play(seed).met(); p.watch(false); const x = bank(p)[0]; if (!x) return { none: 1 }; p.put(move(p.b, G.stand(p.w, L, x.at))).set(p.b, { by: null, hand: 'spear', load: {}, plan: { from: 'work', why: { key: 'work/hunt' }, steps: [{ do: 'act', act: { kind: 'hands/hunt', on: x.id, need: 2400, own: 1, trade: 'hunter' } }], gone: 0, start: 0, slot: `hunt/${x.id}` } }); p.be(p.b); p.watch(); p.run(20); return p.me?.id !== p.b ? { bad: 'not taken over' } : p.me.plan?.steps[0]?.act?.kind === 'hands/hunt' ? { bad: 'stands there, hunting nothing' } : {}; };
+
 await rows(import.meta.url, [
   ['the woods, before anybody comes', 100, lie, (l) => `${middle(l.map((x) => x.n ?? 0))} in a land, the nearest ${middle(l.map((x) => x.far ?? 0)).toFixed(0)} cells from home, ${Math.max(...l.map((x) => x.far ?? 0)).toFixed(0)} at most`],
   ['two days, no stray', 10, strays], ['straight at them', 60, straight, (l) => `They run at ${middle(l.filter((x) => x.least).map((x) => x.least)).toFixed(1)} cells`], ['a few steps at a time', 60, steps, most(0.1)], ['the button, with a spear', 60, sneak('spear'), most(0.05)], ['the button, with a bow', 40, sneak('bow'), most(0.05)], ['calm again', 40, calm],
   ['a throw', 60, shot, (l) => `${l.reduce((n, x) => n + (x.hits ?? 0), 0)} hits, ${l.reduce((n, x) => n + (x.misses ?? 0), 0)} misses`], ['how good they are', 10, skill, skills], ['what the buttons say, and nonsense', 20, buttons],
   ['a hunt nobody saw', 30, sum], ['hunters by themselves, near', 16, alone(true), got('near')], ['hunters by themselves, far', 16, alone(false), got('far')],
-  ['a year, open', 60, years('near'), back], ['a year, closed', 12, years('closed'), back], ['a squad that nobody steers', 40, march, (l) => `they run at ${middle(l.filter((x) => x.least).map((x) => x.least)).toFixed(1)} cells`], ['a tool on the belt, full arms, and dusk', 20, tools], ['several who hunt', 16, shared, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} at once at most`], ['the same twice', 30, same], ['what a tick costs', 4, cost, quick],
+  ['a year, open', 60, years('near'), back], ['a year, closed', 12, years('closed'), back], ['a squad that nobody steers', 40, march, (l) => `they run at ${middle(l.filter((x) => x.least).map((x) => x.least)).toFixed(1)} cells`], ['a tool on the belt, full arms, and dusk', 20, tools], ['taken over at a hunt', 20, taken], ['several who hunt', 16, shared, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} at once at most`], ['the same twice', 30, same], ['what a tick costs', 4, cost, quick],
 ]);

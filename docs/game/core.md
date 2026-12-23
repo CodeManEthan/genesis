@@ -555,8 +555,8 @@ export function drop(w: World, p: Person): void {
 }
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of steered(w)) if (q.by === by) letGo(w, q); // what they were told to do they finish, then they think for themselves
-  settle(w, p); p.by = by; p.mask = 0; const s = p.plan?.steps[0]; // a piece of work goes on under the new hands, a walk does not
-  if (p.plan && s && (s.do === 'act' || s.do === 'sleep')) { p.plan = { ...p.plan, steps: [s] }; delete p.plan.slot; } else p.plan = null; hands(w); // another plan: whoever keeps count of what the old one promised sees that it is gone
+  settle(w, p); p.by = by; p.mask = 0; const s = p.plan?.steps[0]; // a piece of work goes on under the new hands, a walk does not, nor a hunt that nobody saw: whoever is steered goes after a deer they see
+  if (p.plan && s && (s.do === 'sleep' || (s.do === 'act' && s.act.kind !== 'hands/hunt'))) { p.plan = { ...p.plan, steps: [s] }; delete p.plan.slot; } else p.plan = null; hands(w); // another plan: whoever keeps count of what the old one promised sees that it is gone
 }
 
 /* ---- squads ---- */
