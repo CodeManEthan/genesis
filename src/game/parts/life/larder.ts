@@ -10,13 +10,18 @@ export interface Larder { name: string; has: number; day: number; short: boolean
 export const pileOf = (w: World): ThingId | null => (w.slices.life as { pile?: ThingId | null } | undefined)?.pile ?? null;
 /** The second meals of the hardy, of whoever pulled a cart all day and of whoever went without, as they are eaten. */
 const needs = (w: World, p: Person): number => 1 + Number(offers.traits.again(w, p.id)) + Number(p.toil >= TOIL) + Number(p.hunger > 0);
+/** Who eats more than one meal the next morning, and why. */
+export const twice = (w: World, p: Person): string | null => (needs(w, p) < 2 ? null : [offers.traits.again(w, p.id) && 'being hardy', p.toil >= TOIL && 'after hard work', p.hunger > 0 && 'to catch up'].filter(Boolean).join(' and '));
+export const TIMES = ['', 'one meal', 'two meals', 'three meals', 'four meals']; export const eats = needs;
+/** Everybody who eats there. */
+export const eatersOf = (w: World, town: TownId): Person[] => { const t = w.towns[town]; return t ? [...peopleOf(w, town).filter((p) => (p.stays ?? town) === town), ...guestsIn(w, t.land).filter((p) => p.stays === town && p.town !== town)] : []; };
 function sum(w: World, name: string, eaters: readonly Person[], stores: Goods, land: Person['land']): Larder {
   let arms = 0; let held = 0; let day = 0; for (const p of eaters) { arms += feeds(p.load) + p.fed; if (p.land === land) held += feeds(p.load); day += needs(w, p); } // what is in somebody's arms is there to be eaten: without a basket it is all there is
   const has = feeds(stores); return { name, has: Math.floor((has + held) / MEAL), day, short: has + arms < day * MEAL };
 }
 /** All of a camp's or a town's baskets and stores, and what is in the hands of its people. */
 export function larderOf(w: World, town: TownId): Larder | null {
-  const t = w.towns[town]; if (!t) return null; const eaters = [...peopleOf(w, town).filter((p) => (p.stays ?? town) === town), ...guestsIn(w, t.land).filter((p) => p.stays === town && p.town !== town)]; return sum(w, t.name || 'The camp', eaters, stock(w, town), t.land);
+  const t = w.towns[town]; if (!t) return null; return sum(w, t.name || 'The camp', eatersOf(w, town), stock(w, town), t.land);
 }
 /** For the line at the top: of the camp of whoever is played. Until the first two have met each has only their own. */
 export function larderBy(w: World, who: PersonId): Larder | null {

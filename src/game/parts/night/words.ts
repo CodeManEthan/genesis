@@ -3,7 +3,7 @@ export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it. What a hand lets go of for a torch is said before it is chosen */
   sticks: 'Make a stick torch', 'sticks+': 'Needs no wood', 'sticks-lay': 'Make a stick torch', 'sticks-lay+': 'Puts down {what}', 'sticks-lay-load': 'Make a stick torch', 'sticks-lay-load+': 'Puts down sack, load',
   torch: 'Light a torch', 'torch-until': 'Light a torch', 'torch-until+': 'Burns until morning', 'torch-lay': 'Light a torch', 'torch-lay+': 'Puts down {what}', douse: 'Put out torch',
-  feed: 'Burn nearby pile', 'feed-peat': 'Put peat on fire', out: 'Put out fire', 'out-post': 'Put out lamp',
+  feed: 'Feed the fire', 'feed-peat': 'Put peat on fire', out: 'Put out fire', 'out-post': 'Put out lamp',
   post: 'Set up a lamp', 'post-oil': 'Set up oil lamp', fill: 'Put wood in lamp', 'fill-oil': 'Put oil in lamp',
   /* why not */
   'post-near': 'A lamp is near', 'no-wood': 'No wood here',

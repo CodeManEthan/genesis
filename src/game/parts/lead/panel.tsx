@@ -1,6 +1,7 @@
 /* The buttons for a squad: on the card of somebody, on the card of a town, and on the line. An order that needs a place is followed by a tap on the ground, or by the arrows and Enter. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MOST_SQUAD, isGrown, lineOf, steered } from '../../core.ts';
+import { offers } from '../../offers.ts';
 import { cellAt, cellPx } from '../../page/ground.ts';
 import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps, View } from '../../page/types.ts';
@@ -78,7 +79,7 @@ function Card(o: PanelProps) {
   if (question(w, p.land)?.id === p.id && me?.land === p.land) return <div className="ld"><Question o={o} p={p} /></div>;
   const with_ = p.squad && !q ? w.people[w.squads[p.squad].who[0]] : null; const room = follow(w, p) - (q ? q.who.length - 1 : 0); const more: Button[] = []; const side: Button[] = [];
   if (p !== me && me && me.down === null && p.down === null) {
-    const mine = ledBy(w, me.id); if (with_ === me) more.push({ name: 'Go home', note: `${p.name} leaves the squad`, act: () => o.give('lead/part', { who: p.id }) });
+    const mine = ledBy(w, me.id); if (with_ === me) more.push({ name: offers.homes.beds(w, p.stays ?? p.town) > 0 ? 'Go home' : 'Go to the camp', note: `${p.name} leaves the squad`, act: () => o.give('lead/part', { who: p.id }) });
     else if (!q && !(with_ && with_ !== me && p.squad === me.squad)) { const why = comes(w, me, p); /* from too far off the page has a button to go to them */ if (why?.key !== 'lead/too-far') more.push({ name: 'Come along', main: !why, no: why && o.words(why), act: () => o.give('lead/come', { who: p.id }) }); }
     if (leads && s.leaders.includes(me.id) && !(with_ === me) && (!me.squad || mine)) { const behind = !!mine && !!q && mine.under === q.id; const why = behind ? null : joins(w, me, p); side.push({ name: behind ? 'Leave their squad' : `Go with ${p.name}`, note: behind ? undefined : mine ? 'the whole squad' : 'as one of the squad', no: why && o.words(why), act: () => o.give('lead/with', { leader: behind ? null : p.id }) }); }
   }

@@ -1,14 +1,14 @@
 /* What runs between two renders of the page: the ticks, the camera, taps, keys and the heading under the thumb. It hands the page a small `Ui` a few times a second. */
 import { centre, clampCam, fitCam, follow, ladder, pan, stepZoom, walkZoom, type Cam, type Hold, type Lens } from '../../camera.ts';
 import type { GenesisMap } from '../../types.ts';
-import { apart2, cellOf, dayOf, doneKey, openAt, sideOf, goalOf, heartOf, isDark, isGrown, offersOf, peopleIn, peopleOf, placeOf, steered, thingsOf, whereIs } from '../core.ts';
+import { EDIBLE, apart2, cellOf, dayOf, doneKey, openAt, sideOf, goalOf, heartOf, isDark, isGrown, offersOf, peopleIn, peopleOf, placeOf, steered, thingsOf, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
 import { shown } from '../order.ts';
 import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
-import { spotPic } from '../parts/life/art.ts';
+import { goalPic, offPic, spotPic } from '../parts/life/art.ts';
 import { larderBy, pileOf, type Larder } from '../parts/life/larder.ts';
-import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type LandId, type News, type Offer, type Person, type PersonId, type Say, type Sort, type SquadId, type ThingId, type TownId, type World } from '../types.ts';
+import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type Good, type Goods, type LandId, type News, type Offer, type Person, type PersonId, type Say, type Sort, type SquadId, type ThingId, type TownId, type World } from '../types.ts';
 import { farGoal, makeFramer, seasonOf, type Seen } from './frame.ts';
 import { cellAt, cellPx, headToward, tapGo, type Px, type Why } from './ground.ts';
 import type { Session } from './session.ts';
@@ -20,8 +20,8 @@ import { placePic } from './placing.ts';
 import { COME_DOWN, FAST, FRAMES, FULL_PEOPLE, IDLE_AFTER, NEWS_FOR, SHARP_MOST, SPEAKS, TAP_PERSON } from './settings.ts';
 import { canvasStage } from './stage-canvas.ts';
 import { isThere, townName } from './towns.ts';
-import type { Reach } from './types.ts';
-import { PLACE, hourName, whyNot, words } from './words.ts';
+import type { Reach, Stamp } from './types.ts';
+import { PLACE, goodName, hourName, whyNot, words } from './words.ts';
 
 /** How to walk. The ring in its corner; a ring that comes up under the thumb, wherever that is; or towards a finger that rests on the ground. */
 export const WALKS = ['ring', 'thumb', 'finger'] as const;
@@ -34,7 +34,7 @@ export interface Ui {
   goal: Goal | null; news: News | null; hint: string | null; reach: Reach; held: boolean; away: boolean; been: { walked: boolean; wide: boolean; picked: boolean; far: boolean; tapped: boolean }; // `far`: they have gone some way with the ring
   walks: boolean; // they are on the way: the buttons keep still meanwhile
   did: number; // how many things have been done: with each the first button may be another
-  dark: number; danger: boolean; picked: Picked; asleep: boolean; nobody: 'left' | 'stands' | null; trouble: boolean; v: Seen | null;
+  dark: number; danger: boolean; picked: Picked; asleep: boolean; up: string[]; /* who keeps the night from going by quickly while the played one lies asleep */ nobody: 'left' | 'stands' | null; trouble: boolean; v: Seen | null;
 }
 interface Glide { from: Cam; to: Cam; at: number; ms: number; then?: () => void }
 const HEADS: Record<string, [number, number]> = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
@@ -51,7 +51,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   const { canvas, calm } = o; const stage = canvasStage(canvas); const framer = makeFramer(); const heading = { current: 0 }; const keys = new Set<string>();
   let s: Session | null = null; let w: World | null = null; let map: GenesisMap | null = null; let mapFor: (w: World, l: LandId) => GenesisMap = () => map!; let land: LandId = 'l0_0'; let lens: Lens | null = null; const cam: Cam = { zoom: 1, cx: 0, cy: 0 }; const hold: Hold = { ox: 0, oy: 0, lx: 0, ly: 0, held: false };
   let follows = true; let glide: Glide | null = null; let picked: Picked = null; let running = false; let covered = false; let raf = 0; let last = 0; let drawnAt = 0; let owed = 0; let touched = performance.now(); let sent = 0; let beat = 0; let told = 0; let lastUi = -1e9; let lift = 0; let first = true; let full = FULL_PEOPLE; let lateFor = 0;
-  let hint: { text: string; till: number } | null = null; let news: { n: News; till: number } | null = null; let heard = 0; let seen: Seen | null = null; let list: Offer[] = []; let goal: Goal | null = null; let asleep = false; let nobody: Ui['nobody'] = null; let putAt = 0; let held = false; let covers: DOMRect | null = null; let shifted = false; let means: Act['on'] | null = null; let bound: { to: Cell; plan: Person['plan'] } | null = null; const been = { walked: false, wide: false, picked: false, far: false, tapped: false }; let strode = 0; let walk: Walk = 'ring'; let placing: Placing | null = null; let tried: string | null = null; let doneLast: Sort | 'work' | null = null; let doneAt: Cell = 0; let acts = 0; let under: { is?: Sort; kind: string; key: string; who: PersonId } | null = null; let hinting: Px | null = null; const marks: { x: number; y: number; id?: Picked; place?: string }[] = [];
+  let hint: { text: string; till: number } | null = null; let news: { n: News; till: number } | null = null; let heard = 0; let seen: Seen | null = null; let list: Offer[] = []; let goal: Goal | null = null; let asleep = false; let nobody: Ui['nobody'] = null; let putAt = 0; let held = false; let covers: DOMRect | null = null; let shifted = false; let means: Act['on'] | null = null; let bound: { to: Cell; plan: Person['plan'] } | null = null; const been = { walked: false, wide: false, picked: false, far: false, tapped: false }; let strode = 0; let walk: Walk = 'ring'; let placing: Placing | null = null; let tried: string | null = null; let doneLast: Sort | 'work' | null = null; let doneAt: Cell = 0; let acts = 0; let under: { is?: Sort; kind: string; key: string; who: PersonId } | null = null; let hinting: Px | null = null; let steps = false; /* it is the mark a line of the first day speaks of, and not only a spot to tap */ const marks: { x: number; y: number; id?: Picked; place?: string }[] = [];
   const me = (): Person | null => (s && w ? steered(w)[0] ?? null : null); const now = (): number => performance.now(); const touch = (): void => { touched = now(); };
 
   /* ---- the screen ---- */
@@ -212,7 +212,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (p && !s.waiting()) { if (want !== sent) { sent = want; if (want) { been.walked = true; bound = null; shifted = false; } if (want || p.mask) { s.give('world/walk', want); if (want) { if (p.plan) under = null; follows = true; touch(); if (isWide() && !glide) wide(); } } } else if (want && !p.mask && !p.plan) s.give('world/walk', want); } // what they were told to do is done, and the thumb is still down
     owed += dt * (asleep ? FAST : HZ); let n = Math.min(Math.floor(owed), asleep ? 60 : 8); owed = Math.min(owed - n, 1); if (n < 1) return; const until = now() + 12; // a slow machine takes the night more slowly, and never stands still
     if (!asleep) s.run(n); else while (n > 0 && now() < until) { s.run(1); n--; if (!sleeping()) break; }
-    asleep = sleeping(); there(); arrived(); finished(me()); const l = loudest(w.news, heard); if (l && (!news || news.till < now() || l.weight >= news.n.weight)) news = { n: l, till: now() + (l.weight === 3 ? 2 : 1) * NEWS_FOR * 1000 }; heard = w.t; // what weighs most is read to its end
+    asleep = sleeping(); eaten(me()); there(); arrived(); finished(me()); const l = loudest(w.news, heard); if (l && (!news || news.till < now() || l.weight >= news.n.weight)) news = { n: l, till: now() + (l.weight === 3 ? 2 : 1) * NEWS_FOR * 1000 }; heard = w.t; // what weighs most is read to its end
   }
   /** A walk that was tapped and has ended anywhere else is said, never left silent. */
   function arrived(): void {
@@ -225,6 +225,18 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   function aimed(p: Person | null): Cell | null {
     if (!w || !p || means === null || p.plan || p.land !== land) return null; if (typeof means === 'string') { const x = w.things[means as ThingId]; return x ? whereIs(w, x) : null; } return means;
   }
+  /** Where the arrow stands that shows the way to a marked spot out of the picture: inside of the lines above and the buttons below. Null while the spot can be seen. */
+  function edgeOf([x, y]: Px): Stamp | null {
+    const z = cam.zoom, l = lens!; const low = l.vh > 560 ? 236 : 24, side = l.vh > 560 ? 26 : 190; const x0 = cam.cx + side / z, x1 = cam.cx + (l.vw - side) / z, y0 = cam.cy + 150 / z, y1 = cam.cy + (l.vh - low) / z; if (x >= cam.cx + 8 / z && x <= cam.cx + (l.vw - 8) / z && y >= cam.cy + 118 / z && y <= y1) return null;
+    const X = Math.max(x0, Math.min(x1, x)), Y = Math.max(y0, Math.min(y1, y)); const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; return { pic: offPic(Math.round(Math.atan2(y - my, x - mx) / (Math.PI / 4)) & 7), x: Math.round(X), y: Math.round(Y) };
+  }
+  /** Meals are eaten by themselves: of whoever is played it is said, for a moment. */
+  const EATEN: Partial<Record<Good, string>> = { food: 'berries' };
+  let table: { who: PersonId; ate: number; load: Goods } | null = null;
+  function eaten(p: Person | null): void {
+    if (!p || !w) { table = null; return; } const was = table; table = { who: p.id, ate: p.ate, load: { ...p.load } }; if (was?.who !== p.id || p.ate <= was.ate || asleep || naps(p)) return; const own = EDIBLE.find((g) => (was.load[g] ?? 0) > (p.load[g] ?? 0)); const bush = p.plan?.steps.some((x) => x.do === 'act' && /forage|pick$/.test(x.act.kind)) || doneLast === 'pick' || under?.is === 'pick';
+    say(own || bush ? `${p.name} ate the ${own ? EATEN[own] ?? goodName(own) : 'berries'}.` : `${p.name} has eaten.`, 5);
+  }
   /** How far a piece of work is that takes more than a moment. */
   function working(p: Person | null): number | null { const q = p?.plan?.steps[0]; return w && p && q?.do === 'act' && q.act.need >= 100 ? howFar(w, p, q.act).k : null; }
 
@@ -233,11 +245,12 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (!w || !s) return; const p = me(); beat++; const at = p && p.land === land && p.down === null;
     if (told !== w.t) { told = w.t; list = at ? offersOf(w, p, parts) : []; if (at) { if (stood.size > 400) stood.clear(); const c = placeOf(w, p); for (const x of list) if (!x.whyNot) stood.set(thing(x), c); } goal = goalOf(w, parts); } const all = peopleOf(w); nobody = !all.length ? 'left' : all.every((x) => x.down !== null || !isGrown(w!, x)) ? 'stands' : null;
     let food: Ui['food'] = null; const who = p ?? all[0]; if (who) food = larderBy(w, who.id);
-    const step = p?.plan?.steps[0]; let doing: Ui['doing'] = null; if (p?.plan && step) { if (step.do === 'act') doing = { text: words(p.plan.why), ...howFar(w, p, step.act) }; else if (step.do === 'sleep') doing = { text: 'Asleep', k: null }; }
+    const step = p?.plan?.steps[0]; let doing: Ui['doing'] = null; if (p?.plan && step) { if (step.do === 'act') doing = { text: words(p.plan.why), ...howFar(w, p, step.act) }; else if (step.do === 'sleep') doing = { text: 'Asleep', k: null }; else if (step.do === 'wait' && p.plan.steps[1]?.do === 'sleep') doing = { text: 'Going to sleep once it is dark', k: null }; }
+    const up = p && step?.do === 'sleep' && isDark(w.t) && !asleep ? peopleIn(w, land).filter((x) => x !== p && !naps(x)).map((x) => x.name) : [];
     const offers = step?.do === 'act' ? list.filter((x) => x.act.kind !== step.act.kind) : list; const { near, make } = p && at ? shown(w, p, offers, doneLast) : { near: [], make: [] }; if (placing) { if (!at || isWide()) placing = null; else { const live = make.find((x) => nameOf(x) === nameOf(placing!.offer)); placing = { ...placing, offer: live ?? placing.offer, why: live?.whyNot ?? mayGo(placing.offer, placing.at) }; } }
     if (hint && (hint.till < now() || (tried && !offers.some((x) => x.whyNot && `${nameOf(x)}|${words(x.whyNot)}` === tried)))) { hint = null; tried = null; } /* a reason that no longer holds is not said */ if (news && news.till < now()) news = null;
     if (picked && !(picked in w.people) && !(picked in w.things) && !(picked in w.towns) && !(picked in w.squads)) pick(null);
-    o.ui({ beat, day: dayOf(w.t) + 1, hour: hourName((7 + w.t / HOUR) % 24), food, me: p, town: who ? townName(w.towns[who.stays ?? who.town]) : '', offers, near, make, placing, doing, goal, news: news?.n ?? null, hint: hint?.text ?? null, reach: isWide() ? 'wide' : reach(), held: follows, away: away(), been: { ...been }, did: acts, walks: !!p && goes(p), dark: seen?.dark ?? 0, danger: !!p && (w.sightings.some((x) => x.land === land && x.step > 0) || !!seen?.things.some((x) => x.kind === 'boar/boar' && apart2(whereIs(w!, x), placeOf(w!, p)) <= 144)), picked, asleep, nobody, trouble: s.trouble(), v: seen });
+    o.ui({ beat, day: dayOf(w.t) + 1, hour: hourName((7 + w.t / HOUR) % 24), food, me: p, town: who ? townName(w.towns[who.stays ?? who.town]) : '', offers, near, make, placing, doing, goal, news: news?.n ?? null, hint: hint?.text ?? null, reach: isWide() ? 'wide' : reach(), held: follows, away: away(), been: { ...been }, did: acts, walks: !!p && goes(p), dark: seen?.dark ?? 0, danger: !!p && (w.sightings.some((x) => x.land === land && x.step > 0) || !!seen?.things.some((x) => x.kind === 'boar/boar' && apart2(whereIs(w!, x), placeOf(w!, p)) <= 144)), picked, asleep, up, nobody, trouble: s.trouble(), v: seen });
   }
   /** Where a place is to be seen. Rules know the nearest cell somebody can stand on; a name goes to what is drawn. Null when nothing of it is drawn yet. */
   const drawnAs = (k: string, c: Cell): Px | null => {
@@ -262,7 +275,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (p && p.land !== land && !glide) land = p.land; if (w.lands[land]) { const m = mapFor(w, land); if (m !== map) { map = m; lens = null; size(); } } if (!lens) return;
     gliding(); seen = framer.look({ w, land, map, lens, cam, me: p, picked: typeof picked === 'string' && picked[0] === 'p' ? picked : null, ahead: asleep ? 0 : owed, dt: gone, clock: t / 1000, dots: true, goal: s ? goal : null, aim: aimed(p), work: working(p), full: seen?.reach === 'close' && full < FULL_PEOPLE ? full : undefined });
     if (p && follows && !glide && !isWide() && p.land === land) { const [x, y] = feet(p); if (follow(lens, cam, hold, Math.round(x), Math.round(y), framer.facing(p), gone, calm)) seen.box = { x0: cam.cx, y0: cam.cy, x1: cam.cx + lens.vw / cam.zoom, y1: cam.cy + lens.vh / cam.zoom }; }
-    const f = framer.frame(seen, cam); if (spot && spot.till > now() && seen.reach !== 'wide') f.flat.push({ pic: spotPic(), x: spot.x, y: spot.y }); if (placing && seen.reach !== 'wide') { const [gx, gy] = cellPx(placing.at); const ghost = ghostOf(placing.offer); f.flat.push({ pic: placePic(!placing.why, ghost.w), x: gx, y: gy }); if (seen.dark > 0.3) f.shine.push({ pic: placePic(!placing.why, ghost.w), x: gx, y: gy }, { pic: ghost, x: gx, y: gy, fade: 0.75 }); else f.standing.push({ pic: ghost, x: gx, y: gy, foot: gy, fade: 0.75 }); f.see = [...(f.see ?? []), { x: Math.round(gx), y: Math.round(gy) }]; } if (hinting && !spot && seen.reach !== 'wide' && Math.floor(t / 450) % 3 < 2) f.flat.push({ pic: spotPic(), x: hinting[0], y: hinting[1] }); if (aim && isWide()) f.shine.push({ pic: farGoal(t / 1000, cam.zoom), x: aim.x, y: aim.y }); const cut = w.lands[land].felled; const thin = thinned(w, land); stage.land(land, map, thin.length ? [...new Set([...cut, ...thin])] : cut, seasonOf(w.t)); stage.show(f); names(); if (lens && !glide && covers && picked && !shifted) clear(covers);
+    const f = framer.frame(seen, cam); if (spot && spot.till > now() && seen.reach !== 'wide') f.flat.push({ pic: spotPic(), x: spot.x, y: spot.y }); if (placing && seen.reach !== 'wide') { const [gx, gy] = cellPx(placing.at); const ghost = ghostOf(placing.offer); f.flat.push({ pic: placePic(!placing.why, ghost.w), x: gx, y: gy }); if (seen.dark > 0.3) f.shine.push({ pic: placePic(!placing.why, ghost.w), x: gx, y: gy }, { pic: ghost, x: gx, y: gy, fade: 0.75 }); else f.standing.push({ pic: ghost, x: gx, y: gy, foot: gy, fade: 0.75 }); f.see = [...(f.see ?? []), { x: Math.round(gx), y: Math.round(gy) }]; } if (hinting && !spot && seen.reach !== 'wide' && (steps || Math.floor(t / 450) % 3 < 2)) (steps ? f.shine : f.flat).push({ pic: steps ? goalPic(Math.floor(t / 333)) : spotPic(), x: hinting[0], y: hinting[1] }); if (hinting && !spot && !placing && seen.reach !== 'wide') { const e = edgeOf(hinting); if (e) f.shine.push(e); } if (aim && isWide()) f.shine.push({ pic: farGoal(t / 1000, cam.zoom), x: aim.x, y: aim.y }); const cut = w.lands[land].felled; const thin = thinned(w, land); stage.land(land, map, thin.length ? [...new Set([...cut, ...thin])] : cut, seasonOf(w.t)); stage.show(f); names(); if (lens && !glide && covers && picked && !shifted) clear(covers);
     if (stage.ready() && first) { first = false; o.drawn(); } if (dt > 0.05) lateFor += dt; else lateFor = Math.max(0, lateFor - dt); if (lateFor > 3 && full > 25) { full = Math.max(25, full >> 1); lateFor = 0; } // three seconds late: fewer are drawn in full
     if (now() - lastUi > 180) { lastUi = now(); tell(); }
     if (s && !held && now() - putAt > 5000) { putAt = now(); const n = s.sincePack(); void s.store(n > 3600 || (n > 1200 && !wanted())); }
@@ -274,11 +287,11 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     /** Which of the three ways to walk. It counts from the next finger on. */
     walkBy(k: Walk): void { letGo(); walk = k; },
     /** A place on the ground that a line speaks of: the same mark. Nothing where they stand already. */
-    marked: (): boolean => hinting !== null,
-    mark(c: Cell | null): void { const p = me(); hinting = c === null || !p || !w || apart2(placeOf(w, p), c) <= 2 ? null : cellPx(c); },
+    marked: (): Px | null => hinting,
+    mark(c: Cell | null): void { const p = me(); steps = true; hinting = c === null || !p || !w || apart2(placeOf(w, p), c) <= 2 ? null : cellPx(c); },
     /** A spot in the open, on the way to what comes next, that blinks to show that the ground can be tapped. */
     hintTap(on: boolean): void {
-      if (!on) { hinting = null; return; } const p = me(); if (hinting || !p || !w || !lens) return; const c = placeOf(w, p); const [x, y] = cellPx(c); const g = goal && goal.land === land ? cellPx(goal.at) : ([x + 1, y - 1] as Px); const dir = Math.atan2(g[1] - y, g[0] - x);
+      if (!on) { hinting = null; return; } steps = false; const p = me(); if (hinting || !p || !w || !lens) return; const c = placeOf(w, p); const [x, y] = cellPx(c); const g = goal && goal.land === land ? cellPx(goal.at) : ([x + 1, y - 1] as Px); const dir = Math.atan2(g[1] - y, g[0] - x);
       for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const to = cellAt(x + Math.cos(dir + turn) * 74, y + Math.sin(dir + turn) * 58); if (openAt(w, land, to) && tapGo(w, p, to).to === to) { hinting = cellPx(to); return; } }
     }, home, look, clear, beside, goSee,
     heading, wide, zoom, next, enter, isWide, aim: () => aim, pick, be, act, walkTo, give, key, say: (t: string, seconds?: number): void => say(t, seconds), tap, cam: (): Readonly<Cam> => cam, lens: () => lens, stage, framer, world: () => w, view: (): Seen | null => seen, session: () => s, ui: () => { lastUi = -1e9; }, clearKeys: () => keys.clear(),

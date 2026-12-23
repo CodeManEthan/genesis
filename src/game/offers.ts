@@ -13,7 +13,7 @@ export interface Offers {
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
-  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null; shelterBy(w: World, who: PersonId): Thing | null }; // shelterBy: a little shelter with room, near enough to sleep in; bedBy: the house with a free bed they would go to from where they are
+  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; canLie(w: World, who: PersonId, at: ThingId): boolean; bedBy(w: World, who: PersonId): Thing | null; shelterBy(w: World, who: PersonId): Thing | null }; // shelterBy: a little shelter with room, near enough to sleep in; bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
   boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: 'foot' | 'cart' | 'beast'): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
@@ -53,6 +53,7 @@ const PLAIN: Offers = {
     lasts: (w, _who, x) => !!x.light && (x.light.to < 0 || x.light.to > (Math.floor((w.t + 1200) / 14_400) + 1) * 14_400 - 1800),
   },
   homes: {
+    canLie: () => false,
     beds: (w, town) => { let n = 0; const t = w.towns[town]; if (t) for (const x of thingsOf(w, t.land)) if (x.town === town) n += x.beds ?? 0; return n; },
     bedless: (w, town) => Math.max(0, peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length - PLAIN.homes.beds(w, town)),
     asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep', bedBy: () => null, shelterBy: () => null,

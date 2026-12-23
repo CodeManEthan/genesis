@@ -219,7 +219,7 @@ function person(v: View, p: Person): Partial<PersonState> & Shift {
     const turn = (to: number): Partial<PersonState> => (Math.abs(to - x) < 3 ? {} : { faceRight: to > x }); const g = geo(v);
     switch (s.act.kind) {
       case 'river/lay': { const t = treeAt(v, Number(s.act.data)); if (!t) return { act: 'chop' }; const near = (x < t.x ? -11 : 11) + t.x - x, k = ease(share(v, 'lay', s.act.on, s.act.need) * 8); return { act: 'chop', ...turn(t.x), dx: Math.round(near * k), dy: Math.round((t.y + 1 - y) * k) }; } // up to the tree in the first strokes
-      case 'river/drag': return { act: 'gather', ...(g.way ? turn(g.way.mid[0]) : {}) };
+      case 'river/drag': return { act: 'prise', ...(g.way ? turn(g.way.mid[0]) : {}) };
       case 'river/roll': return { act: 'prise', ...(g.way ? turn(g.way.a[0]) : {}) };
       case 'river/bridge': return { act: 'hammer', ...(g.way ? turn(g.way.mid[0]) : {}) };
       case 'river/tie': { const d = g.docks[thingsOf(v.w, v.land, 'river/raft').length]; return { act: 'hammer', ...(d ? turn(pxOfTile(...sandAt(d))[0]) : {}) }; }

@@ -283,12 +283,15 @@ function treeStand(w: World): Cell | null {
   m.set(t[0], best); return best;
 }
 
+/** There is a house, or a shelter and a fire and nothing being built: before that the first days have other things to say than how to get over. */
+const roofed = (w: World): boolean => thingsOf(w, HOME, 'homes/house').length > 0 || (!thingsOf(w, HOME, 'homes/site').length && thingsOf(w, HOME, 'homes/shelter').length > 0 && thingsOf(w, HOME, 'hands/fire').length > 0);
 /** One line, by where whoever is being controlled stands: what is in the way, and what wading takes, before it takes it. */
 function goal(w: World): Goal | null {
   const l = w.lands[HOME]; if (!l || !others.life.met(w)) return null; const { landing, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford, banks } = riverOf(w, HOME); const high = waters(w);
   if (high && c !== null && (banks.has(c) || ford.some((x) => apart2(x, c) <= 64))) return { say: say(high === 2 ? 'high' : 'rises'), land: HOME, at: wayOf(w, HOME)?.at ?? shallows ?? c, now: 1 }; if (sliceOf(w).over) return null;
   const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const boat = thingsOf(w, HOME, 'jobs/boat')[0]; const at = way ? way.at : raft ? raft.at : boat ? boat.at : treeStand(w) ?? landing; if (at === undefined) return null;
   if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (risks(me.load) && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
+  if (!way && !raft && !boat && !roofed(w)) return null;
   return { say: say(way ? (way.kind === 'river/bridge' ? 'bridge-stands' : 'trunk-lies') : raft ? 'raft-lies' : boat ? 'boat-lies' : treeStand(w) !== null ? 'way-over' : 'way-raft'), land: HOME, at };
 }
 
