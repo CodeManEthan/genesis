@@ -32,7 +32,7 @@ const alone = (seed, near) => {
 };
 /** On a day's march from any food: only what the row lays out is there. */
 const afar = (seed) => {
-  const p = lived(seed).alone(); p.set(p.b, { ate: 1e6 }); const c = p.at(p.a); bare(p); const s = surveyFor(seed).places; const ate = () => p.p(p.a).ate;
+  const p = lived(seed).alone(); p.set(p.a, { ate: 0 }).set(p.b, { ate: 1e6 }); const c = p.at(p.a); bare(p); const s = surveyFor(seed).places; const ate = () => p.p(p.a).ate;
   const over = p.near(s.over, (i) => G.openAt(p.w, L, i) && G.apart2(i, s.landing) <= 100); p.put(['life', { do: 'move', who: p.a, land: L, at: s.landing }], heap({ food: 9 }, over), ['life', { do: 'thing', kind: 'life/store', land: L, at: over, more: { town: null, holds: { food: 9 } } }]); const all = food(p);
   p.to(12).run(DAY); if (food(p) !== all || ate() !== 0) return { bad: 'ate from over the river' };
   p.put(['hands', { do: 'goods', at: p.a, what: 'food', n: 2 }]); p.run(21); if (p.p(p.a).load.food !== 1 || food(p) !== all + 2 || ate() !== G.dayOf(p.w.t) || p.p(p.a).hunger) return { bad: `food in the arms: ate ${ate()}, ${JSON.stringify(p.p(p.a).load)}, hunger ${p.p(p.a).hunger}` };
@@ -43,7 +43,7 @@ const afar = (seed) => {
   return p.w.things[cart].holds.food > 3 || p.p(p.a).ate !== G.dayOf(p.w.t) || p.p(p.b).ate !== G.dayOf(p.w.t) || p.p(p.a).hunger || c === far ? { bad: `on a trip: ${JSON.stringify(p.w.things[cart].holds)}, ${JSON.stringify([p.a, p.b].map((i) => [p.p(i).ate, p.p(i).hunger]))}` } : {};
 };
 const missed = (trait) => (seed) => {
-  const p = lived(seed, {}, { trait }).alone(); p.set(p.b, { ate: 1e6 }).put(['life', { do: 'move', who: p.b, land: L, at: p.store().at }]); bare(p); const pace = []; let down = 0; let dead = 0;
+  const p = lived(seed, {}, { trait }).alone(); p.set(p.a, { ate: 0 }).set(p.b, { ate: 1e6 }).put(['life', { do: 'move', who: p.b, land: L, at: p.store().at }]); bare(p); const pace = []; let down = 0; let dead = 0;
   for (let d = 1; d < 9 && !dead; d++) { p.to(6); p.run(1); const q = p.w.people[p.a]; if (!q) { dead = d; break; } if (q.down !== null && !down) down = d; if (d > 1 && d < 6) pace.push(G.paceOf(p.w, { ...q, down: null, health: 10, worn: false }, 'work', true)); }
   const want = trait === 'hardy' ? '95,85,70,55' : '85,70,55,40'; const soon = trait === 'adventurous' ? 1 : 0; // dawn 1 ends the day they begin on, with a meal behind them: the first without food is dawn 2
   if (pace.slice(0, 4).join() !== want) return { bad: `pace ${pace}` }; return down !== 6 - soon || dead !== 7 - soon ? { bad: `down at dawn ${down - 1} without food, dead at ${dead - 1}` } : { down: down - 1, dead: dead - 1 };
