@@ -791,16 +791,19 @@ function lag(w: World, p: Person, to: Tick, bag: Bag): void {
   p.lived = to; if (ranked(w, p) || still(w, p)) return; w.t = from; advance(w, p, to - from, bag); w.t = now; // by the light of the hour they lived it in
 }
 /** An hour is over in one land: whoever has not lived it does, the squads march it, then `dawn` if it is 6, then every part has its say. */
-function close(w: World, l: LandId, at: Tick, isNear: boolean, bag: Bag): void {
-  const now = w.t; w.t = at; w.lands[l].due = -1; w.lands[l].turn = 0;
-  for (const p of peopleIn(w, l)) if (w.people[p.id]) lag(w, p, at, bag);
-  if (!isNear) { marches(w, l, HOUR); meetings(w, l, HOUR, bag); }
-  if (hourOf(at) === 6) {
-    for (const q of bag.parts) if (q.dawn) apply(w, q.name, q.dawn(w, l), bag);
-    for (const p of peopleIn(w, l)) { if (still(w, p)) continue; p.today = {}; if (p.plan?.steps[0]?.do === 'sleep') { p.plan.steps.shift(); p.plan.gone = 0; p.plan.start = cellOf(p.u, p.v); stir(w, p); } } // everybody wakes
-  }
-  for (const q of bag.parts) if (q.hour) apply(w, q.name, q.hour(w, l, isNear), bag);
-  unsought(w, l); w.t = now;
+function close(w: World, l: LandId, at: Tick, isNear: boolean, bag: Bag): void { const d = w.lands[l]; d.due = at; while (d.due >= 0) ends(w, l, isNear, bag); }
+/** One piece of that, and `Land.ends` says which comes next: a far land takes them over several ticks, since all of them at once would be the longest tick there is. */
+function ends(w: World, l: LandId, isNear: boolean, bag: Bag): void {
+  const d = w.lands[l]; const at = d.due; const k = d.ends ?? 0; const now = w.t; w.t = at; d.due = -1; const q = bag.parts.filter((x) => x.hour);
+  if (!k) {
+    for (const p of peopleIn(w, l)) if (w.people[p.id]) lag(w, p, at, bag);
+    if (!isNear) { marches(w, l, HOUR); meetings(w, l, HOUR, bag); }
+    if (hourOf(at) === 6) {
+      for (const x of bag.parts) if (x.dawn) apply(w, x.name, x.dawn(w, l), bag);
+      for (const p of peopleIn(w, l)) { if (still(w, p)) continue; p.today = {}; if (p.plan?.steps[0]?.do === 'sleep') { p.plan.steps.shift(); p.plan.gone = 0; p.plan.start = cellOf(p.u, p.v); stir(w, p); } } // everybody wakes
+    }
+  } else if (q[k - 1]) apply(w, q[k - 1].name, q[k - 1].hour!(w, l, isNear), bag);
+  if (k < q.length) { d.due = at; d.ends = k + 1; } else { d.turn = 0; d.ends = 0; unsought(w, l); } w.t = now;
 }
 /** A far land that is still living its last hour finishes it now. */
 function whole(w: World, l: LandId, bag: Bag): void { if (w.lands[l].due >= 0) close(w, l, w.lands[l].due, false, bag); }
@@ -812,10 +815,17 @@ function hour(w: World, bag: Bag): void {
 }
 /** The far lands' share of a tick, by what it costs: an hour of somebody who goes on with what they are at is one, an answer of `work` so many times as much, and an hour's end in a land goes by its people. What is over the share is owed, and the next ticks do less: so no second is much fuller than another, and an hour in which much is asked takes longer than a quiet one. */
 const IDLE = 2; const BUSY = 5; const SHARE = 90; // SHARE: how many people there are to each one that is paid a tick
-function share(w: World, bag: Bag): void {
-  const all = peopleOf(w).length; let n = Math.ceil(all / SHARE) + 4 - (w.owed ?? 0); let least = Math.ceil(all / 400) + 2; const now = w.t; // whatever it costs, two thirds of an hour are enough for all of them, and a handful are done at once
-  for (const l of landsOf(w)) { const d = w.lands[l]; while (d.due >= 0 && (n > 0 || least > 0)) { const p = peopleIn(w, l)[d.turn]; if (!p) { n -= Math.ceil((d.turn * 3) / 5); close(w, l, d.due, false, bag); least = 0; break; } d.turn++; least--; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; n -= 1 + asked - had; } if (n <= 0 && least <= 0) break; }
-  w.owed = n < 0 ? Math.min(-n, all) : 0;
+function share(w: World, bag: Bag, alone: boolean): void {
+  const all = peopleOf(w).length; const now = w.t; let n = alone ? 0 : Math.ceil(all / SHARE) + 4 - (w.owed ?? 0); let least = Math.ceil(all / (alone ? HOUR : 400)) + 2; // whatever it costs, two thirds of an hour are enough for all of them, and a handful are done at once. With nobody near there is the whole hour for it
+  for (const l of landsOf(w)) {
+    const d = w.lands[l];
+    while (d.due >= 0 && (n > 0 || least > 0)) {
+      const p = peopleIn(w, l)[d.turn]; if (!p || d.ends) { n -= Math.ceil(d.turn / 20); least -= Math.ceil(d.turn / 100); ends(w, l, false, bag); continue; }
+      d.turn++; least--; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; n -= 1 + asked - had;
+    }
+    if (n <= 0 && least <= 0) break;
+  }
+  w.owed = alone || n >= 0 ? 0 : Math.min(-n, all);
 }
 export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
   const t = w.t; listsOf(w).torches.clear(); if (t - w.begun >= HOUR) hour(w, bag);
@@ -833,7 +843,7 @@ export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
     if (t % 20 === 0) meetings(w, l, 20, bag);
     for (const q of bag.parts) if (q.tick) apply(w, q.name, q.tick(w, l), bag);
   }
-  share(w, bag); w.t++;
+  share(w, bag, !here.length); w.t++;
 }
 /** Live from where `w` stands through a run of the log, up to tick `to`. Changes `w`; clone it first to keep it. */
 export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly Part[], bag: Bag = { parts, refused: [], flow: {} }): Bag {

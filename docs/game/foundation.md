@@ -117,6 +117,7 @@ export interface Land {
   id: LandId; survey: Survey;
   felled: number[]; // tree ids, in order
   due: Tick; turn: number; // a far land lives its last hour a few people a tick: up to which hour, -1 for none, and how many are done
+  ends?: number; // how much of that hour's end is done, when all of them have lived it: see `ends` in the core
   stamp: number; // goes up whenever a way opens or shuts, so worked-out paths can be thrown away
   none?: number[]; // what was looked for here and not found, so that the next one need not look: see `soughtIn`
 }
