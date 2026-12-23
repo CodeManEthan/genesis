@@ -100,8 +100,15 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/tap` | line | On the way | On the way |
 | `hands/fell` | button | Fell the tree | Cut down tree |
 | `hands/forage` | button | Pick berries | Pick berries |
+| `hands/break` | button |  | Break off sticks |
+| `hands/stone` | button |  | Pick up a stone |
 | `hands/fire` | button | Light a fire | Light a fire |
-| `hands/relight` | button | Put wood on the fire | Put wood on fire |
+| `hands/relight` | button | Put wood on the fire | Feed the fire |
+| `hands/fire-away` | button |  | Take the fire away |
+| `hands/cook` | line |  | Cook the meat |
+| `hands/plant` | button |  | Plant a tree |
+| `hands/plant+` | below |  | It grows slowly |
+| `hands/axe` | button |  | Make an axe |
 | `hands/clear` | button | Clear a way for a cart | Clear a path |
 | `hands/clear+` | below |  | Lets a cart through |
 | `hands/spear` | button | Cut a spear | Make a spear |
@@ -111,7 +118,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/pack` | button | Sew a backpack | Make a backpack |
 | `hands/pack-yoke` | button |  | Make a backpack |
 | `hands/pack-yoke+` | below |  | No more water pole |
-| `hands/build-cart` | button | Build a cart | Build a cart |
 | `hands/lift` | button | Pick up {what} | Pick up {what} |
 | `hands/lift-store` | button |  | Get {what} from store |
 | `hands/lift-store+` | below |  | {n} of {all} |
@@ -120,6 +126,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/put-store` | button | Put {what} in the store | Put {what} in store |
 | `hands/put-cart` | button | Put {what} in the cart | Put {what} in cart |
 | `hands/lay` | button | Put {what} on the ground | Put down {what} |
+| `hands/tool-put` | button |  | Put away {what} |
+| `hands/tool-take` | line |  | Get the {what} |
 | `hands/hitch` | button | Take the shaft | Pull the cart |
 | `hands/unhitch` | button | Let go of the shaft | Let go of cart |
 | `hands/rest` | button | Lie down here | Sleep here |
@@ -135,15 +143,17 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/fell-his+` | below |  | Boar: {n} health risk |
 | `hands/hunt-his` | button |  | Hunt animals |
 | `hands/hunt-his+` | below |  | Boar: {n} health risk |
-| `hands/build-cart-on` | line |  | Finish the cart |
-| `hands/build-cart-rough` | button |  | Build a cart |
-| `hands/build-cart-rough+` | below |  | Rough: room for {n} |
+| `hands/break-his` | button |  | Break off sticks |
+| `hands/break-his+` | below |  | Boar: {n} health risk |
+| `hands/broke` | line |  | The {what} of {name} broke. |
 | `hands/full` | why not |  | Hands full |
 | `hands/needs` | why not |  | Needs {n} {what} |
 | `hands/in-arms` | why not |  | Pick up {what} first |
 | `hands/no-grass` | why not |  | Needs long grass |
 | `hands/let-go` | why not |  | Let go of cart first |
 | `hands/needs-spear` | why not | It takes a spear. | Needs a spear or bow |
+| `hands/needs-axe` | why not |  | Needs an axe |
+| `hands/needs-fire` | line |  | Needs a burning fire |
 | `hands/no-way` | why not | There is no way there with this much to carry. | Too much to carry |
 | `hands/no-room` | line |  | Not on this ground |
 | `hands/site-near` | line |  | Too close to the new house |
@@ -154,9 +164,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/home` | line | Carrying things home | Carrying things home |
 | `hands/gather` | line | Out for berries | Picking berries |
 | `hands/wood` | line | Getting wood | Getting wood |
+| `hands/sticks` | line |  | Getting sticks |
+| `hands/stones` | line |  | Getting a stone |
+| `hands/arming` | line |  | Making a tool |
+| `hands/fire-lit` | line |  | Lighting a fire |
 | `hands/home-again` | line | Going home | Going home |
 | `hands/cart` | line | Bringing the cart home | Bringing the cart home |
-| `hands/pile` | line | Emptying the pile at the camp | Emptying the pile at the camp |
 | `hands/tend` | line | Seeing to the fire | Looking after the fire |
 | `hands/sleep` | line | Asleep | Asleep |
 | `hands/up` | line | Getting up | Getting up |
