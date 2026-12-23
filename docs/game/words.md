@@ -78,7 +78,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `life/met` | line | {a} and {b} have met. | {a} and {b} have met. |
 | `life/carry` | button | Carry {name} to a bed or a fire | Carry {name} to bed |
 | `life/carry-fire` | button |  | Carry {name} to fire |
-| `life/carry-fire+` | below |  | No free bed can be reached |
+| `life/carry-fire+` | below |  | No bed in reach |
 | `life/carried` | line | Carried {name} home. | Carried {name} home. |
 | `life/fetching` | line | Going to fetch {name} | Going to get {name} |
 | `life/feeding` | line | Taking food to {name} | Bringing food to {name} |
