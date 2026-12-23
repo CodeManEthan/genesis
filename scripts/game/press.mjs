@@ -1,5 +1,6 @@
 // How a check finds a button on the page: by what it does and not by its words, which may change. Every check that presses buttons takes it from here.
 //   'hands/lift wood'   what it does, and with what: `data-do` or the line it says (`data-line`), and `data-what`; 'homes/lie' is also 'homes/lie-fire'
+//   'homes/mark shelter'   which of the marks on the page behind Make: `data-makes`
 //   'homes/lie|hands/rest'   one of these, the first one there is
 //   'more', 'make', 'here', 'stop', 'flip', 'and-more'   the buttons of the page itself
 //   'Close', 'Be Ada'   anything else is its words or its label
@@ -8,8 +9,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Before the page is opened: `__is(button, 'hands/fell')` and `__find(which, ready)` can be asked in it. */
 export const meant = (p) => p.evaluateOnNewDocument(() => {
   const one = (e, t) => {
-    const { do: does, line = '', what = '' } = e.dataset; if (!/^[a-z]+(-[a-z]+)*(\/[a-z-]+( [a-z]+)?)?$/.test(t)) return `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t);
-    const [k, g] = t.split(' '); return (does === k || line === k || line.startsWith(`${k}-`)) && (!g || what === g);
+    const { do: does, line = '', what = '', makes = '' } = e.dataset; if (!/^[a-z]+(-[a-z]+)*(\/[a-z-]+( [a-z]+)?)?$/.test(t)) return `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t);
+    const [k, g] = t.split(' '); return (does === k || line === k || line.startsWith(`${k}-`)) && (!g || what === g || makes === g);
   };
   window.__is = (e, t) => !!e && t.split('|').some((x) => one(e, x));
   /** Where a finger gets at it: the middle, its height, and whether it is gray. `ready`: only one that is not. */

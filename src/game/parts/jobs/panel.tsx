@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { feeds, isDark, isGrown, peopleOf, thingsOf } from '../../core.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { JOBS, MEAL, type Job, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
+import { JOBS, MEAL, type Job, type Person, type PersonId, type ThingId, type World } from '../../types.ts';
+import { townAt } from '../../page/towns.ts';
 import { JOB } from '../../page/words.ts';
 import { offers as others } from '../../offers.ts';
 import { best, muchOf, standing } from './paint.ts';
@@ -47,7 +48,7 @@ function Card(o: PanelProps) {
 }
 /** Of a town: who is good at what. */
 function Town({ v, picked }: PanelProps) {
-  const w = v.w as World; const t = w.towns[picked as TownId] ?? Object.values(w.towns).find((q) => q.store === picked); if (!t) return null; const all = peopleOf(w, t.id).flatMap((p) => { const b = best(p); return b ? [{ p, ...b }] : []; }); if (!all.length) return null;
+  const w = v.w as World; const t = townAt(w, picked); if (!t) return null; const all = peopleOf(w, t.id).flatMap((p) => { const b = best(p); return b ? [{ p, ...b }] : []; }); if (!all.length) return null;
   return <dl className="gl">{([2, 1] as const).map((level) => { const l = JOBS.flatMap((j) => { const n = all.filter((x) => x.level === level && x.job === j).map((x) => x.p); return n.length ? [`${JOB[j]}${n.length > 1 ? 's' : ''}: ${names(n)}`] : []; }); return l.length ? <Row key={level} is={level === 2 ? 'Masters' : 'Good'}>{l.join('. ')}</Row> : null; })}</dl>;
 }
 export const panels: Panel[] = [{ slot: 'card', Show: Card, css: '.gj { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; margin-top: 6px; scroll-margin-bottom: 78px; } .gj p, .gj button:only-of-type { grid-column: 1 / -1; } .gj p { margin: 0; font-size: 14px; line-height: 1.3; } .gw .gj button { min-height: 48px; padding: 4px 6px; text-align: center; font-size: 15px; }' }, { slot: 'town', Show: Town, css: '' }];

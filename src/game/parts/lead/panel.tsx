@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MOST_SQUAD, isGrown, lineOf, steered } from '../../core.ts';
 import { cellAt, cellPx } from '../../page/ground.ts';
+import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps, View } from '../../page/types.ts';
 import { HIGH, WIDE, type Cell, type LandId, type Person, type PersonId, type Say, type Squad, type SquadId, type Town, type TownId, type World } from '../../types.ts';
 import { comes, follow, free, grows, headOf, joins, ledBy, question, reached, sliceOf, tells, type Does, type Stand } from './rules.ts';
@@ -96,7 +97,7 @@ function Card(o: PanelProps) {
 
 /* ---- on the card of a town ---- */
 function TownCard(o: PanelProps) {
-  const w = o.v.w as World; const t: Town | undefined = w.towns[o.picked as TownId] ?? Object.values(w.towns).find((x) => x.store === o.picked); const [n, setN] = useState<number | null>(null); const [open, setOpen] = useState(false); const [aim, setAim] = useState<Told | null>(null); useEffect(() => { setOpen(false); setAim(null); setN(null); }, [o.picked]);
+  const w = o.v.w as World; const t: Town | undefined = townAt(w, o.picked); const [n, setN] = useState<number | null>(null); const [open, setOpen] = useState(false); const [aim, setAim] = useState<Told | null>(null); useEffect(() => { setOpen(false); setAim(null); setN(null); }, [o.picked]);
   if (!t || !sliceOf(w).leaders.some((i) => (w.people[i]?.stays ?? w.people[i]?.town) === t.id)) return null; const h = headOf(w, t); const here = h ? free(w, h) : 0; const no = !h ? o.words({ key: 'lead/no-leader' }) : !here ? o.words({ key: 'lead/nobody' }) : null;
   const out = lineOf(w, t.land).map(([q]) => q).filter((q) => { const x = w.people[q.who[0]]; return (x.stays ?? x.town) === t.id && !q.under && !x.trip; }).slice(0, 3); // a press on one opens the card of whoever leads it
   if (!open || !h || !here) return <div className="ld"><Buttons keys of={[...out.map((q): Button => { const x = w.people[q.who[0]]; const st = sliceOf(w).stands[x.id]; return { name: `${x.name}'s squad`, note: st && !x.by ? o.words(tells(w, x.id, st, false)) : undefined, act: () => o.pick(x.id) }; }), { name: 'Send a squad', note: h ? `${h.name} would lead, ${here} are free` : undefined, no, act: () => setOpen(true) }]} /></div>;
