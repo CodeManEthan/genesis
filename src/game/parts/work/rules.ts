@@ -276,7 +276,7 @@ function mend(a: Ask): Plan | null {
 function forHands(a: Ask): boolean {
   const { w, t, land, S, ix } = a; if (!a.grown) return false;
   for (const x of thingsOf(w, land, 'hands/cart')) if (x.town === t.id && !x.trip && !x.puller && x.holds && loads(x.holds) && sideOf(w, land, x.at) === a.side && !count(ix, `slot|hands/cart-${x.id}`) && reach(w, land, x.at, a.o) && reach(w, land, x.at, S.at, 'cart') && !steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25)) return true;
-  if ((hourOf(w.t) !== 18 && !isDark(w.t)) || !S.holds?.wood) return false; let f: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (apart2(x.at, S.at) <= 36 && sideOf(w, land, x.at) === a.side && (!f || apart2(x.at, S.at) < apart2(f.at, S.at))) f = x;
+  if (hourOf(w.t) !== 18 || !S.holds?.wood) return false; let f: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (apart2(x.at, S.at) <= 36 && sideOf(w, land, x.at) === a.side && (!f || apart2(x.at, S.at) < apart2(f.at, S.at))) f = x;
   return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !count(ix, `slot|hands/tend-${f.id}`);
 }
 /** In the dark, and home is through the river: `homes` leaves up whoever is not tired yet, and `hands` would send them into the water. They lie down in a bed on that side, or by a fire, or wait where they are. */
@@ -381,7 +381,7 @@ function hour(w: World, land: LandId): Effect[] {
   if (!CLOSED.goes && w.away !== null) return []; const out: Effect[] = []; const s = sliceOf(w); const did: Slice['did'] = {}; let way = s.way; const towns = townsIn(w, land).filter((t) => eatsOf(w, t.id) > 0); if (!towns.length) return out;
   for (const p of peopleIn(w, land)) if (!p.by && p.plan?.from === 'work') { const n = did[homeOf(p)] ??= { ...s.did[homeOf(p)] }; n[p.plan.why.key] = (n[p.plan.why.key] ?? 0) + 1; }
   /* at dusk they leave shared work half done, near the store as well: `night` only calls in who is far off. The torch it has them tie first stays in the plan */
-  if (hourOf(w.t) === 19) for (const p of peopleIn(w, land)) { if (p.by || p.plan?.from !== 'work') continue; const k = p.plan.steps.findIndex((x) => x.do === 'act' && !x.act.own); if (k >= 0) out.push({ do: 'plan', who: p.id, plan: k ? { ...p.plan, steps: p.plan.steps.slice(0, k) } : null }); }
+  if (hourOf(w.t) === 19) for (const p of peopleIn(w, land)) { if (p.by || p.plan?.from !== 'work') continue; const k = p.plan.steps.findIndex((x) => x.do === 'act' && !x.act.own); if (k < 0) continue; const rest = p.plan.steps.slice(0, k); const S = w.things[w.towns[homeOf(p)]?.store]; const idle = rest.every((x) => x.do === 'act' && x.act.kind === 'night/sticks') && !!S && apart2(placeOf(w, p), S.at) <= NEAR; /* no torch for a few steps home */ out.push({ do: 'plan', who: p.id, plan: idle ? null : { ...p.plan, steps: rest } }); }
   /* the store was emptied before they came to it: nobody walks to another town to bring nothing */
   for (const p of peopleIn(w, land)) if (!p.by && p.plan?.slot?.startsWith('haul/') && !loads(p.load) && p.plan.steps.some((x) => x.do === 'put') && !p.plan.steps.some((x) => x.do === 'take')) out.push({ do: 'plan', who: p.id, plan: null });
   for (const t of towns) {
