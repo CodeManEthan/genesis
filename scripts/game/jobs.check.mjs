@@ -9,9 +9,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isMainThread } from 'node:worker_threads';
 import { onePage } from './one-page.mjs';
 import { bring, find, meant, settle } from './press.mjs';
-import { DAY, G, HOUR, L, Play, WIDE, heap, middle, rows, surveyFor, worked } from './play.mjs';
+import { DAY, G, HOUR, L, WIDE, heap, middle, rows, surveyFor, worked } from './play.mjs';
+import { Settled as Play, T, mark, spotBy } from './settled.mjs';
 
-const T = 't2'; const JOBS = G.JOBS; const J = G.offers.jobs; const of = (p, kind) => G.thingsOf(p.w, L, kind); const pts = (q, j) => q.practice[j] ?? 0; const level = (q, j) => (pts(q, j) >= 288 ? 2 : pts(q, j) >= 48 ? 1 : 0);
+const JOBS = G.JOBS; const J = G.offers.jobs; const of = (p, kind) => G.thingsOf(p.w, L, kind); const pts = (q, j) => q.practice[j] ?? 0; const level = (q, j) => (pts(q, j) >= 288 ? 2 : pts(q, j) >= 48 ? 1 : 0);
 const put = (who, at) => ['life', { do: 'move', who, land: L, at }]; const near = (a, b, d) => G.apart2(a, b) <= d;
 const more = (p, n, at = p.store().at, town = T) => { const from = p.w.next; for (let i = 0; i < n; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: G.TRAITS[i % 3], land: L, at, town }]); return Array.from({ length: n }, (_, i) => `p${from + i}`); };
 /** Everybody but these sits still: a row that counts what one of them does is not to count the town's own work. */
@@ -40,7 +41,7 @@ const days = (seed) => { // full days by hand: ten hours of ticks at the trade, 
   return !good || good > 5 || master < 50 || master > 70 ? { bad: `good after ${good}, master after ${master}`, good, master } : { good, master };
 };
 const beside = (seed) => { // the same beside somebody better, by the real hours: at a line, from morning to evening
-  const p = new Play(seed).met(); const x = of(p, 'jobs/reach')[0] ?? (p.run(HOUR), of(p, 'jobs/reach')[0]); const [a, b, c] = more(p, 3, x.at); const y = of(p, 'jobs/reach').find((r) => !near(r.at, x.at, 72)) ?? x; knows(p, b, 'fisher', 300); p.watch(); p.to(7); still(p); const had = [a, c].map((i) => pts(p.p(i), 'fisher')); /* they came a day ago, and have done something since */ const act = { kind: 'work/none', on: x.id, need: 9e6, own: 1, trade: 'fisher' };
+  const p = new Play(seed).met(); const x = of(p, 'jobs/reach')[0] ?? (p.run(HOUR), of(p, 'jobs/reach')[0]); const [a, b, c] = more(p, 3, x.at); const y = of(p, 'jobs/reach').find((r) => !near(r.at, x.at, 72) && G.sideOf(p.w, L, r.at) === G.sideOf(p.w, L, x.at)) ?? x; /* over the river nobody stays into the afternoon */ knows(p, b, 'fisher', 300); p.watch(); p.to(7); still(p); for (const i of [a, b]) p.put(put(i, x.at)); const had = [a, c].map((i) => pts(p.p(i), 'fisher')); /* they came a day ago, and have done something since */ const act = { kind: 'work/none', on: x.id, need: 9e6, own: 1, trade: 'fisher' };
   p.put(put(c, y.at)); for (const i of [a, b, c]) p.put(['hands', { do: 'plan', who: i, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'act', act }], gone: 0, start: 0 } }]); p.run(10 * HOUR - 5); for (const i of [a, b, c]) p.put(wait(i)); p.to(6); p.run(2);
   const [q, r] = [a, c].map((i, k) => pts(p.p(i), 'fisher') - had[k]); return q >= 2 * r - 1 && q <= 2 * r + 1 && r > 0 ? { q, r } : { bad: `${q} beside, ${r} alone` };
 };
@@ -57,9 +58,9 @@ const nextOf = (alive, seed) => {
 
 /* ---- rough and sound ---- */
 const site = (p, at, wood) => { const id = `x${p.w.next}`; p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at, more: { town: T, holds: { wood }, room: 12, n: { built: 12 - wood }, shut: [at, at + 1, at - 1, at + WIDE, at - WIDE], door: at + WIDE - 1 } }]); return id; };
-const plot = (p) => { more(p, 3); for (let i = 0; i < 3 && !(p.w.slices.homes?.spots?.[T] >= 0); i++) p.run(HOUR - (p.w.t % HOUR) + 1); for (const x of of(p, 'homes/site')) p.put(['homes', { do: 'gone', id: x.id }]); return p.w.slices.homes?.spots?.[T] ?? -1; };
+const plot = (p) => G.houseSpot(p.w, L) ?? -1;
 const grades = (seed) => {
-  const p = new Play(seed).met(); const c = plot(p); if (c < 0) return { none: 1 }; const got = [];
+  const p = new Play(seed, { house: false }).met(); const c = plot(p); if (c < 0) return { none: 1 }; const got = [];
   for (const [many, good] of [[1, 0], [4, 1], [5, 1], [1, 1]]) { // how many build, and how many of them are good at it
     p.watch(); const l = more(p, many, G.stand(p.w, L, c + 3 * WIDE)); for (const i of l.slice(0, good)) knows(p, i, 'builder', 60); p.to(8); p.run(5); for (const x of [...of(p, 'homes/site'), ...of(p, 'homes/house').filter((h) => h.at === c)]) p.put(['homes', { do: 'gone', id: x.id }]); /* the town builds there by itself too */ const id = site(p, c, 5); /* a beginner alone is done with five before dusk */ for (const q of G.peopleOf(p.w)) if (!l.includes(q.id)) p.put(wait(q.id));
     const stand = G.stand(p.w, L, c); const toil = l.map((i) => ['homes', { do: 'plan', who: i, plan: { from: 'homes', why: { key: 'homes/building' }, steps: Array.from({ length: 5 }, () => ({ do: 'act', act: { kind: 'homes/build', on: id, need: 800, trade: 'builder' } })), gone: 0, start: 0 } }]); for (const i of l) { p.put(put(i, stand)); p.set(i, { hunger: 0, worn: false, health: 10 }); } p.put(...toil);
@@ -126,6 +127,8 @@ const found = (seed) => {
   const [far] = more(q, 1, c); q.w.towns.t999 = { ...structuredClone(q.w.towns[T]), id: 't999', name: 'Elsewhere' }; q.p(far).town = 't999'; q.give('jobs/aim', { who: far, job: 'hunter' }).run(1); if (q.p(far).aim === 'hunter') return { bad: 'somebody of another town did as they were asked' }; q.p(far).town = T; delete q.w.towns.t999; q.give('jobs/aim', { who: far, job: 'hunter' }).run(1); if (q.p(far).aim !== 'hunter') return { bad: 'somebody of the same town did not' };
   const r = of(q, 'jobs/reach')[0]; q.put(['jobs', { do: 'thing', kind: 'jobs/net', land: L, at: r.at, more: { town: T, n: { grade: 'fine' } } }], ['hands', { do: 'thing', kind: 'hands/heap', land: L, at: r.at, more: { town: T, holds: { wood: 8 } } }]); const e = part.dawn(q.w, L).find((x) => x.do === 'goods' && x.what === 'food'); return e?.n === 8 ? {} : { bad: `${e?.n} food at a net with wood by it` };
 };
+/** A master builder, more stone than a well takes and nobody steered: none is ever begun, nor anything else that stands somewhere. */
+const unasked = (seed) => { const p = new Play(seed).met(); const [b] = more(p, 5); knows(p, b, 'builder', 330).run(1); p.store().holds.stone = 20; const own = (k) => /^(jobs\/(well|net|boat|longhouse)|homes\/site)$/.test(k); for (let d = 0; d < 6; d++) { p.run(DAY); const x = Object.values(p.w.things).find((y) => own(y.kind)); if (x) return { bad: `${x.kind} stands there on day ${d + 1}` }; const k = Object.keys(p.w.done).find((y) => own(y.split('|')[1])); if (k) return { bad: `${k} is begun on day ${d + 1}` }; } return {}; };
 const avg = (l, f) => l.reduce((n, x) => n + (f(x) || 0), 0) / Math.max(1, l.length);
 const word = process.argv[2];
 /** Asked to build while they fish, with a house begun and the next morning's food in the store: they are at it within a few seconds. With no food they get food first. */
@@ -144,7 +147,7 @@ if (word !== 'touch' && word !== 'by the keys') await rows(import.meta.url, [
   ['asked to build, they build', 30, asks, (l) => `${l.filter((x) => x.other).length} were at something else before`],
   ['fish and game are laid out', 100, spots, (l) => `${Math.min(...l.map((x) => x.r ?? 0))} to ${Math.max(...l.map((x) => x.r ?? 0))} by the water, ${Math.min(...l.map((x) => x.m ?? 0))} to ${Math.max(...l.map((x) => x.m ?? 0))} with game, the nearest water ${middle(l.map((x) => x.near ?? 0)).toFixed(0)} cells from home`],
   ['fished and snared empty, and back by morning', 6, fill], ['one job all day, alone', 3, days, (l) => `good after ${l[0].good} days, master after ${l[0].master}`], ['a day beside somebody better', 6, beside, (l) => `${l[0].q} points, ${l[0].r} alone`], ['fading', 2, fading], ['asked to take something up, and nonsense', 6, asked],
-  ['rough and sound, by one and by several, and made sound', 6, grades], ['what only a master makes', 8, tops, (l) => `${l.filter((x) => x.seen?.includes('no boat')).length} without a shore for a boat`], ['what was found by reading', 6, found], ['the same work near and far, ten days', 4, steady, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} points apart at most`],
+  ['rough and sound, by one and by several, and made sound', 6, grades], ['nobody digs a well unasked', 8, unasked], ['what only a master makes', 8, tops, (l) => `${l.filter((x) => x.seen?.includes('no boat')).length} without a shore for a boat`], ['what was found by reading', 6, found], ['the same work near and far, ten days', 4, steady, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} points apart at most`],
   ['thirty by themselves near and far, ten days', 2, farNear, (l) => `the town learns ${(100 * Math.max(...l.map((x) => x.off))).toFixed(0)} in 100 apart, one person ${Math.max(...l.map((x) => x.most))} points: they choose other work (only written down)`], ['a dawn with 400 people', 2, dawnTime, (l) => `${Math.max(...l.map((x) => x.ms ?? 0)).toFixed(1)} ms of 5`],
   ['thirty people, 64 days', 40, town, (l) => { const few = l.filter((x) => x.empty?.length).length; const h = avg(l, (x) => x.hunters); const r = l.reduce((n, x) => n + x.rough, 0); const all = l.reduce((n, x) => n + x.houses, 0); const over = Math.max(...l.map((x) => x.share)); if (h < 3 || few > l.length / 10 || over > 0.6 || r > all / 10) { process.exitCode = 1; } return `${h < 3 || few > l.length / 10 || over > 0.6 || r > all / 10 ? 'OVER A LIMIT: ' : ''}hunters ${h.toFixed(1)}, a trade with nobody in ${few}, one job at most ${(100 * over).toFixed(0)} in 100, rough houses ${r} of ${all}, good ${avg(l, (x) => x.good).toFixed(0)}, masters ${avg(l, (x) => x.masters).toFixed(0)} of ${avg(l, (x) => x.people).toFixed(0)}`; }],
   ['the next master builder beside the first', 8, next(true), (l) => { const d = middle(l.map((x) => x.day ?? 999)); if (d < 20 || d > 40) process.exitCode = 1; return `day ${d} in the middle, ${Math.min(...l.map((x) => x.day))} to ${Math.max(...l.map((x) => x.day))}${d < 20 || d > 40 ? ', OVER A LIMIT' : ''}`; }],
