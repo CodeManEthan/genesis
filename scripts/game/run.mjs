@@ -19,7 +19,7 @@ const run = (name, jobs) => new Promise((done) => {
   const words = asked.filter(([a, w]) => a === name && w).map(([, w]) => w); const t = performance.now(); let out = '';
   const p = spawn(process.execPath, [dir + files[name], ...words], { env: { ...process.env, JOBS: String(jobs), GENESIS_SURVEYS: shared }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600_000 }); running.add(p);
   for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; });
-  p.on('close', (code) => { running.delete(p); if (code) bad.push(name); console.log(`${files[name]}  ${((performance.now() - t) / 1000).toFixed(0)} s${code ? '  FAILS' : ''}\n${out.trimEnd().replace(/^/gm, '  ')}`); done(); });
+  p.on('close', (code) => { running.delete(p); if (code !== 0) bad.push(name); console.log(`${files[name]}  ${((performance.now() - t) / 1000).toFixed(0)} s${code !== 0 ? `  FAILS${code === null ? ', stopped before it was done' : ''}` : ''}\n${out.trimEnd().replace(/^/gm, '  ')}`); done(); });
 });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of running) p.kill(); rmSync(shared, { recursive: true, force: true }); process.exit(1); });
 const wide = names.filter((n) => n === 'land' || n === 'laws').reverse(); const rest = names.filter((n) => !wide.includes(n) && n !== 'page' && n !== 'big'); // these two share themselves out among workers
