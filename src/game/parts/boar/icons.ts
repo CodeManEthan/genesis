@@ -11,6 +11,6 @@ const BOW = ['.......kkk', '......kllkz', '.....kwk..z', '....kwk...z', '...kwk.
 const FEED = ['', '', '.rr', '.rhrr.', '.rrrhr', '..rrrr', '', '........nnnnn', '......nnbmbmbnn', '.....nbnbbbbbbmn', '....nbbznbbbbbbn', '...nhbbbbbbbbbbn', '...nhWLbbbbbbbn', '....nnnnnbbnnbn', '.........nb.nb', '.........nn.nn'];
 
 export const icons: Icons = {
-  'boar/pick': icon('berries', BERRIES), 'boar/withies': icon('rods', RODS), 'boar/hurdle': icon('hurdle', HURDLE), 'boar/feed': icon('boar-feed', FEED), 'boar/fill': icon('hole', HOLE), 'boar/wear': icon('mantle', MANTLE), 'boar/shoot': icon('shoot', BOW),
+  'boar/pick': icon('berries', BERRIES), 'boar/go-pick': icon('berries', BERRIES), 'boar/withies': icon('rods', RODS), 'boar/hurdle': icon('hurdle', HURDLE), 'boar/feed': icon('boar-feed', FEED), 'boar/fill': icon('hole', HOLE), 'boar/wear': icon('mantle', MANTLE), 'boar/shoot': icon('shoot', BOW),
   'boar/strike': icon('strike', BOAR, SPEAR),
 };

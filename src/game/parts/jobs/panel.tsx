@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { feeds, isGrown, peopleOf } from '../../core.ts';
+import { feeds, isDark, isGrown, peopleOf, thingsOf } from '../../core.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { JOBS, MEAL, type Job, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
 import { JOB } from '../../page/words.ts';
@@ -18,13 +18,18 @@ const names = (l: readonly Person[]): string => (l.length > 4 ? `${l.slice(0, 3)
 
 /** The page's own keys step from person to person, so this choice has keys of its own: J, then a number. */
 const hasKeys = (): boolean => !matchMedia('(hover: none) and (pointer: coarse)').matches;
+/** Why somebody who was asked to build is not at it just now, or null. */
+function waits(w: World, p: Person): string | null {
+  if (!w.rules.work || p.by || p.aim !== 'builder' || !others.jobs.asked(w, p.id) || p.plan?.trade === 'builder' || isDark(w.t)) return null; const town = p.stays ?? p.town; const sites = thingsOf(w, p.land, 'homes/site').filter((x) => x.town === town);
+  if (!sites.length) return 'nothing is begun that needs a builder'; if (feeds(w.things[others.life.storeOf(w, p.id)]?.holds ?? {}) < others.life.eats(w, town) * MEAL) return 'gets food for the morning first'; return sites.some((x) => x.holds?.wood) ? null : 'the house needs wood first';
+}
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
   const [open, setOpen] = useState(false); const [said, setSaid] = useState(''); const w = v.w as World; const grown = isGrown(w, p); const may = grown && p.down === null && p !== v.me && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); setSaid(job ? (feeds(w.things[others.life.storeOf(w, p.id)]?.holds ?? {}) < others.life.eats(w, p.stays ?? p.town) * MEAL ? `${p.name} says yes, and gets food first.` : `${p.name} says yes, and begins as soon as there is such work.`) : `${p.name} does as they like.`); };
   const onKey = useRef<(k: string) => void>(() => {}); onKey.current = (k) => { if (!may) return; if (k === 'j') setOpen(!open); else if (open && k >= '1' && k <= '5') ask(JOBS[Number(k) - 1] ?? null); };
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const box = useRef<HTMLDivElement>(null); useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }); }, [open]); // the last row of the card lies over what is below it
-  if (!grown) return null; const { is, learns } = standing(w, p); const b = best(p); const keys = hasKeys();
-  return <>{!open && <dl className="gl"><Row is="Work">{is === 'beginner' ? (learns ? `a beginner, ${LEARNS[learns]}` : 'a beginner at everything') : `a ${is}${learns ? `, ${LEARNS[learns]}` : ''}`}</Row>{b && <Row is="Can do" rest={1}>{CAN[b.job][b.level - 1]}</Row>}</dl>}
+  if (!grown) return null; const { is, learns } = standing(w, p); const b = best(p); const keys = hasKeys(); const wait = waits(w, p);
+  return <>{!open && <dl className="gl"><Row is="Work">{is === 'beginner' ? (learns ? `a beginner, ${LEARNS[learns]}` : 'a beginner at everything') : `a ${is}${learns ? `, ${LEARNS[learns]}` : ''}`}</Row>{wait && <Row is="Building">{wait}</Row>}{b && <Row is="Can do" rest={1}>{CAN[b.job][b.level - 1]}</Row>}</dl>}
     {may && <div className="gj" ref={box} data-numbers={open ? '' : undefined}>{said && !open && <p role="status">{said}</p>}{!open ? <button onClick={() => setOpen(true)}><span>Give {p.name} a job</span>{keys && <kbd>J</kbd>}</button> : <>
       <p>Somebody new gets good after some days, and twice as fast beside somebody good. They forget a little of what they do best now.</p>
       {[...JOBS, null].map((j, i) => <button key={i} className={p.aim === j ? 'main' : undefined} aria-pressed={p.aim === j} onClick={() => ask(j)}><span>{j ? JOB[j].replace(/^./, (c) => c.toUpperCase()) : 'As they like'}</span>{keys && <kbd>{i + 1}</kbd>}</button>)}<button onClick={() => setOpen(false)}>Not now</button></>}</div>}</>;

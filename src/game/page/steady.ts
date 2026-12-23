@@ -21,6 +21,7 @@ const once = (all: readonly Offer[], read: (o: Offer) => string): Offer[] => { c
 const good = (o: Offer): unknown => o.say.with?.what;
 /** Does `b` undo what `a` did? Taking and laying down again, taking from a store and putting back into it. */
 export const undoes = (a: Offer, b: Offer): boolean => (a.is === 'lift' ? b.is === 'lay' || (b.is === 'put' && b.act.on === a.act.on) : (a.is === 'put' || a.is === 'lay') && b.is === 'lift' && (good(a) === undefined || good(b) === undefined || good(a) === good(b)));
+/** What can stay in its place for now. A bed that comes before all else does not wait behind work, and what is needed somewhere does not wait behind laying it down: `lay` sees to these two. */
 const waits = (o: Offer): boolean => !!o.whyNot || (o.rank ?? 5) > 1 || o.is === 'lay' || o.is === 'put';
 
 export function makeSteady(read: (o: Offer) => string, most: number) {
@@ -36,7 +37,7 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
       if (i >= 0) own[i] = o;
     }
     const ready = l.filter((o) => !o.whyNot && !wrong(o, 0)); const best = ready.find((o) => !o.hurts || o === l[0]) ?? ready[0], had = own[0]; const again = !!did && did.i === 0 && !!had && read(had) === read(did.o);
-    if (best && best !== had && (!waits(best) || (first && !(again && !had!.whyNot)))) { const i = own.indexOf(best); own[0] = best; if (i > 0) own[i] = had && !wrong(had, i) ? had : null; else if (had && !own.includes(had)) { const j = own.findIndex((q, j) => j > 0 && !q); if (j > 0) own[j] = had; } }
+    if (best && best !== had && (!waits(best) || (best.is === 'sleep' && best === l[0] && !had?.is) || (had?.is === 'lay' && best.is !== 'lay' && !best.hurts && !best.whyNot && (!!best.uses || !!best.cost)) || (first && !(again && !had!.whyNot)))) { const i = own.indexOf(best); own[0] = best; if (i > 0) own[i] = had && !wrong(had, i) ? had : null; else if (had && !own.includes(had)) { const j = own.findIndex((q, j) => j > 0 && !q); if (j > 0) own[j] = had; } }
     return { own, rest: l.filter((o) => !own.includes(o)) };
   }
   function set(b: Buttons, t: number): void {

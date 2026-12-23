@@ -109,9 +109,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/sack` | button | Plait a sack from long grass | Make a sack |
 | `hands/sack+` | below |  | Out of long grass |
 | `hands/pack` | button | Sew a backpack | Make a backpack |
+| `hands/pack-yoke` | button |  | Make a backpack |
+| `hands/pack-yoke+` | below |  | No more water pole |
 | `hands/build-cart` | button | Build a cart | Build a cart |
 | `hands/lift` | button | Pick up {what} | Pick up {what} |
 | `hands/lift-store` | button |  | Get {what} from store |
+| `hands/lift-store+` | below |  | {n} of {all} |
 | `hands/lift-cart` | button |  | Take {what} off cart |
 | `hands/put` | button | Put {what} in | Put {what} on pile |
 | `hands/put-store` | button | Put {what} in the store | Put {what} in store |
@@ -124,8 +127,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/take-up` | button | Take the {what} | Take the {what} |
 | `hands/sack-out` | button | Plait a sack, the torch goes out | Make a sack |
 | `hands/sack-out+` | below |  | The torch goes out |
-| `hands/pack-yoke` | button |  | Make a backpack |
-| `hands/pack-yoke+` | below |  | No more water pole |
 | `hands/take-up-out` | button | Take the {what}, the torch goes out | Take the {what} |
 | `hands/take-up-out+` | below |  | The torch goes out |
 | `hands/forage-his` | button |  | Pick berries |
@@ -380,6 +381,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/way-lay` | button | Lay this stretch of the great way | Build the big road |
 | `work/way-lay+` | below |  | Four wood or stone |
 | `work/yard-more` | button | Put up a piece of the yard | Make the yard nicer |
+| `work/food-first` | why not |  | Food comes first |
 | `work/yard-more+` | below |  | Practice for a builder |
 | `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs four wood or stone |
 | `work/needs-loads++` | longer why not |  | Needs four wood or four stone, {n} here. |
@@ -496,11 +498,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/fencing` | line | Fencing the boar off | Putting a fence round the boar |
 | `boar/picking` | line | Picking from the thicket | Picking berries near the boar |
 | `boar/filling` | line | Filling a hole in the field | Filling a hole in the field |
-| `boar/berries` | line | The most berries grow where a boar stands. Nobody on the grass round him comes to harm. | Go and see the boar in the berries. On the grass round him everybody is safe. |
+| `boar/berries` | line | The most berries grow where a boar stands. Nobody on the grass round him comes to harm. | Go and see the boar in the berries. The dug-up ground is his: he runs at whoever steps on it. |
+| `boar/eating` | line |  | The boar is busy with the food. His berries can be picked now, on the side away from him. |
 | `boar/edge` | line | The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs. | Throw the boar food or fence him in, then pick his berries. Tap him to see every way and its price. |
 | `boar/on-his` | line | This torn ground is his. Off it, on the grass, he lets everybody be. | Step back onto the grass. This dug-up ground is the boar's. |
 | `boar/begun` | line | The fence goes on from both ends to the middle. From behind it he can be left alone. | Go on with the fence round the boar, from both ends to the middle. |
-| `boar/seen` | line | {name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm. | {name} sees a boar in the berries. The dug-up ground is his. On the grass everybody is safe. |
+| `boar/seen` | line | {name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm. | {name} sees a boar in the berries. The dug-up ground is his: he runs at whoever steps on it. |
 | `boar/ran-into` | line | The boar ran into {name}: {n} health. | The boar ran into {name}: {n} health. |
 | `boar/turned` | line | The boar ran at {name}, and a good hunter turned him aside. | The boar ran at {name}, and a good hunter turned him away. |
 | `boar/charged` | line | The boar ran into them on his ground. | The boar ran into them on his ground. |
@@ -510,7 +513,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/dug` | line | Something has dug up a field in the night. | Something dug up a field in the night. |
 | `boar/card-stand` | line | He charges whoever stays on the torn ground, and nobody on the grass. | He runs at whoever stays on the dug-up ground, and at nobody on the grass. |
 | `boar/card-round` | line | He goes round, to where nothing stands between him and somebody. | He goes round, to where nothing stands between him and somebody. |
-| `boar/card-scrape` | line | He scrapes the ground, and will charge. On the grass nobody comes to harm. | He scrapes the ground and is about to run. On the grass everybody is safe. |
+| `boar/card-scrape` | line | He scrapes the ground, and will charge. On the grass nobody comes to harm. | He scrapes the ground and is about to run. Off the dug-up ground he lets people be. |
 | `boar/card-charge` | line | He runs straight on, and does not turn. | He runs straight on and does not turn. |
 | `boar/card-dazed` | line | He is dazed. A spear gets in now. | He is dizzy. A spear can hit him now. |
 | `boar/card-eat` | line | He eats, and looks up only for somebody close by. | He eats, and only looks up for somebody close by. |

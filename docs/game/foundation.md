@@ -226,7 +226,7 @@ export interface Goal { say: Say; land: LandId; at: Cell; now?: 1 } // `now`: so
 /** One thing a player did, at one tick. `world/*` is the foundation's; the rest belong to the part before the slash. */
 export type WorldEntry =
   | { k: 'world/be'; d: PersonId } | { k: 'world/walk'; d: number } // a heading, 0 is none
-  | { k: 'world/go'; d: Cell } | { k: 'world/act'; d: Act } | { k: 'world/stop'; d: 0 }
+  | { k: 'world/go'; d: Cell | Cell[] } | { k: 'world/act'; d: Act } | { k: 'world/stop'; d: 0 }
   | { k: 'world/look'; d: LandId | null } // watching a land nobody is being controlled in
   | { k: 'world/survey'; d: Survey } | { k: 'world/away'; d: number }; // hours of the world to live without anybody, from u0 only
 export interface PartEntry { k: Kind; d: unknown }
@@ -719,7 +719,7 @@ export interface Offers { // src/game/offers.ts                                 
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods }; // read off Town.keeps and the store
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // false; false. keepsUp: do not send them to bed. Who follows whom is in World.squads
-  boar: { minds(w: World, land: LandId, c: Cell): boolean; before(w: World, land: LandId, from: Cell, to: Cell): Cell }; // is this his ground     // false
+  boar: { minds(w: World, land: LandId, c: Cell): boolean; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: Mode): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the cells to go by, null when no way leads round it     // false; [to]; false
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'
   food: { fields(w: World, town: TownId): Thing[] }; // none

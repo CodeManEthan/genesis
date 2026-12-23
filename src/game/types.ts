@@ -161,7 +161,7 @@ export interface Goal { say: Say; land: LandId; at: Cell; now?: 1 } // `now`: so
 /** One thing a player did, at one tick. `world/*` is the foundation's; the rest belong to the part before the slash. */
 export type WorldEntry =
   | { k: 'world/be'; d: PersonId } | { k: 'world/walk'; d: number } // a heading, 0 is none
-  | { k: 'world/go'; d: Cell } | { k: 'world/act'; d: Act } | { k: 'world/stop'; d: 0 }
+  | { k: 'world/go'; d: Cell | Cell[] } | { k: 'world/act'; d: Act } | { k: 'world/stop'; d: 0 }
   | { k: 'world/look'; d: LandId | null } // watching a land nobody is being controlled in
   | { k: 'world/survey'; d: Survey } | { k: 'world/away'; d: number }; // hours of the world to live without anybody, from u0 only
 export interface PartEntry { k: Kind; d: unknown }
