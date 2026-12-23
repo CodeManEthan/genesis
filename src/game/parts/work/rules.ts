@@ -160,7 +160,7 @@ function strewn(a: Ask): number { if (a.lie >= 0) return a.lie; const sum: Goods
 const PUTS: readonly Good[] = [...ALL[MEALS], ...GOODS.filter((g) => !FEEDS[g] && g !== 'water')]; // food first
 /** With what is in the arms to where it goes: what is being built and lacks it, then the stores, the nearest first and each as much as goes in. What goes nowhere stays in the arms. */
 function drop(a: Ask, c: Cell, load: Goods): Step[] {
-  const left = { ...load }; const steps: Step[] = []; let at = c; const rest = (): boolean => PUTS.some((g) => left[g]);
+  const left = { ...load }; const steps: Step[] = []; let at = c; const rest = (): boolean => PUTS.some((g) => left[g] && (g !== 'seed' || left[g]! > 8)); // nobody goes to a store for a few seeds
   for (const x of rest() ? [...sitesOf(a)].sort((p, q) => apart2(p.at, c) - apart2(q.at, c) || num(p.id) - num(q.id)) : NOTHINGS) { const g = BUILDS[builtOf(x)].of; const n = left[g] ? Math.min(left[g], short(a, x, g)) : 0; if (n > 0) { steps.push(go(x.at), { do: 'put', at: x.id, what: g, n }); left[g]! -= n; at = x.at; } }
   const open = new Map(a.stores.map((x) => [x, roomIn(a.ix, x)])); const goes = (x: Thing, g: Good): number => Math.min(left[g] ?? 0, Math.floor(open.get(x)! / SIZE[g]));
   while (open.size && rest()) {
@@ -228,7 +228,7 @@ function source(a: Ask, g: Good, want: number): Source | null {
   if (cap > 0 && g === 'stone') for (const c of others.hands.stonesOf(w, land)) if (sideOf(w, land, c) === a.side && home(a, c) < TOO_FAR) toil(c, { kind: 'hands/stone', on: c, need: 60, own: 1 }, cap, MEAL, 'work/stone', `stone/${a.t.id}`, (k) => ({ stone: k }));
   if (cap > 0 && w.rules.jobs && a.grown) {
     if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'food') / 2))), MEAL, 'work/line', `line/${x.id}`, (n) => ({ [MEALS]: n, oil: 1 })); }
-    if (g === 'hide' || (g === MEALS && burning(a, a.at))) { // meat is no food before it was at a fire
+    if (g === 'hide' || (g === MEALS && !hasty(a) && burning(a, a.at))) { // meat is no food before it was at a fire, and that takes too long for whoever is waited for
       for (const x of thingsOf(w, land, 'jobs/run')) { const left = Math.floor(Number(x.n.left ?? 0) / 3) - count(ix, `jobs/snare|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/snare', on: x.id, need: 3000, own: 1, trade: 'hunter' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'meat') / 2))), 3, 'work/snare', `snare/${x.id}`, (n) => ({ meat: n, hide: 1 })); }
       if (a.job === 'hunter' && armed(p) && room(a, 'meat') >= 2 && wanted(a, 'meat') >= 2) { let n = 0; for (const c of cellsBy(w, land, a.at)) { if (a.minds(w, land, c)) continue; if (toil(c, { kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 1, 6, 'work/hunt', `hunt/${a.t.id}/${c}`, () => ({ meat: 2, ...(room(a, 'hide') > 2 ? { hide: 1 } : {}) })) || ++n === BESTS) break; } }
     }
@@ -496,7 +496,7 @@ function listed(a: Ask): Plan | null {
   if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites();
   const up = (g: Good): Plan | null => (keepOf(w, t, g) > 0 && have(a, g) < upTo(a, g) ? bring(g) : null); const spear = (): Plan | null => (a.job === 'hunter' && !armed(a.p) && (have(a, MEALS) < upTo(a, MEALS) || have(a, 'hide') < upTo(a, 'hide')) ? arming(a, 'spear') : null);
   /* whoever was given a job begins with it as soon as there is work of that sort, and the next morning's food is there */
-  if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? (lines.some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? sites() ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
+  if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? sites() ?? (lines.some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
   if (hasty(a) && !night) { const q = bring(MEALS, a.n); if (q) return q; } // too little for the morning: that first, no more of it than is missing, and then the house
   const pot = cook(a); if (pot) return pot;
   for (const { g, k, h } of lines) if (h * 2 < k && (g === MEALS || g === 'water' || g === 'wood')) { const q = bring(g); if (q) return q; }
