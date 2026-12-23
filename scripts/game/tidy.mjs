@@ -59,7 +59,7 @@ check('plain words, as docs/game/words.md has them', plainWords);
 /** Where `food` may be asked for by name. Everywhere else it is `feeds` and `EDIBLE`, or meat would be forgotten. */
 const FOOD = [
   ['src/game/types.ts', /./, 'the table itself, the list of goods, the part of that name'], ['src/game/offers.ts', /./, 'the part of that name; a keep of `food` means meals of anything'],
-  [/^src\/game\/parts\/(food\/|all\.ts|painters\.ts|panels\.ts|sheets\.ts)/, /./, 'the part of that name'], ['src/game/big.ts', /holds:/, 'the stores of the made-up world begin with it'],
+  [/^src\/game\/parts\/(food\/|all\.ts|painters\.ts|panels\.ts|sheets\.ts|icons\.ts)/, /./, 'the part of that name'], ['src/game/big.ts', /holds:/, 'the stores of the made-up world begin with it'],
   ['src/game/parts/life/rules.ts', /holds:|store|pile|needs\(|life\/feed/i, 'the store and the pile begin with it'], ['src/game/parts/hands/rules.ts', /forage|holds:|keep|berr|roomy\(/i, 'what foraging gives, and what a store is asked to keep'],
   [/\/(art|paint|sheet|panel)\.tsx?$|^src\/game\/page\//, /food:|case 'food'|'food'\]?:/, 'a picture or a word for each good'], [/\/words\.ts$/, /food:/, 'a word for each good'],
 ];

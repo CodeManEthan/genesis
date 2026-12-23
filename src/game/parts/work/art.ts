@@ -178,18 +178,6 @@ const INK: Record<string, string> = {
   o: '#a9604a', O: '#cf8868', q: '#7f4236', y: '#f0c75e', i: '#7d8290', I: '#a9aebc', j: '#565a68', u: '#c9743f', t: '#a8754e', T: '#c99f74', m: '#7a5236', a: PAL.water, A: '#a9dced', D: '#3f86a8', c: '#8c2f3b', C: '#d8686a', f: '#f3d9cf', v: '#c9b8a8',
 };
 const drawn = (key: string, rows: readonly string[]): Pic => ({ key, w: 12, h: 12, ax: 0, ay: 0, draw: (c, x, y) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') rect(c, x + i, y + j, 1, 1, INK[row[i]]); }) });
-const SMALL: Record<Good, readonly string[]> = {
-  wood: ['............', '....kkkkkk..', '...kpkwwwwk.', '..kplpklllk.', '..kpppkwwwk.', '.kkkkkkkkkk.', 'kpkwwwkpkwwk', 'plpklkplpklk', 'pppkwkpppkwk', 'kpkdddkpkddk', '.kkkkk.kkkk.', '............'],
-  food: ['............', '......g.....', '...rr.grr...', '..rhrrrhrr..', '.rrrrhrrrrr.', '.dddddddddd.', '.llwwllwwld.', '.dwwddwwddd.', '..wllwwllw..', '..dwwddwwd..', '...dddddd...', '............'],
-  withies: ['..........E.', '........eEeE', '.......eEeE.', '......eEeEe.', '.....kkeEe..', '....ekkkE...', '...eEekk....', '..eEeEe.....', '.eEeEe......', 'eEeEe.......', '.EeE........', '..e.........'],
-  stone: ['............', '.....LLL....', '....LLssS...', '....LsssS...', '...xLsssSx..', '..LLxSSSLLL.', '.LLssxxLsssS', '.LssssxLsssS', '.LsssSxsssSS', '.sssSSxSSSSx', '..xxxx.xxxx.', '............'],
-  peat: ['............', '............', '...BBBBBB...', '..BbbbbbBn..', '..bbbnbbbn..', '..bbbbbbnn..', '.nnnnnnnnnn.', 'BBBBBnBBBBBn', 'BbbbbnBbnbbn', 'bbnbbnbbbbbn', 'nnnnnnnnnnnn', '............'],
-  oil: ['.....yy.....', '....yyyy....', '....qooq.q..', '.....oo.q.q.', '....qooqq.q.', '...Oooooqq..', '..OOooooooq.', '..Ooooooooq.', '..Oyyyyyyyq.', '..ooooooooq.', '...ooooooq..', '....qqqqq...'],
-  iron: ['............', '............', '...IIIIII...', '..IiiuiiiI..', '..iiiiiiij..', '.jjjjjjjjjj.', '............', '.IIIIIIIII..', 'IiiiiiiuiiI.', 'iiuiiiiiiij.', 'jjjjjjjjjjj.', '............'],
-  hide: ['T..........T', 'TT..TTTT..TT', '.TTTttttTTT.', '..TttttttT..', '..Ttttmttt..', '..TtttmtTt..', '..Ttttmttt..', '..TttttttT..', '.TTttttttTT.', 'TTmmttttmmTT', 'm...mttm...m', '.....mm.....'],
-  water: ['.....DD.....', '.....aD.....', '....aaaD....', '....AaaD....', '...AAaaaD...', '..aAaaaaaD..', '..AAaaaaaD..', '..AaaaaaaD..', '..aaaaaaDD..', '...aaaaDD...', '....DDDD....', '............'],
-  meat: ['.........vv.', '........vfvv', '........ffv.', '....ccccf...', '..cCCrrrc...', '.cCCrrrrrc..', '.cCrrrrrrc..', 'cfCrrrrrrc..', 'cfrrrrrrc...', 'cffrrrrcc...', '.cffrrcc....', '..ccccc.....'],
-};
-export const goodPic = (what: Good): Pic => drawn(`work/good|${what}`, SMALL[what]);
+export { goodPic } from '../../page/icon.ts';
 /** A cord tied in a knot: what somebody has set by hand. */
 export const knotPic: Pic = drawn('work/knot', ['............', '...oo..oo...', '..oOOooOOo..', '.oO..OO..Oo.', '.oO.oOOo.Oo.', '..oOOqqOOo..', '...ooqqoo...', '....oOOo....', '...oO..Oo...', '..oO....Oo..', '..oo....oo..', '............']);
