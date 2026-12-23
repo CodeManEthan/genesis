@@ -14,10 +14,10 @@ export const STRETCH = 9600; export const LOADS = 4; export const HANDS = 4; con
 const GOAL: readonly PlaceName[] = ['camp', 'shallows', 'crag', 'bog', 'water', 'tower', 'meadow'];
 const NB = [1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -WIDE - 1] as const;
 const at = (w: World, t: Town): Cell => stand(w, t.land, w.things[t.store]?.at ?? t.at);
-/** The places of its land a way can go to: over dry ground, and not onto ground the boar minds. */
+/** The places of its land a way can go to: over dry ground, and neither onto ground the boar minds nor across it. Nobody works there, so a way across was begun and never ended, and no other was. */
 export function placesOf(w: World, t: Town): PlaceName[] {
   const { places } = w.lands[t.land].survey; const from = at(w, t);
-  return GOAL.filter((n) => { const c = places[n]; return c !== undefined && apart2(c, from) > 25 && others.river.dry(w, t.land, from, c) && reach(w, t.land, c, from) && !others.boar.minds(w, t.land, c); });
+  return GOAL.filter((n) => { const c = places[n]; return c !== undefined && apart2(c, from) > 25 && others.river.dry(w, t.land, from, c) && reach(w, t.land, c, from) && !others.boar.minds(w, t.land, c) && !pathTo(w, t, c).some((q) => others.boar.minds(w, t.land, q)); });
 }
 /** The path from the store, cell by cell: found from its far end, since there is a map about every store as it is, and straight on before it goes aslant, so that it leaves the store aslant. */
 function path(w: World, t: Town, to: Cell): Cell[] {
@@ -28,14 +28,16 @@ function path(w: World, t: Town, to: Cell): Cell[] {
 const fit = (w: World, t: Town, have: ReadonlySet<Cell>) => { const { ground } = gridOf(w, t.land); const side = sideOf(w, t.land, at(w, t)); return (c: Cell): boolean => c >= 0 && c < WIDE * HIGH && !have.has(c) && !'~:='.includes(ground[c]) && openAt(w, t.land, c) > 0 && sideOf(w, t.land, c) === side; };
 export const overRiver = (w: World, t: Town, place: PlaceName): boolean => { const c = w.lands[t.land].survey.places[place]; return c !== undefined && sideOf(w, t.land, c) !== sideOf(w, t.land, at(w, t)); };
 const kept = new WeakMap<object, { roads: Set<Cell>; paths: Map<string, Cell[]> }>(); // by the grid of a land, which is a new one whenever a way opens or shuts
+function keptOf(w: World, t: Town): { roads: Set<Cell>; paths: Map<string, Cell[]> } { const g = gridOf(w, t.land); let m = kept.get(g); if (!m) { kept.set(g, m = { roads: new Set(), paths: new Map() }); for (const x of thingsOf(w, t.land, 'work/road')) for (const c of x.way!.cells) m.roads.add(c); } return m; }
+function pathTo(w: World, t: Town, to: Cell): Cell[] { const { paths } = keptOf(w, t); const key = `${t.id}|${at(w, t)}|${to}`; let l = paths.get(key); if (!l) paths.set(key, l = path(w, t, to)); return l; }
 /** What is still to be laid of the way in hand, in stretches of two cells, the nearest first. */
 const last = new WeakMap<Way, { t: Town; g: object; out: Cell[][]; n: number; hand: Cell[][] }>();
 export function stretches(w: World, t: Town): Cell[][] {
   const y = wayOf(w, t.id); if (!y.to) return []; const g = gridOf(w, t.land); const k = last.get(y); if (k && k.t === t && k.g === g) return k.out; const out = laidOut(w, t); last.set(y, { t, g, out, n: 0, hand: [] }); return out;
 }
 function laidOut(w: World, t: Town): Cell[][] {
-  const y = wayOf(w, t.id); const to = y.to && w.lands[t.land]?.survey.places[y.to]; if (to === null || to === undefined) return []; const g = gridOf(w, t.land); let m = kept.get(g); if (!m) { kept.set(g, m = { roads: new Set(), paths: new Map() }); for (const x of thingsOf(w, t.land, 'work/road')) for (const c of x.way!.cells) m.roads.add(c); }
-  const key = `${t.id}|${at(w, t)}|${to}`; let way = m.paths.get(key); if (!way) m.paths.set(key, way = path(w, t, to)); const have = new Set<Cell>(y.laid); const { roads } = m;
+  const y = wayOf(w, t.id); const to = y.to && w.lands[t.land]?.survey.places[y.to]; if (to === null || to === undefined) return [];
+  const way = pathTo(w, t, to); const have = new Set<Cell>(y.laid); const { roads } = keptOf(w, t);
   const fits = fit(w, t, have); const good = (c: Cell): boolean => !roads.has(c) && fits(c); const l: Cell[] = [];
   for (const c of way) { const side = y.wide === 0 ? [0] : y.wide === 1 ? [WIDE, 1] : y.wide === 2 ? [-WIDE, -1] : [2 * WIDE, 2]; for (const d of side) if (good(c + d)) { have.add(c + d); l.push(c + d); break; } }
   const out: Cell[][] = []; for (let i = 0; i < l.length; i += 2) out.push(l.slice(i, i + 2)); return out;
@@ -73,7 +75,7 @@ export function onward(w: World, t: Town, y0: Way, open: boolean): [Way, Effect[
   if (y.to && !stretches(w, t).length) y = { ...y, to: null, told: 0, done: [...y.done, y.to] };
   if (!y.to && heads(w, t.id) >= CROWD) {
     const from = at(w, t); const all = placesOf(w, t); let left = all.filter((n) => !y.done.includes(n)); if (!left.length && all.length && y.wide < 3) { y = { ...y, wide: (y.wide + 1) as Way['wide'], done: [] }; left = all; }
-    let to: PlaceName | null = null; let best = 0; for (const n of left) { const k = cost(w, t.land, w.lands[t.land].survey.places[n]!, from); if (!to || k < best) { to = n; best = k; } } if (to) y = { ...y, to };
+    let to: PlaceName | null = null; let best = 0; for (const n of left) { const k = cost(w, t.land, w.lands[t.land].survey.places[n]!, from); if (!to || k < best) { to = n; best = k; } } if (to) y = { ...y, to, ...(y.wide && lengthTo(w, t, to) ? { wide: 0 } : {}) }; /* a place that can be got to only now: its way is laid before any is made wider */
   }
   return [y, out];
 }

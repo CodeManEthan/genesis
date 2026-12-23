@@ -55,6 +55,8 @@ export class Play {
 }
 export const heap = (holds, at, more = {}) => ['hands', { do: 'thing', kind: 'hands/heap', land: L, at, more: { town: null, holds, ...more } }];
 export const food = (p) => Object.values(p.w.things).reduce((n, x) => n + G.feeds(x.holds ?? {}), 0) + Object.values(p.w.people).reduce((n, q) => n + G.feeds(q.load) + q.fed, 0);
+/** Milliseconds this thread has worked: a limit is on the work, and not on what else the machine has to do. */
+export const worked = () => { const c = process.threadCpuUsage(); return (c.user + c.system) / 1000; };
 export const middle = (l, share = 0.5) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * share))];
 
 /** Rows are `[name, seeds, one(seed) => { bad?: string, ...numbers }, tell(all) => string]`. Two workers live the seeds; one line comes out for each row. */
