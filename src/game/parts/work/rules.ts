@@ -296,6 +296,8 @@ function pairOf(w: World, t: Town): Person[] {
   for (const p of l) if (p !== one && others.jobs.level(w, p.id, 'builder') < 2 && better(p, two)) two = p; return [one, two].filter((p) => p !== null);
 }
 const ofYard = (w: World, p: Person, t: Town, n: number): boolean => !w.rules.jobs || n < 3 || (others.jobs.jobOf(w, p.id) === 'builder' && pairOf(w, t).includes(p));
+/** In a town with a master builder those two are at the yard before they lay ways: that can be done by whoever has nothing to do, and learning cannot. */
+const learns = (a: Ask): boolean => { if (!a.w.rules.jobs || a.n < 8 || a.job !== 'builder') return false; const l = pairOf(a.w, a.t); return l.includes(a.p) && others.jobs.level(a.w, l[0].id, 'builder') === 2; };
 function yard(a: Ask, busy: number): Plan | null {
   const slot = `yard/${a.t.id}`; if (!a.grown || !ofYard(a.w, a.p, a.t, a.n) || busy + count(a.ix, `slot|${slot}`) >= 2) return null; const on = plotFor(a); if (on === null || !fits(a, at75(walk(a, a.o, on)) + 900 + at75(home(a, on)))) return null;
   return plan(a, 'work/yard', [go(on), { do: 'act', act: { kind: 'work/yard', on, need: 900, own: 1, trade: 'builder' } }], slot, 'builder');
@@ -386,7 +388,7 @@ function listed(a: Ask, heaps: readonly Thing[]): Plan | null {
   /* their job, up to twice the number */
   const twice = (g: Good): Plan | null => { const k = keepOf(w, t, g); return k > 0 && have(a, g) < 2 * k ? bring(g) : null; }; const timber = (n: number): Plan | null => (grown && have(a, 'wood') < n ? bring('wood') : null); const begun = tasks.filter((k) => k.rank > 4); const hand = (l: Task[]): Plan | null => { for (const k of l) { const q = takeOn(a, k); if (q) return q; } return null; };
   const fire = timber(FIRE); if (fire) return fire;
-  const job = a.job === 'builder' ? mend(a) ?? hand(begun) ?? onWay(a, heaps) ?? timber(TIMBER) : a.job === 'hunter' ? twice('hide') ?? twice(MEALS) : a.job === 'fisher' ? twice('oil') ?? twice(MEALS) : a.job === 'forager' ? twice(MEALS) ?? twice('wood') : null; if (job) return job;
+  const job = a.job === 'builder' ? mend(a) ?? hand(begun) ?? (learns(a) ? yard(a, 0) : null) ?? onWay(a, heaps) ?? timber(TIMBER) : a.job === 'hunter' ? twice('hide') ?? twice(MEALS) : a.job === 'fisher' ? twice('oil') ?? twice(MEALS) : a.job === 'forager' ? twice(MEALS) ?? twice('wood') : null; if (job) return job;
 
   /* anything left */
   const more = hand(begun) ?? timber(TIMBER); if (more) return more;
