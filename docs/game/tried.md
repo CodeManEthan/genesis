@@ -1365,6 +1365,9 @@ Two rows lose one valley each, because the deer take twelve numbers and whoever 
 | One meal each | Nine and ten people, and somebody starved in three valleys of nine |
 | One and a half | 7 or 8 people. One starved in twelve valleys, by the ninth mouth, so there are three children at most for each grown person |
 | "Talk to" first with wood in the arms | Laying it down first, then talking |
+| A child born at dawn, before the meals | The hardy ones among them ate a second meal that morning, which the store card had not said. Now they are born after the meals |
+| The fire of whoever waits as big as any other, to sleep beside | People went to bed by it who should have gone home, and it was warm where nobody had lit anything. It is small, warms nobody, and `night` does not take it for one to lie down by |
+| Two fish for a fisher | One. It takes two minutes to catch one, and the others were done in half of that |
 | Children alone after both parents died | Nobody could be steered for up to 240 days, and nobody came, because `life` counted heads. It counts grown people now: with one or none left somebody comes, as before to one alone |
 
 How a tribe of two grows is measured in [family](parts/family.md).
@@ -1384,6 +1387,7 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | `parts/homes/paint.ts` | No pail and no roll of bedding on a child: they are as big as it is |
 | `parts/jobs/paint.ts` | A good farmer on the card, where it said forager |
 | `parts/life/rules.ts` | `few`, and three places that ask it |
+| `parts/night/rules.ts` | `next`: the fire of somebody who waits to be found is nothing to lie down by. Somebody beside it had slept on the ground and been cold |
 | `scripts/game/laws.mjs` | Near and far: a child is compared by health and town, and not by its number, which hangs on how many things were made before it |
 
 ### Checks of other parts that this breaks
@@ -1392,11 +1396,21 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | --- | --- | --- |
 | `whole.mjs` | 19 | It looks for the word `Gatherer` on the card of jobs, which says `Farmer` now. That is every fourth valley, where the job is this one |
 | `homes`, water for five of eight | 66 | Eight people in three houses of three beds: a ninth is born in the free one, and four go without water where the row counts three |
+| `life`, five hungry days; ten hours at the shaft; one left; nobody left | 47, 53, 76, 81 | They count two people and what two eat, days after there is a bed for a third. With no births in the rules all eight rows hold |
+| `traits`, points in 200 days; four of the hardy; hardy, at work until dusk | 203 to 210 | The same: a child is born, has points of its own and eats |
+| `traits`, the same town near and far | 203 | One valley of forty is 4.7 points apart where 4 are allowed, by a child that is with other people near and far. With no births 3.5 at most |
+| `night`, six days near and far | 123 | It compares the numbers of the people. A child has the number that is next, and how many things were made before it is not the same near and far. `laws.mjs` compared so too |
+| `jobs`, fished and snared empty; what was found by reading; both hands on the page | 116, 127, 178 | They wait for `food` out of the water, where `fish` comes now |
+| `night`, every button and its price; `wolves`, a day of theirs | 130, 155 | One valley each, 8 of 20 and 50 of 60: the small fire of somebody alone stands where the row wants it dark, and where the wolves walk by night |
 
 ### Open, with the rule taken
 
 - **Closed** couples and children go on, and nobody who was found joins: `CLOSED` in `rules.ts`.
 - **Three children for each grown person,** four days between two of one couple: `MOUTHS`, `APART`.
 - **Whoever is found over the river** wants one load, since the shallows let no more through.
+- **A gift** in the arms may be eaten at dawn, when whoever has it slept away from their store.
+- **Nothing on the wide view** says that there are people to be found: their fire and smoke do, for whoever comes by.
+- **Their fire is gone at once** when they come along.
+- **One thing, two names:** the button says "Give 1 berry", and the price below it "1 food", as everywhere else.
 - **A cooked good** has its place in `WISHES` beside the raw one. There is none yet.
 - **A stranger comes to somebody left alone,** as `life` had it before. Whoever is to be found never does.
