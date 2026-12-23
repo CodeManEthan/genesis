@@ -527,12 +527,14 @@ The real part, by `scripts/game/homes.check.mjs`; the page by one thumb in Chrom
 | What | Measured |
 | --- | --- |
 | A house by one, two and four | 9,600, 4,800 and 2,400 ticks |
-| Two, and two who join | All with a bed on day 1.5 in the middle, day 2.2 at the latest, 100 valleys |
+| Two, and two who join | All with a bed on day 1.5 in the middle, day 2.1 at the latest, 100 valleys |
 | Ground for four houses | 200 of 200 valleys |
 | A night on the page, all asleep | 6.4 s |
-| Lay out, build, sleep, draw and pour by touch alone, 390 x 844 | 30 of 30 valleys, a night 8.5 s at most; by the keys alone in one |
+| Lay out, build, sleep, draw and pour by touch alone, 390 x 844 | 30 of 30 valleys; a night 7.6 s at most from when everybody lies down, and up to 9.8 s until they do; by the keys alone in one |
 
-**The made-up world of 5,000** costs more, because people who stood by a fire all day now walk for water. A second of it, six runs of each in turn: half 4.5 ms at best and 5.5 in the middle without this part, 5.2 and 7.9 with it, against a limit of 4; 95 in 100 were 11 and 15 ms without, 16 and 23 with it, against 15. About a seventh of the time is this part's own; the rest is the walking. Two things of its own were much dearer at first: sorting every bank for each trip, and counting everybody once for each task. Asking for light only after dark in `advance` made no difference that could be told from the noise.
+**The night begins when the last one lies down.** Where the fire by the store needs wood at dusk, whoever feeds it first goes there and then to bed, and until then the time goes by at its usual speed. From the button to the morning that made up to 18 s in a few valleys.
+
+**The made-up world of 5,000** is over its limits. A second of it, nine runs of each in turn on a quiet machine: half 2.2 to 2.6 ms without this part and 3.5 to 4.2 with it, against a limit of 4; 95 in 100 were 5 to 7 ms without and 10 to 13 with it, against 15. In `big.mjs` itself, on a slower moment of the same machine, it was 7.7 of 4 and 20 of 15, where 3.5 and 8.8 were measured before: it fails there. People who stood by a fire all day now walk for water, and that is most of it. The other scenes hold; a night of 36 hours closed takes 1.7 s of 2.5 where it took 0.7. A day closed was once 4.9 s of 2, and 1.2 to 1.6 in every later run.
 
 ### What other files would have to change
 
