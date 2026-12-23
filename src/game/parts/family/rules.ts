@@ -1,7 +1,7 @@
 /* People to be found, couples and children. Beds and food say how many there can be, and nobody presses a button for it. */
 import { founderNames } from '../../../names.ts';
 import {
-  HIGH, HOUR, JOBS, MEAL, TRAITS, WIDE, YEAR,
+  HIGH, HOUR, JOBS, TRAITS, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type Trait, type World,
 } from '../../types.ts';
 import { aboutAt, apart2, bears, cellOf, dayOf, feeds, fills, gridOf, guestsIn, hourOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, reach, roll, sideOf, stand, thingsOf } from '../../core.ts';
@@ -13,11 +13,12 @@ import { text } from './words.ts';
 export const CLOSED = { births: 1, couples: 1 } as const;
 /** Whose beds count for a child: houses, and nothing that is only a roof for a night. */
 const HOUSES: readonly string[] = ['homes/house', 'jobs/longhouse'];
-export const TOGETHER = 8; // looks, four a day: two full days side by side make two people a couple
-export const STORED = 2; // meals in the store for each of them, and for the child
-export const CHANCE = 4; // one dawn in so many for a town, once there is a bed and enough to eat
-const LOOKS: readonly number[] = [9, 13, 17, 21]; // the hours at which it is seen who is near whom
-const BESIDE = 36; const SEARCH = 12; // squares of cells; how many of a crowd somebody looks at
+export const TOGETHER = 6; // looks, two a day: three days and nights at one place make two people a couple
+export const STORED = 3; // portions in the store for each of them and for the child, before the meal of the morning: that meal, and half of the next. With one meal two people had more children than they could feed, and with two they stopped at four people
+export const MOUTHS = 3; // children at most for each grown person of a town: what is in the store one morning does not say who fills it, and with nine mouths two people went hungry
+export const APART = 4; // days at least from one child of a couple to their next
+const LOOKS: readonly number[] = [6, 21]; // the hours at which it is seen who is near whom: by day everybody is out at something, and where exactly is only known of a land that somebody looks at
+const BESIDE = 144; const SEARCH = 12; // squares of cells; how many of a crowd somebody looks at
 const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what grows in the woods
 
 /* ---- what each of them asks for ---- */
@@ -130,11 +131,11 @@ function given(w: World, p: Person, act: Act): Effect[] {
 }
 
 /* ---- couples ---- */
-/** Looked at four times a day: whoever has nobody yet keeps in mind one other of their town, and how often the two were near each other. */
+/** Looked at in the morning and at night: whoever has nobody yet keeps in mind one other of their town, and how often the two were near each other. */
 function looks(w: World, land: LandId): Effect[] {
   if (!LOOKS.includes(hourOf(w.t)) || (w.away !== null && !CLOSED.couples)) return [];
   const s = sliceOf(w); const taken = new Set(s.pairs.flat()); const l = peopleIn(w, land).filter((p) => !taken.has(p.id) && p.down === null && isGrown(w, p)); const was = s.close[land] ?? {}; if (!l.length && !Object.keys(was).length) return [];
-  const at = new Map(l.map((p) => [p.id, aboutAt(w, p)])); const out: Effect[] = []; const now: Slice['close'][LandId] = {}; const pairs: Slice['pairs'] = []; const boxes = new Map<number, Person[]>(); const box = (c: Cell): number => Math.floor(Math.floor(c / WIDE) / 7) * 20 + Math.floor((c % WIDE) / 7);
+  const at = new Map(l.map((p) => [p.id, aboutAt(w, p)])); const out: Effect[] = []; const now: Slice['close'][LandId] = {}; const pairs: Slice['pairs'] = []; const boxes = new Map<number, Person[]>(); const box = (c: Cell): number => Math.floor(Math.floor(c / WIDE) / 12) * 20 + Math.floor((c % WIDE) / 12);
   for (const p of l) { const k = box(at.get(p.id)!); const b = boxes.get(k); if (b) b.push(p); else boxes.set(k, [p]); }
   const suits = (p: Person, q: Person | undefined): q is Person => !!q && q !== p && at.has(q.id) && q.town === p.town && !taken.has(q.id) && !kin(s, p.id, q.id); const by = (p: Person, q: Person): boolean => apart2(at.get(p.id)!, at.get(q.id)!) <= BESIDE;
   for (const p of l) {
@@ -147,7 +148,7 @@ function looks(w: World, land: LandId): Effect[] {
 }
 
 /* ---- children ---- */
-const enough = (w: World, t: Town, n: number): boolean => feeds(w.things[t.store]?.holds ?? {}) >= STORED * MEAL * n;
+const enough = (w: World, t: Town, n: number): boolean => { if (feeds(w.things[t.store]?.holds ?? {}) < STORED * n) return false; const l = peopleOf(w, t.id); const grown = l.filter((p) => isGrown(w, p)).length; return l.length - grown < MOUTHS * grown && l.every((p) => p.hunger === 0); };
 /** The look of one parent, mostly the nature of one of them, and a name nobody there has. */
 function newborn(w: World, t: Town, a: Person, b: Person): Omit<Extract<Effect, { do: 'join' }>, 'do'> {
   const day = dayOf(w.t); const where = `${a.id}+${b.id}`; const k = pickOf(w.seed, 'family/trait', where, day, 8); const used = new Set(peopleOf(w).map((p) => p.name)); const names = founderNames(roll(w.seed, 'family/name', where, day), 40).filter((n) => !n.includes(' '));
@@ -162,8 +163,9 @@ function dawn(w: World, land: LandId): Effect[] {
   if (w.away === null || CLOSED.births) {
     const by = new Map<TownId, Slice['pairs']>(); for (const x of pairs) { const { town } = w.people[x[0]]; if (w.towns[town]?.land !== land) continue; const l = by.get(town); if (l) l.push(x); else by.set(town, [x]); }
     for (const id of ([...by.keys()].sort((a, b) => no(a) - no(b)))) {
-      if (pickOf(w.seed, 'family', id, day, CHANCE) !== 0) continue; const t = w.towns[id]; const heads = headsOf(w, t); if (bedsOf(w, t) <= heads || !enough(w, t, heads + 1)) continue;
-      const has = ([a, b]: Slice['pairs'][number]): number => Object.values(of).filter((q) => q[0] === a && q[1] === b).length; const x = by.get(id)!.filter(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land).map((q) => [q, has(q)] as const).sort((a, b) => a[1] - b[1])[0]?.[0]; if (!x) continue; // whoever has the fewest
+      const t = w.towns[id]; const heads = headsOf(w, t); if (bedsOf(w, t) <= heads || !enough(w, t, heads + 1)) continue;
+      const has = new Map<PersonId, number>(); const young = new Set<PersonId>(); for (const [i, [a]] of Object.entries(of) as [PersonId, Slice['of'][PersonId]][]) { has.set(a, (has.get(a) ?? 0) + 1); if (day - (w.people[i]?.born ?? day) < APART) young.add(a); }
+      const x = by.get(id)!.filter(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land).sort((q, r) => (has.get(q[0]) ?? 0) - (has.get(r[0]) ?? 0)).find((q) => !young.has(q[0])); if (!x) continue; // whoever has the fewest
       const [a, b] = [w.people[x[0]], w.people[x[1]]]; const n = newborn(w, t, a, b); const child: PersonId = `p${w.next + born.length}`; born.push({ do: 'join', ...n }); of = { ...of, [child]: x }; out.push({ do: 'news', weight: 2, who: [child, ...x], at: n.at, land, say: say('born', { name: n.name, a: a.name, b: b.name }) });
     }
   }
