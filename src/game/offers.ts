@@ -80,7 +80,7 @@ const PLAIN: Offers = {
 /** Ask as `offers.life.met(w)`: the part's own answer once its version is above 0, else the plain one. */
 export const offers = {} as Offers;
 for (const name of Object.keys(PLAIN) as (keyof Offers)[]) { // a getter for each and not a proxy, which is slower
-  const mine = name as PartName; let last: object | null = null; let all: object | null = null; Object.defineProperty(offers, name, { enumerable: true, get() {
-    const p: (typeof PARTS)[PartName] | undefined = PARTS[mine]; const own = p && p.part.version > 0 ? p.offers : null; if (!own) return PLAIN[name]; if (own !== last) { last = own; all = { ...PLAIN[name], ...own }; } return all;
+  const mine = name as PartName; Object.defineProperty(offers, name, { enumerable: true, configurable: true, get() { // once a part has answered it stays that part's
+    const p: (typeof PARTS)[PartName] | undefined = PARTS[mine]; const own = p && p.part.version > 0 ? p.offers : null; if (!own) return PLAIN[name]; const all = { ...PLAIN[name], ...own }; Object.defineProperty(offers, name, { enumerable: true, value: all }); return all;
   } });
 }
