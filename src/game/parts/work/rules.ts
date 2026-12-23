@@ -60,7 +60,7 @@ export function brought(w: Readonly<World>, t: Town, g: Good): boolean {
 }
 
 /* ---- the ground about a store ---- */
-interface Ground { stamp: number; felled: number; next: number; trees: Survey['trees'] | null; cells: Cell[] | null; banks: Cell[] | null }
+interface Ground { stamp: number; near: boolean; felled: number; next: number; trees: Survey['trees'] | null; cells: Cell[] | null; banks: Cell[] | null }
 const grounds = new WeakMap<Survey, Map<Cell, Ground>>();
 const wet = (g: string, c: Cell): boolean => { const u = c % WIDE; for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) if (du * du + dv * dv <= 4 && u + du >= 0 && u + du < WIDE && '~:='.includes(g[c + dv * WIDE + du] ?? ' ')) return true; return false; };
 /** What the land has about a cell, as the crow flies and whatever is built: looked up once. */
@@ -89,13 +89,15 @@ const downs = new WeakMap<readonly number[], Set<number>>(); const downOf = (l: 
 function grassBy(w: World, land: LandId, at: Cell): Cell | null { const walked = costTo(w, land, at); let best: Cell | null = null; let k = TOO_FAR; for (const c of aboutOf(w, land, at).grass) if (openAt(w, land, c) > 0) { const n = walked(c); if (n < k || (n === k && best !== null && c < best)) { best = c; k = n; } } return best; }
 const MANY = 160; // trees that are looked at again when something was built: the nearest that still stand
 /** Trees, berries and the bank on its own side of the river, the shortest walk first. It follows from the land and what has been felled and laid, and each of the three is looked for when somebody asks for it. */
-function groundOf(w: World, land: LandId, at: Cell): Ground { const { survey, stamp } = w.lands[land]; let m = grounds.get(survey); if (!m) grounds.set(survey, m = new Map()); let k = m.get(at); if (!k || k.stamp !== stamp) m.set(at, k = { stamp, felled: 0, next: 0, trees: null, cells: null, banks: null }); return k; }
+function groundOf(w: World, land: LandId, at: Cell): Ground { const { survey, stamp } = w.lands[land]; let m = grounds.get(survey); if (!m) grounds.set(survey, m = new Map()); let k = m.get(at); const near = isNear(w, land); if (!k || k.stamp !== stamp || k.near !== near) m.set(at, k = { stamp, near, felled: 0, next: 0, trees: null, cells: null, banks: null }); return k; }
+/** How far off something is, to put it in order: by the walk where somebody may look on. Far off as the crow flies, if it can be got to at all: what is chosen from is weighed by the walk either way, and no map of the whole land is made after every stretch that is laid. */
+const farOff = (w: World, land: LandId, at: Cell): ((c: Cell) => number) => (isNear(w, land) ? costTo(w, land, at) : (c) => (reach(w, land, at, c) ? apart2(at, c) : TOO_FAR));
 /** The nearest `n` of some places that can be got to. */
-function nearestOf(w: World, land: LandId, at: Cell, l: readonly Cell[], n: number): Cell[] { const walked = costTo(w, land, at); return l.filter((c) => openAt(w, land, c) > 0 && walked(c) < TOO_FAR).sort((x, y) => walked(x) - walked(y) || x - y).slice(0, n); }
+function nearestOf(w: World, land: LandId, at: Cell, l: readonly Cell[], n: number): Cell[] { const walked = farOff(w, land, at); return l.filter((c) => openAt(w, land, c) > 0 && walked(c) < TOO_FAR).sort((x, y) => walked(x) - walked(y) || x - y).slice(0, n); }
 const cellsBy = (w: World, land: LandId, at: Cell): readonly Cell[] => groundOf(w, land, at).cells ??= nearestOf(w, land, at, aboutOf(w, land, at).cells, 64);
 const banksBy = (w: World, land: LandId, at: Cell): readonly Cell[] => groundOf(w, land, at).banks ??= nearestOf(w, land, at, aboutOf(w, land, at).banks, 8);
 function treesBy(w: World, land: LandId, at: Cell): Survey['trees'] {
-  const k = groundOf(w, land, at); const { felled } = w.lands[land]; if (k.trees && k.felled === felled.length) return k.trees; const all = aboutOf(w, land, at).trees; const walked = costTo(w, land, at); const down = downOf(felled); const first = (x: Survey['trees'][number], y: Survey['trees'][number]): number => walked(x[1]) - walked(y[1]) || x[1] - y[1] || x[0] - y[0];
+  const k = groundOf(w, land, at); const { felled } = w.lands[land]; if (k.trees && k.felled === felled.length) return k.trees; const all = aboutOf(w, land, at).trees; const walked = farOff(w, land, at); const down = downOf(felled); const first = (x: Survey['trees'][number], y: Survey['trees'][number]): number => walked(x[1]) - walked(y[1]) || x[1] - y[1] || x[0] - y[0];
   const more = (into0: Survey['trees'], i: number): number => { for (; i < all.length && into0.length < MANY; i++) { const t = all[i]; if (!down.has(t[0]) && apart2(stand(w, land, t[1]), t[1]) <= 5 && walked(t[1]) < TOO_FAR) into0.push(t); } return i; };
   if (k.trees && k.felled < felled.length) { const { trees } = k; for (let i = k.felled; i < felled.length; i++) { const n = trees.findIndex((t) => t[0] === felled[i]); if (n >= 0) trees.splice(n, 1); } const had = trees.length; k.next = more(trees, k.next); for (const t of trees.splice(had)) { let i = trees.length; while (i > 0 && first(trees[i - 1], t) > 0) i--; trees.splice(i, 0, t); } } // only trees have fallen: they are out, and as many come in from further on
   else { k.trees = []; k.next = more(k.trees, 0); k.trees.sort(first); } k.felled = felled.length; return k.trees;
