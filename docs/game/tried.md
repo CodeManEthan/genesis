@@ -1297,3 +1297,56 @@ Whoever fells, gathers or fetches from a heap far off goes up to four times in o
 **Fails:** besides the limits above, in `traits` one valley of twenty in `thirty people, 64 days`: a charismatic person did 126 in 100 of the mean, where 125 is the most. The middle of all twenty is within one of the mean.
 
 **A check that ran out of time used to count as held.** `run.mjs` stops one after 600 seconds, and took that for no fault. `work` takes longer than that on a busy machine, and `All hold` stood under it with not one line printed. It says `stopped before it was done` now, and fails.
+
+## Deer
+
+### What was tried, and what stands
+
+| Tried | What stands now |
+| --- | --- |
+| Where every deer is, worked out every tick for a list of the land | Only for whoever is near its place, and only in a tick in which somebody is looked at. A second of a quiet land had cost four times what it did; now it is within a tenth, and a save opens in 50 ms again |
+| Woods 12 cells from home, heard from 10 cells | 14 cells, heard from 11.5. From 10 cells one could walk up to 4 before they ran |
+| They run at 9 on the scale of alarm | At 7, which is at six cells for whoever keeps walking |
+| Shoulders as high as somebody's head | As high as their chest |
+| A gray button for whoever has no spear | None. The card of a deer says that a spear or a bow is needed |
+| Practice from the ticks of the throw | It takes one second, so nobody would ever have become a hunter. A throw gives 4 points to a beginner and 1 to anybody better |
+| People nobody steers hunt with what they have in their hand | Nothing gives them a spear, so whoever is a hunter makes one first, of one wood from the store, by `hands/spear` at its price |
+
+Two hunters by themselves bring home 9.2 deer in ten days with somebody watching and 9.1 with nobody, in 16 valleys. A deer takes 2,400 ticks where nobody sees it; it was 4,800 for standing in the woods.
+
+Seven rules were broken on purpose, and the check noticed each: they hear nothing, they run at a whisper, no most, none comes back, three meat for a hit, a bow no better than a spear, a hunt with bare hands.
+
+### What was touched outside the part
+
+| File | What |
+| --- | --- |
+| `types.ts` | `deer` at the end of `PART_NAMES` |
+| `parts/all.ts`, `painters.ts`, `panels.ts`, `sheets.ts`, `icons.ts` | One line each |
+| `offers.ts` | `deer: { game, hunt }` in `Offers` and in `PLAIN` |
+| `checks.ts` | The rules of `deer`, for its check |
+| `parts/hands/rules.ts` | The offer of `hands/hunt` is gone from `offersFor`; in `done` its case is one call, `others.deer.hunt` |
+| `parts/work/rules.ts` | `armed` imported; one line in `source` after the snares, with the deer as a source; `HUNT`; `hunt` in `TOLD` |
+| `parts/work/words.ts` | `hunt` in `DAYS` and in `text` |
+| `parts/jobs/table.ts` | The row `deer/throw` |
+| `page/ground.ts`, `page/engine.ts` | `standsAt`: a tap and a card go by where a deer is seen; the height of one under a finger |
+| `src/Catalog.tsx` | A line in the notes on animals |
+
+### Checks of other parts that this breaks
+
+They look for the button `hands/hunt`, which nobody has any more: whoever is steered goes after a deer.
+
+| Check | Line | Why |
+| --- | --- | --- |
+| `hands`, every offer | 29 | Waits for an offer `hands/hunt` |
+| `hands`, days of hunting against days of berries | 160, 164 | Presses `hands/hunt` until the arms are full. It is never offered, so the row never ends, and `run.mjs` stops the whole file after ten minutes. Every other row holds when it is run by its name |
+| `buttons`, a tool on the belt | 112, 113 | Reads the reason on `hands/hunt`, and there is none |
+| `night`, let go of at dusk, at a hunt | 88 | Begins by pressing `hands/hunt` |
+
+Two rows lose one valley each, because the deer take twelve numbers and whoever comes later has others: `night`, a trip in the dark (75 to 79), valley 9, where the squad is longer without a light than the row allows; `jobs`, a day beside somebody better (43 to 45), valley 3, where the two who fish together stand near the one who should be alone.
+
+### Open, with the rule taken
+
+- **How many:** six on a bank at most, two groups of three to begin with, one back on one morning in three.
+- **Closed** they come back too: one switch, `CLOSED` in `rules.ts`.
+- **The far bank** has its own, and whoever hunts only does so on the bank they are on.
+- **No young ones,** and none asleep at night: they go on as by day, unseen beyond the light.
