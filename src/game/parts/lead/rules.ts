@@ -1,9 +1,11 @@
 /* Doing things with several people: who comes along, what they do beside whoever leads them, and what a squad goes on with when nobody steers its leader. */
 import {
-  HIGH, HOUR, WIDE,
+  HIGH, HOUR, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Order, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, cost, doneKey, fills, gridOf, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, gridOf, holdsYet, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, storeBy, storesOf, thingsOf, whereIs } from '../../core.ts';
+import { BUILDS, builtOf, isRoof } from '../../building.ts';
+import { has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { WHERE, text } from './words.ts';
 
@@ -41,7 +43,7 @@ const PLACES = 4; // how many have room at one piece of work, whoever leads them
 const TURN = 40; // ticks: how often a squad that nobody steers is looked at, one half of them a second after the other half
 const turnOf = (i: PersonId): number => (num(i) % 2) * 20;
 const FILL = 2 * HOUR; // how much a far squad is given to do at a time
-const BERRIES = EDIBLE[0]; const TWICE = 2;
+const BERRIES: Good = 'food'; const SAFE = 1; // room: what is safe in the shallows
 export const KNOWN = 3; // the reputation at which it can be asked whether somebody should lead
 
 const num = (id: string): number => Number(id.slice(1)); const NONE: never[] = [];
@@ -79,7 +81,7 @@ function belongs(w: World, d: Draft, to: PersonId, who: readonly PersonId[]): vo
 /** A spot in words: the nearest place of the land, or a town that is nearer. */
 export function whereOf(w: Readonly<World>, land: LandId, c: Cell): string {
   let best = WHERE.home; let bd = Infinity; for (const [k, at] of Object.entries(w.lands[land].survey.places)) { const d = apart2(at, c); if (d < bd && (k !== 'camp' || d < 64)) { best = WHERE[k]; bd = d; } }
-  for (const t of Object.values(w.towns)) if (t.land === land && apart2(t.at, c) <= bd) { best = t.name; bd = apart2(t.at, c); } return best;
+  for (const t of Object.values(w.towns)) if (t.land === land && apart2(t.at, c) <= bd) { best = t.name || WHERE.camp; bd = apart2(t.at, c); } return best;
 }
 /** What a squad does or will do, for the line and the cards. `alone`: said of the time when nobody is with it. */
 export function tells(w: Readonly<World>, leader: PersonId, st: Stand, alone: boolean): Say {
@@ -131,6 +133,8 @@ function treesBy(w: World, land: LandId, c: Cell): Survey['trees'] {
   const s = w.lands[land].survey; let m = woods.get(s); if (!m) woods.set(s, m = new Map()); let l = m.get(c); if (l) return l; const na = s.places.narrows; if (m.size > 200) m.clear();
   m.set(c, l = s.trees.filter(([, at, tall]) => apart2(at, c) <= TREES && same(w, land, at, c) && !(tall && na !== undefined && apart2(at, na) <= 11)).sort((a, b) => apart2(a[1], c) - apart2(b[1], c) || a[0] - b[0])); return l;
 }
+/** The same, with those that somebody has planted: they come and go, so nothing is kept of them. */
+function woodBy(w: World, land: LandId, c: Cell): Survey['trees'] { const own = others.hands.trees(w, land).filter(([, at]) => apart2(at, c) <= TREES && same(w, land, at, c)); return own.length ? [...treesBy(w, land, c), ...own].sort((a, b) => apart2(a[1], c) - apart2(b[1], c) || a[0] - b[0]) : treesBy(w, land, c); }
 /** Trees that are down. The list only grows, so the set is brought up to its length. */
 function felled(w: World, land: LandId): Set<number> { const l = w.lands[land].felled; let s = downs.get(l); if (!s) downs.set(l, s = new Set()); for (let i = s.size; i < l.length; i++) s.add(l[i]); return s; }
 /** The cells with berries within six cells of a spot and on its bank, the nearest first. Not those the boar minds about. */
@@ -141,25 +145,28 @@ function bushesBy(w: World, land: LandId, c: Cell): Cell[] {
 }
 
 /** Is there anything of it by a spot? For the card, before the order is given. */
-export function grows(w: World, land: LandId, c: Cell, what: 'fell' | 'forage'): Say | null { if (what === 'forage') return bushesBy(w, land, c).length ? null : say('lead/no-berries'); const gone = felled(w, land); return treesBy(w, land, c).some(([id]) => !gone.has(id)) ? null : say('lead/no-tree'); }
+export function grows(w: World, land: LandId, c: Cell, what: 'fell' | 'forage'): Say | null { if (what === 'forage') return bushesBy(w, land, c).length ? null : say('lead/no-berries'); const gone = felled(w, land); return woodBy(w, land, c).some(([id]) => !gone.has(id)) ? null : say('lead/no-tree'); }
 
 /* ---- what is spoken for: everybody in a land is looked at once, and only when somebody is given something to do ---- */
 interface Counts { takes: Map<string, number>; puts: Map<ThingId, number>; at: Map<string, number> }
-interface Claims { trees: Set<Cell>; cells: Set<Cell>; readonly n: Counts; bushes: Map<Cell, Cell[]>; none: Set<string>; add(steps: readonly Step[]): void } // `bushes`: those of a spot, looked up once. `none`: orders by which there is nothing left to begin: what is spoken for only grows
+interface Claims { arming: boolean; trees: Set<Cell>; cells: Set<Cell>; readonly n: Counts; bushes: Map<Cell, Cell[]>; none: Set<string>; add(steps: readonly Step[]): void } // `arming`: somebody is getting an axe. `bushes`: those of a spot, looked up once. `none`: orders by which there is nothing left to begin: what is spoken for only grows
 const count = <K>(m: Map<K, number>, k: K, n: number): void => { m.set(k, (m.get(k) ?? 0) + n); };
-const spots = (c: Claims, steps: readonly Step[]): void => { for (const s of steps) if (s.do === 'act') { if (s.act.kind === 'hands/fell') c.trees.add(s.act.on as Cell); else if (s.act.kind === 'hands/forage') c.cells.add(s.act.on as Cell); } };
+/** What somebody does who gets an axe, out of a store or by making one. */
+const ARMING = new Set<Kind>(['hands/break', 'hands/stone', 'hands/axe', 'hands/tool-take']); const GETS = new Set<Kind>(['hands/axe', 'hands/tool-take']);
+const spots = (c: Claims, steps: readonly Step[]): void => { for (const s of steps) if (s.do === 'act') { if (s.act.kind === 'hands/fell') c.trees.add(s.act.on as Cell); else if (s.act.kind === 'hands/forage') c.cells.add(s.act.on as Cell); else if (GETS.has(s.act.kind)) c.arming = true; } };
 function counts(c: Counts, steps: readonly Step[]): void {
   let first = true; for (const s of steps) if (s.do === 'act') { const { act } = s; if (first && !act.own && act.kind !== 'hands/fell' && act.kind !== 'hands/forage') { count(c.at, `${act.kind}|${act.on}`, 1); first = false; } } else if (s.do === 'take') count(c.takes, `${s.at}|${s.what}`, s.n); else if (s.do === 'put') count(c.puts, s.at, s.n);
 }
 /** How much is spoken for is counted only if somebody asks for it: most orders need the spots alone. */
 function claims(w: World, land: LandId): Claims {
-  const plans: (readonly Step[])[] = []; let n: Counts | null = null; const c: Claims = { trees: new Set(), cells: new Set(), bushes: new Map(), none: new Set(), get n() { if (!n) { n = { takes: new Map(), puts: new Map(), at: new Map() }; for (const l of plans) counts(n, l); } return n; }, add(l) { spots(c, l); if (n) counts(n, l); else plans.push(l); } };
+  const plans: (readonly Step[])[] = []; let n: Counts | null = null; const c: Claims = { arming: false, trees: new Set(), cells: new Set(), bushes: new Map(), none: new Set(), get n() { if (!n) { n = { takes: new Map(), puts: new Map(), at: new Map() }; for (const l of plans) counts(n, l); } return n; }, add(l) { spots(c, l); if (n) counts(n, l); else plans.push(l); } };
   for (const p of peopleIn(w, land)) if (p.plan) c.add(p.plan.steps); return c;
 }
 const spoken = new WeakMap<World, { t: number; by: Map<LandId, Claims> }>();
 /** The same for everybody near who is given something in one tick: what is handed out is added to it as it goes. Not for a far land, which lives an hour at a time while many ticks go by here. */
 function claimsNow(w: World, land: LandId): Claims { let m = spoken.get(w); if (!m || m.t !== w.t) spoken.set(w, m = { t: w.t, by: new Map() }); let c = m.by.get(land); if (!c) m.by.set(land, c = claims(w, land)); return c; }
-const roomIn = (x: Thing): number => (x.room ?? 1e9) - loads(x.holds ?? {});
+/** How many pieces more of it go in there, with what others are on the way with. */
+const roomIn = (x: Thing, what: Good, c?: Claims): number => fitsIn(x, what) - (c?.n.puts.get(x.id) ?? 0);
 const freeOf = (x: Thing, what: Good, c: Claims): number => (x.holds?.[what] ?? 0) - (c.n.takes.get(`${x.id}|${what}`) ?? 0);
 
 /* ---- giving somebody something to do ---- */
@@ -178,34 +185,37 @@ function stands(w: World, land: LandId, at: Cell, act: Act): Cell[] {
   const u = at % WIDE; for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const c = at + dv * WIDE + du; if (!(du || dv) || du * du + dv * dv > 5 || u + du < 0 || u + du >= WIDE || c < 0 || c >= WIDE * HIGH) continue; if (openAt(w, land, c) && !'~:='.includes(gridOf(w, land).ground[c]) && same(w, land, c, at) && far(c) <= most) l.push(c); }
   return [at, ...l.slice(1).sort((a, b) => (apart2(a, at) >= 2 ? 0 : 1) - (apart2(b, at) >= 2 ? 0 : 1) || far(a) - far(b) || a - b)];
 }
-interface Hand { p: Person; at: Cell; steps: Step[]; ticks: number; load: Goods } // as they will be once they have done what they have been given
+interface Hand { p: Person; at: Cell; steps: Step[]; ticks: number; load: Goods; axe: boolean } // as they will be once they have done what they have been given
 /** The next round of an order for one of them, or null when there is none to be had. */
 function round(w: World, land: LandId, st: Stand, h: Hand, c: Claims, most: number): { steps: Step[]; ticks: number; at: Cell; load: Goods } | null {
-  const { p } = h; const arms = bears(w, p); const to = st.to ? w.things[st.to] : null; const full = fills(h.load);
+  const { p } = h; const to = st.to ? w.things[st.to] : null; const full = borne(h.load); const arms = (what: Good, dry: boolean): number => dry ? Math.floor(bears(w, p, what) / SIZE[what]) : Math.max(1, Math.floor(SAFE / SIZE[what])); /* the water leaves one piece, whatever its size */
   const bring = (x: Thing, what: Good, n: number): { steps: Step[]; at: Cell } => { const at = whereIs(w, x); return { steps: [go(at), { do: 'put', at: x.id, what, n }], at }; };
   const lay: Step[] = full && !(st.do === 'forage' && EDIBLE.some((k) => h.load[k])) && !(st.what && h.load[st.what]) && !(st.do === 'fell' && h.load.wood) ? [down(h.at, 0)] : [];
   switch (st.do) {
     case 'fell': {
-      if (to && roomIn(to) - (c.n.puts.get(to.id) ?? 0) > 0) {
+      const left = to ? roomIn(to, 'wood', c) : 0; if (to && left > 0) {
         if (h.load.wood) { const b = bring(to, 'wood', h.load.wood); return { ...b, ticks: stroll(h.at, b.at), load: {} }; } let best: Thing | null = null; const toAt = whereIs(w, to);
         for (const x of thingsOf(w, land, 'hands/heap')) if (x !== to && !x.trip && apart2(x.at, st.at) <= TREES && same(w, land, x.at, st.at) && apart2(x.at, toAt) > 4 && freeOf(x, 'wood', c) > 0 && (!best || apart2(x.at, h.at) < apart2(best.at, h.at))) best = x;
-        if (best) { const n = Math.min(others.river.dry(w, land, best.at, toAt) ? TWICE : 1, freeOf(best, 'wood', c), arms); const b = bring(to, 'wood', n); if (n > 0) return { steps: [...lay, go(best.at), { do: 'take', at: best.id, what: 'wood', n }, ...b.steps], ticks: stroll(h.at, best.at) + stroll(best.at, b.at) + 20, at: b.at, load: {} }; }
+        if (best) { const n = Math.min(arms('wood', others.river.dry(w, land, best.at, toAt)), freeOf(best, 'wood', c), left); const b = bring(to, 'wood', n); if (n > 0) return { steps: [...lay, go(best.at), { do: 'take', at: best.id, what: 'wood', n }, ...b.steps], ticks: stroll(h.at, best.at) + stroll(best.at, b.at) + 20, at: b.at, load: {} }; }
       }
-      const key = `fell${st.at}`; if (c.none.has(key)) return null; const gone = felled(w, land); for (const [id, at] of treesBy(w, land, st.at)) if (!gone.has(id) && !c.trees.has(at) && reach(w, land, at, st.at)) return { steps: [go(at), { do: 'act', act: { kind: 'hands/fell', on: at, need: 120, data: id, trade: 'builder' } }], ticks: stroll(h.at, at) + 120, at, load: h.load };
+      const key = `fell${st.at}`; if (c.none.has(key)) return null; const gone = felled(w, land); const trees = woodBy(w, land, st.at); if (!h.axe) { // no tree without one. They get theirs one after another
+        if (h.steps.length || c.arming || !trees.some(([id, at]) => !gone.has(id) && !c.trees.has(at))) return null; if (lay.length) return { steps: lay, ticks: 5, at: h.at, load: {} }; const steps = others.hands.arm(w, p, 'axe'); if (!steps?.length) return null; const end = steps.reduce((at, s) => (s.do === 'go' ? s.to : at), h.at); return { steps, ticks: stroll(h.at, end) + 400, at: end, load: h.load };
+      }
+      for (const [id, at] of trees) if (!gone.has(id) && !c.trees.has(at) && reach(w, land, at, st.at)) return { steps: [go(at), { do: 'act', act: { kind: 'hands/fell', on: at, need: 120, data: id, trade: 'builder' } }], ticks: stroll(h.at, at) + 120, at, load: h.load };
       c.none.add(key); return null;
     }
     case 'forage': {
-      const key = `forage${st.at}`; if (!full && c.none.has(key)) return null; const s = to ?? w.things[others.life.storeOf(w, p.id)]; const home = s && s.land === land && reach(w, land, st.at, whereIs(w, s)) ? s : null; const one = home && !others.river.dry(w, land, st.at, whereIs(w, home)); const n = Math.min(one ? 1 : arms, arms) - (lay.length ? 0 : full);
-      const home2 = (k: number): { steps: Step[]; at: Cell } => (home ? { steps: [go(whereIs(w, home)), ...EDIBLE.map((what): Step => ({ do: 'put', at: home.id, what, n: arms + k }))], at: whereIs(w, home) } : { steps: [], at: h.at });
+      const key = `forage${st.at}`; if (!full && c.none.has(key)) return null; const town = p.stays ?? p.town; const s = to && roomIn(to, BERRIES, c) > 0 ? to : storeBy(w, town, st.at, BERRIES, 'room'); if (!s && !full && st.who.length && storesOf(w, town).length) return null; /* what goes in nowhere nobody picks */ const home = s && s.land === land && reach(w, land, st.at, whereIs(w, s)) ? s : null; const one = home && !others.river.dry(w, land, st.at, whereIs(w, home)); const n = Math.min(Math.floor(arms(BERRIES, !one) - (lay.length ? 0 : full)), home && !full ? Math.max(0, roomIn(home, BERRIES, c)) : 99);
+      const home2 = (k: number): { steps: Step[]; at: Cell } => (home ? { steps: [go(whereIs(w, home)), ...EDIBLE.flatMap((what): Step[] => { const m = (h.load[what] ?? 0) + (what === BERRIES ? k : 0); return m ? [{ do: 'put', at: home.id, what, n: m }] : []; })], at: whereIs(w, home) } : { steps: [], at: h.at });
       if (n <= 0) { const b = home2(0); return b.steps.length ? { ...b, ticks: stroll(h.at, b.at), load: {} } : null; }
-      let l = c.bushes.get(st.at); if (!l) c.bushes.set(st.at, l = bushesBy(w, land, st.at)); for (const at of l) if (!c.cells.has(at) && reach(w, land, at, st.at)) { const b = home2(0); return { steps: [...lay, go(at), ...Array.from({ length: n }, (): Step => ({ do: 'act', act: { kind: 'hands/forage', on: at, need: 1800, own: 1, trade: 'forager' } })), ...b.steps], ticks: stroll(h.at, at) + n * 1800 + stroll(at, b.at), at: b.at, load: home ? {} : { [BERRIES]: n } }; }
+      let l = c.bushes.get(st.at); if (!l) c.bushes.set(st.at, l = bushesBy(w, land, st.at)); for (const at of l) if (!c.cells.has(at) && reach(w, land, at, st.at)) { const b = home2(n); return { steps: [...lay, go(at), ...Array.from({ length: n }, (): Step => ({ do: 'act', act: { kind: 'hands/forage', on: at, need: 1800, own: 1, trade: 'forager' } })), ...b.steps], ticks: stroll(h.at, at) + n * 1800 + stroll(at, b.at), at: b.at, load: home ? {} : { [BERRIES]: n } }; }
       c.none.add(key); return null;
     }
     case 'carry': {
-      const from = st.from ? w.things[st.from] : null; const { what } = st; if (!to || !what) return null; const b0 = whereIs(w, to); const room = roomIn(to) - (c.n.puts.get(to.id) ?? 0); if (h.load[what]) { const b = bring(to, what, h.load[what]!); return { ...b, ticks: stroll(h.at, b.at), load: {} }; }
-      if (!from) return null; const a0 = whereIs(w, from); const n = Math.min(others.river.dry(w, land, a0, b0) ? Math.floor(bears(w, p, what) / (what === 'water' ? 2 : 1)) : 1, freeOf(from, what, c), room); if (n <= 0) return null; const b = bring(to, what, n);
+      const from = st.from ? w.things[st.from] : null; const { what } = st; if (!to || !what) return null; const b0 = whereIs(w, to); const room = roomIn(to, what, c); if (h.load[what]) { const b = bring(to, what, h.load[what]!); return { ...b, ticks: stroll(h.at, b.at), load: {} }; }
+      if (!from) return null; const a0 = whereIs(w, from); const dry = others.river.dry(w, land, a0, b0); const n = Math.min(arms(what, dry), freeOf(from, what, c), room); if (n <= 0) return null; const b = bring(to, what, n);
       const steps: Step[] = [...lay, go(a0), { do: 'take', at: from.id, what, n }, ...b.steps]; let ticks = stroll(h.at, a0) + stroll(a0, b0) + 20; let at = b0; const back = returns(w, from, to, what); // and not with empty arms on the way back
-      if (back) { const m = Math.min(n, freeOf(to, back[0], c), back[1] - (c.n.takes.get(`${to.id}|${back[0]}`) ?? 0)); if (m > 0) { steps.push({ do: 'take', at: to.id, what: back[0], n: m }, go(a0), { do: 'put', at: from.id, what: back[0], n: m }); ticks += stroll(a0, b0); at = a0; } }
+      if (back) { const m = Math.min(arms(back[0], dry), roomIn(from, back[0], c), freeOf(to, back[0], c), back[1] - (c.n.takes.get(`${to.id}|${back[0]}`) ?? 0)); if (m > 0) { steps.push({ do: 'take', at: to.id, what: back[0], n: m }, go(a0), { do: 'put', at: from.id, what: back[0], n: m }); ticks += stroll(a0, b0); at = a0; } }
       return { steps, ticks, at, load: {} };
     }
     case 'act': {
@@ -217,17 +227,17 @@ function round(w: World, land: LandId, st: Stand, h: Hand, c: Claims, most: numb
 }
 /** What the first store lacks and the second can spare, between two towns. */
 function returns(w: World, from: Thing, to: Thing, what: Good): [Good, number] | null {
-  if (!from.town || !to.town || from.town === to.town || w.towns[from.town]?.store !== from.id || w.towns[to.town]?.store !== to.id) return null; const lacks = others.work.lacks(w, from.town); const spare = others.work.spare(w, to.town);
+  if (!from.town || !to.town || from.town === to.town || from.kind !== 'life/store' || to.kind !== 'life/store') return null; const lacks = others.work.lacks(w, from.town); const spare = others.work.spare(w, to.town);
   for (const k in lacks) if (k !== what && spare[k as Good] && to.holds?.[k as Good]) return [k as Good, Math.min(lacks[k as Good]!, spare[k as Good]!)]; return null;
 }
 /** How much longer somebody's plan takes, about. */
 function remains(w: World, p: Person): Hand {
-  let at = placeOf(w, p); let ticks = 0; for (const s of p.plan?.steps ?? NONE) if (s.do === 'go') { ticks += stroll(at, s.to); at = s.to; } else ticks += s.do === 'act' ? Math.max(0, s.act.need - Math.floor((w.done[doneKey(p, s.act)] ?? 0) / 100)) : s.do === 'wait' ? s.ticks : 10; return { p, at, steps: [...(p.plan?.steps ?? NONE)], ticks, load: {} };
+  let at = placeOf(w, p); let ticks = 0; for (const s of p.plan?.steps ?? NONE) if (s.do === 'go') { ticks += stroll(at, s.to); at = s.to; } else ticks += s.do === 'act' ? Math.max(0, s.act.need - Math.floor((w.done[doneKey(p, s.act)] ?? 0) / 100)) : s.do === 'wait' ? s.ticks : 10; return { p, at, steps: [...(p.plan?.steps ?? NONE)], ticks, load: {}, axe: has(p, 'axe') || !!p.plan?.steps.some((s) => s.do === 'act' && GETS.has(s.act.kind)) };
 }
 /** Work for all of these, a round for each in turn, until each has `most` ticks of it or there is no more. What each is to do, with the steps they have already. */
 function deal(w: World, land: LandId, st: Stand, who: readonly Person[], most: number, c: Claims): Hand[] {
-  const l = who.map((p): Hand => (works(p) && p.plan!.why.key !== 'lead/wait' ? remains(w, p) : { p, at: placeOf(w, p), steps: [], ticks: 0, load: p.load })); const open = new Set(l.filter((h) => !h.steps.length || h.ticks < HOUR));
-  for (let k = 0; k < 20 && open.size; k++) for (const h of open) { if (h.steps.length && h.ticks >= most) { open.delete(h); continue; } const r = round(w, land, st, h, c, most); if (!r) { open.delete(h); continue; } c.add(r.steps); h.steps.push(...r.steps); h.ticks += r.ticks; h.at = r.at; h.load = r.load; if (most === 1) open.delete(h); }
+  const l = who.map((p): Hand => (works(p) && p.plan!.why.key !== 'lead/wait' ? remains(w, p) : { p, at: placeOf(w, p), steps: [], ticks: 0, load: p.load, axe: has(p, 'axe') })); const open = new Set(l.filter((h) => !h.steps.length || h.ticks < HOUR));
+  for (let k = 0; k < 20 && open.size; k++) for (const h of open) { if (h.steps.length && h.ticks >= most) { open.delete(h); continue; } const r = round(w, land, st, h, c, most); if (!r) { open.delete(h); continue; } c.add(r.steps); h.steps.push(...r.steps); h.ticks += r.ticks; h.at = r.at; h.load = r.load; h.axe ||= r.steps.some((s) => s.do === 'act' && GETS.has(s.act.kind)); if (most === 1) open.delete(h); }
   return l;
 }
 const WHY: Partial<Record<Does, Kind>> = { fell: 'lead/fell', forage: 'lead/forage', carry: 'lead/carry', act: 'lead/act' };
@@ -242,11 +252,12 @@ type Doing = { do: 'walk' | 'fell' | 'forage' | 'act' | 'lift' | 'put' | 'still'
 function doing(me: Person): Doing {
   if (me.mask) return { do: 'walk' }; const s = me.plan?.steps[0]; if (!s) return { do: 'still' };
   if (s.do === 'go') return { do: 'walk' }; if (s.do === 'take' || s.do === 'put') return { do: s.do === 'take' ? 'lift' : 'put', at: s.at, what: s.what };
-  if (s.do !== 'act') return { do: 'still' }; const { act } = s; return act.kind === 'hands/fell' ? { do: 'fell', act } : act.kind === 'hands/forage' ? { do: 'forage', act } : !act.own && act.need >= LONG ? { do: 'act', act } : { do: 'still' };
+  if (s.do !== 'act') return { do: 'still' }; const { act } = s; return act.kind === 'hands/fell' ? { do: 'fell', act } : act.kind === 'hands/forage' ? { do: 'forage', act } : !act.own && (act.need >= LONG || act.kind === 'homes/build') ? { do: 'act', act } : { do: 'still' };
 }
 /** Is what one of them is doing something the leader has left off? What everybody does alone, felling and picking, is finished while the leader is near. */
 function leftOff(w: World, me: Person, at: Cell, d: Doing, p: Person): boolean {
-  let to: Cell | null = null; for (const s of p.plan!.steps) if (s.do === 'act' && s.act.kind !== 'hands/down') { if (s.act.kind === 'hands/fell' || s.act.kind === 'hands/forage') { if (d.act && d.act.kind !== s.act.kind) return true; to = s.act.on as Cell; break; } return d.do !== 'act' || d.act!.kind !== s.act.kind || d.act!.on !== s.act.on; } else if (s.do === 'take' || s.do === 'put') { const x = w.things[s.at]; if (!x) return true; to = whereIs(w, x); break; } else if (s.do === 'go') to = s.to;
+  let to: Cell | null = null; if (p.plan!.steps.some((s) => s.do === 'act' && ARMING.has(s.act.kind))) return !!d.act && d.act.kind !== 'hands/fell'; // an axe is got to the end
+  for (const s of p.plan!.steps) if (s.do === 'act' && s.act.kind !== 'hands/down') { if (s.act.kind === 'hands/fell' || s.act.kind === 'hands/forage') { if (d.act && d.act.kind !== s.act.kind) return true; to = s.act.on as Cell; break; } return d.do !== 'act' || d.act!.kind !== s.act.kind || d.act!.on !== s.act.on; } else if (s.do === 'take' || s.do === 'put') { const x = w.things[s.at]; if (!x) return true; to = whereIs(w, x); break; } else if (s.do === 'go') to = s.to;
   return to !== null && apart2(to, at) > TREES;
 }
 const theirs = (p: Person, x: Thing): boolean => (p.trip || x.trip ? x.trip === p.trip : !x.town || x.town === p.town || x.town === p.stays);
@@ -264,13 +275,13 @@ function beside(w: World, land: LandId, band: readonly Squad[], me: Person, st: 
   if (d.do === 'act') { const c = claimed(); for (const p of l) c.cells.add(placeOf(w, me)); return [...out, ...handOut(w, land, { who: NONE, do: 'act', land, at, act: { ...d.act! }, night: 0, rests: 0, well: 0 }, l, 1, c)]; }
   /* the same goods into every pair of arms, and out of them again */
   const by = thingsOf(w, land).filter((x) => (x.holds || x.room) && !x.puller && theirs(me, x) && apart2(x.at, at) <= CLOSE && same(w, land, x.at, at)); if (!by.length) return out; const c = claimed(); by.sort((a, b) => apart2(a.at, at) - apart2(b.at, at) || num(a.id) - num(b.id));
-  const what = d.do === 'lift' ? d.what! : (Object.keys(me.load) as Good[])[0]; if (d.do === 'still' && !st?.still) return out; const lifts = d.do === 'lift' || (d.do === 'still' && what); const taken = d.do === 'lift' ? d.at : st?.from;
+  const what = d.do === 'lift' ? d.what! : (Object.keys(me.load) as Good[]).find((k) => k !== 'seed'); if (d.do === 'still' && !st?.still) return out; const lifts = d.do === 'lift' || (d.do === 'still' && what); const taken = d.do === 'lift' ? d.at : st?.from;
   for (const p of l) {
     if (lifts) {
-      if (loads(p.load) || p.pulls) continue; const x = by.find((y) => (y.kind === 'hands/heap' || y.id === taken) && freeOf(y, what, c) > 0); if (!x) break; const n = Math.min(freeOf(x, what, c), Math.floor(bears(w, p, what) / (what === 'water' ? 2 : 1))); if (n <= 0) continue;
+      if (borne(p.load) || p.pulls || !what) continue; const x = by.find((y) => (y.kind === 'hands/heap' || y.id === taken) && freeOf(y, what, c) > 0); if (!x) break; const n = Math.min(freeOf(x, what, c), holdsYet(w, p, what)); if (n <= 0) continue;
       const steps: Step[] = [go(x.at), { do: 'take', at: x.id, what, n }]; c.add(steps); out.push(give(p.id, plan(w, p, 'lead/lift', steps)));
-    } else if (loads(p.load) && !(me.pulls && loads(w.things[me.pulls]?.holds ?? {}))) {
-      const steps: Step[] = []; for (const k of Object.keys(p.load) as Good[]) { const x = by.find((y) => (y.kind === 'life/store' || y.kind === 'hands/heap' || (y.kind === 'homes/site' && k === 'wood') || (y.kind === 'homes/barrel' && k === 'water')) && roomIn(y) - (c.n.puts.get(y.id) ?? 0) > 0); if (x) steps.push(go(x.at), { do: 'put', at: x.id, what: k, n: p.load[k]! }); }
+    } else if (borne(p.load) && !(me.pulls && loads(w.things[me.pulls]?.holds ?? {}))) {
+      const steps: Step[] = []; for (const k of Object.keys(p.load) as Good[]) { const x = by.find((y) => (y.kind === 'life/store' || y.kind === 'hands/heap' || (y.kind === 'homes/site' && k === BUILDS[builtOf(y)].of) || (y.kind === 'homes/barrel' && k === 'water')) && roomIn(y, k, c) > 0); if (x) steps.push(go(x.at), { do: 'put', at: x.id, what: k, n: Math.min(p.load[k]!, roomIn(x, k, c)) }); }
       if (steps.length) { c.add(steps); out.push(give(p.id, plan(w, p, 'lead/put', steps))); }
     }
   }
@@ -280,10 +291,10 @@ function beside(w: World, land: LandId, band: readonly Squad[], me: Person, st: 
 const near1 = (e: Effect, d: Does): Effect[] => { if (d !== 'forage' || e.do !== 'plan' || !e.plan) return [e]; const k = e.plan.steps.findIndex((s) => s.do === 'act' && s.act.kind === 'hands/forage'); return k < 0 ? [] : [{ ...e, plan: { ...e.plan, steps: e.plan.steps.slice(0, k + 1) } }]; };
 /** Is the head about to wade, or wading already? */
 function wades(w: World, q: Squad): boolean { const c = q.trail[0]; const g = gridOf(w, q.land).ground; if (g[c] === ':' && openAt(w, q.land, c) === 70) return true; const [hu, hv] = HEAD[q.face - 1]; for (let k = 1; k <= 3; k++) { const x = c + Math.trunc((hv * k) / 700) * WIDE + Math.trunc((hu * k) / 700); if (g[x] === ':' && openAt(w, q.land, x) === 70) return true; } return false; }
-/** Whoever in the ranks has more than one load lays the rest down before the water takes it. */
+/** Whoever in the ranks has more than the room of one wood lays the rest down before the water takes it. */
 function lightened(w: World, land: LandId, band: readonly Squad[]): Effect[] {
   if (!wades(w, band[0])) return NONE; const h = w.people[band[0].who[0]]; const o = band[0].order.do; if (h.by ? !h.mask && h.plan?.steps[0]?.do !== 'go' : o !== 'go') return NONE; const out: Effect[] = []; const g = gridOf(w, land).ground;
-  for (const q of band) for (const i of q.who) { const p = w.people[i]; if (!ranked(w, p) || loads(p.load) < 2) continue; const c = placeOf(w, p); if (g[c] !== ':') out.push(give(i, plan(w, p, 'lead/lay-down', [down(c, 1)]))); } return out;
+  for (const q of band) for (const i of q.who) { const p = w.people[i]; if (!ranked(w, p) || borne(p.load) <= SAFE) continue; const c = placeOf(w, p); if (g[c] !== ':') out.push(give(i, plan(w, p, 'lead/lay-down', [down(c, 1)]))); } return out;
 }
 
 /* ---- what the order is, read off whoever leads ---- */
@@ -297,23 +308,23 @@ function read(w: World, me: Person, st: Stand): Stand {
   const amid = !!n.amid && workOf(me) === n.amid; if (n.amid && !amid) set({ amid: undefined });
   if (s?.do === 'act' && !amid) {
     const { act } = s; const on = act.on as Cell; if (act.kind === 'hands/fell' || act.kind === 'hands/forage') { const k = act.kind === 'hands/fell' ? 'fell' : 'forage'; if (n.do !== k || n.at !== on || n.said || n.from) begun({ do: k, at: on, ...(n.do === k && n.to ? { to: n.to } : {}) }); }
-    else if (!act.own && (act.need >= LONG || act.kind === 'river/lay') && !HARM.test(act.kind)) { const put = w.done[doneKey(me, act)] ?? 0; if (n.do !== 'act' || n.act?.kind !== act.kind || n.act.on !== act.on) begun({ do: 'act', at: c, act: { ...act }, put }); else if ((n.put ?? 0) < put && put - n.put! >= 5000) set({ put }); } // where they stand to it, not what it is done to: the way over is begun beside the tree and not at the narrows
+    else if (!act.own && (act.need >= LONG || act.kind === 'river/lay' || act.kind === 'homes/build') && !HARM.test(act.kind)) { const put = w.done[doneKey(me, act)] ?? 0; if (n.do !== 'act' || n.act?.kind !== act.kind || n.act.on !== act.on) begun({ do: 'act', at: c, act: { ...act }, put }); else if ((n.put ?? 0) < put && put - n.put! >= 5000) set({ put }); } // where they stand to it, not what it is done to: the way over is begun beside the tree and not at the narrows
   } else if (s?.do === 'take') { const x = w.things[s.at]; const own = x && ((n.do === 'fell' && s.what === 'wood') || (n.do === 'forage' && EDIBLE.includes(s.what))) && x.kind === 'hands/heap' && apart2(x.at, n.at) <= TREES; if (x && !own && !(n.from === x.id && n.what === s.what)) set({ from: x.id, what: s.what, ...(n.do === 'carry' ? { do: 'none', to: undefined } : {}) }); }
   else if (s?.do === 'put') { const x = w.things[s.at]; if (x) laid(x, s.what); }
   /* something laid on the ground makes no plan: it is seen by what is gone from the arms and lies there now */
   const had = st.had ?? {}; const now = me.load; let other = false; for (const k of new Set([...Object.keys(had), ...Object.keys(now)]) as Set<Good>) if ((had[k] ?? 0) !== (now[k] ?? 0)) { other = true; if ((now[k] ?? 0) < (had[k] ?? 0) && s?.do !== 'put') { const x = thingsOf(w, me.land, 'hands/heap').find((y) => y.at === c && y.holds?.[k]); if (x) laid(x, k); } }
   if (other) set({ had: { ...now } }); if (w.t % 20 === 0) { const rest = !me.plan && !me.mask; if (rest !== !!n.still) set({ still: rest ? 1 : undefined }); }
-  if (!n.said && ['fell', 'forage', 'act'].includes(n.do) && apart2(c, n.at) > LEFT && (n.do === 'act' || !loads(me.load))) begun({ do: 'none', at: c }); return n;
+  if (!n.said && ['fell', 'forage', 'act'].includes(n.do) && apart2(c, n.at) > LEFT && (n.do === 'act' || !borne(me.load))) begun({ do: 'none', at: c }); return n;
 }
 
 /* ---- when an order is over ---- */
 /** Why there is nothing more to do by it, or null. */
 function over(w: World, land: LandId, band: readonly Squad[], st: Stand): Say | null {
-  const what = st.what ?? 'wood'; const done = (): Say => say('lead/work-done', { where: whereOf(w, land, st.at) }); const to = st.to ? w.things[st.to] : null; const holding = !!to && roomIn(to) > 0 && (st.do === 'carry' || st.do === 'fell') && band.some((q) => q.who.some((i) => w.people[i].load[what] && w.people[i].down === null)); if (holding) return null; // what is in their arms is brought there first
+  const what = st.what ?? 'wood'; const done = (): Say => say('lead/work-done', { where: whereOf(w, land, st.at) }); const to = st.to ? w.things[st.to] : null; const holding = !!to && roomIn(to, what) > 0 && (st.do === 'carry' || st.do === 'fell') && band.some((q) => q.who.some((i) => w.people[i].load[what] && w.people[i].down === null)); if (holding) return null; // what is in their arms is brought there first
   switch (st.do) {
-    case 'fell': { if (st.to && !to) return done(); if (to && roomIn(to) <= 0) return say('lead/nowhere-to-put', { what: 'wood' }); const gone = felled(w, land); if (treesBy(w, land, st.at).some(([id, at]) => !gone.has(id) && reach(w, land, at, st.at))) return null; if (to && thingsOf(w, land, 'hands/heap').some((x) => x !== to && !x.trip && x.holds?.wood && apart2(x.at, st.at) <= TREES && same(w, land, x.at, st.at) && apart2(x.at, whereIs(w, to)) > 4)) return null; return say('lead/no-tree'); }
-    case 'forage': return bushesBy(w, land, st.at).length ? null : say('lead/no-berries');
-    case 'carry': { const from = st.from ? w.things[st.from] : null; if (!to) return done(); if (!from?.holds?.[what]) return say('lead/all-carried', { what, where: whereOf(w, land, whereIs(w, to)) }); return roomIn(to) <= 0 ? say('lead/nowhere-to-put', { what }) : null; }
+    case 'fell': { if (st.to && !to) return done(); if (to && roomIn(to, 'wood') <= 0) return say('lead/nowhere-to-put', { what: 'wood' }); const gone = felled(w, land); if (woodBy(w, land, st.at).some(([id, at]) => !gone.has(id) && reach(w, land, at, st.at))) return null; if (to && thingsOf(w, land, 'hands/heap').some((x) => x !== to && !x.trip && x.holds?.wood && apart2(x.at, st.at) <= TREES && same(w, land, x.at, st.at) && apart2(x.at, whereIs(w, to)) > 4)) return null; return say('lead/no-tree'); }
+    case 'forage': { if (!bushesBy(w, land, st.at).length) return say('lead/no-berries'); const h = w.people[band[0].who[0]]; const l = storesOf(w, h.stays ?? h.town); return !l.length || (to && roomIn(to, BERRIES) > 0) || l.some((x) => roomIn(x, BERRIES) > 0) ? null : say('lead/nowhere-to-put', { what: BERRIES }); }
+    case 'carry': { const from = st.from ? w.things[st.from] : null; if (!to) return done(); if (!from?.holds?.[what]) return say('lead/all-carried', { what, where: whereOf(w, land, whereIs(w, to)) }); return roomIn(to, what) <= 0 ? say('lead/nowhere-to-put', { what }) : null; }
     case 'act': {
       const act = st.act!; if (typeof act.on === 'string' && !w.things[act.on]) return done(); const now = w.done[`${land}|${act.kind}|${act.on}`] ?? 0; if (now >= act.need * 100) return say('lead/lacking', { where: whereOf(w, land, st.at) }); if (typeof act.on === 'string') return null;
       return now < (st.put ?? 0) || (st.put === undefined && !now && !band.some((q) => q.who.some((i) => w.people[i].plan?.steps.some((s) => s.do === 'act' && s.act.kind === act.kind && s.act.on === act.on)))) ? done() : null;
@@ -323,10 +334,10 @@ function over(w: World, land: LandId, band: readonly Squad[], st: Stand): Say | 
 }
 /** Houses of theirs and fires that burn into the night, the nearest by the way there. */
 function shelter(w: World, p: Person, c: Cell, l: readonly Thing[]): { at: Cell; k: number; bed: boolean } | null {
-  const side = sideOf(w, p.land, c); let best: { at: Cell; k: number; bed: boolean } | null = null; for (const x of [...l].filter((y) => !y.beds || y.town === p.town || y.town === p.stays).sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id)).slice(0, 6)) { if (sideOf(w, p.land, x.at) !== side && !others.river.dry(w, p.land, c, x.at)) continue; const k = cost(w, p.land, c, x.at); if (reach(w, p.land, c, x.at) && (!best || k < best.k)) best = { at: x.at, k, bed: !!x.beds }; }
+  const side = sideOf(w, p.land, c); let best: { at: Cell; k: number; bed: boolean } | null = null; for (const x of [...l].filter((y) => !isRoof(y) || y.town === p.town || y.town === p.stays).sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id)).slice(0, 6)) { if (sideOf(w, p.land, x.at) !== side && !others.river.dry(w, p.land, c, x.at)) continue; const k = cost(w, p.land, c, x.at); if (reach(w, p.land, c, x.at) && (!best || k < best.k)) best = { at: x.at, k, bed: isRoof(x) }; }
   return best;
 }
-const lights = (w: World, land: LandId): Thing[] => { const h = hourOf(w.t); const to = w.t + Math.max(1, (h < 6 ? 0 : 20 - h)) * HOUR; const all = lampsOf(w, land).filter((x) => x.beds || (x.light && x.light.r >= 7 && (x.light.to < 0 || x.light.to > w.t))); const l = all.filter((x) => x.beds || x.light!.to < 0 || x.light!.to > to); return l.length ? l : all; };
+const lights = (w: World, land: LandId): Thing[] => { const h = hourOf(w.t); const to = w.t + Math.max(1, (h < 6 ? 0 : 20 - h)) * HOUR; const all = lampsOf(w, land).filter((x) => isRoof(x) || (x.light && x.light.r >= 7 && (x.light.to < 0 || x.light.to > w.t))); const l = all.filter((x) => isRoof(x) || x.light!.to < 0 || x.light!.to > to); return l.length ? l : all; };
 const RING = [[2, 0], [2, 2], [0, 2], [-2, 2], [-2, 0], [-2, -2], [0, -2], [2, -2]] as const;
 function besideLight(w: World, p: Person, to: { at: Cell; bed: boolean }): Cell { if (to.bed) return stand(w, p.land, to.at); const [du, dv] = RING[num(p.id) % 8]; const c = to.at + dv * WIDE + du; return openAt(w, p.land, c) && same(w, p.land, c, to.at) ? c : stand(w, p.land, to.at); }
 /** Each to the nearest light or house. What the river would take is laid down first. */
@@ -502,7 +513,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 }
 
 export const part: Part = {
-  name: 'lead', version: 1, things: {}, text, entry, next,
+  name: 'lead', version: 2, things: {}, text, entry, next,
   tick(w, land) {
     if (!seen.has(peopleOf(w))) { const d0 = draft(w); forgets(w, d0); if (d0.new) return kept(d0); } if (w.t % 5) return NONE; const k = w.t % 20; const squads = Object.keys(w.squads).length > 0; const { stands: st } = sliceOf(w); if (!squads && !(k === 0 && Object.keys(st).length)) return NONE; const out: Effect[] = [];
     let l: Squad[][] | null = null; const all = (): Squad[][] => (l ??= bands(w, land)); const claimed = (): Claims => claimsNow(w, land); // each looked up once, and only if somebody asks

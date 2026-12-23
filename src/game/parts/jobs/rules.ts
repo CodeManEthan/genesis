@@ -1,9 +1,9 @@
 /* What somebody is good at. It comes from doing it, and it shows in what they make. */
 import {
-  GOODS, HIGH, HOUR, JOBS, WIDE,
-  type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
+  GOODS, HIGH, HOUR, JOBS, SIZE, WIDE,
+  type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Thing, type ThingId, type TownId, type World,
 } from '../../types.ts';
-import { apart2, cellOf, dayOf, gridOf, holdsYet, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { apart2, cellOf, dayOf, fitsIn, gridOf, holdsYet, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
 import { FULL, goAnd, has as holds, isCell, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -34,7 +34,6 @@ const say = (key: Kind, w?: Say['with']): Say => (w ? { key, with: w } : { key }
 const homeOf = (p: Person): TownId => p.stays ?? p.town;
 const pts = (p: Person, job: Job): number => p.practice[job] ?? 0;
 const levelOf = (p: Person, job: Job): Level => levelAt(p.practice[job] ?? 0);
-const roomy = (w: World, p: Person, what: Good): number => holdsYet(w, p, what);
 const near = (w: World, land: LandId, a: Cell, b: Cell, d: number): boolean => apart2(a, b) <= d && sideOf(w, land, a) === sideOf(w, land, b);
 /** The job they were asked to take up, else what they have done most. */
 function jobOf(p: Person): Job | null { if (p.aim) return p.aim; let best: Job | null = null; for (const j of JOBS) if (pts(p, j) > (best ? pts(p, best) : 0)) best = j; return best; }
@@ -188,8 +187,8 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const out: Offer[] = []; const grown = isGrown(w, p); const by = thingsOf(w, land).filter((x) => near(w, land, x.at, c, 16)); const g = gridOf(w, land).ground;
   const add = (act: Act, rank: number, no: Say | null, more: Partial<Offer> = {}): void => { out.push({ act, say: say(act.kind), ...more, ...(no ? { whyNot: no } : {}), rank: no ? 9 : rank }); };
   for (const x of by) if (apart2(x.at, c) <= BY) {
-    if (x.kind === 'jobs/reach') add({ kind: 'jobs/line', on: x.id, need: LINE.need, own: 1, trade: 'fisher' }, 3, roomy(w, p, 'food') < 1 ? FULL : Number(x.n.left) < 1 ? say('jobs/fished-out') : null);
-    if (x.kind === 'jobs/run' && grown) add({ kind: 'jobs/snare', on: x.id, need: SNARE.need, own: 1, trade: 'hunter' }, 3, roomy(w, p, 'meat') < 1 ? FULL : Number(x.n.left) < SNARE.load ? say('jobs/no-game') : null);
+    if (x.kind === 'jobs/reach') add({ kind: 'jobs/line', on: x.id, need: LINE.need, own: 1, trade: 'fisher' }, 3, holdsYet(w, p, 'food') < 1 ? FULL : Number(x.n.left) < 1 ? say('jobs/fished-out') : null);
+    if (x.kind === 'jobs/run' && grown) add({ kind: 'jobs/snare', on: x.id, need: SNARE.need, own: 1, trade: 'hunter' }, 3, holdsYet(w, p, 'meat') < 1 ? FULL : Number(x.n.left) < SNARE.load ? say('jobs/no-game') : null);
   }
   if (!grown) return out;
   for (const x of by) { const m = MENDS[x.kind]; if (m && x.n.grade === 'rough') add({ kind: 'jobs/mend', on: x.id, need: m.need, trade: m.trade }, 3, levelOf(p, m.trade) ? null : say('jobs/only-good')); }
@@ -203,14 +202,13 @@ function offersFor(w: World, p: Person): Offer[] {
   const hull = begun(w, land, 'boat', c) ?? (shoreOf(w, land).has(c) ? c : null); if (hull !== null && !by.some((x) => x.kind === 'jobs/boat')) fine('boat', 8, making('boat', hull), {}, over(w, land, hull) === null ? say('jobs/no-shore') : null);
   for (const x of by) if (x.kind === 'jobs/reach' && apart2(x.at, c) <= BY) fine('net', 8, making('net', x.id), {}, by.some((y) => y.kind === 'jobs/net' && y.at === x.at) ? say('jobs/has-net') : null);
   for (const what of ['well', 'longhouse'] as const) {
-    if (what === 'well' && !sum(l, 'stone') && !w.rules.crag) continue; // before there is a crag nobody has seen a stone
     const on = p.pulls ? null : begun(w, land, what, c); if (on !== null) fine(what, 4, making(what, on), { say: say(what === 'well' ? 'jobs/well-on' : 'jobs/longhouse-on') }, (what === 'well' ? wellSpot(w, land, on) !== null : fitsLong(w, land, on)) ? null : say('jobs/no-room'));
     fine(what, 8, making(what, c), { make: 'spot', give: { k: `jobs/${what}`, d: {} } }, shaft);
   }
   /* a boat that is there: anybody rows it */
   for (const x of by) if (x.kind === 'jobs/boat' && apart2(x.at, c) <= BY) {
     const q = mate(w, p, x); add({ kind: 'jobs/row', on: x.id, need: ROW, own: 1 }, 3, p.pulls ? say('jobs/no-cart') : over(w, land, x.at) === null ? say('jobs/no-shore') : null, q ? { say: say('jobs/row-with', { name: q.name }) } : {});
-    const free = (x.room ?? 0) - loads(x.holds ?? {}); if (free > 0) for (const what of GOODS) if (p.load[what] && what !== 'water') out.push({ act: { kind: 'jobs/stow', on: x.id, need: 0 }, say: say('jobs/stow', { what }), give: { k: 'jobs/stow', d: { at: x.id, what } }, uses: what, rank: 4 });
+    for (const what of GOODS) if (p.load[what] && what !== 'water' && fitsIn(x, what) > 0) out.push({ act: { kind: 'jobs/stow', on: x.id, need: 0 }, say: say('jobs/stow', { what }), give: { k: 'jobs/stow', d: { at: x.id, what } }, uses: what, rank: 4 });
   }
   return out;
 }
@@ -220,8 +218,8 @@ const at = (w: World, p: Person, act: Act, kind: Kind, d: number): Thing | null 
 const rough = (w: World, p: Person, act: Act): Thing | null => { const x = typeof act.on === 'string' ? w.things[act.on] : null; return x && MENDS[x.kind] && x.n.grade === 'rough' && x.land === p.land && near(w, p.land, x.at, placeOf(w, p), 16) ? x : null; };
 const left = (x: Thing | null): number => Number(x?.n.left ?? 0);
 function ready(w: World, p: Person, act: Act): boolean {
-  if (act.kind === 'jobs/line') return left(at(w, p, act, 'jobs/reach', HAND)) > 0 && roomy(w, p, 'food') > 0;
-  if (act.kind === 'jobs/snare') return left(at(w, p, act, 'jobs/run', HAND)) >= SNARE.load && roomy(w, p, 'meat') > 0;
+  if (act.kind === 'jobs/line') return left(at(w, p, act, 'jobs/reach', HAND)) > 0 && holdsYet(w, p, 'food') > 0;
+  if (act.kind === 'jobs/snare') return left(at(w, p, act, 'jobs/run', HAND)) >= SNARE.load && holdsYet(w, p, 'meat') > 0;
   if (act.kind === 'jobs/mend') { const x = rough(w, p, act); return !!x && levelOf(p, MENDS[x.kind]!.trade) > 0; }
   const what = act.kind.slice(5) as Fine; const f = FINE[what]; if (!f) return true; if (levelOf(p, f.trade) !== 2 || !covers(toHand(w, p, placeOf(w, p)), f.cost)) return false;
   if (what !== 'well' && what !== 'longhouse' && what !== 'boat') return true; const on = act.on as Cell; // with something in the way it waits, all but done
@@ -229,7 +227,7 @@ function ready(w: World, p: Person, act: Act): boolean {
 }
 /** So much of one good into their arms, and what does not fit on the ground. */
 function gives(w: World, p: Person, got: readonly (readonly [Good, number])[]): Effect[] {
-  const out: Effect[] = []; const down: Goods = {}; let used = 0; for (const [what, n] of got) { const k = Math.min(n, Math.max(0, roomy(w, p, what) - used)); used += k; if (k) out.push({ do: 'goods', at: p.id, what, n: k }); if (n > k) down[what] = n - k; }
+  const out: Effect[] = []; const down: Goods = {}; let used = 0; for (const [what, n] of got) { const k = Math.min(n, Math.max(0, Math.floor(holdsYet(w, p, what) - used / SIZE[what]))); used += k * SIZE[what]; if (k) out.push({ do: 'goods', at: p.id, what, n: k }); if (n > k) down[what] = n - k; }
   return loads(down) ? [...out, { do: 'thing', kind: 'hands/heap', land: p.land, at: placeOf(w, p), more: { town: homeOf(p), ...(p.trip ? { trip: p.trip } : {}), holds: down } }] : out;
 }
 function done(w: World, p: Person, act: Act): Effect[] {
@@ -267,7 +265,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const d = e.d as { who?: PersonId; job?: Job | null; points?: number; at?: ThingId; what?: Good } | null; if (!d || typeof d !== 'object') return [];
   if (e.k === 'jobs/stow') {
     const p = steered(w).find((q) => q.by === e.by); const o = p && offersFor(w, p).find((x) => { const g = x.give?.d as typeof d; return x.give?.k === e.k && g?.at === d.at && g?.what === d.what; }); if (!p || !o) return [];
-    return [{ do: 'plan', who: p.id, plan: { from: 'jobs', why: o.say, steps: [{ do: 'put', at: d.at!, what: d.what!, n: 4 }], gone: 0, start: placeOf(w, p) } }];
+    return [{ do: 'plan', who: p.id, plan: { from: 'jobs', why: o.say, steps: [{ do: 'put', at: d.at!, what: d.what!, n: p.load[d.what!]! }], gone: 0, start: placeOf(w, p) } }];
   }
   if (e.k === 'jobs/well' || e.k === 'jobs/longhouse') { // on the spot that was picked, else where they stand
     const p = steered(w).find((q) => q.by === e.by); const o = p && offersFor(w, p).find((x) => x.give?.k === e.k && !x.whyNot); const at = (d as { at?: unknown }).at ?? o?.act.on; if (!p || !o || !isCell(at) || unfit(w, p, e.k, at)) return [];
@@ -282,21 +280,12 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   return [];
 }
 
-/* ---- for people nobody steers ---- */
-/** A well by the store, once a town has a master, the stone and none within 14 cells: where it was begun, else the nearest dry cell from which the store is still in reach. */
-function tasks(w: World, town: Town): Task[] {
-  const S = w.things[town.store]; const { land } = town; if (!S || S.land !== land || (S.holds?.stone ?? 0) < FINE.well.cost.stone! || thingsOf(w, land, 'jobs/well').some((x) => apart2(x.at, S.at) <= 196) || !peopleOf(w, town.id).some((p) => levelOf(p, 'builder') === 2 && !p.by && p.land === land && p.down === null)) return [];
-  const g = gridOf(w, land).ground; const u = S.at % WIDE; const v = Math.floor(S.at / WIDE); let on: Cell | null = null; let bd = 1e9;
-  for (let dv = -4; dv <= 4; dv++) for (let du = -4; du <= 4; du++) { const d = du * du + dv * dv; const c = S.at + dv * WIDE + du; if (d < 9 || d > 20 || u + du < 0 || u + du >= WIDE || v + dv < 0 || v + dv >= HIGH || g[c] !== '.' || !near(w, land, S.at, c, 25)) continue; const k = w.done[`${land}|jobs/well|${c}`] ? 0 : d; if (k < bd && wellSpot(w, land, c) !== null && reach(w, land, c, S.at)) { bd = k; on = c; } }
-  return on === null ? [] : [{ id: `jobs/well-${town.id}`, town: town.id, why: say('jobs/making'), steps: [{ do: 'go', to: on }, { do: 'act', act: making('well', on) }], hands: 1, rank: 5, trade: 'builder' }];
-}
-
 /** Asked on every tick of everybody's work: looked up once. */
 const HELPS = new Map(Object.entries(TABLE).map(([kind, row]) => [kind, { job: row![0], k: FAST[row![1]] }] as const));
 export const part: Part = {
-  name: 'jobs', version: 1, text,
+  name: 'jobs', version: 2, text,
   things: { reach: { label: 'Water with fish' }, run: { label: 'Animal tracks' }, boat: { label: 'Boat' }, net: { label: 'Big net' }, well: { label: 'Well' }, longhouse: { label: 'Long house' } },
-  offers: offersFor, fits: unfit, tasks, ready, done, entry, dawn, hour, tick: layOut,
+  offers: offersFor, fits: unfit, ready, done, entry, dawn, hour, tick: layOut,
   helps(w, p, kind) { const row = HELPS.get(kind); if (!row) return 100; const k = row.k[levelAt(p.practice[row.job] ?? 0)]; return holds(p, 'bow') && row.job === 'hunter' ? Math.floor((k * BOW) / 100) : k; },
 };
 export const offers = {
