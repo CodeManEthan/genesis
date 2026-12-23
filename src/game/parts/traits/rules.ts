@@ -1,7 +1,7 @@
 /* What somebody is like: how it grows by being used, how it shrinks when it is not, and what it does for others. `Person.trait` itself is set when they join and never changes.
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
 import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Part, type Person, type PersonId, type Squad, type ThingId, type Trait, type World } from '../../types.ts';
-import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, ranked, steered, still, tables, thingsOf, traitLevel } from '../../core.ts';
+import { EDIBLE, apart2, dayOf, hourOf, peopleIn, placeOf, ranked, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
 import { text } from './words.ts';
 
 /* ---- what is kept ----
@@ -128,8 +128,8 @@ function dawn(w: World, land: LandId): Effect[] {
   return [...out, ...given(s, land, rows, gone, kept)];
 }
 const again = (p: Person, day: number): boolean => p.trait === 'hardy' && (day + num(p.id)) % EVERY === 0;
-/** Houses stand up to 22 cells from the store, and at 6 whoever has their bed out there is still by it: they eat from the store of their town. */
-const houseOf = (w: World, p: Person): Goods[] => { const t = p.stays ?? p.town; const store = w.things[w.towns[t]?.store]; if (!store?.holds || store.land !== p.land) return []; const c = placeOf(w, p); return thingsOf(w, p.land).some((x) => x.beds && x.town === t && apart2(x.at, c) <= 9) ? [store.holds] : []; };
+/** Houses stand up to 22 cells from the store, and at 6 whoever has their bed out there is still by it: they eat from the stores of their town, the nearest first. */
+const houseOf = (w: World, p: Person): Goods[] => { const t = p.stays ?? p.town; const stores = storesOf(w, t).filter((x) => x.holds && x.land === p.land); if (!stores.length) return []; const c = placeOf(w, p); return thingsOf(w, p.land).some((x) => x.beds && x.town === t && apart2(x.at, c) <= 9) ? [...stores].sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id)).map((x) => x.holds!) : []; };
 /** The hardy eat once more every fourth day, in the hour after the morning's meal, so that nobody goes without theirs for it: what is left of the last second meal, then loads from the first table that has any, the plainest first. With nothing there they go without, and nothing comes of it. */
 function second(w: World, land: LandId, here: readonly Person[], rows: Rows): Effect[] {
   const today = dayOf(w.t); const out: Effect[] = []; const who = here.filter((p) => p.trait === 'hardy' && again(p, today) && !still(w, p) && p.lived <= w.t); if (!who.length) return out; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
@@ -145,7 +145,7 @@ function second(w: World, land: LandId, here: readonly Person[], rows: Rows): Ef
 }
 
 export const part: Part = {
-  name: 'traits', version: 1, things: {}, text, hour, dawn,
+  name: 'traits', version: 2, things: {}, text, hour, dawn,
   helps: (w, p, kind) => (kind === 'homes/rested' ? 100 : liftOf(w, p)), // nobody sleeps faster for company
 };
 export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; }, again: (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && holds(w).eats && again(p, dayOf(w.t) + 1); } };
