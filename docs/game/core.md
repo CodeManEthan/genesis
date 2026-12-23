@@ -33,9 +33,9 @@ A person is a list: first a number that says which fields follow, then those tha
 
 ```ts
 import {
-  CELL, DAY, FEEDS, GOODS, HIGH, HOUR, NEXT, OWNERS, PLACES, WIDE,
+  CELL, DAY, FEEDS, GOODS, HIGH, HOUR, NEXT, NO_STORE, OWNERS, PLACES, ROOM, SIZE, WIDE,
   STORY, TRAITS, type Act, type Cell, type Effect, type Entry, type Goal, type Good, type Goods, type Ground, type Job, type LandId, type PartName, type Person,
-  type PersonId, type Plan, type Part, type Order, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Tick, type TownId, type Trait, type Trip, type TripId, type World,
+  type PersonId, type Plan, type Part, type Order, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Tick, type Town, type TownId, type Trait, type Trip, type TripId, type World,
 } from './types.ts';
 
 /* ---- chance: what, where, when ---- */
@@ -329,17 +329,46 @@ export const EDIBLE: readonly Good[] = GOODS.filter((g) => FEEDS[g]).sort((a, b)
 /** How much there is to eat in it, in portions. Two are a meal: see `FEEDS` and `MEAL`. */
 export const feeds = (g: Goods): number => { let s = 0; for (const k of EDIBLE) s += (g[k] ?? 0) * FEEDS[k]!; return s; };
 export const loads = (g: Goods): number => { let s = 0; for (const k in g) s += g[k as Good]!; return s; };
-/** How much of their arms and cart is full: a load of water takes both arms. */
-export const fills = (g: Goods): number => loads(g) + (g.water ?? 0);
-/** What somebody carries on themselves: hands 2, a sack 3, a backpack 4, a child 1; water by hand, or 4 with a yoke. Pulling takes both hands, so only a backpack still counts. */
-export const bears = (w: World, p: Person, what?: Good): number => (!isGrown(w, p) ? (what === 'water' ? 2 : 1) : p.back === 'pack' && what !== 'water' ? 4 : p.pulls ? 0 : what === 'water' ? (p.back === 'yoke' ? 4 : 2) : p.hand === 'sack' ? 3 : 2);
+/** The room it takes, in pieces of wood. `loads` only counts the pieces. */
+export const fills = (g: Goods): number => { let s = 0; for (const k in g) s += g[k as Good]! * SIZE[k as Good]; return s; };
+/** The room of what somebody has on them. Up to sixteen tree seeds are in a pocket and take none, so that whoever has cut a tree can still lift all of its wood. */
+export const borne = (g: Goods): number => fills(g) - Math.min(POCKET, g.seed ?? 0) * SIZE.seed;
+const POCKET = 16;
+/** The same for a store or a cart, with the tools in it. */
+export const filled = (x: Thing): number => fills(x.holds ?? {}) + (x.tools?.length ?? 0) * ROOM.tool;
+/** How many pieces of it still go into a store, a cart or a barrel. */
+export const fitsIn = (x: Thing, what: Good): number => (x.room === undefined ? 1e9 : Math.max(0, Math.floor((x.room - filled(x)) / SIZE[what])));
+/** The room somebody has on themselves, in pieces of wood: see `ROOM`. Water goes by hand, or with a yoke. Pulling takes both hands, so only a backpack still counts. */
+export const bears = (w: World, p: Person, what?: Good): number => (!isGrown(w, p) ? (what === 'water' ? ROOM.hands : ROOM.child) : p.back === 'pack' && what !== 'water' ? ROOM.pack : p.pulls ? 0 : what === 'water' ? (p.back === 'yoke' ? ROOM.yoke : ROOM.hands) : p.hand === 'sack' ? ROOM.sack : ROOM.hands);
+/** How many pieces of it still fit on them, with what they have. `empty`: with nothing else on them. */
+export const holdsYet = (w: World, p: Person, what: Good, empty = false): number => Math.max(0, Math.floor((bears(w, p, what) - (empty ? 0 : borne(p.load))) / SIZE[what])) + (what === 'seed' ? Math.max(0, POCKET - (empty ? 0 : p.load.seed ?? 0)) : 0);
+/* ---- what a camp or a town has, in all of its baskets and stores ---- */
+/** The middle of it: where its first store stands, else where its people belong. */
+export const heartOf = (w: World, t: Town): Cell => w.things[t.store]?.at ?? t.at;
+/** All of its baskets and stores in the land it is in, `Town.store` among them, by number. */
+export function storesOf(w: World, town: TownId): readonly Thing[] {
+  const t = w.towns[town]; if (!t) return NONE; const all = thingsOf(w, t.land, 'life/store'); let n = 0; let one: Thing | null = null; for (const x of all) if (x.town === town && !x.trip) { n++; one = x; }
+  return n === all.length ? all : n === 0 ? NONE : n === 1 ? [one!] : all.filter((x) => x.town === town && !x.trip);
+}
+/** What is in all of them together. Only to be read. */
+export function stock(w: World, town: TownId): Goods {
+  const l = storesOf(w, town); if (l.length === 1) return l[0].holds ?? {}; const g: Goods = {}; for (const x of l) for (const k in x.holds) g[k as Good] = (g[k as Good] ?? 0) + x.holds[k as Good]!; return g;
+}
+/** How many pieces of it still go into them. */
+export const roomFor = (w: World, town: TownId, what: Good): number => { let n = 0; for (const x of storesOf(w, town)) n += fitsIn(x, what); return n; };
+/** The nearest of them to `c` that has some of it ('has') or has room for it ('room'), if there is a way there. */
+export function storeBy(w: World, town: TownId, c: Cell, what: Good, want: 'has' | 'room'): Thing | null {
+  const t = w.towns[town]; if (!t) return null; let best: Thing | null = null;
+  for (const x of storesOf(w, town)) if ((want === 'has' ? (x.holds?.[what] ?? 0) > 0 : fitsIn(x, what) > 0) && (!best || apart2(x.at, c) < apart2(best.at, c)) && reach(w, t.land, c, x.at)) best = x;
+  return best;
+}
 /** That, and the room of what they pull. */
 export const carries = (w: World, p: Person, what?: Good): number => bears(w, p, what) + (p.pulls && w.things[p.pulls] ? w.things[p.pulls].room ?? 0 : 0);
 /** What no longer fits goes into the cart if they pull one, else down where they stand. Food last, and what feeds most last of all. */
 function spill(w: World, p: Person): void {
   const c = p.pulls ? w.things[p.pulls] : null; const heap: Goods = {}; const down: Good[] = [];
-  for (const k of [...GOODS.filter((g) => !FEEDS[g]), ...EDIBLE]) while ((p.load[k] ?? 0) > 0 && fills(p.load) > bears(w, p, p.load.water ? 'water' : undefined)) { shift(p.load, k, -1); down.push(k); }
-  for (const k of down.reverse()) { const inCart = c && loads(c.holds ??= {}) < (c.room ?? 0); shift(inCart ? c.holds! : heap, k, 1); } // food first into the cart
+  for (const k of [...GOODS.filter((g) => !FEEDS[g]), ...EDIBLE]) while ((p.load[k] ?? 0) > 0 && borne(p.load) > bears(w, p, p.load.water ? 'water' : undefined)) { shift(p.load, k, -1); down.push(k); }
+  for (const k of down.reverse()) { const inCart = c && filled(c) + SIZE[k] <= (c.room ?? 0); if (inCart) c.holds ??= {}; shift(inCart ? c.holds! : heap, k, 1); } // food first into the cart
   if (loads(heap)) laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: heap, n: {} });
 }
 /** Closed, a trip that `waits` lives on to its next morning and then stands still until somebody is back. The switch is the trip's own. */
@@ -351,7 +380,7 @@ export function tables(w: World, p: Person): Goods[] {
   const c = placeOf(w, p); const side = sideOf(w, p.land, c); const by = (at: Cell) => apart2(at, c) <= 196 && sideOf(w, p.land, at) === side; const mine = p.stays ?? p.town;
   const stores: Thing[] = []; const trips: Goods[] = []; const beside: Goods[] = [];
   for (const x of thingsOf(w, p.land)) { if (!x.holds || !feeds(x.holds)) continue; const at = whereIs(w, x);
-    if (x.kind === 'life/store' || (x.town && w.towns[x.town]?.store === x.id)) { if (by(at)) stores.push(x); }
+    if (x.kind === 'life/store') { if (by(at)) stores.push(x); }
     else if (p.trip && x.trip === p.trip) { if (by(at)) trips.push(x.holds); }
     else if (!x.trip && (!x.town || x.town === mine || x.town === p.town) && apart2(at, c) <= 5 && by(at)) beside.push(x.holds); }
   const first = (x: Thing) => (x.town === mine ? 0 : x.town === p.town ? 1 : 2); stores.sort((a, b) => first(a) - first(b) || apart2(a.at, c) - apart2(b.at, c) || byNo(a.id, b.id));
@@ -392,7 +421,7 @@ export const traitLevel = (p: Person): 1 | 2 | 3 => (p.traitPoints >= 60 ? 3 : p
 export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number {
   if (p.down !== null) return 0;
   let k = 100;
-  if (what === 'walk' && loads(p.load) > 0) k = 75;
+  if (what === 'walk' && borne(p.load) > 0) k = 75;
   if (what === 'walk' && p.trait === 'adventurous') k = Math.floor((k * (105 + 5 * traitLevel(p))) / 100);
   if (isDark(w.t) && !lit) k = Math.floor((k * (what === 'walk' ? 60 : 40)) / 100);
   else if (isDark(w.t)) k = Math.floor((k * (what === 'walk' ? 90 : 80)) / 100);
@@ -423,7 +452,7 @@ function renewed(v: unknown, old: unknown): unknown {
 }
 /** A copy of what holds nothing but records, lists, words and numbers. */
 const fresh = <T>(v: T): T => renewed(v, undefined) as T;
-const storeAt = (w: World, at: string): boolean => { if (at[0] === 'p') return true; const x = w.things[at as ThingId]; return !!x?.town && w.towns[x.town]?.store === at; };
+const storeAt = (w: World, at: string): boolean => at[0] === 'p' || (w.things[at as ThingId]?.kind === 'life/store' && !!w.things[at as ThingId].town);
 export function apply(w: World, part: PartName, list: readonly Effect[], bag: Bag): void {
   for (const e of list) {
     const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) { stir(w, p); if (p.down !== null || (e.do === 'person' && ('practice' in e.set || 'aim' in e.set || 'down' in e.set))) moves.folk++; } if (e.do === 'person' && 'practice' in e.set) moves.skill++; }
@@ -453,6 +482,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       }
       case 'burn': { const x = w.things[e.id]; if (!x?.light) { no('gives no light'); break; } if (x.light.to >= 0) x.light.to = Math.max(x.light.to, w.t) + e.ticks; break; }
       case 'goods': { const g = holder(w, e.at); if (!g) { no('nowhere to put it'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]); count(bag, e.what, shift(g, e.what, e.n)); break; }
+      case 'tool': { const x = w.things[e.at]; if (!x || (e.take !== undefined && !x.tools?.[e.take])) { no('no such store or tool'); break; } if (e.take !== undefined) x.tools!.splice(e.take, 1); if (e.put) (x.tools ??= []).push({ ...e.put }); if (!x.tools?.length) delete x.tools; break; }
       case 'pay': {
         const g = holder(w, e.at); if (!g || GOODS.some((k) => (g[k] ?? 0) < (e.cost[k] ?? 0))) { no('not enough'); break; } if (e.at[0] === 'p') stir(w, w.people[e.at as PersonId]);
         for (const k of GOODS) if (e.cost[k]) count(bag, k, shift(g, k, -e.cost[k]!)); apply(w, part, e.then, bag); break;
@@ -470,7 +500,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if ('hand' in e.set || 'back' in e.set) spill(w, p); break;
+        const room = bears(w, p); const pails = bears(w, p, 'water'); Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if (p.kit && !Object.keys(p.kit).length) delete p.kit; if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
       }
       case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } if (p.land !== e.land) { const o = p.squad && w.squads[p.squad]; /* at camp a squad may be in two lands: it is where its leader is */ if (o && o.order.do !== 'camp') outOf(w, p); p.land = e.land; recount(w); if (o && o.who[0] === p.id) o.land = e.land; } const q = p.squad && w.squads[p.squad]; if (q && q.who[0] === p.id) scatter(w, q, e.at); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = q && !p.by ? back(w, q, p) : null; const c = p.pulls && w.things[p.pulls]; if (c) { lifted(w, c); c.land = e.land; c.at = e.at; laid(w, c); } break; }
       case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; recount(w); break; }
@@ -512,7 +542,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (e.leader && e.leader !== q.who[0] && q.who.includes(e.leader)) lead(w, q, w.people[e.leader]);
         if (e.wide) q.wide = wideOf(e.wide); if (e.order) { for (const i of q.who) if (ranked(w, w.people[i])) settle(w, w.people[i]); if (q.order.do === 'camp' && e.order.do !== 'camp') rise(w, q, e.order); q.order = structuredClone(e.order); if (e.order.do === 'work') handOut(w, q); } break;
       }
-      case 'found': { if (!w.lands[e.land] || !w.things[e.store]) { no('no such land or store'); break; } const id = `t${w.next++}` as const; w.towns[id] = { id, name: e.name, land: e.land, at: e.at, store: e.store, keeps: [], leader: null, since: dayOf(w.t) }; const x = w.things[e.store]; if (x) x.town = id; break; }
+      case 'found': { if (!w.lands[e.land] || (e.store !== NO_STORE && !w.things[e.store])) { no('no such land or store'); break; } const id = `t${w.next++}` as const; w.towns[id] = { id, name: e.name, land: e.land, at: e.at, store: e.store, keeps: [], leader: null, since: dayOf(w.t) }; if (e.store !== NO_STORE) w.things[e.store].town = id; break; }
       case 'town': { const t = w.towns[e.id]; if (!t) { no('no such town'); break; } if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; } Object.assign(t, structuredClone(e.set)); break; }
       case 'sight': if (w.sightings.some((s) => s.id === e.id)) no('already seen'); else w.sightings.push({ id: e.id, land: e.land, at: e.at, town: e.town, step: 0, since: w.t, moved: w.t, say: e.say }); break;
       case 'worse': { const s = w.sightings.find((x) => x.id === e.id); if (!s) no('not seen'); else if (!mayWorsen(w, s.id)) no('not now'); else { s.step++; s.moved = w.t; } break; }
@@ -701,11 +731,11 @@ function goesOn(w: World, p: Person, bag: Bag): boolean {
   if (work) p.today[work] = (p.today[work] ?? 0) + 1; return true;
 }
 /** What somebody is at, and how fast, for as long as they are at the same step of the same plan and nothing about them is another: most people do the same on most ticks. Beside the world, never in it. By day alone for a walk and for work, since in the dark it hangs on every light that is carried past.
- * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand` and `belt`, and the part's own slice, or an old answer is used here for up to an hour. */
-interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
+ * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand`, `belt` and `kit`, and the part's own slice, or an old answer is used here for up to an hour. */
+interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; kit: Person['kit']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
 function beatOf(w: World, p: Person, bag: Bag, dark: boolean): Beat | undefined {
   const plan = p.plan; const step = plan?.steps[0]; if (!step || p.down !== null || (step.do !== 'wait' && step.do !== 'sleep' && step.do !== 'go' && step.do !== 'act')) return undefined;
-  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: loads(p.load) > 0 };
+  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, kit: p.kit, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: borne(p.load) > 0 };
   if (step.do === 'wait') k.top = step.ticks * 100; if (step.do === 'wait' || step.do === 'sleep') return k; if (dark) return undefined;
   if (step.do === 'go') { const t = trekOf(w, p.land, plan!, step.to, modeOf(p)); if (t.all >= FAR) return undefined; k.trek = t; k.top = t.all; k.pace = paceOf(w, p, 'walk', true) || 1; return k; }
   const { act } = step; k.trade ??= act.trade; k.skill = k.trade ? p.practice[k.trade] ?? 0 : 0; k.key = nameOf(p, plan!, act); k.top = act.need * 100; k.pace = Math.floor((paceOf(w, p, 'work', true) * helped(w, p, act.kind, bag)) / 100) || 1; return k;
@@ -717,9 +747,9 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
   else {
     if (dark || k.tempo !== tempo || k.hunger !== p.hunger || k.worn !== p.worn || k.health !== p.health) return false;
     if (what === 'go') {
-      if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== loads(p.load) > 0) return false; k.moved = moves.all + begun; }
+      if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== borne(p.load) > 0) return false; k.moved = moves.all + begun; }
       if (k.top - plan.gone <= k.pace) return false; if (p.pulls) p.toil++; plan.gone += k.pace;
-    } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
+    } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.kit !== p.kit || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
   }
   if (k.trade) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
 }
@@ -769,8 +799,8 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
       if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
-        if (s.do === 'take') { const room = Math.floor((carries(w, p, s.what) - fills(p.load) - (c === g ? w.things[p.pulls!].room ?? 0 : c ? loads(c) : 0)) / (s.what === 'water' && !c ? 2 : 1)); const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = c && c !== g ? Math.min(n, (w.things[p.pulls!].room ?? 0) - loads(c)) : 0; if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
-        else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, (x.room ?? 1e9) - loads(g)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
+        if (s.do === 'take') { const own = holdsYet(w, p, s.what); const cart = c && c !== g ? fitsIn(w.things[p.pulls!], s.what) : 0; const room = own + cart; const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); const inCart = Math.min(n, cart); if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
+        else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, fitsIn(x, s.what)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); } } }
       step();
     } else if (s.do === 'hitch') { const x = w.things[s.at]; if (!x || !x.pull || x.land !== p.land || x.puller || !isGrown(w, p) || !byHand(w, p, x.at, at)) { pause(); continue; } unhitch(w, p); if (p.squad && !leads(w, p) && w.squads[p.squad].order.do !== 'camp') outOf(w, p); p.pulls = s.at; x.puller = p.id; p.u = uOf(x.at); p.v = vOf(x.at); spill(w, p); step(); } // whoever takes a shaft is out of the ranks, unless they lead
     else if (s.do === 'unhitch') { unhitch(w, p); step(); }
@@ -932,7 +962,7 @@ export type Opened = { ok: true; world: World; save: Save; texts: Texts; lost: n
 
 const plain = person('p0', '', 0, 0, 'hardy', 't0', 'l0_0', 0, 0) as unknown as Record<string, unknown>;
 /** What a person is made of, in the order it is written down: a save names none of these. Whatever is new goes at the end, and nothing ever changes its place. */
-const KEYS = ['id', 'name', 'born', 'look', 'trait', 'traitPoints', 'practice', 'today', 'aim', 'town', 'land', 'u', 'v', 'health', 'hunger', 'ate', 'toil', 'fed', 'rep', 'deeds', 'hand', 'wear', 'back', 'load', 'pulls', 'wetTo', 'woke', 'worn', 'down', 'squad', 'stays', 'trip', 'by', 'mask', 'plan', 'lived', 'belt'] as const satisfies readonly (keyof Person)[];
+const KEYS = ['id', 'name', 'born', 'look', 'trait', 'traitPoints', 'practice', 'today', 'aim', 'town', 'land', 'u', 'v', 'health', 'hunger', 'ate', 'toil', 'fed', 'rep', 'deeds', 'hand', 'wear', 'back', 'load', 'pulls', 'wetTo', 'woke', 'worn', 'down', 'squad', 'stays', 'trip', 'by', 'mask', 'plan', 'lived', 'belt', 'kit'] as const satisfies readonly (keyof Person)[];
 const all: Exclude<keyof Person, (typeof KEYS)[number]> extends never ? true : never = true; void all; // it does not compile while one of them is missing
 /** A plan in short: what it is made of in its order, a walk as `[to]`, taking and putting as a list, an act as the act alone, and a number for how often the step before it comes again. One that is made in another order is written as it is, so that it opens as it was. */
 type Short = [from: Plan['from'], why: Plan['why'] | string, steps: unknown[], gone: number, start: number, slot?: string | 0, trade?: Plan['trade']];

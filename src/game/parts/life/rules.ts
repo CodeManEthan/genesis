@@ -3,9 +3,9 @@ import {
   WIDE, FEEDS, HOUR, MEAL, NO_STORE, TRAITS, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
-import { offers as others } from '../../offers.ts';
+import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, heartOf, holdsYet, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, stock, storeBy, tables, thingsOf } from '../../core.ts';
 import { isRoof } from '../../building.ts';
+import { offers as others } from '../../offers.ts';
 import { canHurt, hungerTo, seen } from '../../closed.ts';
 import { firstLooks, nameFor, text } from './words.ts';
 
@@ -24,6 +24,10 @@ const say = (key: Say['key'], who: Person): Say => ({ key, with: { name: who.nam
 
 /* ---- the start ---- */
 /** The two have stood side by side, or one of them is gone. */
+/** Where each of the first two began, their own first, until they have met: each keeps to their own half as long. */
+function starts(w: World, who: PersonId): readonly [own: Cell, other: Cell] | null {
+  const s = sliceOf(w); const i = s.first.indexOf(who); const p = w.people[who]; if (i < 0 || !p || met(w)) return null; const { home, camp } = w.lands[p.land].survey.places; return home === undefined || camp === undefined ? null : i ? [camp, home] : [home, camp];
+}
 const met = (w: World): boolean => { const s = sliceOf(w); return s.met === 1 || s.first.some((i) => !w.people[i]); };
 const storeOf = (w: World, who: PersonId): ThingId => {
   const p = w.people[who]; const s = sliceOf(w); if (s.pile && s.first[1] === who && w.things[s.pile] && !met(w)) return s.pile; return w.towns[p.stays ?? p.town].store;
@@ -54,7 +58,7 @@ function meeting(w: World, land: LandId): Effect[] {
  * Everybody's go off a store together: one `goods` for each store and good. */
 function meals(w: World, land: LandId, who: readonly Person[]): Effect[] {
   const today = dayOf(w.t); const out: Effect[] = []; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
-  const s = sliceOf(w); const other = met(w) ? null : [w.things[storeOf(w, s.first[1])]?.holds, w.things[storeOf(w, s.first[0])]?.holds]; // before they have met neither eats from the other's
+  const s = sliceOf(w); const other = !s.pile || met(w) ? null : [w.things[storeOf(w, s.first[1])]?.holds, w.things[storeOf(w, s.first[0])]?.holds]; // where each had a store of their own, neither eats from the other's before they have met
   const at = (p: Person): Goods[] => {
     let l: Goods[];
     if (p.trip) l = tables(w, p); // the arms of the others too, so no two have the same
@@ -82,10 +86,10 @@ function meals(w: World, land: LandId, who: readonly Person[]): Effect[] {
 const burning = (w: World, x: Thing): boolean => !!x.light && x.light.r >= 7 && (x.light.to < 0 || x.light.to > w.t);
 const warm = (w: World, x: Thing): boolean => isRoof(x) || burning(w, x);
 const warmBy = (w: World, land: LandId, c: Cell): boolean => thingsOf(w, land).some((x) => warm(w, x) && apart2(x.at, c) <= 11 && sideOf(w, land, x.at) === sideOf(w, land, c));
-/** Where somebody who is down is carried to: before the door of a house with a bed for them, else beside the nearest fire that burns, the one by their store first; else to any house that can be reached. */
+/** Where somebody who is down is carried to: before the door of a house with a bed for them, else beside the nearest fire that burns, the one in their camp first; else to any house that can be reached. */
 function bedFor(w: World, p: Person): { at: Cell; bed: boolean } | null {
   const c = placeOf(w, p); const { land } = p; const can = (x: Thing): boolean => reach(w, land, x.at, c); const own = others.homes.bedBy(w, p.id); if (own && own.land === land && can(own)) return { at: stand(w, land, own.at), bed: true };
-  const s = w.things[storeOf(w, p.id)]; const by = (x: Thing): number => (!p.trip && s && s.land === land && apart2(x.at, s.at) <= 36 && sideOf(w, land, x.at) === sideOf(w, land, s.at) ? 0 : 1); const l = thingsOf(w, land).filter((x) => warm(w, x) && can(x)).map((x) => ({ x, k: cost(w, land, x.at, c) })).sort((a, b) => Number(!!a.x.beds) - Number(!!b.x.beds) || by(a.x) - by(b.x) || a.k - b.k || num(a.x.id) - num(b.x.id));
+  const t = w.towns[p.stays ?? p.town]; const mid = !p.trip && t?.land === land ? starts(w, p.id)?.[0] ?? heartOf(w, t) : null; const by = (x: Thing): number => (mid !== null && apart2(x.at, mid) <= 36 && sideOf(w, land, x.at) === sideOf(w, land, mid) ? 0 : 1); const l = thingsOf(w, land).filter((x) => warm(w, x) && can(x)).map((x) => ({ x, k: cost(w, land, x.at, c) })).sort((a, b) => Number(!!a.x.beds) - Number(!!b.x.beds) || by(a.x) - by(b.x) || a.k - b.k || num(a.x.id) - num(b.x.id));
   return l.length ? { at: l[0].x.beds ? stand(w, land, l[0].x.at) : besideFire(w, land, l[0].x.at, c), bed: !!l[0].x.beds } : null;
 }
 /** Two cells from a fire, on the side they come from: nobody lies in it. */
@@ -107,8 +111,8 @@ function fetch(w: World, q: Person, p: Person, to: Cell): Plan | null {
   return { from: 'life', why: say('life/fetching', p), steps: [...(q.pulls ? [{ do: 'unhitch' } as const] : []), { do: 'go', to: c }, { do: 'act', act: carry(w, p, to) }], gone: 0, start: placeOf(w, q), slot: `life/carry-${p.id}` };
 }
 function feed(w: World, q: Person, p: Person): Plan | null {
-  const s = w.things[storeOf(w, q.id)]; const what = s?.holds && EDIBLE.find((k) => s.holds![k]); const from = placeOf(w, q); const c = placeOf(w, p);
-  if (!s || !what || q.pulls || loads(q.load) || s.land !== p.land || !reach(w, p.land, from, s.at) || !reach(w, p.land, s.at, c)) return null;
+  const t = q.stays ?? q.town; const from = placeOf(w, q); const c = placeOf(w, p); const what = EDIBLE.find((k) => stock(w, t)[k]); const s = what && storeBy(w, t, from, what, 'has');
+  if (!s || !what || q.pulls || loads(q.load) || !holdsYet(w, q, what) || s.land !== p.land || !reach(w, p.land, from, s.at) || !reach(w, p.land, s.at, c)) return null;
   return { from: 'life', why: say('life/feeding', p), steps: [{ do: 'go', to: s.at }, { do: 'take', at: s.id, what, n: 1 }, { do: 'go', to: c }, { do: 'act', act: { kind: 'hands/down', on: c, need: 0, own: 1, data: 0 } }], gone: 0, start: from, slot: `life/feed-${p.id}` };
 }
 /** Whoever is down in this land, kept in the slice so that `next` need not look at everybody. */
@@ -145,7 +149,7 @@ function dawn(w: World, land: LandId): Effect[] {
 /** Somebody comes to whoever is left alone. */
 function company(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (all.length !== 1 || s.comes < 0 || day < s.comes || !seen(w)) return [];
-  const p = all[0]; const t = w.towns[p.town]; const at = w.things[t.store]?.at ?? t.at; if (t.land !== land) return [];
+  const p = all[0]; const t = w.towns[p.town]; const at = heartOf(w, t); if (t.land !== land) return [];
   const pick = (what: string, n: number) => pickOf(w.seed, 'life/comes', what, day, n); const name = nameFor(w.seed, 'comes', day, [p.name]);
   return [{ do: 'join', name, born: day - 5 * YEAR - pick('born', 5 * YEAR + 1), look: pick('look', 1_000_000), trait: TRAITS[pick('trait', TRAITS.length)], land, at: stand(w, land, at), town: t.id },
     { do: 'slice', value: { ...s, comes: -1 } }, { do: 'news', weight: 3, who: [], at, land, say: { key: 'life/came', with: { name, town: t.name } } }];
@@ -155,13 +159,13 @@ function hour(w: World, land: LandId): Effect[] {
   const today = dayOf(w.t); const who = peopleIn(w, land).filter((p) => p.ate < today); const out = who.length ? meals(w, land, who) : [];
   const s = sliceOf(w); const all = peopleOf(w).length; const slice = { ...s }; const m = meeting(w, land); if (m.length) slice.met = 1; const f = fallen(w, land); if (f[0]?.do === 'slice') slice.down = (f[0].value as Slice).down;
   if (all === 1 && s.comes < 0) slice.comes = today + 2 + pickOf(w.seed, 'life/comes', 'day', today, 2); else if (all !== 1) slice.comes = -1; // the next dawn but one, or but two
-  const pile = s.pile ? w.things[s.pile] : null; if (s.pile && slice.met && (!pile || (pile.land === land && !loads(pile.holds ?? {})))) { slice.pile = null; if (pile) out.push({ do: 'gone', id: pile.id }); }
+  if (s.pile && slice.met) slice.pile = null; // from an older game: it stays where it is, one more store of theirs
   if (s !== NEW || slice.comes >= 0 || slice.down.length) if (JSON.stringify(slice) !== JSON.stringify(s)) out.push({ do: 'slice', value: slice });
   out.push(...m.filter((e) => e.do !== 'slice')); if (slice.down.length) out.push(...sendFor(w, land)); return out;
 }
 
 export const part: Part = {
-  name: 'life', version: 2, things: { store: { label: 'Store' } }, text,
+  name: 'life', version: 3, things: { store: { label: 'Store' } }, text,
   entry(w, e: PartEntry & { by: string }) {
     if (e.by !== 'u0' || !goodBegin(e.d)) return []; const towns = Object.keys(w.towns).length;
     if (e.k === 'life/begin') return towns ? [] : begin(w, e.d);
@@ -199,5 +203,5 @@ export const part: Part = {
 };
 export const offers = {
   eats: (w: World, town: TownId): number => headsOf(w, town),
-  met, storeOf,
+  met, storeOf, starts,
 };
