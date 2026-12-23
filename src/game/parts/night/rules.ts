@@ -298,7 +298,7 @@ function next(w: World, p: Person): Plan | null {
   }
   if (roof && !roof.beds && apart2(roof.at, c) <= 9) return null; // they are at their shelter, which gives no light and needs none
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
-  if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
+  if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && !p.worn && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
   if (peopleIn(w, land).some((q) => q.down !== null)) return torch || by ? null : sticks(); // `life` sees to them first
   const to = (cold ? toLight(w, p, c, shelters(w, p, true)) : null) ?? (by ? null : roof && !roof.beds ? toLight(w, p, c, [roof]) : null) ?? (by ? null : toLight(w, p, c, shelters(w, p, false, false))); if (by && !to) return null;
   if (!torch && !by && !(to && apart2(to.x.at, c) <= HOME)) return sticks();
