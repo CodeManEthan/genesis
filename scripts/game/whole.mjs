@@ -57,7 +57,7 @@ function steps(h, seed) {
 
   /** Laid out on the nearest good ground to the store, then wood and work until the roof is on. */
   const house = async () => {
-    await fetch(); let s = await see(); const at = h.w.things[h.w.towns[s.me.town].store].at; const homes = G.parts.find((q) => q.name === 'homes'); const good = around(at, 196).filter((q) => q >= 0 && openAt(h.w, L, q) && reaches(s.at, q) && !homes.fits(h.w, s.me, 'homes/mark', q)); if (!good.length) return 'no ground';
+    await fetch(); let s = await see(); const at = h.w.things[h.w.towns[s.me.town].store].at; const homes = G.parts.find((q) => q.name === 'homes'); const good = around(at, 196).filter((q) => q >= 0 && openAt(h.w, L, q) && side(q) === side(at) /* high water shuts the shallows for days */ && reaches(s.at, q) && !homes.fits(h.w, s.me, 'homes/mark', q)); if (!good.length) return 'no ground';
     let id = null; for (let i = 0; i < good.length && i < 60 && !id; i += 7) { if (!await goTo(good[i], 3) || !await act('homes/mark')) continue; await over(300); await see(); id = things('homes/site')[0]?.id; } if (!id) await stop('no house can be laid out'); await shot('stakes');
     for (let i = 0; i < 60; i++) {
       if (await night()) continue; s = await see(); const x = h.w.things[id]; if (!x) { await shot('house'); if (!things('homes/house').some((q) => apart2(q.at, x?.at ?? q.at) === 0)) await stop('the house is gone'); return 'built'; } const front = x.door ?? x.at;
@@ -142,7 +142,7 @@ async function play(b, url, seed) {
       const t = performance.now(); const r = await s[now](); if (r) out[now] = r; out.secs[now] = Math.round((performance.now() - t) / 1000); await h.see(); out.days[now] = +(h.w.t / G.DAY).toFixed(1); if (h.faults.length) await h.stop(`the page complains: ${h.faults[0]}`); if (h.wrong.length) await h.stop(`a press did something else: ${h.wrong[0]}`); if (r === 'no narrows') break;
     }
   } catch (e) { await h.shot('fault').catch(() => {}); if (pictures && h.w) writeFileSync(join(pictures, `${seed}-fault.json`), await p.evaluate(() => JSON.stringify(__genesis.world())).catch(() => '')); out.bad = `${now}: ${e.message.slice(0, 700)}${h.faults.length ? `; ${h.faults[0]}` : ''}`; } finally { await c.close(); }
-  return { ...out, ...s.did, presses: h.presses, missed: h.missed, all: Math.round((performance.now() - t0) / 1000) };
+  return { ...out, ...s.did, presses: h.presses, missed: h.missed, slipped: h.slipped, all: Math.round((performance.now() - t0) / 1000) };
 }
 const dir = mkdtempSync(join(tmpdir(), 'genesis-whole-')); writeFileSync(join(dir, 'game.html'), await onePage({ big: true })); const url = pathToFileURL(join(dir, 'game.html')).href;
 const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }); const seeds = Array.from({ length: to - from + 1 }, (_, i) => from + i); const out = [];
