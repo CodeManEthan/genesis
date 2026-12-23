@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { isGrown, peopleOf } from '../../core.ts';
+import { feeds, isGrown, peopleOf } from '../../core.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { JOBS, type Job, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
+import { JOBS, MEAL, type Job, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
 import { JOB } from '../../page/words.ts';
+import { offers as others } from '../../offers.ts';
 import { best, muchOf, standing } from './paint.ts';
 import { siteGrade } from './rules.ts';
 
@@ -18,7 +19,7 @@ const names = (l: readonly Person[]): string => (l.length > 4 ? `${l.slice(0, 3)
 /** The page's own keys step from person to person, so this choice has keys of its own: J, then a number. */
 const hasKeys = (): boolean => !matchMedia('(hover: none) and (pointer: coarse)').matches;
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
-  const [open, setOpen] = useState(false); const [said, setSaid] = useState(''); const w = v.w as World; const grown = isGrown(w, p); const may = grown && p.down === null && p !== v.me && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); setSaid(job ? `${p.name} says yes, and does it when nothing else is needed.` : `${p.name} does as they like.`); };
+  const [open, setOpen] = useState(false); const [said, setSaid] = useState(''); const w = v.w as World; const grown = isGrown(w, p); const may = grown && p.down === null && p !== v.me && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); setSaid(job ? (feeds(w.things[others.life.storeOf(w, p.id)]?.holds ?? {}) < others.life.eats(w, p.stays ?? p.town) * MEAL ? `${p.name} says yes, and gets food first.` : `${p.name} says yes, and begins as soon as there is such work.`) : `${p.name} does as they like.`); };
   const onKey = useRef<(k: string) => void>(() => {}); onKey.current = (k) => { if (!may) return; if (k === 'j') setOpen(!open); else if (open && k >= '1' && k <= '5') ask(JOBS[Number(k) - 1] ?? null); };
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const box = useRef<HTMLDivElement>(null); useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }); }, [open]); // the last row of the card lies over what is below it

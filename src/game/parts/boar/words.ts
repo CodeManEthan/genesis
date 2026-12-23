@@ -12,10 +12,10 @@ export const text: Record<string, string> = {
   /* what somebody is doing by themselves */
   'going-in': 'Going in with a spear', fencing: 'Putting a fence round the boar', picking: 'Picking berries near the boar', filling: 'Filling a hole in the field',
   /* the one line at the top */
-  berries: 'The most berries grow where a boar stands. On the grass round him everybody is safe.',
-  edge: 'The dug-up ground is his, the grass is safe. Tap the boar to see what can be done, and what it costs.',
-  'on-his': 'This dug-up ground is his. On the grass he leaves everybody alone.',
-  begun: 'The fence grows from both ends to the middle. Behind it everybody is safe from him.',
+  berries: 'Go and see the boar in the berries. On the grass round him everybody is safe.',
+  edge: 'Throw the boar food or fence him in, then pick his berries. Tap him to see every way and its price.',
+  'on-his': 'Step back onto the grass. This dug-up ground is the boar\'s.',
+  begun: 'Go on with the fence round the boar, from both ends to the middle.',
   /* what has happened */
   seen: '{name} sees a boar in the berries. The dug-up ground is his. On the grass everybody is safe.', 'ran-into': 'The boar ran into {name}: {n} health.', turned: 'The boar ran at {name}, and a good hunter turned him away.', charged: 'The boar ran into them on his ground.',
   fenced: '{name} put up the last piece of the fence. The bushes on this side are free.', dead: 'The boar is dead. {name} was there. There is meat and leather.', gone: '{name} chased the boar off with a torch. He does not come back.', dug: 'Something dug up a field in the night.',

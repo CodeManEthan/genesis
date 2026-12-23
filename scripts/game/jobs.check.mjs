@@ -128,7 +128,13 @@ const found = (seed) => {
 };
 const avg = (l, f) => l.reduce((n, x) => n + (f(x) || 0), 0) / Math.max(1, l.length);
 const word = process.argv[2];
+/** Asked to build while they fish, with a house begun and the next morning's food in the store: they are at it within a few seconds. With no food they get food first. */
+const asks = (seed) => {
+  for (const n of [4, 0]) { const p = new Play(seed).met(); const S = p.store(); p.be(p.a); p.to(9); for (const x of G.thingsOf(p.w, L)) if (x.holds) for (const g of G.EDIBLE) delete x.holds[g]; if (n) p.put(['life', { do: 'goods', at: S.id, what: 'food', n }]); const c = p.near(S.at, (x) => G.openAt(p.w, L, x) && G.apart2(x, S.at) > 60 && G.apart2(x, S.at) < 200 && [2, -2, 2 * WIDE].every((d) => G.openAt(p.w, L, x + d))); site(p, c, 9); p.put(put(p.b, S.at)); p.set(p.b, { plan: null, load: {}, trait: 'hardy' }); G.forget(p.w); p.run(5); const was = p.p(p.b).plan?.why.key; if (n && was === 'homes/building') { p.set(p.b, { plan: null }); }
+    p.give('jobs/aim', { who: p.b, job: 'builder' }).run(30); const now = p.p(p.b).plan?.why.key; if (n ? now !== 'homes/building' : now === 'homes/building') return { bad: `with ${n} food ${was}, then ${now}` }; if (n && was !== 'homes/building') return { other: 1 }; } return {};
+};
 if (word !== 'touch' && word !== 'by the keys') await rows(import.meta.url, [
+  ['asked to build, they build', 30, asks, (l) => `${l.filter((x) => x.other).length} were at something else before`],
   ['fish and game are laid out', 100, spots, (l) => `${Math.min(...l.map((x) => x.r ?? 0))} to ${Math.max(...l.map((x) => x.r ?? 0))} by the water, ${Math.min(...l.map((x) => x.m ?? 0))} to ${Math.max(...l.map((x) => x.m ?? 0))} with game, the nearest water ${middle(l.map((x) => x.near ?? 0)).toFixed(0)} cells from home`],
   ['fished and snared empty, and back by morning', 6, fill], ['one job all day, alone', 3, days, (l) => `good after ${l[0].good} days, master after ${l[0].master}`], ['a day beside somebody better', 6, beside, (l) => `${l[0].q} points, ${l[0].r} alone`], ['fading', 2, fading], ['asked to take something up, and nonsense', 6, asked],
   ['rough and sound, by one and by several, and made sound', 6, grades], ['what only a master makes', 8, tops, (l) => `${l.filter((x) => x.seen?.includes('no boat')).length} without a shore for a boat`], ['what was found by reading', 6, found], ['the same work near and far, ten days', 4, steady, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} points apart at most`],

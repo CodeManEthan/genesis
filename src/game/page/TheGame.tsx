@@ -261,7 +261,7 @@ function Card({ ui, picked, e, keys }: { ui: Ui; picked: NonNullable<Picked>; e:
         <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
       {PANELS.filter((q) => q.slot === (isStore ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
       {(!p || p !== ui.me) && <div className="gw-row">
-        {ui.me && ui.me.down === null && ui.me.land === v.land && <button className="quiet" onClick={() => e.walkTo(p ? e.beside(p) : town ? town.at : whereIs(w, x!))}><span>Go there</span>{keys && <kbd>G</kbd>}</button>}
+        {ui.me && ui.me.down === null && ui.me.land === v.land && <button className="quiet" onClick={() => e.walkTo(p ? e.beside(p) : ask.boar.before(w, v.land, placeOf(w, ui.me!), town ? town.at : whereIs(w, x!)))}><span>Go there</span>{keys && <kbd>G</kbd>}</button>}
         {p && canBe(e, p) && <button className="main" onClick={() => e.be(p.id)}><span>Be {p.name}</span>{keys && <kbd>B</kbd>}</button>}</div>}
     </aside>
   );

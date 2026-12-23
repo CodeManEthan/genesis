@@ -197,7 +197,14 @@ const first = (seed) => {
 /** A row that may fail in a few valleys: how many must hold. */
 const atLeast = (n, want, all) => { if (all >= 100 && n < want) process.exitCode = 1; return `${n} of ${all}${all >= 100 && n < want ? `, and it should be ${want}: FAIL` : ''}`; };
 const day = (l) => l.filter((x) => x.day).map((x) => x.day);
+/** Three days of eight people with fires and houses: nobody stops in a fire, and no house stands so near one that its builders would. */
+const flames = (seed) => {
+  const p = new Play(seed).met(); p.watch(); const S = p.store(); for (let i = 0; i < 6; i++) p.put(['life', { do: 'join', name: `Reed ${i}`, born: -400, look: i, trait: 'hardy', land: L, at: S.at, town: T }]); p.put(['life', { do: 'goods', at: S.id, what: 'wood', n: 60 }], ['life', { do: 'goods', at: S.id, what: 'food', n: 60 }]); let sites = 0; const old = new Set(G.thingsOf(p.w, L).map((x) => x.id));
+  for (let i = 0; i < 3 * DAY; i += 10) { p.run(10); const f = G.thingsOf(p.w, L, 'hands/fire'); for (const q of G.peopleOf(p.w)) if (q.plan?.steps[0]?.do !== 'go' && f.some((x) => x.at === p.at(q.id))) return { bad: `${q.plan?.why.key} in a fire at ${p.w.t}` }; for (const x of G.thingsOf(p.w, L, 'homes/site')) if (!old.has(x.id)) { sites++; old.add(x.id); if (f.some((y) => G.apart2(y.at, x.at) <= 16)) return { bad: 'a house right beside a fire' }; } }
+  const [x] = G.thingsOf(p.w, L, 'homes/site'); const at = p.near(S.at, (c) => G.openAt(p.w, L, c) && G.apart2(c, S.at) > 60 && G.apart2(c, S.at) < 200); p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at, more: { town: T, holds: { wood: 4 }, room: 12, n: { built: 1 } } }]); void x; const me = p.a; p.be(me); p.put(['life', { do: 'move', who: me, land: L, at: at + 2 }]); const no = G.PARTS.hands.part.fits(p.w, p.p(me), 'hands/fire', at + 3); return no?.key === 'hands/site-near' ? { sites } : { bad: `a fire beside a house that is being built: ${no?.key}` };
+};
 const word = process.argv[2]; const helper = word !== 'touch' && await rows(import.meta.url, [
+  ['nobody stands in a fire', 16, flames, (l) => `${l.reduce((n, x) => n + (x.sites ?? 0), 0)} houses begun`],
   ['a house by one, two and four', 6, pace, (l) => `${l[0].a}, ${l[0].b} and ${l[0].c} ticks`], ['four with timber for five pieces', 20, short], ['left at every piece for ten days, open and closed', 4, leave],
   ['two, and two who join: a bed for each', 100, (s) => housed(s), (l) => `Housed: ${atLeast(l.filter((x) => x.day).length, 98, l.length)}; first all housed on day ${middle(day(l))?.toFixed(1)}, at worst ${Math.max(...day(l)).toFixed(1)}${l.some((x) => x.none) ? `; ${l.find((x) => x.none).why}` : ''}`],
   ['rough, sound, and made sound', 6, grade], ['water for five of eight, 20 evenings', 10, thirst], ['water by themselves and by hand', 20, carried], ['every way to sleep, near and far', 10, night], ['three beds and five people, 20 nights', 6, crowded], ['whoever sat up', 20, watcher],

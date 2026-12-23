@@ -13,7 +13,7 @@ export const text: Record<string, string> = {
   /* why not */
   full: 'Hands full', needs: 'Needs {n} {what}', 'in-arms': 'Pick up {what} first', 'no-grass': 'Needs long grass', 'let-go': 'Let go of cart first', 'needs-spear': 'Needs a spear or bow', 'no-way': 'Too much to carry that way',
   /* why not on the spot that was picked */
-  'no-room': 'Not on this ground', 'fire-near': 'A fire is near', 'in-the-way': 'Something in the way', 'too-far': 'Too far from the {what}', 'no-path': 'No way there',
+  'no-room': 'Not on this ground', 'site-near': 'Too close to the new house', 'fire-near': 'A fire is near', 'in-the-way': 'Something in the way', 'too-far': 'Too far from the {what}', 'no-path': 'No way there',
   /* what somebody is doing by themselves */
   home: 'Carrying things home', gather: 'Picking berries', wood: 'Getting wood', 'home-again': 'Going home', cart: 'Bringing the cart home', pile: 'Emptying the pile at the camp', tend: 'Looking after the fire', sleep: 'Asleep', up: 'Getting up', 'by-fire': 'By the fire',
 };
