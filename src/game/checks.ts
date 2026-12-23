@@ -9,4 +9,4 @@ export { plain, small, words } from './page/words.ts';
 export { ICONS } from './parts/icons.ts';
 export { armed, full, has } from './having.ts';
 export { miscounted } from './parts/work/claims.ts';
-export { uncounted } from './parts/hands/rules.ts';
+export { uncounted } from './parts/hands/carried.ts';
