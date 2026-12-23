@@ -58,9 +58,9 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
 9. **Several people at one thing.** At every `hour` the part counts, for each unfinished act of a middle kind, how many at it are good and how many there are. `makes` looks up that count for
    the same kind within 3.4 cells of whoever finishes. It is sound if a quarter or more were good. With no count, it goes by whoever finishes.
 10. **Making a rough thing sound.** Act `jobs/mend` on a thing with `n.grade === 'rough'`, for somebody who is good at its trade: a third of the ticks it took to build, no material. `done`
-    asks the owner with an `ask` of `<part>/sound`, `d` the thing, and the owner sets the grade and what goes with it. **When** they do this by themselves is one line in the list in
+    asks the owner with an `ask` of `<part>/sound`, `d` the thing, and the owner sets the grade and what goes with it: a house, a raft and a cart. **When** they do this by themselves is one line in the list in
     [work](work.md).
-11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Only a master builder can. It takes 10 wood, 2 hide."* They can bring what it needs. What is done stays done when the master leaves,
+11. **Top work** is offered only to a master. Others see the offer with `whyNot`, *"Needs a master builder"* They can bring what it needs. A bow is `make: 'hands'`, the well and the long house are `make: 'spot'`, and one that is begun is a button for whoever stands by it, `jobs/well-on` and `jobs/longhouse-on`. The boat, the net and the draught are buttons where they can be made. What is done stays done when the master leaves,
     and waits for another, who goes on with it from anywhere within reach of the hands. When something stands in the way at the end it waits too.
 12. **Closed**, by this part's own rule: the same. Nobody forgets faster and nobody learns faster.
 
@@ -108,7 +108,7 @@ three levels, every rough and sound pair, every top thing, with coverage.
 | Somebody at one job all day, alone | Not good after 5 days, or a master before 50 or after 70 | |
 | Hunters, by most practice, on average | Fewer than 3 | 5.0. Before 0.5 |
 | Any of the four with nobody | In more than one town in ten | None in 80 |
-| One job | Over 60% of a town | 40% at most |
+| One job | Over 60% of a town | 47% at most. Counted by what somebody is, not by what they did most |
 | Rough houses standing on day 64 | More than 1 in 10 | 0 of 6. Before 6 of 6 |
 | A top thing | Somebody who is not a master starts it, or it moves with no master at it | |
 | With one master builder living, the next one | Before day 20 or after day 40 | Day 29. Without teaching day 59 |

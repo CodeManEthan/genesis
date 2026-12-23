@@ -28,7 +28,7 @@ interface Work {
 | --- | --- | --- | --- |
 | `work/keep` `{ town, what, n }` | The town's panel; `chiefs`, by `ask` | A town, a good, a whole number from -1 to 2,000 | `town` with the new `keeps`. 0 takes the line out, -1 leaves it to the town again. A seventh line gives `[]`, a line for `meat` too, since the one for `food` counts it, and so does an entry of `u0` for a line the player has set |
 | `work/toward` `{ town, place }` | The town's panel | A place of its land that can be reached | The great way goes there first |
-| `work/yoke` | The same, 1 wood and 1 withies in the arms | 400 ticks, `own` | They go, `back: 'yoke'`: 2 loads of water, not 1 |
+| `work/yoke` | `make: 'hands'`, for whoever has nothing on the back; 1 wood and 1 withies in the arms | 400 ticks, `own` | They go, `back: 'yoke'`: 2 loads of water, not 1 |
 | `work/yard` | Within 8 cells of the store. Rank 9 | 900 ticks, `on` own cell, `own`, `trade: 'builder'` | One piece more on the thing `work/yard` |
 | `work/way` | Within 2.4 cells of a stretch in hand. Rank 6 | 9,600 ticks, up to 4 people, 4 stone or 4 wood in heaps within 3 cells. No trade | The stretch is laid |
 
@@ -94,7 +94,7 @@ They never do these by themselves: start a fight, start one of the places, cross
    | `pack/<town>`, `sack/<town>` | A backpack before a haul, for somebody without one, while the store has 2 hide: go to the store, take them, `hands/pack`. Else a sack, `hands/sack` where grass is nearest, before a haul that ends by 18, for somebody with nothing in the hand and no yoke |
    | `yoke/<town>` | Go to the store, take what it needs, make it: before drawing water, for one in eight of a town, never somebody with a backpack |
    | `mend/<thing>` | Go there, `jobs/mend` |
-   | `yard/<town>` | Go to a cell round the store, `work/yard`. Up to two people, less those at the work in hand |
+   | `yard/<town>` | Go to a cell round the store, `work/yard`. Up to two people, less those at the work in hand: the best builder, and the best who is no master yet, the same two day after day |
    | `way/<cell>` | Rule 9 |
    | `haul/<from>/<to>/<good>/<n>/<good>/<n>` | Rule 7 |
    | `back/<from>/<to>/<good>/<n>` | Rule 7 |

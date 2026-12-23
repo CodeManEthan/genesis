@@ -5,6 +5,8 @@ import { drawFire } from '../../../art-first.ts';
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { coldPic, farPic, mothPic, postPic, smokePic } from './art.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 type Draw = (c: Ctx, x: number, y: number) => void;
 const W = 88, H = 96;
@@ -37,4 +39,5 @@ export const sheets: Sheet[] = [
   { title: 'Lamp posts', kinds: ['night/post'], note: 'A basket for wood, a lantern for oil, each by day and by night. High while there is an hour in it, low until it is out, black ends for an hour after, then empty. Both light five cells. Moths come to either, close by and only in the dark.', Show: Posts },
   { title: 'People in the dark', kinds: [], note: 'A torch gets small before it is out. Somebody wet shivers until a fire or a house is near. Whoever stands by a fire with nothing in their hands holds them out to it. A torch left lying is with the tools.', Show: People },
   { title: 'Smoke, and lights from far off', kinds: [], note: 'Peat on a fire shows by its smoke. In the wide view every fire, every post and every torch outside a squad has its flame, and a squad has one.', Show: Far },
+  { title: 'On the buttons: light', kinds: [], note: 'Lights.', Show: buttonsOf(icons) },
 ];

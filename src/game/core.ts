@@ -43,8 +43,8 @@ function listsOf(w: World): Lists {
   for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) into(m, '*', x); }
   lists.set(w, l); return l;
 }
-/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. */
-export const moves = { all: 0, sets: 0 };
+/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. */
+export const moves = { all: 0, sets: 0, folk: 0 };
 let tempo = 0; let begun = 0; // `tempo` goes up when an hour begins and when a part that helps with work says something else; `begun` with every run of `live`
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
 const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody came, went or moved house: rare, so all of it again
@@ -68,7 +68,7 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
  * `stir` names one of them. `shuffled` says it may be anybody, and that is always safe. Whatever changes `plan`, `steps`, `by`, `stays` or `down` calls one of the two. */
 const stir = (w: World, p: Person): void => { const s = listsOf(w).stirred; stirs(s.work, p); stirs(s.homes, p); stirs(s.core, p); };
 const stirs = (m: Map<string, Person[]>, p: Person): void => { const l = m.get(p.land); if (!l) return; if (l.length < 999) { if (l[l.length - 1] !== p) l.push(p); } else m.delete(p.land); };
-const shuffled = (w: World): void => { const s = listsOf(w).stirred; s.work.clear(); s.homes.clear(); s.core.clear(); };
+const shuffled = (w: World): void => { moves.folk++; const s = listsOf(w).stirred; s.work.clear(); s.homes.clear(); s.core.clear(); };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => { const m = listsOf(w).stirred[who]; const l = m.get(land); m.set(land, []); return l ?? null; };
 /** How many in a land are at each of some things, by a name that follows from their plan: counted once, and then only those are looked at whose plan may be another. */
@@ -373,7 +373,7 @@ const fresh = <T>(v: T): T => renewed(v, undefined) as T;
 const storeAt = (w: World, at: string): boolean => { if (at[0] === 'p') return true; const x = w.things[at as ThingId]; return !!x?.town && w.towns[x.town]?.store === at; };
 export function apply(w: World, part: PartName, list: readonly Effect[], bag: Bag): void {
   for (const e of list) {
-    const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) stir(w, p); }
+    const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) { stir(w, p); if (p.down !== null || (e.do === 'person' && ('practice' in e.set || 'aim' in e.set || 'down' in e.set))) moves.folk++; } }
     switch (e.do) {
       case 'thing': {
         if (!w.lands[e.land]) { no('no such land'); break; } if (e.more?.way || e.more?.shut) shaken(w, e.land);
@@ -417,7 +417,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        Object.assign(p, e.set); if ('hand' in e.set || 'back' in e.set) spill(w, p); break;
+        Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if ('hand' in e.set || 'back' in e.set) spill(w, p); break;
       }
       case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } if (p.land !== e.land) { const o = p.squad && w.squads[p.squad]; /* at camp a squad may be in two lands: it is where its leader is */ if (o && o.order.do !== 'camp') outOf(w, p); p.land = e.land; recount(w); if (o && o.who[0] === p.id) o.land = e.land; } const q = p.squad && w.squads[p.squad]; if (q && q.who[0] === p.id) scatter(w, q, e.at); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = q && !p.by ? back(w, q, p) : null; const c = p.pulls && w.things[p.pulls]; if (c) { lifted(w, c); c.land = e.land; c.at = e.at; laid(w, c); } break; }
       case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; recount(w); break; }
@@ -697,8 +697,8 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       const had = w.done[key] ?? 0; const need = Math.ceil((s.act.need * 100 - had) / pace);
       if (need <= left) { left -= Math.max(0, need); const act = s.act; const q = partOf(bag, act.kind.split('/')[0]);
         if (q?.ready && !q.ready(w, p, act)) { w.done[key] = act.need * 100; pause(); continue; } // all done but for what it needs
-        delete w.done[key]; step(); if (!act.own && tally(w, p.land, 'core', shared).get(`${act.kind}|${act.on}`)) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (t?.do === 'act' && o !== p && !t.act.own && t.act.kind === act.kind && t.act.on === act.on) { o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); stir(w, o); } } // whoever helped is done too
-        if (q?.done) apply(w, q.name, q.done(w, p, act), bag); }
+        delete w.done[key]; step(); const made = q?.done ? q.done(w, p, act) : null; if (!act.own && tally(w, p.land, 'core', shared).get(`${act.kind}|${act.on}`)) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (t?.do === 'act' && o !== p && !t.act.own && t.act.kind === act.kind && t.act.on === act.on) { o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); stir(w, o); } } // whoever helped is done too
+        if (made) apply(w, q!.name, made, bag); } // asked before the others leave off, so that what they hold counts
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;

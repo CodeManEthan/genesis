@@ -20,7 +20,7 @@ export function makeLabels(host: HTMLElement) {
       const as = `${lens.vw} ${lens.vh} ${cam.zoom.toFixed(4)} ${Math.round(cam.cx)} ${Math.round(cam.cy)} ${top} ${bottom} ${l.map((x) => `${x.key}${x.text}`).join()}`; const anew = as !== laidFor; laidFor = as;
       const all = [...l].sort((a, b) => (anew ? RANK[a.kind] - RANK[b.kind] : Number(a.kind === 'who') - Number(b.kind === 'who')) || (a.key < b.key ? -1 : 1)); // what stands still keeps its spot, and people find theirs round it
       for (const x of all) {
-        let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.className = `gw-tag ${x.kind}`; host.append(el); t = { el, w: 0, h: 0, spot: 0, since: -1 }; tags.set(x.key, t); }
+        let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.className = `gw-tag ${x.kind}`; if (x.kind === 'place') el.dataset.place = x.key; host.append(el); t = { el, w: 0, h: 0, spot: 0, since: -1 }; tags.set(x.key, t); }
         if (t.el.textContent !== x.text || !t.w) { t.el.textContent = x.text; if (x.size) t.el.style.fontSize = `${x.size}px`; t.w = t.el.offsetWidth || 60; t.h = t.el.offsetHeight || 20; }
         const { w, h } = t; const at = spots(x.kind, (x.x - cam.cx) * cam.zoom, (x.y - cam.cy) * cam.zoom, w, h); const box = (i: number): Box => { const px = Math.max(6, Math.min(lens.vw - w - 6, at[i][0])); return [px, at[i][1], px + w, at[i][1] + h]; };
         const free = (i: number): boolean => { const b = box(i); return b[1] >= top && b[3] <= bottom && !taken.some((q) => meets(b, q)) && !solid.some((q) => meets(b, q)); };

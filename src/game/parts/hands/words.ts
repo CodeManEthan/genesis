@@ -1,14 +1,19 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* what the core says in this part's name */
-  idle: 'Nothing to do just now', tap: 'On the way',
-  /* acts */
-  fell: 'Fell the tree', forage: 'Pick berries', fire: 'Light a fire', relight: 'Put wood on the fire', clear: 'Clear a way for a cart', spear: 'Cut a spear', hunt: 'Hunt',
-  sack: 'Plait a sack from long grass', pack: 'Sew a backpack', 'build-cart': 'Build a cart',
-  lift: 'Pick up {what}', put: 'Put {what} in', 'put-store': 'Put {what} in the store', 'put-cart': 'Put {what} in the cart', lay: 'Put {what} on the ground', hitch: 'Take the shaft', unhitch: 'Let go of the shaft', rest: 'Lie down here', 'rest-out': 'Lie down on the bare ground', 'take-up': 'Take the {what}',
-  'spear-out': 'Cut a spear, the torch goes out', 'sack-out': 'Plait a sack, the torch goes out', 'take-up-out': 'Take the {what}, the torch goes out',
+  idle: 'Nothing to do right now', tap: 'On the way',
+  /* what a button says, and with a plus the small line below it: what it takes besides the goods, which the page shows by itself */
+  fell: 'Cut down tree', forage: 'Pick berries', fire: 'Light a fire', relight: 'Put wood on fire', clear: 'Clear a path', 'clear+': 'Then a cart can get through', spear: 'Make a spear', hunt: 'Hunt animals',
+  sack: 'Make a sack', 'sack+': 'Out of long grass', pack: 'Make a backpack', 'build-cart': 'Build a cart',
+  lift: 'Pick up {what}', 'lift-store': 'Get {what} from store', 'lift-cart': 'Take {what} off cart', put: 'Put {what} on pile', 'put-store': 'Put {what} in store', 'put-cart': 'Put {what} in cart', lay: 'Put down {what}', hitch: 'Pull the cart', unhitch: 'Let go of cart',
+  rest: 'Sleep here', 'rest-out': 'Sleep on the ground', 'take-up': 'Take the {what}',
+  'sack-out': 'Make a sack', 'sack-out+': 'Out of long grass, the torch goes out', 'take-up-out': 'Take the {what}', 'take-up-out+': 'The torch goes out',
+  'forage-his': 'Pick berries', 'forage-his+': 'If the boar runs at them: {n} health', 'fell-his': 'Cut down tree', 'fell-his+': 'If the boar runs at them: {n} health', 'hunt-his': 'Hunt animals', 'hunt-his+': 'If the boar runs at them: {n} health',
+  'build-cart-on': 'Finish the cart', 'build-cart-rough': 'Build a cart', 'build-cart-rough+': 'Rough: room for {n}, not eight',
   /* why not */
-  'needs-wood': 'Wood here: {has} of {need}.', 'needs-hide': 'Hides here: {has} of {need}.', 'wood-in-arms': 'It takes wood in the arms.', 'needs-spear': 'It takes a spear.', 'arms-full': 'Both arms are full.', 'no-way': 'There is no way there with this much to carry.',
+  full: 'Hands full', needs: 'Needs {n} {what}', 'in-arms': 'Pick up {what} first', 'no-grass': 'Needs long grass', 'let-go': 'Let go of cart first', 'needs-spear': 'Needs a spear or bow', 'no-way': 'Too much to carry that way',
+  /* why not on the spot that was picked */
+  'no-room': 'Not on this ground', 'fire-near': 'A fire is near', 'in-the-way': 'Something in the way', 'too-far': 'Too far from the {what}', 'no-path': 'No way there',
   /* what somebody is doing by themselves */
-  home: 'Carrying things home', gather: 'Out for berries', wood: 'Getting wood', 'home-again': 'Going home', cart: 'Bringing the cart home', pile: 'Emptying the pile at the camp', tend: 'Seeing to the fire', sleep: 'Asleep', up: 'Getting up', 'by-fire': 'By the fire',
+  home: 'Carrying things home', gather: 'Picking berries', wood: 'Getting wood', 'home-again': 'Going home', cart: 'Bringing the cart home', pile: 'Emptying the pile at the camp', tend: 'Looking after the fire', sleep: 'Asleep', up: 'Getting up', 'by-fire': 'By the fire',
 };

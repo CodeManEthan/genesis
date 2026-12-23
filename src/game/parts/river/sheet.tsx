@@ -8,6 +8,8 @@ import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { cartSeats, drawBrown, drawLog, murky, seats } from './art.ts';
 import { FALL, adriftPic, cartAboard, fallPic, impactPic, logPic, raftPic, splashPic, stackPic, trailPic, wadePic, type Fall } from './paint.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 type Tile = { name: string; note?: string; pic: Pic; ground?: string };
 const NIGHT = 'rgba(24,30,84,0.62)'; const WATER = '#6fb8d6';
@@ -73,4 +75,5 @@ export const sheets: Sheet[] = [
   { title: 'The raft', kinds: ['river/raft'], note: 'Eight stages on the sand. Whoever rides is drawn as themselves on the deck, so that marker, pennant and what they carry stay theirs; the one who pulls a cart is drawn with it. Three headings here, any in the valley. What the one at the pole had in their arms lies on the deck. With a cart aboard it is drawn here and not yet on its way in the game.', Show: Rafts },
   { title: 'What the river takes, and wading', kinds: ['river/afloat'], note: 'A load goes up, falls in, and turns down the river to where it comes ashore. The same at half strength is shown before anybody wades with too much. Knee-deep near the banks, to the waist in the middle.', Show: Taken },
   { title: 'High water', kinds: ['river/high'], note: 'Brown over the whole river of the land, shallows and all, in pieces of 160 x 112 and six frames; half as brown the evening before. Everything blue that lies in it, the narrows, the landing, a raft, turns brown with it.', Show: High },
+  { title: 'On the buttons: the river', kinds: [], note: 'Ways over.', Show: buttonsOf(icons) },
 ];

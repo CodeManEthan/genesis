@@ -4,6 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tick, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, HEAD, along, apart2, dayOf, gridOf, hourOf, isDark, isGrown, lampsOf, litAt, mayWorsen, near as nearLands, openAt, peopleIn, pickOf, placeOf, reach, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
+import { FULL, armed, free, frees, full, has as hasTool, needs } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -75,11 +76,10 @@ function pay(l: Holder[], what: Good, need: number): Effect[] { const out: Effec
 
 /* ---- who is there ---- */
 const about = (w: World, land: LandId, c: Cell, far: number): Person[] => peopleIn(w, land).filter((p) => p.down === null && isGrown(w, p) && apart2(placeOf(w, p), c) <= far && sideOf(w, land, placeOf(w, p)) === sideOf(w, land, c));
-const armed = (p: Person): boolean => p.hand === 'spear' || p.hand === 'bow';
 interface Party { who: Person[]; enough: boolean; shares: [Person, number][]; price: number }
 /** Those who would hunt from here, and what it takes from each of them. */
 export function party(w: World, land: LandId, den: Cell): Party {
-  const l = about(w, land, den, 64); const who = l.filter((p) => armed(p) && p.health > 4); const n = who.length; const enough = n >= (who.some((p) => p.hand === 'bow') ? 2 : 3);
+  const l = about(w, land, den, 64); const who = l.filter((p) => armed(p) && free(w, p) && p.health > 4); const n = who.length; const enough = n >= (who.some((p) => hasTool(p, 'bow')) ? 2 : 3);
   let price = n >= 5 ? 4 : n === 4 ? 5 : 6; if (l.some((p) => p.hand === 'torch')) price -= 2; if (w.rules.jobs && who.some((p) => others.jobs.level(w, p.id, 'hunter') >= 1)) price--;
   const left = who.map((p) => ({ p, health: p.health, n: 0 })); if (n) for (let k = 0; k < price; k++) { const x = left.reduce((a, b) => (b.health > a.health || (b.health === a.health && no(b.p.id) < no(a.p.id)) ? b : a)); x.health--; x.n++; }
   const shares = left.filter((x) => x.n).map((x): [Person, number] => [x.p, x.n]); return { who, enough, shares, price: shares.reduce((k, [p, m]) => k + m + (p.trait === 'adventurous' ? 1 : 0), 0) }; // whoever is adventurous pays one more for every hurt, and the button says so
@@ -100,19 +100,19 @@ const mine = (p: Person): Partial<Thing> => (p.trip ? { town: null, trip: p.trip
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const { land } = p; const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); if (!wood) return []; const c = placeOf(w, p); if (!wood.bank.has(c)) return [];
   const out: Offer[] = []; const add = (what: string, act: Omit<Act, 'kind'>, rank: number, more: Partial<Offer> = {}): void => { out.push({ act: { kind: `wolves/${what}`, ...act }, say: say(what), ...more, rank: more.whyNot ? 9 : rank }); };
-  const short = (key: string, has: number, need: number): Partial<Offer> => (has < need ? { whyNot: say(key, { has, need }) } : {});
-  for (const x of thingsOf(w, land, 'wolves/post')) if (apart2(x.at, c) <= 5 && x.light!.to - w.t < LOW) add('fill', { on: x.id, need: 20 }, r.state === 3 ? 7 : 2, { cost: { wood: 1 }, ...(sum(toHand(w, land, x.at), 'wood') ? {} : { whyNot: say('no-wood') }) });
-  if (r.state === 0) for (const spot of wood.spots) if (apart2(spot, c) <= 5 && !postAt(w, land, spot)) add('post', { on: spot, need: 933, trade: 'builder' }, 2, { say: say('post', { n: lights(w, land) }), cost: { wood: POST }, ...short('needs-wood', sum(toHand(w, land, spot), 'wood'), POST) });
+  const short = (has: number, need: number): Partial<Offer> => (has < need ? { whyNot: needs('wood', need) } : {});
+  for (const x of thingsOf(w, land, 'wolves/post')) if (apart2(x.at, c) <= 5 && x.light!.to - w.t < LOW) add('fill', { on: x.id, need: 20 }, r.state === 3 ? 7 : 2, { cost: { wood: 1 }, ...(sum(toHand(w, land, x.at), 'wood') ? {} : { whyNot: needs('wood', 1) }) });
+  if (r.state === 0) for (const spot of wood.spots) if (apart2(spot, c) <= 5 && !postAt(w, land, spot)) add('post', { on: spot, need: 933, trade: 'builder' }, 2, { say: say('post', { n: lights(w, land) }), cost: { wood: POST }, ...short(sum(toHand(w, land, spot), 'wood'), POST) });
   if (r.state < 2 && apart2(wood.den, c) <= 9) {
     const by = toHand(w, land, wood.den); const day = smokes(w); const night = shuts(w);
-    const smoke = (): Partial<Offer> => { const has = sum(by, 'wood'); return !day ? { whyNot: say('by-day') } : has < SMOKE ? short('needs-wood', has, SMOKE) : second(w, p, wood.den) ? {} : { whyNot: say('needs-second') }; };
+    const smoke = (): Partial<Offer> => { const has = sum(by, 'wood'); return !day ? { whyNot: say('by-day') } : has < SMOKE ? short(has, SMOKE) : second(w, p, wood.den) ? {} : { whyNot: say('needs-second') }; };
     if (!night) { add('smoke', { on: wood.den, need: 3200, trade: 'hunter' }, 3, { say: say('smoke', { n: smokeCost(p, second(w, p, wood.den)) }), cost: { wood: SMOKE }, ...smoke() });
-      const h = party(w, land, wood.den); add('hunt', { on: wood.den, need: 1200, trade: 'hunter' }, 3, { say: h.enough ? say('hunt', { who: h.who.length, n: h.price }) : say('hunt-few'), ...(!day ? { whyNot: say('by-day') } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) }); }
+      const h = party(w, land, wood.den); add('hunt', { on: wood.den, need: 1200, trade: 'hunter' }, 3, { say: h.enough ? say('hunt', { who: h.who.length, n: h.price }) : say('hunt-few'), ...(!day ? { whyNot: say('by-day') } : armed(p) && full(w, p) ? { whyNot: FULL } : !h.enough || !h.who.some((q) => q.id === p.id) ? { whyNot: say('needs-spears', { has: h.who.length }) } : {}) }); }
     const stone = sum(by, 'stone'); const logs = sum(by, 'wood'); const what: Good = stone >= BLOCK || logs < BLOCK ? 'stone' : 'wood';
     add('block', { on: wood.den, need: 1200, trade: 'builder' }, 2, { cost: { [what]: BLOCK }, ...(!night ? { whyNot: say('by-night') } : p.hand !== 'torch' ? { whyNot: say('needs-torch') } : stone < BLOCK && logs < BLOCK ? { whyNot: say('needs-stone', { has: stone, wood: logs, need: BLOCK }) } : {}) });
   }
   let tree: Thing | null = null; for (const x of thingsOf(w, land, 'wolves/great')) if (apart2(x.at, c) <= 5 && (!tree || apart2(x.at, c) < apart2(tree.at, c))) tree = x;
-  if (tree) add('fell', { on: tree.id, need: 360, trade: 'builder' }, 4, { say: say('fell', { n: TIMBER }), ...(r.state ? {} : { whyNot: say('asleep-under-it') }) });
+  if (tree) add('fell', { on: tree.id, need: 360, trade: 'builder' }, 4, { say: say('fell', { n: TIMBER }), ...(!r.state ? { whyNot: say('asleep-under-it') } : full(w, p) ? { whyNot: FULL } : {}) });
   for (const x of thingsOf(w, land, 'wolves/pelt')) if (apart2(x.at, c) <= 5 && x.n.what !== p.wear) { add('wear', { on: x.id, need: 40, own: 1 }, 3, { say: p.wear ? say('wear-lay', { what: x.n.what, old: p.wear }) : say('wear', { what: x.n.what }) }); break; }
   return out;
 }
@@ -127,7 +127,7 @@ function ready(w: World, p: Person, act: Act): boolean {
     case 'wolves/smoke': return r.state > 1 || (holds(w).ends && smokes(w) && sum(by(wood.den), 'wood') >= SMOKE && !!second(w, p, wood.den));
     case 'wolves/hunt': { const h = party(w, p.land, wood.den); return r.state > 1 || (holds(w).ends && smokes(w) && h.enough && h.who.some((q) => q.id === p.id)); }
     case 'wolves/block': return r.state > 1 || (shuts(w) && p.hand === 'torch' && (sum(by(wood.den), 'stone') >= BLOCK || sum(by(wood.den), 'wood') >= BLOCK));
-    case 'wolves/fell': return r.state > 0;
+    case 'wolves/fell': return r.state > 0 && free(w, p);
   }
   return true;
 }
@@ -160,14 +160,14 @@ function done(w: World, p: Person, act: Act): Effect[] {
     }
     case 'wolves/hunt': {
       const h = party(w, land, wood.den); if (r.state > 1 || !den || !near(den.at, 16) || !holds(w).ends || !smokes(w) || !h.enough || !h.who.some((q) => q.id === p.id)) return [];
-      return [...h.shares.map(([q, n]): Effect => ({ do: 'hurt', who: q.id, n, how: say('hunt-hurt') })), ...settled(w, p, land, 3, 'hunted', h.who), { do: 'set', id: den.id, set: { n: { used: 0 } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'gone', id: x.id })),
+      return [...h.who.flatMap((q) => frees(w, q)), ...h.shares.map(([q, n]): Effect => ({ do: 'hurt', who: q.id, n, how: say('hunt-hurt') })), ...settled(w, p, land, 3, 'hunted', h.who), { do: 'set', id: den.id, set: { n: { used: 0 } } }, ...thingsOf(w, land, 'wolves/wolf').map((x): Effect => ({ do: 'gone', id: x.id })),
         ...[stand(w, land, den.at + 2), stand(w, land, den.at + WIDE - 1)].map((x): Effect => ({ do: 'thing', kind: 'wolves/pelt', land, at: x, more: { n: { what: 'pelt' } } }))];
     }
     case 'wolves/block': {
       const l = by(wood.den); const what: Good = sum(l, 'stone') >= BLOCK ? 'stone' : 'wood'; if (r.state > 1 || !den || !near(den.at, 16) || !shuts(w) || p.hand !== 'torch' || sum(l, what) < BLOCK) return [];
       return [...pay(l, what, BLOCK), { do: 'set', id: den.id, set: { n: { shut: 1, used: 0, with: what } } }, ...settled(w, p, land, 2, 'shut', about(w, land, den.at, 9))];
     }
-    case 'wolves/fell': { const x = w.things[act.on as ThingId]; return !r.state || x?.kind !== 'wolves/great' || x.land !== land || !near(x.at, 11) ? [] : [{ do: 'gone', id: x.id }, { do: 'thing', kind: 'hands/heap', land, at: c, more: { ...mine(p), holds: { wood: TIMBER } } }]; }
+    case 'wolves/fell': { const x = w.things[act.on as ThingId]; return !r.state || x?.kind !== 'wolves/great' || x.land !== land || !near(x.at, 11) ? [] : [...frees(w, p), { do: 'gone', id: x.id }, { do: 'thing', kind: 'hands/heap', land, at: c, more: { ...mine(p), holds: { wood: TIMBER } } }]; }
     case 'wolves/wear': {
       const x = w.things[act.on as ThingId]; if (x?.kind !== 'wolves/pelt' || x.land !== land || !near(x.at, 11)) return []; const old = p.wear;
       return [{ do: 'gone', id: x.id }, { do: 'person', who: p.id, set: { wear: x.n.what as Person['wear'] } }, ...(old ? [{ do: 'thing', kind: 'wolves/pelt', land, at: x.at, more: { n: { what: old } } } as const] : [])];
@@ -338,7 +338,9 @@ const roam = (w: World, land: LandId): boolean => { const r = sliceOf(w)[land]; 
 
 export const part: Part = {
   name: 'wolves', version: 1, text,
-  things: { den: { label: 'Wolves\u2019 den' }, wolf: { label: 'Wolf' }, great: { label: 'Great tree' }, post: { label: 'Fire basket' }, prints: { label: 'Wolf prints' }, pelt: { label: 'Something to wear' } },
+  things: { den: { label: 'Wolf den' }, wolf: { label: 'Wolf' }, great: { label: 'Big tree' }, post: { label: 'Fire basket' }, prints: { label: 'Wolf tracks' }, pelt: { label: 'Something to wear' } },
   offers: offersFor, ready, done, tasks, tick, hour, dawn, goal,
 };
-export const offers = { roam };
+/** Have they come so close to somebody that they growl? A light ends it. */
+const after = (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && (sliceOf(w)[p.land]?.who[who] ?? -1) >= GROWL; };
+export const offers = { roam, after };

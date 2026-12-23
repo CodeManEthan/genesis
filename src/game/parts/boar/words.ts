@@ -1,30 +1,30 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
-  /* what a button says, with its price */
-  pick: 'Pick two loads of berries', 'pick-eats': 'Pick two loads of berries while he eats', 'pick-short': 'Pick berries. He has nearly eaten, and then a charge costs {n} health', 'withies-short': 'Cut withies. He has nearly eaten, and then a charge costs {n} health', 'hurdle-short': 'Set a hurdle. He has nearly eaten, and then a charge costs {n} health', 'pick-his': 'Pick on his ground. A charge ends it and costs {n} health',
-  withies: 'Cut withies here', 'withies-his': 'Cut withies on his ground. A charge ends it and costs {n} health',
-  hurdle: 'Set a hurdle against him, {n} to go', 'hurdle-last': 'Set the last hurdle', 'hurdle-his': 'Set a hurdle from his ground. A charge ends it and costs {n} health',
-  strike: 'Thrust the spear, he needs {n} more', 'strike-his': 'Thrust the spear, he needs {n} more. Then he charges whoever stays: {h} health', 'strike-last': 'Thrust the spear, the last one', shoot: 'Shoot from out of his reach, he needs {n} more',
-  wear: 'Put on the {what}', 'wear-instead': 'Put on the {what}, leave the {old} here', fill: 'Fill the hole in',
-  feed: 'Throw {what} to him', stunned: 'The boar ran against something hard and is dazed. A spear gets in now.',
+  /* what a button says, and with a plus the small line below it: its price */
+  pick: 'Pick from berry bush', 'pick+': 'Two loads', 'pick-eats': 'Pick from berry bush', 'pick-eats+': 'Two loads, while the boar eats', 'pick-short': 'Pick from berry bush', 'pick-short+': 'The boar is nearly done eating. If he runs at them: {n} health', 'pick-his': 'Pick from berry bush', 'pick-his+': 'If the boar runs at them: {n} health',
+  withies: 'Cut twigs off bush', 'withies-short': 'Cut twigs off bush', 'withies-short+': 'The boar is nearly done eating. If he runs at them: {n} health', 'withies-his': 'Cut twigs off bush', 'withies-his+': 'If the boar runs at them: {n} health',
+  hurdle: 'Put up a fence', 'hurdle+': '{n} pieces to go', 'hurdle-last': 'Put up a fence', 'hurdle-last+': 'The last piece', 'hurdle-short': 'Put up a fence', 'hurdle-short+': 'The boar is nearly done eating. If he runs at them: {n} health', 'hurdle-his': 'Put up a fence', 'hurdle-his+': 'If the boar runs at them: {n} health',
+  strike: 'Hit boar with spear', 'strike+': '{n} hits to go', 'strike-his': 'Hit boar with spear', 'strike-his+': '{n} hits to go. Then he runs at whoever stays: {h} health', 'strike-last': 'Hit boar with spear', 'strike-last+': 'The last hit', shoot: 'Shoot the boar', 'shoot+': '{n} hits to go, he cannot reach them',
+  wear: 'Wear the {what}', 'wear-instead': 'Wear the {what}', 'wear-instead+': 'Puts down the {old}', fill: 'Fill the hole',
+  feed: 'Throw {what} to boar', stunned: 'The boar ran into something hard and is dizzy. A spear can hit him now.',
   /* why not */
-  'arms-full': 'Both arms are full.', 'needs-wood': 'It takes wood in the arms, one load for each of the {n}.', 'needs-spear': 'It takes a spear in the hand.', 'in-the-way': 'Somebody stands where it goes.', 'from-the-grass': 'It is thrown from the grass. Here he would come right up.', 'at-the-ring': 'It is set from the ring on the ground.', 'not-dazed': 'Only while he is dazed, after he has run against something or somebody.',
+  'needs-spear': 'Needs a spear', 'in-the-way': 'Somebody stands in the way', 'from-the-grass': 'Step onto the grass first', 'at-the-ring': 'Go to the ring first', 'not-dazed': 'Only while he is dizzy',
   /* what somebody is doing by themselves */
-  'going-in': 'Going in with a spear', fencing: 'Fencing the boar off', picking: 'Picking from the thicket', filling: 'Filling a hole in the field',
+  'going-in': 'Going in with a spear', fencing: 'Putting a fence round the boar', picking: 'Picking berries near the boar', filling: 'Filling a hole in the field',
   /* the one line at the top */
-  berries: 'The most berries grow where a boar stands. Nobody on the grass round him comes to harm.',
-  edge: 'The torn ground is his, the grass is safe. Tap him to see what can be done, and what it costs.',
-  'on-his': 'This torn ground is his. Off it, on the grass, he lets everybody be.',
-  begun: 'The fence goes on from both ends to the middle. From behind it he can be left alone.',
+  berries: 'The most berries grow where a boar stands. On the grass round him everybody is safe.',
+  edge: 'The dug-up ground is his, the grass is safe. Tap the boar to see what can be done, and what it costs.',
+  'on-his': 'This dug-up ground is his. On the grass he leaves everybody alone.',
+  begun: 'The fence grows from both ends to the middle. Behind it everybody is safe from him.',
   /* what has happened */
-  seen: '{name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm.', 'ran-into': 'The boar ran into {name}: {n} health.', turned: 'The boar ran at {name}, and a good hunter turned him aside.', charged: 'The boar ran into them on his ground.',
-  fenced: '{name} has set the last hurdle. The bushes on this side of it are free.', dead: 'The boar is dead. {name} was there, and there is meat and a hide.', gone: '{name} drove the boar off with a torch. He does not come back.', dug: 'Something has dug up a field in the night.',
+  seen: '{name} sees a boar in the berries. The dug-up ground is his. On the grass everybody is safe.', 'ran-into': 'The boar ran into {name}: {n} health.', turned: 'The boar ran at {name}, and a good hunter turned him away.', charged: 'The boar ran into them on his ground.',
+  fenced: '{name} put up the last piece of the fence. The bushes on this side are free.', dead: 'The boar is dead. {name} was there. There is meat and leather.', gone: '{name} chased the boar off with a torch. He does not come back.', dug: 'Something dug up a field in the night.',
   /* his card: every way, and what it costs */
-  'card-stand': 'He charges whoever stays on the torn ground, and nobody on the grass.', 'card-round': 'He goes round, to where nothing stands between him and somebody.', 'card-scrape': 'He scrapes the ground, and will charge. On the grass nobody comes to harm.', 'card-charge': 'He runs straight on, and does not turn.', 'card-dazed': 'He is dazed. A spear gets in now.', 'card-eat': 'He eats, and looks up only for somebody close by.', 'card-back': 'He goes back to where he lies.', 'card-fenced': 'He is fenced off. Behind the hurdles is nobody\u2019s but his.',
-  'to-the-edge': 'Go to the edge of his ground', 'way-leave': 'Leave him be', 'cost-leave': 'Costs nothing. Other berries grow in the woods.',
-  'cost-leave-field': 'A hole in a field some mornings, to be filled in.', 'way-feed': 'Feed him', 'cost-feed': 'A load of food or meat at a time. While he eats, the bushes away from him are free.',
-  'way-fence': 'Fence him off', 'cost-fence': '{n} wood, each set from the ring on the ground, where nobody is hurt. Then three bushes are free.',
-  'way-spear': 'Thrust a spear', 'cost-spear': '{n} to go, one each time he is dazed. Each up to {h} health, or none for whoever steps behind a tree as he scrapes: he runs into it. Meat and a hide.',
-  'way-torch': 'Drive him off', 'cost-torch': '{n} thrusts to go, each up to {h} health, then a torch held close. No meat, no hide.', 'cost-torch-now': 'A torch in the hand, held close. No meat, no hide.',
-  'way-bow': 'Shoot him', 'cost-bow': 'Time. He keeps away from a bow, and nobody is hurt. There is meat and a hide.',
+  'card-stand': 'He runs at whoever stays on the dug-up ground, and at nobody on the grass.', 'card-round': 'He goes round, to where nothing stands between him and somebody.', 'card-scrape': 'He scrapes the ground and is about to run. On the grass everybody is safe.', 'card-charge': 'He runs straight on and does not turn.', 'card-dazed': 'He is dizzy. A spear can hit him now.', 'card-eat': 'He eats, and only looks up for somebody close by.', 'card-back': 'He goes back to where he sleeps.', 'card-fenced': 'He is behind the fence. The ground on his side is still his.',
+  'to-the-edge': 'Go to the edge', 'way-leave': 'Leave him alone', 'cost-leave': 'Costs nothing. Other berries grow in the woods.',
+  'cost-leave-field': 'Some mornings there is a hole in a field to fill.', 'way-feed': 'Feed him', 'cost-feed': 'One load of food or meat at a time. While he eats, the bushes away from him are free.',
+  'way-fence': 'Fence him in', 'cost-fence': '{n} wood, each put up from the ring on the ground, where nobody gets hurt. Then three bushes are free.',
+  'way-spear': 'Use a spear', 'cost-spear': '{n} hits to go, one each time he is dizzy. Each up to {h} health, or none for whoever steps behind a tree when he scrapes: he runs into it. Gives meat and leather.',
+  'way-torch': 'Chase him off', 'cost-torch': '{n} hits with a spear to go, each up to {h} health, then a torch held close. No meat, no leather.', 'cost-torch-now': 'A torch in the hand, held close. No meat, no leather.',
+  'way-bow': 'Shoot him', 'cost-bow': 'Takes time. He stays away from a bow, and nobody gets hurt. Gives meat and leather.',
 };

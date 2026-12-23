@@ -2,5 +2,6 @@
 export * from './types.ts';
 export * from './core.ts';
 export * from './save.ts';
+export { shown, type Shown } from './order.ts';
 export { offers, type Offers } from './offers.ts';
 export { PARTS, parts } from './parts/all.ts';

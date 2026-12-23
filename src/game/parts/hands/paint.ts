@@ -72,7 +72,7 @@ function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
   if (p.hand === 'torch') out.torch = 1; if (out.act) return out;
   const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); if (p.back === 'pack') out.load = 'pack'; else if (what && p.hand === 'sack') out.load = 'sack';
   if (what && !out.load) { if (what === 'wood') out.load = n > 1 ? 'log' : 'sticks'; else { const a = armful(what as Good, n); const sign = out.over; out.over = sign ? { key: `${sign.key}+${a.key}`, draw: (c, x, y, s) => { sign.draw(c, x, y, s); a.draw(c, x, y, s); } } : a; } }
-  if (p.hand === 'spear' && !out.spear && !out.load && !what) out.spear = 'up'; return out;
+  if ((p.hand ?? p.belt?.[0]) === 'spear' && !out.spear && !out.load && !what) out.spear = 'up'; return out;
 }
 const here = (v: View, p: Person): number => { const { gx, gy } = v.where(p); return Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40); };
 
@@ -84,7 +84,7 @@ export const painters: Painter[] = [{
     if (x.kind === 'hands/heap') return [{ pic: heapPic(x.holds ?? {}), x: px, y: py }];
     if (x.kind === 'hands/lying') return [{ pic: lyingPic(String(x.n.what)), x: px, y: py }];
     const full = Math.ceil((loads(x.holds ?? {}) / (x.room ?? 8)) * 4); const by = x.puller ? v.w.people[x.puller] : null; if (!by) return [{ pic: cartPic(full, goodsOf(x)), x: px, y: py }];
-    const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' && !v.w.rules.traits ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }), x: bx, y: bw }];
+    const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }), x: bx, y: bw }];
   },
   ground: (v): Stamp[] => {
     const { gap, river } = lay(v); const out: Stamp[] = []; if (river) out.push(river(Math.floor(v.clock * 3) % 8));

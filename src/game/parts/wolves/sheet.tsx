@@ -4,6 +4,8 @@ import { LOOKS, drawPerson, drawPersonShine, type PersonState } from '../../../a
 import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { basketPic, curledPic, deerPic, denPic, denSmokePic, eyesPic, felledPic, floorPic, greatPic, printsPic, roundPic, skinPic, snapPic, spotPic, wolfPic, type PostState, type WolfPose } from './art.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 type Draw = (c: Ctx, x: number, y: number) => void;
 type Tile = { name: string; note: string; pic: Pic; ground: string };
@@ -46,4 +48,5 @@ export const sheets: Sheet[] = [
   { title: 'Wolves', kinds: ['wolves/wolf'], note: 'Asleep, standing, walking, growling, biting, running. At night only the eyes are seen, and never on lit ground: yellow while they look, orange while they growl.', Show: Wolves },
   { title: 'Lights at the narrows', kinds: ['wolves/post'], note: 'Three places for a basket of wood, marked from the beginning. High while there is more than an hour in it, then low, then out.', Show: Lights },
   { title: 'What wolves leave', kinds: ['wolves/prints', 'wolves/pelt'], note: 'Prints on the home bank, prints round a far store that come closer and are at the food in the end, and skins: the pelt lying and worn, and what was taken off for it.', Show: Left },
+  { title: 'On the buttons: the wolves', kinds: [], note: 'What can be done about them.', Show: buttonsOf(icons) },
 ];

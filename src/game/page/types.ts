@@ -56,3 +56,5 @@ export interface PanelProps {
 }
 export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string } // `panel.tsx` exports `panels`
 export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog
+/** `icons.ts` of each part exports `icons`: the picture on a button, by the kind of what it does, 'hands/fell'. With a good or a word of the line behind it for one of several: 'hands/lift wood', 'river/lay-down'. 'hands/fire here': what it looks like on the ground while its place is picked. */
+export type Icons = Record<string, Pic>;

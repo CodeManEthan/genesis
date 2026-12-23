@@ -3,6 +3,8 @@ import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet, Shift } from '../../page/types.ts';
 import { JOBS } from '../../types.ts';
 import { BOW, BOWL, NOOSE, ROD, begunPic, boatPic, both, longPic, netPic, reachPic, runPic, trade, wellPic } from './art.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 const NIGHT = '#33405f'; const LEVEL = ['beginner', 'good', 'master'] as const;
 const who = (key: string, s: Partial<PersonState>, over?: Shift['over']): Pic => ({ key: `sheet|jobs|${key}`, w: 72, h: 52, ax: 36, ay: 40, draw: (c, x, y) => { const p: PersonState = { look: LOOKS.kerchief, phase: 0, faceRight: true, ...s }; drawPerson(c, x, y, p); over?.draw(c, x, y, p); } });
@@ -22,4 +24,5 @@ export const sheets: Sheet[] = [
   { title: 'At their trade', kinds: [], note: 'The tool says what they are at. A bow is drawn on the back of whoever has one. Felling, berries and building are drawn by the parts they belong to.', Show: At },
   { title: 'Fish and game', kinds: ['jobs/reach', 'jobs/run'], note: 'How much is there can be told from the fish on the stick and the hares on the run: many, few, none. Neither is drawn in the wide view.', Show: Land },
   { title: 'What only a master makes', kinds: ['jobs/well', 'jobs/net', 'jobs/boat', 'jobs/longhouse'], note: 'Each in four steps while it is being made, and finished. Rough and sound houses are on the sheet of houses. Not made yet, and so not here: dried and smoked food, kept seed, hide clothes and the winter coat, because nothing in the valley asks for them so far.', Show: Fine },
+  { title: 'On the buttons: trades', kinds: [], note: 'What a trade does.', Show: buttonsOf(icons) },
 ];

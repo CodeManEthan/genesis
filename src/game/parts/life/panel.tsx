@@ -1,16 +1,17 @@
 import { isGrown, thingsOf } from '../../core.ts';
 import { GOODS, type Good, type Person, type ThingId, type Town } from '../../types.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
+import { goodName } from '../../page/words.ts';
 import { fare, larderOf, pileOf } from './larder.ts';
 
-const BEHIND = ['has eaten', 'a day behind on food', '2 days behind on food', '3 days behind on food', '4 days behind on food'] as const;
+const BEHIND = ['has eaten', 'one meal behind', '2 meals behind', '3 meals behind', '4 meals behind'] as const;
 /** Health and hunger of whoever is picked. */
 function Body({ v, picked }: PanelProps) {
   const p = v.w.people[picked as Person['id']]; if (!p) return null; const h = Math.max(0, Math.min(10, p.health));
   return (
     <dl className="gl">
       <div><dt>Health</dt><dd><span className="gl-bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < h ? (h <= 2 ? 'on low' : h <= 6 ? 'on mid' : 'on') : ''} />)}</span><span>{h} of 10{p.down !== null ? ', cannot walk' : h <= 6 ? ', slow' : ''}</span></dd></div>
-      <div><dt>Food</dt><dd>{BEHIND[p.hunger]}{p.hunger ? ', slower for it' : ''}</dd></div>
+      <div><dt>Food</dt><dd>{BEHIND[p.hunger]}{p.hunger ? ', so slower' : ''}</dd></div>
 {p.rep > 0 && <div><dt>Known for</dt><dd>{p.rep} good {p.rep === 1 ? 'deed' : 'deeds'}</dd></div>}
       {!isGrown(v.w, p) && <div><dt>Still</dt><dd>a child</dd></div>}
     </dl>
@@ -23,8 +24,8 @@ function Food({ v, picked }: PanelProps) {
   return (
     <dl className="gl">
       <div><dt>To eat</dt><dd>{l0 && fare(l0)}</dd></div>
-      <div><dt>In store</dt><dd>{l.length ? l.map((g: Good) => `${st!.holds![g]} ${g}`).join(', ') : 'nothing yet'}</dd></div>
-      {own && heaps > 0 && <div><dt>Lying about</dt><dd>{heaps} {heaps === 1 ? 'heap' : 'heaps'}</dd></div>}
+      <div><dt>In store</dt><dd>{l.length ? l.map((g: Good) => `${st!.holds![g]} ${goodName(g)}`).join(', ') : 'nothing yet'}</dd></div>
+      {own && heaps > 0 && <div><dt>Outside</dt><dd>{heaps} {heaps === 1 ? 'pile' : 'piles'}</dd></div>}
     </dl>
   );
 }

@@ -4,6 +4,8 @@ import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { SEWING, armful, bramblePic, bushPic, gravelPic, heapPic, lyingPic, pathPic, rushPic, soggyPic, standingPic, tumblePic } from './art.ts';
 import { cartPic, firePic } from './paint.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 const LOADS: readonly Good[] = GOODS;
 const holding = (g: Good, n: number, view: 'side' | 'front' | 'back' = 'side'): Pic => { const o = armful(g, n); return { key: `sheet|${o.key}|${view}`, w: 48, h: 40, ax: 24, ay: 35, draw: (c, x, y) => { const s = { look: LOOKS.kerchief, phase: 0, faceRight: true, view }; drawPerson(c, x, y, s); o.draw(c, x, y, s); } }; };
@@ -21,4 +23,5 @@ export const sheets: Sheet[] = [
   { title: 'Fires, carts and tools', kinds: ['hands/fire', 'hands/cart', 'hands/lying'], note: 'High while the fire has an hour left, low until it is out, embers for an hour after. The flame is one full body, the same by day and over the dark. A sack is plaited where the long grass is, a sheaf of it beside them, a backpack sewn sitting down. A cart with somebody in the shaft is one picture with them.', Show: Made },
   { title: 'Ways and what blocks them', kinds: ['hands/path'], note: 'What a cell of the survey is made of. A cleared way goes over any of them.', Show: Ground },
   { title: 'Signs of a trait', kinds: [], note: 'On everybody drawn in full, until the traits part draws its own.', Show: Signs },
+  { title: 'On the buttons: hands', kinds: [], note: 'What the hands do. A good that is lifted or put down is the good itself, with an arrow up or down. The open hand is for a kind without a picture of its own; the page check fails when one is offered.', Show: buttonsOf(icons, true) },
 ];

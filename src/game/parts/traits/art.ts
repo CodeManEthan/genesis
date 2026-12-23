@@ -188,4 +188,4 @@ export function drawFigureSign(c: Ctx, x: number, y: number, trait: Trait, small
   else { for (let i = 0; i < 6; i++) r(-3 + i, -2 - h + Math.round((i * (h - 2)) / 5), 2, 2, SASH.red); r(3, -4, 2, 4, SASH.red); }
 }
 /** That figure with its sign, as one picture. */
-export const signedFigure = (pic: Pic, trait: Trait, small = false): Pic => ({ ...pic, key: `${pic.key}|${trait}`, draw: (c, x, y) => { pic.draw(c, x, y); drawFigureSign(c, x, y, trait, small); } });
+export const signedFigure = (pic: Pic, trait: Trait, small = false): Pic => ({ ...pic, w: 24, h: 32, ax: 12, ay: 28, key: `${pic.key}|${trait}`, draw: (c, x, y) => { pic.draw(c, x, y); drawFigureSign(c, x, y, trait, small); } });

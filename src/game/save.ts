@@ -16,7 +16,7 @@ export type Texts = [name: string, text: string][];
 export interface Written { save: Save; texts: Texts }
 export type Opened = { ok: true; world: World; save: Save; texts: Texts; lost: number } | { ok: false; why: 'newer' | 'damaged' }; // lost: ticks an older copy had to give up. texts: write these before going on
 
-const plain = person('p0', '', 0, 0, 'hardy', 't0', 'l0_0', 0, 0) as unknown as Record<string, unknown>; const KEYS = Object.keys(plain);
+const plain = person('p0', '', 0, 0, 'hardy', 't0', 'l0_0', 0, 0) as unknown as Record<string, unknown>; const KEYS = [...Object.keys(plain), 'belt'];
 /** The whole world as text. Of a person only what is not plain: thousands of people, and most of them well, fed and with empty hands. */
 export function worldText(w: World): string {
   const people = (Object.keys(w.people) as PersonId[]).map((i) => { const p = w.people[i] as unknown as Record<string, unknown>; const o: Record<string, unknown> = {};

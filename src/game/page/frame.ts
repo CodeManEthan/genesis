@@ -147,9 +147,10 @@ export function makeFramer(steps: Steps = STEPS) {
       for (const q of PEOPLE) { const { lift, dx, dy, hide, small, over, trail: _, ...more } = q.person!(v, p); s = { ...s, ...more }; if (lift || dx || dy || hide || small || over) sh = { lift: (sh.lift ?? 0) + (lift ?? 0), dx: (sh.dx ?? 0) + (dx ?? 0), dy: (sh.dy ?? 0) + (dy ?? 0), hide: sh.hide || hide, small: small ?? sh.small, over: lay(sh.over, over) }; }
       if (s.act && s.act !== 'tired' && s.act !== 'pull' && s.act !== 'wave' && s.act !== 'point') { s.moving = false; s.view = 'side'; } s = settled({ ...s, phase: s.moving ? b.phase : s.act ? b.phase * 1.1 : b.phase }); if (sh.small) s.look = { ...s.look, age: sh.small === 1 ? 'small' : 'child' };
       const dd = s.look === d.look ? d : { key: `${d.key}${s.look.cut}${s.look.age ?? ''}`, look: s.look }; const x = Math.round(at[0]) + (sh.dx ?? 0), y = Math.round(at[1]) + (sh.dy ?? 0) - (sh.lift ?? 0); b.sx = sh.dx ?? 0; b.sy = sh.dy ?? 0;
-      if (!sh.hide) standing.push({ pic: personPic(dd, s, sh.over), x, y, foot: at[1] }); if (s.torch) torches.push([p, at]);
+      if (!sh.hide) standing.push({ pic: personPic(dd, s, sh.over), x, y, foot: at[1] }); else if (p.pulls && sh.over) { const o = sh.over, st = s; standing.push({ pic: { key: `over|${o.key}|${st.faceRight}`, w: 64, h: 48, ax: 32, ay: 38, draw: (c, px, py) => o.draw(c, px, py, st) }, x, y, foot: at[1] + 1 }); } // whoever pulls a cart is drawn with it, and what is laid over them by itself
+      if (s.torch) torches.push([p, at]);
       if (v.dark > 0 && (s.torch || s.leader) && !sh.hide && !hidden(v, x, y - 16)) shine.push({ pic: shinePic(dd, s), x, y });
-      if (p === me) mark(v, p, s, [x, y], shine, dd, sh.over);
+      if (p === me) { const inside = !!sh.hide && !p.pulls; mark(v, p, s, inside ? [x, y - HOUSE.up] : [x, y], shine, dd, sh.over, inside); }
     });
   }
   /** The marker, or its way over from whoever had it before. */
@@ -242,7 +243,7 @@ export function makeFramer(steps: Steps = STEPS) {
     if (v.aim !== null && v.reach === 'close') { const [x, y] = footAt(v, v.aim); onGround(v, { pic: aimPic(wideOf(v, v.aim)), x, y }, flat, shine); }
     if (v.reach === 'wide') far(v, flat, shine); else people(v, standing, shine, torches); for (const q of SHINE) for (const s of q.shine!(v)) if (seen(s) && !hidden(v, s.x, s.y)) shine.unshift(s);
     const mine = v.me && v.reach !== 'wide' && !bedOf(v.w, v.me) && v.shown.includes(v.me) ? bodies.get(v.me.id) : null; const l = lights(v, torches); spent.people = performance.now() - t0;
-    const see: { x: number; y: number }[] = []; if (v.reach !== 'wide') { const add = (x: number, y: number): void => { see.push({ x: Math.round(x), y: Math.round(y) }); }; if (mine) { add(mine.x + mine.ox, mine.y + mine.oy); for (const x of v.things) if (x.kind === 'hands/fire') { const [px, py] = cellPx(x.at); if (Math.hypot((px - mine.x) / CW, (py - mine.y) / CH) <= 3.5) add(px, py); } } if (v.goal && v.goal.land === v.land) add(...cellPx(v.goal.at)); }
+    const see: { x: number; y: number }[] = []; if (v.reach !== 'wide') { const add = (x: number, y: number): void => { see.push({ x: Math.round(x), y: Math.round(y) }); }; if (mine) { add(mine.x + mine.ox, mine.y + mine.oy); for (const x of v.things) if (x.kind === 'hands/fire') { const [px, py] = cellPx(x.at); if (Math.hypot((px - mine.x) / CW, (py - mine.y) / CH) <= 3.5) add(px, py); } else if (x.kind === 'boar/boar') { const [px, py] = cellPx(x.at); if (Math.hypot((px - mine.x) / CW, (py - mine.y) / CH) <= 12) add(px, py); } } if (v.goal && v.goal.land === v.land) add(...cellPx(v.goal.at)); }
     return { cam, land: v.land, hour: (7 + v.w.t / HOUR) % 24, dark: v.dark, clock: v.clock, flat, standing, lights: l, shine, see };
   }
   return { look, frame, spent, at: (p: Person): Px | null => { const b = bodies.get(p.id); if (!b) return null; const [x, y] = spot(b); return carried(b) ? [x + b.sx, y + b.sy] : [x, y]; }, facing: (p: Person): readonly [number, number] | null => { const b = bodies.get(p.id); if (!b?.moving) return null; const d = Math.hypot(b.vx, b.vy) || 1; return [b.vx / d, b.vy / d]; }, sizeOf, forget: () => { bodies.clear(); flames.clear(); veils.clear(); } };

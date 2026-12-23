@@ -5,6 +5,8 @@ import { Shelf } from '../../page/Picture.tsx';
 import type { Pic, Sheet } from '../../page/types.ts';
 import { drawBow } from './art.ts';
 import { boarPic, bushPic, deerPic, eyesPic, groundPic, hidePic, holePic, hurdlePic, linePic, nextPic, rimPic, spotPic } from './paint.ts';
+import { buttonsOf } from '../../page/Picture.tsx';
+import { icons } from './icons.ts';
 
 type Tile = { name: string; note?: string; pic: Pic; ground?: string }; const NIGHT = 'rgba(24,30,84,0.62)';
 /** The same picture with the dark over it, and whatever shines in it. */
@@ -40,4 +42,5 @@ export const sheets: Sheet[] = [
   { title: 'The fence', kinds: ['boar/hurdle'], note: 'Nine hurdles, from the ends to the middle, each woven in five steps.', Show: Hurdles },
   { title: 'People and the boar', kinds: [], note: 'What everybody does here, and what the hide looks like on them.', Show: People },
   { title: 'What he leaves', kinds: ['boar/hide', 'boar/hole'], note: 'The hide and the meat where he fell, a hole in a field, and who comes to the thicket after him.', Show: Left },
+  { title: 'On the buttons: the boar', kinds: [], note: 'What can be done about him.', Show: buttonsOf(icons) },
 ];
