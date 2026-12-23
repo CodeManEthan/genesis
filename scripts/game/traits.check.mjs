@@ -165,8 +165,8 @@ const quick = (seed) => {
 };
 /* ---- on the page: by touch at 390 x 844, and by keys. `touch 1 30`, `keys 1 3`, and `--pictures <folder>` ---- */
 const args = process.argv.slice(2); const hand = args[0] === 'touch' || args[0] === 'keys' ? args[0] : null;
-const NAMED = { adventurous: ['Adventurous', 'Walks faster', 'Every hurt', 'far from home'], hardy: ['Hardy', 'Hunger slows them less', 'second meal', 'full days'], charismatic: ['Charismatic', 'beside them work quicker', 'slower at work alone', 'work beside others'] };
-const HIGHER = { adventurous: ['Very adventurous', 'known for going far'], hardy: ['Very hardy', 'known for keeping on'], charismatic: ['Very charismatic', 'like to work beside'] };
+const NAMED = { adventurous: ['Adventurous', 'Walks faster', 'Gets hurt more', 'far from home'], hardy: ['Hardy', 'Hunger slows them less', 'second meal', 'full days'], charismatic: ['Charismatic', 'beside them work quicker', 'slower at work alone', 'work beside others'] };
+const HIGHER = { adventurous: ['Very adventurous', 'known for going far'], hardy: ['Very hardy', 'known for not giving up'], charismatic: ['Very charismatic', 'like to work beside'] };
 /** One valley: a trait is chosen, both of the first two are looked at, one of them comes to a new level at dawn and is looked at again, the other is taken over, and it is looked at from farther off. */
 async function look(b, url, seed, keys, pictures) {
   const c = await b.createBrowserContext(); const p = await c.newPage(); const faults = []; let presses = 0; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); p.on('pageerror', (e) => faults.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });

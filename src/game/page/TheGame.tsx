@@ -163,7 +163,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
             <button onClick={() => setOver('menu')} aria-label="Valley menu" title="Menu (Esc)"><Icon of="menu" /></button>
           </span>
           <div className="gw-lines">
-          {ui.goal && !passed && <button className="gw-goal" onClick={() => engine.current?.look(ui.goal!)} title={byKeys ? 'Show where (O)' : undefined}><i aria-hidden="true" />{words(ui.goal.say)}</button>}
+          {ui.goal && !passed && <button className="gw-goal" data-do="goal" onClick={() => engine.current?.look(ui.goal!)} title={byKeys ? 'Show where (O)' : undefined}><i aria-hidden="true" />{words(ui.goal.say)}</button>}
           {session.current?.elsewhere() && <button className="gw-goal bad" onClick={() => { if (listed.current) void openIt(listed.current); }}>This valley is open in another window, and it goes on there. Press here to go on with it in this one.</button>}
           {failed && !session.current?.elsewhere() && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
           {ui.news && !passed && <button className="gw-goal news" role="status" onClick={() => setOver('news')}>{told(ui.news)}</button>}
