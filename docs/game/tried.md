@@ -1260,6 +1260,14 @@ The last step, the end of an hour piece by piece, was measured tick by tick agai
 - **Left out:** letting whoever finds nothing rest for two hours. When the player comes back they would stand about for a minute.
 - **Not done:** the list of what `homes` asks for is made anew for everybody who asks, 9 in 100 of a week closed with 120 people. It hangs on what is being built, on the store and on the hour, and could be kept for a town.
 
+**Far off, more rounds in one plan**
+
+Whoever fells, gathers or fetches from a heap far off goes up to four times in one plan, while the town lacks it and the light lasts (`again`). In nine hours of the big scene the answers of `work` fell from 17,900 to 13,500, those to fell a tree from 2,111 to 635. What the towns have after a week stays as it was.
+
+- **It saved little time.** The answers cost as much in all as before: most of an answer is what has to be looked up anew because somebody did something, and whoever asks next pays for it. Fewer askers each pay more.
+- **Two stretches of the great way in one plan** were left out: a tenth less was laid in a week.
+- **The hour is spread evenly over 13 seconds** and ends there. Fitted by the clock, somebody who is asked nothing costs 14 thousandths of a millisecond, an answer of `work` 83 more, any other 31 more, a piece of an hour's end 0.8 for each person: near enough to the numbers in `share`.
+
 **Fails, and did before this as well:** `200 random letters changed in a tail` in `laws` (it measures time); in `homes` `rough, sound, and made sound` (no house in 2 of 6) and `a house, a bed and water by touch alone` (1 of 2); in `work` `a week away with 120 people` (it measures time) and `30 people for 64 days` (34 of 40, now 39); in `traits` `beside somebody charismatic` (33 of 40). In `lead`, `fifty-nine along a hundred headings` held for 97 of 100: three went over a time limit on a busy machine, and it was not run on the game as it was.
 
 **A check that ran out of time used to count as held.** `run.mjs` stops one after 600 seconds, and took that for no fault. `work` takes longer than that on a busy machine, and `All hold` stood under it with not one line printed. It says `stopped before it was done` now, and fails.

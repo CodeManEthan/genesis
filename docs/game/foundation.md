@@ -13,7 +13,7 @@ them while the game is closed. A **load** is what one person carries comfortably
 1. While the game is open the world moves in **ticks**, 20 a second. 600 ticks are an hour of the world, 14,400 are a day: **12 minutes**.
 2. Everybody nobody is steering lives by a **plan**: walk there, do that, take this, put it down. A near land carries its plans out one tick
    at a time. A far land carries out the same plans with the same function, 600 ticks at a time.
-3. **A far land pays its hour off a few people a tick**, so that no tick is long: `Land.due` is the hour it still owes, `Land.turn` how many have lived it. All are done within two thirds of an hour of the world, mostly in less than half of one: a tick goes by what they cost, and `World.owed` is what the last one took too much. Then come its `dawn` and its `hour`. Being controlled in it, or watching it, finishes the rest at once.
+3. **A far land pays its hour off a few people a tick**, so that no tick is long: `Land.due` is the hour it still owes, `Land.turn` how many have lived it. All are done in the first 260 ticks of the hour, as much in each: what is left is reckoned by what the hour has cost so far, and `World.far` keeps that. Then come its `dawn` and its `hour`. Being controlled in it, or watching it, finishes the rest at once.
 4. So there is **nothing to convert** when a land goes from near to far or back. The plan, how far into it they are, the stores and the
    half-done work are one record, read by both.
 5. Closed, every land is far. A world day passes for every **8 real hours** for the first week, then one for every two real days, and always on to
@@ -236,7 +236,7 @@ export type Entry = { t: Tick; by: PlayerId } & (WorldEntry | PartEntry);
 export interface World {
   seed: number; t: Tick; away: Tick | null; // the tick somebody left, while the game is closed
   begun: Tick; // when the newest hour began, so that none is lived twice or left out
-  owed?: number; // what the far lands have cost beyond their share of the ticks so far: see `share`
+  far?: { at: Tick; spent: number; owed: number }; // what the hour of the far lands has cost so far, the one begun at `at`, and what the last tick took too much: see `share`
   next: number; // the next number for a new person, thing, town, squad or trip
   rules: Partial<Record<PartName, number>>;
   lands: Record<LandId, Land>; towns: Record<TownId, Town>; people: Record<PersonId, Person>;
