@@ -672,6 +672,10 @@ export function walk(w: World, p: Person): void {
     const u = p.u - Math.trunc((s * hv * pace * 70) / 102_400); const v = p.v + Math.trunc((s * hu * pace * 70) / 102_400);
     if (open(u, v)) { p.u = u; p.v = v; return; }
   }
+  /* drawn beside the cell they are on, as at the end of a trunk over the river: onto it first */
+  if (!here) { const c = placeOf(w, p); const du = uOf(c) - p.u, dv = vOf(c) - p.v; const d = Math.max(Math.abs(du), Math.abs(dv)); const step = Math.min(Math.max(1, pace), d); if (d) { p.u += Math.trunc((du * step) / d); p.v += Math.trunc((dv * step) / d); } return; }
+  /* straight on is shut, and only one side is open: that way it goes on. With both open it is a wall, and they stop */
+  if ((p.mask - 1) % 4) return; const [l, r] = [4, -4].map((turn) => { const [a, b] = HEAD[(p.mask - 1 + turn + 16) % 16]; return { a, b, ok: open(p.u + a * 4, p.v + b * 4) }; }); if (l.ok === r.ok) return; const to = l.ok ? l : r; p.u += Math.trunc((to.a * pace * 70) / 102_400); p.v += Math.trunc((to.b * pace * 70) / 102_400);
 }
 
 /** What a trade or a tool adds, in hundredths: every part's `helps` multiplied, between half and two and a half. */

@@ -13,4 +13,4 @@ export function larderOf(w: World, id: ThingId): Larder | null {
   const met = offers.life.met(w); const eaters = peopleOf(w, t.id).filter((p) => (p.stays ?? t.id) === t.id && (met || offers.life.storeOf(w, p.id) === id)); let arms = 0; for (const p of eaters) arms += feeds(p.load) + p.fed;
   let day = 0; for (const p of eaters) day += 1 + Number(offers.traits.again(w, p.id)) + Number(p.toil >= TOIL) + Number(p.hunger > 0); /* the second meals of the hardy, of whoever pulled a cart all day and of whoever went without, as they are eaten */ const has = feeds(x.holds ?? {}); return { name: pile ? 'The camp' : t.name, has: Math.floor(has / MEAL), day, short: has + arms < day * MEAL };
 }
-export const fare = (l: Larder): string => `${l.has} ${l.has === 1 ? 'meal' : 'meals'}, ${l.day} eaten at dawn`;
+export const fare = (l: Larder): string => `${l.has} ${l.has === 1 ? 'meal' : 'meals'}, ${l.day} needed at dawn`;

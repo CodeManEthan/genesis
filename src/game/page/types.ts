@@ -52,7 +52,6 @@ export interface Painter { // `paint.ts` of each part exports `painters`
 export interface PanelProps {
   v: View; offers: Offer[]; goal: Goal | null; picked: PersonId | ThingId | TownId | SquadId | null;
   give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string;
-  walk?(to: PersonId): void; // up to them, by whoever is steered
   Picture: ComponentType<{ pic: Pic; scale: number }>; // a picture inside a panel, painted by the page
 }
 export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string; go?(v: View, picked: PanelProps['picked']): { to: Cell; say: string } | null | undefined } // `panel.tsx` exports `panels`. On a card a few short lines are seen at once; what has the class `gw-rest` comes behind "And more", and `gw-brief` goes away then. `go`: where "Go there" leads for this one, and what it says; null when they are there already, undefined when it is no matter of this part

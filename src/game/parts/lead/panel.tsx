@@ -78,7 +78,7 @@ function Card(o: PanelProps) {
   const with_ = p.squad && !q ? w.people[w.squads[p.squad].who[0]] : null; const room = follow(w, p) - (q ? q.who.length - 1 : 0); const more: Button[] = []; const side: Button[] = [];
   if (p !== me && me && me.down === null && p.down === null) {
     const mine = ledBy(w, me.id); if (with_ === me) more.push({ name: 'Go home', note: `${p.name} leaves the squad`, act: () => o.give('lead/part', { who: p.id }) });
-    else if (!q && !(with_ && with_ !== me && p.squad === me.squad)) { const why = comes(w, me, p); more.push(why?.key === 'lead/too-far' && o.walk ? { name: `Go to ${p.name}`, note: 'to ask them along', act: () => o.walk!(p.id) } : { name: 'Come along', main: !why, no: why && o.words(why), act: () => o.give('lead/come', { who: p.id }) }); }
+    else if (!q && !(with_ && with_ !== me && p.squad === me.squad)) { const why = comes(w, me, p); /* from too far off the page has a button to go to them */ if (why?.key !== 'lead/too-far') more.push({ name: 'Come along', main: !why, no: why && o.words(why), act: () => o.give('lead/come', { who: p.id }) }); }
     if (leads && s.leaders.includes(me.id) && !(with_ === me) && (!me.squad || mine)) { const behind = !!mine && !!q && mine.under === q.id; const why = behind ? null : joins(w, me, p); side.push({ name: behind ? 'Leave their squad' : `Go with ${p.name}`, note: behind ? undefined : mine ? 'the whole squad' : 'as one of the squad', no: why && o.words(why), act: () => o.give('lead/with', { leader: behind ? null : p.id }) }); }
   }
   if (!q && !leads && !more.length) return null; const n = q ? allWith(w, q) : 0; const up = q && goesWith(w, q);

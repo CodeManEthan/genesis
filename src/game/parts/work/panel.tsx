@@ -66,7 +66,6 @@ function Show(o: PanelProps) {
   );
 }
 const css = `
-.gw-card:has(.wk) > header { position: sticky; top: -12px; z-index: 2; background: #fdf8ef; margin-top: -12px; padding: 12px 0 4px; }
 .wk { display: grid; gap: 6px; border-top: 1px solid #e6dfd0; padding-top: 8px; margin-top: 4px; } .gw .wk h3 { margin: 0; font-size: 16px; line-height: 1.25; } .gw .wk p { font-size: 15px; color: #5f5872; }
 .wk ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .wk li { display: grid; grid-template-columns: 48px 1fr 50px 50px; gap: 6px; min-height: 52px; align-items: center; } .wk li > div { min-width: 0; } .wk .low { color: #b3372f; }
 .wk-bar { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: #d8cfc0; overflow: hidden; } .wk-bar i { display: block; height: 100%; background: #2f7f68; } .wk-bar i.low { background: #b3372f; } .wk small { color: #5f5872; } .wk li small { display: block; font-size: 13px; line-height: 1.3; }
