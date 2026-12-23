@@ -341,4 +341,6 @@ export const part: Part = {
   things: { den: { label: 'Wolves\u2019 den' }, wolf: { label: 'Wolf' }, great: { label: 'Great tree' }, post: { label: 'Fire basket' }, prints: { label: 'Wolf prints' }, pelt: { label: 'Something to wear' } },
   offers: offersFor, ready, done, tasks, tick, hour, dawn, goal,
 };
-export const offers = { roam };
+/** Have they come so close to somebody that they growl? A light ends it. */
+const after = (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && (sliceOf(w)[p.land]?.who[who] ?? -1) >= GROWL; };
+export const offers = { roam, after };

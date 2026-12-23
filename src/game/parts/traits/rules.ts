@@ -63,7 +63,7 @@ const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
 const BESIDE = 72; // 8.5 cells, squared
 const FAR = 441; // 21 cells, squared
 const LIFTS = [110, 115, 120] as const; const ALONE = 95; // a charismatic person's own work with nobody beside them
-const NEEDS: Record<Trait, number> = { adventurous: 1, hardy: 8, charismatic: 3 }; // hours in a day that make it count
+const NEEDS: Record<Trait, number> = { adventurous: 1, hardy: 5, charismatic: 4 }; // hours in a day that make it count
 const MOST = 3; // points a day
 const EVERY = 4; // days between two second meals
 const num = (id: string): number => Number(id.slice(1));

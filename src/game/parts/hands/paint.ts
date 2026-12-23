@@ -84,7 +84,7 @@ export const painters: Painter[] = [{
     if (x.kind === 'hands/heap') return [{ pic: heapPic(x.holds ?? {}), x: px, y: py }];
     if (x.kind === 'hands/lying') return [{ pic: lyingPic(String(x.n.what)), x: px, y: py }];
     const full = Math.ceil((loads(x.holds ?? {}) / (x.room ?? 8)) * 4); const by = x.puller ? v.w.people[x.puller] : null; if (!by) return [{ pic: cartPic(full, goodsOf(x)), x: px, y: py }];
-    const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' && !v.w.rules.traits ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }), x: bx, y: bw }];
+    const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }), x: bx, y: bw }];
   },
   ground: (v): Stamp[] => {
     const { gap, river } = lay(v); const out: Stamp[] = []; if (river) out.push(river(Math.floor(v.clock * 3) % 8));
