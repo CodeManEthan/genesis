@@ -9,5 +9,7 @@ export const kindOf = (o: Offer): string => o.give?.k ?? o.act.kind;
 /** The good it is about, if it is about one. */
 export const goodOf = (o: Offer): string | null => { const d = o.give?.d as { what?: unknown } | null | undefined; const g = d?.what ?? o.say.with?.what; return isGood(g) ? g : null; };
 /** The picture for an offer: that of its kind with its good ('hands/lift wood'), or of its line ('river/lay-down'), or of its kind. */
-export const iconOf = (o: Offer): Pic => { const k = kindOf(o), g = goodOf(o); return (g && ICONS[`${k} ${g}`]) || ICONS[o.say.key] || ICONS[k] || PLAIN; };
+export const ownIcon = (o: Offer): Pic | undefined => { const k = kindOf(o), g = goodOf(o); return (g && ICONS[`${k} ${g}`]) || ICONS[o.say.key] || ICONS[k]; };
+export const iconOf = (o: Offer): Pic => ownIcon(o) ?? PLAIN;
+/** What stands on the ground while its place is picked: what it will look like there, else the picture of the button. */
 export const ghostOf = (o: Offer): Pic => ICONS[`${kindOf(o)} here`] ?? iconOf(o);
