@@ -1148,3 +1148,68 @@ A long house that lost its builder is ended by the next master, on the same spot
 - **A net, a boat and a long house in it.** Their loads have to be brought to a spot in several trips, and `work` has no step for that. A long house also needs open ground that is rare. By the button all three can be made.
 - **The sign of a trait on those who pull a cart on a raft.** The picture belongs to `traits`, and a part does not take pictures from another.
 - **Wood that was brought to a long house that was begun** is carried home by the town when it lies there for long. The button says what is missing, and it is brought again. It could be kept there by a claim.
+
+### Speed
+
+The nine parts together took three to four times as long as the game before them. The limits stayed as they are, and not all of them are held.
+
+On a quiet machine, before this work, against `scripts/game/big.mjs`:
+
+| | Before the join | Joined | Limit |
+|---|---|---|---|
+| 5,000 people, a second: half / 95 in 100, ms | 2.4 / 9.9 | 9.7 / 52 | 4 / 15 |
+| Longest tick, ms | 11 | 17 | 16 |
+| A copy, MB | 1.9 | 2.6 | 2.5 |
+| A minute to live again, ms | 306 | 1221 | 1000 |
+| Everybody far, worst second, ms | 41 | 56 | 50 |
+| Closed for 36 hours / a day more, ms | 1261 / 852 | 4423 / 3192 | 2500 / 2000 |
+| 500 in squads by day, 99 in 100, ms | 2.1 | 8.1 | 4 |
+| 100 at their own work by day, 99 in 100, ms | 2.9 | 8.5 | 4 |
+| 200 in a line, worst second, ms | 1.5 | 5.2 | 4 |
+
+Afterwards there was no quiet machine to measure on. Both games ran in turn on a busy one, each scene three to five times, and of each second or tick the shortest run counts. So only how many times as long the joined game takes can be compared, and not the milliseconds. "May" is the limit through the quiet time before the join. Where there are several runs, all are given:
+
+| Times as long as before the join | At the start | Now | May |
+|---|---|---|---|
+| A second, half | 4.0 | 1.4 to 1.9 | 1.7 |
+| A second, 95 in 100 | 5.3 | 1.7 to 3.1 | 1.5 |
+| Everybody far, worst second | 1.4 | 0.9 to 1.9 | 1.2 |
+| Closed for 36 hours | 3.5 | 1.7 to 2.5 | 2.0 |
+| A day more | 3.7 | 1.6 to 1.9 | 2.3 |
+| 500 in squads, 99 in 100 | 3.9 | 2.6 to 5.5 | 1.9 |
+| 100 at their own work, 99 in 100 | 2.9 | 2.1 to 2.8 | 1.4 |
+| 200 in a line, worst second | 3.5 | 1.5 to 1.8 | 2.7 |
+
+The copy is 1.8 MB, and that hangs on no machine. The longest tick was 1.4 times as long where 1.45 is allowed. `big.mjs` itself has to be run on a quiet machine before any of the times is called held.
+
+**What made it quicker**
+
+- **What nobody finds is not looked for by everybody.** In a far town of a hundred, dozens went down the whole list of `work` in one hour for nothing. The first one leaves a number in `Land.none`, and those like them read it. It is in the world, so a copy knows it too.
+- **Plans are counted once.** Who lies in which bed, builds where, is out for which tree or brings what home was counted anew for each who asked. Now only those are looked at whose plan changed: `stir`, `stirredIn`, `tally`.
+- **Between two runs of the world nothing is thrown away.** The page runs it every frame, and each time everybody was looked at again.
+- **Near, whoever only goes on is moved on first,** by a few numbers kept for their plan.
+- **Far off no path is looked up for a walk,** and the ground about a store is put in order as plain numbers, once for a bank and not once for a town.
+- **Whether a house cuts somebody off** is seen from the cells round it. Only when those do not hang together is the whole land walked through, as it always was before.
+- **A copy names nothing twice.** The same world of 5,000 went from 2.8 to 1.8 MB, and it is written and opened as fast. Copies with all names still open.
+
+**A forgotten `stir` is found.** The law `what is kept beside the world, after every tick` compares every list, count and promise with the same worked out anew, over 73,000 ticks. To see that it can fail, one call after the other was taken out of the core and put back. Six of eleven made it fail, some after 150 ticks and some only after a night: a new plan, a step done, a plan given up, a helper who leaves off, an effect on one person. The other five changed nothing that is kept: there everybody is looked at again anyway, as after somebody moved house or went down.
+
+**Tried or weighed, and left out**
+
+- **The first towns without that number.** With it in every town, houses in towns of twelve went up late and nights were colder: whoever had just finished made work for the next one, who did not look any more. Towns under 24 look each time, and so does a town that is building.
+- **Paths in place of `walkFar` for everybody.** Exact, but every tree and heap somebody weighs then wants a path or a map of its own.
+- **The far lands spread over the whole hour.** Each second would be the same, and all of them over the limit for half of the seconds. They live in the first thirteen seconds of the thirty, as before. Counting how often somebody asks, and spreading by that, was measured as well: 95 in 100 of a second stayed (46 and 48 ms), squads got slower, only the hundred at their own work got quicker.
+- **One answer handed to several people.** The next one takes the next patch of berries and the next heap, so the answers are not the same. A list of them would have to be saved with the world.
+- **A `Proxy` for what parts tell each other.** It is asked thousands of times a second, and a getter for each part is quicker.
+
+**What does not hold**
+
+- **95 seconds in 100 in the world of 5,000**, in every run.
+- **99 ticks in 100 of 500 in squads and of 100 at their own work, by day**, in every run.
+- **Near the limit, on one side of it in one run and on the other in the next:** half of the seconds, everybody far, closed for 36 hours.
+
+The first two are the seconds in which the far lands live their hour. Some 280 people a second are asked then, and each takes two to three times as long as before: they fetch water, lay ways, make things and haul all day, where they used to sit by the fire. No single sum stands out any more. By the numbers above it would take about half of what is left. Far towns that live by the town and not by the person might do it; that was not tried.
+
+**Fails, and did before this as well:** `200 random letters changed in a tail` in `laws` (it measures time); in `homes` `rough, sound, and made sound` (no house in 2 of 6) and `a house, a bed and water by touch alone` (1 of 2); in `work` `a week away with 120 people` (it measures time) and `30 people for 64 days` (34 of 40, now 39); in `traits` `beside somebody charismatic` (33 of 40). In `lead`, `fifty-nine along a hundred headings` held for 97 of 100: three went over a time limit on a busy machine, and it was not run on the game as it was.
+
+**A check that ran out of time used to count as held.** `run.mjs` stops one after 600 seconds, and took that for no fault. `work` takes longer than that on a busy machine, and `All hold` stood under it with not one line printed. It says `stopped before it was done` now, and fails.
