@@ -14,7 +14,7 @@ const fire = (p, at, ticks) => { const id = `x${p.w.next}`; p.put(['hands', { do
 const lineOf = (seed) => groundOf(seed).reduce?.((l, x, c) => (x === '=' ? [...l, c] : l), []) ?? [...groundOf(seed)].flatMap((x, c) => (x === '=' ? [c] : []));
 const trunk = (p) => { const id = `x${p.w.next}`; p.put(['river', { do: 'thing', kind: 'river/trunk', land: L, at: places(p).narrows, more: { n: { from: places(p).narrows, made: p.w.t }, way: { cells: lineOf(p.w.seed), pace: 80, cart: 0, beast: 1 } } }]); return id; };
 /** What the first button does, the nearer of two that read the same being the one that is shown. */
-const first = (p) => p.offers().find((o) => !o.whyNot)?.say.key ?? 'nothing';
+const first = (p) => G.shown(p.w, p.p(p.a), p.offers(p.a), null).near[0]?.say.key ?? 'nothing'; // the first of the buttons, and not of what could be made
 const cloneOf = (p) => G.worldFrom(G.worldText(p.w));
 const chills = (p, id) => p.w.news.filter((n) => n.say.key === 'night/chilled' && n.who.includes(id)).length;
 
@@ -42,7 +42,7 @@ const camp = (seed) => {
 const dusk = (seed) => {
   const p = new Play(seed).met(); p.be(p.a); held(p, p.b); const s = places(p); const c = p.near(s.home, (x) => grass(p, x) && [2, -2, 3, -3, 1, -1, 2 * WIDE, -2 * WIDE, 3 * WIDE, -3 * WIDE, WIDE - 4, 2 * WIDE - 4, 2 * WIDE - 3, 2 * WIDE - 2, WIDE - 1, WIDE - 2].every((d) => grass(p, x + d)) && !of(p, 'life/store').some((q) => apart2(q.at, x) <= 36)); if (c === null) return { bad: 'no open ground' };
   p.to(19); for (const x of thingsOf(p.w, L)) if (x.kind !== 'life/store' && !x.kind.startsWith('river/') && apart2(x.at, c) <= 100) p.put([x.kind.split('/')[0], { do: 'gone', id: x.id }]); const h = house(p, c - 3); const f = fire(p, c + 2, DAY); move(p, p.a, c); p.set(p.a, { load: {}, hand: null, plan: null, woke: 0 }); p.put(['hands', { do: 'thing', kind: 'hands/lying', land: L, at: c, more: { n: { what: 'torch' } } }]); p.run(1);
-  const got = [first(p)]; const texts = p.offers().filter((o) => !o.whyNot).slice(0, 2).map((o) => o.say.key); if (new Set(texts).size < Math.min(2, texts.length)) return { bad: `two buttons read the same: ${texts}` };
+  const got = [first(p)]; const texts = p.offers().filter((o) => !o.whyNot && !o.make).slice(0, 2).map((o) => o.say.key); if (new Set(texts).size < Math.min(2, texts.length)) return { bad: `two buttons read the same: ${texts}` };
   p.set(p.a, { hand: 'torch' }); p.run(1); got.push(first(p)); p.w.things[h].beds = 0; p.run(1); got.push(first(p)); p.w.things[h].beds = 3; p.w.things[f].light.to = p.w.t + 300; p.set(p.a, { load: { wood: 1 }, hand: null }); p.run(1); got.push(first(p));
   p.set(p.a, { load: {} }); if (!p.press('homes/lie', undefined, 0)) return { bad: 'no bed' }; for (let i = 0; i < 900 && p.p(p.a).plan?.steps[0]?.do !== 'sleep'; i++) p.run(1); if (!p.p(p.a).plan?.steps.some((x) => x.do === 'sleep')) return { bad: 'never in bed' }; if (p.offers().some((o) => o.act.kind === 'homes/lie')) return { bad: 'asleep, and asked to lie down' }; const want = 'homes/lie,homes/lie,homes/lie-fire,hands/relight'; return got.join() === want ? {} : { bad: `${got} and not ${want}` };
 };

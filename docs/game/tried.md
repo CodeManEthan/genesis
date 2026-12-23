@@ -1028,6 +1028,7 @@ Every part offers what can be done by its own rules, and nine of them in one pla
 | `hands`, a new fire | Sent without a spot where the ground has none | A fire on something else, in the water, or too near another |
 | `hands`, a cart by one and by three | Sent as the button sends it, with the cell, on ground without a tree | Wood that does not add up, three who are no faster than one |
 | `homes`, `together` | "May a house go here" is asked of `Part.fits` on their own cell | A house where there is no room, and one that is refused where there is |
+| `together`, a house, a fire and a torch at dusk | "First" is the first of `shown`, as the page has it, and not the first of all offers | A bed that is not first at dusk, or one that hides a fire about to go out |
 | `jobs`, what only a master makes | Pressed on a spot that fits; a valley with none tries the next place | Somebody who is no master making it, and a master who cannot |
 | `night`, every button | A spear no longer puts the torch out; a sack does | A light that goes out without a word |
 
