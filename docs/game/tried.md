@@ -1146,19 +1146,21 @@ A long house that lost its builder is ended by the next master, on the same spot
 
 ### The first days, from the first screen
 
-`whole.mjs`, by presses alone, only the clock hurried, from the first screen to home again after a night over the river. Every one of the 30 valleys by touch at 390 x 844 has been played through, and 6 of 6 by keys at 1280 x 800 (these on an earlier build). They were played in several goes, and the script was put right between them; the game was the same for all 30.
+`whole.mjs`, by presses alone, only the clock hurried, from the first screen to home again after a night over the river. 30 of 30 valleys by touch at 390 x 844 and 6 of 6 by keys at 1280 x 800 have been played through, all of them on the same game. At the first try it was 26 of 30 and 6 of 6: in valleys 5, 11, 22 and 23 the script walked past the boar's nose while he ate, and he left the food. It goes round on the grass now, and these four were played again.
 
-| By touch, 30 valleys | Lowest | Middle | Highest |
-| --- | --- | --- | --- |
-| The house stands, days | 1.2 | 2 | 2.1 |
-| Home from over the river, days | 3 | 4 | 4 |
-| Presses | 243 | 382 | 626 |
-| Seconds, two at a time | 131 | 181 | 249 |
+| | By touch, 30 valleys: lowest, middle, highest | By keys, 6 valleys |
+| --- | --- | --- |
+| The house stands, days | 1.3, 2, 2 | 1.2 to 2 |
+| Home from over the river, days | 3, 4, 4 | 3 to 4 |
+| Presses | 242, 370, 693 | 441 to 1261 |
+| Seconds, two at a time | 139, 177, 255 | 111 to 188 |
 
 What was wrong in the game, and is not any more:
 
 - Wood by a fire at the narrows was kept for a bridge even when a log lay there already. The fire went out over whoever slept by it, and the wolves bit them down to 2 health.
 - The button to sleep by a fire did not count the wood that lies near and is put on it in the night, so it warned of a fire that would last. It says now when wolves are near as well.
+- When two stood in line, a tap on the one in front opened the card of the other, every time.
+- The price below "Pick berries" was cut off at the edge of the button, and "And more" stood below the line that asks where to cut trees.
 - The question about leading lay over whoever is being controlled, and an opened list of jobs came up below the edge of the card.
 
 What was wrong in the script: a house laid out over the river and cut off by high water; a finger that came down on the edge of a button; one finger to pull the view in the two ways to walk where one finger walks; standing still while the other one walked off with their work; walking on to the bushes when the boar had stopped eating; and a button that changed as the thumb came down.
