@@ -5,3 +5,5 @@ export { wildMap } from './land/wild.ts';
 export { generateMap } from '../gen.ts';
 export * from './big.ts';
 export { SHEETS } from './parts/sheets.ts';
+export { small, words } from './page/words.ts';
+export { armed, full, has } from './having.ts';

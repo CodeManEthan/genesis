@@ -1,12 +1,12 @@
 /** The lines the `Say`s of this part point at. */
 export const text: Record<string, string> = {
   /* acts */
-  line: 'Fish with a line', snare: 'Set snares', mend: 'Make it sound', draught: 'Give {name} the waking draught', bow: 'Make a bow', 'bow-out': 'Make a bow, the torch goes out', 'bow-spear': 'Make a bow, the spear is laid down', boat: 'Build a boat', net: 'Knot the great net', well: 'Dig a well', longhouse: 'Build a long house',
+  line: 'Fish with a line', snare: 'Set snares', mend: 'Make it sound', draught: 'Give {name} the waking draught', bow: 'Make a bow', 'well-on': 'Go on with the well', 'longhouse-on': 'Go on with the long house', boat: 'Build a boat', net: 'Knot the great net', well: 'Dig a well', longhouse: 'Build a long house',
   row: 'Row over', 'row-with': 'Row over with {name}', stow: 'Put {what} in the boat',
   /* why not */
-  'arms-full': 'Both arms are full.', 'fished-out': 'No fish are left here. Some come back every morning.', 'no-game': 'No game is left here. Some comes back every morning.',
+  'fished-out': 'No fish are left here. Some come back every morning.', 'no-game': 'No game is left here. Some comes back every morning.',
   'only-forager': 'Only a master forager can. It takes {need}.', 'only-hunter': 'Only a master hunter can. It takes {need}.', 'only-fisher': 'Only a master fisher can. It takes {need}.', 'only-builder': 'Only a master builder can. It takes {need}.', 'only-good': 'It takes a good builder.',
-  short: 'Here: {has}. It takes {need}.', 'one-a-day': 'They have brewed one today.', 'no-room': 'There is no room for it here.', 'no-cart': 'A cart does not fit in the boat.', 'no-shore': 'There is nowhere to land over there.', 'has-net': 'There is a net here already.',
+  'has-well': 'A well is near', 'one-a-day': 'They have brewed one today.', 'no-room': 'There is no room for it here.', 'no-cart': 'A cart does not fit in the boat.', 'no-shore': 'There is nowhere to land over there.', 'has-net': 'There is a net here already.',
   /* what somebody is doing */
   fishing: 'Out fishing', snaring: 'Seeing to the snares', mending: 'Making a rough house sound', brewing: 'Bringing the waking draught', making: 'At work only a master can do', emptying: 'Bringing in the net',
   /* what has happened */

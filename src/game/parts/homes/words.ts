@@ -7,6 +7,7 @@ export const text: Record<string, string> = {
   'to-bed': 'Go to bed in the house', 'to-fire': 'Go and lie down by the fire',
   /* why not */
   'needs-timber': 'It takes a load of wood on the stack.', elbows: 'No elbow room just now.',
+  laid: 'A house is begun already', 'no-fire': 'Too far from home or a fire',
   'no-open': 'It takes open ground, a few steps each way.', 'no-trees': 'There are trees in the way.', 'no-near': 'Too near what stands here already.', 'no-way': 'It would be in somebody’s way.',
   /* what somebody is doing by themselves */
   sleep: 'Asleep in a house', 'by-fire': 'Asleep by the fire', out: 'Asleep in the open', rested: 'Catching up on sleep', timber: 'Carrying timber', building: 'Putting up the next piece of a house', marking: 'Going to lay out a house', water: 'Fetching water', pouring: 'Filling the barrel',

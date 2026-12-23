@@ -72,7 +72,7 @@ function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
   if (p.hand === 'torch') out.torch = 1; if (out.act) return out;
   const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); if (p.back === 'pack') out.load = 'pack'; else if (what && p.hand === 'sack') out.load = 'sack';
   if (what && !out.load) { if (what === 'wood') out.load = n > 1 ? 'log' : 'sticks'; else { const a = armful(what as Good, n); const sign = out.over; out.over = sign ? { key: `${sign.key}+${a.key}`, draw: (c, x, y, s) => { sign.draw(c, x, y, s); a.draw(c, x, y, s); } } : a; } }
-  if (p.hand === 'spear' && !out.spear && !out.load && !what) out.spear = 'up'; return out;
+  if ((p.hand ?? p.belt?.[0]) === 'spear' && !out.spear && !out.load && !what) out.spear = 'up'; return out;
 }
 const here = (v: View, p: Person): number => { const { gx, gy } = v.where(p); return Math.floor(gx + gy + 46) * 80 + Math.floor(gx - gy + 40); };
 

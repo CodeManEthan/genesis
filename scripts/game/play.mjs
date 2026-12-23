@@ -26,9 +26,16 @@ export class Play {
   at(id) { return G.placeOf(this.w, this.p(id)); }
   offers(id = this.me.id) { return G.offersOf(this.w, this.p(id), G.parts); }
   offer(kind, f = () => true) { return this.offers().find((o) => o.act.kind === kind && !o.whyNot && f(o)) ?? null; }
+  /** Where something goes that is made on a spot: where they stand, or whatever the offer names, else the nearest cell that will do. Null when there is none within 9 cells. */
+  spot(o) {
+    const c = this.at(this.me.id); const part = G.parts.find((q) => q.name === o.give.k.split('/')[0]); const ok = (i) => !part.fits(this.w, this.me, o.give.k, i); if (ok(o.act.on)) return o.act.on;
+    const l = []; for (let v = -9; v <= 9; v++) for (let u = -9; u <= 9; u++) { const i = c + v * WIDE + u; if (i >= 0 && i < WIDE * G.HIGH && G.apart2(i, c) <= 81) l.push(i); } return l.sort((a, b) => G.apart2(a, c) - G.apart2(b, c) || a - b).find(ok) ?? null;
+  }
+  /** What the button sends. */
+  send(o) { if (o.make === 'spot') { const at = this.spot(o); return this.give(o.give.k, at === null ? o.give.d : { ...o.give.d, at }); } return o.give ? this.give(o.give.k, o.give.d) : this.give('world/act', o.act); }
   /** The button, pressed: the offer's own entry, or its act. Then until it is done, or `most` ticks have gone. */
   press(kind, f, most = 40_000) {
-    const o = typeof kind === 'string' ? this.offer(kind, f) : kind; if (!o) return null; if (o.give) this.give(o.give.k, o.give.d); else this.give('world/act', o.act); this.run(1);
+    const o = typeof kind === 'string' ? this.offer(kind, f) : kind; if (!o) return null; this.send(o).run(1);
     for (let i = 0; i < most && this.me?.plan; i++) this.run(1); return o;
   }
   /** A tap on a cell, and the walk there. Ticks it took, or -1. */

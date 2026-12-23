@@ -15,7 +15,7 @@ export interface Offers {
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
   boar: { minds(w: World, land: LandId, c: Cell): boolean }; // is this his ground
-  wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear
+  wolves: { roam(w: World, land: LandId): boolean; growls(w: World, who: PersonId): boolean }; // are there any left to fear; has one of them growled at somebody, and they still stand in the dark
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' };
   food: { fields(w: World, town: TownId): Thing[] };
   traits: { level(w: World, who: PersonId): 1 | 2 | 3 };
@@ -56,7 +56,7 @@ const PLAIN: Offers = {
   work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1) },
   lead: { mayLead: () => false, keepsUp: () => false },
   boar: { minds: () => false },
-  wolves: { roam: () => false },
+  wolves: { roam: () => false, growls: () => false },
   away: { marks: () => ({ roof: true, nights: 9, closed: true }), says: () => 'holds' },
   food: { fields: () => [] },
   traits: { level: (w, who) => (w.people[who] ? traitLevel(w.people[who]) : 1) },
