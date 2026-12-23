@@ -1148,20 +1148,21 @@ A long house that lost its builder is ended by the next master, on the same spot
 
 ### The first days, from the first screen
 
-`whole.mjs`, by presses alone, only the clock hurried, from the first screen to home again after a night over the river. 30 of 30 valleys by touch at 390 x 844 and 6 of 6 by keys at 1280 x 800 have been played through, all of them on the same game. At the first try it was 26 of 30 and 6 of 6: in valleys 5, 11, 22 and 23 the script walked past the boar's nose while he ate, and he left the food. It goes round on the grass now, and these four were played again.
+`whole.mjs`, by presses alone, only the clock hurried, from the first screen to home again after a night over the river. 30 of 30 valleys by touch at 390 x 844 in one run, and 6 of 6 by keys at 1280 x 800, on the same game. The runs before it gave 26, then 29 of 30: four times the script walked past the boar's nose while he ate, and once two people stood on one spot, where a second tap opens the other card and the script closed the first one instead. One run by keys gave 5 of 6: in valley 2 they lay down in the open and not by the fire. The two runs after it were good, and the cause was not found.
 
 | | By touch, 30 valleys: lowest, middle, highest | By keys, 6 valleys |
 | --- | --- | --- |
-| The house stands, days | 1.3, 2, 2 | 1.2 to 2 |
+| The house stands, days | 1.3, 1.75, 2.1 | 1.2 to 2 |
 | Home from over the river, days | 3, 4, 4 | 3 to 4 |
-| Presses | 242, 370, 693 | 441 to 1261 |
-| Seconds, two at a time | 139, 177, 255 | 111 to 188 |
+| Presses | 246, 327, 649 | 413 to 1148 |
+| Seconds, two at a time | 128, 161.5, 254 | 83 to 146 |
 
 What was wrong in the game, and is not any more:
 
 - Wood by a fire at the narrows was kept for a bridge even when a log lay there already. The fire went out over whoever slept by it, and the wolves bit them down to 2 health.
 - The button to sleep by a fire did not count the wood that lies near and is put on it in the night, so it warned of a fire that would last. It says now when wolves are near as well.
 - When two stood in line, a tap on the one in front opened the card of the other, every time.
+- When two stood on exactly one spot, a tap always opened the card of whoever is controlled. The other one comes first now, and another tap opens the next card.
 - The price below "Pick berries" was cut off at the edge of the button, and "And more" stood below the line that asks where to cut trees.
 - The question about leading lay over whoever is being controlled, and an opened list of jobs came up below the edge of the card.
 
