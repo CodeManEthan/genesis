@@ -383,7 +383,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/yard-more` | button | Put up a piece of the yard | Make the yard nicer |
 | `work/food-first` | why not |  | Food comes first |
 | `work/yard-more+` | below |  | Practice for a builder |
-| `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs four wood or stone |
+| `work/needs-loads` | why not | It takes four loads of wood, or four of stone, lying beside it. {n} are there. | Needs wood or stone |
 | `work/needs-loads++` | longer why not |  | Needs four wood or four stone, {n} here. |
 | `work/elbows` | why not | No elbow room just now. | Enough people here |
 
