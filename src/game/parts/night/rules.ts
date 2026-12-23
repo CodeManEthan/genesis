@@ -55,16 +55,19 @@ export const isCold = (w: World, p: Person): boolean => wet(w, p) && !still(w, p
 /* ---- to hand ---- */
 /** What is burnt comes out of stores, heaps and carts. A pile laid ready for something else, at a house or by the river, is left alone. */
 const burnable = (w: World, x: Thing): boolean => x.kind === 'life/store' || (x.kind === 'hands/heap' && !laidReady(w, x)) || !!x.pull;
-/** A pile by the landing or the narrows waits for a raft or a bridge: `hands` leaves it there too. */
-const laidReady = (w: World, x: Thing): boolean => { const { landing, narrows } = w.lands[x.land].survey.places; return [landing, narrows].some((b) => b !== undefined && apart2(x.at, b) <= 25); };
-/** The first by number of the stores, heaps and standing carts within 8 cells, on this bank, that has it. Not what belongs to another town or another trip. */
-function nearBy(w: World, p: Person, what: Good): Thing | null {
-  const c = placeOf(w, p); const side = sideOf(w, p.land, c);
-  for (const x of thingsOf(w, p.land)) {
-    if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side) continue;
-    if (p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town) return x;
-  }
-  return null;
+/** A pile by the landing or the narrows waits for a raft or a bridge: `hands` leaves it there too. At the narrows only until a way lies there: after that whoever sleeps by it burns what they brought. */
+const laidReady = (w: World, x: Thing): boolean => { const { landing, narrows } = w.lands[x.land].survey.places; const by = (b: Cell | undefined): boolean => b !== undefined && apart2(x.at, b) <= 25; return by(landing) || (by(narrows) && !others.river.crossings(w, x.land).some((q) => q.kind !== 'river/raft' && apart2(q.at, narrows!) <= 9)); };
+/** Is there some of it that they may burn in this thing, a store, a heap or a standing cart within 8 cells, on this bank? Not what belongs to another town or another trip. */
+function mayBurn(w: World, p: Person, x: Thing, what: Good, c: Cell, side: 'h' | 'f'): boolean {
+  if (!x.holds?.[what] || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side) return false;
+  return p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town;
+}
+/** The first of these by number. */
+function nearBy(w: World, p: Person, what: Good): Thing | null { const c = placeOf(w, p); const side = sideOf(w, p.land, c); for (const x of thingsOf(w, p.land)) if (mayBurn(w, p, x, what, c, side)) return x; return null; }
+/** Will a fire still burn an hour before the morning, with whoever is steered asleep by it? What lies near is put on it then, see `fires`; at a town's own fire that is for somebody who sits up, and nobody can promise it. */
+function lasts(w: World, who: PersonId, x: Thing): boolean {
+  const p = w.people[who]; const to = x.light?.to ?? 0; const end = morning(w.t) - HOUR; if (to < 0 || to > end) return true; if (!p || Object.values(w.towns).some((t) => t.land === x.land && townFire(w, t)?.id === x.id)) return false;
+  const c = placeOf(w, p); const side = sideOf(w, p.land, c); let n = 0; for (const q of thingsOf(w, p.land)) if (mayBurn(w, p, q, 'wood', c, side)) n += q.holds!.wood!; return to + n * FED.wood > end;
 }
 /** Whose load of it is burnt: out of the arms first, then from what is near. */
 const source = (w: World, p: Person, what: Good): PersonId | ThingId | null => (p.load[what] ? p.id : nearBy(w, p, what)?.id ?? null);
@@ -86,18 +89,18 @@ function offersFor(w: World, p: Person): Offer[] {
   const add = (act: Act, rank: number, s: Say, more: Partial<Offer> = {}) => { out.push({ act, say: s, ...more, rank: more.whyNot ? 9 : rank }); };
   if (torchLeft(w, p) < LOW) {
     const rank = !dark ? (hourOf(w.t) === 18 && !litAt(w, land, c) ? 4 : 9) : p.hand === 'torch' ? 3 : litAt(w, land, c) ? 7 : 2;
-    add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { make: 'hands', cost: { wood: 1 }, ...(has.wood ? {} : { whyNot: lack(w, p, 'wood', 1)! }) }); if (dark && !has.wood) add(sticksAct(c), rank, swap(p, 'sticks'), { make: 'hands' });
+    add({ kind: 'night/torch', on: c, need: 20, own: 1 }, rank, swap(p, 'torch', dark || isDark(w.t + BY_DAY)), { is: 'light', make: 'hands', cost: { wood: 1 }, ...(has.wood ? {} : { whyNot: lack(w, p, 'wood', 1)! }) }); if (dark && !has.wood) add(sticksAct(c), rank, swap(p, 'sticks'), { is: 'light', make: 'hands' });
   }
   if (p.hand === 'torch') add({ kind: 'night/douse', on: c, need: 10, own: 1 }, 9, say('night/douse'));
   for (const x of thingsOf(w, land)) {
     const fire = x.kind === 'hands/fire'; if (!fire && x.kind !== 'night/post') continue; const d = apart2(x.at, c); if (d > 5 || sideOf(w, land, x.at) !== side) continue;
     if (left(w, x) < LOW) {
-      if (fire) { if (!has.wood && nearBy(w, p, 'wood')) add({ kind: 'night/feed', on: x.id, need: 20, data: 0 }, 3, say('night/feed'), { cost: { wood: 1 } }); if (source(w, p, 'peat')) add({ kind: 'night/feed', on: x.id, need: 20, data: 1 }, 3, say('night/feed-peat'), { cost: { peat: 1 } }); }
-      else { const oil = source(w, p, 'oil'); const wood = source(w, p, 'wood'); if (oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 1 }, 3, say('night/fill-oil'), { cost: { oil: 1 } }); if (wood || !oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 0 }, 3, say('night/fill'), { cost: { wood: 1 }, ...(wood ? {} : { whyNot: say('night/no-wood') }) }); }
+      if (fire) { if (!has.wood && nearBy(w, p, 'wood')) add({ kind: 'night/feed', on: x.id, need: 20, data: 0 }, 3, say('night/feed'), { is: 'light', cost: { wood: 1 } }); if (source(w, p, 'peat')) add({ kind: 'night/feed', on: x.id, need: 20, data: 1 }, 3, say('night/feed-peat'), { is: 'light', cost: { peat: 1 } }); }
+      else { const oil = source(w, p, 'oil'); const wood = source(w, p, 'wood'); if (oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 1 }, 3, say('night/fill-oil'), { is: 'light', cost: { oil: 1 } }); if (wood || !oil) add({ kind: 'night/fill', on: x.id, need: 40, data: 0 }, 3, say('night/fill'), { is: 'light', cost: { wood: 1 }, ...(wood ? {} : { whyNot: say('night/no-wood') }) }); }
     }
     if (dark && burns(w, x) && x.light!.to >= 0) add({ kind: 'night/out', on: x.id, need: 20 }, 9, say(fire ? 'night/out' : 'night/out-post'));
   }
-  const oil = has.oil ? 1 : 0; const wood = 2 - oil; add({ kind: 'night/post', on: c, need: 400, data: oil }, 8, say(oil ? 'night/post-oil' : 'night/post'), { make: 'spot', give: { k: 'night/post', d: {} }, cost: oil ? { wood, oil } : { wood }, ...((has.wood ?? 0) >= wood ? {} : { whyNot: lack(w, p, 'wood', wood)! }) });
+  const oil = has.oil ? 1 : 0; const wood = 2 - oil; add({ kind: 'night/post', on: c, need: 400, data: oil }, 8, say(oil ? 'night/post-oil' : 'night/post'), { is: 'light', make: 'spot', give: { k: 'night/post', d: {} }, cost: oil ? { wood, oil } : { wood }, ...((has.wood ?? 0) >= wood ? {} : { whyNot: lack(w, p, 'wood', wood)! }) });
   return out;
 }
 
@@ -397,4 +400,5 @@ export const offers = {
   fireBy(w: World, land: LandId, c: Cell): Thing | null {
     let best: Thing | null = null; for (const x of lampsOf(w, land)) if (isFire(w, x) && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c)) && reach(w, land, c, x.at)) best = x; return best;
   },
+  lasts,
 };

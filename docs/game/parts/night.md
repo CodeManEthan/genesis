@@ -13,7 +13,7 @@ make a light first, or come in.
 ## Files
 
 Owns `src/game/parts/night/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/night.check.mjs`.
-**Reads:** the world, core, `World.squads`, `offers.homes.bedless` and `asleep`, `offers.lead.keepsUp`, `offers.wolves.roam`, `offers.traits.level`. **Offers:** `fireBy(w, land, c)`: of the things whose light burns now, reaches 7 cells or more, is within 40 cells of `c` and can be reached from it, the nearest by `apart2`; of two equal ones the lower number; else null.
+**Reads:** the world, core, `World.squads`, `offers.homes.bedless` and `asleep`, `offers.lead.keepsUp`, `offers.wolves.roam`, `offers.traits.level`. **Offers:** `fireBy(w, land, c)`: of the things whose light burns now, reaches 7 cells or more, is within 40 cells of `c` and can be reached from it, the nearest by `apart2`; of two equal ones the lower number; else null. `lasts(w, who, fire)`: it burns until an hour before morning with what lies near and is put on it while they sleep (rule 10); at a town's own fire only if it does by itself.
 **Slice:** `{ torch: Record<PersonId, Tick>; watched: Record<TownId, [PersonId, number]>; peat: Record<ThingId, Tick>; ties: Record<PersonId, Tick> }`: when each torch goes out; who last sat up in each town and in the night of which day; who of a squad on the move is tying its light as they walk, and when that is done; and until when a fire burns peat, set by `night/feed` with `data` 1 and only for the colour of the smoke. All empty when it is missing.
 
 ## Things and acts
@@ -34,7 +34,7 @@ Fires are `hands/fire`. Night makes them only through that act, and feeds them w
 | `night/fill` | A post within 2.4 cells with under 600 ticks left; oil or wood in the arms or near | The post | 40 | `data` 1: 1 oil. `data` 0: 1 wood | `burn` 43,200 or 2,400, and `n.oil`. Rank 3 |
 | `night/out` | A burning `hands/fire` or post within 2.4 cells, in the dark | It | 20 | | `burn` by minus what is left. Rank 9 |
 
-**Near** means the first by number of the stores, heaps and standing carts within 8 cells that has it. A heap within 5 cells of the landing or the narrows waits for a raft or a bridge and is left alone. Peat in the arms counts as near. Every `done` looks again: no fire, no wood or an older post in the way gives `[]`. A fire or a post with less than two hours in it still takes wood by then, and a post less than a day takes oil: far lands act once an hour.
+**Near** means the first by number of the stores, heaps and standing carts within 8 cells that has it. A heap within 5 cells of the landing or the narrows waits for a raft or a bridge and is left alone, at the narrows only until a trunk or a bridge lies there. Peat in the arms counts as near. Every `done` looks again: no fire, no wood or an older post in the way gives `[]`. A fire or a post with less than two hours in it still takes wood by then, and a post less than a day takes oil: far lands act once an hour.
 What happens to whoever is steered (`night/burnt-out`, `night/laid-out`, `night/chilled`, `night/stirred`) is news of weight 2, because the page shows no line for less.
 
 ## Rules

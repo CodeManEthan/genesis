@@ -3,7 +3,8 @@ import {
   DAY, FEEDS, HOUR, MEAL, TRAITS, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isGrown, loads, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
+import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, isDark, isGrown, loads, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, tables, thingsOf } from '../../core.ts';
+import { offers as others } from '../../offers.ts';
 import { doorOf, houseSpot, wallsOf } from '../../land/house.ts';
 import { firstLooks, nameFor, text } from './words.ts';
 
@@ -104,7 +105,11 @@ function needs(w: World, p: Person): Cell | 'food' | null {
 }
 /** One for each: is somebody who can still walk on the way already? */
 const taken = (w: World, land: LandId, slot: string): boolean => peopleIn(w, land).some((q) => q.plan?.slot === slot);
-const free = (w: World, q: Person): boolean => !q.by && q.down === null && isGrown(w, q) && !ranked(w, q) && !still(w, q);
+/** By day whoever is steered, and up, keeps those who go along with them. Nobody else's order is worth a life. */
+function kept(w: World, q: Person): boolean {
+  if (isDark(w.t) || !ranked(w, q)) return false; let s = w.squads[q.squad!]; for (let k = 0; s.under && w.squads[s.under] && k < 60; k++) s = w.squads[s.under]; const h = w.people[s.who[0]]; return !!h.by && !others.homes.asleep(w, h.id);
+}
+const free = (w: World, q: Person): boolean => !q.by && q.down === null && isGrown(w, q) && !kept(w, q) && !still(w, q);
 function fetch(w: World, q: Person, p: Person, to: Cell): Plan | null {
   const c = placeOf(w, p); if (!reach(w, p.land, placeOf(w, q), c)) return null;
   return { from: 'life', why: say('life/fetching', p), steps: [...(q.pulls ? [{ do: 'unhitch' } as const] : []), { do: 'go', to: c }, { do: 'act', act: carry(w, p, to) }], gone: 0, start: placeOf(w, q), slot: `life/carry-${p.id}` };

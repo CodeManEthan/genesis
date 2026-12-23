@@ -9,8 +9,8 @@ export interface Offers {
   /** Meals a day; have the first two met; where somebody carries to, of the town they stay in. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
-  river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean };
-  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null }; // lit, to sleep by
+  river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
+  night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; bedBy(w: World, who: PersonId): Thing | null }; // bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
@@ -40,13 +40,14 @@ function against(w: World, town: TownId, sign: 1 | -1): Goods {
 
 const PLAIN: Offers = {
   life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; } },
-  river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to) },
+  river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to), by: (w, land, from, to) => (sideOf(w, land, from) === sideOf(w, land, to) ? [] : null) },
   night: {
     fireBy: (w, land, c) => {
       let best: Thing | null = null;
       for (const x of thingsOf(w, land)) if (lit(w, x) && x.light!.r >= 7 && apart2(x.at, c) <= 1600 && (!best || apart2(x.at, c) < apart2(best.at, c))) best = x;
       return best;
     },
+    lasts: (w, _who, x) => !!x.light && (x.light.to < 0 || x.light.to > (Math.floor((w.t + 1200) / 14_400) + 1) * 14_400 - 1800),
   },
   homes: {
     beds: (w, town) => { let n = 0; const t = w.towns[town]; if (t) for (const x of thingsOf(w, t.land)) if (x.town === town) n += x.beds ?? 0; return n; },
@@ -74,8 +75,8 @@ const PLAIN: Offers = {
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */
 /** Ask as `offers.life.met(w)`: the part's own answer once its version is above 0, else the plain one. */
 export const offers = {} as Offers;
-for (const name of Object.keys(PLAIN) as (keyof Offers)[]) { // a getter for each and not a proxy, which costs ten times as much
-  let p: (typeof PARTS)[PartName] | null | undefined; let last: object | null = null; let all: object | null = null; Object.defineProperty(offers, name, { enumerable: true, get() {
-    if (p === undefined) p = Object.hasOwn(PARTS, name) ? PARTS[name as PartName] : null; const own = p && p.part.version > 0 ? p.offers : null; if (!own) return PLAIN[name]; if (own !== last) { last = own; all = { ...PLAIN[name], ...own }; } return all;
+for (const name of Object.keys(PLAIN) as (keyof Offers)[]) { // a getter for each and not a proxy, which is slower
+  const mine = name as PartName; let last: object | null = null; let all: object | null = null; Object.defineProperty(offers, name, { enumerable: true, get() {
+    const p: (typeof PARTS)[PartName] | undefined = PARTS[mine]; const own = p && p.part.version > 0 ? p.offers : null; if (!own) return PLAIN[name]; if (own !== last) { last = own; all = { ...PLAIN[name], ...own }; } return all;
   } });
 }

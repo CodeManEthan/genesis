@@ -6,7 +6,7 @@ const thing = (part, kind, at, more = {}) => [part, { do: 'thing', kind: `${part
 const letter = (p, c) => G.gridOf(p.w, L).ground[c]; const open = (p, c, r = 2) => { for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (letter(p, c + v * WIDE + u) !== '.' || !G.openAt(p.w, L, c + v * WIDE + u, 'cart')) return false; return true; };
 const HOURS = { day: 10, dusk: 18, night: 21 }; const at = (p, hour) => { p.w.t = DAY + ((hour + 17) % 24) * HOUR; p.w.begun = p.w.t; for (const q of G.peopleOf(p.w)) { q.lived = p.w.t; q.woke = p.w.t - 14 * HOUR; } return p; };
 const treeBy = (p, c, d) => p.w.lands[L].survey.trees.some((t) => G.apart2(t[1], c) <= d && !p.w.lands[L].felled.includes(t[0]) && G.sideOf(p.w, L, t[1]) === G.sideOf(p.w, L, c));
-const see = (p, last = null) => G.shown(p.w, p.p(p.a), p.offers(p.a), last); const name = (o) => (o ? o.act.kind + (o.give?.d.at === null ? ' down' : '') : 'nothing'); const target = (p, o) => (typeof o.act.on === 'string' ? p.w.things[o.act.on]?.kind : 'ground');
+const sortOf = (k) => (k === null ? null : ({ 'hands/lift': 'lift', 'hands/put': 'lay', 'homes/pour': 'put', 'homes/stack': 'put', 'hands/relight': 'light' })[k] ?? 'work'); const see = (p, last = null) => G.shown(p.w, p.p(p.a), p.offers(p.a), sortOf(last)); const name = (o) => (o ? o.act.kind + (o.give?.d.at === null ? ' down' : '') : 'nothing'); const target = (p, o) => (typeof o.act.on === 'string' ? p.w.things[o.act.on]?.kind : 'ground');
 const list = (p, l) => l.map((o) => `${name(o)}${o.whyNot ? '*' : ''}`).join(', ');
 
 /* ---- everything at once ---- */
@@ -37,6 +37,7 @@ const crowded = (seed) => {
     if (l.length > 6) return { bad: `${l.length} at once. ${got}` }; const read = l.map((o) => `${G.words(o.say)}|${target(p, o)}`); const twice = read.find((x, i) => read.indexOf(x) !== i); if (twice) return { bad: `twice "${twice}". ${got}` };
     if (l.some((o) => o.make) || make.some((o) => !o.make)) return { bad: `on the wrong side. ${got}` }; const gray = l.findIndex((o) => o.whyNot); if (gray >= 0 && l.slice(gray).some((o) => !o.whyNot) && l[gray].whyNot.key !== 'hands/full') return { bad: `a gray one before one that can be pressed. ${got}` };
     if (list(p, see(p).near) !== list(p, l)) return { bad: `not steady. ${got}` }; n++; most = Math.max(most, l.length); sizes.push(l.length);
+    /* the order goes by what the parts say of an offer, and by no name of theirs */ const blind = p.offers(p.a).map((o, i) => ({ ...o, i, act: { ...o.act, kind: 'x/y', trade: undefined }, ...(o.give ? { give: { ...o.give, k: 'x/y' } } : {}) })); const all = p.offers(p.a); const s = G.shown(p.w, p.p(p.a), blind, null); if (list(p, [...s.near, ...s.make].map((o) => all[o.i])) !== list(p, [...l, ...make])) return { bad: `another order without the names. ${got}` };
   } return { n, most, ring };
 };
 /** Danger and need: before bed, and before everything else. */

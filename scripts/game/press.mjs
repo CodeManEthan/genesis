@@ -8,7 +8,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Before the page is opened: `__is(button, 'hands/fell')` and `__find(which, ready)` can be asked in it. */
 export const meant = (p) => p.evaluateOnNewDocument(() => {
   const one = (e, t) => {
-    const { do: does, line = '', what = '' } = e.dataset; if (!/^[a-z]+(\/[a-z-]+( [a-z]+)?)?$/.test(t)) return `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t);
+    const { do: does, line = '', what = '' } = e.dataset; if (!/^[a-z]+(-[a-z]+)*(\/[a-z-]+( [a-z]+)?)?$/.test(t)) return `${e.innerText} ${e.getAttribute('aria-label') ?? ''}`.includes(t);
     const [k, g] = t.split(' '); return (does === k || line === k || line.startsWith(`${k}-`)) && (!g || what === g);
   };
   window.__is = (e, t) => !!e && t.split('|').some((x) => one(e, x));

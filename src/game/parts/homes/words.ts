@@ -2,7 +2,7 @@
 export const text: Record<string, string> = {
   /* what a button says, and with a plus the small line below it: what it takes and what it gives */
   mark: 'Start a house', 'mark+': '{n} wood, sixteen hours alone', build: 'Build the house', 'build+': 'One wood for each piece', draw: 'Get water', clear: 'Cancel this house', stack: 'Add wood to house', pour: 'Put water in barrel',
-  lie: 'Sleep in the house', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'It may go out: then no rest', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
+  lie: 'Sleep in the house', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'It may go out: then no rest', 'lie-low-wolves': 'Sleep by the fire', 'lie-low-wolves+': 'It may go out, and wolves are near', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-out-wolves': 'Sleep outside', 'lie-out-wolves+': '{n} health, and wolves are near', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
   nap: 'Sleep in the house', 'nap+': 'Over five hours of daylight', 'nap-fire': 'Sleep by the fire', 'nap-fire+': 'Over five hours of daylight',
   'to-bed': 'Go to bed', 'to-bed+': 'In the house', 'to-fire': 'Go sleep by fire',
   'mark-rough': 'Start a house', 'mark-rough+': '{n} wood, sixteen hours alone. Rough: two beds, not three',

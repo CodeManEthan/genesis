@@ -3,6 +3,30 @@
 `src/game/core.ts` and `src/game/save.ts`, whole. This page shows the files as they are: `scripts/game/docs.mjs` writes them here, and `tidy` fails when they differ. Change them only as section 8 of the foundation says: the laws in
 [the foundation](foundation.md), section 9, are run on these lines, and the same log must give the same world. The types are in section 3 there.
 
+## How it is quick
+
+### What is kept beside the world
+
+A world is plain data, and working everything out of it anew for each of 5,000 people would take seconds. So the core and the parts keep lists beside it, in `WeakMap`s. None of them is ever saved, and none may change an answer: a copy, a world opened from its text and one that has been lived give the same.
+
+- **Whose plan may be another.** `stir` names a person whose `plan`, `steps`, `by`, `stays`, `down` or `load` was changed, `shuffled` says it may be anybody. There is one list for a land, and each asker (`work`, `homes`, `sites`, `hands`, `arms`, `core`) reads on from where it stopped: `stirredIn`. Whoever changes one of these fields outside `apply` has to call one of the two. Between two runs of `live` nothing is forgotten any more, so a check that changes somebody by hand calls `touched`.
+- **How many are at what.** `tally` counts names that follow from a plan: who lies in which bed, who builds where, who helps with one piece of work. Only those who were named are looked at again.
+- **The law about it.** `what is kept beside the world, after every tick` works out the lists, the heads, the counts and the promises of `work` anew after each tick of five played logs and of the world of 5,000, and compares. A place that forgets to call `stir` shows there and not three hours later in a town that starves.
+- **`moves`** goes up when goods or things move, `moves.sets` when it is not somebody's own, `moves.folk` when practice, aim or who lives where may be another. While a number stays the same nobody looks again.
+
+`next` may read all of it and writes nothing into the world, but for `soughtIn`: the numbers of what nobody found. They are in the world, in `Land.none`, because the next one who asks answers by them.
+
+### Near and far
+
+- **A beat.** Somebody near who only goes on with what they are at is moved on by `goesBy` alone. `beatOf` keeps what it hangs on: the plan, the load, the ground, the hour. They come first in a tick, and then everybody to whom something happens.
+- **How long a walk takes far off.** `walkFar` reckons a walk from the one map there is about the store of a town, so that not every tree needs a map of its own. To and from the store it is exact; over many walks it is off by 0.1%. For towns under 24 people, with a cart, over the river and away from home it is looked up as it is near.
+- **`aboutAt`** says about where somebody far off is, for whoever only needs to know whether they are close. `isNear` says whether a land is lived tick by tick.
+- **`reach`** compares two numbers: each piece of ground that hangs together has one.
+
+### How a copy is written
+
+A person is a list: first a number that says which fields follow, then those that are not plain. A plan is a list as well, and work that is done twice is written once with a number behind it. `KEYS` in `save.ts` is the order: what is new goes at the end, and it does not compile while a field is missing. A copy written before that, with every name, still opens.
+
 ## `src/game/core.ts`
 
 ```ts
@@ -36,7 +60,7 @@ export const near = (w: World): LandId[] => {
 export const isNear = (w: World, land: LandId): boolean => { if (w.away !== null) return false; for (const p of steered(w)) if (p.land === land) return true; for (const k in w.looks) if (w.looks[k as keyof World['looks']] === land) return true; return false; };
 
 /* ---- lists, always in order of number. They are kept beside the world, never in it, and brought up to date by `apply` alone ---- */
-type Asker = 'work' | 'homes' | 'hands' | 'core'; // who keeps count of the plans, each at their own pace
+type Asker = 'work' | 'homes' | 'sites' | 'hands' | 'arms' | 'core'; // who keeps count of the plans, each at their own pace
 /** Whose plan may be another, in turn, and up to where each asker has read; -1: not since it was begun. `read`: the furthest of them. */
 interface Stirred { who: Person[]; read: number; upTo: Record<Asker, number> }
 interface Lists { people: Person[]; land: Map<string, Person[]>; town: Map<string, Person[]>; steered: Person[] | null; things: Map<string, Map<string, Thing[]>>; torches: Map<string, [t: Tick, cells: Cell[]]>; guests: Map<string, Person[]> | null; heads: Map<string, number>; stirred: Map<string, Stirred>; beats: Map<string, (Beat | undefined)[]> }
@@ -82,14 +106,14 @@ const shuffled = (w: World): void => { moves.folk++; listsOf(w).stirred.clear();
 export const touched = (w: World): void => { shuffled(w); listsOf(w).heads.clear(); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => {
-  const m = listsOf(w).stirred; let l = m.get(land); if (!l) m.set(land, l = { who: [], read: 0, upTo: { work: -1, homes: -1, hands: -1, core: -1 } }); const from = l.upTo[who]; const to = l.upTo[who] = l.read = l.who.length; return from < 0 ? null : from === to ? NONE : l.who.slice(from);
+  const m = listsOf(w).stirred; let l = m.get(land); if (!l) m.set(land, l = { who: [], read: 0, upTo: { work: -1, homes: -1, sites: -1, hands: -1, arms: -1, core: -1 } }); const from = l.upTo[who]; const to = l.upTo[who] = l.read = l.who.length; return from < 0 ? null : from === to ? NONE : l.who.slice(from);
 };
 /** How many in a land are at each of some things, by a name that follows from their plan: counted once, and then only those are looked at whose plan may be another. */
 interface Tally { of: readonly Person[]; at: Map<Person, { p: Person; plan: Plan | null; left: number; name: string | null | undefined }>; n: Map<string, number> }
-const tallies: Record<'homes' | 'core', WeakMap<World, Map<LandId, Tally>>> = { homes: new WeakMap(), core: new WeakMap() };
-export function tally(w: World, land: LandId, who: 'homes' | 'core', name: (p: Person) => string | null | undefined): ReadonlyMap<string, number> {
+const tallies: Record<'homes' | 'sites' | 'hands' | 'core', WeakMap<World, Map<LandId, Tally>>> = { homes: new WeakMap(), sites: new WeakMap(), hands: new WeakMap(), core: new WeakMap() };
+export function tally(w: World, land: LandId, who: 'homes' | 'sites' | 'hands' | 'core', name: (p: Person) => string | null | undefined): ReadonlyMap<string, number> {
   let m = tallies[who].get(w); if (!m) tallies[who].set(w, m = new Map()); const of = peopleIn(w, land); const some = stirredIn(w, land, who); let k = m.get(land); if (!k || k.of !== of) m.set(land, k = { of, at: new Map(of.map((p) => [p, { p, plan: null, left: 0, name: null }])), n: new Map() }); const { at, n } = k;
-  const look = (o: { p: Person; plan: Plan | null; left: number; name: string | null | undefined }): void => { const { plan } = o.p; const left = plan ? plan.steps.length : 0; if (o.plan === plan && o.left === left) return; o.plan = plan; o.left = left; const old = o.name; const now = o.name = name(o.p); if (old === now) return; if (old) n.set(old, n.get(old)! - 1); if (now) n.set(now, (n.get(now) ?? 0) + 1); };
+  const look = (o: { p: Person; plan: Plan | null; left: number; name: string | null | undefined }): void => { const { plan } = o.p; const left = plan ? plan.steps.length : 0; if (o.plan === plan && o.left === left) return; o.plan = plan; o.left = left; const old = o.name; const now = o.name = name(o.p); if (old === now) return; if (old) { const less = n.get(old)! - 1; if (less) n.set(old, less); else n.delete(old); } if (now) n.set(now, (n.get(now) ?? 0) + 1); };
   if (some) for (const p of some) look(at.get(p)!); else for (const o of at.values()) look(o); return n;
 }
 /** For the checks: what is kept beside the world against the same worked out anew, in words, or null when they agree. It reads and brings nothing up to date, so a fault stays one. */
@@ -100,7 +124,7 @@ export function forgotten(w: World): string | null {
   for (const i of new Set([...l.things.keys(), ...m.things.keys()])) for (const k of new Set([...l.things.get(i)?.keys() ?? NONE, ...m.things.get(i)?.keys() ?? NONE])) if (!same(l.things.get(i)?.get(k) ?? NONE, m.things.get(i)?.get(k) ?? NONE)) return `the things of ${i}, ${k || 'all'}`;
   const guests = (land: string) => m.people.filter((p) => p.stays !== null && p.land === land); if (l.guests) for (const i in w.lands) if (!same(l.guests.get(i) ?? NONE, guests(i))) return `the guests in ${i}`;
   for (const [i, n] of l.heads) { const t = w.towns[i as TownId]; if (n !== (t ? m.people.filter((p) => (p.town === i ? p.stays === null || p.stays === i : p.stays === i && p.land === t.land)).length : 0)) return `the heads of ${i}`; }
-  for (const who of ['homes', 'core'] as const) for (const [land, k] of tallies[who].get(w) ?? NONE as never) { const some = waiting(w, land, who); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) if ((o.plan !== o.p.plan || o.left !== (o.p.plan?.steps.length ?? 0)) && !some.includes(o.p)) return `${o.p.id} has another plan, and nobody told ${who}`; }
+  for (const who of ['homes', 'sites', 'hands', 'core'] as const) for (const [land, k] of tallies[who].get(w) ?? NONE as never) { const some = waiting(w, land, who); if (some && k.of === peopleIn(w, land)) for (const o of k.at.values()) if ((o.plan !== o.p.plan || o.left !== (o.p.plan?.steps.length ?? 0)) && !some.includes(o.p)) return `${o.p.id} has another plan, and nobody told ${who}`; }
   return null;
 }
 /** Those `stirredIn` would name, without taking them off the list. For the checks. */
@@ -136,14 +160,14 @@ export const PACE: Record<Ground, Record<Mode, number>> = {
   ',': { foot: 0, cart: 0, beast: 0 }, '#': { foot: 0, cart: 0, beast: 0 },
 };
 let lastSurvey: Survey | null = null; let lastGrid: Grid | null = null; // most questions are about the land of the one before
+const bares = new WeakMap<Survey, Record<Mode, Uint16Array>>(); // the pace of the ground alone, before anything is built on it
 export function gridOf(w: World, land: LandId): Grid {
   const l = w.lands[land]; if (l.survey === lastSurvey && lastGrid!.stamp === l.stamp) return lastGrid!;
   let g = grids.get(l.survey);
   if (g && g.stamp === l.stamp) { lastSurvey = l.survey; lastGrid = g; return g; }
   const ground = g ? g.ground : unrun(l.survey.ground);
-  const N = WIDE * HIGH;
-  const pace = { foot: new Uint16Array(N), cart: new Uint16Array(N), beast: new Uint16Array(N) };
-  for (let c = 0; c < N; c++) for (const m of ['foot', 'cart', 'beast'] as const) pace[m][c] = PACE[(ground[c] ?? '#') as Ground][m];
+  let bare = bares.get(l.survey); if (!bare) { const N = WIDE * HIGH; bare = { foot: new Uint16Array(N), cart: new Uint16Array(N), beast: new Uint16Array(N) }; for (let c = 0; c < N; c++) for (const m of ['foot', 'cart', 'beast'] as const) bare[m][c] = PACE[(ground[c] ?? '#') as Ground][m]; bares.set(l.survey, bare); }
+  const pace = { foot: bare.foot.slice(), cart: bare.cart.slice(), beast: bare.beast.slice() };
   for (const x of thingsOf(w, land)) if (x.way) for (const c of x.way.cells) {
     pace.foot[c] = Math.max(pace.foot[c], x.way.pace);
     if (x.way.cart) pace.cart[c] = Math.max(pace.cart[c], x.way.pace);
@@ -276,7 +300,7 @@ function stepOut(w: World, x: Thing): void {
 /** The cells of a walk, and how far each is from its start. It hangs on the ground and the two ends alone. */
 interface Path { cells: Cell[]; far: number[]; all: number }
 const LONG = 2500; const PATHS = 400; // cells looked at for a path before a map is made after all; paths kept for a land
-function pathOf(w: World, land: LandId, a: Cell, b: Cell, mode: Mode): Path {
+export function pathOf(w: World, land: LandId, a: Cell, b: Cell, mode: Mode): Path {
   const g = gridOf(w, land); const key = keyOf(a, mode) * WIDE * HIGH + b; const old = g.paths.get(key); if (old) return old; const cells: Cell[] = []; const far: number[] = []; let all = between(g, a, b, mode, LONG);
   if (all >= 0) { for (let c = b; ; c = cameBy[c]) { cells.push(c); far.push(c === a ? 0 : reached0[c]); if (c === a) break; } cells.reverse(); far.reverse(); }
   else { const f = field(w, land, b, a, mode); all = f[a]; cells.push(a); far.push(0); if (all < FAR) for (let c = a; c !== b;) { const n = downhill(f, c); if (n === c) break; c = n; cells.push(c); far.push(all - f[c]); } }
@@ -525,7 +549,7 @@ const offCentre = (p: Person): number => { const c = cellOf(p.u, p.v); return Ma
 export function drop(w: World, p: Person): void {
   unhitch(w, p);
   if (!loads(p.load)) return;
-  laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: null, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }); p.load = {}; stir(w, p);
+  laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: p.land, at: placeOf(w, p), town: p.trip ? null : p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: p.load, n: {} }); p.load = {}; stir(w, p);
 }
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of steered(w)) if (q.by === by) letGo(w, q); // what they were told to do they finish, then they think for themselves

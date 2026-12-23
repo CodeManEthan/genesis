@@ -3,7 +3,7 @@ import {
   HIGH, HOUR, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Order, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, cost, doneKey, fills, gridOf, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, cost, doneKey, fills, gridOf, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, thingsOf, whereIs } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { WHERE, text } from './words.ts';
 
@@ -60,6 +60,12 @@ const wide = (n: number): number => (n > 12 ? 6 : 3);
 /* ---- the slice, copied only where something in it is new ---- */
 interface Draft { s: Slice; new: boolean; next: number; off: Set<SquadId> } // `next`: the number the next squad gets. `off`: those that are being dismissed
 const draft = (w: World): Draft => ({ s: sliceOf(w), new: false, next: w.next, off: new Set() });
+/** Whoever is gone leads nobody, and nothing is asked about them any more. Looked at when there are other people than before; a list that was seen has nobody in it who is gone. */
+const seen = new WeakSet<readonly Person[]>();
+function forgets(w: World, d: Draft): void {
+  const all = peopleOf(w); if (seen.has(all)) return; seen.add(all); const { leaders, asked: said } = d.s; if (leaders.every((i) => w.people[i]) && Object.keys(said).every((i) => w.people[i as PersonId])) return;
+  const s = fresh(d); s.leaders = leaders.filter((i) => w.people[i]); s.asked = Object.fromEntries(Object.entries(said).filter(([i]) => w.people[i as PersonId])) as Slice['asked'];
+}
 const fresh = (d: Draft): Slice => { if (!d.new) { d.s = { leaders: d.s.leaders, asked: d.s.asked, stands: { ...d.s.stands } }; d.new = true; } return d.s; };
 const put = (d: Draft, i: PersonId, st: Stand | null): void => { if (d.s.stands[i] === st) return; const s = fresh(d); if (st) s.stands[i] = st; else delete s.stands[i]; };
 const kept = (d: Draft): Effect[] => (d.new ? [{ do: 'slice', value: d.s }] : []);
@@ -498,7 +504,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 export const part: Part = {
   name: 'lead', version: 1, things: {}, text, entry, next,
   tick(w, land) {
-    if (w.t % 5) return NONE; const k = w.t % 20; const squads = Object.keys(w.squads).length > 0; const { stands: st } = sliceOf(w); if (!squads && !(k === 0 && Object.keys(st).length)) return NONE; const out: Effect[] = [];
+    if (!seen.has(peopleOf(w))) { const d0 = draft(w); forgets(w, d0); if (d0.new) return kept(d0); } if (w.t % 5) return NONE; const k = w.t % 20; const squads = Object.keys(w.squads).length > 0; const { stands: st } = sliceOf(w); if (!squads && !(k === 0 && Object.keys(st).length)) return NONE; const out: Effect[] = [];
     let l: Squad[][] | null = null; const all = (): Squad[][] => (l ??= bands(w, land)); const claimed = (): Claims => claimsNow(w, land); // each looked up once, and only if somebody asks
     const d = draft(w);
     for (const p of steered(w)) { // what is taken up and laid down is over within ten ticks, so it is looked for more often than the rest
@@ -509,7 +515,7 @@ export const part: Part = {
     if (k === 0) out.push(...look(w, land, d, true, all, claimed)); out.push(...kept(d)); return out;
   },
   hour(w, land, isNear) {
-    if (!Object.keys(sliceOf(w).stands).length) return NONE; const d = draft(w); const out = passOn(w, land, d); let l: Squad[][] | null = null; let c: Claims | null = null;
+    const d = draft(w); forgets(w, d); if (!Object.keys(sliceOf(w).stands).length) return kept(d); const out = passOn(w, land, d); let l: Squad[][] | null = null; let c: Claims | null = null;
     out.push(...look(w, land, d, isNear, () => (l ??= bands(w, land)), () => (c ??= isNear ? claimsNow(w, land) : claims(w, land)))); out.push(...kept(d)); return out;
   },
 };
