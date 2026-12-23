@@ -1085,6 +1085,7 @@ More of them, once every part was there. Nobody sits still any more: whoever has
 | `lead`, closed for thirty hours | What the setting up took out of their arms is not counted | Loads are lost while the game is closed |
 | `work`, a town for a long time | Whoever sat up with the fire is tired and does not count as cold | Over 1 in 100 nights is cold or dry, a meal is missed, people rest while something is short |
 | `homes`, the time of a house, a bed short, moving out | Those who build are good at it, rested and fed; for moving out nobody is given other work | A house takes longer or shorter than the page says, somebody sleeps outside with a bed free |
+| `homes`, rough and sound | Those who build are good at it or not, instead of a made-up answer about it that nobody asks any more | A house has other beds than its builders make, or a player's own word makes it sound |
 | `homes`, elbows and a cell that is taken | Plans of others are cleared, sites of the town are taken away | A house shuts somebody in, or stands on something |
 | `river`, the raft, the bridge, the walk to the goal | Builders are masters where the row is about the river and not about who may build | The raft or the bridge cannot be begun, ended or used with everything there |
 | `river`, twelve over, and swept away | Loads are counted by the sums of the game; the place to go to is no shallow; the boar is not there | A load is lost at a crossing, somebody swept away does not come out where the page said |

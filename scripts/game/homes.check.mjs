@@ -52,10 +52,10 @@ const housed = (seed) => {
   return when ? { day: when / DAY } : { none: 1, why: JSON.stringify([p.w.slices.homes.spots, of(p, 'site').map((x) => [x.n, x.holds])]) };
 };
 const grade = (seed) => {
-  const p = new Play(seed).met(); const [r] = more(p, 2); const c = spot(p); noSites(p); full(p); p.watch().to(7); const plain = G.PARTS.jobs; const got = [];
-  try { for (const g of ['rough', 'sound']) { G.PARTS.jobs = { part: { ...plain.part, version: 1 }, offers: { makes: () => g } }; const id = site(p, c, 12); p.w.things[id].n.built = 11; p.w.things[id].holds = { wood: 1 }; p.put(put(r, G.stand(p.w, L, c)), toil(r, id, 1)).run(1200); const h = of(p, 'house').find((x) => x.at === c); if (!h) return { bad: 'no house' }; got.push(h.beds);
+  const p = new Play(seed).met(); const [r] = more(p, 2); const c = spot(p); noSites(p); full(p); p.watch().to(7); const got = [];
+  { for (const g of ['rough', 'sound']) { for (const q of G.peopleOf(p.w)) p.set(q.id, { practice: g === 'sound' ? { builder: 60 } : {} }); /* all of them good at it, or nobody: the town may lend a hand */ const id = site(p, c, 12); p.w.things[id].n.built = 11; p.w.things[id].holds = { wood: 1 }; p.put(put(r, G.stand(p.w, L, c)), toil(r, id, 1)).run(1200); const h = of(p, 'house').find((x) => x.at === c); if (!h) return { bad: 'no house' }; got.push(h.beds);
     const text = JSON.stringify(h); if (g === 'rough') { p.give('homes/sound', h.id).run(1); if (JSON.stringify(p.w.things[h.id]) !== text) return { bad: 'a player may make it sound' }; for (const d of [null, 7, 'x99999', p.store().id, {}]) p.give('homes/sound', d, 'u0'); p.run(1); if (p.bag.refused.length) return { bad: 'refused' }; p.give('homes/sound', h.id, 'u0').run(1); got.push(p.w.things[h.id].beds); } else { p.give('homes/sound', h.id, 'u0').run(1); if (JSON.stringify(p.w.things[h.id]) !== text) return { bad: `a sound house changed: ${text} ${JSON.stringify(p.w.things[h.id])}` }; } p.put(['homes', { do: 'gone', id: h.id }]); } }
-  finally { G.PARTS.jobs = plain; } return got.join() === '2,3,3' ? {} : { bad: `beds ${got}` };
+  return got.join() === '2,3,3' ? {} : { bad: `beds ${got}` };
 };
 
 /* ---- water ---- */
