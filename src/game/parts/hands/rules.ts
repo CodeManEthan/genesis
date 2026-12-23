@@ -209,8 +209,8 @@ function done(w: World, p: Person, act: Act): Effect[] {
   const land = p.land; const c = placeOf(w, p); const letter = gridOf(w, land).ground[c]; const close = (x: Cell, d: number) => apart2(x, c) <= d && sideOf(w, land, x) === sideOf(w, land, c); const x = typeof act.on === 'string' ? w.things[act.on] : null; const near = !!x && x.land === land && byHand(w, p, whereIs(w, x), c);
   switch (act.kind) {
     case 'hands/fell': {
-      const t = typeof act.on === 'number' ? standing(w, land, act.on, act.data) : null; if (!t || !has(p, 'axe') || !close(t[1], 5)) return []; const wood = t[2] ? 4 : 2; const pocket = holdsYet(w, p, 'seed') > 0; // whoever has the pockets full of seeds and is not steered leaves this one
-      const far = p.plan?.steps.some((s) => s.do === 'put') && !isNear(w, land) && holdsYet(w, p, 'wood') >= 2; const lies: Goods = { ...(wood > (far ? 2 : 0) ? { wood: wood - (far ? 2 : 0) } : {}), ...(!pocket && p.by ? { seed: 1 } : {}) };
+      const t = typeof act.on === 'number' ? standing(w, land, act.on, act.data) : null; if (!t || !has(p, 'axe') || !close(t[1], 5)) return []; const wood = t[2] ? 4 : 2; const pocket = holdsYet(w, p, 'seed') > 0; // with full pockets it stays with the wood
+      const far = p.plan?.steps.some((s) => s.do === 'put') && !isNear(w, land) && holdsYet(w, p, 'wood') >= 2; const lies: Goods = { ...(wood > (far ? 2 : 0) ? { wood: wood - (far ? 2 : 0) } : {}), ...(pocket ? {} : { seed: 1 }) };
       return [t[0] > PLANTED ? { do: 'gone', id: `x${t[0] - PLANTED}` } : { do: 'fell', land, tree: t[0] }, ...(pocket ? [{ do: 'goods', at: p.id, what: 'seed', n: 1 } as const] : []), ...(far ? [{ do: 'goods', at: p.id, what: 'wood', n: 2 } as const] : []), ...(loads(lies) ? [heap(p, c, lies)] : []), ...wears(w, p, 'axe')];
     }
     case 'hands/forage': return letter === 'w' ? [{ do: 'goods', at: p.id, what: 'food', n: 1 }] : [];
@@ -378,7 +378,7 @@ function next(w: World, p: Person): Plan | null {
     const wood = short('wood', WOOD, 1) - (has1.wood ?? 0); if (kept && grown && goes('wood') && wood >= 2 && open('wood', wood) && /* a tree gives two at least, and what goes in nowhere stays lying */ !full(w, p)) {
       const l = lying((g) => (g.wood ? 'wood' : undefined)); if (l) return l;
       if (!has(p, 'axe')) { const slot = `hands/arm-${mine}`; const l = peopleOf(w, mine).some((q) => q.plan?.slot === slot) ? null : armed4(w, p, h, 'axe'); if (l) return plan('hands/arming', l, slot); } // one at a time
-      else { const busy = atWork(w, land, 'hands/fell', p); const gone = felled(w, land); const ok = ([id, x]: Tree): boolean => !gone.has(id) && ours(x) && (busy.get(x) ?? 0) < CROWD.tree && !others.boar.minds(w, land, x) && usable(w, land, mid, x);
+      else { const busy = atWork(w, land, 'hands/fell', p); const gone = felled(w, land); const ok = ([id, x, tall]: Tree): boolean => !gone.has(id) && ours(x) && (busy.get(x) ?? 0) < CROWD.tree && (tall ? 4 : 2) <= wood && !barred.some((b) => b !== undefined && apart2(x, b) <= 49) && !others.boar.minds(w, land, x) && usable(w, land, mid, x); // all of it goes in, and what lies by the landing would stay there
         const wild = woodsBy(w, land, mid).trees.find(ok); const own = nearest(planted(w, land), (t) => t[1], mid, ok); const t = wild && own ? (apart2(own[1], mid) < apart2(wild[1], mid) ? own : wild) : wild ?? own; if (t) return plan('hands/wood', [{ do: 'go', to: t[1] }, { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' } }]); }
     }
   }

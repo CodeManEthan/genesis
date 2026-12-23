@@ -12,7 +12,7 @@ export interface Scene {
 }
 export const BIG_SEED = 20_260; export const BIG_LANDS: readonly LandId[] = ['l0_0', 'l1_0', 'l2_0', 'l3_0', 'l4_0', 'l0_1', 'l1_1', 'l2_1', 'l3_1', 'l4_1'];
 export const NOON = 5 * HOUR; export const DEEP_NIGHT = 17 * HOUR; // hours since 7 in the morning: 12 and midnight
-const TOWNS = 5; const HEADS = 100; const STORES = 10; const BARRELS = 4; const MARKED = 3; // in each town. The stores begin with the food of three days and have room for as much as a hundred people want; three houses are marked, as somebody who plays would have done
+const TOWNS = 5; const HEADS = 100; const STORES = 10; const BARRELS = 4; const MARKED = 1; // in each town. The stores begin with the food of three days and have room for as much as a hundred people want; a house is marked, as somebody who plays would have done
 const LONG = 12_000;
 const NAMES = ['Ansa', 'Birk', 'Cato', 'Dalla', 'Edda', 'Finn', 'Gerda', 'Holm', 'Ina', 'Jory', 'Kaja', 'Lund', 'Mika', 'Nils', 'Oda', 'Pell', 'Runa', 'Sten', 'Tove', 'Ulf'];
 

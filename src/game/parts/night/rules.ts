@@ -5,7 +5,7 @@ import {
 } from '../../types.ts';
 import { EDIBLE, aboutAt, along, apart2, bears, borne, cellOf, cost, dayOf, fills, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, thingsOf, traitLevel } from '../../core.ts';
 import { isRoof } from '../../building.ts';
-import { canHurt, threatens } from '../../closed.ts';
+import { canHurt, seen, threatens } from '../../closed.ts';
 import { FUEL, fuelOf, goAnd, isCell, lack, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
@@ -410,7 +410,7 @@ function lights(w: World, land: LandId, slice: Slice): Effect[] {
   }
   slice.torch = torch; slice.ties = ties; return out;
 }
-const nearNow = (w: World, land: LandId): boolean => w.away === null && (steered(w).some((p) => p.land === land) || Object.values(w.looks).includes(land));
+const nearNow = (w: World, land: LandId): boolean => seen(w) && (steered(w).some((p) => p.land === land) || Object.values(w.looks).includes(land));
 /** Whoever nobody steers and who would go on blind ties sticks first; and so does whoever has little left of theirs. */
 function setOut(w: World, land: LandId, turn: number, slice: Slice): Effect[] {
   let { torch } = slice;

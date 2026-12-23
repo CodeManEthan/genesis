@@ -1,5 +1,7 @@
 # Leading
 
+What is common to all parts, and goes first where the two differ, is in [the beginning](../beginning.md).
+
 Wave 2. Hands are what make things quick. Anybody can ask somebody to come along. Somebody the others look up to can lead sixty.
 
 ## What a player can do afterwards
@@ -95,7 +97,7 @@ Where a need is not met the card says which. Somebody alone sees nothing of this
 7. **When a steered leader lies down**, `rests` 1 and `dismiss`, so that each finds a bed or the fire. They are called together at 6, or as soon as the leader is up, whoever of them is within 14 cells. The same when the player comes back to a leader whose squad is apart by day.
 8. **When the player comes back to the leader**, the squad follows from that tick: plans of rule 5 end in a `go` to their place. If the player steers a follower, the squad stays as it was, and they walk back to the ranks when control leaves.
 9. **A leader who dies, falls or leaves**: the next in line leads (the foundation does it). On the next `hour` the `Stand` passes to them. If they may not lead, the squad goes home and is over. When other squads went with it, the first of those leaders has the order and the rest go with that one. A pair of whom one falls comes home, and it is said why.
-10. **Closed**, by this part's own rule: orders stand as for any leader left alone, with dusk each day. Nobody starts anything new.
+10. **Closed**, as closed.ts has it: orders stand as for any leader left alone, with dusk each day. Nobody starts anything new.
 
 ## Art
 
