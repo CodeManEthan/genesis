@@ -268,7 +268,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
     case 'hands/hitch': return plan({ do: 'hitch', at: d.at! });
     case 'hands/unhitch': return plan({ do: 'unhitch' });
     case 'hands/rest': return plan({ do: 'sleep', at: d.at ?? null });
-    case 'hands/take-up': { const x = w.things[d.at!]; return [{ do: 'gone', id: x.id }, ...(isTool(x.n.what) ? [takes(p, x.n.what, worn(x.n.what, x.n))] : [...laidDown(w, p), { do: 'person', who: p.id, set: { hand: x.n.what as Person['hand'] } } as const])]; }
+    case 'hands/take-up': { const x = w.things[d.at!]; return [{ do: 'gone', id: x.id }, ...(isTool(x.n.what) ? [takes(p, x.n.what, worn(x.n.what, x.tools?.[0] ?? x.n))] : [...laidDown(w, p), { do: 'person', who: p.id, set: { hand: x.n.what as Person['hand'] } } as const])]; }
   }
   return [];
 }
