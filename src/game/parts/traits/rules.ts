@@ -61,7 +61,7 @@ const CLOSED: typeof OPEN = { grows: true, shrinks: true, eats: true, says: fals
 const holds = (w: World): typeof OPEN => (w.away === null ? OPEN : CLOSED);
 
 const BESIDE = 72; // 8.5 cells, squared
-const FAR = 441; // 21 cells, squared
+const FAR = 289; // 17 cells, squared
 const LIFTS = [110, 115, 120] as const; const ALONE = 95; // a charismatic person's own work with nobody beside them
 const NEEDS: Record<Trait, number> = { adventurous: 1, hardy: 5, charismatic: 4 }; // hours in a day that make it count
 const MOST = 3; // points a day
@@ -144,6 +144,6 @@ function second(w: World, land: LandId, here: readonly Person[], rows: Rows): Ef
 
 export const part: Part = {
   name: 'traits', version: 1, things: {}, text, hour, dawn,
-  helps: liftOf,
+  helps: (w, p, kind) => (kind === 'homes/rested' ? 100 : liftOf(w, p)), // nobody sleeps faster for company
 };
 export const offers = { level: (w: World, who: PersonId): 1 | 2 | 3 => { const p = w.people[who]; return p ? traitLevel(p) : 1; } };
