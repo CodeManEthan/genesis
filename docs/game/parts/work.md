@@ -187,4 +187,4 @@ Where this says something else than the text above, this holds.
 - **A road far off** opens once, in the night, and near at the next full hour.
 - **Whoever is within ten cells of the store** is reckoned to stand at it, so that people alike get the same answer.
 - **Water** is fetched in up to two walks in one plan.
-- **Speed**: with 5,000 people all limits hold but one, a second with 500 people near. The numbers are in `tried.md`.
+- **Speed**: with 5,000 people a second with 500 near is over its limit, and the closed game and the two crowds by day are on the edge of theirs. The numbers are in `tried.md`.

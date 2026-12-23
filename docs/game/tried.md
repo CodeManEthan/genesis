@@ -540,22 +540,22 @@ Walks between two towns are in `work.check.mjs`: 762 long ones, 95 in 100 with f
 
 **The art.** `hands/paint.ts` still draws the water in the arms of somebody with a yoke, and `yokeOn` paints over it; a charismatic carrier may lose part of the sash. In `drawnAs` it would have to leave the armful out when `p.back === 'yoke'` and the load is water. The last two stages of a stretch use the hammer even where it is stone. The painter takes 0.02 to 0.04 ms a frame.
 
-**Speed: within the limits, but for a second near.** `big.mjs`. The first two columns are three runs each, without this part and with it as it was first built. The last is two runs of it as it is now, on another day and perhaps another machine:
+**Speed: about twice as fast as first built, and still over four limits.** `big.mjs`. "As first built" is three runs from an earlier day. "Without it" and "now" are three runs each, made in turn on one machine:
 
-| | limit | without it | as first built | now |
+| | limit | as first built | without it | now |
 | --- | --- | --- | --- | --- |
-| a second near, half | 4 ms | 2.5, 3.1, 3.2 | 8.3, 12, 10 | **4.6, 4.8** |
-| 95 in 100 | 15 ms | 11, 12, 12 | 43, 52, 47 | **26, 26** |
-| the longest tick | 16 ms | 13, 12, 11 | 29, 17, 27 | 11, 10 |
-| a minute to live again | 1000 ms | 269, 381, 323 | 1285, 1004, 1314 | 557, 540 |
-| everybody far, the worst second | 50 ms | 38, 30, 41 | 111, 130, 241 | 20, 22 |
-| closed, 36 hours | 2500 ms | 1423, 1742, 1544 | 6591, 6108, 5576 | 1839, 1979 |
-| closed, a day more | 2000 ms | 1218, 1166, 1039 | 4492, 5847, 4702 | 1520, 1555 |
-| 500 in squads by day, 99 in 100 | 4 ms | 2.9, 2.7, 2.3 | 9.8, 13, 9.5 | 3.9, 3.7 |
-| 100 at their own work by day, 99 in 100 | 4 ms | 2.5, 3.1, 3.1 | 16, 9.3, 8.2 | 3.6, 3.9 |
-| 200 walking in a line, the worst second | 4 ms | 1.7, 3.1, 2.5 | 9.3, 10, 8.1 | 2.4, 2.4 |
+| a second near, half | 4 ms | 8.3, 12, 10 | 2.4, 2.4, 2.4 | **5.1, 6.5, 6.2** |
+| 95 in 100 | 15 ms | 43, 52, 47 | 8.8, 9.2, 9.3 | **26, 33, 33** |
+| the longest tick | 16 ms | 29, 17, 27 | 8.4, 8.8, 10 | 12, **19**, 14 |
+| a minute to live again | 1000 ms | 1285, 1004, 1314 | 258, 270, 276 | 695, 996, 707 |
+| everybody far, the worst second | 50 ms | 111, 130, 241 | 48, 33, 37 | 39, 40, **56** |
+| closed, 36 hours | 2500 ms | 6591, 6108, 5576 | 1106, 1990, 1262 | **2504, 2503, 2806** |
+| closed, a day more | 2000 ms | 4492, 5847, 4702 | 963, 798, 778 | **2507, 2787, 2414** |
+| 500 in squads by day, 99 in 100 | 4 ms | 9.8, 13, 9.5 | 2.3, 2.0, 2.0 | **4.4, 4.5, 8.4** |
+| 100 at their own work by day, 99 in 100 | 4 ms | 16, 9.3, 8.2 | 2.7, 2.6, 3.6 | **6.0, 5.5, 5.1** |
+| 200 walking in a line, the worst second | 4 ms | 9.3, 10, 8.1 | 3.0, 1.7, 2.8 | 3.9, 3.4, 3.9 |
 
-The time a machine takes swings by up to two for the same code. In a slow hour the closed night of a version just before this one took 3465 ms, so compare only runs made in turn. The two crowds by day and the size of a copy (2.49 MB of 2.5) have next to nothing to spare: the next part that is joined may put them over.
+The same code a few hours earlier, two runs: closed 1839 and 1979, a day more 1520 and 1555, squads 3.9 and 3.7, own work 3.6 and 3.9, everybody far 20 and 22, and only the second near over its limit (4.6 and 4.8, 95 in 100 26 and 26). So all but the second near hold when the machine is quick and not when it is slow. Compare only runs made in turn. The size of a copy, 2.49 MB of 2.5, has next to nothing to spare: the next part that is joined may put it over.
 
 *Where the time went, as first built.* Closed, half of 231,000 askings were by people for whom there was nothing to do. Choosing was about 45%, maps of walks about 13%, the core bringing people up to date 12%.
 
