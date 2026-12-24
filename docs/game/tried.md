@@ -1351,6 +1351,10 @@ Two buttons in one place: when five things could be done and one of them was not
 
 The whole game was changed in three places, none of them a limit: a trunk counts as a bridge from either bank, over the river the bed asked for is the one by the fire, and a stop says what could not be pressed and what lay over it.
 
+A high card on a phone pushed whose card it was up under the line of what comes next, so nobody there could be seen or tapped. While a card is open that line now steps aside; the page check opens the highest card there is and looks from head to foot, and the old page fails it.
+
+Three more changes to the whole game: it goes to the log before it goes over, since the shallows may be nearer and take some of the wood; it drinks as soon as the button is there; and it answers a question on a card before it closes the card.
+
 ### Hands and life
 
 #### Checks changed
