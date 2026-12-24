@@ -790,7 +790,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `family/bring` | line |  | Bring {n} {what} |
 | `family/bring-more` | line |  | {had} of {n} {what} |
 | `family/wants-builder` | line |  | {name} is a builder and wants {n} wood. Then they come along. |
-| `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat. Then they come along. |
+| `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat, raw or cooked. Then they come along. |
 | `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
 | `family/wants-forager` | line |  | {name} is a farmer and wants {n} {what}. Then they come along. |
 | `family/needs-food` | line |  | Needs more food stored for a child |

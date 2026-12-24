@@ -72,7 +72,7 @@ fish and hunt are out already, `brewed` the day of a master's last draught. A mi
 | --- | --- | --- | --- |
 | **Forager** | Berries | | **The waking draught:** somebody down gets up where they lie, with 3 health. 1 food, 400. One a day from each master |
 | **Hunter** | Snares, a hunt | | **The bow:** game a quarter quicker for whoever has it in their hand. 1 wood and 1 hide, 1,600 |
-| **Fisher** | A line | Trap | **The boat:** the rower and one other, or the rower and four loads, to the nearest shore over the water. 10 wood and 2 hides, 6,000. **The great net:** 8 food lie beside it every morning. 6 withies, 4,800 |
+| **Fisher** | A line | Trap | **The boat:** the rower and one other, or the rower and four loads, to the nearest shore over the water. 10 wood and 2 hides, 6,000. **The great net:** 8 fish lie beside it every morning. 6 withies, 4,800 |
 | **Builder** | Felling, clearing, making something sound | House: sleeps 2 or 3. Raft, cart, hoist, tower roof | **The well,** 6 stone, 4,800. **The long house,** sleeps 8, 28 wood, 12,000. **The stone bridge,** in `river` |
 
 **Not made, because nothing in the game would use it yet:** kept seed (no fields), dried and smoked food (nothing spoils), hide clothes and the winter coat (`night` knows only the pelt), dressing a wound. Each is a row in `table.ts` and an act when

@@ -24,11 +24,11 @@ Owns `src/game/parts/family/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `ic
    | Trade | On the screen | Wants | Got by |
    | --- | --- | --- | --- |
    | `builder` | builder | wood | felling |
-   | `hunter` | hunter | meat | a deer |
+   | `hunter` | hunter | meat, raw or cooked | a deer |
    | `fisher` | fisher | fish | a line, at the water |
    | `forager` | farmer | berries, `food` in the code | picking in the woods |
 
-   Two loads on the bank of home, and one of fish, which takes two minutes to catch. One over the river, where one load is all that gets through the shallows. Once they have been asked, their card says where it can be had. `WISHES` has a list for each trade: a cooked good goes in there beside the raw one.
+   Two loads on the bank of home, and one of fish, which takes two minutes to catch. One over the river, where one load is all that gets through the shallows. Once they have been asked, their card says where it can be had. `WISHES` has a list for each trade. Meat is taken raw or cooked, the raw first, also one of each, and the price on the button names what goes.
 3. **`family/ask`** `{ at }`, an entry: "Talk to Wren", for somebody grown within 3.3 cells on that bank. They say who they are and what they want, as news of weight 2, and their card says it from then on. It costs nothing. It is the first button, but after a bed at night, after what is being built close by, and after a deer in reach: whoever waits is still there afterwards. What is in full arms goes first where it is of use close by; talking needs no empty hands.
 4. **`family/give`**, act, `own`, 30 ticks, on them: the price is on the button. When something is missing it is gray and says how much there is of how much. When the tribe has no free bed the small line says "Comes, no bed yet", and it can be pressed all the same. `join` to the town of whoever gave it, with the trait, the look, the age (5 to 11 years) and 48 to 150 points in their trade, which is good and not a master; a hunter has the spear that was seen beside them. Then `lead/come`: they go with whoever found them. Where they cannot be taken along they walk to the middle of the camp by themselves (`family/home`, `heartOf`: the first basket or store, else where the camp began), over whatever way there is. It can be on the first morning, with no basket and before the two have met: they belong to the camp all the same, and neither of the two counts as met by it. It is said which of the two it is.
 5. **Nobody comes by themselves,** open or closed.
@@ -106,6 +106,7 @@ With one basket and houses in time, seven valleys of twelve had a first child. I
 | Closed for a night, a week, a year | Somebody who waited joins or is gone, or more are born than beds |
 | Closed while something is given; a new partner; only children left | They join while it is closed; another child within four days; nobody grown is there after six days |
 | Grown at five; small ones; learning; nature; left alone | As each row says |
+| Who hunts takes meat raw or cooked, 8 | The price is not what goes, one raw and one cooked is not enough, or one piece is |
 | A morning with 500 people | Over 5 ms |
 | Two people, houses in time, 30 days, 12 | More people than beds, one dead, hungry past 1 |
 

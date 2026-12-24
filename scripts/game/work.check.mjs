@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { onePage } from './one-page.mjs';
 import { bring, find, meant, settle } from './press.mjs';
-import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, worked } from './play.mjs';
+import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, unborn, worked } from './play.mjs';
 import { openSaved } from './saved.mjs';
 import { Settled as Play, T, barrel, mark, spotBy } from './settled.mjs';
 
@@ -126,6 +126,25 @@ const raw = (seed) => {
   const p = camp(seed, 4, G.ROOM.store, { meat: 6 }); const W2 = G.PARTS.work; if (W2.heldOf(p.w, T, 'food') || (G.offers.work.lacks(p.w, T).food ?? 0) !== W2.linesOf(p.w, p.w.towns[T]).find((k) => k.what === 'food').n) return { bad: 'raw meat counts as meals' };
   p.to(9); const at = storeOf(p).at; p.put(['hands', { do: 'thing', kind: 'hands/fire', land: L, at: p.near(at, (i) => G.apart2(i, at) >= 4 && G.openAt(p.w, L, i)), more: { town: T, light: { r: 7, to: p.w.t + 10 * HOUR } } }]); let made = 0; for (let i = 0; i < 9 * 30; i++) { p.run(20); made = Math.max(made, [storeOf(p).holds, ...people(p).map((q) => q.load)].reduce((n, g) => n + (g?.roast ?? 0), 0)); } const left = storeOf(p).holds.meat ?? 0; return { made, bad: lost(p) ?? (made < 2 ? `${made} cooked, ${left} raw left` : undefined) ?? undefined };
 };
+/** No bush, no fish and no game to be had, and everybody hungry: only what grew far off is theirs, as raw meat in a full store with some wood. The fire they light for the night is enough, and nobody starves beside it. */
+const besideMeat = (seed) => {
+  const p = camp(seed, 2 + (seed % 5), G.ROOM.store, { meat: 60, wood: 20 }); const { boar } = G.offers; const { minds } = boar; const near = seed % 2; if (near) p.watch(); const n = people(p).length; for (const q of people(p)) p.set(q.id, { hunger: 3, ate: G.dayOf(p.w.t) - 1 });
+  boar.minds = (w, land, c) => 'w'.includes(G.gridOf(w, land).ground[c]) || minds(w, land, c); G.forget(p.w); const none = () => { for (const x of G.thingsOf(p.w, L)) if (x.n?.left !== undefined) x.n.left = 0; else if (x.kind === 'deer/deer') x.n.down = p.w.t; }; let worst = 0; let made = 0;
+  try { for (let h = 0; h < 6 * 24; h++) { none(); p.run(HOUR); made = Math.max(made, p.bag.flow.roast ?? 0); if (h >= 72) worst = Math.max(worst, ...people(p).map((q) => q.hunger)); if (people(p).length < n) return { bad: `${n - people(p).length} of ${n} died after ${h} hours, with ${storeOf(p)?.holds.meat} raw meat in the store and ${made} cooked` }; } } finally { boar.minds = minds; }
+  return { made, worst, bad: worst > 1 ? `hunger ${worst} after three days, ${storeOf(p).holds.meat} raw meat in the store` : undefined };
+};
+/** Fish has the size, the share and the place of berries: it counts as meals, goes into a full basket before wood does, comes out again, and is eaten as it is. */
+const fishes = (seed) => {
+  const p = camp(seed, 2 + (seed % 3), G.ROOM.basket, { fish: 6 }); const n = people(p).length; const W2 = G.PARTS.work; if (W2.heldOf(p.w, T, 'food') !== 6) return { bad: `six fish are ${W2.heldOf(p.w, T, 'food')} meals` }; p.to(8); const S = storeOf(p); const lay = (g) => { S.holds = g; recount(p); };
+  lay({ stone: 18 }); for (const q of people(p)) p.set(q.id, { load: {}, plan: null, ate: G.dayOf(p.w.t), hunger: 0 }); p.put(put(p.a, S.at)); p.set(p.a, { load: { wood: 1, fish: 1 } }); recount(p); for (let i = 0; i < 40 && !S.holds.fish; i++) p.run(5); if (!S.holds.fish || S.holds.wood) return { bad: `with room for one: ${JSON.stringify(S.holds)}` };
+  lay({ fish: 8 }); for (const q of people(p)) p.set(q.id, { load: {}, plan: null }); recount(p); const day0 = G.dayOf(p.w.t); let cooked = 0; while (G.dayOf(p.w.t) < day0 + 2) { p.run(HOUR); cooked = Math.max(cooked, p.bag.flow.roast ?? 0); if (people(p).some((q) => q.hunger)) return { bad: 'hungry beside fish' }; } const left = Object.values(p.w.things).reduce((m, x) => m + (x.holds?.fish ?? 0), 0); return left < 8 && n ? { bad: lost(p) ?? undefined } : { bad: `${left} fish left of 8` };
+};
+/** A hunter with nothing gets a spear out of the store, else makes one of a stick and a stone; one of them at a time, and no wood goes into it. */
+const spears = (seed) => {
+  const p = camp(seed, 8, G.ROOM.store, { food: 40, wood: 9 }).watch(); const kept = seed % 2 === 0; const S = storeOf(p); if (kept) p.put(['hands', { do: 'tool', at: S.id, put: { what: 'spear', level: 1, left: 3 } }]); for (const q of people(p).slice(0, 4)) p.set(q.id, { aim: 'hunter', hand: null, belt: [] }); let made = 0; let taken = 0; let bad = null;
+  for (let i = 0; i < 2 * 1440 && !bad; i++) { p.run(10); const l = people(p).filter((q) => q.plan?.slot === `hands/arm-${T}`); if (l.length > 1) bad = `${l.length} are at it at once`; for (const q of l) { const k = q.plan.steps.findIndex((s) => s.do === 'act' && s.act.kind === 'hands/spear'); if (q.plan.steps.some((s) => s.do === 'act' && s.act.kind === 'hands/tool-take')) taken++; if (k < 0) continue; made++; if (S.tools?.some((m) => m.what === 'spear')) bad = 'one is made with one in the store'; if (q.plan.steps.slice(0, k).some((s) => s.do === 'take' && !['withies', 'stone'].includes(s.what))) bad = `made of ${JSON.stringify(q.plan.steps)}`; } }
+  const n = people(p).filter((q) => G.has(q, 'spear')).length; return { n, bad: bad ?? lost(p) ?? (kept && !taken ? 'the one in the store stays there' : !kept && !made ? 'nobody makes one' : undefined) ?? undefined };
+};
 /** What a camp wants of each good fits into what it has, with food first in it. */
 const fit = (seed) => { for (const room of [G.ROOM.basket, 2 * G.ROOM.basket, G.ROOM.store, 2 * G.ROOM.store]) { const n = 1 + ((seed * 7) % 40); const p = camp(seed, Math.max(2, n), room); const l = G.PARTS.work.linesOf(p.w, p.w.towns[T]).filter((k) => k.what !== 'water'); const all = l.reduce((m, k) => m + k.n * G.SIZE[k.what], 0); if (all > room || !(l.find((k) => k.what === 'food')?.n > 0)) return { bad: `${n} people, room ${room}: ${JSON.stringify(l)}` }; if (room < 40 && !(l.find((k) => k.what === 'withies')?.n > 0)) return { bad: 'no sticks' }; } return {}; };
 /** A game from before has a road, some of it only begun, and a yard: all of it stands, is walked on, and nobody adds to it. */
@@ -138,7 +157,7 @@ const oldRoad = (seed) => {
 };
 
 /* ---- a town for a long time ---- */
-const long = (n, days) => (seed) => {
+const long = (n, days) => unborn((seed) => {
   const p = new Play(seed).met(); grow(p, n); for (let i = 20; i < n; i += 20) barrel(p); /* one holds the water of twenty, and nobody puts one up unasked */ p.run(HOUR); let light = 0; let spare = 0; let resting = 0; let idle = 0; let missed = 0; let dry = 0; let cold = 0; let nights = 0; let trips = 0; let none = 0; let wrong = null; const stop = listen((w, q, r) => { if (w !== p.w || !r) return; trips++; for (const s of r.steps) if (s.do === 'take' && w.things[s.at]) { let n = s.n; for (const x of G.peopleIn(w, q.land)) if (x !== q && !x.by) for (const y of x.plan?.steps ?? []) if (y.do === 'take' && y.at === s.at && y.what === s.what) n += y.n; if (n > (w.things[s.at].holds?.[s.what] ?? 0)) { none++; break; } } }); const took = (w, q) => { const s = q.plan?.steps[0]; return s?.do === 'take' && q.plan.from === 'work' ? [s.at, s.what] : null; };
   try {
     for (let h = 0; h < days * 24; h++) {
@@ -150,7 +169,7 @@ const long = (n, days) => (seed) => {
   } finally { stop(); }
   if (people(p).length < n) wrong ??= `${n - people(p).length} are gone`; if (Object.values(p.w.squads).length) wrong ??= 'a squad by itself'; const l = lost(p); const out = { rest: (100 * resting) / light, spare: (100 * spare) / light, idle: (100 * idle) / light, missed, dry: (100 * dry) / nights, cold: (100 * cold) / nights, none: (100 * none) / trips };
   return { ...out, bad: wrong ?? l ?? (missed ? `${missed} meals missed` : out.idle > 1 ? `${out.idle.toFixed(1)}% at rest while something was short` : out.dry + out.cold > 1 ? `${out.dry.toFixed(1)}% dry and ${out.cold.toFixed(1)}% cold nights` : none ? `${none} times more was promised than there is` : n === 30 && out.rest > 80 ? `${out.rest.toFixed(0)}% at rest` : n > 4 && out.spare < 10 ? `${out.spare.toFixed(0)}% spare` : n === 2 && out.spare < 1 ? 'no spare hour' : null) ?? undefined };
-};
+});
 const spoken = (l) => { const of = (k) => l.map((x) => x[k] ?? 0); const m = (k) => of(k).reduce((a, b) => a + b, 0) / l.length; return `at rest ${m('rest').toFixed(0)}% of the daylight, ${Math.max(...of('rest')).toFixed(0)}% at most; that and what waits, the yard, ${m('spare').toFixed(0)}%, ${Math.max(...of('spare')).toFixed(0)}% at most and ${Math.min(...of('spare')).toFixed(0)}% at least; at rest while something was short ${m('idle').toFixed(1)}%; nights without water ${m('dry').toFixed(1)}%, cold ${m('cold').toFixed(1)}%; ${of('missed').reduce((a, b) => a + b, 0)} meals missed; ${m('none').toFixed(1)}% of trips for nothing.`; };
 
 /* ---- time ---- */
@@ -190,7 +209,7 @@ const LIST = [
   ['nobody stands about while something is short', 9, standing, (l) => `${Math.max(...l.map((x) => x.long ?? 0))} ticks at most.`],
   ['a copy at any moment, near', 4, copy(true)], ['a copy at any moment, far', 6, copy(false)], ['what is kept beside a world changes nothing, near', 12, kept(true)], ['what is kept beside a world changes nothing, far', 12, kept(false)],
   ['a full basket for a week: no heaps, nothing lost', 24, fullUp, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} on the ground at most, for ${Math.max(...l.map((x) => x.late ?? 0))} hours, sticks for ${Math.max(...l.map((x) => x.left ?? 0))}; ${least(l, 'end')} of 10 in the basket at the end, half of them.`], ['a camp without a store: all in their arms', 24, without], ['a house and no store, three people for a week: no heaps of sticks', 12, housed, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} sticks on the ground at most, for ${Math.max(...l.map((x) => x.left ?? 0))} hours.`], ['one axe at a time', 12, axes, (l) => `${least(l, 'n')} axes after two days, half of them.`],
-  ['thirty days of twelve people: nothing is begun unasked', 8, unasked], ['to the nearest store with room, from the nearest that has it', 24, nearest], ['a shelter and a store, marked with bare hands', 16, marked, (l) => `half of them after ${least(l, 'h')} hours.`], ['raw meat is cooked, and no meal before', 16, raw], ['what a camp keeps fits into what it has', 40, fit], ['the road and the yard of an older game stand', 12, oldRoad],
+  ['thirty days of twelve people: nothing is begun unasked', 8, unasked], ['to the nearest store with room, from the nearest that has it', 24, nearest], ['a shelter and a store, marked with bare hands', 16, marked, (l) => `half of them after ${least(l, 'h')} hours.`], ['raw meat is cooked, and no meal before', 16, raw], ['hungry beside a store of raw meat', 20, besideMeat, (l) => `${Math.min(...l.map((x) => x.made ?? 0))} cooked at least, hunger ${Math.max(...l.map((x) => x.worst ?? 0))} at most after three days`], ['fish is kept and eaten like berries', 16, fishes], ['a spear for a hunter', 12, spears, (l) => `${l.map((x) => x.n).join(' ')} spears after two days`], ['what a camp keeps fits into what it has', 40, fit], ['the road and the yard of an older game stand', 12, oldRoad],
   ['30 people for 64 days', 40, long(30, 64), spoken], ['two people for 16 days', 24, long(2, 16), spoken], ['four people for 16 days', 24, long(4, 16), spoken], ['twelve people for 24 days', 16, long(12, 24), spoken], ['40 people for 24 days', 8, long(40, 24), spoken],
   ['near and far, 10 days of twelve people', 4, alike2, (l) => l.map((x) => `${JSON.stringify(Object.values(x.a ?? {}))}/${JSON.stringify(Object.values(x.b ?? {}))}`).join(' ')],
 ];
