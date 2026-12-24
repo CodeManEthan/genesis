@@ -59,17 +59,17 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   const calm = () => p.evaluate(() => new Promise((ok) => { let was = null; let since = performance.now(); const t0 = since; const f = () => { const now = document.querySelector('.gw-acts')?.innerText ?? ''; const t = performance.now(); if (now !== was) { was = now; since = t; } if (t - since > 380 || t - t0 > 2500) ok(); else setTimeout(f, 40); }; f(); }));
   /** What can be done from here, by its button or from behind More or Make. Whether it was done. What the page did is held against what was written on the button. */
   const act = async (t) => {
-    await shut(); for (let tries = 0; tries < 3; tries++) {
+    const why = []; await shut(); for (let tries = 0; tries < 3; tries++) {
       await calm(); await p.evaluate(() => { window.__did = window.__down = null; });
-      if (!await p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].some((e) => __is(e, t) && e.getAttribute('aria-disabled') !== 'true'), t)) { if (!await bring(p, t, keys)) { await run(4); continue; } h.presses++; await sleep(100); }
-      const at = await find(p, t, true); if (!at) { await shut(); continue; }
-      const said = await p.evaluate((t, x, y) => { const e = document.elementFromPoint(x, y)?.closest('button'); return e && __is(e, t) ? { do: e.dataset.do, line: e.dataset.line, what: e.dataset.what, text: e.innerText.replace(/\n+/g, ' | ') } : null; }, t, at.x, at.y); if (!said) continue;
+      if (!await p.evaluate((t) => [...document.querySelectorAll('.gw-acts button')].some((e) => __is(e, t) && e.getAttribute('aria-disabled') !== 'true'), t)) { if (!await bring(p, t, keys)) { why.push('neither here nor behind More'); await run(4); continue; } h.presses++; await sleep(100); }
+      const at = await find(p, t, true); if (!at) { why.push('gone again'); await shut(); continue; }
+      const said = await p.evaluate((t, x, y) => { const e = document.elementFromPoint(x, y)?.closest('button'); return e && __is(e, t) ? { do: e.dataset.do, line: e.dataset.line, what: e.dataset.what, text: e.innerText.replace(/\n+/g, ' | ') } : null; }, t, at.x, at.y); if (!said) { why.push(`something else lies over it: ${await p.evaluate((x, y) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 120), at.x, at.y)}`); continue; }
       if (!keys) await tap(at.x, at.y); else if (at.key && !await p.$('.gw-over')) await key(at.key); else if (await focus(t)) await key('Enter'); else { await shut(); continue; }
       await sleep(120); if (await p.$('.gw-put')) { h.presses++; if (!await settle(p, keys)) { await run(4); continue; } }
-      const { did, down } = await p.evaluate(() => ({ did: __did, down: __down })); if (!did) { h.missed++; continue; }
+      const { did, down } = await p.evaluate(() => ({ did: __did, down: __down })); if (!did) { why.push('pressed, and nothing came of it'); h.missed++; continue; }
       if (!keys && down && down.line !== said.line) { /* the button became another one as the thumb came down: it is held to what stood on it then */ h.slipped++; if (did.kind !== down.do || (down.what && did.what && down.what !== did.what)) h.wrong.push(`"${down.text}" (${down.line}) did ${did.kind} ${did.what ?? ''}`); await over(400); continue; }
       if (did.kind !== said.do || (said.what && did.what && said.what !== did.what)) h.wrong.push(`"${said.text}" (${said.line}) did ${did.kind} ${did.what ?? ''}`); return said.text;
-    } return null;
+    } /* for the message, when whoever plays cannot go on without it */ const { me } = await see(); h.why = `${why.join('; ')}. By the rules: ${G.offersOf(h.w, me, G.parts).filter((o) => new RegExp(t).test(o.act.kind)).map((o) => `${o.act.kind} ${o.rank ?? 5} ${o.whyNot?.key ?? 'can be done'}`).join(', ') || 'not offered'}, ${JSON.stringify({ at: G.placeOf(h.w, me), load: me.load, plan: me.plan?.why.key ?? null, woke: h.w.t - me.woke, hour: G.hourOf(h.w.t) })}`; return null;
   };
 
   /* ---- getting about ---- */
