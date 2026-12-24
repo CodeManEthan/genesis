@@ -357,7 +357,7 @@ function next(w: World, p: Person): Plan | null {
     if (x.town !== mine || x.trip || x.puller || !x.holds || !loads(x.holds) || !ours(x.at) || !usable(w, land, c, x.at)) continue; if (steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25) || peopleOf(w, mine).some((q) => q.plan?.slot === `hands/cart-${x.id}`)) continue; // somebody is loading it, or fetching it
     const l = stow({ ...h, stores: stores.filter((s) => reach(w, land, x.at, s.at, 'cart')) }, both(x), x.at); if (l.length) return plan('hands/cart', [{ do: 'go', to: x.at }, { do: 'hitch', at: x.id }, ...l, { do: 'unhitch' }], `hands/cart-${x.id}`);
   }
-  if (p.load.meat) { const f = nearest(thingsOf(w, land, 'hands/fire'), (x) => x.at, c, (x) => burning(w, x) && x.light!.to - w.t > 100 && apart2(x.at, c) <= 900 && ours(x.at) && usable(w, land, c, x.at)); if (f) return plan('hands/cook', [{ do: 'go', to: beside(w, p, f.at) }, { do: 'act', act: { kind: 'hands/cook', on: f.id, need: 100, own: 1 } }]); }
+  if (p.load.meat) { const f = nearest(thingsOf(w, land, 'hands/fire'), (x) => x.at, c, (x) => burning(w, x) && (x.light!.to < 0 || x.light!.to - w.t > 100) && apart2(x.at, c) <= 900 && ours(x.at) && usable(w, land, c, x.at)); if (f) return plan('hands/cook', [{ do: 'go', to: beside(w, p, f.at) }, { do: 'act', act: { kind: 'hands/cook', on: f.id, need: 100, own: 1 } }]); }
   if (kept && loads(p.load)) { // all of it but the meal they still have to eat today
     const g = { ...p.load }; if (p.ate < dayOf(w.t)) { const k = EDIBLE.find((x) => g[x]); if (k) g[k]!--; } const l = stow(h, g, c); if (l.length) return plan('hands/home', l);
   }
