@@ -1,7 +1,8 @@
 // The rules of `deer`: where they are, what scares them, the throw, the unwatched hunt, and how they come back. `node scripts/game/deer.check.mjs [part of a row's name]`, after a build.
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { DAY, G, L, Play as Plain, middle, rows, surveyFor as measured, worked } from './play.mjs';
+import { DAY, G, L, WIDE, Play as Plain, middle, rows, surveyFor as measured, worked } from './play.mjs';
 import { homestead } from './homestead.mjs';
+import { HOWS, doorsOf, put as fence, ringOf, within } from './fenced.mjs';
 
 /** Measured once for all who ask, in the folder `run.mjs` names. */
 const surveys = new Map(); const dir = process.env.GENESIS_SURVEYS;
@@ -102,6 +103,57 @@ const shared = (seed) => {
 /** Taken over in the middle of a hunt that nobody saw: free to do something else at once. */
 const taken = (seed) => { const p = new Play(seed).met(); p.watch(false); const x = bank(p)[0]; if (!x) return { none: 1 }; p.put(move(p.b, G.stand(p.w, L, x.at))).set(p.b, { by: null, hand: 'spear', load: {}, plan: { from: 'work', why: { key: 'work/hunt' }, steps: [{ do: 'act', act: { kind: 'hands/hunt', on: x.id, need: 2400, own: 1, trade: 'hunter' } }], gone: 0, start: 0, slot: `hunt/${x.id}` } }); p.be(p.b); p.watch(); p.run(20); return p.me?.id !== p.b ? { bad: 'not taken over' } : p.me.plan?.steps[0]?.act?.kind === 'hands/hunt' ? { bad: 'stands there, hunting nothing' } : {}; };
 
+/* ---- fences ---- */
+/** Somebody who goes from one side of a group to the other, again and again. */
+const chased = (p, x, times, each) => { for (let k = 0; k < times; k++) { const c = near(p, p.w.things[x.id]); const at = [2, -2, 2 * WIDE, -2 * WIDE].map((d) => c + d).filter((i) => openAt(p.w, L, i))[k % 4] ?? c; p.put(move(p.a, at)); for (let t = 0; t < 120; t += 5) { p.run(5); const bad = each(); if (bad) return bad; } } return null; };
+/** A fence closed round a group, with a gate in it or with a gap: who gets out, and who gets in. They stay as many as they were, stand on nothing that is shut, and move about. */
+const pen = (seed) => {
+  let out = 0; let into = 0; for (const how of HOWS) {
+    const p = new Play(seed).met(); p.be(p.a); const x = bank(p)[0]; if (!x) return { none: 1 }; const c = x.at; const ring = ringOf(p, c, 7); const [door] = doorsOf(p, c, 7, c); if (door === undefined) return { none: 1 }; const n = deer(p).length; fence(p, ring, how, door); const inside = (q) => within(c, 7, near(p, q)); const pens = new Set(deer(p).filter(inside).map((q) => q.id)); const seen = new Map([...pens].map((i) => [i, new Set()])); let left = 0;
+    const each = () => { for (const q of deer(p)) { const i = near(p, q); if (!openAt(p.w, L, i, 'beast')) return `${q.id} on shut ground`; seen.get(q.id)?.add(i); if (inside(q) !== pens.has(q.id)) { if (how !== 'gap') return `${q.id} got ${pens.has(q.id) ? 'out' : 'in'}`; if (pens.has(q.id)) left++; else into++; } } return deer(p).length < n ? 'one is gone' : null; };
+    const lap = () => { for (let t = 0; t < 1600; t += 20) { p.run(20); const bad = each(); if (bad) return bad; } return null; }; p.put(move(p.a, p.at(p.b))); const bad = lap() ?? chased(p, x, 8, each) ?? (how === 'gap' ? null : (p.put(move(p.a, p.at(p.b))), lap())); if (bad) return { bad: `${how}: ${bad}` }; if (how !== 'gap' && [...seen.values()].some((l) => l.size < 2)) return { bad: `${how}: one never stirs` }; if (how === 'gap' && !left) return { bad: 'none finds the gap' }; out += left;
+  } return { out, into };
+};
+/** A fence that runs right beside where one grazes, with its gate a step away: it keeps to its side and still goes about. */
+const beside = (seed) => {
+  for (const how of HOWS.slice(0, 2)) {
+    const p = new Play(seed); let n = 0; for (const x of deer(p)) { const q = [3, -3, 3 * WIDE, -3 * WIDE].map((d) => x.at + d).map((c) => [c, doorsOf(p, c, 4, x.at)[0]]).find(([c, door]) => door !== undefined && apart2(door, x.at) === 1 && within(c, 4, x.at)); if (!q) continue; const v = new Play(seed); v.watch(); const [c, door] = q; fence(v, ringOf(v, c, 4), how, door); const spots = new Set(); let off = false; n++;
+      for (let t = 0; t < 4800; t += 20) { v.run(20); const at = near(v, v.w.things[x.id]); if (runs(v, v.w.things[x.id])) { off = true; break; } if (!openAt(v.w, L, at, 'beast') || !within(c, 4, at)) return { bad: `${how}: ${x.id} on ${openAt(v.w, L, at, 'beast') ? 'the other side' : 'shut ground'}` }; spots.add(at); } if (!off && spots.size < 2) return { bad: `${how}: ${x.id} never stirs` }; if (n > 2) break; } if (!n) return { none: 1 };
+  } return {};
+};
+/** Woods inside a fence with nobody in them, and a group beside it that is driven: none ends up in there but through a gap. */
+const driven = (seed) => {
+  let into = 0; for (const how of HOWS) {
+    const p = new Play(seed).met(); p.be(p.a); const x = bank(p)[0]; if (!x) return { none: 1 }; const l = woodsBy(p, x.at); const c = l.find((i) => apart2(i, x.at) >= 324 && apart2(i, x.at) <= 700 && !deer(p).some((q) => within(i, 10, near(p, q)))); if (c === undefined) return { none: 1 }; const [door] = doorsOf(p, c, 6, x.at); if (door === undefined) return { none: 1 }; fence(p, ringOf(p, c, 6), how, door);
+    const back = p.w.t; const from = G.worldText(p.w); for (let k = 0; k < 24; k++) { p.w = G.worldFrom(from); p.w.t = back + k; const c0 = near(p, p.w.things[x.id]); p.put(move(p.a, c0 + Math.sign((x.at % WIDE) - (c % WIDE)))); for (let t = 0; t < 160; t += 5) { p.run(5); if (deer(p).some((q) => within(c, 7, near(p, q)))) { if (how !== 'gap') return { bad: `${how}: one got in` }; into++; break; } } }
+  } return { into };
+};
+const woodsBy = (p, c) => { const g = G.gridOf(p.w, L).ground; const l = []; for (let i = 0; i < g.length; i++) if (g[i] === 'w' && sideOf(p.w, L, i) === sideOf(p.w, L, c) && G.reach(p.w, L, c, i, 'beast')) l.push(i); return l.sort((a, b) => apart2(a, c) - apart2(b, c) || a - b); };
+/** A fence closes while they run: each stays on the side it came from, and stops. */
+const cutOff = (seed) => {
+  const p = new Play(seed); const x = facing(p, 12); if (!x) return { none: 1 }; p.give('world/go', G.stand(p.w, L, near(p, x))).run(1); for (let i = 0; i < 400 && !runs(p, p.w.things[x.id]); i++) p.run(1); if (!runs(p, p.w.things[x.id])) return { none: 1 }; p.give('world/stop', 0).run(4); const c = p.w.things[x.id].n.from; fence(p, ringOf(p, c, 6)); const herd = deer(p).filter((q) => q.n.t1 > p.w.t && G.openAt(p.w, L, q.n.from, 'beast')); const side = new Map(herd.map((q) => [q.id, within(c, 6, q.n.from)])); let cut = 0; for (const q of herd) if (within(c, 6, q.at) !== side.get(q.id)) cut++;
+  for (let t = 0; t < 900; t += 3) { p.run(3); for (const [i, was] of side) { const at = near(p, p.w.things[i]); if (within(c, 6, at) !== was || !openAt(p.w, L, at, 'beast')) return { bad: `${i} ran through it` }; } } return [...side.keys()].some((i) => runs(p, p.w.things[i])) ? { bad: 'one runs on' } : { cut };
+};
+/** The place where people live closed in, and all the deer shot: they come back to the woods outside, and to none that are closed in. */
+const inTown = (seed) => {
+  const p = new Play(seed); const { home } = surveyFor(seed).places; const r = 9; fence(p, ringOf(p, home, r), 'gate', doorsOf(p, home, r, home)[0]); const y = bank(p).at(-1); if (!y) return { none: 1 }; const gate = doorsOf(p, y.at, 6, home)[0]; const pen = within(home, 17, y.at) || gate === undefined ? null : y.at; if (pen) fence(p, ringOf(p, pen, 6), 'gate', gate); for (const x of deer(p)) if (x.id !== y.id || !pen) G.apply(p.w, 'deer', [{ do: 'gone', id: x.id }], p.bag); const part = G.PARTS.deer.part; const kept = pen ? 1 : 0;
+  let first = 0; for (let d = 1; d <= 36; d++) { p.w.t += DAY; G.apply(p.w, 'deer', part.dawn(p.w, L), p.bag); const l = bank(p); if (l.some((x) => x.id !== y.id && (within(home, r + 1, x.at) || (pen && within(pen, 7, x.at))))) return { bad: 'one came to be inside a fence' }; if (l.length > MOST) return { bad: 'too many' }; if (!first && l.length > kept) first = d; } return !first || first > 21 ? { bad: `none for ${first || 36} days` } : { first, pen: kept };
+};
+/** The very woods to which the first would come back, inside a fence with a gate: it comes to others. */
+const elsewhere = (seed) => {
+  const days = (p, n, each) => { const part = G.PARTS.deer.part; for (const x of deer(p)) G.apply(p.w, 'deer', [{ do: 'gone', id: x.id }], p.bag); for (let d = 1; d <= n; d++) { p.w.t += DAY; G.apply(p.w, 'deer', part.dawn(p.w, L), p.bag); const out = each(d); if (out !== undefined) return out; } return null; };
+  const p = new Play(seed); const c = days(p, 21, () => bank(p)[0]?.at); if (c === null) return { bad: 'none comes back' }; const q = new Play(seed); const door = doorsOf(q, c, 5, c)[0]; if (door === undefined) return { none: 1 }; fence(q, ringOf(q, c, 5), 'gate', door); let n = 0; const bad = days(q, 30, () => { n = Math.max(n, bank(q).length); return deer(q).some((x) => within(c, 6, x.at)) ? 'one came to be behind the gate' : undefined; }); return bad ? { bad } : n ? {} : { bad: 'none comes back to other woods' };
+};
+/** Marks all over the bank of home. For a house none comes back near one; for a road, a fence or something to be taken down they come as ever. */
+const marked = (seed) => {
+  for (const [name, n] of [['house', { what: 'house' }], ['road', { what: 'road' }], ['fence', { what: 'fence' }], ['down', { what: 'house', down: 'x1', all: 12 }]]) {
+    const p = new Play(seed); for (const x of deer(p)) G.apply(p.w, 'deer', [{ do: 'gone', id: x.id }], p.bag); for (let v = 3; v < G.HIGH; v += 7) for (let u = 3; u < WIDE; u += 7) { const at = v * WIDE + u; p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at, more: { town: null, holds: {}, room: 0, n: { built: 0, ...n, ...(name === 'road' || name === 'fence' ? { cells: String(at), line: 1 } : {}) } } }]); }
+    const part = G.PARTS.deer.part; let first = 0; for (let d = 1; d <= 36 && !first; d++) { p.w.t += DAY; G.apply(p.w, 'deer', part.dawn(p.w, L), p.bag); if (bank(p).length) first = d; } if (name === 'house' ? first : !first || first > 21) return { bad: `${name}: ${first ? `back after ${first} days` : 'none comes back'}` };
+  } return {};
+};
+/** People who walk up and down by a fence with a group inside: they have nowhere to go, and that is asked again and again. */
+const penCost = (seed) => { const p = new Play(seed).met(); const x = bank(p)[0]; if (!x) return { ms: 0 }; fence(p, ringOf(p, x.at, 4)); const by = p.near(x.at, (c) => openAt(p.w, L, c) && !within(x.at, 5, c)); for (let i = 0; i < 300; i++) p.put(['family', { do: 'join', name: `N${i}`, born: -400, look: i, trait: 'hardy', land: L, at: by, town: p.p(p.a).town }]); for (const q of G.peopleOf(p.w)) q.mask = 1; p.watch(); const part = G.PARTS.deer.part; const go = () => { const t = worked(); for (let k = 0; k < 4000; k++) { p.w.t++; G.apply(p.w, 'deer', part.tick(p.w, L), p.bag); } return (worked() - t) / 4000; }; go(); return { ms: go() }; };
+
 await rows(import.meta.url, [
   ['the woods, before anybody comes', 100, lie, (l) => `${middle(l.map((x) => x.n ?? 0))} in a land, the nearest ${middle(l.map((x) => x.far ?? 0)).toFixed(0)} cells from home, ${Math.max(...l.map((x) => x.far ?? 0)).toFixed(0)} at most`],
   ['two days, no stray', 10, strays], ['straight at them', 60, straight, (l) => `They run at ${middle(l.filter((x) => x.least).map((x) => x.least)).toFixed(1)} cells`], ['a few steps at a time', 60, steps, most(0.1)], ['the button, with a spear', 60, sneak('spear'), most(0.05)], ['the button, with a bow', 40, sneak('bow'), most(0.05)], ['calm again', 40, calm],
@@ -109,4 +161,6 @@ await rows(import.meta.url, [
   ...['near', 'far', 'closed'].flatMap((k) => [[`five deer wear out a spear, ${k}`, 10, wear(k), (l) => (k === 'near' ? `${l.reduce((n, x) => n + (x.misses ?? 0), 0)} misses cost nothing` : '')], [`five deer with a bow, ${k}`, 6, wear(k, 'bow')]]),
   ['a hunt nobody saw', 30, sum], ['hunters by themselves, near', 16, alone(true), got('near')], ['hunters by themselves, far', 16, alone(false), got('far')],
   ['a year, open', 60, years('near'), back], ['a year, closed', 12, years('closed'), back], ['a squad that nobody steers', 40, march, (l) => `they run at ${middle(l.filter((x) => x.least).map((x) => x.least)).toFixed(1)} cells`], ['a tool on the belt, full arms, and dusk', 20, tools], ['taken over at a hunt', 20, taken], ['several who hunt', 16, shared, (l) => `${Math.max(...l.map((x) => x.most ?? 0))} at once at most`], ['the same twice', 30, same], ['what a tick costs', 4, cost, quick],
+  ['a fence round a group: closed, a gate, a gap', 20, pen, (l) => `Only through the gap: seen outside in ${l.filter((x) => x.out).length}.`], ['woods inside a fence, and a group driven beside it', 20, driven, (l) => { const n = l.filter((x) => x.into).length; if (!n) process.exitCode = 1; return `${n ? '' : 'FAILS: '}in through the gap in ${n} of ${l.filter((x) => !x.none).length}, never else.`; }], ['a fence right beside one', 20, beside], ['a fence closes while they run', 40, cutOff, (l) => { const n = l.reduce((a, x) => a + (x.cut ?? 0), 0); if (!n) process.exitCode = 1; return `${n ? '' : 'FAILS: '}${n} were cut off, and stayed on their side.`; }],
+  ['a fence round the place where people live', 40, inTown, (l) => `The first is back after ${middle(l.map((x) => x.first ?? 0))} days in the middle, with one shut in in ${l.filter((x) => x.pen).length}.`], ['woods with a fence and a gate round them', 40, elsewhere], ['marks all over the woods', 20, marked, () => 'Only those for a house keep them away.'], ['what a tick costs beside a closed fence', 4, penCost, quick],
 ]);

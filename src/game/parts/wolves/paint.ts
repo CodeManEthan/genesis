@@ -1,6 +1,7 @@
 import { apart2, hourOf, litAt, openAt, placeOf, thingsOf } from '../../core.ts';
 import type { Cell, Kind, Person, Thing } from '../../types.ts';
 import { HIGH, WIDE } from '../../types.ts';
+import { fencesIn } from '../../building.ts';
 import { CH, CW, cellPx, pxOfTile, type Px } from '../../page/ground.ts';
 import type { PersonAct } from '../../../art-people.ts';
 import type { Painter, Stamp, View } from '../../page/types.ts';
@@ -13,10 +14,12 @@ const stateOf = (v: View, x: Thing): PostState => { const n = (x.light?.to ?? 0)
 const POSE: Record<string, PersonAct> = { 'wolves/post': 'hammer', 'wolves/fill': 'point', 'wolves/smoke': 'warm', 'wolves/block': 'gather', 'wolves/fell': 'chop', 'wolves/wear': 'gather' };
 const FAR_JUMP = 100; // squared cells: further than this in one second nobody saw them go
 
+/** Does a fence stand between the two cells? */
+function fenced(v: View, a: Cell, b: Cell): boolean { const all = fencesIn(v.w, v.land); if (!all || a === b) return false; const du = (b % WIDE) - (a % WIDE); const dv = Math.floor(b / WIDE) - Math.floor(a / WIDE); const m = Math.max(Math.abs(du), Math.abs(dv)); for (let i = 1; i < m; i++) if (all.has(a + Math.round((dv * i) / m) * WIDE + Math.round((du * i) / m))) return true; return false; }
 /** Between two seconds they are on the way from the one cell to the other. */
 function where(v: View, x: Thing): { at: Px; right: boolean; new: number } {
   const from = Number(x.n.from ?? x.at); const since = v.w.t - Number(x.n.t0 ?? 0); const b = cellPx(x.at); const target = typeof x.n.who === 'string' && x.n.who ? v.w.people[x.n.who as Person['id']] : null;
-  const a = cellPx(from); const mid = Math.floor((Math.floor(from / WIDE) + Math.floor(x.at / WIDE)) / 2) * WIDE + Math.floor(((from % WIDE) + (x.at % WIDE)) / 2); const jump = apart2(from, x.at) > FAR_JUMP || (apart2(from, x.at) > 4 && litAt(v.w, v.land, mid)); // never seen to run through a light
+  const a = cellPx(from); const mid = Math.floor((Math.floor(from / WIDE) + Math.floor(x.at / WIDE)) / 2) * WIDE + Math.floor(((from % WIDE) + (x.at % WIDE)) / 2); const jump = apart2(from, x.at) > FAR_JUMP || (apart2(from, x.at) > 4 && litAt(v.w, v.land, mid)) || fenced(v, from, x.at); // never seen to run through a light or a fence
   const k = jump ? 1 : Math.max(0, Math.min(1, since / 20)); const at: Px = [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k)];
   const to = target && target.land === v.land ? cellPx(placeOf(v.w, target))[0] - at[0] : b[0] - a[0]; return { at, right: Math.abs(to) < 2 ? num(x.id) % 2 === 0 : to > 0, new: jump ? Math.min(1, (since + 4) / 16) : 1 };
 }

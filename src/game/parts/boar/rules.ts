@@ -4,6 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Ground, type Kind, type LandId, type Offer, type Part, type Person, type PartEntry, type PersonId, type PlayerId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tick, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, PACE, SLANT, STRAIGHT, apart2, dayOf, field, gridOf, heartOf, holdsYet, isDark, isGrown, litAt, openAt, paceOf, peopleIn, pickOf, placeOf, pathOf, reach, sideOf, steered, storeBy, thingsOf, type Mode } from '../../core.ts';
+import { fencesIn, squeezed } from '../../building.ts';
 import { harms } from '../../closed.ts';
 import { FULL as BUSY, armed, frees, full, has, needs, wields } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -88,7 +89,7 @@ const go = (w: World, x: Thing, is: 'back' | 'walk' | 'round' | 'run' | 'charge'
 /** The cells of a walk of his, both ends in it; null when there is no way or it is too long. */
 function wayTo(w: World, land: LandId, from: Cell, to: Cell, most = 40): Cell[] | null {
   if (!openAt(w, land, to, 'beast') || !openAt(w, land, from, 'beast')) return null; const f = field(w, land, to, from, 'beast'); if (f[from] >= 0x3fffffff) return null; const out = [from];
-  for (let c = from; c !== to;) { let n = c; const u = c % WIDE; const v = Math.floor(c / WIDE); for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const y = c + dv * WIDE + du; if (u + du >= 0 && v + dv >= 0 && u + du < WIDE && v + dv < HIGH && f[y] < f[n]) n = y; } if (n === c || out.length > most) return null; out.push(n); c = n; }
+  for (let c = from; c !== to;) { let n = c; const u = c % WIDE; const v = Math.floor(c / WIDE); for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const y = c + dv * WIDE + du; if (u + du >= 0 && v + dv >= 0 && u + du < WIDE && v + dv < HIGH && f[y] < f[n] && !squeezed(w, land, c, y)) n = y; } if (n === c || out.length > most) return null; out.push(n); c = n; }
   return out;
 }
 const home = (w: World, land: LandId, k: Lie, x: Thing): Effect => { const l = wayTo(w, land, x.at, k.lair); return l && l.length > 1 ? go(w, x, 'back', l) : be(w, x, 'stand', l ? 0 : 200); };
@@ -98,7 +99,7 @@ export function chargeOf(w: World, land: LandId, k: Lie, from: Cell, through: Ce
   const m = Math.max(Math.abs(du), Math.abs(dv)); const way = [from]; let on = minds(w, land, from);
   for (let i = 1; i < 12; i++) {
     const u = (from % WIDE) + Math.trunc((i * du) / m); const v = Math.floor(from / WIDE) + Math.trunc((i * dv) / m); if (u < 0 || v < 0 || u >= WIDE || v >= HIGH) break; const c = v * WIDE + u; if (apart2(c, from) > FIRE) break;
-    if (treeAt(w, land, k, c) || !openAt(w, land, c, 'beast')) return { way, stops: true }; const his = minds(w, land, c); if ((on && !his) || apart2(c, k.home) <= FIRE) break; on ||= his; way.push(c);
+    if (treeAt(w, land, k, c) || !openAt(w, land, c, 'beast') || squeezed(w, land, way[i - 1], c)) return { way, stops: true }; const his = minds(w, land, c); if ((on && !his) || apart2(c, k.home) <= FIRE) break; on ||= his; way.push(c);
   }
   return { way, stops: false };
 }
@@ -211,10 +212,10 @@ function first(w: World, land: LandId): Effect[] {
 function hour(w: World, land: LandId, isNear: boolean): Effect[] {
   const l = first(w, land); if (l.length || isNear) return l; const x = boarOf(w, land); const k = x && lieOf(w, land); if (!x || !k) return NONE; if (plotOf(w, land).state === 2) return [{ do: 'gone', id: x.id }]; return x.at === k.lair && x.n.is === 'stand' ? NONE : [be(w, x, 'stand', 0, {}, k.lair)];
 }
-/** The fields he digs in: close to the thicket, with no fence by them, the oldest first. */
+/** The fields he digs in: close to the thicket, with no fence by them or round them, the oldest first. */
 export function fieldsBy(w: World, land: LandId, k: Lie): Thing[] {
-  const l: Thing[] = []; for (const t of Object.values(w.towns)) if (t.land === land) l.push(...others.food.fields(w, t.id)); if (!l.length) return l; const fences = thingsOf(w, land, 'away/fence');
-  return l.filter((f) => f.land === land && apart2(f.at, k.at) <= 128 && !fences.some((q) => apart2(q.at, f.at) <= 9)).sort((a, b) => no(a.id) - no(b.id));
+  const l: Thing[] = []; for (const t of Object.values(w.towns)) if (t.land === land) l.push(...others.food.fields(w, t.id)); if (!l.length) return l; const fences = thingsOf(w, land, 'away/fence'); const round = !!fencesIn(w, land);
+  return l.filter((f) => f.land === land && apart2(f.at, k.at) <= 128 && !fences.some((q) => apart2(q.at, f.at) <= 9) && (!round || reach(w, land, k.lair, f.at, 'beast'))).sort((a, b) => no(a.id) - no(b.id));
 }
 function dawn(w: World, land: LandId): Effect[] {
   const l = first(w, land); if (l.length) return l; const day = dayOf(w.t); const out: Effect[] = []; thingsOf(w, land, 'boar/bush').forEach((x, i) => { const left = Number(x.n.left); if (left < FULL && pickOf(w.seed, 'boar/bush', `${land}|${i}`, day, 4) === 0) out.push({ do: 'set', id: x.id, set: { n: { left: left + 1 } } }); });
