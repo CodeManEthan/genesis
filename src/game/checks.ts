@@ -19,3 +19,4 @@ export { miscounted } from './parts/work/claims.ts';
 export { uncounted } from './parts/hands/carried.ts';
 export { larderBy, larderOf } from './parts/life/larder.ts';
 export { GROWS } from './parts/hands/rules.ts';
+export * as deer from './parts/deer/rules.ts';

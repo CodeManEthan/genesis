@@ -69,7 +69,7 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
 /* Whose plan may have become another, or be a step further, since somebody last asked: so that whoever keeps count of the plans need not look at everybody each time.
  * `stir` names one of them. `shuffled` says it may be anybody, and that is always safe. Whatever changes `plan`, `steps`, `by`, `stays`, `down` or `load` calls one of the two. */
 const stir = (w: World, p: Person): void => { const l = listsOf(w).stirred.get(p.land); if (l && (l.who[l.who.length - 1] !== p || l.read === l.who.length) && l.who.push(p) > 2000) listsOf(w).stirred.delete(p.land); };
-const shuffled = (w: World): void => { moves.folk++; listsOf(w).stirred.clear(); };
+const shuffled = (w: World): void => { moves.folk++; lists.get(w)?.stirred.clear(); }; // lists that are not made yet have nothing in them to forget
 /** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
 export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); shelves.delete(w); glows.delete(w); begun++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
@@ -595,8 +595,8 @@ export function drop(w: World, p: Person): void {
 }
 export function take(w: World, p: Person, by: Person['by']): void {
   for (const q of steered(w)) if (q.by === by) letGo(w, q); // what they were told to do they finish, then they think for themselves
-  settle(w, p); p.by = by; p.mask = 0; const s = p.plan?.steps[0]; // a piece of work goes on under the new hands, a walk does not
-  if (p.plan && s && (s.do === 'act' || s.do === 'sleep')) { p.plan = { ...p.plan, steps: [s] }; delete p.plan.slot; } else p.plan = null; hands(w); // another plan: whoever keeps count of what the old one promised sees that it is gone
+  settle(w, p); p.by = by; p.mask = 0; const s = p.plan?.steps[0]; // a piece of work goes on under the new hands, a walk does not, nor a hunt that nobody saw: whoever is steered goes after a deer they see
+  if (p.plan && s && (s.do === 'sleep' || (s.do === 'act' && s.act.kind !== 'hands/hunt'))) { p.plan = { ...p.plan, steps: [s] }; delete p.plan.slot; } else p.plan = null; hands(w); // another plan: whoever keeps count of what the old one promised sees that it is gone
 }
 
 /* ---- squads ---- */

@@ -174,7 +174,6 @@ function offersFor(w: World, p: Person): Offer[] {
   if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
   for (const what of ['axe', 'spear'] as const) if (!has(p, what)) { const cost = TOOLED[what]!; const lack = lacks(w, p, cost); add({ kind: `hands/${what}`, on: c, need: 160, own: 1 }, 9, { make: 'hands', cost, ...(lack ? { whyNot: lack } : {}) }); }
   { const lack = lacks(w, p, { seed: 1 }); add({ kind: 'hands/plant', on: c, need: 100, own: 1 }, 9, { make: 'spot', give: { k: 'hands/plant', d: {} }, cost: { seed: 1 }, ...(lack ? { whyNot: lack } : {}) }); }
-  if (letter === 'w') add({ kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 6, armed(p) ? free : { whyNot: say('hands/needs-spear') });
   if (p.hand !== 'sack' && p.back !== 'pack') add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9, { make: 'hands', ...(p.hand === 'torch' ? { say: say('hands/sack-out') } : {}), ...(p.pulls ? { whyNot: say('hands/let-go') } : letter !== '.' ? { whyNot: say('hands/no-grass') } : {}) }); // that the torch goes out is said before it is chosen
   if (p.back !== 'pack') add({ kind: 'hands/pack', on: c, need: 600, own: 1 }, 6, { make: 'hands', ...(p.back === 'yoke' ? { say: say('hands/pack-yoke') } : {}), cost: { hide: 2 }, ...(sum(toHand(w, p), 'hide') >= 2 ? {} : { whyNot: needs('hide', 2) }) });
   for (const [x, d] of by) if (d <= 4 && x.pull && !x.puller && !p.pulls) give('hands/hitch', x.id, { at: x.id }, 4);
@@ -239,10 +238,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     case 'hands/tool-take': { const what = TOOLS[act.data ?? -1]; return near && what ? outOf(w, p, x!, bestIn(x!, what)) : []; }
     case 'hands/tool-put': { const what = TOOLS[act.data ?? -1]; return near && what && (x!.kind === 'life/store' || x!.pull) ? into(p, x!, what) : []; }
     case 'hands/plant': return typeof act.on !== 'number' || !close(act.on, 4) || unfit(w, p, 'hands/plant', act.on) ? [] : [{ do: 'pay', at: p.id, cost: { seed: 1 }, then: [{ do: 'thing', kind: 'hands/sapling', land, at: act.on, more: { ...owner(p), n: { day: dayOf(w.t) } } }] }];
-    case 'hands/hunt': {
-      if (letter !== 'w' || !armed(p)) return []; const down = frees(w, p); if (down.length) return [...down, heap(p, c, { meat: 2, hide: 1 })]; const meat = Math.min(2, Math.max(0, roomy(w, p, 'meat'))); const hide = Math.min(1, Math.max(0, roomy(w, p, 'hide') - meat)); const rest: Goods = { ...(meat < 2 ? { meat: 2 - meat } : {}), ...(hide ? {} : { hide: 1 }) };
-      return [...(meat ? [{ do: 'goods', at: p.id, what: 'meat', n: meat } as const] : []), ...(hide ? [{ do: 'goods', at: p.id, what: 'hide', n: 1 } as const] : []), ...(loads(rest) ? [heap(p, c, rest)] : [])];
-    }
+    case 'hands/hunt': return others.deer.hunt(w, p, act);
     case 'hands/sack': return letter !== '.' || p.hand === 'sack' || p.back === 'pack' || p.pulls ? [] : [...laidDown(w, p), { do: 'person', who: p.id, set: { hand: 'sack' } }];
     case 'hands/pack': { const l = toHand(w, p); return p.back === 'pack' || sum(l, 'hide') < 2 ? [] : [...pay(l, 'hide', 2), { do: 'person', who: p.id, set: { back: 'pack' } }]; }
     case 'hands/down': { // on the ground, until what they still have takes no more room than `data` pieces of wood: what can be eaten is kept longest
@@ -424,7 +420,7 @@ export const part: Part = {
   name: 'hands', version: 3, text, upgrade,
   things: { heap: { label: 'Pile' }, fire: { label: 'Fire' }, path: { label: 'Path' }, cart: { label: 'Cart' }, lying: { label: 'Something lying here' }, sapling: { label: 'Planted tree' } },
   offers: (w, p) => told(w, p, offersFor(w, p)), fits: (w, p, k, at) => unfit(w, p, k, at), ready, entry, next,
-  done: (w, p, act) => { const l = done(w, p, act); return act.kind === 'hands/hunt' && l.length && !has(p, 'bow') ? [...l, ...wears(w, p, 'spear')] : l; }, // whoever has a bow uses that
+  done,
   helps: (_w, p, kind) => (kind === 'hands/fell' ? quick(p, 'axe') : kind === 'hands/hunt' && !has(p, 'bow') ? quick(p, 'spear') : 100),
   hour: (w, land) => [...thingsOf(w, land, 'hands/heap').filter((x) => !x.holds || !loads(x.holds)), ...(w.t % DAY === DAY - HOUR ? thingsOf(w, land, 'hands/fire').filter((x) => x.n.night) : [])].map((x) => ({ do: 'gone', id: x.id })), // at 6, when everybody by it is up, a fire for the night leaves nothing behind
   dawn(w, land) { // rest, as long as `homes` does not see to it

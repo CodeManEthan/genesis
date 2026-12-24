@@ -3,6 +3,7 @@ import { loads, peopleIn, whereIs } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { cellPx, letterAt } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
+import { JOB } from '../../page/words.ts';
 import { JOBS, WIDE, type Job, type Level, type Person, type Thing, type World } from '../../types.ts';
 import { ROW, mate, over, wellSpot } from './rules.ts';
 import { FINE, levelAt, type Fine } from './table.ts';
@@ -12,7 +13,7 @@ const LEVELS = ['', 'good', 'master'] as const;
 /** What somebody is best at, if they are good at anything. */
 export function best(p: Person): { job: Job; level: Level } | null { let b: Job | null = null; for (const j of JOBS) if ((p.practice[j] ?? 0) > (b ? p.practice[b]! : 0)) b = j; const level = b ? levelAt(p.practice[b]!) : 0; return b && level ? { job: b, level } : null; }
 /** 'Good builder, learning to fish'. */
-export const standing = (w: World, p: Person): { is: string; learns: Job | null } => { const b = best(p); const aim = offers.jobs.jobOf(w, p.id); return { is: b ? `${LEVELS[b.level]} ${b.job}` : 'beginner', learns: aim && (!b || aim !== b.job) ? aim : null }; };
+export const standing = (w: World, p: Person): { is: string; learns: Job | null } => { const b = best(p); const aim = offers.jobs.jobOf(w, p.id); return { is: b ? `${LEVELS[b.level]} ${JOB[b.job]}` : 'beginner', learns: aim && (!b || aim !== b.job) ? aim : null }; };
 
 /** Where somebody stands, in pixels of the valley. */
 const feet = (p: Person): [number, number] => { const [x, y] = cellPx(0); return [x - 8 + Math.floor(p.u / 256), y - 4 + Math.floor(p.v / 512)]; };

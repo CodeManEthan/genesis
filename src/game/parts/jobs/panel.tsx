@@ -10,7 +10,7 @@ import { best, muchOf, standing } from './paint.ts';
 import { siteGrade } from './rules.ts';
 
 const Row = ({ is, rest, children }: { is: string; rest?: 1; children: React.ReactNode }) => <div className={rest && 'gw-rest'}><dt>{is}</dt><dd>{children}</dd></div>;
-const LEARNS: Record<Job, string> = { forager: 'learning to gather', hunter: 'learning to hunt', fisher: 'learning to fish', builder: 'learning to build' };
+const LEARNS: Record<Job, string> = { forager: 'learning to farm', hunter: 'learning to hunt', fisher: 'learning to fish', builder: 'learning to build' };
 /** What they can make that others cannot. */
 const CAN: Record<Job, readonly [good: string, master: string]> = {
   forager: ['faster at berries than most', 'medicine, which gets somebody up who cannot walk'], hunter: ['faster at hunting than most', 'a bow'],

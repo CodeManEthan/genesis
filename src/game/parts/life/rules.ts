@@ -158,8 +158,10 @@ function without(w: World, land: LandId, fed: readonly Effect[]): Effect[] {
   return out;
 }
 /** Somebody comes to whoever is left alone. */
+/** One grown person left at most, whatever children there are: children alone cannot do anything for years. */
+const few = (w: World, all: readonly Person[]): boolean => { let n = 0; for (const p of all) if (isGrown(w, p) && ++n > 1) return false; return all.length > 0; };
 function company(w: World, land: LandId): Effect[] {
-  const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (all.length !== 1 || s.comes < 0 || day < s.comes || !seen(w)) return [];
+  const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (!few(w, all) || s.comes < 0 || day < s.comes || !seen(w)) return [];
   const p = all[0]; const t = w.towns[p.town]; const at = heartOf(w, t); if (t.land !== land) return [];
   const pick = (what: string, n: number) => pickOf(w.seed, 'life/comes', what, day, n); const name = nameFor(w.seed, 'comes', day, [p.name]);
   return [{ do: 'join', name, born: day - 5 * YEAR - pick('born', 5 * YEAR + 1), look: pick('look', 1_000_000), trait: TRAITS[pick('trait', TRAITS.length)], land, at: stand(w, land, at), town: t.id },
@@ -168,8 +170,8 @@ function company(w: World, land: LandId): Effect[] {
 
 function hour(w: World, land: LandId): Effect[] {
   const today = dayOf(w.t); const who = peopleIn(w, land).filter((p) => p.ate < today); const out = who.length ? meals(w, land, who) : []; if (who.length) out.push(...without(w, land, out));
-  const s = sliceOf(w); const all = peopleOf(w).length; const slice = { ...s }; const m = meeting(w, land); if (m.length) slice.met = 1; const f = fallen(w, land); if (f[0]?.do === 'slice') slice.down = (f[0].value as Slice).down;
-  if (all === 1 && s.comes < 0) slice.comes = today + 2 + pickOf(w.seed, 'life/comes', 'day', today, 2); else if (all !== 1) slice.comes = -1; // the next dawn but one, or but two
+  const s = sliceOf(w); const all = few(w, peopleOf(w)); const slice = { ...s }; const m = meeting(w, land); if (m.length) slice.met = 1; const f = fallen(w, land); if (f[0]?.do === 'slice') slice.down = (f[0].value as Slice).down;
+  if (all && s.comes < 0) slice.comes = today + 2 + pickOf(w.seed, 'life/comes', 'day', today, 2); else if (!all) slice.comes = -1; // the next dawn but one, or but two
   if (s.pile && slice.met) slice.pile = null; // from an older game: it stays where it is, one more store of theirs
   if (s !== NEW || slice.comes >= 0 || slice.down.length) if (JSON.stringify(slice) !== JSON.stringify(s)) out.push({ do: 'slice', value: slice });
   out.push(...m.filter((e) => e.do !== 'slice')); if (slice.down.length) out.push(...sendFor(w, land)); return out;

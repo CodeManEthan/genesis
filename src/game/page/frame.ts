@@ -9,7 +9,7 @@ import { DAY, HOUR, WIDE, type Cell, type Goal, type LandId, type Person, type P
 import { PAINTERS } from '../parts/painters.ts';
 import { aimPic, bannerPic, barPic, dotPic, goalPic, grown, hearthPic, wornPic } from '../parts/life/art.ts';
 import { figureOf, lookOf, markPic, markerTip, personPic, settled, sharedLook, shinePic, type Dressed } from './crowd.ts';
-import { CH, CW, cellPx, spotOf, tileOf, type Px } from './ground.ts';
+import { CH, CW, cellPx, spotOf, standsAt, tileOf, type Px } from './ground.ts';
 import { isThere } from './towns.ts';
 import { FULL_PEOPLE, OWN_LOOKS, PASS_MS, STEPS, type Steps } from './settings.ts';
 import type { Frame, Painter, Pic, Reach, Shift, Stamp, View } from './types.ts';
@@ -129,7 +129,7 @@ export function makeFramer(steps: Steps = STEPS) {
     list.sort((a, b) => a[1] - b[1]); const shown = list.map(([p]) => p); if (!wide) spread(w, shown, o.dt); const here = new Set(shown);
     const where = (p: Person): { gx: number; gy: number } => { return tileOf(...spot(bodies.get(p.id) ?? body(w, p))); };
     const rafts = new Set<unknown>(); for (const p of shown) { const s = p.plan?.steps[0]; if (s?.do === 'act' && carried(bodies.get(p.id)!)) rafts.add(s.act.on); }
-    const things: Thing[] = []; for (const x of thingsOf(w, land)) { if (rafts.has(x.id)) { things.push(x); continue; } if (x.puller && w.people[x.puller]) { if (here.has(w.people[x.puller])) things.push(x); continue; } const [px, py] = cellPx(x.at); if (px > x0 - 90 && px < x1 + 90 && py > y0 - 40 && py < y1 + 110) things.push(x); else if (x.light) { const r = 35 * x.light.r + PAST; if (px > x0 - r && px < x1 + r && py > y0 - r / 2 && py < y1 + r / 2) past.lamps.push(x); } } // as far as it dims another that can still be seen
+    const things: Thing[] = []; for (const x of thingsOf(w, land)) { if (rafts.has(x.id)) { things.push(x); continue; } if (x.puller && w.people[x.puller]) { if (here.has(w.people[x.puller])) things.push(x); continue; } const [px, py] = standsAt(w, x); if (px > x0 - 90 && px < x1 + 90 && py > y0 - 40 && py < y1 + 110) things.push(x); else if (x.light) { const r = 35 * x.light.r + PAST; if (px > x0 - r && px < x1 + r && py > y0 - r / 2 && py < y1 + r / 2) past.lamps.push(x); } } // as far as it dims another that can still be seen
     const rank = new Map(shown.map((p, i) => [p, i]));
     const v: Seen = {
       w, land, me, reach: rung, shown, things, map, clock: o.clock, dark: darkAt(w.t + o.ahead), box: { x0, y0, x1, y1 }, full: o.full ?? (rung === 'close' ? FULL_PEOPLE : 0), goal: o.goal, dots: o.dots, aim: o.aim ?? null, work: o.work ?? null, mark: wideMark(cam.zoom), past, at: (c) => { const [x, y] = cellPx(c); return tileOf(x, y); }, where,

@@ -89,7 +89,7 @@ function dawn(w: World, land: LandId): Effect[] {
   /* the water and the woods fill up again, and the net is full */
   for (const x of thingsOf(w, land, 'jobs/reach')) if (Number(x.n.left) < LINE.holds) out.push({ do: 'set', id: x.id, set: { n: { left: Math.min(LINE.holds, Number(x.n.left) + LINE.back) } } });
   for (const x of thingsOf(w, land, 'jobs/run')) if (Number(x.n.left) < SNARE.holds) out.push({ do: 'set', id: x.id, set: { n: { left: Math.min(SNARE.holds, Number(x.n.left) + SNARE.back) } } });
-  for (const x of thingsOf(w, land, 'jobs/net')) { const old = thingsOf(w, land, 'hands/heap').find((y) => y.at === x.at && y.town === x.town && !y.trip); const n = HAUL - (old?.holds?.food ?? 0); if (n > 0) out.push(old ? { do: 'goods', at: old.id, what: 'food', n } : { do: 'thing', kind: 'hands/heap', land, at: x.at, more: { town: x.town, holds: { food: n } } });
+  for (const x of thingsOf(w, land, 'jobs/net')) { const old = thingsOf(w, land, 'hands/heap').find((y) => y.at === x.at && y.town === x.town && !y.trip); const n = HAUL - (old?.holds?.fish ?? 0); if (n > 0) out.push(old ? { do: 'goods', at: old.id, what: 'fish', n } : { do: 'thing', kind: 'hands/heap', land, at: x.at, more: { town: x.town, holds: { fish: n } } });
     if (n > 0) out.push({ do: 'news', weight: x.n.hauled ? 1 : 2, who: [], at: x.at, land, say: say('jobs/hauled', { n }) }); if (n > 0 && !x.n.hauled) out.push({ do: 'set', id: x.id, set: { n: { hauled: 1 } } }); }
   return out;
 }
@@ -184,7 +184,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null) return []; const land = p.land; const c = placeOf(w, p); const out: Offer[] = []; const grown = isGrown(w, p); const by = thingsOf(w, land).filter((x) => near(w, land, x.at, c, 16)); const g = gridOf(w, land).ground;
   const add = (act: Act, rank: number, no: Say | null, more: Partial<Offer> = {}): void => { out.push({ act, say: say(act.kind), ...more, ...(no ? { whyNot: no } : {}), rank: no ? 9 : rank }); };
   for (const x of by) if (apart2(x.at, c) <= BY) {
-    if (x.kind === 'jobs/reach') add({ kind: 'jobs/line', on: x.id, need: LINE.need, own: 1, trade: 'fisher' }, 3, holdsYet(w, p, 'food') < 1 ? FULL : Number(x.n.left) < 1 ? say('jobs/fished-out') : null);
+    if (x.kind === 'jobs/reach') add({ kind: 'jobs/line', on: x.id, need: LINE.need, own: 1, trade: 'fisher' }, 3, holdsYet(w, p, 'fish') < 1 ? FULL : Number(x.n.left) < 1 ? say('jobs/fished-out') : null);
     if (x.kind === 'jobs/run' && grown) add({ kind: 'jobs/snare', on: x.id, need: SNARE.need, own: 1, trade: 'hunter' }, 3, holdsYet(w, p, 'meat') < 1 ? FULL : Number(x.n.left) < SNARE.load ? say('jobs/no-game') : null);
   }
   if (!grown) return out;
@@ -215,7 +215,7 @@ const at = (w: World, p: Person, act: Act, kind: Kind, d: number): Thing | null 
 const rough = (w: World, p: Person, act: Act): Thing | null => { const x = typeof act.on === 'string' ? w.things[act.on] : null; return x && MENDS[x.kind] && x.n.grade === 'rough' && x.land === p.land && near(w, p.land, x.at, placeOf(w, p), 16) ? x : null; };
 const left = (x: Thing | null): number => Number(x?.n.left ?? 0);
 function ready(w: World, p: Person, act: Act): boolean {
-  if (act.kind === 'jobs/line') return left(at(w, p, act, 'jobs/reach', HAND)) > 0 && holdsYet(w, p, 'food') > 0;
+  if (act.kind === 'jobs/line') return left(at(w, p, act, 'jobs/reach', HAND)) > 0 && holdsYet(w, p, 'fish') > 0;
   if (act.kind === 'jobs/snare') return left(at(w, p, act, 'jobs/run', HAND)) >= SNARE.load && holdsYet(w, p, 'meat') > 0;
   if (act.kind === 'jobs/mend') { const x = rough(w, p, act); return !!x && levelOf(p, MENDS[x.kind]!.trade) > 0; }
   const what = act.kind.slice(5) as Fine; const f = FINE[what]; if (!f) return true; if (levelOf(p, f.trade) !== 2 || !covers(toHand(w, p, placeOf(w, p)), f.cost)) return false;
@@ -230,7 +230,7 @@ function gives(w: World, p: Person, got: readonly (readonly [Good, number])[]): 
 function done(w: World, p: Person, act: Act): Effect[] {
   const land = p.land; const c = placeOf(w, p); if (!ready(w, p, act)) return [];
   switch (act.kind) {
-    case 'jobs/line': { const x = at(w, p, act, 'jobs/reach', HAND)!; const n = Number(x.n.taken) + 1; return [{ do: 'set', id: x.id, set: { n: { left: left(x) - 1, taken: n % 4 } } }, ...gives(w, p, n % 4 ? [['food', 1]] : [['food', 1], ['oil', 1]])]; }
+    case 'jobs/line': { const x = at(w, p, act, 'jobs/reach', HAND)!; const n = Number(x.n.taken) + 1; return [{ do: 'set', id: x.id, set: { n: { left: left(x) - 1, taken: n % 4 } } }, ...gives(w, p, n % 4 ? [['fish', 1]] : [['fish', 1], ['oil', 1]])]; }
     case 'jobs/snare': { const x = at(w, p, act, 'jobs/run', HAND)!; const n = Number(x.n.taken) + 1; return [{ do: 'set', id: x.id, set: { n: { left: left(x) - SNARE.load, taken: n % 2 } } }, ...gives(w, p, n % 2 ? [['meat', 1]] : [['meat', 1], ['hide', 1]])]; }
     case 'jobs/mend': { const x = rough(w, p, act)!; return [{ do: 'ask', k: MENDS[x.kind]!.ask, d: x.id }]; }
     case 'jobs/row': {

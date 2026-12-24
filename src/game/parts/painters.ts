@@ -23,5 +23,6 @@ import { painters as family } from './family/paint.ts';
 import { painters as chiefs } from './chiefs/paint.ts';
 import { painters as lands } from './lands/paint.ts';
 import { painters as trips } from './trips/paint.ts';
+import { painters as deer } from './deer/paint.ts';
 
-export const PAINTERS: readonly Painter[] = [life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips].flat();
+export const PAINTERS: readonly Painter[] = [life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer].flat();

@@ -64,7 +64,7 @@ const against = (w: World, town: TownId, sign: 1 | -1): Goods => { const out: Go
 
 /** Can anybody bring it by themselves: by hand, or from another town that has some? */
 export function brought(w: Readonly<World>, t: Town, g: Good): boolean {
-  if (g === MEALS || g === 'water' || g === 'wood' || g === 'withies' || g === 'stone') return true; const W = w as World; if (g === 'hide' && thingsOf(W, t.land, 'jobs/run').length) return true; if (g === 'oil' && thingsOf(W, t.land, 'jobs/reach').length) return true;
+  if (g === MEALS || g === 'water' || g === 'wood' || g === 'withies' || g === 'stone') return true; const W = w as World; if (g === 'hide' && (thingsOf(W, t.land, 'jobs/run').length || thingsOf(W, t.land, 'deer/deer').length)) return true; if (g === 'oil' && thingsOf(W, t.land, 'jobs/reach').length) return true;
   return Object.values(w.towns).some((x) => x.id !== t.id && x.land === t.land && heldOf(w, x.id, g) > 0) || thingsOf(W, t.land, 'hands/heap').some((x) => x.town === t.id && !!x.holds?.[g]);
 }
 
@@ -232,10 +232,10 @@ function source(a: Ask, g: Good, want: number): Source | null {
   if (cap > 0 && (g === MEALS || g === 'withies')) { const many = Math.max(24, Math.ceil(a.n / 2)); let n = 0; const l = cellsBy(w, land, a.at); const food = g === MEALS; for (let i = 0; i < l.length && i < many; i++) { const c = l[i]; if ((food ? pickers(ix, c) : count(ix, `hands/break|${c}`)) || a.minds(w, land, c)) continue; if (food ? toil(c, { kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, cap, MEAL, 'work/gather', `forage/${a.t.id}/${c}`, (k) => ({ [MEALS]: k })) : toil(c, { kind: 'hands/break', on: c, need: 160, own: 1 }, Math.ceil(cap / TWIGS), MEAL, 'work/withies', `withies/${a.t.id}`, (k) => ({ withies: Math.min(k * TWIGS, room(a, 'withies')) }))) break; if (++n === BESTS) break; } }
   if (cap > 0 && g === 'stone') for (const c of others.hands.stonesOf(w, land)) if (sideOf(w, land, c) === a.side && home(a, c) < TOO_FAR) toil(c, { kind: 'hands/stone', on: c, need: 60, own: 1 }, cap, MEAL, 'work/stone', `stone/${a.t.id}`, (k) => ({ stone: k }));
   if (cap > 0 && w.rules.jobs && a.grown) {
-    if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, MEALS) / 2))), MEAL, 'work/line', `line/${x.id}`, (n) => ({ [MEALS]: n, oil: 1 })); }
+    if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'fish') / 2))), MEAL, 'work/line', `line/${x.id}`, (n) => ({ fish: n, oil: 1 })); }
     if (g === 'hide' || (g === MEALS && !hasty(a) && burning(a, a.at))) { // meat is no food before it was at a fire, and that takes too long for whoever is waited for.
       for (const x of thingsOf(w, land, 'jobs/run')) { const left = Math.floor(Number(x.n.left ?? 0) / 3) - count(ix, `jobs/snare|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/snare', on: x.id, need: 3000, own: 1, trade: 'hunter' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'meat') / 2))), 3, 'work/snare', `snare/${x.id}`, (n) => ({ meat: n, hide: 1 })); }
-      if (a.job === 'hunter' && armed(p) && room(a, 'meat') >= 2 && wanted(a, 'meat') >= 2) { let n = 0; for (const c of cellsBy(w, land, a.at)) { if (a.minds(w, land, c)) continue; if (toil(c, { kind: 'hands/hunt', on: c, need: 4800, own: 1, trade: 'hunter' }, 1, 6, 'work/hunt', `hunt/${a.t.id}/${c}`, () => ({ meat: 2, ...(room(a, 'hide') > 2 ? { hide: 1 } : {}) })) || ++n === BESTS) break; } }
+      if (armed(p) && room(a, 'meat') >= 2 && wanted(a, 'meat') >= 2) { let n = 0; for (const x of others.deer.nearest(w, land, a.side, a.at)) { if (x.n.down || count(ix, `slot|hunt/${x.id}`)) continue; toil(x.at, { kind: 'hands/hunt', on: x.id, need: HUNT, own: 1, trade: 'hunter' }, 1, 3, 'work/hunt', `hunt/${x.id}`, () => ({ meat: 2, ...(room(a, 'hide') > 2 ? { hide: 1 } : {}) })); if (++n === 2) break; } } // two pieces count as one: they are not eaten before somebody has cooked them
     }
   }
   if (g === 'wood' && a.grown && has(p, 'axe')) { // a trunk is only cut down where all of it is wanted, with what lies about already
@@ -414,7 +414,7 @@ const NEEDED: readonly Good[] = [...new Set(Object.values(BUILDS).map((k) => k.o
 /* ---- the yard ---- */
 /** Where the pieces of a yard stand, round about its store: fences, racks, stones at a door. Whoever puts one up stands there. */
 const PLOTS = [[-5, 3], [-4, 4], [5, 3], [4, 4], [-6, 1], [6, 1], [-6, -1], [6, -1], [-5, -3], [5, -3], [-3, -4], [3, -4], [-2, 5], [2, 5], [-7, 2], [7, 2], [-7, -2], [7, -2], [-4, -5], [4, -5], [0, 6], [-1, -5], [1, -5], [0, -6]] as const;
-export const PIECES = PLOTS.length; const OVER: readonly string[] = ['work/yard', 'work/road', 'hands/heap', 'hands/lying']; // what may lie where a piece stands: a piece does not go away for a heap
+export const PIECES = PLOTS.length; const OVER: readonly string[] = ['work/yard', 'work/road', 'hands/heap', 'hands/lying', 'deer/deer']; // what may lie where a piece stands: a piece does not go away for a heap, and a deer goes by itself
 export function plotOf(w: Readonly<World>, land: LandId, at: Cell, k: number, things: readonly Thing[] = thingsOf(w as World, land)): Cell | null {
   const [du, dv] = PLOTS[k % PIECES]; const u = (at % WIDE) + du; const v = Math.floor(at / WIDE) + dv; const c = v * WIDE + u; const W = w as World; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || gridOf(W, land).ground[c] !== '.' || !openAt(W, land, c) || sideOf(W, land, c) !== sideOf(W, land, at)) return null;
   return things.some((x) => !OVER.includes(x.kind) && (x.at === c || x.door === c || x.shut?.some((q) => apart2(q, c) <= 2))) || things.some((x) => x.kind === 'work/road' && x.way!.cells.includes(c)) ? null : c;
@@ -473,6 +473,7 @@ const noOf = (town: number, tops: number, q: number, mark = 0): number => -(((ma
 const stateOf = (w: World, t: Town): number => { let k = 0; for (const x of thingsOf(w, t.land, 'homes/site')) if (x.town === t.id) k = (k * 31 + num(x.id) * 7 + Number(x.n.built ?? 0) * 101 + Math.floor((x.room ?? 0) * 4) * 13 + 1) % 65_521; return k; };
 /** What others cannot do and they can: the jobs they are a master of, and whether they have an axe. Such a person looks for themselves at what is asked for, and what they find nothing of nobody else would. */
 const topsOf = (w: World, p: Person): number => { let k = 0; if (w.rules.jobs) for (const j of JOBS) if ((p.practice[j] ?? 0) > 0) k = k * 2 + (others.jobs.level(w, p.id, j) === 2 ? 1 : 0); else k *= 2; return k * 2 + (has(p, 'axe') ? 1 : 0); };
+const HUNT = 2400; // ticks for one deer where nobody sees it
 const JOBS: readonly Job[] = ['forager', 'hunter', 'fisher', 'builder'];
 const lineNo = (a: Ask, q: number): number => noOf(num(a.t.id), q >= SITE && q <= FOURTH ? a.tops : q === WOOD ? a.tops % 2 : 0, q, about(q) ? a.mark : 0);
 /** Is it about what is being built, or about the whole list? */

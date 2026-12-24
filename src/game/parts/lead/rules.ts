@@ -472,7 +472,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
     if (!h.by) for (const b of own) for (const i of b.who) if (works(w.people[i])) out.push(give(i, null)); return [...out, ...kept(d)];
   };
   switch (e.k) {
-    case 'lead/come': { const p = person(x.who); return me && me.down === null && p && p !== me && !comes(w, me, p) ? more(me, [p.id]) : []; }
+    case 'lead/come': { const p = person(x.who); const h = page ? person(x.with) : me; return h && h.down === null && p && p !== h && !comes(w, h, p) ? more(h, [p.id]) : []; } // from the page: whoever has just been found goes with whoever found them
     case 'lead/raise': { const h = person(x.leader); if (!h || !isLeader(w, h.id) || h.down !== null || (h.squad && !ledBy(w, h.id)) || !Number.isInteger(x.n) || x.n < 1 || x.n > MOST_SQUAD - 1) return []; const who = raised(w, h, h.stays ?? h.town, Math.min(x.n, MOST_SQUAD - (ledBy(w, h.id)?.who.length ?? 1))); return who.length ? more(h, who) : []; }
     case 'lead/part': { const p = person(x.who); const q = p && squadOf(w, p.id); if (!p || !q || p.trip) return []; if (q.who[0] === p.id) return [{ do: 'squad', id: q.id, drop: [p.id] }, ...(!p.by && works(p) ? [give(p.id, null)] : [])]; belongs(w, d, p.id, [p.id]); const h = q.who[0]; const st = d.s.stands[h]; if (st) { const who = st.who.filter((i) => i !== p.id); if (q.who.length <= 2 && !Object.values(w.squads).some((y) => y.under === q.id)) put(d, h, null); else put(d, h, { ...st, who, well: wellOf(w, who) }); } return [{ do: 'squad', id: q.id, drop: [p.id] }, ...(!p.by && p.plan?.from === 'lead' ? [give(p.id, null)] : []), ...kept(d)]; }
     case 'lead/order': { const q = typeof x.squad === 'string' && Object.hasOwn(w.squads, x.squad) ? w.squads[x.squad as SquadId] : null; return q && goodTold(x) && !w.people[q.who[0]].trip ? order(q, x) : []; }
@@ -528,6 +528,8 @@ export const part: Part = {
 };
 export const offers = {
   mayLead: isLeader, why: comes, joins, question,
+  /** Can one more go with them? */
+  room(w: World, who: PersonId): boolean { const q = squadOf(w, who); return (!q || q.who[0] === who) && (q ? q.who.length - 1 : 0) < follow(w, w.people[who]); },
   /** Not to be sent to bed or home at dusk: whoever leads them is steered and up, or they were told to go on through the night. */
   keepsUp(w: World, who: PersonId): boolean { let q = squadOf(w, who); if (!q || q.order.do === 'camp') return false; q = topOf(w, q); const h = w.people[q.who[0]]; if (h.by) return !others.homes.asleep(w, h.id); const st = sliceOf(w).stands[h.id]; return !!st && !st.rests && st.night === 1; },
 };

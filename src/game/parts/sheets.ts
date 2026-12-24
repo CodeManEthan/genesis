@@ -23,5 +23,6 @@ import { sheets as family } from './family/sheet.tsx';
 import { sheets as chiefs } from './chiefs/sheet.tsx';
 import { sheets as lands } from './lands/sheet.tsx';
 import { sheets as trips } from './trips/sheet.tsx';
+import { sheets as deer } from './deer/sheet.tsx';
 
-export const SHEETS: readonly Sheet[] = [life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips].flat();
+export const SHEETS: readonly Sheet[] = [life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer].flat();

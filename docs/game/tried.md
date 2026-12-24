@@ -1681,3 +1681,148 @@ New rows: life "the other one by name, red only when it is late, and who went wi
 | press.mjs, `find` | of two buttons that do the same, the one that costs no health; waits up to 1.8 s for a place that has just changed | beside "Go to shelter" it pressed "Sleep outside"; what costs health now does nothing for 1.5 s in a place that has just changed |
 
 New: page "of two who stand close the nearer one is tapped"; in buttons, inside "where it is needed before the ground": what costs health answers later in a place that has just changed.
+
+## Deer
+
+### What was tried, and what stands
+
+| Tried | What stands now |
+| --- | --- |
+| Where every deer is, worked out every tick for a list of the land | Only for whoever is near its place, and only in a tick in which somebody is looked at. A second of a quiet land had cost four times what it did; now it is within a tenth, and a save opens in 50 ms again |
+| Woods 12 cells from home, heard from 10 cells | 14 cells, heard from 11.5. From 10 cells one could walk up to 4 before they ran |
+| They run at 9 on the scale of alarm | At 7, which is at six cells for whoever keeps walking |
+| Shoulders as high as somebody's head | As high as their chest |
+| A gray button for whoever has no spear | None. The card of a deer says that a spear or a bow is needed |
+| Practice from the ticks of the throw | It takes one second, so nobody would ever have become a hunter. A throw gives 4 points to a beginner and 1 to anybody better |
+| People nobody steers hunt with what they have in their hand | Nothing gives them a spear, so whoever is a hunter makes one first, of one wood from the store, by `hands/spear` at its price |
+
+Two hunters by themselves bring home 8.9 deer in ten days with somebody watching and 9.1 with nobody, in 16 valleys. A deer takes 2,400 ticks where nobody sees it; it was 4,800 for standing in the woods.
+
+Seven rules were broken on purpose, and the check noticed each: they hear nothing, they run at a whisper, no most, none comes back, three meat for a hit, a bow no better than a spear, a hunt with bare hands.
+
+### What was touched outside the part
+
+| File | What |
+| --- | --- |
+| `types.ts` | `deer` at the end of `PART_NAMES` |
+| `parts/all.ts`, `painters.ts`, `panels.ts`, `sheets.ts`, `icons.ts` | One line each |
+| `offers.ts` | `deer: { nearest, hunt }` in `Offers` and in `PLAIN` |
+| `checks.ts` | The rules of `deer`, for its check |
+| `core.ts` | `take`: a hunt that nobody saw ends when somebody is taken over. It went on for two minutes and brought nothing |
+| `parts/hands/rules.ts` | The offer of `hands/hunt` is gone from `offersFor`; in `done` its case is one call, `others.deer.hunt` |
+| `parts/work/rules.ts` | `armed` imported; one line in `source` after the snares, with the deer as a source; `HUNT`; `hunt` in `TOLD` |
+| `parts/work/words.ts` | `hunt` in `DAYS` and in `text` |
+| `parts/jobs/table.ts` | The row `deer/throw` |
+| `page/ground.ts`, `page/engine.ts`, `page/frame.ts` | `standsAt`: a tap, a card and what is on the screen go by where a deer is seen; the height of one under a finger |
+| `src/Catalog.tsx` | A line in the notes on animals |
+
+### Checks of other parts that this breaks
+
+They look for the button `hands/hunt`, which nobody has any more: whoever is steered goes after a deer.
+
+| Check | Line | Why |
+| --- | --- | --- |
+| `hands`, every offer | 29 | Waits for an offer `hands/hunt` |
+| `hands`, days of hunting against days of berries | 160, 164 | Presses `hands/hunt` until the arms are full. It is never offered, so the row never ends, and `run.mjs` stops the whole file after ten minutes. Every other row holds when it is run by its name |
+| `buttons`, a tool on the belt | 112, 113 | Reads the reason on `hands/hunt`, and there is none |
+| `night`, let go of at dusk, at a hunt | 88 | Begins by pressing `hands/hunt` |
+| `wolves`, a town over there, closed for 200 days | 145 | Allows three food less in a day than there were, meat not counted. One of the three there hunts now: a day may leave four food less and four meat more, and nothing was raided |
+
+Two rows lose one valley each, because the deer take twelve numbers and whoever comes later has others: `night`, a trip in the dark (75 to 79), valley 9, where the squad is longer without a light than the row allows; `jobs`, a day beside somebody better (43 to 45), valley 3, where the two who fish together stand near the one who should be alone.
+
+### Open, with the rule taken
+
+- **How many:** six on a bank at most, two groups of three to begin with, one back on one morning in three.
+- **Closed** they come back too: one switch, `CLOSED` in `rules.ts`.
+- **The far bank** has its own, and whoever hunts only does so on the bank they are on.
+- **No young ones,** and none asleep at night: they go on as by day, unseen beyond the light.
+
+## Family
+
+### What was tried, and what stands
+
+| Tried | What stands now |
+| --- | --- |
+| Who is near whom, looked at four times a day at work and at home | At 6 and at 21, when everybody is home. Far off nobody knows where exactly somebody works, so the same town had its couples on the first day unwatched and on the fifth watched |
+| A chance of one morning in four, by couple, then by town | No chance: a bed, enough to eat, and four days since the couple's last one. Near and far have the same number of people again |
+| Two meals each in the store | It stopped at four people: a town of four holds eight and a half meals before breakfast |
+| One meal each | Nine and ten people, and somebody starved in three valleys of nine |
+| One and a half | 7 or 8 people. One starved in twelve valleys, by the ninth mouth, so there are three children at most for each grown person |
+| "Talk to" first with wood in the arms | Laying it down first, then talking |
+| A child born at dawn, before the meals | The hardy ones among them ate a second meal that morning, which the store card had not said. Now they are born after the meals |
+| The fire of whoever waits as big as any other, to sleep beside | People went to bed by it who should have gone home, and it was warm where nobody had lit anything. It is small, warms nobody, and `night` does not take it for one to lie down by |
+| Two fish for a fisher | One. It takes two minutes to catch one, and the others were done in half of that |
+| "There are deer here" as soon as one is seen | The page shows the last line only, so it pushed off what had just been said, at waking most of all. It waits until nothing has been said for ten seconds |
+| Children alone after both parents died | Nobody could be steered for up to 240 days, and nobody came, because `life` counted heads. It counts grown people now: with one or none left somebody comes, as before to one alone |
+
+How a tribe of two grows is measured in [family](parts/family.md).
+
+### What was touched outside the part
+
+| File | What |
+| --- | --- |
+| `types.ts` | `fish` at the end of `GOODS` and in `FEEDS`; `family` may set `hand`, for the spear of a hunter who is found |
+| `page/goods.ts`, `page/icon.ts`, `page/words.ts`, `parts/work/panel.tsx` | One line each for `fish`; a thing with a name of its own is called by it; what can be eaten is one line in the keeps, so fish is none of its own |
+| `page/words.ts`, `parts/jobs/words.ts`, `parts/jobs/panel.tsx` | Farmer in place of gatherer. The code says `forager` still |
+| `parts/jobs/rules.ts` | The line and the great net give `fish`: four lines |
+| `parts/work/rules.ts` | What a line brings is `fish`; the nearest deer first; a land with deer has leather |
+| `parts/lead/rules.ts` | `lead/come` from the page takes `with`: whoever was found goes with whoever found them |
+| `parts/lead/sheet.tsx` | Fish laid down at the water |
+| `offers.ts`, `parts/lead/rules.ts` | `lead.room`: can one more go with somebody, for the small line on the button |
+| `core.ts`, `shuffled` | Lists that are not made yet are not made only to be emptied: a birth had everybody listed anew |
+| `offers.ts`, `parts/work/rules.ts` | `deer.nearest`: the deer of a bank, the nearest to a store first, kept until one of them is elsewhere |
+| `parts/work/rules.ts`, `OVER` | A piece of a yard may stand where a deer does: a deer goes by itself |
+| `parts/homes/paint.ts` | No pail and no roll of bedding on a child: they are as big as it is |
+| `parts/jobs/paint.ts` | A good farmer on the card, where it said forager |
+| `parts/life/rules.ts` | `few`, and three places that ask it |
+| `parts/night/rules.ts` | `next`: the fire of somebody who waits to be found is nothing to lie down by. Somebody beside it had slept on the ground and been cold |
+| `scripts/game/laws.mjs` | Near and far: a child is compared by health and town, and not by its number, which hangs on how many things were made before it |
+
+### Checks of other parts that this breaks
+
+| Check | Line | Why |
+| --- | --- | --- |
+| `whole.mjs` | 19 | It looks for the word `Gatherer` on the card of jobs, which says `Farmer` now. That is every fourth valley, where the job is this one |
+| `homes`, water for five of eight | 66 | Eight people in three houses of three beds: a ninth is born in the free one, and four go without water where the row counts three |
+| `life`, five hungry days; ten hours at the shaft; one left; nobody left | 47, 53, 76, 81 | They count two people and what two eat, days after there is a bed for a third. With no births in the rules all eight rows hold |
+| `traits`, points in 200 days; four of the hardy; hardy, at work until dusk | 203 to 210 | The same: a child is born, has points of its own and eats |
+| `traits`, the same town near and far | 203 | One valley of forty is 4.7 points apart where 4 are allowed, by a child that is with other people near and far. With no births 3.5 at most |
+| `night`, six days near and far | 123 | It compares the numbers of the people. A child has the number that is next, and how many things were made before it is not the same near and far. `laws.mjs` compared so too |
+| `jobs`, fished and snared empty; what was found by reading; both hands on the page | 116, 127, 178 | They wait for `food` out of the water, where `fish` comes now |
+| `work`, the numbers; the great way of 16; two, twelve, 30 and 40 people | 39, 96, 112, 113 | They count nine, sixteen or two people from the first day to the last. Whoever is born is in the number of the next morning, a quarter of all is more people at the great way, and small ones who work at nothing count as at rest. With no births all six hold; no meal is missed and nobody lacks water with them either |
+| `big.mjs`, closed | 33 | It asks for 5,000 people to the head and says that somebody is gone. Nobody is: 48 are born on the third closed day. A scene with such a word is not measured a second time, as a slow one is, so its times are those of a cold machine. To compare them, `!== 5000` is `< 5000` on a copy |
+| `night`, every button and its price; `wolves`, a day of theirs | 130, 155 | One valley each, 8 of 20 and 50 of 60: the small fire of somebody alone stands where the row wants it dark, and where the wolves walk by night |
+
+### Open, with the rule taken
+
+- **Closed** couples and children go on, and nobody who was found joins: `CLOSED` in `rules.ts`.
+- **Three children for each grown person,** four days between two of one couple: `MOUTHS`, `APART`.
+- **Whoever is found over the river** wants one load, since the shallows let no more through.
+- **A gift** in the arms may be eaten at dawn, when whoever has it slept away from their store.
+- **Nothing on the wide view** says that there are people to be found: their fire and smoke do, for whoever comes by.
+- **Their fire is gone at once** when they come along.
+- **One thing, two names:** the button says "Give 1 berry", and the price below it "1 food", as everywhere else.
+- **A cooked good** has its place in `WISHES` beside the raw one. There is none yet.
+- **A stranger comes to somebody left alone,** as `life` had it before. Whoever is to be found never does.
+
+## Speed with deer and families
+
+`big.mjs`, three runs each in turn with nothing else running, the lowest, the middle and the highest. "Closed" is measured on a copy that allows more than 5,000 people, on both sides.
+
+| Limit | Before | Now | In the middle |
+| --- | --- | --- | --- |
+| Half of the seconds near, 4 ms | 3.6, 3.8, 3.9 | 4.5, 4.8, 5.0 | 26% more |
+| 95 in 100 of them, 15 ms | 16, 16, 17 | 16, 19, 20 | 19% more |
+| Closed for 36 hours, 2,500 ms | 2051, 2068, 2069 | 2184, 2193, 2219 | 6% more |
+| The longest of three closed days, 2,000 ms | 1394, 1432, 1520 | 1452, 1521, 1602 | 6% more |
+| 500 in squads by day, 99 in 100 ticks, 4 ms | 3.2, 3.3, 3.5 | 3.5, 3.6, 3.7 | 9% more |
+| 100 at their own work by day, 99 in 100 ticks, 4 ms | 3.3, 3.3, 3.5 | 3.7, 4.0, 5.0 | 21% more |
+| The longest tick in 240 seconds, 16 ms | 8.9, 8.9, 9.2 | 9.6, 15, 17 | 69% more |
+
+**Not put right:** the first two, the crowd of 100 and the longest tick are more than a tenth slower. About 1 ms in a second goes to deer that live among 500 people and run about once a second. The same machine gave 5 to 7 ms for the old code in other hours, so a single run says little.
+
+On the page at 390 x 844 the crowds hold in two runs of two on both sides: 500 far off at night 52 and 57 pictures a second before, 42 and 51 now.
+
+**What made it faster:** the cells near houses are kept as one list; whoever is quiet is only looked at by deer close by; a land gets its deer without asking about every cell of its woods; those to be found are laid out for a third of the time; the deer nearest to a store are sorted once. The deer and the people laid out in 40 valleys were the same to the byte before and after.
+
+**A second round on the same code**, on that copy, five runs each in turn, the middle one: half 3.8 before and 4.9 now, 95 in 100 16 and 18, the longest tick in 240 seconds 9.2 and 9.7 (highest 16 and 11), closed for 36 hours 2073 and 2125, the longest of three days more 1377 and 1466. From `big.mjs` itself, three runs each: squads by day 3.6 and 4.1, own work by day 4.0 and 4.5. So half of the seconds near, squads by day and own work by day are more than a tenth slower. On the page all lines held in three runs of three on both sides; 500 far off at night had 51 to 57 pictures a second before and 44 to 47 now.

@@ -1,6 +1,6 @@
 import type { PersonState } from '../../../art-people.ts';
 import { BUILDS, builtOf } from '../../building.ts';
-import { filled, fills, peopleIn, placeOf } from '../../core.ts';
+import { filled, fills, isGrown, loads, peopleIn, placeOf } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { GOODS, type Person, type PersonId, type Thing, type ThingId, type TownId, type World } from '../../types.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
@@ -60,13 +60,13 @@ export const fillOf = (x: Thing): Fill => { const n = filled(x); const all = x.r
 
 /** How somebody without a bed, without rest or without water is to be known: a roll on their back, a bent back and a slow drag of the feet, an empty pail. */
 function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
-  if (p.down !== null) return {}; const w = v.w; const at = lying(p); const dry = thirsty(w, p);
+  if (p.down !== null) return {}; const w = v.w; const at = lying(p); const grown = isGrown(w as World, p); const dry = grown && thirsty(w, p); // a pail and a roll are as big as a child
   if (at !== undefined) {
     const x = at ? w.things[at] : null; if (x?.beds) return { hide: true }; const cold = !x || (x.kind !== 'homes/shelter' && !!x.light && x.light.to >= 0 && x.light.to <= w.t); const beat = Math.floor(v.clock * 9 + num(p.id) * 5);
     return { act: 'sleep', ...(dry ? { over: PAIL } : {}), ...(cold && beat % 27 < 8 ? { dx: beat % 2 } : {}) }; // whoever is cold shivers now and then
   }
   if (p.pulls) return {}; /* drawn as one with the cart, by `hands` */ const s = p.mask ? undefined : p.plan?.steps[0]; const n = fills(p.load); const what = GOODS.find((g) => p.load[g]); const bag = p.back === 'pack' || p.hand === 'sack';
-  let sign = seen(v).roofless.has(p.id) ? (p.back === 'pack' ? ROLL_HIGH : ROLL) : undefined; if (dry) sign = both(sign, n ? PAIL_HUNG : PAIL);
+  let sign = grown && seen(v).roofless.has(p.id) ? (p.back === 'pack' ? ROLL_HIGH : ROLL) : undefined; if (dry) sign = both(sign, n ? PAIL_HUNG : PAIL);
   if (s?.do === 'act') {
     const on = s.act.on; const c = typeof on === 'string' ? w.things[on]?.at : on; const dx = c === undefined ? 0 : cellPx(c)[0] - pxOfTile(v.where(p).gx, v.where(p).gy)[0]; const turn = Math.abs(dx) < 3 ? {} : { faceRight: dx > 0 }; const over = sign ? { over: sign } : {};
     if (s.act.kind === 'homes/draw' || s.act.kind === 'homes/drink') return { act: 'tired', ...(s.act.kind === 'homes/draw' ? { over: DIPPING } : {}), faceRight: waterRight(v, p) }; if (s.act.kind === 'hands/hunt') return over; if (s.act.kind === 'hands/pack') return {}; /* their sewing is laid over them, and only one of the two would be seen */

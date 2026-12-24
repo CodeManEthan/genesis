@@ -16,7 +16,7 @@ const Leaders = () => <><Shelf scale={4} of={[
   { name: 'looks at the way ahead', pic: who('ahead', { ...LEAD, view: 'back' }) }, { name: 'looks at the next of them', pic: who('next', { ...LEAD, view: 'front' }) }, { name: 'and the next', pic: who('nexts', { ...LEAD, faceRight: false }) }, { name: 'looks ahead, night', pic: who('ahead', { ...LEAD, view: 'back' }), ground: NIGHT },
   ...[0, 1].map((f) => ({ name: `it is asked about them, ${f + 1}`, pic: ((): Pic => ({ key: `sheet|lead|ask${f}`, w: 72, h: 80, ax: 36, ay: 72, draw: (c, x, y) => { drawPerson(c, x, y, { look: LOOKS.kerchief, faceRight: true, phase: 0 }); askPic(f).draw(c, x, y); } }))() })), { name: 'it is asked, night', pic: askPic(0), ground: NIGHT },
 ]} /></>;
-const LAID = { wood: 'wood', stone: 'stone', food: 'berries', meat: 'meat' };
+const LAID = { wood: 'wood', stone: 'stone', food: 'berries', meat: 'meat', fish: 'fish' };
 const Loads = () => <><Shelf scale={4} of={[
   ...(Object.keys(LAID) as (keyof typeof LAID)[]).flatMap((g) => [0, 1, 2].map((f) => ({ name: `${LAID[g]} laid down at the water, ${f + 1}`, pic: who(`lay${g}${f}`, { act: 'warm', phase: f / 3 }, layOver(g, f), LOOKS.cap) }))), { name: 'laid down, facing left', pic: who('layl', { act: 'warm', faceRight: false }, layOver('wood', 2), LOOKS.cap) }, { name: 'laid down, night', pic: who('laywood2', { act: 'warm', phase: 2 / 3 }, layOver('wood', 2), LOOKS.cap), ground: NIGHT },
 ]} /><Shelf of={[

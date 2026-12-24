@@ -296,7 +296,7 @@ function ahead(w: World, land: LandId): Effect[] {
 function next(w: World, p: Person): Plan | null {
   if (!isDark(w.t) || p.trip || !isAble(w, p)) return null; const { land } = p; const c = placeOf(w, p); const torch = p.hand === 'torch'; const sits = sliceOf(w).watched[mineOf(p)];
   if (sits && sits[0] === p.id && sits[1] === dayOf(w.t)) { const t = w.towns[mineOf(p)]; const q = t.land === land ? watch(w, p, t) : null; if (q) return q; }
-  const by = thingLit(w, land, c); const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
+  const by = lampsOf(w, land).some((x) => burns(w, x) && x.kind !== 'family/loner' && apart2(x.at, c) <= x.light!.r * x.light!.r); /* the small fire of somebody alone is nothing to lie down by */ const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
   if (cold && warmAt(w, land, c, 5)) return plan(w, p, 'night/dry', [{ do: 'wait', ticks: 200 }]);
   const near = by && !cold ? offers.fireBy(w, land, c) : null; const asks = thingsOf(w, land, 'homes/shelter').length > 0 || !!near; const roof = asks ? others.homes.bedBy(w, p.id) ?? others.homes.shelterBy(w, p.id) : null; // with no shelter in the land and no fire by them it is all the same
   if (by && !cold && !roof) { // `homes` puts whoever has a roof under it

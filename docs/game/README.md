@@ -42,7 +42,7 @@ It is played on a phone, with one thumb. It is slow, and there is always somethi
 | --- | --- |
 | **To build from** | [The foundation](foundation.md): the clock, the exact types and functions, the log and the save, who owns what · [The core](core.md): its code, whole · [The survey](survey.md): the land in whole numbers · [The build plan](build.md): what is built when, and what is there after each step |
 | **First** | [Floor](parts/floor.md), then side by side [river](parts/river.md) · [night](parts/night.md) · [homes](parts/homes.md) |
-| **Then** | [work](parts/work.md) · [traits](parts/traits.md) · [jobs](parts/jobs.md) · [lead](parts/lead.md) · [boar](parts/boar.md) · [wolves](parts/wolves.md) |
+| **Then** | [work](parts/work.md) · [traits](parts/traits.md) · [jobs](parts/jobs.md) · [lead](parts/lead.md) · [boar](parts/boar.md) · [wolves](parts/wolves.md) · [deer](parts/deer.md) |
 | | [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
 | | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
 | | [food](parts/food.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) · [trips](parts/trips.md) |

@@ -47,6 +47,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 5 | [chiefs](parts/chiefs.md) | Town leaders and a king | homes, life, work | Many towns with few orders |
 | 5 | [lands](parts/lands.md) | Other lands, side by side in the wide view | life, work | Somewhere else to go |
 | 5 | [trips](parts/trips.md) | Going somewhere together, from two people to hundreds: what they carry, eat and sleep under | lead, night, homes, river, jobs | New towns far off, and everybody in one place when it matters |
+| 5 | [deer](parts/deer.md) | Deer in the woods that hear, look up and run | work, hands, jobs | Hunting is a thing to be good at |
 
 **Trips stand last, and the floor is ready for them from the first day:** meals from what is at hand, hunger that slows before it hurts, staying in another town, stores and carts that belong to a trip, and squads that go with other squads are in the foundation. So a world begun with the floor alone can go on trips later without being changed. `trips` needs `lands` for a road longer than a day and `lead` for more than two people; without them it is a walk in one valley.
 
