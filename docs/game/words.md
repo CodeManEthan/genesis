@@ -134,7 +134,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/pack-yoke` | button |  | Make a backpack |
 | `hands/pack-yoke+` | below |  | No more water pole |
 | `hands/lift` | button | Pick up {what} | Pick up {what} |
-| `hands/lift-store` | button |  | Get {what} from store |
+| `hands/lift-store` | button |  | Take out {what} |
 | `hands/lift-store+` | below |  | {n} of {all} |
 | `hands/lift-basket` | button |  | Take out {what} |
 | `hands/lift-basket+` | below |  | {n} of {all} |
