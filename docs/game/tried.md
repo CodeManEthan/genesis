@@ -1322,7 +1322,7 @@ Seven rules were broken on purpose, and the check noticed each: they hear nothin
 | --- | --- |
 | `types.ts` | `deer` at the end of `PART_NAMES` |
 | `parts/all.ts`, `painters.ts`, `panels.ts`, `sheets.ts`, `icons.ts` | One line each |
-| `offers.ts` | `deer: { game, hunt }` in `Offers` and in `PLAIN` |
+| `offers.ts` | `deer: { nearest, hunt }` in `Offers` and in `PLAIN` |
 | `checks.ts` | The rules of `deer`, for its check |
 | `core.ts` | `take`: a hunt that nobody saw ends when somebody is taken over. It went on for two minutes and brought nothing |
 | `parts/hands/rules.ts` | The offer of `hands/hunt` is gone from `offersFor`; in `done` its case is one call, `others.deer.hunt` |
@@ -1385,6 +1385,9 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | `parts/lead/rules.ts` | `lead/come` from the page takes `with`: whoever was found goes with whoever found them |
 | `parts/lead/sheet.tsx` | Fish laid down at the water |
 | `offers.ts`, `parts/lead/rules.ts` | `lead.room`: can one more go with somebody, for the small line on the button |
+| `core.ts`, `shuffled` | Lists that are not made yet are not made only to be emptied: a birth had everybody listed anew |
+| `offers.ts`, `parts/work/rules.ts` | `deer.nearest`: the deer of a bank, the nearest to a store first, kept until one of them is elsewhere |
+| `parts/work/rules.ts`, `OVER` | A piece of a yard may stand where a deer does: a deer goes by itself |
 | `parts/homes/paint.ts` | No pail and no roll of bedding on a child: they are as big as it is |
 | `parts/jobs/paint.ts` | A good farmer on the card, where it said forager |
 | `parts/life/rules.ts` | `few`, and three places that ask it |
@@ -1417,3 +1420,23 @@ How a tribe of two grows is measured in [family](parts/family.md).
 - **One thing, two names:** the button says "Give 1 berry", and the price below it "1 food", as everywhere else.
 - **A cooked good** has its place in `WISHES` beside the raw one. There is none yet.
 - **A stranger comes to somebody left alone,** as `life` had it before. Whoever is to be found never does.
+
+## Speed with deer and families
+
+`big.mjs`, three runs each in turn with nothing else running, the lowest, the middle and the highest. "Closed" is measured on a copy that allows more than 5,000 people, on both sides.
+
+| Limit | Before | Now | In the middle |
+| --- | --- | --- | --- |
+| Half of the seconds near, 4 ms | 3.6, 3.8, 3.9 | 4.5, 4.8, 5.0 | 26% more |
+| 95 in 100 of them, 15 ms | 16, 16, 17 | 16, 19, 20 | 19% more |
+| Closed for 36 hours, 2,500 ms | 2051, 2068, 2069 | 2184, 2193, 2219 | 6% more |
+| The longest of three closed days, 2,000 ms | 1394, 1432, 1520 | 1452, 1521, 1602 | 6% more |
+| 500 in squads by day, 99 in 100 ticks, 4 ms | 3.2, 3.3, 3.5 | 3.5, 3.6, 3.7 | 9% more |
+| 100 at their own work by day, 99 in 100 ticks, 4 ms | 3.3, 3.3, 3.5 | 3.7, 4.0, 5.0 | 21% more |
+| The longest tick in 240 seconds, 16 ms | 8.9, 8.9, 9.2 | 9.6, 15, 17 | 69% more |
+
+**Not put right:** the first two, the crowd of 100 and the longest tick are more than a tenth slower. About 1 ms in a second goes to deer that live among 500 people and run about once a second. The same machine gave 5 to 7 ms for the old code in other hours, so a single run says little.
+
+On the page at 390 x 844 the crowds hold in two runs of two on both sides: 500 far off at night 52 and 57 pictures a second before, 42 and 51 now.
+
+**What made it faster:** the cells near houses are kept as one list; whoever is quiet is only looked at by deer close by; a land gets its deer without asking about every cell of its woods; those to be found are laid out for a third of the time; the deer nearest to a store are sorted once. The deer and the people laid out in 40 valleys were the same to the byte before and after.

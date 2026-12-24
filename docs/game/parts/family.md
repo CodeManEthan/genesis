@@ -74,7 +74,7 @@ Two people; the script marks each house ahead of need, as a player would, and no
 | Houses in time | 7 or 8 in the middle, 6 to 8 | the same |
 | No new house: three beds | 3 | 3 |
 
-They are a couple on the third day. A free bed waits three days for a child. Two grown people feed six children and no more, so it stops there until the first is grown after 240 days, or until somebody is found. Hungry 1 at most, nobody dead.
+They are a couple on the third day. A free bed waits three days for a child. Two grown people feed six children and no more, so it stops there until the first is grown after 240 days, or until somebody is found. Hungry 2 at most, nobody dead.
 
 **Tried and dropped:** the numbers this began with, three meals each in the store and one morning in 24: two people never had three meals each. Two meals each: it stopped at four people, since a town of four holds eight and a half. One meal each: nine or ten people, and somebody starved in three valleys of nine. One and a half without `MOUTHS`: one starved in twelve, by the ninth mouth. A chance for each couple and morning: near and far had their children on different days.
 
