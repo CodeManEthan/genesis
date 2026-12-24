@@ -33,8 +33,8 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
   const deaf = (i: number): number => { const o = now.own[i]; return o?.hurts && waits(o) ? PRICED : DEAF; };
   const names = (b: Buttons): string => `${b.own.map((o) => (o ? `${read(o)}${o.whyNot ? '-' : ''}` : '')).join('|')}/${b.rest.length}`; const fresh = (o: Offer | null): Offer | null => o && (live.find((q) => read(q) === read(o)) ?? o);
   /** The places as they are to be: at most `most`, and when there is more to do the last of them is for "more", which has the rest. What takes something away again is only ever there. `went`: they have gone some steps, and the best one may come to the first place. */
-  function lay(all: Offer[], went: boolean): Buttons {
-    const l = all.filter((o) => (o.rank ?? 5) < LAST); const n = l.length > most || l.length < all.length ? most - 1 : most; const own: Buttons['own'] = Array.from({ length: n }, (_, i) => { const o = now.own[i]; return (o && l.find((q) => read(q) === read(o))) || null; });
+  function lay(all: Offer[], went: boolean, tight = false): Buttons {
+    const l = all.filter((o) => (o.rank ?? 5) < LAST); const n = tight || l.length > most || l.length < all.length ? most - 1 : most; const own: Buttons['own'] = Array.from({ length: n }, (_, i) => { const o = now.own[i]; return (o && l.find((q) => read(q) === read(o))) || null; });
     const wrong = (o: Offer, i: number): boolean => !!did && did.i === i && undoes(did.o, o); const top = l.slice(0, n);
     const ready = l.filter((o) => !o.whyNot && !wrong(o, 0)); const best = ready.find((o) => !o.hurts || o === l[0]) ?? ready[0]; const had = now.own[0] && own[0];
     /* the first place has come free: the best one takes it, but not from a place it has already. Then it stays empty until they have gone some steps, for whatever came there would be pressed for the one before */
@@ -48,7 +48,7 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
     if (best && best !== own[0] && (!waits(best) || (best.is === 'sleep' && best === l[0] && !had?.is) || (had?.is === 'lay' && best.is !== 'lay' && !best.hurts && (!!best.uses || !!best.cost)) || (went && !(again && !had!.whyNot)))) { const was0 = own[0]; const i = own.indexOf(best); own[0] = best; if (i > 0) own[i] = was0 && !wrong(was0, i) ? was0 : null; else if (was0 && !own.includes(was0)) { const j = own.findIndex((q, j) => j > 0 && !q); if (j > 0) own[j] = was0; } }
     /* what is gray for full hands stands beside what frees them, where nothing that can be pressed has to go for it */
     if (own[0]?.is === 'lay') { const i = own.findIndex((o) => o?.whyNot?.key === 'hands/full'); const by = own[1]; if (i > 1 && (!by || by.whyNot || !now.own.some((o) => o && read(o) === read(by)))) { own[1] = own[i]; own[i] = by ?? null; } }
-    return { own, rest: all.filter((o) => !own.includes(o)) };
+    const rest = all.filter((o) => !own.includes(o)); return rest.length && n === most ? lay(all, went, true) : { own, rest }; // one that may not go to the only free place needs "more", and that needs the last place
   }
   function set(b: Buttons, t: number): void {
     const l = [...b.own.map((o) => (o ? read(o) : '')), ...Array.from({ length: most - b.own.length }, () => (b.rest.length ? '+' : ''))]; l.forEach((k, i) => { const w = was[i]; if (k && w && w.k !== k && t - w.t < PAST) turned[i] = t; if (k) was[i] = { k, t }; }); b.own.forEach((o, i) => { if (o && i > 0) seats.set(read(o), { i, t }); }); now = b;

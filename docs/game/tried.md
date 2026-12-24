@@ -1347,6 +1347,10 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 
 What cost most was not a rule: deleting an empty belt from somebody made whoever it was slow to look up from then on, and after a few minutes that was half of the people near by.
 
+Two buttons in one place: when five things could be done and one of them was not allowed into the only free place, because it would have undone what was just done, "More" came to the last place on top of the button that was there. Neither the finger nor the script got at the lower one. Now "More" has the last place to itself; the buttons check plays 400 rows of presses and finds the old state 654 times.
+
+The whole game was changed in three places, none of them a limit: a trunk counts as a bridge from either bank, over the river the bed asked for is the one by the fire, and a stop says what could not be pressed and what lay over it.
+
 ### Hands and life
 
 #### Checks changed
