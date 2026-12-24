@@ -1,7 +1,7 @@
 /* The plan of a town, drawn with a finger, a mouse or the keys while the world stands still. Everything here is hands and words: what is on the plan is in `plan.ts`, how it looks on the ground in `plan-paint.ts`. */
 import { memo, useEffect, useImperativeHandle, useMemo, useReducer, useRef, type PointerEvent as Point, type Ref } from 'react';
 import { heartOf, placeOf, cellsOf, steered, thingsOf } from '../core.ts';
-import { HIGH, WIDE, type Cell, type LandId, type Say, type Thing, type ThingId, type World } from '../types.ts';
+import { HIGH, WIDE, type Cell, type LandId, type Say, type World } from '../types.ts';
 import type { Engine } from './engine.ts';
 import { cellAt, cellPx, standsAt, type Px } from './ground.ts';
 import { goodPic } from './icon.ts';
@@ -36,13 +36,18 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
 
   /* ---- what is under a finger ---- */
   const far = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  function drawnAt(p: Px): number | null {
-    const [x, y] = ground(p); const z = e.cam().zoom; let best: number | null = null; let bd = NEAR / z; const l = plan.drawn(); for (let i = l.length - 1; i >= 0; i--) { const d = l[i]; const own = d.key === picked.current ? 0.7 : 1; let k = Infinity; if (d.at !== undefined) { const [a, b] = cellPx(d.at); k = body(a, b, d.what === 'house' ? 24 : 12, HIGH_UP[d.what], x, y); } else for (const c of d.cells!) k = Math.min(k, far(cellPx(c), [x, y])); if (k * own < bd) { bd = k * own; best = d.key; } } return best;
-  }
   const body = (a: number, b: number, half: number, high: number, x: number, y: number): number => Math.hypot(Math.max(0, Math.abs(a - x) - half), y > b ? Math.max(0, y - b - 4) : Math.max(0, b - high - y));
-  function thingAt(p: Px): ThingId | null {
-    const [x, y] = ground(p); let best: Thing | null = null; let bd = (NEAR * 0.8) / e.cam().zoom; for (const q of thingsOf(s.w, land)) { if (plan.gone(q)) continue; const what = plan.whatOf(q); let k = Infinity; if (typeof q.n.cells === 'string') for (const c of cellsOf(q)) k = Math.min(k, far(cellPx(c), [x, y]) + 1); else { const [a, b] = standsAt(s.w, q); k = body(a, b, q.beds || what === 'house' ? 24 : 10, q.beds ? 50 : 22, x, y); } if (k < bd && plan.pickable(q)) { bd = k; best = q; } } return best && plan.pickable(best);
+  /** Everything near a finger, the nearest first: what is drawn, and what stands or is marked. On a picture is no way off at all, and of two as near the drawn one comes first. */
+  function around(p: Px): { m: Mine; far: number }[] {
+    const [x, y] = ground(p); const { zoom } = e.cam(); const out: { m: Mine; far: number }[] = []; const near = (m: Mine, k: number, most: number): void => { if (k * zoom < most && !out.some((o) => o.m === m && o.far <= k)) out.push({ m, far: k }); };
+    for (const d of [...plan.drawn()].reverse()) if (d.at !== undefined) { const [a, b] = cellPx(d.at); near(d.key, body(a, b, d.what === 'house' ? 24 : 12, HIGH_UP[d.what], x, y), NEAR); } else near(d.key, Math.min(...d.cells!.map((c) => far(cellPx(c), [x, y]))), NEAR);
+    for (const q of thingsOf(s.w, land)) { if (plan.gone(q)) continue; const id = plan.pickable(q); if (!id) continue; const house = q.beds || plan.whatOf(q) === 'house'; const [a, b] = standsAt(s.w, q); near(id, typeof q.n.cells === 'string' ? Math.min(...cellsOf(q).map((c) => far(cellPx(c), [x, y]))) + 1 : body(a, b, house ? 24 : 10, house ? 50 : 22, x, y), NEAR * 0.8); }
+    out.sort((a, b) => a.far - b.far); return out.filter((o, i) => out.findIndex((q) => q.m === o.m) === i);
   }
+  /** The drawn one that a finger takes hold of: the one that is picked already, or the nearest if that is a drawn one. */
+  const drawnAt = (p: Px): number | null => { const l = around(p); const m = (l.find((o) => o.m === picked.current && o.far <= l[0].far + 6) ?? l[0])?.m; return typeof m === 'number' ? m : null; };
+  /** What a tap picks: the nearest; and tapped there again, the next of those that are as good as under the finger. */
+  const tapAt = (p: Px): Mine | null => { const l = around(p); if (!l.length) return null; const own = l.filter((o, i) => !i || o.far * e.cam().zoom < 12); const i = own.findIndex((o) => o.m === picked.current); return own[(i + 1) % own.length].m; };
 
   /* ---- a hand on the ground ---- */
   const follow = (h: Hand): void => { if (plan.to(cell(tip(h)))) change(); };
@@ -65,9 +70,9 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   }
   function up(q: Point): void {
     fingers.current.delete(q.pointerId); if (fingers.current.size) { pinch.current = null; return; } pinch.current = null; const h = hand.current; if (!h || h.id !== q.pointerId) return; hand.current = null; if (over.current) return; const lost = q.type === 'pointercancel'; const tapped = !h.moved && performance.now() - h.at < QUICK;
-    if (h.does === 'looks') return; if (h.does === 'waits') { if (!lost && !h.moved) { picked.current = drawnAt([h.x, h.y]) ?? thingAt([h.x, h.y]); if (picked.current !== null) see(); change(); } return; }
+    if (h.does === 'looks') return; if (h.does === 'waits') { if (!lost && !h.moved) { picked.current = tapAt([h.x, h.y]); if (picked.current !== null) see(); change(); } return; }
     if (lost) { plan.back(); change(); return; } const t = tool.current;
-    if (h.does === 'draws' && tapped) { const hit = t && isRun(t) ? null : undefined; if (hit === null) { plan.back(); const m = drawnAt([h.x, h.y]) ?? thingAt([h.x, h.y]); if (m !== null) { picked.current = m; tool.current = null; see(); change(); return; } plan.make(t!); } plan.to(cell([h.x, h.y])); } // a short tap means the very spot
+    if (h.does === 'draws' && tapped) { const hit = t && isRun(t) ? null : undefined; if (hit === null) { plan.back(); const m = tapAt([h.x, h.y]); if (m !== null) { picked.current = m; tool.current = null; see(); change(); return; } plan.make(t!); } plan.to(cell([h.x, h.y])); } // a short tap means the very spot
     set();
   }
   /** What is in the hand stays where it is. */
@@ -138,7 +143,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
       <svg className="bm-string" aria-hidden="true"><line ref={string} style={{ display: 'none' }} /></svg>
       <p className={`bm-tag${red ? ' no' : ''}`} ref={tag} role="status" data-why={why?.key ?? (red ? 'round' : gap ? 'gap' : undefined)}>{word}</p>
       <div className="bm-head" ref={head}>
-        <div className="bm-takes" aria-label={PLAN.takes}>{takes.map(([g, n]) => { const h = plan.has(town, g); return <span key={g} data-good={g} data-n={n} data-has={h} className={h < n ? 'short' : ''}><Picture pic={goodPic(g)} scale={2} /><b>{n} {goodName(g)}</b><small>{h} {PLAN.there}</small></span>; })}{!takes.length && <span className="bm-word">{list.length ? PLAN.work : PLAN.title}</span>}</div>
+        <div className="bm-takes" aria-label={PLAN.takes}>{takes.map(([g, n]) => { const h = plan.has(town, g); return <span key={g} data-good={g} data-n={n} data-has={h} className={h < n ? 'short' : ''}><Picture pic={goodPic(g)} scale={2} /><b>{n} {goodName(g)}</b><small>{h} {PLAN.there}</small></span>; })}{!takes.length && <span className="bm-word">{list.some((x) => x.fit && !x.fit.no) ? PLAN.work : PLAN.title}</span>}</div>
         <button className="main" data-do="plan-done" onClick={finish}>{PLAN.done}{keys && <kbd>B</kbd>}</button>
       </div>
       <div className="bm-foot" ref={foot}>

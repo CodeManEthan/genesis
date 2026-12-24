@@ -2,7 +2,7 @@
 import type { Ctx } from '../../art.ts';
 import { cellsOf } from '../core.ts';
 import { ICONS } from '../parts/icons.ts';
-import { crossPic } from '../parts/homes/lines.ts';
+import { badPic, crossPic } from '../parts/homes/lines.ts';
 import { planned } from '../parts/homes/paint.ts';
 import { WIDE, type Cell, type Thing } from '../types.ts';
 import { CH, CW, cellPx, standsAt, type Px } from './ground.ts';
@@ -41,7 +41,7 @@ export function paintPlan(plan: Plan, shown: readonly Shown[], picked: Mine | nu
   const flat: Stamp[] = [], up: Stamp[] = [], over: Stamp[] = []; const tint = new Set<Cell>(); const put = (l: Stamp[], pic: Pic, [x, y]: Px): void => { l.push({ pic, x, y }); }; const rings: Stamp[] = [];
   for (const { d, fit, first, stuck, held } of shown) {
     const own = held || picked === d.key; const ok = !fit?.no; const l = d.cells ?? (d.at === undefined ? [] : [d.at]);
-    if (l.length) { const p = planned(d.what, d.at ?? l, { ok, gates: fit?.gates, bad: fit?.bad }); if (isRun(d.what)) { if (own) for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); if (d.what === 'fence') for (const c of l) put(flat, cellPic(ok ? '#1b6b4a' : '#8f2a22', 0), px(c)); flat.push(...p.flat); up.push(...p.standing); } else { if (own) put(rings, ringPic(WIDTH[d.what] ?? 18), px(l[0])); for (const s of p.standing) up.push({ ...s, pic: outline(s.pic, ok ? FITS : NOT) }); } }
+    if (l.length && held && d.what === 'road') { /* under a finger only its cells: the edge of a way is worked out anew for every shape it has, which takes longer than a picture may */ for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); for (const c of l) put(flat, cellPic(ok ? '#6fbf8c' : '#d97a6c', 0), px(c)); if (fit?.bad !== undefined) put(flat, badPic(), px(fit.bad)); } else if (l.length) { const p = planned(d.what, d.at ?? l, { ok, gates: fit?.gates, bad: fit?.bad }); if (isRun(d.what)) { if (own) for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); if (d.what === 'fence') for (const c of l) put(flat, cellPic(ok ? '#1b6b4a' : '#8f2a22', 0), px(c)); flat.push(...p.flat); up.push(...p.standing); } else { if (own) put(rings, ringPic(WIDTH[d.what] ?? 18), px(l[0])); for (const s of p.standing) up.push({ ...s, pic: outline(s.pic, ok ? FITS : NOT) }); } }
     if (fit?.shut) for (const c of fit.shut) tint.add(c); if (ok && fit?.ends && fit.shut === null && l.length > 1) for (const c of fit.ends) put(over, gapPic(), px(c));
     if (stuck) put(over, tipPic(false), px(stuck.at)); else if (held && isRun(d.what) && l.length === 1) put(over, tipPic(ok), px(l[0])); if (first && l.length) { const [x, y] = px(isRun(d.what) ? l[l.length >> 1] : l[0]); put(over, firstPic(first), [x + (WIDTH[d.what] ?? 18) / 2, y - 2]); }
   }
