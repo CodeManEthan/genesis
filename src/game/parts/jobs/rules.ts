@@ -3,7 +3,8 @@ import {
   GOODS, HIGH, HOUR, JOBS, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Thing, type ThingId, type TownId, type World,
 } from '../../types.ts';
-import { apart2, cellOf, dayOf, fitsIn, gridOf, hasLoad, holdsYet, isGrown, loads, nearFirst, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { apart2, cellOf, cellsOf, dayOf, fitsIn, gridOf, hasLoad, holdsYet, isGrown, loads, nearFirst, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { isLine } from '../../building.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
 import { FULL, goAnd, has as holds, isCell, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -153,7 +154,7 @@ const longWalls = (c: Cell): Cell[] => [...new Set([...wallsOf(c - 1), ...wallsO
 /** A ring of open ground all round it, so that nobody is ever shut in or cut off. */
 function fitsLong(w: World, land: LandId, c: Cell): boolean {
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 7 || v < 5 || u > WIDE - 8 || v > HIGH - 6) return false; const g = gridOf(w, land).ground; const side = sideOf(w, land, c); const inner = new Set(about(c, 3, 2, 2)); const under = new Set(about(c, 2, 1, 1)); const { trees, places } = w.lands[land].survey; const { felled } = w.lands[land];
-  return about(c, 3, 2, 2).every((x) => (g[x] === '.' || g[x] === 'w') && openAt(w, land, x) > 0 && sideOf(w, land, x) === side) && !Object.values(places).some((x) => inner.has(x)) && !thingsOf(w, land).some((x) => (x.kind === 'hands/heap' ? under : inner).has(x.at) || x.shut?.some((q) => inner.has(q)) || (x.beds && apart2(x.at, c) <= 25)) && !trees.some(([id, at]) => under.has(at) && !felled.includes(id));
+  return about(c, 3, 2, 2).every((x) => (g[x] === '.' || g[x] === 'w') && openAt(w, land, x) > 0 && sideOf(w, land, x) === side) && !Object.values(places).some((x) => inner.has(x)) && !thingsOf(w, land).some((x) => (x.kind === 'hands/heap' ? under : inner).has(x.at) || x.shut?.some((q) => inner.has(q)) || (isLine(x) && cellsOf(x).some((q) => inner.has(q))) || (x.beds && apart2(x.at, c) <= 25)) && !trees.some(([id, at]) => under.has(at) && !felled.includes(id));
 }
 /** Where a well goes: a step away, on dry ground where nothing stands, and never up against a house, a store or a fire. */
 export function wellSpot(w: World, land: LandId, c: Cell): Cell | null { const g = gridOf(w, land).ground; const full = thingsOf(w, land).filter((x) => apart2(x.at, c) <= 25); for (const [du, dv] of [[1, 1], [-1, 1], [1, 0], [-1, 0], [0, 1], [0, 0]]) { const x = c + dv * WIDE + du; if ('.w'.includes(g[x] ?? '#') && openAt(w, land, x) && sideOf(w, land, x) === sideOf(w, land, c) && !full.some((y) => y.at === x || y.door === x || ((y.beds || y.kind === 'life/store' || y.kind === 'hands/fire') && apart2(y.at, x) <= 8))) return x; } return null; }

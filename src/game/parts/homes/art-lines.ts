@@ -7,8 +7,11 @@ import { HIGH, WIDE, type Cell } from '../../types.ts';
 
 /** Green where it fits, red where it does not: a picture of something that is only drawn on the plan. */
 export const TINT = { ok: '#2fae74', no: '#d8412f' } as const; export type Tint = keyof typeof TINT;
-/** The same picture in one of the two colours. Its light and dark parts stay. */
-export const tinted = (pic: Pic, t: Tint): Pic => ({ ...pic, key: `${pic.key}|${t}`, draw: (c, x, y) => { pic.draw(c, x, y); c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.52; c.fillStyle = TINT[t]; c.fillRect(x - pic.ax, y - pic.ay, pic.w, pic.h); c.restore(); } });
+/** The same picture in one of the two colours: every colour it is painted with is mixed with that one, so its light and dark parts stay. */
+export const tinted = (pic: Pic, t: Tint): Pic => ({ ...pic, key: `${pic.key}|${t}`, draw: (c, x, y) => {
+  const known = new Map<unknown, unknown>(); const dyed = (col: unknown): unknown => { let k = known.get(col); if (k === undefined) known.set(col, k = typeof col === 'string' && /^#[0-9a-f]{6}$/i.test(col) ? mix(col, TINT[t], 0.52) : col); return k; };
+  pic.draw(new Proxy(c, { get: (o, k) => { const q: unknown = Reflect.get(o, k, o); return typeof q === 'function' ? q.bind(o) : q; }, set: (o, k, q) => Reflect.set(o, k, k === 'fillStyle' ? dyed(q) : q, o) }), x, y);
+} });
 
 /* ---- roads ---- */
 /** What a road is on one cell: earth, pebbles; marked to be earth, or to get pebbles; earth or pebbles on their way out; and where it was until now. `edge`: a pale line round it and nothing else, for the plan. */
@@ -99,11 +102,11 @@ function drawGate(c: Ctx, x: number, y: number, across: boolean, open: boolean):
   /* boards from one post to the other, a slat over them from corner to corner */
   const leaf = (x0: number, y0: number, x1: number, y1: number): void => { const n = Math.max(1, Math.abs(x1 - x0)); for (let i = 0; i <= n; i++) { const px = x0 + Math.sign(x1 - x0) * i, py = Math.round(y0 + ((y1 - y0) * i) / n); const gap = i % 4 === 3; rect(c, px, py - 14, 1, 13, gap ? BARK : NEW); if (!gap) rect(c, px, py - 14, 1, 1, BUTT); for (const h of [12, 4]) rect(c, px, py - h, 1, 2, '#94653f'); const k = Math.round((i / n) * 6); rect(c, px, py - 5 - k, 1, 2, '#94653f'); } };
   if (across) { tall(x - 7, y); if (open) leaf(x - 5, y, x - 1, y - 7); else leaf(x - 5, y, x + 4, y); tall(x + 7, y); return; }
-  tall(x - 4, y - 5); if (open) leaf(x + 6, y + 4, x + 15, y + 1); else leaf(x - 2, y - 4, x + 3, y + 3); tall(x + 4, y + 5);
+  tall(x - 7, y - 4); if (open) leaf(x + 9, y + 4, x + 18, y + 1); else leaf(x - 5, y - 3, x + 5, y + 4); tall(x + 7, y + 4);
 }
 /** A piece of a fence: cells of one row that look alike, from the left. */
 const rowPic = (l: readonly Bit[]): Pic => ({ key: `homes/pale|${l.map(nameOf).join()}`, w: l.length * CW + 32, h: 48, ax: 24, ay: 32, draw: (c, x, y) => l.forEach((b, i) => drawBit(c, x + i * CW, y, b)) });
-const gatePic = (b: Bit, open: boolean): Pic => ({ key: `homes/gate|${nameOf(b)}|${open ? 1 : 0}`, w: 56, h: 56, ax: 28, ay: 36, draw: (c, x, y) => { drawBit(c, x, y, b); if (b.is === 'up' || b.is === 'off') drawGate(c, x, y, b.gate === 1, open); } });
+const gatePic = (b: Bit, open: boolean): Pic => ({ key: `homes/gate|${nameOf(b)}|${open ? 1 : 0}`, w: 56, h: 56, ax: 28, ay: 36, draw: (c, x, y) => { if (b.gate === 1 || b.is === 'mark') drawBit(c, x, y, b); if (b.is !== 'mark') drawGate(c, x, y, b.gate === 1, open); } });
 /** A piece of a fence on its spot. `open`: its gate while somebody goes through it. */
 export interface FenceStamp extends Stamp { open?: Stamp; cell?: Cell }
 /** Some cells of a fence as pictures, joined to all others there are. */
@@ -112,12 +115,12 @@ export function fenceStamps(cells: readonly Cell[], all: ReadonlyMap<Cell, Fence
   const side = (c: Cell, d: 1 | -1): boolean => { const u = (c % WIDE) + d; return u >= 0 && u < WIDE && joins(c, c + d); }; const straight = (c: Cell): boolean => !all.get(c)?.gate && !side(c, 1) && !side(c, -1) && joins(c, c - WIDE) && joins(c, c + WIDE); const bare = (c: Cell): boolean => straight(c) && (Math.floor(c / WIDE) & 1) === 1 && straight(c - WIDE) && straight(c + WIDE); // up and down the screen the cells are half as far apart, and every second one has a post
   const bit = (c: Cell): Bit => { const k = all.get(c)!; const l = side(c, -1), r = side(c, 1), up = joins(c, c - WIDE), down = joins(c, c + WIDE); return { is: k.is, gate: k.gate && k.is !== 'gone' ? k.turn ?? (l || r || !(up || down) ? 1 : 2) : 0, l, r, up, down, odd: (c % WIDE) & 1, bare: bare(c) }; };
   const out: FenceStamp[] = []; let row: Bit[] = []; let from = -1; const end = (): void => { if (row.length) { const [x, y] = cellPx(from); out.push({ pic: rowPic(row), x, y }); } row = []; };
-  let last = -9; for (const c of [...cells].sort((a, b) => a - b)) { if (!all.has(c)) continue; const b = bit(c); if (b.gate) { end(); const [x, y] = cellPx(c); out.push({ pic: gatePic(b, false), x, y, cell: c, ...(b.is === 'mark' ? {} : { open: { pic: gatePic(b, true), x, y } }) }); last = -9; continue; } if (c !== last + 1 || !side(c, -1)) { end(); from = c; } row.push(b); last = c; } end(); return out;
+  let last = -9; for (const c of [...cells].sort((a, b) => a - b)) { if (!all.has(c)) continue; const b = bit(c); if (b.gate) { end(); const [x, y] = cellPx(c); const at = { x, y, ...(b.gate === 2 && b.is !== 'mark' ? { foot: y + 9 } : {}) }; out.push({ pic: gatePic(b, false), ...at, cell: c, ...(b.is === 'mark' ? {} : { open: { pic: gatePic(b, true), ...at } }) }); /* one that stands up and down the screen goes before the post below it */ last = -9; continue; } if (c !== last + 1 || !side(c, -1)) { end(); from = c; } row.push(b); last = c; } end(); return out;
 }
 
 /* ---- taken down ---- */
 /** Two boards nailed crosswise on a peg, painted red: this is not to stay. */
-export const crossPic = (): Pic => ({ key: 'homes/cross', w: 32, h: 40, ax: 16, ay: 32, draw: (c, x, y) => {
+export const crossPic = (): Pic => ({ key: 'homes/cross|1', w: 32, h: 40, ax: 16, ay: 32, draw: (c, x, y) => {
   poly(c, diamond(x + 1, y, 14), PAL.shadow); rect(c, x - 1, y - 12, 3, 13, PAL.wood); rect(c, x - 1, y - 12, 1, 13, PAL.woodLight); rect(c, x + 1, y - 12, 1, 13, PAL.woodDark);
   for (const way of [1, -1]) for (let i = -7; i <= 6; i++) { const py = y - 18 + way * i; rect(c, x + i, py - 1, 2, 4, '#7d1f2b'); rect(c, x + i, py - 1, 2, 3, '#d8412f'); rect(c, x + i, py - 1, 2, 1, '#f39a86'); }
 } });
@@ -129,4 +132,4 @@ export const ropesPic = (half: number, high: number): Pic => ({ key: `homes/rope
 /** Stones that were brought, or came out. */
 export const stonesPic = (n: number): Pic => ({ key: `homes/stones|${Math.min(6, n)}`, w: 32, h: 24, ax: 16, ay: 16, draw: (c, x, y) => { poly(c, diamond(x, y, 24), PAL.shadow); [[-7, 0], [1, 1], [-3, -3], [5, -2], [-1, 4], [-1, -7]].slice(0, Math.min(6, n)).forEach(([dx, dy], i) => { const col = COBBLES[i % 5]; rect(c, x + dx - 1, y + dy - 3, 8, 5, shade(col, -0.28)); rect(c, x + dx, y + dy - 4, 6, 5, col); rect(c, x + dx - 1, y + dy - 3, 6, 3, col); rect(c, x + dx, y + dy - 4, 4, 1, shade(col, 0.5)); }); } });
 /** The cell where a line cannot go on. */
-export const badPic = (): Pic => ({ key: 'homes/bad', w: 32, h: 20, ax: 16, ay: 10, draw: (c, x, y) => { poly(c, diamond(x, y, 28), 'rgba(163,47,40,0.45)'); for (const way of [1, -1]) for (let i = -7; i <= 6; i++) { const py = y + Math.round((way * i) / 2); rect(c, x + i, py - 1, 3, 3, '#7d1f2b'); rect(c, x + i, py - 1, 3, 2, '#fdf8ee'); } } });
+export const badPic = (): Pic => ({ key: 'homes/bad|1', w: 32, h: 20, ax: 16, ay: 10, draw: (c, x, y) => { poly(c, diamond(x, y, 28), 'rgba(163,47,40,0.45)'); for (const way of [1, -1]) for (let i = -7; i <= 6; i++) { const py = y + Math.round((way * i) / 2); rect(c, x + i, py - 1, 3, 3, '#7d1f2b'); rect(c, x + i, py - 1, 3, 2, '#fdf8ee'); } } });

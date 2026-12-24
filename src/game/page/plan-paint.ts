@@ -2,7 +2,7 @@
 import type { Ctx } from '../../art.ts';
 import { cellsOf } from '../core.ts';
 import { ICONS } from '../parts/icons.ts';
-import { crossPic } from '../parts/homes/lines.ts';
+import { crossPic } from '../parts/homes/art-lines.ts';
 import { planned } from '../parts/homes/paint.ts';
 import { WIDE, type Cell, type Thing } from '../types.ts';
 import { CH, CW, cellPx, standsAt, type Px } from './ground.ts';

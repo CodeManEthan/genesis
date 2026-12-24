@@ -4,7 +4,7 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Order, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
 import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, gridOf, holdsYet, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, storeBy, storesOf, thingsOf, whereIs } from '../../core.ts';
-import { BUILDS, builtOf, isRoof } from '../../building.ts';
+import { BUILDS, builtOf, isDown, isRoof } from '../../building.ts';
 import { has } from '../../having.ts';
 import { seen as open } from '../../closed.ts';
 import { offers as others } from '../../offers.ts';
@@ -277,7 +277,7 @@ function beside(w: World, land: LandId, band: readonly Squad[], me: Person, st: 
       if (borne(p.load) || p.pulls || !what) continue; const x = by.find((y) => (y.kind === 'hands/heap' || y.id === taken) && freeOf(y, what, c) > 0); if (!x) break; const n = Math.min(freeOf(x, what, c), holdsYet(w, p, what)); if (n <= 0) continue;
       const steps: Step[] = [go(x.at), { do: 'take', at: x.id, what, n }]; c.add(steps); out.push(give(p.id, plan(w, p, 'lead/lift', steps)));
     } else if (borne(p.load) && !(me.pulls && loads(w.things[me.pulls]?.holds ?? {}))) {
-      const steps: Step[] = []; for (const k of Object.keys(p.load) as Good[]) { const x = by.find((y) => (y.kind === 'life/store' || y.kind === 'hands/heap' || (y.kind === 'homes/site' && k === BUILDS[builtOf(y)].of) || (y.kind === 'homes/barrel' && k === 'water')) && roomIn(y, k, c) > 0); if (x) steps.push(go(x.at), { do: 'put', at: x.id, what: k, n: Math.min(p.load[k]!, roomIn(x, k, c)) }); }
+      const steps: Step[] = []; for (const k of Object.keys(p.load) as Good[]) { const x = by.find((y) => (y.kind === 'life/store' || y.kind === 'hands/heap' || (y.kind === 'homes/site' && !isDown(y) && k === BUILDS[builtOf(y)].of) || (y.kind === 'homes/barrel' && k === 'water')) && roomIn(y, k, c) > 0); if (x) steps.push(go(x.at), { do: 'put', at: x.id, what: k, n: Math.min(p.load[k]!, roomIn(x, k, c)) }); }
       if (steps.length) { c.add(steps); out.push(give(p.id, plan(w, p, 'lead/put', steps))); }
     }
   }

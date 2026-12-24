@@ -3,9 +3,9 @@ import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, ROOM, SIZE, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, borne, byHand, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, borne, byHand, cellsOf, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
 import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, isLight, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
-import { isComing, isRoof } from '../../building.ts';
+import { isComing, isLine, isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
 import { stonesOf } from './stones.ts';
@@ -118,7 +118,7 @@ function hearth(w: World, land: LandId, c: Cell): Cell {
   const u = c % WIDE; const v = Math.floor(c / WIDE); const side = sideOf(w, land, c); const good = (du: number, dv: number): boolean => u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH && dry(w, land, c + dv * WIDE + du);
   const full = new Set<Cell>(); for (const x of thingsOf(w, land)) if (!x.puller && apart2(x.at, c) <= 16) { full.add(x.at); if (x.door !== undefined) full.add(x.door); }
   for (const p of peopleIn(w, land)) if (p.squad || (p.plan?.steps[0]?.do !== 'go' && !p.mask)) { const x = placeOf(w, p); if (apart2(x, c) <= 4) full.add(x); }
-  const { at } = landOf(w, land); const gone = felled(w, land); const near = thingsOf(w, land, 'hands/fire'); const sites = thingsOf(w, land, 'homes/site');
+  const { at } = landOf(w, land); const gone = felled(w, land); const near = thingsOf(w, land, 'hands/fire'); const sites = thingsOf(w, land, 'homes/site'); for (const x of thingsOf(w, land)) if (isLine(x)) for (const q of cellsOf(x)) full.add(q);
   for (const [du, dv] of HEARTH) {
     const x = c + dv * WIDE + du; if (!good(du, dv) || (Math.abs(du) === 2 || Math.abs(dv) === 2 ? !good(du / 2, dv / 2) : !good(du, 0) && !good(0, dv))) continue;
     if (!full.has(x) && sideOf(w, land, x) === side && !at.get(x)?.some((t) => !gone.has(t[0])) && !near.some((y) => apart2(y.at, x) <= 9) && !sites.some((y) => bySite(y, x))) return x;
@@ -131,6 +131,7 @@ function hearth(w: World, land: LandId, c: Cell): Cell {
 function unfit(w: World, p: Person, k: Kind, at: Cell, here = false): Say | null {
   const { land } = p; if (!isCell(at)) return say('hands/no-room'); const things = thingsOf(w, land); const taken = (): boolean => things.some((x) => !x.puller && x.kind !== 'hands/path' && (x.at === at || x.door === at)) || !!landOf(w, land).at.get(at)?.some((t) => !felled(w, land).has(t[0]));
   if (k === 'hands/fire') { if (!dry(w, land, at)) return say('hands/no-room'); if (things.some((x) => x.kind === 'hands/fire' && apart2(x.at, at) <= 9)) return say('hands/fire-near'); if (things.some((x) => bySite(x, at))) return say('hands/site-near'); if (!here && taken()) return say('hands/in-the-way'); return standBy(w, p, at, here) === null ? say('hands/no-path') : null; }
+  if (things.some((x) => isLine(x) && cellsOf(x).includes(at))) return say('hands/in-the-way');
   if (k !== 'hands/plant' || !openAt(w, land, at) || !'.w'.includes(gridOf(w, land).ground[at])) return say('hands/no-room'); if (things.some((x) => x.way?.cells.includes(at) || (x.kind === 'hands/sapling' && apart2(x.at, at) <= 2) || (bySite(x, at) && apart2(x.at, at) <= 5)) || taken()) return say('hands/in-the-way');
   return standBy(w, p, at, true) === null ? say('hands/no-path') : null;
 }

@@ -5,9 +5,9 @@ import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, PART_NAMES, ROOM, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type Keep, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tool, type Town, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, borne, cost, costTo, dayOf, feeds, filled, fills, fitsIn, gridOf, hasLoad, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, moves, nearFirst, openAt, peopleIn, peopleOf, placeOf, reach, shelvesBy, shelvesOf, sideOf, soughtIn, stand, steered, stock, storesOf, thingsOf, type Shelves } from '../../core.ts';
+import { EDIBLE, apart2, bears, borne, cellsOf, cost, costTo, dayOf, feeds, filled, fills, fitsIn, gridOf, hasLoad, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, moves, nearFirst, openAt, peopleIn, peopleOf, placeOf, reach, shelvesBy, shelvesOf, sideOf, soughtIn, stand, steered, stock, storesOf, thingsOf, type Shelves } from '../../core.ts';
 import { armed, fuelOf, has, isLight, lack } from '../../having.ts';
-import { BUILDS, builtOf, isDown } from '../../building.ts';
+import { BUILDS, builtOf, isDown, isLine } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
 import { besides, claimsOf, coming, count, due, fellers, pickers, taking, type Claims, type Traffic } from './claims.ts';
@@ -417,7 +417,7 @@ const PLOTS = [[-5, 3], [-4, 4], [5, 3], [4, 4], [-6, 1], [6, 1], [-6, -1], [6, 
 export const PIECES = PLOTS.length; const OVER: readonly string[] = ['work/yard', 'work/road', 'hands/heap', 'hands/lying', 'deer/deer']; // what may lie where a piece stands: a piece does not go away for a heap, and a deer goes by itself
 export function plotOf(w: Readonly<World>, land: LandId, at: Cell, k: number, things: readonly Thing[] = thingsOf(w as World, land)): Cell | null {
   const [du, dv] = PLOTS[k % PIECES]; const u = (at % WIDE) + du; const v = Math.floor(at / WIDE) + dv; const c = v * WIDE + u; const W = w as World; if (u < 0 || v < 0 || u >= WIDE || v >= HIGH || gridOf(W, land).ground[c] !== '.' || !openAt(W, land, c) || sideOf(W, land, c) !== sideOf(W, land, at)) return null;
-  return things.some((x) => !OVER.includes(x.kind) && (x.at === c || x.door === c || x.shut?.some((q) => apart2(q, c) <= 2))) || things.some((x) => x.kind === 'work/road' && x.way!.cells.includes(c)) ? null : c;
+  return things.some((x) => !OVER.includes(x.kind) && (x.at === c || x.door === c || x.shut?.some((q) => apart2(q, c) <= 2) || (isLine(x) && cellsOf(x).includes(c)))) || things.some((x) => x.kind === 'work/road' && x.way!.cells.includes(c)) ? null : c;
 }
 export const yardOf = (w: Readonly<World>, t: Town): Thing | undefined => thingsOf(w as World, t.land, 'work/yard').find((x) => x.town === t.id);
 /** What can be made sound, and the work it takes. */
