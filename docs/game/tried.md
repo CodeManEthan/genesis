@@ -1972,6 +1972,12 @@ Rows for them: river "late, with a log to the roof", work "one of thirty has a s
 - Of a fire basket it is said that it takes three wood, and two are all that the arms hold: it takes what lies on the ground as well, and that is not said.
 - "This button has just changed. Press it again." is taken for a rebuke.
 
+### On the page
+
+At 390 x 844, 500 people far off at night: 54 pictures a second. With the processor slowed four times `speed.mjs` holds neither before nor now: 500 far off 9.0 a second before and 7.6 now, 500 near 6.5 and 4.8, 100 at work 11.4 and 7.7. Those were three runs before and eight now, not in turn.
+
+In two whole runs of `page` one row each stopped with "Attempted to use detached Frame", another one each time. The browser loses the page there. The one of the second run passes by itself, and the one of the first had a fault of its own beside it: the tip above.
+
 ### The played valleys
 
 `tribe.mjs` by touch, valleys 1 to 30: 27 in one go. In 1 and 21 the result of a throw was not said, which is repaired on the page. In 27 the berries for a gift were eaten on the way by whoever carried them, and the script now picks more, as a player would. In valley 1 a tree among many things that lie about had no button, since only six are shown: the script goes on to the next tree. All three then passed. The meat after 0.2 days, somebody home after 1.1, a first house after 2.2, a first child after 5. By keys 6 of 6.
