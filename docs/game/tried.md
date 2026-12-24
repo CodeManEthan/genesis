@@ -1992,3 +1992,18 @@ In two whole runs of `page` one row each stopped with "Attempted to use detached
 - Nobody lights a fire by day only to cook.
 - The line about a throw can wait behind one that warns.
 - "Forty in the dark", past the ten valleys of the row: in valley 42 one of them walks 21 ticks without a light.
+
+## Build mode
+
+### The three small things first
+
+**The night with somebody sitting up.** The page let the night go by quickly only when everybody's first step was sleep, and whoever keeps the fire waits and feeds it. Whoever has the place at the fire (`night/watch-…`) counts as asleep there now, and the line about who is still up does not name them. It is only the page's clock: no rule changed. Row: page "somebody sits up with the fire, and the night goes by"; on the page before, it stops at "is still up".
+
+**The meals.** The line at the top says how many there are and no more: "The camp: 8 meals". It turns red when it did. What goes at dawn is on the card of the camp or town: "At dawn 3 people eat 4 meals. Wren eats two, after hard work." Of more than three who eat a second one, the rest are counted. Row: page "at the start there is a camp and no town", which now also reads the card with a second meal to come.
+
+Old rows that were changed, each only in the words it looks for:
+
+| Row | Before | Now | It still catches |
+| --- | --- | --- | --- |
+| page: nothing is cut off, and Esc goes one step back | "meals, next dawn takes" and a number | a name, a number and "meals", and nothing after it | a line at the top without its number |
+| page: at the start there is a camp and no town | "0 meals, ", "2 meals, ", "3 meals" | the whole line, "Wren: 0 meals", "2 meals" at its end, "The camp: 3 meals" | the wrong count before they have met, in the hands, and in two baskets |
