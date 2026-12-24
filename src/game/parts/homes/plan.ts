@@ -7,7 +7,7 @@ import { BUILDS, STRETCH, backOf, builtOf, isDown, isLine, madeOf, perOf, type B
 import { isCell } from '../../having.ts';
 import { doorOf, wallsOf } from '../../land/house.ts';
 import { offers as others } from '../../offers.ts';
-import { barred, fenceOf, gatesFor, gatesOf, insideOf, lineNo, lotOf, runs, townBy, townsIn, type Lot, type No, type Run } from './place.ts';
+import { barred, fenceOf, gatesFor, gatesOf, insideOf, lineNo, lotOf, runs, townBy, townsIn, withMarks, type Lot, type No, type Run } from './place.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 const built = (x: Thing): number => Number(x.n.built ?? 0);
@@ -31,6 +31,7 @@ export function atWork(w: World, town: TownId): readonly Thing[] {
     if (out.length >= n) break; const b = BUILDS[builtOf(x)];
     if (!isDown(x) && perOf(b) && (x.holds?.[b.of] ?? 0) < perOf(b)) { had ??= {}; if (!(had[b.of] ??= others.work.can(w, town, b.of))) continue; } // what it is made of cannot be had
     if (sideOf(w, t.land, x.at) !== sideOf(w, t.land, heart) && !others.river.dry(w, t.land, heart, x.at)) continue; // nobody is sent through the shallows with it
+    if (others.boar.minds(w, t.land, x.at)) continue; // nor past the boar
     out.push(x);
   }
   const k = queues.get(t)!; if (k.now.length !== out.length || out.some((x, i) => k.now[i] !== x)) k.now = out; return k.now; // the same list as long as nothing in it is another
@@ -80,7 +81,7 @@ function roadMarks(cells: readonly Cell[], lot: Lot): Mark[] {
 const sum = (to: Goods, more: Goods): void => { for (const k in more) to[k as keyof Goods] = (to[k as keyof Goods] ?? 0) + more[k as keyof Goods]!; };
 /** For each piece of a plan whether it fits, against the land and the pieces before it, and what it comes to. The page asks it while something is drawn, and the entry when it is sent. */
 export function checkPlan(w: World, by: PlayerId, plan: Draft): Checked {
-  const { land } = plan; const gone = new Set(things(w, land, plan.away).filter((x) => x.kind === 'homes/site' && !isDown(x) && !built(x)).map((x) => x.id)); const fake: Thing[] = []; const fits: Fit[] = []; let lot = lotOf(w, land, gone); let cells = 0; let pieces = 0;
+  const { land } = plan; const gone = new Set(things(w, land, plan.away).filter((x) => x.kind === 'homes/site' && !isDown(x) && !built(x)).map((x) => x.id)); const fits: Fit[] = []; let lot = lotOf(w, land, gone); let cells = 0; let pieces = 0;
   const none = (no: Say, bad?: Cell): Fit => ({ no, ...(bad === undefined ? {} : { bad }), marks: [], cost: {}, gates: [] });
   const far = (c: Cell): Say | null => { const t = townFor(w, land, by, c); if (!t) return null; const heart = heartOf(w, t); if (sideOf(w, land, c) !== sideOf(w, land, heart) && !others.river.dry(w, land, heart, c)) return say('homes/no-dry'); return reach(w, land, heart, c) ? null : say('homes/no-path'); };
   for (const p of plan.put) {
@@ -91,7 +92,7 @@ export function checkPlan(w: World, by: PlayerId, plan: Draft): Checked {
       marks = what === 'road' ? roadMarks(l, lot) : runsOf(l, (c) => runs(w, land, 'fence', c, lot) !== 'same').flatMap((r) => stretches('fence', r)); if (!marks.length) { fits.push(none(say('homes/no-same'))); continue; }
     } else { const no = barred(w, land, p.at!, p.what, lot); if (no) { fits.push(none(say(REASON[no]))); continue; } marks = [{ what: p.what, at: p.at! }]; }
     const no = far(b.walls ? doorOf(marks[0].at) : marks[0].at); if (no) { fits.push(none(no)); continue; }
-    const cost: Goods = {}; for (const m of marks) { const k = BUILDS[m.what]; const n = (m.cells?.length ?? k.n) * perOf(k); if (n) sum(cost, { [k.of]: n }); } fits.push({ no: null, marks, cost, gates: [] }); fake.push(...marks.map((m) => asThing(land, m))); lot = lotOf(w, land, gone, fake);
+    const cost: Goods = {}; for (const m of marks) { const k = BUILDS[m.what]; const n = (m.cells?.length ?? k.n) * perOf(k); if (n) sum(cost, { [k.of]: n }); } fits.push({ no: null, marks, cost, gates: [] }); lot = withMarks(lot, marks.map((m) => asThing(land, m)));
   }
   const gates = gated(w, land, by, fits, lot); const done = lotOf(w, land, gone, fits.flatMap((f) => f.marks.map((m) => asThing(land, m)))); closing(w, land, plan, fits, done); const cost: Goods = {}; for (const f of fits) sum(cost, f.cost); return { fits, cost, gates, lot: done };
 }
