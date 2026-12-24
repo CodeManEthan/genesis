@@ -20,6 +20,9 @@ that says what was seen.
 | Alone | Fails when one person cannot do a job by at least one way |
 | Light | Fails when the edge that is drawn and the edge the rules use are more than 2 pixels apart |
 
+**The plan of a town, without the page:** `node scripts/game/marks.check.mjs`, or with a part of a row's name after it: the order of the marks, the entry, roads, fences and gates, and what comes back. It is one of the `*.check.mjs`, so `check:game` runs it. Two long rows are run by hand: `forty` lives a town of about forty marks far away in 100 valleys, `watched` ten of them near, and `forty 1-25` only those valleys. They fail when anything does not stand within forty days, somebody cannot get to the store, a load is lost, or more go hungry than without the plan. `drawn.mjs` draws such a town, each piece asked for by the rule the page asks.
+A `plan.check.mjs` for drawing it on the page will come.
+
 And `npm run typecheck`, `build`, `check`, `sweep`: one changed line of `check` or `sweep`, or one pixel of `/` or `/play` in `ab.mjs`, is a failure. `/days` takes its seeds from the date, so it gets a plain picture before and after, on one day.
 
 ## 2. Simulated players

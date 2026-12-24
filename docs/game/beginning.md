@@ -35,7 +35,7 @@ Berries, sticks off a bush, a stone from the ground. The two are brought togethe
 
 ## What stands somewhere
 
-Whatever stands somewhere is marked by somebody steered: picked on the Make page, then a tap on the ground. The mark is a `homes/site` with `n.what`. It costs nothing to mark. Anybody of the camp who is near and free brings what it takes and builds; builders come first, are quicker, and build better. Nobody marks anything unsteered.
+Whatever stands somewhere is marked by somebody steered: picked on the Make page, then a tap on the ground. The mark is a `homes/site` with `n.what`. It costs nothing to mark. Anybody of the camp who is near and free brings what it takes and builds; builders come first, are quicker, and build better. Nobody marks anything unsteered. Many at once, and all that is drawn over the ground, are laid out on the plan of a town while the world stands ([homes](parts/homes.md), rule 15).
 
 `src/game/building.ts` holds one table: what it takes, how long a piece takes, and what stands there in the end.
 
@@ -48,10 +48,16 @@ Whatever stands somewhere is marked by somebody steered: picked on the Make page
 | sign | 2 wood | `homes/sign` |
 | house | 12 wood | `homes/house` |
 | cart | 16 wood | `hands/cart` |
+| fire, on the plan only | 4 sticks | `hands/fire` |
+| road, on the plan only | nothing but work | `homes/road`, dirt |
+| stone, a road drawn over a dirt one | 1 stone for each cell | `homes/road`, `n.stone` 1 |
+| fence, on the plan only | 2 sticks for each cell | `homes/fence` |
+
+Whatever is taken away, by hand or by those who were told to, gives back half of what was built in, rounded down, and what it held lies there.
 
 A house is 9,600 ticks of work for one rested pair of hands, a wooden store and a cart much less.
 
-A fire is made at once by whoever steers, from what is in the hands. Lamp posts, the well, fences, and the ways over the river keep their own acts, each only ever begun by somebody steered.
+A fire is made at once by whoever steers, from what is in the hands, or built from a mark on the plan. Lamp posts, the well, the fences against the boar and round a second town, and the ways over the river keep their own acts, each only ever begun by somebody steered.
 
 ## Sticks, stones, axes, trees
 
@@ -66,7 +72,7 @@ A fire is made at once by whoever steers, from what is in the hands. Lamp posts,
 
 - A fire takes four sticks or one wood, to light it or to feed it.
 - Raw meat (`meat`) feeds nobody. At a burning fire one press makes all of it in the hands cooked (`roast`).
-- People use and feed a fire of the player's that they can get to. Without one they light their own for the night, `n.night = 1`, and it is gone in the morning. A fire of the player's stays when it is out, can be lit again, and can be taken away.
+- People use and feed a fire of the player's that they can get to. Without one they light their own for the night, `n.night = 1`, and it is gone in the morning. A fire of the player's stays when it is out, can be lit again, and can be taken away: two sticks come back.
 - Without a barrel everybody drinks at the river once a day.
 
 ## The town sign
