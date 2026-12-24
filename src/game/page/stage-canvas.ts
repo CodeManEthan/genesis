@@ -103,13 +103,15 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
     if (!next) return; const till = performance.now() + ms; let r = next.steps.next(); while (!r.done && performance.now() < till) r = next.steps.next(); if (!r.done) return;
     const { id, season, map } = next; const snap = emptySnapshot(map); snap.t = 12; ground = { clear: seeing(), id, season, map, scene: quiet(r.value), snap, ids: new Map(map.trees.map((t) => [Number(t.id.slice(2)), t.id])), felled: 0 }; next = null; kept.good = false; cut(ground);
   };
-  const extra = (s: Stamp): SceneExtra => {
+  const extra = (s: Stamp, twin = 0): SceneExtra => {
     const k = pictures.get(s.pic, s.flip); const x = Math.round(s.x), y = Math.round(s.y); const foot = Math.round(s.foot ?? s.y); const down = y - foot;
-    return { gx: x / 32 + foot / 16, gy: foot / 16 - x / 32, box: [k.ox, down + k.oy, k.w, k.h], draw: (c, px, py) => pictures.stamp(c, k, px, py + down, s.fade), still: nameOf(s) };
+    return { gx: x / 32 + foot / 16, gy: foot / 16 - x / 32, box: [k.ox, down + k.oy, k.w, k.h], draw: (c, px, py) => pictures.stamp(c, k, px, py + down, s.fade), still: nameOf(s) + '+'.repeat(twin) };
   };
   const nameOf = (s: Stamp): string => `${s.pic.key}${s.flip ? '<' : ''}${s.fade === undefined ? '' : `~${s.fade}`}`;
   /** The nearer in front; two on one line always the same way round, or they would change places as people walk. */
   const order = (a: Stamp, b: Stamp): number => Math.round(a.foot ?? a.y) - Math.round(b.foot ?? b.y) || a.x - b.x || (a.pic.key < b.pic.key ? -1 : a.pic.key > b.pic.key ? 1 : 0);
+  /** Two that look alike on one spot, such as two heaps, each count: their shadows lie over each other. In order they are neighbours. */
+  const extras = (l: Stamp[]): SceneExtra[] => { let n = 0; return l.sort(order).map((s, i) => { const b = l[i - 1]; n = b && b.x === s.x && b.y === s.y && b.pic.key === s.pic.key ? n + 1 : 0; return extra(s, n); }); };
   const named = (s: Stamp): [string, KeptBox] => { const k = pictures.get(s.pic, s.flip); const x = Math.round(s.x) + k.ox, y = Math.round(s.y) + k.oy; return [`${nameOf(s)}|${x}|${y}`, [x, y, k.w, k.h]]; };
   /** What a light reaches, on the ground and in the air. */
   const pool = (l: Light): KeptBox => { const h = l.r * Math.max(l.squash ?? 1, 0.6) + 8; return [l.x - l.r - 4, l.y - h, l.r * 2 + 8, h * 2]; };
@@ -139,8 +141,8 @@ export function canvasStage(el: HTMLCanvasElement, steps: Steps = STEPS): Canvas
       if (tiny) { small ??= canvas(1, 1).getContext('2d', { alpha: false })!; if (small.canvas.width !== bw || small.canvas.height !== bh) { small.canvas.width = bw; small.canvas.height = bh; } g = small; }
       const cx = Math.round(f.cam.cx), cy = Math.round(f.cam.cy);
       const flat = (c: Ctx): void => { for (const s of f.flat) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); };
-      if (stage.oldNight) { seenAs = ''; ground.snap.t = f.hour; const b = f.cam; ctx.setTransform(1, 0, 0, 1, 0, 0); renderGenesis(ctx, ground.scene, amb, ground.snap, { cx, cy, zoom: b.zoom, vw, vh, dpr }, f.clock, null, [...f.standing.map(extra), ...f.lights.map((l): SceneExtra => ({ gx: l.x / 32 + l.y / 16, gy: l.y / 16 - l.x / 32, box: [0, 0, 1, 1], draw: () => {}, glow: l.r / 2 }))], flat); done(ctx); ground.snap.t = 12; spent.land = performance.now() - t0; spent.light = spent.stretch = 0; return; }
-      const faint = ground.clear(ground.scene, f); const view = { cx, cy, zoom: z, vw: bw, vh: bh, dpr: tiny ? 1 : dpr }; const standing = f.standing.sort(order).map(extra); const k = tiny ? 1 : scale;
+      if (stage.oldNight) { seenAs = ''; ground.snap.t = f.hour; const b = f.cam; ctx.setTransform(1, 0, 0, 1, 0, 0); renderGenesis(ctx, ground.scene, amb, ground.snap, { cx, cy, zoom: b.zoom, vw, vh, dpr }, f.clock, null, [...f.standing.map((s) => extra(s)), ...f.lights.map((l): SceneExtra => ({ gx: l.x / 32 + l.y / 16, gy: l.y / 16 - l.x / 32, box: [0, 0, 1, 1], draw: () => {}, glow: l.r / 2 }))], flat); done(ctx); ground.snap.t = 12; spent.land = performance.now() - t0; spent.light = spent.stretch = 0; return; }
+      const faint = ground.clear(ground.scene, f); const view = { cx, cy, zoom: z, vw: bw, vh: bh, dpr: tiny ? 1 : dpr }; const standing = extras(f.standing); const k = tiny ? 1 : scale;
       const over = { x0: cx, y0: cy, scale: k, dw: tiny ? bw : dw, dh: tiny ? bh : dh, cell: steps.half && (bw * bh) / (tiny ? 1 : (scale / dpr) ** 2) > HALF_FROM ? 2 : 1 }; const shine = (c: Ctx): void => { for (const s of f.shine) pictures.stamp(c, pictures.get(s.pic, s.flip), Math.round(s.x), Math.round(s.y), s.fade); };
       if (!steps.keep) { renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat, null, faint); done(g); } else { kept.flat.clear(); for (const s of f.flat) { const [n, b] = named(s); kept.flat.set(n, b); } renderGenesis(g, ground.scene, amb, ground.snap, view, f.clock, null, standing, flat, kept, faint); done(ground.scene.frame.getContext('2d')!); }
       const t1 = performance.now();
