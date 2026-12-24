@@ -163,6 +163,7 @@ Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third c
 | A camp without a store, six days | Anything lies on the ground but by the fire, or anybody goes hungry |
 | An axe | More than one is being made, or more than one in four has one |
 | Thirty days of twelve people | Anything is marked, begun or laid that nobody asked for |
+| A house marked in a camp of three without a store, for a week | More than 24 sticks on the ground, or sticks that lie for more than 28 hours |
 | Two stores | Somebody puts down or takes in the farther one |
 | A site marked with bare hands | It does not stand after a day and a half |
 | Raw meat | It counts as a meal, or stays raw by a fire while meals are wanted |
