@@ -34,6 +34,7 @@ export const STRETCH = 6; // cells of a road or a fence that are one mark
 export const QUARTER = 4; // it comes down so many times as fast as it went up
 export const builtOf = (x: Thing): Built => { const k = x.n.what; return typeof k === 'string' && Object.hasOwn(BUILDS, k) ? (k as Built) : 'house'; };
 /** So much of its good goes into one piece. */
+export const KEEP = 4; // wood that is left in the store for the fire when somebody fetches for what is being built
 export const perOf = (b: Plan0): number => b.per ?? 1;
 /** How many pieces there are to a mark: to put in, or to take down. */
 export const piecesOf = (x: Thing): number => { const b = BUILDS[builtOf(x)]; return x.n.down ? Number(x.n.all ?? 0) : b.line ? cellsOf(x).length : b.n; };

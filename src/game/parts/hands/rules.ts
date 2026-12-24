@@ -130,8 +130,8 @@ function hearth(w: World, land: LandId, c: Cell): Cell {
 /** Why a fire or a young tree cannot go there, or null. `here`: the spot is their own choice of the ground before them, and was looked at already. */
 function unfit(w: World, p: Person, k: Kind, at: Cell, here = false): Say | null {
   const { land } = p; if (!isCell(at)) return say('hands/no-room'); const things = thingsOf(w, land); const taken = (): boolean => things.some((x) => !x.puller && x.kind !== 'hands/path' && (x.at === at || x.door === at)) || !!landOf(w, land).at.get(at)?.some((t) => !felled(w, land).has(t[0]));
-  if (k === 'hands/fire') { if (!dry(w, land, at)) return say('hands/no-room'); if (things.some((x) => x.kind === 'hands/fire' && apart2(x.at, at) <= 9)) return say('hands/fire-near'); if (things.some((x) => bySite(x, at))) return say('hands/site-near'); if (!here && taken()) return say('hands/in-the-way'); return standBy(w, p, at, here) === null ? say('hands/no-path') : null; }
   if (things.some((x) => isLine(x) && cellsOf(x).includes(at))) return say('hands/in-the-way');
+  if (k === 'hands/fire') { if (!dry(w, land, at)) return say('hands/no-room'); if (things.some((x) => x.kind === 'hands/fire' && apart2(x.at, at) <= 9)) return say('hands/fire-near'); if (things.some((x) => bySite(x, at))) return say('hands/site-near'); if (!here && taken()) return say('hands/in-the-way'); return standBy(w, p, at, here) === null ? say('hands/no-path') : null; }
   if (k !== 'hands/plant' || !openAt(w, land, at) || !'.w'.includes(gridOf(w, land).ground[at])) return say('hands/no-room'); if (things.some((x) => x.way?.cells.includes(at) || (x.kind === 'hands/sapling' && apart2(x.at, at) <= 2) || (bySite(x, at) && apart2(x.at, at) <= 5)) || taken()) return say('hands/in-the-way');
   return standBy(w, p, at, true) === null ? say('hands/no-path') : null;
 }

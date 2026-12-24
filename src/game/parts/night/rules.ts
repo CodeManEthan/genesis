@@ -3,8 +3,8 @@ import {
   CELL, DAY, HIGH, HOUR, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, aboutAt, along, apart2, bears, borne, cellOf, cost, dayOf, fills, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, thingsOf, traitLevel } from '../../core.ts';
-import { isRoof } from '../../building.ts';
+import { EDIBLE, aboutAt, along, apart2, bears, borne, cellOf, cellsOf, cost, dayOf, fills, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, thingsOf, traitLevel } from '../../core.ts';
+import { isLine, isRoof } from '../../building.ts';
 import { canHurt, seen, threatens } from '../../closed.ts';
 import { FUEL, fuelOf, goAnd, isCell, lack, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -82,7 +82,7 @@ function lasts(w: World, who: PersonId, x: Thing): boolean {
 const source = (w: World, p: Person, what: Good): PersonId | ThingId | null => (p.load[what] ? p.id : nearBy(w, p, what)?.id ?? null);
 /** Ground that something can stand or burn on. */
 const dry = (w: World, land: LandId, c: Cell): boolean => openAt(w, land, c) > 0 && !':='.includes(gridOf(w, land).ground[c]);
-const postAt = (w: World, land: LandId, c: Cell): boolean => dry(w, land, c) && !thingsOf(w, land, 'night/post').some((x) => apart2(x.at, c) <= 64) && !thingsOf(w, land).some((x) => x.door === c || (x.at === c && !['hands/heap', 'hands/lying', 'hands/path'].includes(x.kind)));
+const postAt = (w: World, land: LandId, c: Cell): boolean => dry(w, land, c) && !thingsOf(w, land, 'night/post').some((x) => apart2(x.at, c) <= 64) && !thingsOf(w, land).some((x) => x.door === c || (isLine(x) && cellsOf(x).includes(c)) || (x.at === c && !['hands/heap', 'hands/lying', 'hands/path'].includes(x.kind)));
 /** Why a lamp post cannot go there, or null. */
 function unfit(w: World, p: Person, k: Kind, at: Cell): Say | null {
   if (k !== 'night/post' || !isCell(at) || !dry(w, p.land, at)) return { key: 'hands/no-room' }; if (thingsOf(w, p.land, 'night/post').some((x) => apart2(x.at, at) <= 64)) return say('night/post-near');

@@ -7,7 +7,7 @@ import {
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, borne, cellsOf, cost, costTo, dayOf, feeds, filled, fills, fitsIn, gridOf, hasLoad, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, moves, nearFirst, openAt, peopleIn, peopleOf, placeOf, reach, shelvesBy, shelvesOf, sideOf, soughtIn, stand, steered, stock, storesOf, thingsOf, type Shelves } from '../../core.ts';
 import { armed, fuelOf, has, isLight, lack } from '../../having.ts';
-import { BUILDS, builtOf, isDown, isLine } from '../../building.ts';
+import { BUILDS, KEEP, builtOf, isDown, isLine } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
 import { besides, claimsOf, coming, count, due, fellers, pickers, taking, type Claims, type Traffic } from './claims.ts';
@@ -632,7 +632,7 @@ export const part: Part = {
 };
 /** Is there any of it to be had for what is being built: in a store, in a heap, or out on the land by the town? */
 function can(w: World, town: TownId, g: Good): boolean {
-  const t = w.towns[town]; if (!t) return false; if ((stock(w, town)[g] ?? 0) > 0) return true; const { land } = t; const at = heartOf(w, t); if (g === 'wood' ? treesBy(w, land, at).length > 0 : g === 'withies' ? cellsBy(w, land, at).length > 0 : g === 'stone' && others.hands.stonesOf(w, land).some((c) => sideOf(w, land, c) === sideOf(w, land, at) && reach(w, land, at, c))) return true;
+  const t = w.towns[town]; if (!t) return false; if ((stock(w, town)[g] ?? 0) > (g === 'wood' ? KEEP : 0)) return true; const { land } = t; const at = heartOf(w, t); if (g === 'wood' ? treesBy(w, land, at).length > 0 : g === 'withies' ? cellsBy(w, land, at).length > 0 : g === 'stone' && others.hands.stonesOf(w, land).some((c) => sideOf(w, land, c) === sideOf(w, land, at) && reach(w, land, at, c))) return true;
   return thingsOf(w, land, 'hands/heap').some((x) => x.town === town && !!x.holds?.[g]);
 }
 export const offers = { can, lacks: (w: World, town: TownId): Goods => against(w, town, -1), spare: (w: World, town: TownId): Goods => against(w, town, 1) };
