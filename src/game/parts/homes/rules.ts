@@ -11,7 +11,7 @@ import { goAnd, isCell, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 import { SAME, barred, gatesOf, landOf, lineTo, lotOf, townBy, townsIn, treesAt, wet } from './place.ts';
-import { atWork, canGo, checkPlan, closedBy, comesDown, downOf, lineOf, piecesIn, planned, roomFor } from './plan.ts';
+import { atWork, canGo, checkPlan, closedBy, comesDown, downOf, lineOf, piecesIn, planEnd, planOn, planned, roomFor, withPiece } from './plan.ts';
 
 /** `beds`: whose bed is whose. `dry`: who went without water last evening. `bad`: who of the hardy had a bad night last.
  * `thirsty`: who woke worn because of it; the page shows it until the next evening, and no rule asks. `drank`: who has been at the river today. */
@@ -419,4 +419,4 @@ export const part: Part = {
     return null;
   },
 };
-export const offers = { atWork, checkPlan, lineTo, lotOf, downOf, lineOf, canGo, closedBy, comesDown: (w: World, x: Thing): Effect[] => comesDown(w, x, piecesIn(x)).filter((e) => !(e.do === 'gone' && e.id !== x.id)) /* a mark to take it down goes with the hour */, slow, asleep: (w: World, who: PersonId): boolean => { const p = w.people[who]; const s = p?.plan?.steps; return !!s?.length && (s[0].do === 'sleep' || (s[0].do === 'wait' && s[1]?.do === 'sleep') || (s[0].do === 'act' && s[0].act.kind === 'homes/rested')); }, beds: bedsOf, bedless, canLie: (w: World, who: PersonId, at: ThingId): boolean => { const p = w.people[who]; const x = w.things[at]; return !!p && !!x && canLie(w, p, x); }, shelterBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? shelterFor(w, p) : null; }, bedBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? bedFor(w, p) : null; } };
+export const offers = { atWork, checkPlan, planOn, withPiece, planEnd, lineTo, lotOf, downOf, lineOf, canGo, closedBy, comesDown: (w: World, x: Thing): Effect[] => comesDown(w, x, piecesIn(x)).filter((e) => !(e.do === 'gone' && e.id !== x.id)) /* a mark to take it down goes with the hour */, slow, asleep: (w: World, who: PersonId): boolean => { const p = w.people[who]; const s = p?.plan?.steps; return !!s?.length && (s[0].do === 'sleep' || (s[0].do === 'wait' && s[1]?.do === 'sleep') || (s[0].do === 'act' && s[0].act.kind === 'homes/rested')); }, beds: bedsOf, bedless, canLie: (w: World, who: PersonId, at: ThingId): boolean => { const p = w.people[who]; const x = w.things[at]; return !!p && !!x && canLie(w, p, x); }, shelterBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? shelterFor(w, p) : null; }, bedBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? bedFor(w, p) : null; } };
