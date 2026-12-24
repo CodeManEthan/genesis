@@ -1907,7 +1907,15 @@ Measured with nothing else running, each version in a process of its own and in 
 | The longest tick in 240 seconds, 16 ms | 8.4 | 7.2 | 7.5, beside 8.4 |
 | 6 in the morning, the longest tick | 8.4 | 18 | 13, beside 10 |
 
-**Not put right:** the first two are over on this machine, before and after. Half of the seconds is a tenth slower than before, and all 240 of them together take a tenth less.
+**Not put right:** the first two are over on this machine, before and after. The seconds near alone, in turn with the old code, the one in the middle of so many rounds:
+
+| Rounds | Half, before | Half, now | 95 in 100, before | 95 in 100, now | All 240, before | All 240, now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9 | 5.0 | 5.5 | 23.4 | 21.7 | 2197 | 1965 |
+| 9 | 5.0 | 6.0 | 22.6 | 22.6 | 2164 | 2006 |
+| 11 | 4.9 | 5.8 | 23.5 | 21.9 | 2202 | 1965 |
+
+So half of the seconds is a tenth to a fifth slower than before, 95 in 100 is not, and all of them together take a tenth less. One round and the next differ by as much as a half. The deer's own tick is a third of what is left and would be the next place to look.
 
 **What was slow, and what was done.**
 
@@ -1947,6 +1955,8 @@ Three days and nights by somebody who had never seen the game, by touch, with ti
 | "Make has a basket too" read as if Make was a person | "Press Make for a basket." |
 | In a town of 24 and more, somebody without a spear found nothing to hunt, and then whoever had one did not look either: 0 deer in six days | What is noted says whether they had a spear or a bow |
 | What was being built went over to another town, and the new town saw it only after the world was opened again: another world in 2 of 12 valleys | Whose it is is asked every time |
+| The result of a throw was never said while a weightier line stood | The last of what came meanwhile is said after it |
+| "Tap a spot on the ground" was cut off by "There are deer here" after a moment, counted as read, and never came again. The page's row about it failed | A tip counts once it could be read |
 | `big`, closed: somebody who is gone could be hidden by a birth | Everybody is asked for by their number |
 
 Rows for them: river "late, with a log to the roof", work "one of thirty has a spear, and hunts" and "what is built goes over to another town". The two of `work` fail on the code before.
@@ -1961,6 +1971,12 @@ Rows for them: river "late, with a log to the roof", work "one of thirty has a s
 - The map writes only some of the names, and there is no list of the people.
 - Of a fire basket it is said that it takes three wood, and two are all that the arms hold: it takes what lies on the ground as well, and that is not said.
 - "This button has just changed. Press it again." is taken for a rebuke.
+
+### The played valleys
+
+`tribe.mjs` by touch, valleys 1 to 30: 27 in one go. In 1 and 21 the result of a throw was not said, which is repaired on the page. In 27 the berries for a gift were eaten on the way by whoever carried them, and the script now picks more, as a player would. In valley 1 a tree among many things that lie about had no button, since only six are shown: the script goes on to the next tree. All three then passed. The meat after 0.2 days, somebody home after 1.1, a first house after 2.2, a first child after 5. By keys 6 of 6.
+
+`whole.mjs` by touch: 29 of 30 in one go. In valley 14 one of two wood came over the log; played again it passed, and why is not known. By keys 6 of 6.
 
 ### Open
 
