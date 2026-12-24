@@ -383,7 +383,7 @@ function next(w: World, p: Person): Plan | null {
     return x && plan('hands/home', [{ do: 'go', to: x.at }, { do: 'take', at: x.id, what: 'withies', n: Math.min(n, x.holds!.withies!) }]);
   };
   const errand = (why: Kind, to: Cell, act: Act, times: number, g: Goods): Plan => plan(why, [{ do: 'go', to }, ...Array.from({ length: Math.max(1, times) }, () => ({ do: 'act', act }) as const), ...stow(h, g, to)]);
-  if (kept && !dark && hour >= 6 && hour < 18) { const l = lying((g) => LOOSE.find((k) => g[k])); if (l) return l; } // whatever else of theirs lies about: meat, hides. Sticks and wood beside a fire are for the night
+  if (kept && !dark && hour >= 6 && hour < 18) { const l = lying(looseIn); if (l) return l; } // whatever else of theirs lies about: meat, hides. Sticks and wood beside a fire are for the night
   if (!dark && hour >= 6 && hour < 15) { const l = loose(); if (l) return l; } // from 15 on `night` counts what lies there for the next fire
   if (!dark && hour >= 6 && hour < (kept ? 15 : 18)) {
     const got = feeds(has1); const want = kept && goes('food') ? short('food', FOOD * (h.own ? 1 : headsOf(w, mine)), FEEDS.food!) - got : 0; // berries, up to their share
@@ -413,6 +413,7 @@ function next(w: World, p: Person): Plan | null {
 }
 const FIRE = 4; // sticks for one
 const LOOSE: readonly Good[] = GOODS.filter((k) => k !== 'water' && !FUEL.some(([f]) => f === k)); const NOTHING = shelved([]);
+const looseIn = (g: Goods): Good | undefined => { for (const k in g) if (k !== 'withies' && k !== 'wood' && g[k as Good]) return LOOSE.find((x) => g[x]); return undefined; }; // most heaps are sticks and wood alone
 
 /** Carts from before a cart had this much room get it, whatever is in them; what was begun of one is given up. */
 function upgrade(slice: unknown, from: number, w: World): unknown {

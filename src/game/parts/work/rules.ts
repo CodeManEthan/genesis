@@ -10,7 +10,7 @@ import { armed, fuelOf, has, lack } from '../../having.ts';
 import { BUILDS, builtOf } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
-import { besides, claimsOf, coming, count, due, fellers, pickers, taking, type Claims } from './claims.ts';
+import { besides, claimsOf, coming, count, due, fellers, pickers, taking, type Claims, type Traffic } from './claims.ts';
 import { sliceOf, type Slice } from './slice.ts';
 import { text } from './words.ts';
 
@@ -284,7 +284,7 @@ function arming(a: Ask, tool: Tool): Plan | null {
 const burning = (a: Ask, c: Cell): Thing | null => { const { w, land } = a; let best: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (x.light && (x.light.to < 0 || x.light.to - w.t > 300) && apart2(x.at, c) <= 900 && sideOf(w, land, x.at) === a.side && (!best || apart2(x.at, c) < apart2(best.at, c))) best = x; return best; };
 /** Raw meat out of the store, while the town wants meals and a fire burns: what comes next, at the fire, `hands` sees to for whoever has meat in the arms. */
 function cook(a: Ask): Plan | null {
-  if (!a.grown || laden(a.p) || room(a, 'meat') < 1 || count(a.ix, `slot|cook/${a.t.id}`)) return null; const S = from(a, a.o, 'meat'); if (!S || !burning(a, S.at) || have(a, MEALS) >= upTo(a, MEALS) || !fits(a, at75(walk(a, a.o, S.at)) + 300)) return null;
+  if (!a.grown || laden(a.p) || room(a, 'meat') < 1 || count(a.ix, `slot|cook/${a.t.id}`)) return null; const S = from(a, a.o, 'meat'); if (!S || have(a, MEALS) >= upTo(a, MEALS) || !burning(a, S.at) || !fits(a, at75(walk(a, a.o, S.at)) + 300)) return null;
   return plan(a, 'work/cook', [go(S.at), { do: 'take', at: S.id, what: 'meat', n: Math.min(room(a, 'meat'), free(a, S, 'meat')) }], `cook/${a.t.id}`);
 }
 
@@ -308,16 +308,22 @@ const NOTHING: Lot = { good: MEALS, line: MEALS, n: 0, part: 0, from: null, to: 
 const roomTaken = (l: Lot): number => l.n * SIZE[l.good];
 /** Whether that is all there is room for. */
 const brims = (l: Lot, cap: number): boolean => l.n > 0 && l.n >= Math.floor(cap / SIZE[l.good]); const cut = (l: Lot, cap: number): Lot => ({ ...l, n: Math.min(l.n, Math.floor(cap / SIZE[l.good])) });
+/** What is on its way to the stores of a town and out of them, the one with the most room left and how much that is. Kept until something is promised or done with, or put in or taken out: everybody who asks for a load asks it of each town. */
+function trafficOf(ix: Claims, town: TownId, s: Shelves): Traffic {
+  const old = ix.traffic.get(town); if (old && old.turn === ix.turn && old.at === s.at) return old; let T: Thing | null = null; let most = -Infinity; const takes: Goods[] = []; const comes: Goods[] = [];
+  s.all.forEach((x, i) => { const n = x.room === undefined ? ENDLESS : s.left[i] - due(ix, x.id); if (n > most) { most = n; T = x; } const g = ix.take.get(x.id); if (g) takes.push(g); const h = ix.come.get(x.id); if (h) comes.push(h); });
+  const k: Traffic = { turn: ix.turn, at: s.at, T, open: most - due(ix, town), takes, comes }; ix.traffic.set(town, k); return k;
+}
 /** The best load to bring from one town to another, `cap` in pieces of wood. The giver keeps half of its number, two days of meals, and never ends with a smaller share of its own number than the other then has: so nothing goes round in a circle. It comes out of the store with the most of it and goes into the one with the most room. */
 function lot(a: Ask, from: Town, to: Town, cap: number): Lot {
   const { w, ix } = a; const A0 = shelvesOf(w, from.id); const B0 = shelvesOf(w, to.id); const A = A0.all; const B = B0.all; let best = NOTHING; if (!A.length || !B.length) return best; let lived: boolean | null = null; // a town nobody lives in keeps nothing back
-  const in1 = (l: Shelves, k: Good): number => l.sum[k] ?? 0; let T = B[0]; let open = -1; let takes: Goods[] | null = null; let comes: Goods[] | null = null; // looked up when a line is short of something
+  const in1 = (l: Shelves, k: Good): number => l.sum[k] ?? 0; let T = B[0]; let open = -1; let takes: readonly Goods[] | null = null; let comes: readonly Goods[] | null = null; // looked up when a line is short of something
   for (const { what, n: want } of linesOf(w, to)) {
     if (what === 'water' || want <= 0) continue; const eats = what === MEALS; const f = eats ? MEAL : 1; let there = 0; let some = false; for (const k of ALL[what]) { there += in1(B0, k) * (eats ? worth(k) : 1); if (!some && in1(A0, k)) some = true; } if (!some || there >= want * f) continue; if (lived === null) { if (!eatsOf(w, to.id)) return best; lived = eatsOf(w, from.id) > 0;
-      let most = -Infinity; B.forEach((x, i) => { const n = x.room === undefined ? ENDLESS : B0.left[i] - due(ix, x.id); if (n > most) { most = n; T = x; } }); open = most - due(ix, to.id); if (open <= 0) return best; const of = (l: readonly Thing[], m: Claims['take']): Goods[] => { const out: Goods[] = []; for (const x of l) { const g = m.get(x.id); if (g) out.push(g); } return out; }; takes = of(A, ix.take); comes = of(B, ix.come); }
+      const k = trafficOf(ix, to.id, B0); T = k.T!; open = k.open; if (open <= 0) return best; takes = trafficOf(ix, from.id, A0).takes; comes = k.comes; }
     const out = (k: Good): number => { let n = in1(A0, k) - taking(ix, from.id, k); for (const x of takes!) n -= x[k] ?? 0; return n; }; let x = 0; let y = 0; for (const k of ALL[what]) { const u = eats ? worth(k) : 1; x += Math.max(0, out(k)) * u; let n = in1(B0, k) + coming(ix, to.id, k); for (const q of comes!) n += q[k] ?? 0; y += n * u; }
     const kA = lived ? keepOf(w, from, what) * f : 0; const kB = want * f; if (y >= kB || (best.n && y * 1000 >= best.part * kB)) continue; const floor = Math.max(Math.ceil(kA / 2), eats ? 2 * MEAL * eatsOf(w, from.id) : 0);
-    let good: Good | null = null; let S = A[0]; for (const k of ALL[what]) { if (out(k) <= 0) continue; for (const q of A) if (free(a, q, k) > free(a, S, k)) S = q; if (free(a, S, k) > 0) { good = k; break; } } if (!good) continue; const u = eats ? worth(good) : 1; let n = Math.min(Math.floor(cap / SIZE[good]), out(good), free(a, S, good), Math.floor(open / SIZE[good]), Math.ceil((kB - y) / u));
+    let good: Good | null = null; let S = A[0]; for (const k of ALL[what]) { if (out(k) <= 0) continue; let most = free(a, S, k); for (const q of A) { const n = free(a, q, k); if (n > most) { most = n; S = q; } } if (most > 0) { good = k; break; } } if (!good) continue; const u = eats ? worth(good) : 1; let n = Math.min(Math.floor(cap / SIZE[good]), out(good), free(a, S, good), Math.floor(open / SIZE[good]), Math.ceil((kB - y) / u));
     while (n > 0 && (x - n * u < floor || (x - n * u) * kB < (y + n * u) * kA)) n--; if (n > 0) best = { good, line: what, n, part: Math.floor((y * 1000) / kB), from: S, to: T };
   }
   return best;
