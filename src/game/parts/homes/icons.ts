@@ -21,7 +21,7 @@ const DRINK = ['', '.......A', '......AaA', '......aaa', '.......a', '', 'nPPk..
 const AWAY = ['', '...kkkkkkkk', '...kwwwwwwk', '...kllllllk', '...kwwwwwwk', '...kkkkkkkk', '', '......kk', '.....kzzk', '....kzzzzk', '...kzzzzzzk', '...kkkzzkkk', '.....kzzk', '.....kzzk', '.....kkkk'];
 const MOVE = ['.......kk', '......kppk', '.....kpyypk', '....kpyyyypk', '...kpyyyyyypk', '..kkkkkkkkkkkk', '...klllllllk', '...klkkkllllk', '...klkdkllllk', '...kkkdkkkkkk', '', '..zz..zz..zz', '..zzz.zzz.zzz', '..zzzzzzzzzzzz', '..zzz.zzz.zzz', '..zz..zz..zz'];
 
-const MARKS: Record<Built, readonly string[]> = { shelter: SHELTER, basket: BASKET, store: STORE, barrel: CASK, sign: SIGN, house: HOUSE, cart: CART };
+const MARKS: Record<Built, readonly string[]> = { shelter: SHELTER, basket: BASKET, store: STORE, barrel: CASK, sign: SIGN, house: HOUSE, cart: CART, fire: STACK, road: STACK, stone: STACK, fence: STACK };
 const marks: Icons = Object.fromEntries((Object.keys(MARKS) as Built[]).flatMap((k) => { const pic = icon(`mark-${k}`, [...MARKS[k]]); const here = k === 'house' ? housePic({ seed: 1, lit: false, asleep: 0, smoke: 0 }) : k === 'shelter' ? shelterPic() : k === 'sign' ? signPic(true) : smallSitePic(k, BUILDS[k].n - 1, BUILDS[k].n); return [[`homes/mark-${k}`, pic], [`homes/mark-${k} here`, here], ...(k === 'house' || k === 'cart' ? [[`homes/mark-${k}-rough`, pic], [`homes/mark-${k}-rough here`, here]] : [])]; }));
 
 export const icons: Icons = {

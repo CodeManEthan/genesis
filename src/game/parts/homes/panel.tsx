@@ -1,4 +1,4 @@
-import { BUILDS, builtOf } from '../../building.ts';
+import { BUILDS, builtOf, piecesOf } from '../../building.ts';
 import { isGrown, loads, peopleIn } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { townAt } from '../../page/towns.ts';
@@ -15,7 +15,7 @@ function House({ w, x }: { w: Readonly<World>; x: Thing }) {
   return <dl className="gl"><Row is="Beds">{x.beds ?? 0}{x.n.grade === 'rough' ? ', and one more when it is fixed' : ''}</Row>{whose.length > 0 && <Row is="Beds of">{names(whose)}</Row>}{asleep.length > 0 && <Row is="Asleep">{names(asleep)}</Row>}</dl>;
 }
 function Site({ w, x }: { w: Readonly<World>; x: Thing }) {
-  const n = Number(x.n.built ?? 0); const at = peopleIn(w, x.land).filter((p) => { const s = p.plan?.steps[0]; return s?.do === 'act' && s.act.kind === 'homes/build' && s.act.on === x.id; }); const { of, n: all } = BUILDS[builtOf(x)]; const has = x.holds?.[of] ?? 0;
+  const n = Number(x.n.built ?? 0); const at = peopleIn(w, x.land).filter((p) => { const s = p.plan?.steps[0]; return s?.do === 'act' && s.act.kind === 'homes/build' && s.act.on === x.id; }); const { of } = BUILDS[builtOf(x)]; const all = piecesOf(x); const has = x.holds?.[of] ?? 0;
   return <dl className="gl"><Row is="Built"><span className="gl-bar" aria-hidden="true">{Array.from({ length: all }, (_, i) => <i key={i} className={i < n ? 'on' : i < n + has ? 'wait' : ''} />)}</span><span>{n} of {all}</span></Row><Row is={of === 'wood' ? 'Wood' : 'Sticks'}>{has ? `${has} here` : 'none here'}</Row>{at.length > 0 && <Row is="Building">{names(at)}</Row>}</dl>;
 }
 function Barrel({ w, x }: { w: Readonly<World>; x: Thing }) {

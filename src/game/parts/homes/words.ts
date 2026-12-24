@@ -4,6 +4,8 @@ export const text: Record<string, string> = {
   'mark-shelter': 'Little shelter', 'mark-shelter+': 'Two can sleep in it', 'mark-basket': 'Basket', 'mark-basket+': 'A small store', 'mark-store': 'Wooden store', 'mark-store+': 'As big as eight baskets', 'mark-barrel': 'Water barrel', 'mark-barrel+': 'Holds water for twenty', 'mark-sign': 'Town sign', 'mark-sign+': 'Names this place',
   'mark-house': 'House', 'mark-house+': 'Three beds', 'mark-house-rough': 'House', 'mark-house-rough+': 'Only two beds', 'mark-cart': 'Cart', 'mark-cart+': 'Holds twelve armfuls', 'mark-cart-rough': 'Cart', 'mark-cart-rough+': 'Holds eight armfuls',
   'build-shelter': 'Build the shelter', 'build-basket': 'Weave the basket', 'build-store': 'Build the store', 'build-barrel': 'Build the barrel', 'build-sign': 'Put up the sign', 'build-house': 'Build the house', 'build-cart': 'Build the cart',
+  'build-fire': 'Build the campfire', 'build-road': 'Build the road', 'build-stone': 'Lay the stones', 'build-fence': 'Build the fence',
+  'down-shelter': 'Take shelter down', 'down-basket': 'Take basket down', 'down-store': 'Take store down', 'down-barrel': 'Take barrel down', 'down-sign': 'Take sign down', 'down-house': 'Take house down', 'down-fire': 'Take campfire down', 'down-road': 'Take road up', 'down-stone': 'Take stones up', 'down-fence': 'Take fence down', keep: 'Let it stand', 'trees-first': 'Cut the trees first',
   draw: 'Get water', drink: 'Drink', 'drink+': 'Lasts until morning', clear: 'Take the mark away', stack: 'Add {what}', pour: 'Put water in barrel',
   'away-basket': 'Take basket away', 'away-basket+': 'What is in it stays here', 'away-shelter': 'Take shelter away', 'away-sign': 'Take sign away', 'away-barrel': 'Take barrel away', live: 'Live here', 'live+': 'With whoever follows',
   lie: 'Sleep in the house', 'lie-shelter': 'Sleep in the shelter', 'lie-fire': 'Sleep by the fire', 'lie-low': 'Sleep by the fire', 'lie-low+': 'No rest if it goes out', 'lie-low-wolves': 'Sleep by the fire', 'lie-low-wolves+': 'If it goes out: wolves', 'lie-out': 'Sleep outside', 'lie-out+': '{n} health, no rest', 'lie-out-wolves': 'Sleep outside', 'lie-out-wolves+': '{n} health, wolves near', 'lie-bare': 'Sleep outside', 'lie-bare+': 'No rest', 'lie-late': 'Lie down', 'lie-late+': 'Too late for a good rest',
@@ -12,10 +14,12 @@ export const text: Record<string, string> = {
   growl: 'Wolves too close. Go to a light first', 'name-it': 'Name it',
   /* why not */
   'needs-first': 'Needs {what}', 'needs-first-withies++': 'Needs sticks. They come off any bush, there are many in the woods.', elbows: 'Enough people here',
-  'no-open': 'Needs more open ground', 'no-trees': 'Trees in the way', 'no-near': 'No room here', 'no-way': 'Blocks the way',
+  'no-open': 'Needs more open ground', 'no-trees': 'Trees in the way', 'no-near': 'No room here', 'no-way': 'Blocks the way', 'no-boar': 'Too close to the boar', 'no-water': 'Water in the way', 'no-same': 'Already there', 'no-dry': 'No dry way there yet', 'no-path': 'Nobody gets there', 'no-more': 'Too much for one plan',
   /* what somebody is doing by themselves */
+  'taking-down': 'Taking it down', clearing: 'Cutting trees for the road',
   sleep: 'Asleep in a house', sheltered: 'Asleep in a shelter', 'by-fire': 'Asleep by the fire', out: 'Asleep outside', rested: 'Catching up on sleep', 'slow-alone': 'Two are quicker than one.', 'slow-tired': 'Slow, because tired.', 'slow-dark': 'Slow in the dark.', timber: 'Bringing {what} to build with', building: 'Building', marking: 'Marking the place', drinking: 'Going to drink',
   /* what has happened */
+  'up-fire': 'The campfire burns.', 'up-road': 'The road is ready.', 'up-stone': 'The stone road is ready.', 'up-fence': 'The fence is ready.',
   up: 'A new house stands in {town}.', 'up-camp': 'A new house stands in the camp.', 'up-alone': 'A new house stands. Anybody can use it.', 'up-shelter': 'The little shelter is ready. Two can sleep in it.', 'up-basket': 'The basket is ready. Everybody can put things in and take them out.', 'up-store': 'The wooden store is ready.', 'up-barrel': 'The barrel is ready. It needs water.', 'up-cart': 'The cart is ready.', 'up-sign': 'The sign stands. It needs a name.', 'up-sign-of': 'Another sign stands in {town}.',
   named: 'This place is called {town} now.', moved: '{name} lives here now.', 'moved-all': '{name} and the others live here now.',
   sounder: 'The rough house in {town} is fixed.', 'sounder-camp': 'The rough house in the camp is fixed.', 'cold-night': 'Slept outside.', mended: 'Slept well.',

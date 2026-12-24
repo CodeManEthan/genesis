@@ -6,6 +6,7 @@ import {
 import { EDIBLE, apart2, cost, dayOf, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, loads, openAt, pathOf, peopleIn, placeOf, ranked, roll, sideOf, stand, steered, thingsOf, whereIs } from '../../core.ts';
 import { felled, needs, noAxe } from '../../having.ts';
 import { seen } from '../../closed.ts';
+import { isComing } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
@@ -284,7 +285,7 @@ function treeStand(w: World): Cell | null {
 }
 
 /** There is a house, or a shelter and a fire and nothing being built: before that the first days have other things to say than how to get over. */
-const roofed = (w: World): boolean => thingsOf(w, HOME, 'homes/house').length > 0 || (!thingsOf(w, HOME, 'homes/site').length && thingsOf(w, HOME, 'homes/shelter').length > 0 && thingsOf(w, HOME, 'hands/fire').length > 0);
+const roofed = (w: World): boolean => thingsOf(w, HOME, 'homes/house').length > 0 || (!thingsOf(w, HOME, 'homes/site').some(isComing) && thingsOf(w, HOME, 'homes/shelter').length > 0 && thingsOf(w, HOME, 'hands/fire').length > 0);
 /** One line, by where whoever is being controlled stands: what is in the way, and what wading takes, before it takes it. */
 function goal(w: World): Goal | null {
   const l = w.lands[HOME]; if (!l || !others.life.met(w)) return null; const { landing, shallows } = l.survey.places; const me = steered(w)[0]; const c = me && me.land === HOME ? placeOf(w, me) : null; const { ford, banks } = riverOf(w, HOME); const high = waters(w);

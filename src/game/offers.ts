@@ -1,6 +1,8 @@
 /* What the parts tell each other. A part imports from here and never from another part's folder. Until a part lands, its answers are the plain ones below.
  * The parts import this file, so it looks them up when it is asked and never while loading. */
-import type { Act, Say, Cell, Effect, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
+import type { checkPlan, closedBy, downOf, canGo, lineOf } from './parts/homes/plan.ts';
+import type { lineTo, lotOf } from './parts/homes/place.ts';
+import type { Act, Say, Cell, Effect, Good, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
 import { apart2, feeds, peopleOf, sideOf, stock, thingsOf, traitLevel } from './core.ts';
 import { PARTS } from './parts/all.ts';
@@ -9,12 +11,13 @@ export interface Offers {
   /** Meals a day; have the first two met; the first store of the town they stay in, `NO_STORE` while it has none. What a town has is in all of its stores: `stock`, `storeBy` in the core. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId; starts(w: World, who: PersonId): readonly [own: Cell, other: Cell] | null }; // starts: where this one of the first two began, and the other; null once they have met. Before that each keeps to their own half
   /** Where stones lie; the planted trees that can be cut, as the survey writes its own, with numbers from 1e6 on; the effects of one use of a tool; what is left of one they have with them, null for one that does not wear; how to come by a tool by themselves, from a store or made of a stick and a stone, null when there is no way now. */
-  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; bushNear(w: World, p: Person): Cell | null; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: 1 | 2 } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; cooks(w: World, p: Person): boolean; LEVELS: Record<'axe' | 'spear', Record<1 | 2, { uses: number; speed: number }>> };
+  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; bushNear(w: World, p: Person): Cell | null; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: 1 | 2 } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; fire(w: World, land: LandId, at: Cell, town: TownId | null, by: PersonId): Effect; cooks(w: World, p: Person): boolean; LEVELS: Record<'axe' | 'spear', Record<1 | 2, { uses: number; speed: number }>> };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
-  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; canLie(w: World, who: PersonId, at: ThingId): boolean; bedBy(w: World, who: PersonId): Thing | null; shelterBy(w: World, who: PersonId): Thing | null; slow(w: World, who: PersonId): Say[] }; // slow: why what they build takes long; shelterBy: a little shelter with room, near enough to sleep in; bedBy: the house with a free bed they would go to from where they are
-  work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods };
+  /** `atWork`: the marks people of a town work at, in their order, and the only list of them. The rest is for a plan that is drawn: does each piece fit; a line drawn on to a cell; the land with a plan over it; the mark by which something is taken down; all of a road or a fence; can it be taken away; what a fence closes. */
+  homes: { checkPlan: typeof checkPlan; lineTo: typeof lineTo; lotOf: typeof lotOf; downOf: typeof downOf; lineOf: typeof lineOf; canGo: typeof canGo; closedBy: typeof closedBy; comesDown(w: World, x: Thing): Effect[]; beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; canLie(w: World, who: PersonId, at: ThingId): boolean; bedBy(w: World, who: PersonId): Thing | null; atWork(w: World, town: TownId): readonly Thing[]; shelterBy(w: World, who: PersonId): Thing | null; slow(w: World, who: PersonId): Say[] }; // slow: why what they build takes long; shelterBy: a little shelter with room, near enough to sleep in; bedBy: the house with a free bed they would go to from where they are
+  work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods; can(w: World, town: TownId, what: Good): boolean }; // can: is there any of it to be had for what is being built, in a store or out on the land
   lead: { mayLead(w: World, who: PersonId): boolean; room(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
   boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: 'foot' | 'cart' | 'beast'): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
   wolves: { roam(w: World, land: LandId): boolean; after(w: World, who: PersonId): boolean }; // are there any left to fear; do they growl at this one now
@@ -43,7 +46,7 @@ function against(w: World, town: TownId, sign: 1 | -1): Goods {
 
 const PLAIN: Offers = {
   life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; }, starts: () => null },
-  hands: { stonesOf: () => [], bushNear: () => null, trees: () => [], wears: () => [], left: () => null, arm: () => null, cooks: () => false, LEVELS: {} as Offers['hands']['LEVELS'] }, // the numbers are in `hands` alone
+  hands: { stonesOf: () => [], bushNear: () => null, trees: () => [], wears: () => [], left: () => null, arm: () => null, cooks: () => false, fire: (_w, land, at, town) => ({ do: 'thing', kind: 'hands/fire', land, at, more: { town } }), LEVELS: {} as Offers['hands']['LEVELS'] }, // the numbers are in `hands` alone
   river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to), by: (w, land, from, to) => (sideOf(w, land, from) === sideOf(w, land, to) ? [] : null) },
   night: {
     fireBy: (w, land, c) => {
@@ -57,9 +60,9 @@ const PLAIN: Offers = {
     canLie: () => false,
     beds: (w, town) => { let n = 0; const t = w.towns[town]; if (t) for (const x of thingsOf(w, t.land)) if (x.town === town) n += x.beds ?? 0; return n; },
     bedless: (w, town) => Math.max(0, peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length - PLAIN.homes.beds(w, town)),
-    asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep', bedBy: () => null, shelterBy: () => null, slow: () => [],
+    asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep', bedBy: () => null, shelterBy: () => null, slow: () => [], atWork: (w, town) => thingsOf(w, w.towns[town]?.land, 'homes/site').filter((x) => x.town === town), checkPlan: () => { throw new Error('homes'); }, lineTo: () => null, lotOf: (w, land) => ({ things: thingsOf(w, land), shut: new Set(), runs: { road: [], fence: [] } }), downOf: () => undefined, lineOf: (_w, x) => [x], canGo: () => false, closedBy: () => [], comesDown: (_w, x) => [{ do: 'gone', id: x.id }],
   },
-  work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1) },
+  work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1), can: () => true },
   lead: { mayLead: () => false, room: () => false, keepsUp: () => false },
   boar: { minds: () => false, price: () => 0, before: (_w, _land, _from, to) => to, round: (_w, _land, _from, to) => [to], eats: () => false },
   wolves: { roam: () => false, after: () => false },

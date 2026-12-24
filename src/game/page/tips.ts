@@ -2,7 +2,7 @@
 import type { Ui, Walk } from './engine.ts';
 import { apart2, dayOf, feeds, gridOf, hourOf, offersOf, openAt, placeOf, reach, sideOf, stock, storesOf, thingsOf, uOf, vOf } from '../core.ts';
 import { parts } from '../parts/all.ts';
-import { isRoof } from '../building.ts';
+import { isComing, isRoof } from '../building.ts';
 import { has } from '../having.ts';
 import { offers as ask } from '../offers.ts';
 import { HIGH, WIDE, type Cell, type Person, type World } from '../types.ts';
@@ -23,7 +23,7 @@ const lit = (w: World, to: number): boolean => to < 0 || to > w.t;
 const drank = (w: World, p: Person): boolean => { const d = (w.slices.homes as { drank?: { day: number; who: Record<string, 1> } } | undefined)?.drank; return !!d && d.day === dayOf(w.t) && !!d.who[p.id]; };
 function factsOf(u: Ui): Facts | null {
   const p = u.me; const w = u.v?.w as World | undefined; if (!p || !w || p.down !== null) return null; const town = p.stays ?? p.town; const met = ask.life.met(w); const all = met ? stock(w, town) : {}; let roof = false; let fire = false; const sites: string[] = [];
-  for (const x of thingsOf(w, p.land)) { if (isRoof(x)) roof = true; else if (x.kind === 'hands/fire') fire ||= (met || x.n.by === Number(p.id.slice(1))) && !x.n.night && !!x.light && lit(w, x.light.to); else if (x.kind === 'homes/site') sites.push(String(x.n.what ?? 'house')); }
+  for (const x of thingsOf(w, p.land)) { if (isRoof(x)) roof = true; else if (x.kind === 'hands/fire') fire ||= (met || x.n.by === Number(p.id.slice(1))) && !x.n.night && !!x.light && lit(w, x.light.to); else if (isComing(x)) sites.push(String(x.n.what ?? 'house')); }
   return { w, p, hour: (7 + w.t / 600) % 24, met, sticks: p.load.withies ?? 0, wood: p.load.wood ?? 0, stone: p.load.stone ?? 0, food: feeds(p.load) + feeds(all), stores: storesOf(w, town).length, roof, fire, sites, makeable: new Set(u.make.filter((o) => !o.whyNot).map(makes)), can: new Set(u.offers.filter((o) => !o.whyNot && !o.make).map((o) => o.give?.k ?? o.act.kind)), felled: p.load.seed ? 1 : met ? w.lands[p.land]?.felled.length ?? 0 : 0, dry: met && !thingsOf(w, p.land, 'homes/barrel').length && !drank(w, p) };
 }
 /** The nearest cells for which `ok` holds, within 24 and on their own bank, that they can get to. */

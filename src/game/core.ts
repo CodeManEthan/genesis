@@ -126,7 +126,7 @@ export function unrun(s: string): string { return s.replace(/(\d{1,4})(\D)/g, (_
 export function run(s: string): string { return s.replace(/(.)\1+/g, (m, c) => m.length + c); }
 
 export type Mode = 'foot' | 'cart' | 'beast';
-interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<number, Field>; asked: Map<number, number>; best: number; doors: Map<Cell, Cell>; paths: Map<number, Path>; walks: Map<number, number>; pieces: Partial<Record<Mode, Uint16Array>> } // `asked`: how often for a map that is not there; `best`: the most pace there is, 100 at least
+interface Grid { stamp: number; ground: string; pace: Record<Mode, Uint16Array>; fields: Map<number, Field>; asked: Map<number, number>; best: number; doors: Map<Cell, Cell>; paths: Map<number, Path>; walks: Map<number, number>; pieces: Partial<Record<Mode, Uint16Array>>; roads: boolean } // `roads`: somebody has laid one that is faster than the ground; `asked`: how often for a map that is not there; `best`: the most pace there is, 100 at least
 /** How far from everywhere to one cell, worked out outwards and only as far as somebody has asked. */
 interface Field { d: Int32Array; buckets: number[][]; b: number; pace: Uint16Array }
 const grids = new WeakMap<Survey, Grid>();
@@ -151,7 +151,8 @@ export function gridOf(w: World, land: LandId): Grid {
     if (x.way.beast) pace.beast[c] = Math.max(pace.beast[c], x.way.pace);
   }
   const doors = new Map<Cell, Cell>(); for (const x of thingsOf(w, land)) if (x.shut) for (const c of x.shut) { pace.foot[c] = pace.cart[c] = pace.beast[c] = 0; if (x.door !== undefined) doors.set(c, x.door); }
-  g = { stamp: l.stamp, ground, pace, fields: g ? spared(g, pace) : new Map(), asked: new Map(), best: thingsOf(w, land).reduce((n, x) => Math.max(n, x.way?.pace ?? 0), 100), doors, paths: new Map(), walks: new Map(), pieces: {} };
+  let roads = false; for (const x of thingsOf(w, land)) { if (x.bars) for (const c of x.bars) pace.beast[c] = 0; roads ||= x.kind === 'homes/road'; }
+  g = { stamp: l.stamp, ground, pace, fields: g ? spared(g, pace) : new Map(), asked: new Map(), best: thingsOf(w, land).reduce((n, x) => Math.max(n, x.way?.pace ?? 0), 100), doors, paths: new Map(), walks: new Map(), pieces: {}, roads };
   grids.set(l.survey, g); lastSurvey = l.survey; lastGrid = g;
   return g;
 }
@@ -254,9 +255,9 @@ export function costTo(w: World, land: LandId, to: Cell): (from: Cell) => number
 /** As the crow flies over open ground, in hundredths of a tick. */
 export const flight = (a: Cell, b: Cell): number => { const du = Math.abs((a % WIDE) - (b % WIDE)); const dv = Math.abs(Math.floor(a / WIDE) - Math.floor(b / WIDE)); return du > dv ? dv * SLANT + (du - dv) * STRAIGHT : du * SLANT + (dv - du) * STRAIGHT; };
 /** A walk far off, where nobody sees it, near enough: from the one map there is about the store of their town, a tenth more than as the crow flies, never less than the two ends are apart on that map nor more than by way of the store. To and from the store it is exact.
- * Over the river, with a cart, away from home or in a town of under 24, where there is little to save, it is looked up as it is near. It hangs on the ground and the three places alone. */
+ * Over the river, with a cart, away from home, where a road has been laid or in a town of under 24, where there is little to save, it is looked up as it is near. It hangs on the ground and the three places alone. */
 function walkFar(w: World, p: Person, a: Cell, b: Cell): number {
-  const { land } = p; const t = w.towns[p.stays ?? p.town]; const S = t && w.things[t.store]; if (!S || S.land !== land || p.pulls || headsOf(w, t.id) < 24) return cost(w, land, b, a, modeOf(p)); const x = stand(w, land, a); const y = stand(w, land, b); if (x === y) return 0; const side = sideOf(w, land, S.at); if (sideOf(w, land, x) !== side || sideOf(w, land, y) !== side) return cost(w, land, y, x);
+  const { land } = p; const t = w.towns[p.stays ?? p.town]; const S = t && w.things[t.store]; if (!S || S.land !== land || p.pulls || headsOf(w, t.id) < 24 || gridOf(w, land).roads) return cost(w, land, b, a, modeOf(p)); const x = stand(w, land, a); const y = stand(w, land, b); if (x === y) return 0; const side = sideOf(w, land, S.at); if (sideOf(w, land, x) !== side || sideOf(w, land, y) !== side) return cost(w, land, y, x);
   const o = stand(w, land, S.at); const f = fieldOf(w, land, o, 'foot'); const from = (c: Cell): number => (f.d[c] < f.b * B ? f.d[c] : field(w, land, o, c)[c]); const i = from(x); const j = from(y); if (i >= FAR || j >= FAR) return cost(w, land, y, x); return Math.min(i + j, Math.max(Math.abs(i - j), Math.floor((flight(x, y) * 11) / 10)));
 }
 /** Is there any way at all? Each piece of open ground has a number of its own, given once while no way opens or shuts. */
@@ -398,6 +399,11 @@ export const isGrown = (w: World, p: Person): boolean => dayOf(w.t) - p.born >= 
 const YEARS = 48;
 /** Where a thing is: a cart that is being pulled is where its puller is. */
 export function whereIs(w: World, x: Thing): Cell { const p = x.puller && w.people[x.puller]; return p ? placeOf(w, p) : x.at; }
+const several = new WeakMap<Thing['n'], readonly Cell[]>();
+/** The cells a thing stands on: one, or all of a stretch of road or fence. */
+export function cellsOf(x: Thing): readonly Cell[] { if (typeof x.n.cells !== 'string') return [x.at]; let l = several.get(x.n); if (!l) several.set(x.n, l = x.n.cells.split(',').map(Number)); return l; }
+/** The part of it that is nearest to a cell. */
+export function partBy(w: World, x: Thing, c: Cell): Cell { if (typeof x.n.cells !== 'string') return whereIs(w, x); let best = x.at; for (const q of cellsOf(x)) if (apart2(q, c) < apart2(best, c)) best = q; return best; }
 export function placeOf(w: World, p: Person): Cell {
   if (p.squad && ranked(w, p)) return slotOf(w, w.squads[p.squad], p.id);
   const s = p.plan?.steps[0];
@@ -474,7 +480,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
     const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) { stir(w, p); if (p.down !== null || (e.do === 'person' && ('practice' in e.set || 'aim' in e.set || 'down' in e.set))) moves.folk++; } if (e.do === 'person' && 'practice' in e.set) moves.skill++; }
     switch (e.do) {
       case 'thing': {
-        if (!w.lands[e.land]) { no('no such land'); break; } if (e.more?.way || e.more?.shut) shaken(w, e.land);
+        if (!w.lands[e.land]) { no('no such land'); break; } if (e.more?.way || e.more?.shut || e.more?.bars) shaken(w, e.land);
         const id: ThingId = `x${w.next++}`;
         laid(w, { town: null, n: {}, ...fresh(e.more ?? {}), id, kind: e.kind, land: e.land, at: e.at }); if (e.more?.shut) stepOut(w, w.things[id]);
         if (e.more?.holds) for (const k of GOODS) count(bag, k, e.more.holds[k] ?? 0);
@@ -484,14 +490,14 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         const x = w.things[e.id]; if (!x) { no('no such thing'); break; }
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = fresh(e.set); if (s.n) s.n = { ...x.n, ...s.n };
-        if ('way' in s || 'shut' in s || 'door' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
+        if ('way' in s || 'shut' in s || 'bars' in s || 'door' in s || ('at' in s && (x.way || x.shut || x.bars))) shaken(w, x.land);
         const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit || x.light) glows.delete(w); if (lit !== !!x.light) for (const k of lampAs(x)) (lit ? less : more)(kindsOf(listsOf(w), x.land), k, x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {
         const x = w.things[e.id]; if (!x) { no('no such thing'); break; }
-        if (!x.kind.startsWith(part + '/') && !(part === 'homes' && x.kind === 'life/store')) { no('not your thing'); break; }
-        if (x.way || x.shut) shaken(w, x.land); const at = whereIs(w, x); if (x.puller && w.people[x.puller]) { settle(w, w.people[x.puller]); w.people[x.puller].pulls = null; }
+        if (!x.kind.startsWith(part + '/') && !(part === 'homes' && (x.kind === 'life/store' || x.kind === 'hands/fire'))) { no('not your thing'); break; }
+        if (x.way || x.shut || x.bars) shaken(w, x.land); const at = whereIs(w, x); if (x.puller && w.people[x.puller]) { settle(w, w.people[x.puller]); w.people[x.puller].pulls = null; }
         lifted(w, x);
         if (x.holds && loads(x.holds)) { laid(w, { id: `x${w.next++}`, kind: 'hands/heap', land: x.land, at, town: x.town, ...(x.trip ? { trip: x.trip } : {}), holds: x.holds, n: {} }); }
         for (const m of x.tools ?? []) laid(w, { id: `x${w.next++}`, kind: 'hands/lying', land: x.land, at, town: x.town, tools: [m], n: { what: m.what } }); // and the tools that lay in it
@@ -815,7 +821,7 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {
       const x = w.things[s.at]; const need = 10 - plan.gone; if (left < need) { plan.gone += left; left = 0; continue; } left -= need;
-      if (x && x.land === p.land && byHand(w, p, whereIs(w, x), at)) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
+      if (x && x.land === p.land && byHand(w, p, partBy(w, x, at), at)) { const g = (x.holds ??= {}); const c = p.pulls ? (w.things[p.pulls].holds ??= {}) : null; // the cart first, then the arms
         if (s.do === 'take') { const own = holdsYet(w, p, s.what); const cart = c && c !== g ? fitsIn(w.things[p.pulls!], s.what) : 0; const room = own + cart; const n = Math.min(s.n, room, g[s.what] ?? 0); if (n > 0) { shift(g, s.what, -n); put(w, x, s.what, -n); const inCart = Math.min(n, cart); if (inCart) shift(c!, s.what, inCart); if (n - inCart) shift(p.load, s.what, n - inCart); } }
         else { const mine = (p.load[s.what] ?? 0) + (c?.[s.what] ?? 0); const n = Math.min(s.n, mine, fitsIn(x, s.what)); if (n > 0) { const a = Math.min(n, p.load[s.what] ?? 0); shift(p.load, s.what, -a); if (n - a) shift(c!, s.what, a - n); shift(g, s.what, n); put(w, x, s.what, n); } } }
       step();

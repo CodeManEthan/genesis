@@ -3,7 +3,7 @@ import { centre, clampCam, fitCam, follow, ladder, pan, stepZoom, walkZoom, type
 import type { GenesisMap } from '../../types.ts';
 import { EDIBLE, apart2, cellOf, dayOf, doneKey, openAt, sideOf, goalOf, heartOf, isDark, isGrown, offersOf, peopleIn, peopleOf, placeOf, steered, thingsOf, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
-import { BUILDS, builtOf } from '../building.ts';
+import { BUILDS, builtOf, piecesOf } from '../building.ts';
 import { shown } from '../order.ts';
 import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
@@ -45,7 +45,7 @@ const BANK = 'This is as near to the water as it gets.'; const SETTLED = 1200; /
 /** How much of a piece of work is done, 0 to 1: of all of it, when it is one of the pieces something is built of. */
 /** `k`: of the whole; `now`: of the piece they are at. */
 export function howFar(w: World, p: Person, act: Act): { k: number; now?: number; piece?: string } {
-  const k = Math.min(1, (w.done[doneKey(p, act)] ?? 0) / (act.need * 100)); const x = typeof act.on === 'string' ? w.things[act.on as ThingId] : undefined; const had = x?.n.built; if (!x || typeof had !== 'number' || (x.kind !== 'homes/site' && !x.room)) return { k }; const all = x.kind === 'homes/site' ? BUILDS[builtOf(x)].n : had + (x.room ?? 0); return { k: (had + k) / all, now: k, piece: `piece ${had + 1} of ${all}` };
+  const k = Math.min(1, (w.done[doneKey(p, act)] ?? 0) / (act.need * 100)); const x = typeof act.on === 'string' ? w.things[act.on as ThingId] : undefined; const had = x?.n.built; if (!x || typeof had !== 'number' || (x.kind !== 'homes/site' && !x.room)) return { k }; const all = x.kind === 'homes/site' ? piecesOf(x) : had + (x.room ?? 0); return { k: (had + k) / all, now: k, piece: `piece ${had + 1} of ${all}` };
 }
 const ease = (k: number): number => k * k * (3 - 2 * k);
 

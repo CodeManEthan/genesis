@@ -5,7 +5,7 @@ import {
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, bedded, borne, byHand, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
 import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, isLight, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
-import { isRoof } from '../../building.ts';
+import { isComing, isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
 import { stonesOf } from './stones.ts';
@@ -110,7 +110,7 @@ const into = (p: Person, x: Thing, what: Tool): Effect[] => (has(p, what) && fil
 /** Ground a fire can burn on: open, and not in the shallows. */
 const dry = (w: World, land: LandId, c: Cell): boolean => openAt(w, land, c) > 0 && !':='.includes(gridOf(w, land).ground[c]);
 /** Where a house is being built people stand round it: no fire within 4 cells. */
-const bySite = (x: Thing, c: Cell): boolean => x.kind === 'homes/site' && apart2(x.at, c) <= 16;
+const bySite = (x: Thing, c: Cell): boolean => isComing(x) && apart2(x.at, c) <= 16;
 /** Before somebody's feet as the page shows them: lower right, lower left, below; else beside them; behind them last. All near enough to feed it from here. */
 const HEARTH = [[1, 1], [-1, 1], [0, 2], [2, 0], [-2, 0], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -2], [0, -1]] as const;
 /** Where a fire lit from `c` burns: the first of these on which no thing lies, no tree stands and nobody has stopped. If there is none, under their own feet. */
@@ -228,10 +228,10 @@ function done(w: World, p: Person, act: Act): Effect[] {
     case 'hands/stone': return typeof act.on === 'number' && close(act.on, 11) && stonesOf(w, land).includes(act.on) && holdsYet(w, p, 'stone') > 0 ? [{ do: 'goods', at: p.id, what: 'stone', n: 1 }] : [];
     case 'hands/fire': { // `data` 1: somebody steered wanted it. Any other is for the night, and gone in the morning
       const cost = fuelOf(p.load); if (!cost || typeof act.on !== 'number' || !close(act.on, 4) || !dry(w, land, act.on) || thingsOf(w, land, 'hands/fire').some((y) => apart2(y.at, act.on as Cell) <= 9)) return [];
-      return [{ do: 'pay', at: p.id, cost, then: [{ do: 'thing', kind: 'hands/fire', land, at: act.on, more: { ...owner(p), light: { r: 7, to: w.t + BURNS }, n: { by: no(p.id), ...(p.by || act.data === 1 ? {} : { night: 1 }) } } }] }];
+      return [{ do: 'pay', at: p.id, cost, then: [fire(w, land, act.on, owner(p), p.id, !p.by && act.data !== 1)] }];
     }
     case 'hands/relight': { const cost = fuelOf(p.load); return !cost || !near || x!.kind !== 'hands/fire' || !low(w, x!) ? [] : [{ do: 'pay', at: p.id, cost, then: [{ do: 'burn', id: x!.id, ticks: BURNS }, { do: 'set', id: x!.id, set: { n: { by: no(p.id), ...(p.by && x!.n.night ? { night: 0 } : {}) } } }] }]; } // one that a player feeds is theirs, and stays
-    case 'hands/fire-away': return near && x!.kind === 'hands/fire' ? [{ do: 'gone', id: x!.id }] : [];
+    case 'hands/fire-away': return near && x!.kind === 'hands/fire' ? others.homes.comesDown(w, x!) : []; // half of the sticks come back, as from anything that is taken away
     case 'hands/cook': { const n = p.load.meat ?? 0; return n && near && x!.kind === 'hands/fire' && burning(w, x!) ? [{ do: 'pay', at: p.id, cost: { meat: n }, then: [{ do: 'goods', at: p.id, what: 'roast', n }] }] : []; }
     case 'hands/clear': { const { gap } = w.lands[land].survey; return clearable(w, land, c) ? [{ do: 'thing', kind: 'hands/path', land, at: gap.cells[0], more: { way: { cells: gap.cells, pace: 100, cart: 1, beast: 1 } } }] : []; }
     case 'hands/axe': case 'hands/spear': { const what = act.kind === 'hands/axe' ? 'axe' : 'spear'; return has(p, what) ? [] : [{ do: 'pay', at: p.id, cost: TOOLED[what]!, then: [takes(p, what)] }]; }
@@ -445,4 +445,6 @@ export const part: Part = {
     return out;
   },
 };
-export const offers = { stonesOf, bushNear, trees: planted, wears, left, arm, cooks, LEVELS };
+/** A fire that has just been lit. */
+const fire = (w: World, land: LandId, at: Cell, whose: Partial<Thing>, by: PersonId, night = false): Effect => ({ do: 'thing', kind: 'hands/fire', land, at, more: { ...whose, light: { r: 7, to: w.t + BURNS }, n: { by: no(by), ...(night ? { night: 1 } : {}) } } });
+export const offers = { fire: (w: World, land: LandId, at: Cell, town: Thing['town'], by: PersonId): Effect => fire(w, land, at, { town }, by), stonesOf, bushNear, trees: planted, wears, left, arm, cooks, LEVELS };
