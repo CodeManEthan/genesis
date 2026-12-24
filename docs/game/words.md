@@ -74,7 +74,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
-| `life/meet` | line | Get the two together. | Bring the two together. |
+| `life/meet` | line | Get the two together. | Bring {a} and {b} together. {b} is {side}. |
 | `life/met` | line | {a} and {b} have met. | {a} and {b} have met. |
 | `life/carry` | button | Carry {name} to a bed or a fire | Carry {name} to bed |
 | `life/carry-fire` | button |  | Carry {name} to fire |
@@ -87,6 +87,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `life/down` | line | {name} is down and cannot walk. | {name} cannot walk any more. |
 | `life/mended` | line | {name} is on their feet again. | {name} can walk again. |
 | `life/hungry` | line | {name} has had nothing to eat. | {name} has had nothing to eat. |
+| `life/without` | line |  | No meal was left for {name} this morning. |
+| `life/without-two` | line |  | No meal was left for {a} and {b} this morning. |
+| `life/without-all` | line |  | No meal was left for {name} and others this morning. |
 | `life/starved` | line | Went without food for too long. | Had no food for too long. |
 | `life/lay-out` | line | Lay out all night, away from any bed or fire. | Nobody brought them to a bed or a fire all night. |
 | `life/died` | line | {name} has died. | {name} has died. |
@@ -161,7 +164,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/needs-fire` | line |  | Needs a burning fire |
 | `hands/no-way` | why not | There is no way there with this much to carry. | Too much to carry |
 | `hands/no-room` | line |  | Not on this ground |
-| `hands/site-near` | line |  | Too close to the new house |
+| `hands/site-near` | line |  | Too close to what is being built |
 | `hands/fire-near` | line |  | A fire is near |
 | `hands/in-the-way` | line |  | Something in the way |
 | `hands/too-far` | line |  | Too far from the {what} |
@@ -384,6 +387,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/woke-up` | line | No sleep to speak of. {name} is worn. | {name} hardly slept and is tired. |
 | `homes/woke-cold` | line | The fire went out in the night. {name} is worn. | The fire went out in the night. {name} is tired. |
 | `homes/woke-out` | line | A night on the bare ground. {name} is worn. | {name} slept on the bare ground and is tired. |
+| `homes/late-food` | line |  | There is too little to eat for the morning. Pick berries before it is late. |
+| `homes/late-bed` | line |  | It is late. A bed in the house is free. |
+| `homes/late-roof` | line |  | It is late. The shelter is dry and warm to sleep in. |
+| `homes/late-fire` | line |  | It is late. Sleep by the fire. |
+| `homes/late-light` | line |  | It is late. Light a fire to sleep by. |
+| `homes/late-sticks` | line |  | It is late. Get sticks for a fire to sleep by. |
 | `homes/go-on` | line | There is timber on the stack, and the house can go on. | Go on building. What it takes lies there. |
 | `homes/go-on-short` | line |  | Go on building. {n} {what} still missing. |
 | `homes/from-store` | line | The house needs timber. There is wood in the store. | Bring {what} from the store to what is being built. {n} {what} still missing. |

@@ -125,7 +125,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   useEffect(() => { const down = (): void => { meant.current = undefined; }, up = (): void => { setTimeout(() => { pressing.current = false; }, 60); }; window.addEventListener('pointerdown', down, true); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }; }, []);
   useEffect(() => { const o = free && !over && best && best.say.key !== 'hands/lay' ? best : null; engine.current?.point(o && !(o.act.own && !['hands/forage', 'hands/fire', 'life/carry'].includes(o.act.kind)) ? o.act.on : null); }, [ui]);
   const tip = stage === 'play' && ui ? tips.next(ui, (performance.now() - opened.current) / 1000, !!(over || passed || picked || placing || ui.asleep || ui.hint || ui.news || ui.danger), touch, walk) : null; const told0 = tips.now(); const showTap = told0 === 'tap'; const meansMake = tip ? tips.make() : null; const [lately, setLately] = useState<string | null>(null); useEffect(() => { if (told0) setLately(meansMake); }, [told0, meansMake]); /* also on the page behind Make, which hides the line */
-  const spotOn = tip && ui && told0 !== 'tap' ? tips.at() : null; useEffect(() => { engine.current?.hintTap(showTap); }, [showTap]); useEffect(() => { if (!showTap) engine.current?.mark(spotOn); }, [showTap, spotOn, ui?.me && ui.v ? placeOf(ui.v.w as World, ui.me) : null]);
+  const spotOn = tip && ui && told0 !== 'tap' ? tips.at() : null; useEffect(() => { engine.current?.hintTap(showTap); }, [showTap]); useEffect(() => { if (!showTap) engine.current?.mark(spotOn, !!tip); }, [showTap, !!tip, spotOn, ui?.me && ui.v ? placeOf(ui.v.w as World, ui.me) : null]);
   /* a sign that has just been put up is asked for a name, once; one that stood there when the game was opened can be named on its card */
   const bare = stage === 'play' && ui?.v ? unnamed(ui.v.w as World)?.id ?? null : null; const signs = useRef<{ of: Session | null; asked: Set<string> }>({ of: null, asked: new Set() }); const [sign, setSign] = useState<ThingId | null>(null);
   useEffect(() => { if (stage !== 'play' || !ui?.v) return; const q = signs.current; if (q.of !== session.current) { q.of = session.current; q.asked = new Set(bare ? [bare] : []); return; } if (!bare || q.asked.has(bare) || over || passed || picked || placing) return; q.asked.add(bare); setSign(bare); setOver('name'); }, [stage, bare, over, passed, picked, placing, !!ui?.v]);
@@ -171,10 +171,10 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
       <style>{CSS}{BUTTONS_CSS}</style>
       <canvas ref={canvas} aria-label="The valley" /><div className="gw-tags" ref={labels} aria-hidden="true" />
       {stage === 'opening' && <p className="gw-wait">Opening the valley</p>}
-      {stage === 'first' && first && <First first={first} who={who} choose={setWho} give={start} engine={engine.current} speed={whole ? () => setSpeed(true) : undefined} back={list.length ? () => void openIt(listed.current ?? list[0]) : undefined} />}
+      {stage === 'first' && first && <First first={first} who={who} choose={setWho} give={start} engine={engine.current} back={list.length ? () => void openIt(listed.current ?? list[0]) : undefined} />}
       {stage === 'play' && ui && <>
         <div className="gw-head">
-          <button className="gw-time" onClick={() => setOver('news')} aria-label={`Day ${ui.day}, ${ui.hour}. What has happened`}><b>Day {ui.day}</b> {ui.hour}{ui.food && <span className={ui.food.short ? 'low' : ''}>{[`${ui.food.name}:`, ...fare(ui.food).split(/(?<=,) /)].map((x, i) => <Fragment key={i}>{i > 0 && ' '}<b>{x}</b></Fragment>)}</span>}{ui.me && ui.me.health < 10 && <span className={`gw-health${ui.me.health <= 4 ? ' low' : ''}`} data-health={ui.me.health}>{ui.me.name}: health {ui.me.health} of 10<i><u style={{ width: `${ui.me.health * 10}%` }} /></i></span>}</button>
+          <button className="gw-time" onClick={() => setOver('news')} aria-label={`Day ${ui.day}, ${ui.hour}. What has happened`}><b>Day {ui.day}</b> {ui.hour}{ui.food && <span className={ui.food.low ? 'low' : ''}>{[`${ui.food.name}:`, ...fare(ui.food).split(/(?<=,) /)].map((x, i) => <Fragment key={i}>{i > 0 && ' '}<b>{x}</b></Fragment>)}</span>}{ui.me && ui.me.health < 10 && <span className={`gw-health${ui.me.health <= 4 ? ' low' : ''}`} data-health={ui.me.health}>{ui.me.name}: health {ui.me.health} of 10<i><u style={{ width: `${ui.me.health * 10}%` }} /></i></span>}</button>
           <span className="gw-tools">
             <button onClick={() => engine.current?.wide()} aria-label={ui.reach === 'wide' ? 'Back down' : 'The whole valley'} title={ui.reach === 'wide' ? 'Back down (V)' : 'The whole valley (V)'}>{ui.reach === 'wide' ? <Icon of="near" /> : <Icon of="wide" />}</button>
             <button onClick={() => setOver('menu')} aria-label="Valley menu" title="Menu (Esc)"><Icon of="menu" /></button>
@@ -183,6 +183,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           {session.current?.elsewhere() && <button className="gw-goal bad" onClick={() => { if (listed.current) void openIt(listed.current); }}>This valley is open in another window, and it goes on there. Press here to go on with it in this one.</button>}
           {failed && !session.current?.elsewhere() && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
           {ui.hint && <p className="gw-line" role="status">{ui.hint}</p>}
+          {ui.got && !ui.hint && <p className="gw-line" data-got role="status">{ui.got}</p>}
           {ui.news && !passed && <button className={`gw-goal news${ui.news.weight === 3 ? ' big' : ''}`} role="status" onClick={() => setOver('news')}><span>{told(ui.news)}</span></button>}
           {ui.asleep && !nobody && <p className="gw-line">Everybody is asleep. The night goes by quickly.</p>}
           {!ui.asleep && ui.up.length > 0 && <p className="gw-line" data-up={ui.up.length}>{ui.up.length > 1 ? `${ui.up.length} others are` : `${ui.up[0]} is`} still up. Once everybody sleeps the night goes by quickly.</p>}
@@ -227,7 +228,6 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
         <button onClick={() => void leave().then(begin)}><span>A new valley</span><small>{session.current?.name} is kept</small></button>
         {list.filter((x) => x.id !== session.current?.id).slice(0, 6).map((x) => <button key={x.id} onClick={() => void leave().then(() => openIt(x))}><span>Open {x.name}</span></button>)}
         {session.current && <button onClick={() => { const s = session.current!; const t = s.texts(); file([[s.id, t.log], [`${s.id}-copy`, t.state]], s.name); }}><span>Keep a copy as a file</span>{kept && <small role="status">{kept}</small>}</button>}
-        {whole && <button onClick={() => { setOver(null); void leave().then(() => setSpeed(true)); }}><span>Test the drawing speed</span><small>How fast the pictures are drawn here</small></button>}
       </div>{byKeys && <p className="gw-keys">Arrows or WASD walk · E, Q, R, T and Y press the buttons, F opens More and M opens Make · Tab picks the next person, or the next place in the whole valley, and Enter goes there · C opens the card of whoever is played · B plays as the person on the card, G walks to them · Space goes to the buttons of a card, Tab goes through them · K goes to the work of a town, J and a number picks a job, 1 to 9 answer a question or give an order · H goes back to whoever is played · O shows what comes next · V shows the whole valley · + and − go nearer and farther · N shows what has happened · Esc closes. While a place is picked: arrows move it, E puts it there, Q stops</p>}</Sheet>}
       {over === 'how' && stage === 'play' && <Sheet title="How to" close={() => setOver(null)}><dl className="gw-how">{HOW.filter(([, , thumb]) => touch || !thumb).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></Sheet>}
       {speed && <Speed onClose={() => setSpeed(false)} phone={phone.current ?? undefined} />}
@@ -305,7 +305,7 @@ function Card({ ui, picked, e, keys, name }: { ui: Ui; picked: NonNullable<Picke
 const GIFT: Record<Trait, string> = { adventurous: 'Walks faster', hardy: 'Hunger slows them less', charismatic: 'Others near them work faster' };
 /** What a gift gives, and what it costs, with somebody who has it. */
 const Gift = ({ t, d }: { t: Trait; d: Dressed }) => <><Picture pic={cardPic(d, t, 1)} scale={2} crop={[-9, -29, 19, 30]} /><span><b>{TRAIT[t].name}</b><small>{GIFT[t]}</small><small className="but">But: {ABOUT[t].price.replace(/^./, (c) => c.toLowerCase())}</small></span></>;
-function First({ first, who, choose, give, engine, speed, back }: { first: ReturnType<typeof preview>; who: 0 | 1 | null; choose(i: 0 | 1): void; give(t: Trait): void; engine: Engine | null; speed?: () => void; back?: () => void }) {
+function First({ first, who, choose, give, engine, back }: { first: ReturnType<typeof preview>; who: 0 | 1 | null; choose(i: 0 | 1): void; give(t: Trait): void; engine: Engine | null; back?: () => void }) {
   const el = useRef<HTMLElement>(null); useLayoutEffect(() => { const s = el.current; if (!s) return; const f = (): void => engine?.lift(window.innerWidth >= 900 ? 0 : s.offsetHeight); f(); const o = new ResizeObserver(f); o.observe(s); return () => o.disconnect(); }, [engine, first]);
   const [trait, setTrait] = useState<Trait | null>(null); useEffect(() => { if (who !== null && trait) give(trait); }, [who, trait]);
   const look = (i: 0 | 1) => lookOf(first.w, first.two[i]);
@@ -316,7 +316,7 @@ function First({ first, who, choose, give, engine, speed, back }: { first: Retur
       <div className="gw-two" role="radiogroup" aria-labelledby="gw-who">{([0, 1] as const).map((i) => <button key={i} role="radio" aria-checked={who === i} onClick={() => choose(i)}><Picture pic={cardPic(look(i), who === i && trait ? trait : null, 1)} scale={3} crop={[-12, -30, 24, 33]} /><span className={first.two[i].name.length > 7 ? 'long' : undefined}>{first.two[i].name}</span></button>)}</div>
       <h2 id="gw-gift">{who === null ? 'A gift for them' : `A gift for ${first.two[who].name}, and the day begins`}</h2>
       <div className="gw-gifts" role="radiogroup" aria-labelledby="gw-gift">{TRAITS.map((t) => <button key={t} role="radio" aria-checked={trait === t} onClick={() => setTrait(t)}><Gift t={t} d={look(who ?? 0)} /></button>)}</div>
-      {(speed || back) && <div className="gw-small">{back && <button onClick={back}>Back to the last valley</button>}{speed && <button onClick={speed}>Test the drawing speed</button>}</div>}
+      {back && <div className="gw-small"><button onClick={back}>Back to the last valley</button></div>}
     </section>
   );
 }

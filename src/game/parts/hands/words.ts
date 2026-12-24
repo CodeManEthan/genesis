@@ -14,7 +14,7 @@ export const text: Record<string, string> = {
   /* why not */
   full: 'Hands full', needs: 'Needs {n} {what}', 'needs-withies++': 'Needs {n} {what}. They come off any bush, there are many in the woods.', 'in-arms': 'Pick up {what} first', 'no-grass': 'Needs long grass', 'let-go': 'Let go of cart first', 'needs-spear': 'Needs a spear or bow', 'needs-axe': 'Needs an axe', 'needs-fire': 'Needs a burning fire', 'no-way': 'Too much to carry',
   /* why not on the spot that was picked */
-  'no-room': 'Not on this ground', 'site-near': 'Too close to the new house', 'fire-near': 'A fire is near', 'in-the-way': 'Something in the way', 'too-far': 'Too far from the {what}', 'no-path': 'No way there',
+  'no-room': 'Not on this ground', 'site-near': 'Too close to what is being built', 'fire-near': 'A fire is near', 'in-the-way': 'Something in the way', 'too-far': 'Too far from the {what}', 'no-path': 'No way there',
   /* what somebody is doing by themselves */
   home: 'Carrying things home', gather: 'Picking berries', wood: 'Getting wood', sticks: 'Getting sticks', stones: 'Getting a stone', arming: 'Making a tool', 'fire-lit': 'Lighting a fire', 'home-again': 'Going home', cart: 'Bringing the cart home', tend: 'Looking after the fire', sleep: 'Asleep', up: 'Getting up', 'by-fire': 'By the fire',
 };

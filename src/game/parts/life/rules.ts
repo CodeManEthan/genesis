@@ -3,7 +3,7 @@ import {
   WIDE, FEEDS, HOUR, MEAL, NO_STORE, TRAITS, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Thing, type ThingId, type TownId, type Trait, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, heartOf, holdsYet, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, stock, storeBy, tables, thingsOf } from '../../core.ts';
+import { EDIBLE, apart2, cost, dayOf, feeds, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, ranked, reach, shift, sideOf, stand, steered, still, stock, storeBy, storesOf, tables, thingsOf } from '../../core.ts';
 import { isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { canHurt, hungerTo, seen } from '../../closed.ts';
@@ -147,6 +147,16 @@ function dawn(w: World, land: LandId): Effect[] {
   }
   return dead ? out : [...out, ...company(w, land)];
 }
+/** Told once the morning's meals are eaten: who of those with somebody steered went without, because nothing was left. */
+function without(w: World, land: LandId, fed: readonly Effect[]): Effect[] {
+  if (hourOf(w.t) !== 6) return []; const today = dayOf(w.t); const ate = new Set(fed.flatMap((e) => (e.do === 'person' && e.set.ate === today ? [e.who] : []))); const out: Effect[] = [];
+  for (const t of new Set(steered(w).filter((p) => p.land === land && !p.trip).map((p) => p.stays ?? p.town))) {
+    const l = peopleIn(w, land).filter((p) => (p.stays ?? p.town) === t && !p.trip && !still(w, p)); const left = l.filter((p) => p.ate < today && !ate.has(p.id)); if (!left.length) continue;
+    const theirs = new Set<string>([...storesOf(w, t).map((x) => x.id), ...l.map((p) => p.id)]); let has = feeds(stock(w, t)); for (const p of l) has += feeds(p.load); for (const e of fed) if (e.do === 'goods' && theirs.has(e.at)) has -= feeds({ [e.what]: -e.n }); if (has > 0) continue; // it is only out of reach, and is eaten later
+    out.push({ do: 'news', weight: 2, who: left.map((p) => p.id), at: placeOf(w, left[0]), land, say: left.length > 2 ? { key: 'life/without-all', with: { name: left[0].name } } : left.length > 1 ? { key: 'life/without-two', with: { a: left[0].name, b: left[1].name } } : { key: 'life/without', with: { name: left[0].name } } });
+  }
+  return out;
+}
 /** Somebody comes to whoever is left alone. */
 function company(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); const day = dayOf(w.t); const all = peopleOf(w); if (all.length !== 1 || s.comes < 0 || day < s.comes || !seen(w)) return [];
@@ -157,7 +167,7 @@ function company(w: World, land: LandId): Effect[] {
 }
 
 function hour(w: World, land: LandId): Effect[] {
-  const today = dayOf(w.t); const who = peopleIn(w, land).filter((p) => p.ate < today); const out = who.length ? meals(w, land, who) : [];
+  const today = dayOf(w.t); const who = peopleIn(w, land).filter((p) => p.ate < today); const out = who.length ? meals(w, land, who) : []; if (who.length) out.push(...without(w, land, out));
   const s = sliceOf(w); const all = peopleOf(w).length; const slice = { ...s }; const m = meeting(w, land); if (m.length) slice.met = 1; const f = fallen(w, land); if (f[0]?.do === 'slice') slice.down = (f[0].value as Slice).down;
   if (all === 1 && s.comes < 0) slice.comes = today + 2 + pickOf(w.seed, 'life/comes', 'day', today, 2); else if (all !== 1) slice.comes = -1; // the next dawn but one, or but two
   if (s.pile && slice.met) slice.pile = null; // from an older game: it stays where it is, one more store of theirs
@@ -199,7 +209,8 @@ export const part: Part = {
   },
   hour, dawn,
   goal(w) {
-    if (met(w)) return null; const [a, b] = sliceOf(w).first.map((i) => w.people[i]); const to = b.by && !a.by ? a : b; return { say: { key: 'life/meet' }, land: to.land, at: placeOf(w, to) };
+    if (met(w)) return null; const [a, b] = sliceOf(w).first.map((i) => w.people[i]); const to = b.by && !a.by ? a : b; const from = to === b ? a : b; const c = placeOf(w, from), at = placeOf(w, to); const du = (at % WIDE) - (c % WIDE), dv = Math.floor(at / WIDE) - Math.floor(c / WIDE); // a cell is twice as wide as it is high on the screen
+    return { say: { key: 'life/meet', with: { a: from.name, b: to.name, side: Math.abs(du) * 2 >= Math.abs(dv) ? (du < 0 ? 'to the left' : 'to the right') : dv < 0 ? 'further up' : 'further down' } }, land: to.land, at };
   },
 };
 export const offers = {

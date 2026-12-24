@@ -1,11 +1,11 @@
 /* What there is to eat in a camp or a town and what is eaten from it the next morning, counted in one place for the line at the top and for the cards. It never says how long that would last. */
-import { feeds, guestsIn, peopleOf, stock } from '../../core.ts';
+import { feeds, guestsIn, hourOf, peopleOf, stock } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { MEAL, type Goods, type Person, type PersonId, type ThingId, type TownId, type World } from '../../types.ts';
 import { TOIL } from './rules.ts';
 
-/** `day`: the meals of the next morning. `short`: there is not enough for them, not even with what those who eat here have in their arms. */
-export interface Larder { name: string; has: number; day: number; short: boolean }
+/** `day`: the meals of the next morning. `short`: there is not enough for them, not even with what those who eat here have in their arms. `low`: that, and it is late: from the afternoon on until they eat. */
+export interface Larder { name: string; has: number; day: number; short: boolean; low: boolean }
 /** The second store of a beginning from before: in no new world. */
 export const pileOf = (w: World): ThingId | null => (w.slices.life as { pile?: ThingId | null } | undefined)?.pile ?? null;
 /** The second meals of the hardy, of whoever pulled a cart all day and of whoever went without, as they are eaten. */
@@ -17,7 +17,7 @@ export const TIMES = ['', 'one meal', 'two meals', 'three meals', 'four meals'];
 export const eatersOf = (w: World, town: TownId): Person[] => { const t = w.towns[town]; return t ? [...peopleOf(w, town).filter((p) => (p.stays ?? town) === town), ...guestsIn(w, t.land).filter((p) => p.stays === town && p.town !== town)] : []; };
 function sum(w: World, name: string, eaters: readonly Person[], stores: Goods, land: Person['land']): Larder {
   let arms = 0; let held = 0; let day = 0; for (const p of eaters) { arms += feeds(p.load) + p.fed; if (p.land === land) held += feeds(p.load); day += needs(w, p); } // what is in somebody's arms is there to be eaten: without a basket it is all there is
-  const has = feeds(stores); return { name, has: Math.floor((has + held) / MEAL), day, short: has + arms < day * MEAL };
+  const has = feeds(stores); const short = has + arms < day * MEAL; const h = hourOf(w.t); return { name, has: Math.floor((has + held) / MEAL), day, short, low: short && (h >= 14 || h < 6) };
 }
 /** All of a camp's or a town's baskets and stores, and what is in the hands of its people. */
 export function larderOf(w: World, town: TownId): Larder | null {
@@ -27,4 +27,4 @@ export function larderOf(w: World, town: TownId): Larder | null {
 export function larderBy(w: World, who: PersonId): Larder | null {
   const p = w.people[who]; if (!p) return null; if (offers.life.met(w)) return larderOf(w, p.stays ?? p.town); return sum(w, p.name, [p], w.things[offers.life.storeOf(w, who)]?.holds ?? {}, p.land);
 }
-export const fare = (l: Larder): string => `${l.has} ${l.has === 1 ? 'meal' : 'meals'}, ${l.day} needed at dawn`;
+export const fare = (l: Larder): string => `${l.has} ${l.has === 1 ? 'meal' : 'meals'}, next dawn takes ${l.day}`;

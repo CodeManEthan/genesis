@@ -25,6 +25,15 @@ const start = (seed) => {
   }
   return out;
 };
+/** The line before they meet names the other one and the side they are on; the food at the top is only red when it is late; and at dawn it is said who found nothing left to eat. */
+const told = (seed) => {
+  const q = new Play(seed); q.be(q.a); const g = G.goalOf(q.w, G.parts); const du = q.at(q.b) % G.WIDE - q.at(q.a) % G.WIDE; const line = G.words(g.say); if (!line.includes(q.p(q.b).name) || !/to the (left|right)|further (up|down)/.test(line) || (/left/.test(line) && du >= 0) || (/right/.test(line) && du <= 0)) return { bad: `the line says "${line}"` };
+  for (const [h, low] of [[8, false], [12, false], [15, true], [20, true]]) { q.to(h); q.set(q.a, { load: {}, fed: 0 }); const l = G.larderBy(q.w, q.a); if (!l.short || l.low !== low) return { bad: `at ${h}: short ${l.short}, red ${l.low}` }; }
+  for (const [meals, key] of [[2, null], [1, 'life/without'], [0, 'life/without-two']]) {
+    const p = lived(seed).met(); p.be(p.a); p.to(4); bare(p); for (const i of [p.a, p.b]) { p.put(['life', { do: 'move', who: i, land: L, at: p.store().at }]); p.set(i, { trait: 'charismatic', load: {}, fed: 0, hunger: 0, toil: 0, ate: G.dayOf(p.w.t), plan: { from: 'homes', why: { key: 'homes/sleep' }, steps: [{ do: 'sleep', at: null }], gone: 0, start: p.at(i) } }); } p.store().holds = { food: meals * G.MEAL / G.FEEDS.food }; p.to(6).run(20);
+    const got = p.w.news.filter((n) => n.say.key.startsWith('life/without')); if ((got[0]?.say.key ?? null) !== key || got.length > 1) return { bad: `${meals} meals for two: ${got.map((n) => G.words(n.say)) || 'nothing is said'}` }; if (got[0] && got[0].who.some((i) => p.p(i).ate === G.dayOf(p.w.t))) return { bad: 'it names somebody who has eaten' };
+  } return {};
+};
 const alone = (seed, near) => {
   const p = new Play(seed); if (near) p.watch(); const s = surveyFor(seed).places; const ids = [p.a, p.b];
   for (let h = 0; h < 240; h++) { p.run(HOUR); for (const [i, id] of ids.entries()) { const q = p.w.people[id]; if (!q) return { bad: `${id} is gone` }; const c = p.at(id); const [own, other] = i ? [s.camp, s.home] : [s.home, s.camp]; if (q.hunger || q.health < 10) return { bad: `day ${G.dayOf(p.w.t)}: hunger ${q.hunger}, health ${q.health}` }; if (G.apart2(c, own) > G.apart2(c, other)) return { bad: 'over the obstacle' }; } }
@@ -175,7 +184,7 @@ await rows(import.meta.url, [
   ['two people who look different', 200, looks, (l) => `${new Set(l.map((x) => x.pair)).size} pairs, the rarest in ${Math.min(...Object.values(Object.groupBy(l, (x) => x.pair)).map((x) => x.length))}`],
   ['the two left alone, 10 days, near', 100, (s) => alone(s, true), (l) => `Portions in the emptier hands on the last evening: ${Math.min(...l.map((x) => x.food ?? 9))}`],
   ['the two left alone, 10 days, far', 100, (s) => alone(s, false), (l) => `Portions in the emptier hands on the last evening: ${Math.min(...l.map((x) => x.food ?? 9))}`],
-  ['food over the river, in the arms, on a trip', 20, afar], ['whoever is gone leaves no work begun', 10, begun],
+  ['the other one by name, red only when it is late, and who went without', 20, told], ['food over the river, in the arms, on a trip', 20, afar], ['whoever is gone leaves no work begun', 10, begun],
   ['one missed day after another, hardy', 10, missed('hardy'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
   ['one missed day after another, charismatic', 10, missed('charismatic'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],
   ['one missed day after another, adventurous', 10, missed('adventurous'), (l) => `Down at dawn ${l[0].down}, dead at ${l[0].dead}`],

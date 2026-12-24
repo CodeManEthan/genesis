@@ -78,7 +78,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 13. They begin none of this. Tasks, both `trade: 'builder'`: once one post stands, `wolves/post-<land>`, 1 hand, rank 5: what is missing of the 3 wood goes there first, two at a time (`wolves/lay`, a heap of nobody's, so that it is not carried home again), and the last walk brings the rest and builds. The same work fills a basket that burnt out while the edge isn't lit yet. They go only over dry ways, round by the trunk or the bridge when the shortest way leads through the shallows (`offers.river.by`), and home the same way; `wolves/fell-<tree>`, 2 hands, rank 6, when `lacks` names wood, `state` is over 0 and the town's store is on that bank within 40 cells.
 14. **Alone:** the lights and the block.
 
-    **The story's step.** While `state` is 0 in `l0_0`, `goal` answers `wolves/far-wood` with how many burn, and the first of the three spots of rule 7 without a fire, the middle one before the others; once one burns it goes before the next place of the story; after that null. Nothing waits for it.
+    **The story's step.** While `state` is 0 in `l0_0`, and a house stands there or one of the three burns, `goal` answers `wolves/far-wood` with how many burn, and the first of the three spots of rule 7 without a fire, the middle one before the others; once one burns it goes before the next place of the story; after that null. Nothing waits for it.
 
 ### Far and closed
 
