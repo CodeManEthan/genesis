@@ -292,6 +292,7 @@ function goal(w: World): Goal | null {
   const way = wayOf(w, HOME); const raft = thingsOf(w, HOME, 'river/raft')[0]; const boat = thingsOf(w, HOME, 'jobs/boat')[0]; const at = way ? way.at : raft ? raft.at : boat ? boat.at : treeStand(w) ?? landing; if (at === undefined) return null;
   if (me && c !== null && shallows !== undefined && ford.some((x) => apart2(x, c) <= 25)) { if (risks(me.load) && !me.pulls) return { say: say('one-load'), land: HOME, at }; }
   if (!way && !raft && !boat && !roofed(w)) return null;
+  const { far } = riverOf(w, HOME); if (!way && !raft && !boat && c !== null && far !== null && sideOf(w, HOME, c) === sideOf(w, HOME, far)) return { say: say('way-log'), land: HOME, at: stand(w, HOME, far) }; // the big tree stands over there
   return { say: say(way ? (way.kind === 'river/bridge' ? 'bridge-stands' : 'trunk-lies') : raft ? 'raft-lies' : boat ? 'boat-lies' : treeStand(w) !== null ? 'way-over' : 'way-raft'), land: HOME, at };
 }
 

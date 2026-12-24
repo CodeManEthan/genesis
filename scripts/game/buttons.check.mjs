@@ -176,7 +176,14 @@ const away = (seed) => {
     if (b.own.some((o) => o?.act.kind === k)) return { bad: `${k} is a button of its own beside ${kind}` }; if (!b.rest.some((o) => o.act.kind === k)) return { bad: `${k} is not behind More beside ${kind}: ${list(p, l)}` }; n++;
   } return { n };
 };
+/** Whatever they have in the arms can be laid down, each kind of it, however much else there is to do there. */
+const letGo = (seed) => {
+  const p = new Play(seed).alone(); at(p, HOURS.day); const s = surveyFor(seed).places; const c = p.near(s.home, (i) => open(p, i) && treeBy(p, i, 5)); if (c === null) return { skip: 1 }; let n = 0;
+  p.put(move(p.a, c), thing('hands', 'fire', c + 1, { town: T, light: { r: 7, to: p.w.t + 600 } }), heap({ food: 1 }, c - 1), thing('homes', 'barrel', c + WIDE, { town: T, holds: { water: 4 }, room: 20 }), thing('homes', 'site', c - 2, { town: T, holds: { wood: 2 }, room: 10, n: { built: 0 } }), thing('life', 'store', c + 2 * WIDE, { town: T, holds: { food: 4, wood: 3, hide: 1 }, room: 60 }));
+  for (const load of [{ stone: 1, wood: 1 }, { stone: 1, withies: 2, food: 1 }, { food: 1, wood: 1 }]) { p.set(p.a, { load, hand: 'axe', belt: undefined }); p.run(1); const l = see(p).near; for (const g of Object.keys(load)) if (!l.some((o) => name(o) === 'hands/put down' && o.give.d.what === g)) return { bad: `${JSON.stringify(load)}: the ${g} cannot be laid down: ${list(p, l)}` }; n++; } return { n };
+};
 await rows(import.meta.url, [
+  ['each thing in the arms can be laid down', 30, letGo],
   ['beside what is being built: wood, building, and then trees', 30, beside], ['what takes away is only behind More', 30, away, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} times`],
   ['where it is needed before the ground', 30, needed, (l) => `${l.filter((x) => x.boar).length} times beside the boar.`],
   ['what may cost health is not the first', 40, dear, (l) => `${l.reduce((n, x) => n + (x.his ?? 0), 0)} times on his ground`], ['something in the arms at dusk, and a bed', 20, laden], ['a way for carts and no cart', 30, paths, (l) => `${l.filter((x) => x.skip).length} without one`],

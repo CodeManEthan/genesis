@@ -43,7 +43,7 @@ export function shown(w: World, p: Person, offers: readonly Offer[], last: Sort 
   let gray = 0; const near = sorted(all.filter((o) => !o.make)).filter(([o]) => !o.whyNot || (o.whyNot.key !== 'hands/full' ? ++gray <= GRAY : o === busy));
   const make = sorted(all.filter((o) => o.make)).map(([o]) => o); const light = (o: Offer): boolean => blind && !o.whyNot && o.is === 'light';
   /* past the sixth only what matters stays, what can be picked up nowhere else, and letting go of what they have; a step to the side shows the rest */
-  const l = near.filter(([o, n], i) => i < AT_ONCE || (o.rank ?? 5) >= LAST || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot) || o === down || (p.pulls !== null && o.act.on === p.pulls)).map(([o]) => o);
+  const l = near.filter(([o, n], i) => i < AT_ONCE || (o.rank ?? 5) >= LAST || (lifts(o) && o.say.with?.what !== 'water') || (n < 13 && !o.whyNot) || lays(o) || (p.pulls !== null && o.act.on === p.pulls)).map(([o]) => o);
   if (l[0]?.hurts) { const safe = l.find((o) => !o.hurts && !o.whyNot && !lays(o)) ?? l.find((o) => !o.hurts && !o.whyNot); if (safe) l.unshift(...l.splice(l.indexOf(safe), 1)); } // what may cost health is never the first thing under the thumb
   return { near: l, make: [...make.filter(light), ...make.filter((o) => !light(o))] };
 }

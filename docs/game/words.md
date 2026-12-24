@@ -188,6 +188,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
 | `river/way-over` | line | The river cuts the valley in two. Find a way over that carries more than one load. | The river cuts the valley in two. Drop the big tree over it, or build a raft. |
+| `river/way-log` | line |  | The river cuts the valley in two. Bring four wood to its narrow place and pull a log over. |
 | `river/way-raft` | line |  | The river cuts the valley in two. Build a raft at its bank. |
 | `river/trunk-lies` | line | A trunk lies over the river. Walk across it. | A log lies over the river. Walk across it. |
 | `river/raft-lies` | line | A raft lies at the landing. Ride it over. | A raft is ready at the river bank. Ride it over. |
