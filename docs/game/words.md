@@ -13,6 +13,7 @@ What a button says and what every line of the game says, in one place, so that t
 - **Why something cannot be done is a few words**, without a full stop: "Hands full", "Needs 4 wood, 1 here".
 - **News, and what somebody is doing**, are short plain sentences. What a line says is true, always.
 - **Nobody is called "you"**, nobody is the main one, and no line says how long food or anybody will last.
+- **A price and its button name a thing alike**: "1 berry" below "Give 1 berry", never "1 food".
 - **A key never changes** when its line does. Checks look for keys and not for words.
 
 ## Names
@@ -21,10 +22,19 @@ One name for each thing, here and on the screen. On the left is what the code ca
 
 | Goods | Shown | Why |
 | --- | --- | --- |
-| `wood`, `food`, `stone`, `oil`, `iron`, `water`, `meat`, `fish` | the same | |
-| `withies` | twigs | "Sticks" could be taken for wood, and a stick torch needs none of them |
-| `hide` | leather | "Hide" is also what somebody does behind a tree |
+| `wood` | wood | |
+| `food` | berries | One piece is "1 berry". "Food" is said of everything that can be eaten, and never of one good |
+| `withies` | sticks | One word, wherever they come from: a bush in the woods, the river bank, the boar's bushes |
+| `stone` | stone | |
 | `peat` | peat | There is no plainer word for it, and its picture is beside it |
+| `oil` | oil | |
+| `iron` | iron | |
+| `hide` | leather | "Hide" is also what somebody does behind a tree |
+| `water` | water | |
+| `meat` | raw meat | It feeds nobody, so no line calls it food |
+| `seed` | tree seeds | One is "1 tree seed" |
+| `roast` | cooked meat | |
+| `fish` | fish | Eaten as it is |
 
 | Things and tools | Shown |
 | --- | --- |
@@ -42,16 +52,18 @@ One name for each thing, here and on the screen. On the left is what the code ca
 | `work/road` | big road, only in older games |
 | `homes/site` | house being built |
 
-| Places | On the map | In a line |
-| --- | --- | --- |
-| `landing`, `over` | | the river bank, the far river bank |
-| `narrows` | | the narrow river |
-| `shallows` | The shallow water | the shallow water |
-| `thicket` | | the berry bushes |
-| `den` | | the far woods |
-| `crag` | The rocks | the rocks |
-| `bog` | The swamp | the swamp |
-| `water`, `tower`, `meadow`, `camp` | The black water, The old tower, The far meadow, The camp | the same |
+The map of the whole valley writes no name for a place. It names people, towns by the name on their sign, and "The camp" where there is no sign. A tap on a place still goes there. In lines and on cards the places are called:
+
+| Places | In a line |
+| --- | --- |
+| `landing`, `over` | the river bank, the far river bank |
+| `narrows` | the narrow river |
+| `shallows` | the shallow water |
+| `thicket` | the berry bushes |
+| `den` | the far woods |
+| `crag` | the rocks |
+| `bog` | the swamp |
+| `water`, `tower`, `meadow`, `camp` | the black water, the old tower, the far meadow, the camp |
 
 | Trades | Shown |
 | --- | --- |
@@ -107,16 +119,15 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/stone` | button |  | Pick up a stone |
 | `hands/fire` | button | Light a fire | Light a fire |
 | `hands/relight` | button | Put wood on the fire | Light it again |
-| `hands/stoke` | line |  | Stoke the fire |
+| `hands/stoke` | line |  | Keep fire going |
 | `hands/fire-away` | button |  | Take the fire away |
-| `hands/cook` | line |  | Cook the meat |
+| `hands/cook` | line |  | Cook the raw meat |
 | `hands/plant` | button |  | Plant a tree |
 | `hands/plant+` | below |  | It grows slowly |
 | `hands/axe` | button |  | Make an axe |
 | `hands/clear` | button | Clear a way for a cart | Clear a path |
 | `hands/clear+` | below |  | Lets a cart through |
 | `hands/spear` | button | Cut a spear | Make a spear |
-| `hands/hunt` | button | Hunt | Hunt animals |
 | `hands/sack` | button | Plait a sack from long grass | Make a sack |
 | `hands/sack+` | below |  | Out of long grass |
 | `hands/pack` | button | Sew a backpack | Make a backpack |
@@ -148,8 +159,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/forage-his+` | below |  | Boar: {n} health risk |
 | `hands/fell-his` | button |  | Cut down tree |
 | `hands/fell-his+` | below |  | Boar: {n} health risk |
-| `hands/hunt-his` | button |  | Hunt animals |
-| `hands/hunt-his+` | below |  | Boar: {n} health risk |
 | `hands/break-his` | button |  | Break off sticks |
 | `hands/break-his+` | below |  | Boar: {n} health risk |
 | `hands/broke` | line |  | The {what} of {name} broke. |
@@ -417,8 +426,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/day-line-short` | line | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. | Yesterday they mostly fished. Missing this morning: {n} of {of} {what}. |
 | `work/day-snare` | line | Yesterday they mostly set snares. Nothing was short this morning. | Yesterday they mostly set traps. Nothing was missing this morning. |
 | `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. Missing this morning: {n} of {of} {what}. |
-| `work/day-hunt` | line |  | Yesterday they mostly hunted. Nothing was missing this morning. |
-| `work/day-hunt-short` | line |  | Yesterday they mostly hunted. Missing this morning: {n} of {of} {what}. |
 | `work/day-water` | line | Yesterday they mostly fetched water. Nothing was short this morning. | Yesterday they mostly got water. Nothing was missing this morning. |
 | `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. Missing this morning: {n} of {of} {what}. |
 | `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly broke off sticks. Nothing was missing this morning. |
@@ -448,12 +455,11 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/gather` | line | Gathering berries | Picking berries |
 | `work/line` | line | Fishing | Fishing |
 | `work/snare` | line | Looking to the snares | Checking the traps |
-| `work/hunt` | line |  | Hunting deer |
 | `work/water` | line | Fetching water | Getting water |
 | `work/withies` | line | Cutting withies | Getting sticks |
 | `work/stone` | line |  | Getting a stone |
-| `work/hunt` | line |  | Hunting |
-| `work/cook` | line |  | Getting the meat to cook it |
+| `work/hunt` | line |  | Hunting deer |
+| `work/cook` | line |  | Getting raw meat to cook |
 | `work/home` | line | Bringing it home | Bringing it home |
 | `work/pack` | line | Making a backpack for the walk | Making a backpack for the walk |
 | `work/sack` | line | Tying a sack for the walk | Making a sack for the walk |
@@ -539,9 +545,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
 | `boar/pick` | button | Pick two loads of berries | Pick from berry bush |
-| `boar/pick+` | below |  | Gives two food |
+| `boar/pick+` | below |  | Gives two berries |
 | `boar/pick-eats` | button | Pick two loads of berries while he eats | Pick from berry bush |
-| `boar/pick-eats+` | below |  | Two food, boar eats |
+| `boar/pick-eats+` | below |  | Two berries, boar eats |
 | `boar/pick-short` | button | Pick berries. He has nearly eaten, and then a charge costs {n} health | Pick from berry bush |
 | `boar/pick-short+` | below |  | Boar eats. {n} health risk |
 | `boar/pick-his` | button | Pick on his ground. A charge ends it and costs {n} health | Pick from berry bush |
@@ -592,7 +598,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/turned` | line | The boar ran at {name}, and a good hunter turned him aside. | The boar ran at {name}, and a good hunter turned him away. |
 | `boar/charged` | line | The boar ran into them on his ground. | The boar ran into them on his ground. |
 | `boar/fenced` | line | {name} has set the last hurdle. The bushes on this side of it are free. | {name} put up the last piece of the fence. The bushes on this side are free. |
-| `boar/dead` | line | The boar is dead. {name} was there, and there is meat and a hide. | The boar is dead. {name} was there. There is meat and leather. |
+| `boar/dead` | line | The boar is dead. {name} was there, and there is meat and a hide. | The boar is dead. {name} was there. There is raw meat and leather. |
 | `boar/gone` | line | {name} drove the boar off with a torch. He does not come back. | {name} chased the boar off with a torch. He does not come back. |
 | `boar/dug` | line | Something has dug up a field in the night. | Something dug up a field in the night. |
 | `boar/card-stand` | line | He charges whoever stays on the torn ground, and nobody on the grass. | He runs at whoever stays on the dug-up ground, and at nobody on the grass. |
@@ -604,7 +610,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/card-back` | line | He goes back to where he lies. | He goes back to where he sleeps. |
 | `boar/card-fenced` | line | He is fenced off. Behind the hurdles is nobody’s but his. | He is behind the fence. The ground on his side is still his. |
 | `boar/brief-leave` | line |  | costs nothing |
-| `boar/brief-feed` | line |  | one food or meat |
+| `boar/brief-feed` | line |  | one berry, meat or fish |
 | `boar/brief-fence` | line |  | {n} wood, nobody gets hurt |
 | `boar/brief-spear` | line |  | {n} hits, up to {h} health each |
 | `boar/brief-torch` | line |  | {n} hits, then a torch |
@@ -615,16 +621,16 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/cost-leave` | line | Costs nothing. Other berries grow in the woods. | Costs nothing. Other berries grow in the woods. |
 | `boar/cost-leave-field` | line | A hole in a field some mornings, to be filled in. | Some mornings there is a hole in a field to fill. |
 | `boar/way-feed` | line | Feed him | Feed him |
-| `boar/cost-feed` | line | A load of food or meat at a time. While he eats, the bushes away from him are free. | One food or meat at a time. While he eats, the bushes away from him are free. |
+| `boar/cost-feed` | line | A load of food or meat at a time. While he eats, the bushes away from him are free. | One berry, meat or fish at a time. While he eats, the bushes away from him are free. |
 | `boar/way-fence` | line | Fence him off | Fence him in |
 | `boar/cost-fence` | line | {n} wood, each set from the ring on the ground, where nobody is hurt. Then three bushes are free. | {n} wood, each put up from the ring on the ground, where nobody gets hurt. Then three bushes are free. |
 | `boar/way-spear` | line | Thrust a spear | Use a spear |
-| `boar/cost-spear` | line | {n} to go, one each time he is dazed. Each up to {h} health, or none for whoever steps behind a tree as he scrapes: he runs into it. Meat and a hide. | {n} hits to go, one each time he is dizzy. Each up to {h} health, or none for whoever steps behind a tree when he scrapes: he runs into it. Gives meat and leather. |
+| `boar/cost-spear` | line | {n} to go, one each time he is dazed. Each up to {h} health, or none for whoever steps behind a tree as he scrapes: he runs into it. Meat and a hide. | {n} hits to go, one each time he is dizzy. Each up to {h} health, or none for whoever steps behind a tree when he scrapes: he runs into it. Gives raw meat and leather. |
 | `boar/way-torch` | line | Drive him off | Chase him off |
 | `boar/cost-torch` | line | {n} thrusts to go, each up to {h} health, then a torch held close. No meat, no hide. | {n} hits with a spear to go, each up to {h} health, then a torch held close. No meat, no leather. |
 | `boar/cost-torch-now` | line | A torch in the hand, held close. No meat, no hide. | A torch in the hand, held close. No meat, no leather. |
 | `boar/way-bow` | line | Shoot him | Shoot him |
-| `boar/cost-bow` | line | Time. He keeps away from a bow, and nobody is hurt. There is meat and a hide. | Takes time. He stays away from a bow, and nobody gets hurt. Gives meat and leather. |
+| `boar/cost-bow` | line | Time. He keeps away from a bow, and nobody is hurt. There is meat and a hide. | Takes time. He stays away from a bow, and nobody gets hurt. Gives raw meat and leather. |
 
 ### wolves
 
@@ -763,7 +769,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/drank` | line | The waking draught. | Got medicine. |
 | `jobs/boat-ready` | line | A boat lies ready. | A boat is ready. |
 | `jobs/bow-ready` | line | {name} has made a bow. | {name} has made a bow. |
-| `jobs/hauled` | line | The great net is full: {n} loads of fish lie beside it. | The big net is full: {n} loads of fish lie beside it. |
+| `jobs/hauled` | line | The great net is full: {n} loads of fish lie beside it. | The big net is full: {n} fish lie beside it. |
 | `jobs/net-ready` | line | The great net is out. | The big net is in the water. |
 | `jobs/well-ready` | line | There is water in the new well. | There is water in the new well. |
 | `jobs/longhouse-ready` | line | A long house stands in {town}. | A long house stands in {town}. |
@@ -787,12 +793,13 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat, raw or cooked. Then they come along. |
 | `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
 | `family/wants-forager` | line |  | {name} is a farmer and wants {n} {what}. Then they come along. |
+| `family/needs-food` | line |  | Needs more food stored for a child |
 | `family/to-camp` | line |  | Walking to the camp |
 | `family/along` | line |  | Going along with {name} |
 | `family/at-home` | line |  | Staying near home |
 | `family/moves` | line |  | Moving to {town} |
 | `family/joined` | line |  | {name} belongs to {town} now and follows. Lead them home. |
-| `family/joined-walks` | line |  | {name} belongs to {town} now and walks to the camp. |
+| `family/joined-walks` | line |  | {name} belongs to {town} now and walks there. |
 | `family/joined-stays` | line |  | {name} belongs to {town} now, but finds no way there. |
 | `family/how-builder` | line |  | cut down a tree |
 | `family/how-hunter` | line |  | hunt a deer |

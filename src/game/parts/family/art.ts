@@ -44,8 +44,8 @@ export const lonerPic = (o: { trade: Job; look: Look; key: string; mood: Mood; f
   },
 });
 /** A load as a small child has it: one, held before the chest. */
-export const smallLoad = (what: 'wood' | 'berries' | 'other'): Over => ({ key: `small:${what}`, draw: (c, x, y, s) => {
-  const way = (s.faceRight ?? true) ? 1 : -1; const at = x + way * 4; if (what === 'wood') { for (const [dy, k] of [[-9, PAL.wood], [-7, PAL.woodLight]] as const) rect(c, at - 6, y + dy, 12, 2, k); rect(c, at - 6, y - 9, 2, 2, '#f0dcae'); return; } rect(c, at - 4, y - 7, 8, 5, PAL.wood); rect(c, at - 4, y - 7, 8, 1, PAL.woodLight); rect(c, at - 3, y - 9, 6, 2, what === 'berries' ? '#c4304a' : '#d9d3c8');
+export const smallLoad = (what: 'sticks' | 'berries' | 'other'): Over => ({ key: `small:${what}`, draw: (c, x, y, s) => {
+  const way = (s.faceRight ?? true) ? 1 : -1; const at = x + way * 4; if (what === 'sticks') { for (const [dy, dx, k] of [[-10, 1, PAL.woodDark], [-9, -1, PAL.woodLight], [-8, 0, PAL.woodDark], [-7, 1, PAL.woodLight]] as const) rect(c, at - 7 + dx, y + dy, 13, 1, k); rect(c, at - 1, y - 11, 2, 5, '#e9dfc8'); return; } rect(c, at - 4, y - 7, 8, 5, PAL.wood); rect(c, at - 4, y - 7, 8, 1, PAL.woodLight); rect(c, at - 3, y - 9, 6, 2, what === 'berries' ? '#c4304a' : '#d9d3c8');
 } });
 /** The log two of them sit on together. */
 export const logPic: Pic = { key: 'family log', w: 64, h: 20, ax: 32, ay: 12, draw: (c, x, y) => { rect(c, x - 24, y - 6, 48, 8, PAL.wood); rect(c, x - 24, y - 6, 48, 2, PAL.woodLight); rect(c, x - 24, y, 48, 2, PAL.woodDark); rect(c, x - 27, y - 5, 4, 6, '#f0dcae'); rect(c, x - 26, y - 4, 2, 3, PAL.woodDark); } };

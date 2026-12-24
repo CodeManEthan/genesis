@@ -1,6 +1,6 @@
 /* What somebody has with them, and where they stand to make something: said once, so that every part asks for the same and in the same words.
  * Besides the load: one thing in the hand; axe, spear and bow at the belt, one of each; one thing on the back. Everything else is load, or lies somewhere. */
-import { GOODS, HIGH, WIDE, type Act, type Cell, type Effect, type Good, type Goods, type Person, type Say, type Step, type Tool, type World } from './types.ts';
+import { FEEDS, GOODS, HIGH, WIDE, type Act, type Cell, type Effect, type Good, type Goods, type Person, type Say, type Step, type Tool, type World } from './types.ts';
 import { offers as ask } from './offers.ts';
 import { apart2, bears, borne, holdsYet, loads, modeOf, openAt, placeOf, reach, sideOf, thingsOf } from './core.ts';
 
@@ -11,6 +11,8 @@ export const armed = (p: Person): boolean => has(p, 'spear') || has(p, 'bow');
 /** Both arms are full, or what is on their back with them: no tool can be used. */
 export const full = (w: World, p: Person): boolean => loads(p.load) > 0 && borne(p.load) >= bears(w, p);
 export const FULL: Say = { key: 'hands/full' };
+/** What a child brings in: something to eat, raw or not, sticks and seeds. All else is too heavy for it. */
+export const isLight = (g: Good): boolean => !!FEEDS[g] || g === 'meat' || g === 'withies' || g === 'seed';
 /** Arms free for a tool in danger: whoever nobody steers lets go of the load when it comes to that. */
 export const free = (w: World, p: Person): boolean => !p.by || !full(w, p);
 /** A tool they have with them and the arms free to use it. */

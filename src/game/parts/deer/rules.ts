@@ -6,11 +6,8 @@ import {
 import { apart2, bears, borne, dayOf, gridOf, holdsYet, isDark, isGrown, isNear, litAt, loads, openAt, pathOf, peopleIn, pickOf, placeOf, ranked, reach, roll, sideOf, stand, steered, thingsOf } from '../../core.ts';
 import { FULL, armed, full, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
+import { deerBack } from '../../closed.ts';
 import { text } from './words.ts';
-
-/* ---- what goes on while the game is closed ----
- * They come back by the same chance. That nobody meets one then follows from `tick`, which is not asked. */
-const CLOSED = { back: true };
 
 export const NEED = { throw: 20 } as const; // ticks
 export const MOST = 6; const HERD = 3; const HERDS = 2; const BACK = 3; // deer on one bank, in one group, groups at first; below the most, one comes back on one morning in so many
@@ -101,7 +98,7 @@ function anchor(w: World, land: LandId, side: 'h' | 'f'): Cell | null { const p 
 
 /** Never more than there were, and never none for good. */
 function dawn(w: World, land: LandId): Effect[] {
-  const made = first(w, land); if (made.length || (w.away !== null && !CLOSED.back)) return made; const out: Effect[] = []; const all = deerIn(w, land).filter(alive);
+  const made = first(w, land); if (made.length || !deerBack(w)) return made; const out: Effect[] = []; const all = deerIn(w, land).filter(alive);
   for (const side of ['h', 'f'] as const) {
     const here = all.filter((x) => sideOf(w, land, x.at) === side); const from = anchor(w, land, side); if (from === null || here.length >= MOST || pickOf(w.seed, 'deer/back', `${land}|${side}`, dayOf(w.t), BACK)) continue;
     const herds = new Map<string, Thing[]>(); for (const x of here) { const k = String(x.n.g); const l = herds.get(k); if (l) l.push(x); else herds.set(k, [x]); } const few = [...herds].find(([, l]) => l.length < HERD);
@@ -166,7 +163,7 @@ const aims = (p: Person, x: Thing): Act => ({ kind: 'deer/throw', on: x.id, need
 /** What is on the buttons. In the dark they are not seen beyond the light. */
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p) || p.pulls || !armed(p)) return NONE; /* the card of a deer says what is needed */ const l = about(w, p, NOTICED).filter((q) => visible(w, p.land, q.c)); if (!l.length) return NONE; const [{ x, d }] = l; const how = arm(p); const why: Partial<Offer> = full(w, p) ? { whyNot: FULL, rank: 9 } : {};
-  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 1, ...why }];
+  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 3 / 2 /* it is gone in a moment, so before all other work; but no button moves for it under a finger, as for somebody in need */, ...why }];
   return [{ act: { kind: 'deer/sneak', on: x.id, need: 0 }, say: say('sneak'), give: { k: 'deer/sneak', d: { on: x.id } }, rank: d <= 100 ? 2 : 4, ...why }];
 }
 function entry(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[] {

@@ -1,16 +1,16 @@
 /* A `Say` made into words, and the names of what the parts only number. Nobody here is called anything but their name, and nothing is said about how long anybody lives. */
-import { FEEDS, GOODS, type Good, type Goods, type Job, type Offer, type Person, type PlaceName, type Say, type Thing, type Trait } from '../types.ts';
+import { FEEDS, GOODS, type Good, type Goods, type Job, type Offer, type Person, type Say, type Thing, type Trait } from '../types.ts';
 import { PARTS } from '../parts/all.ts';
 
-const GOOD: Record<Good, string> = { wood: 'wood', food: 'food', withies: 'sticks', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'raw meat', seed: 'tree seeds', roast: 'cooked meat', fish: 'fish' };
+const GOOD: Record<Good, string> = { wood: 'wood', food: 'berries', withies: 'sticks', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'raw meat', seed: 'tree seeds', roast: 'cooked meat', fish: 'fish' };
 /** What somebody holds in the hand, wears or carries on the back, by the name the rules have for it. */
 const GEAR: Record<string, string> = { line: 'fishing line', mallet: 'hammer', pack: 'backpack', yoke: 'water pole', pelt: 'fur' };
 /** A word of the rules as it is shown: 'hide' is leather, and '2 wood, 1 withies' is '2 wood, 1 stick'. A name stays as it is. */
 export const plain = (v: string | number): string => { const one = (x: string): string => (Object.hasOwn(GOOD, x) ? GOOD[x as Good] : Object.hasOwn(GEAR, x) ? GEAR[x] : x); return typeof v === 'number' ? String(v) : /^\d+ [a-z]+(, \d+ [a-z]+)*$/.test(v) ? v.replace(/[a-z]+/g, one) : one(v); };
-/** One of them is '1 stick'. */
-export const single = (t: string): string => t.replace(/\b1 (stick|tree seed)s\b/g, '1 $1');
+/** One of them is '1 stick', '1 berry'. */
+export const single = (t: string): string => t.replace(/\b1 (stick|tree seed)s\b/g, '1 $1').replace(/\b1 berries\b/g, '1 berry');
 export const goodName = (g: Good): string => GOOD[g];
-/** '4 wood, 2 food', what is eaten last. */
+/** '4 wood, 2 berries', what is eaten last. */
 export const holdings = (h: Goods | undefined): string => single(GOODS.filter((g) => h?.[g]).sort((a, b) => Number(!!FEEDS[a]) - Number(!!FEEDS[b])).map((g) => `${h![g]} ${GOOD[g]}`).join(', '));
 export const TRAIT: Record<Trait, { name: string; is: string }> = {
   adventurous: { name: 'Adventurous', is: 'quick on their feet' }, hardy: { name: 'Hardy', is: 'hunger slows them less' }, charismatic: { name: 'Charismatic', is: 'easy to follow' },
@@ -18,9 +18,6 @@ export const TRAIT: Record<Trait, { name: string; is: string }> = {
 export const JOB: Record<Job, string> = { forager: 'farmer', hunter: 'hunter', fisher: 'fisher', builder: 'builder' };
 /** What they were asked to take up, else what they have done most. */
 export const jobOf = (p: Person): string | null => { if (p.aim) return JOB[p.aim]; let best: Job | null = null; for (const k in p.practice) if ((p.practice[k as Job] ?? 0) > (best ? p.practice[best]! : 0)) best = k as Job; return best && JOB[best]; };
-export const PLACE: Partial<Record<PlaceName, string>> = { shallows: 'The shallow water', crag: 'The rocks', bog: 'The swamp', water: 'The black water', tower: 'The old tower', meadow: 'The far meadow', camp: 'The camp' };
-
-PLACE.den = 'The far wood';
 
 export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;

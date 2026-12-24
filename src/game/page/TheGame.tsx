@@ -342,7 +342,7 @@ const CSS = `
 .gw-wait { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); color: #fdf8ef; }
 .gw-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .gw-tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 650; font-size: 15px; color: #fdf8ef; text-shadow: 0 0 3px #28233a, 0 1px 3px #28233a, 0 0 8px rgba(40,35,58,.6); }
 .gw-tag.far::after { content: ''; position: absolute; left: var(--u); top: var(--v); width: var(--d); height: 2px; margin-top: -1px; background: #fdf8ef; box-shadow: 0 0 0 1px rgba(40,35,58,.6); transform-origin: 0 50%; transform: rotate(var(--a)); }
-.gw-tag.place { font-size: 13px; font-weight: 600; } .gw-tag.who { color: #413a55; background: var(--paper); text-shadow: none; padding: 2px 9px; border-radius: 9px; font-size: 14px; }
+.gw-tag.who { color: #413a55; background: var(--paper); text-shadow: none; padding: 2px 9px; border-radius: 9px; font-size: 14px; }
 .gw-head { position: absolute; z-index: 4; left: var(--l); right: var(--r); top: var(--t); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; } .gw-head > * { pointer-events: auto; }
 .gw button.gw-time { background: var(--paper); font-weight: 400; padding: 5px 12px 6px; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 112px); } .gw-tools { margin-left: auto; } .gw-time span { display: block; font-size: 13.5px; line-height: 1.3; color: #5f5872; } .gw-time span b { font-weight: inherit; white-space: nowrap; } .gw-time span.low { color: #b3372f; font-weight: 600; }
 .gw-tools { display: flex; gap: 8px; } .gw .gw-tools button { background: var(--paper); padding: 0; display: grid; place-items: center; }
