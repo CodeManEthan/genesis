@@ -6,9 +6,9 @@ import { aimPic, bannerPic, barPic, basketPic, dotPic, goalPic, hearthPic, offPi
 import { buttonsOf } from '../../page/Picture.tsx';
 import { icons } from './icons.ts';
 
-const STORES: [string, Goods][] = [['empty', {}], ['2 food', { food: 2 }], ['wood and food', { wood: 4, food: 4 }], ['meat and hides', { meat: 3, hide: 2, food: 2 }], ['full', Object.fromEntries(GOODS.map((g) => [g, 6]))]];
+const STORES: [string, Goods][] = [['empty', {}], ['2 berries', { food: 2 }], ['wood and berries', { wood: 4, food: 4 }], ['meat and hides', { meat: 3, hide: 2, food: 2 }], ['full', Object.fromEntries(GOODS.map((g) => [g, 6]))]];
 const Stores = () => <Shelf of={STORES.map(([name, g]) => ({ name, pic: storePic(g, name === 'full') }))} />;
-const Baskets = () => <Shelf scale={3} of={([['empty', {}], ['a little food', { food: 2 }], ['sticks and food', { withies: 8, food: 3 }], ['full of food', { food: 10 }], ['full of all sorts', { withies: 12, food: 3, wood: 2, stone: 4 }]] as [string, Goods][]).map(([name, g]) => ({ name, pic: basketPic(g, name.startsWith('full')) }))} />;
+const Baskets = () => <Shelf scale={3} of={([['empty', {}], ['a few berries', { food: 2 }], ['sticks and berries', { withies: 8, food: 3 }], ['full of berries', { food: 10 }], ['full of all sorts', { withies: 12, food: 3, wood: 2, stone: 4 }]] as [string, Goods][]).map(([name, g]) => ({ name, pic: basketPic(g, name.startsWith('full')) }))} />;
 const Marks = () => <Shelf of={[
   ...[0, 1, 2, 3].map((k) => ({ name: `next step, beat ${k + 1}`, pic: goalPic(k) })), { name: 'next step, no arrow', pic: goalPic(0, false) },
   { name: 'one of the first two', pic: dotPic(false, false) }, { name: 'the one being walked', pic: dotPic(true, true) }, { name: 'a squad, far off', pic: bannerPic(0) }, { name: 'ground worn by feet', pic: wornPic(1) }, { name: 'where a tap sent them', pic: spotPic() }, ...[0, 1, 2, 7].map((k) => ({ name: 'a marked spot is that way, out of the picture', pic: offPic(k) })),
