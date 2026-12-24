@@ -145,7 +145,7 @@ function looks(w: World, land: LandId, of: Slice['of']): Effect[] {
   const suits = (p: Person, q: Person | undefined): q is Person => !!q && q !== p && at.has(q.id) && q.town === p.town && !taken.has(q.id) && !kin(s, p.id, q.id); const by = (p: Person, q: Person): boolean => apart2(at.get(p.id)!, at.get(q.id)!) <= BESIDE;
   for (const p of l) {
     if (taken.has(p.id)) continue; const old = was[p.id]; let q = old ? w.people[old[0]] : undefined; let n = old ? old[1] : 0; if (suits(p, q)) n += by(p, q) ? 1 : -1; else n = 0;
-    if (n <= 0) { q = undefined; n = 1; let bd = Infinity; let left = SEARCH; const k = box(at.get(p.id)!); for (const d of [0, 1, -1, 20, -20, 21, 19, -19, -21]) for (const x of boxes.get(k + d) ?? []) { if (left <= 0) break; if (!suits(p, x) || !by(p, x)) continue; left--; const e = apart2(at.get(p.id)!, at.get(x.id)!); if (e < bd) { bd = e; q = x; } } }
+    if (n <= 0) { q = undefined; n = 1; let bd = Infinity; let left = SEARCH; const k = box(at.get(p.id)!); for (const d of [0, 1, -1, 20, -20, 21, 19, -19, -21]) for (const x of boxes.get(k + d) ?? []) { if (left <= 0) break; if (x === p || !by(p, x) || !suits(p, x)) continue; left--; const e = apart2(at.get(p.id)!, at.get(x.id)!); if (e < bd) { bd = e; q = x; } } }
     if (!q) continue; if (n < TOGETHER || !by(p, q)) { now[p.id] = [q.id, n]; continue; }
     const pair: [PersonId, PersonId] = no(p.id) < no(q.id) ? [p.id, q.id] : [q.id, p.id]; taken.add(p.id); taken.add(q.id); delete now[q.id]; pairs.push(pair); out.push({ do: 'news', weight: 2, who: pair, at: at.get(p.id)!, land, say: say('couple', { a: w.people[pair[0]].name, b: w.people[pair[1]].name }) });
   }
