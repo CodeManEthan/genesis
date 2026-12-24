@@ -46,7 +46,7 @@ const woods = new WeakMap<Survey, Wood | null>();
 export function woodOf(w: Readonly<World>, land: LandId): Wood | null {
   const s = w.lands[land].survey; const had = woods.get(s); if (had !== undefined) return had; const { den: hole, over, narrows } = s.places; if (hole === undefined) { woods.set(s, null); return null; }
   const g = gridOf(w, land).ground; const dry = (c: Cell): boolean => g[c] === '.' || g[c] === 'w' || g[c] === ';'; const side = sideOf(w, land, hole);
-  const close = (c: Cell, ok: (x: Cell) => boolean): Cell | null => { let best: Cell | null = null; let bd = 1e9; for (let x = 0; x < WIDE * HIGH; x++) { const d = apart2(x, c); if (d < bd && ok(x)) { best = x; bd = d; } } return best; };
+  const close = (c: Cell, ok: (x: Cell) => boolean): Cell | null => { let best: Cell | null = null; let bd = 1e9; const u = c % WIDE; const v = Math.floor(c / WIDE); /* in rings, until no nearer one can come; of two as near the smaller number */ for (let r = 0; r < Math.max(WIDE, HIGH) && r * r <= bd; r++) for (let b = Math.max(0, v - r); b <= Math.min(HIGH - 1, v + r); b++) { const step = r && Math.abs(b - v) !== r ? 2 * r : 1; for (let a = u - r; a <= u + r; a += step) { if (a < 0 || a >= WIDE) continue; const x = b * WIDE + a; const d = apart2(x, c); if ((d < bd || (d === bd && best !== null && x < best)) && ok(x)) { best = x; bd = d; } } } return best; };
   const den = dry(hole) ? hole : close(hole, (x) => dry(x) && sideOf(w, land, x) === side) ?? hole;
   const bank = new Set<Cell>([den]); const got = new Uint8Array(WIDE * HIGH); got[den] = 1; const grow = (x: Cell): void => { if (!got[x] && dry(x) && sideOf(w, land, x) === side) { got[x] = 1; bank.add(x); } }; for (const c of bank) { const u = c % WIDE; if (u < WIDE - 1) grow(c + 1); if (u > 0) grow(c - 1); if (c < WIDE * (HIGH - 1)) grow(c + WIDE); if (c >= WIDE) grow(c - WIDE); }
   const on = (c: Cell): Cell => (got[c] ? c : close(c, (x) => got[x] > 0) ?? den); const du0 = den % WIDE; const dv0 = Math.floor(den / WIDE); const inside = (u: number, v: number): Cell => at(Math.max(2, Math.min(WIDE - 3, u)), Math.max(2, Math.min(HIGH - 3, v)));
@@ -278,11 +278,11 @@ function shy(w: World, land: LandId): Effect[] { const l = wolvesOf(w, land); re
 /* ---- what is there from the beginning ---- */
 /** The den, two wolves and the great trees. Laid on the first tick or hour that is lived and not with the survey: who and what the game begins with keep their numbers. */
 function laid(w: World, land: LandId): Effect[] {
-  if (sliceOf(w)[land]) return []; const wood = woodOf(w, land); if (!wood) return []; const { den, greats, bank } = wood; const gone = w.lands[land].felled;
+  if (sliceOf(w)[land]) return []; const wood = woodOf(w, land); if (!wood) return []; const { den, greats, bank } = wood; const gone = new Set(w.lands[land].felled);
   const out: Effect[] = [{ do: 'slice', value: { ...sliceOf(w), [land]: { state: 0, who: {}, rest: 0, prints: 0 } } satisfies Slice }, { do: 'thing', kind: 'wolves/den', land, at: den, more: { n: { shut: 0, used: 1 } } }];
   for (const c of [den, bank.has(den + 1) ? den + 1 : den]) out.push({ do: 'thing', kind: 'wolves/wolf', land, at: c, more: { n: { is: 'sleep', from: c, t0: w.t, who: '', leg: 0 } } });
-  const kept = new Set(greats.map((t) => t[0])); for (const [id, c] of w.lands[land].survey.trees) { const du = Math.abs((c % WIDE) - (den % WIDE)); const dv = Math.floor(c / WIDE) - Math.floor(den / WIDE); if (du <= 3 && dv >= -1 && dv <= 6 && !kept.has(id) && !gone.includes(id)) out.push({ do: 'fell', land, tree: id }); } // the ground before the den is trodden bare: it can be seen who lies there
-  for (const [id, c] of greats) if (!gone.includes(id)) out.push({ do: 'fell', land, tree: id }, { do: 'thing', kind: 'wolves/great', land, at: c, more: { n: { tree: id } } }); return out;
+  const kept = new Set(greats.map((t) => t[0])); for (const [id, c] of w.lands[land].survey.trees) { const du = Math.abs((c % WIDE) - (den % WIDE)); const dv = Math.floor(c / WIDE) - Math.floor(den / WIDE); if (du <= 3 && dv >= -1 && dv <= 6 && !kept.has(id) && !gone.has(id)) out.push({ do: 'fell', land, tree: id }); } // the ground before the den is trodden bare: it can be seen who lies there
+  for (const [id, c] of greats) if (!gone.has(id)) out.push({ do: 'fell', land, tree: id }, { do: 'thing', kind: 'wolves/great', land, at: c, more: { n: { tree: id } } }); return out;
 }
 
 /* ---- a town that sleeps unprotected ---- */

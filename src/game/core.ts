@@ -115,6 +115,12 @@ export const vOf = (c: Cell): number => Math.floor(c / WIDE) * CELL + CELL / 2;
 export const apart2 = (a: Cell, b: Cell): number => {
   const du = (a % WIDE) - (b % WIDE); const dv = Math.floor(a / WIDE) - Math.floor(b / WIDE); return du * du + dv * dv;
 };
+const TALLY = new Int32Array((WIDE - 1) * (WIDE - 1) + (HIGH - 1) * (HIGH - 1) + 2); // used only while cells are put in order, and empty before and after
+/** The nearest first, and of two as near the one with the smaller number. The cells have to come in rising order: then they only have to be counted by distance, and nothing is compared. */
+export function nearFirst(l: readonly Cell[], at: Cell): Cell[] {
+  const n = l.length; if (!n) return []; const u = at % WIDE; const v = Math.floor(at / WIDE); const d = new Int32Array(n); let most = 0; for (let i = 0; i < n; i++) { const du = (l[i] % WIDE) - u; const dv = Math.floor(l[i] / WIDE) - v; const k = du * du + dv * dv; d[i] = k; TALLY[k + 1]++; if (k > most) most = k; }
+  for (let k = 0; k <= most; k++) TALLY[k + 1] += TALLY[k]; const out: Cell[] = l.slice(); for (let i = 0; i < n; i++) out[TALLY[d[i]]++] = l[i]; TALLY.fill(0, 0, most + 2); return out;
+}
 export function unrun(s: string): string { return s.replace(/(\d{1,4})(\D)/g, (_, n, c) => c.repeat(Math.min(Number(n), WIDE * HIGH))); }
 export function run(s: string): string { return s.replace(/(.)\1+/g, (m, c) => m.length + c); }
 
