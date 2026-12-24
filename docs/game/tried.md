@@ -1318,6 +1318,7 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 | --- | --- | --- |
 | big: the big world | Each of the fifty towns has one house marked when it begins. For a while it was three | Nobody marks a house unsteered now. In the world from before, all fifty towns together had none marked at the start and three after 3,600 ticks |
 | homes: a house by one, two and four | A piece takes what the table of buildings says, was written into the check | It could not fail when the table changed |
+| whole: the tree by the river | Stops walking when the button for it is there | It wanted one exact cell, and stood beside it with the button on the screen |
 | homes: from dusk on | A roof or a fire comes before food, and nobody is sent for berries from 20 on | Whoever did word for word what the line said still picked berries at midnight |
 
 #### Small rules taken
@@ -1470,6 +1471,21 @@ New rows: the first day; everything that can be marked; the only basket taken aw
 
 Small rules taken: whoever stands up to 5.6 cells from the middle of a house takes the last steps by themselves, to add wood and to build. What was put into a mark cannot be taken out again; "Take the mark away", as long as nothing is built, still lays it down there. Beside a lone bush with full hands there is no gray button. Berries are still only picked in the woods.
 
+#### The whole game by one thumb, valleys 4, 5, 8 and 14
+
+In 9 of 30 valleys the two begin on two banks, with the shallows between them. Where they meet, and so where the camp is, goes by who gets to whom first: in valleys 4, 8 and 14 it was the far bank in some runs and not in others.
+
+| Row (new) | What it looks at; both fail on the code before |
+| --- | --- |
+| buttons: each thing in the arms can be laid down | Past the sixth button only the first thing in the arms could be laid down: with a wood and a stone by a busy fire there was no way to let go of the stone, not behind More either |
+| river: a way from the other bank | The line said "Drop the big tree over it" to whoever stood across from the tree, also in high water, when nobody gets there. It says now what makes a way from there, four wood and a log pulled over, and that works in high water |
+
+| Script (changed) | Changed | Reason |
+| --- | --- | --- |
+| whole: river | Across from the big tree it brings four wood and pulls a log over | The tree cannot be got at from there while the water is high |
+| whole: beyond, home | "Over there" is the bank across from the camp, was always the far one; the wolves are only looked for on the far one | With the camp on the far bank the house stood beside the fire, and its bed came first, as it should |
+| whole: home | Within a cell and a half of the basket, was three | Three cells reach over the river where it is narrow |
+
 ### Night, river, wolves, boar, traits
 
 #### Lines of the checks that changed, and why
@@ -1620,3 +1636,13 @@ New rows on the page, not run on the code before: "the evening, from a card and 
 | wolves: the four ways | no line about the far woods before a house stands | it came on the first day |
 
 New rows: life "the other one by name, red only when it is late, and who went without"; homes "from dusk on: food, a roof or a fire, sleep, and no building"; page "a ring belongs to the line that is read, and what they get is said"; and in buttons, inside "where it is needed before the ground": a button that goes and comes back within twenty seconds has its old place.
+
+#### After the whole game in thirty valleys
+
+| Script | Now | Why |
+| --- | --- | --- |
+| hand.mjs, `card` | the view is pulled along when a button lies over somebody, and an open card is closed before the pull | the script never tapped somebody under a button, and pulled on the card instead of the picture |
+| hand.mjs, `shut`; whole.mjs, `sign` | a sheet that asks for a name is answered whenever it comes | somebody else may put in the last piece, and the script closed the sheet unread and waited for a second one |
+| press.mjs, `find` | of two buttons that do the same, the one that costs no health; waits up to 1.8 s for a place that has just changed | beside "Go to shelter" it pressed "Sleep outside"; what costs health now does nothing for 1.5 s in a place that has just changed |
+
+New: page "of two who stand close the nearer one is tapped"; in buttons, inside "where it is needed before the ground": what costs health answers later in a place that has just changed.
