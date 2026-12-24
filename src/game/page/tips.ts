@@ -84,12 +84,12 @@ export function makeTips(seen: Set<string>, keep: () => void) {
     /** The line to show at `t` seconds, if any. `quiet`: something else is being read. */
     next(u: Ui, t: number, quiet: boolean, touch: boolean, walk: Walk): string | null {
       const said = (x: Tip): string => (x.here && f && spot?.key === x.key && spot.at === placeOf(f.w, f.p) ? x.here : touch ? (x.key === 'walk' && WALK[walk]) || x.text : x.keys); if (!now && TIPS.every((x) => seen.has(x.key))) return null; if (!facts || t - read > 0.4 || t < read) { read = t; facts = factsOf(u); } const f: Facts | null = facts; const is = (x: Tip): boolean => !!f && x.done(u, f); const can = (x: Tip): boolean => !!f && x.when(u, t, f) && (!x.at || (where(x, f) !== null && (f.met || spot!.at === placeOf(f.w, f.p)))); // until the two have met the mark is on the other one, and no line points elsewhere
-      if (now) {
+      if (now) { if (!now.step && t - since >= READ) over(now); // one that something else cut off before it could be read comes again
         if (is(now)) { over(now); gone(t, now.step ? SOON : APART); } else if (now.key !== 'dark' && quiet) { left(t); gone(t, now.step ? SOON : APART); } // something else is read just now: a step of the first day may come back once after it
         else if (now.step && !can(now)) { left(t); gone(t, SOON); } else if (t - since > (now.step ? STEP : STAYS)) { left(t); gone(t, APART); }
         return now ? said(now) : null;
       }
-      if (quiet || t < free) return null; for (const x of TIPS) { if (seen.has(x.key)) continue; if (x.step && !seen.has('walk')) break; /* how to walk is said first */ if (is(x)) { over(x); continue; } if ((back.get(x.key)?.from ?? 0) <= t && can(x)) { now = x; since = t; if (!x.step) over(x); return said(x); } } return null;
+      if (quiet || t < free) return null; for (const x of TIPS) { if (seen.has(x.key)) continue; if (x.step && !seen.has('walk')) break; /* how to walk is said first */ if (is(x)) { over(x); continue; } if ((back.get(x.key)?.from ?? 0) <= t && can(x)) { now = x; since = t; return said(x); } } return null;
     },
     now: (): TipKey | null => now?.key ?? null,
     /** What is meant on the page behind Make, and where on the ground: looked for again only when they have moved. */
