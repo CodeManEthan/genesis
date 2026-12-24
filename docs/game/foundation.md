@@ -208,8 +208,9 @@ export interface Thing {
   beds?: number;
   way?: { cells: Cell[]; pace: number; cart: 0 | 1; beast: 0 | 1 }; // makes these cells walkable; pace in hundredths
   shut?: Cell[]; // nobody walks through these
+  bars?: Cell[]; // no animal walks through these, people and carts as if nothing stood there: a gate
   door?: Cell; // where whoever goes to one of those cells stands, and comes out again: see `stand`
-  n: Record<string, number | string>; // its owner's own numbers
+  n: Record<string, number | string>; // its owner's own numbers. `n.cells`: what stands on more cells than one, a stretch of road or fence, has them here, with commas between: see `cellsOf`
 }
 export interface Keep { what: Good; n: number } // "keep this much here", six for a town at most
 export const NO_STORE: ThingId = 'x0'; // no thing ever has this number
@@ -262,7 +263,7 @@ export interface World {
 type Some<T, K extends keyof T> = Partial<Pick<T, K>>;
 export type Effect =
   | { do: 'thing'; kind: Kind; land: LandId; at: Cell; more?: Partial<Omit<Thing, 'id' | 'kind' | 'land' | 'at'>> } // a new one
-  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'door' | 'town' | 'room' | 'n'> } // your own things only
+  | { do: 'set'; id: ThingId; set: Some<Thing, 'at' | 'light' | 'beds' | 'way' | 'shut' | 'bars' | 'door' | 'town' | 'room' | 'n'> } // your own things only
   | { do: 'gone'; id: ThingId } // your own; what it held lies there as a heap
   | { do: 'burn'; id: ThingId; ticks: number; stays?: 1 } // anybody may feed anything that gives light. `stays`: a fire for the night is from now on one that is there in the morning
   | { do: 'goods'; at: ThingId | PersonId; what: Good; n: number } // below zero takes, as much as there is
