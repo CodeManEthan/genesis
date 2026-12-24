@@ -389,9 +389,18 @@ function takeOn(a: Ask, k: Task): Plan | null {
 }
 /** What is being built lacks something that no store has: it is gathered, and goes there at once. */
 function forSites(a: Ask): Plan | null { if (!sitesOf(a).length) return null; for (const g of NEEDED) { const n = lacked(a, g); const q = n > 0 ? gather(a, g, n) : null; if (q) return q; } return null; }
-/** In a camp without a store everybody keeps the sticks for the night in the arms, and with a meal beside them no wood fits in any more. When something is being built and there is wood to be had, all but the food is laid by the fire, where it is burnt at night, and they fetch it. */
+const NIGHT = 8; const CAMP = 400; // sticks that may lie by the fire: with what they carry it burns until the morning; and how far round the heart, squared, they are looked for
+/** In a camp without a store: sticks that lie about are taken into the arms by whoever has none and has eaten, before anybody breaks new ones. From 15 on what is laid by the fire is for the night. */
+function leftover(w: World, p: Person, t: Town, at: Cell): Plan | null {
+  if (hourOf(w.t) >= 15 || isDark(w.t) || !isGrown(w, p) || fuelOf(p.load) || holdsYet(w, p, 'withies') < TWIGS || p.hunger > 0 || p.ate < dayOf(w.t) || feeds(p.load) + p.fed < MEAL) return null;
+  const { land } = p; const c = placeOf(w, p); const ix = claimsOf(w, land); const l: (readonly [Thing, number])[] = []; let lack = TWIGS - (p.load.withies ?? 0);
+  for (const x of heapsIn(w, land, ix, t)) { const n = (x.holds?.withies ?? 0) - taking(ix, x.id, 'withies'); if (n > 0 && apart2(x.at, at) <= CAMP && sideOf(w, land, x.at) === sideOf(w, land, c) && !others.boar.minds(w, land, x.at) && reach(w, land, x.at, c)) l.push([x, n]); }
+  const steps: Step[] = []; for (const [x, n] of l.sort(([x, n], [y, m]) => n - m || num(x.id) - num(y.id))) if (lack > 0) { steps.push(go(x.at), { do: 'take', at: x.id, what: 'withies', n: Math.min(n, lack) }); lack -= n; } // the smallest first, since a heap of three feeds no fire, then the oldest
+  return lack > 0 ? null : { from: 'work', why: say('work/heap'), steps, gone: 0, start: c };
+}
+/** In a camp without a store everybody keeps the sticks for the night in the arms, and with a meal beside them no wood fits in any more. When something is being built and there is wood to be had, all but the food is laid by the fire, where it is burnt at night, and they fetch it; but not while enough lies there already. */
 function freed(a: Ask): Plan | null {
-  const { w, p, land, c } = a; if (!a.grown || !loads(p.load) || room(a, 'wood') >= 1 || !lacked(a, 'wood')) return null; const food: Goods = {}; for (const g of GOODS) if (FEEDS[g] && p.load[g]) food[g] = p.load[g]!; const keep = borne(food); if (keep >= borne(p.load)) return null;
+  const { w, p, land, c } = a; if (!a.grown || !loads(p.load) || room(a, 'wood') >= 1 || !lacked(a, 'wood')) return null; const food: Goods = {}; for (const g of GOODS) if (FEEDS[g] && p.load[g]) food[g] = p.load[g]!; const keep = borne(food); if (keep >= borne(p.load)) return null; let lie = 0; for (const x of heapsOf(a)) if (apart2(x.at, a.at) <= CAMP) lie += x.holds?.withies ?? 0; if (lie >= NIGHT) return null;
   const l = gather({ ...a, p: { ...p, load: food } }, 'wood', lacked(a, 'wood')); if (!l) return null; const f = burning(a, a.at)?.at ?? a.at; const to = apart2(f, c) <= 9 ? c : stand(w, land, f);
   return { ...l, steps: [...(to === c ? [] : [go(to)]), { do: 'act', act: { kind: 'hands/down', on: to, need: 0, own: 1, data: keep } }, ...l.steps] };
 }
@@ -433,7 +442,7 @@ const FETCHES: Readonly<Record<Job, readonly Good[]>> = { forager: [MEALS], hunt
 function next(w: World, p: Person): Plan | null {
   const trip = p.trip ? w.trips[p.trip] : null; if (trip && !(p.stays && (trip.stage === 'meet' || trip.stage === 'there'))) return null;
   const t = w.towns[homeOf(p)]; if (!t || p.land !== t.land || p.hunger >= 3 || p.pulls || p.down !== null || !others.life.met(w) || (p.squad && w.squads[p.squad]?.order.do !== 'camp')) return null;
-  const at = heartOf(w, t); const stores = storesOf(w, t.id); if (!stores.length && !thingsOf(w, p.land, 'homes/site').length) return null; // nothing to keep and nothing to build
+  const at = heartOf(w, t); const stores = storesOf(w, t.id); if (!stores.length && !thingsOf(w, p.land, 'homes/site').length) return leftover(w, p, t, at); // nothing to keep and nothing to build
   const past = (w.t + HOUR) % DAY; const dark = isDark(w.t); const extra = p.trait === 'hardy' && !p.worn ? EXTRA[others.traits.level(w, p.id) - 1] : 0; const until = 13 * HOUR + (dark ? extra : 0); if (dark) { const stay = overWater(w, p, at); if (stay) return stay; if (past < 13 * HOUR || past >= until) return null; }
   if (past < 10 && num(p.id) % 16 && isNear(w, p.land)) return null; // they get up one after another: `hands` sees to it
   const { land } = p; const here = isNear(w, land); const c = placeOf(w, p); const side = sideOf(w, land, c); const grown = isGrown(w, p); if (!grown && dayOf(w.t) - p.born < 96) return null;
@@ -516,7 +525,7 @@ function listed(a: Ask): Plan | null {
   const night = isDark(w.t); /* what they drink was drunk at dusk: the next is fetched by daylight */ let known: { g: Good; k: number; h: number; i: number }[] | null = null; const lines = () => known ??= pegs(a).filter((k) => k.n > 0 && !(night && k.what === 'water')).map((k, i) => ({ g: k.what, k: k.n, h: have(a, k.what), i })).sort((x, y) => x.h * y.k - y.h * x.k || x.i - y.i); /* most who ask are done before they are wanted */ const none = new Set<Good>();
   const bring = (g: Good, to = upTo(a, g)): Plan | null => { if (none.has(g)) return null; const q = line(a, GOODS.indexOf(g), () => (g === 'water' ? (grown ? water(a) : null) : gather(a, g, to - have(a, g)))); if (!q) none.add(g); return q; }; // what there was none of is not looked for twice
   const asks = (q: number, from: number, to: number): Plan | null => (grown ? line(a, q, () => { for (const k of asked(a)) if (k.rank >= from && k.rank < to) { const r = takeOn(a, k); if (r) return r; } return null; }) : null); const sites = (): Plan | null => (builds(a) ? line(a, SITE, () => forSites(a)) : null);
-  if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites() ?? freed(a);
+  if (!a.stores.length) return asks(FIRST, -99, 99) ?? sites() ?? freed(a) ?? leftover(w, a.p, t, a.at);
   const up = (g: Good): Plan | null => (pegs(a).some((k) => k.what === g && k.n > 0) && have(a, g) < upTo(a, g) ? bring(g) : null); const spear = (): Plan | null => (a.job === 'hunter' && !armed(a.p) && (have(a, MEALS) < upTo(a, MEALS) || have(a, 'hide') < upTo(a, 'hide')) ? arming(a, 'spear') : null);
   /* whoever was given a job begins with it as soon as there is work of that sort, and the next morning's food is there */
   if (a.told && fed(a)) { let q: Plan | null = null; for (const k of asked(a)) if ((k.trade === a.job || (a.job === 'builder' && k.id.startsWith('homes/timber-'))) && (q = takeOn(a, k))) return q; q = a.job === 'builder' ? sites() ?? (lines().some(({ g, k, h }) => g === 'water' && h * 2 < k) && builds(a) ? bring('water') : null) ?? mend(a) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : up(MEALS); if (q) return q; }
