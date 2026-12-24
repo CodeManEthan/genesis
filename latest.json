@@ -1,9 +1,9 @@
 {
-  "version": 2,
-  "date": "2026-12-22",
-  "news": "The real game: two people, a house, the night and the river.",
-  "file": "genesis-2.html",
-  "size": 783169,
-  "sha256": "79492a07766952ba35a3c279623370891fedd0797e32a1f7d3ee9160f0aafa37",
+  "version": 3,
+  "date": "2026-12-24",
+  "news": "The new beginning: a camp first, a first day that shows the way, and everything joined since version 2.",
+  "file": "genesis-3.html",
+  "size": 1209487,
+  "sha256": "494d62de3e2809b9b3f069b1a05366bad1dafa5931305338c708c5760ae97fff",
   "needsApp": 1
 }
