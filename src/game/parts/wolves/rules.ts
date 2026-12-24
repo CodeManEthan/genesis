@@ -318,7 +318,7 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
 /** Prints in the mud for a day, after a night on which they were over the river. The first ones that somebody could see are the warning, with a line of words: from then on they hunt on this bank too. */
 function dawn(w: World, land: LandId): Effect[] {
   const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); if (!wood) return []; const out: Effect[] = thingsOf(w, land, 'wolves/prints').map((x) => ({ do: 'gone', id: x.id })); const c = wood.prints;
-  if (c === null || !comesOver(w, land, r, tonight(w) - 1) || lampsOf(w, land).some((x) => x.light && (x.light.to < 0 || x.light.to >= w.t) && apart2(x.at, c) <= x.light.r * x.light.r)) return out;
+  if (c === null || !comesOver(w, land, r, tonight(w) - 1) || thingsOf(w, land, '*').some((x) => x.light && (x.light.to < 0 || x.light.to >= w.t) && apart2(x.at, c) <= x.light.r * x.light.r)) return out;
   return [...out, { do: 'thing', kind: 'wolves/prints', land, at: c, more: { n: { t0: w.t } } }, ...(r.prints || !nearLands(w).includes(land) ? [] : [keep(w, land, { prints: 1 }), { do: 'news', weight: 2, who: [], at: c, land, say: say('prints') } satisfies Effect])];
 }
 

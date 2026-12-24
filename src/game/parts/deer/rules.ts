@@ -6,11 +6,8 @@ import {
 import { apart2, bears, borne, dayOf, gridOf, holdsYet, isDark, isGrown, isNear, litAt, loads, openAt, pathOf, peopleIn, pickOf, placeOf, ranked, reach, roll, sideOf, stand, steered, thingsOf } from '../../core.ts';
 import { FULL, armed, full, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
+import { deerBack } from '../../closed.ts';
 import { text } from './words.ts';
-
-/* ---- what goes on while the game is closed ----
- * They come back by the same chance. That nobody meets one then follows from `tick`, which is not asked. */
-const CLOSED = { back: true };
 
 export const NEED = { throw: 20 } as const; // ticks
 export const MOST = 6; const HERD = 3; const HERDS = 2; const BACK = 3; // deer on one bank, in one group, groups at first; below the most, one comes back on one morning in so many
@@ -101,7 +98,7 @@ function anchor(w: World, land: LandId, side: 'h' | 'f'): Cell | null { const p 
 
 /** Never more than there were, and never none for good. */
 function dawn(w: World, land: LandId): Effect[] {
-  const made = first(w, land); if (made.length || (w.away !== null && !CLOSED.back)) return made; const out: Effect[] = []; const all = deerIn(w, land).filter(alive);
+  const made = first(w, land); if (made.length || !deerBack(w)) return made; const out: Effect[] = []; const all = deerIn(w, land).filter(alive);
   for (const side of ['h', 'f'] as const) {
     const here = all.filter((x) => sideOf(w, land, x.at) === side); const from = anchor(w, land, side); if (from === null || here.length >= MOST || pickOf(w.seed, 'deer/back', `${land}|${side}`, dayOf(w.t), BACK)) continue;
     const herds = new Map<string, Thing[]>(); for (const x of here) { const k = String(x.n.g); const l = herds.get(k); if (l) l.push(x); else herds.set(k, [x]); } const few = [...herds].find(([, l]) => l.length < HERD);

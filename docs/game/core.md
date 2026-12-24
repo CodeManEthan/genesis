@@ -69,14 +69,15 @@ interface Lists { people: Person[]; land: Map<string, Person[]>; town: Map<strin
 const lists = new WeakMap<World, Lists>(); const NONE: never[] = [];
 const byNo = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
 const into = <T>(m: Map<string, T[]>, k: string, x: T) => { const l = m.get(k); if (l) l.push(x); else m.set(k, [x]); };
-/** The things of a land by kind: '' is all of them, '*' what has a light. */
+/** The things of a land by kind: '' is all of them, '*' what has a light, '+' the same but for the small fires of people who wait to be found: those light their cells, and are nobody else's to live by. */
 const kindsOf = (l: Lists, land: LandId): Map<string, Thing[]> => { let m = l.things.get(land); if (!m) l.things.set(land, m = new Map()); return m; };
+const LAMPS = ['*', '+'] as const; const lampAs = (x: Thing): readonly string[] => (x.kind === 'family/loner' ? ['*'] : LAMPS);
 function listsOf(w: World): Lists {
   let l = lists.get(w); if (l) return l;
   const people = (Object.keys(w.people) as PersonId[]).sort(byNo).map((i) => w.people[i]);
   l = { people, land: new Map(), town: new Map(), steered: null, things: new Map(), torches: new Map(), guests: null, heads: new Map(), stirred: new Map(), beats: new Map() };
   for (const p of people) { into(l.land, p.land, p); into(l.town, p.town, p); }
-  for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) into(m, '*', x); }
+  for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) for (const k of lampAs(x)) into(m, k, x); }
   lists.set(w, l); return l;
 }
 /** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. `skill`: whenever somebody's practice may be. */
@@ -87,8 +88,8 @@ const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody cam
 /* A list that has been handed out never changes: a new one takes its place. */
 const more = (m: Map<string, Thing[]>, k: string, x: Thing) => { const l = m.get(k) ?? NONE as Thing[]; let i = l.length; while (i > 0 && byNo(l[i - 1].id, x.id) > 0) i--; m.set(k, [...l.slice(0, i), x, ...l.slice(i)]); }; // by number, as a world opened from its text has them
 const less = (m: Map<string, Thing[]>, k: string, x: Thing) => { m.set(k, (m.get(k) ?? NONE).filter((y) => y !== x)); };
-function laid(w: World, x: Thing): void { moves.all++; dealt(w, x); if (x.light) glows.delete(w); const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) more(m, '*', x); }
-function lifted(w: World, x: Thing): void { moves.all++; dealt(w, x); if (x.light) glows.delete(w); delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); less(m, '*', x); }
+function laid(w: World, x: Thing): void { moves.all++; dealt(w, x); if (x.light) glows.delete(w); const m = kindsOf(listsOf(w), x.land); w.things[x.id] = x; more(m, '', x); more(m, x.kind, x); if (x.light) for (const k of lampAs(x)) more(m, k, x); }
+function lifted(w: World, x: Thing): void { moves.all++; dealt(w, x); if (x.light) glows.delete(w); delete w.things[x.id]; const m = kindsOf(listsOf(w), x.land); less(m, '', x); less(m, x.kind, x); for (const k of LAMPS) less(m, k, x); }
 /** What somebody has looked for in a land and not found, by numbers that only the part that looks (`work`) can read. It is in the world, so a copy knows it too; nothing else a part asks may write into the world.
  * Far off it holds for the hour that everybody lives in one go. Near it is forgotten every 100 ticks, a second after something new lies there, and when somebody gives an order. */
 export const soughtIn = (w: World, land: LandId): number[] => { const l = w.lands[land]; if (!l.none?.length) l.none = [w.next]; return l.none; };
@@ -248,8 +249,8 @@ export function bedded(w: World, land: LandId, c: Cell): Cell {
   for (let dv = -8; dv <= 8; dv++) for (let du = -8; du <= 8; du++) { const u = cu + du; const v = cv + dv; const x = v * WIDE + u; const d = du * du + dv * dv; if (d < bd && u >= 0 && v >= 0 && u < WIDE && v < HIGH && ok(x) && g.pace.foot[x] && sideOf(w, land, x) === side) { best = x; bd = d; } }
   return best;
 }
-/** Everything in a land that gives light, and every house: burning or not. */
-export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '*');
+/** Everything in a land that gives light to live by, and every house: burning or not. The small fire of somebody who waits to be found is none of them: whether a cell is lit, theirs too, is for `litAt`. */
+export const lampsOf = (w: World, land: LandId): readonly Thing[] => thingsOf(w, land, '+');
 /** From a to b in hundredths of a tick. Both ends are stood on open ground first, which makes it the same both ways,
  * so whichever end is already worked out gives the same answer. Nothing may ever depend on what happens to be kept. */
 export const cost = (w: World, land: LandId, a: Cell, b: Cell, mode: Mode = 'foot'): number => {
@@ -518,7 +519,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = fresh(e.set); if (s.n) s.n = { ...x.n, ...s.n };
         if ('way' in s || 'shut' in s || 'door' in s || ('at' in s && (x.way || x.shut))) shaken(w, x.land);
-        const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit || x.light) glows.delete(w); if (lit !== !!x.light) (lit ? less : more)(kindsOf(listsOf(w), x.land), '*', x); if (s.shut) stepOut(w, x);
+        const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit || x.light) glows.delete(w); if (lit !== !!x.light) for (const k of lampAs(x)) (lit ? less : more)(kindsOf(listsOf(w), x.land), k, x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {

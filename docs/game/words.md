@@ -417,8 +417,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/day-line-short` | line | Yesterday they mostly fished. This morning {n} of {of} {what} were missing. | Yesterday they mostly fished. Missing this morning: {n} of {of} {what}. |
 | `work/day-snare` | line | Yesterday they mostly set snares. Nothing was short this morning. | Yesterday they mostly set traps. Nothing was missing this morning. |
 | `work/day-snare-short` | line | Yesterday they mostly set snares. This morning {n} of {of} {what} were missing. | Yesterday they mostly set traps. Missing this morning: {n} of {of} {what}. |
-| `work/day-hunt` | line |  | Yesterday they mostly hunted. Nothing was missing this morning. |
-| `work/day-hunt-short` | line |  | Yesterday they mostly hunted. Missing this morning: {n} of {of} {what}. |
 | `work/day-water` | line | Yesterday they mostly fetched water. Nothing was short this morning. | Yesterday they mostly got water. Nothing was missing this morning. |
 | `work/day-water-short` | line | Yesterday they mostly fetched water. This morning {n} of {of} {what} were missing. | Yesterday they mostly got water. Missing this morning: {n} of {of} {what}. |
 | `work/day-withies` | line | Yesterday they mostly cut withies. Nothing was short this morning. | Yesterday they mostly broke off sticks. Nothing was missing this morning. |
@@ -448,11 +446,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/gather` | line | Gathering berries | Picking berries |
 | `work/line` | line | Fishing | Fishing |
 | `work/snare` | line | Looking to the snares | Checking the traps |
-| `work/hunt` | line |  | Hunting deer |
 | `work/water` | line | Fetching water | Getting water |
 | `work/withies` | line | Cutting withies | Getting sticks |
 | `work/stone` | line |  | Getting a stone |
-| `work/hunt` | line |  | Hunting |
+| `work/hunt` | line |  | Hunting deer |
 | `work/cook` | line |  | Getting the meat to cook it |
 | `work/home` | line | Bringing it home | Bringing it home |
 | `work/pack` | line | Making a backpack for the walk | Making a backpack for the walk |
@@ -787,12 +784,13 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat. Then they come along. |
 | `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
 | `family/wants-forager` | line |  | {name} is a farmer and wants {n} {what}. Then they come along. |
+| `family/needs-food` | line |  | Needs more food stored for a child |
 | `family/to-camp` | line |  | Walking to the camp |
 | `family/along` | line |  | Going along with {name} |
 | `family/at-home` | line |  | Staying near home |
 | `family/moves` | line |  | Moving to {town} |
 | `family/joined` | line |  | {name} belongs to {town} now and follows. Lead them home. |
-| `family/joined-walks` | line |  | {name} belongs to {town} now and walks to the camp. |
+| `family/joined-walks` | line |  | {name} belongs to {town} now and walks there. |
 | `family/joined-stays` | line |  | {name} belongs to {town} now, but finds no way there. |
 | `family/how-builder` | line |  | cut down a tree |
 | `family/how-hunter` | line |  | hunt a deer |
