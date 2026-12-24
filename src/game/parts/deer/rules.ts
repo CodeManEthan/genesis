@@ -38,12 +38,11 @@ const DISC = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1]
 const pastures = new WeakMap<Survey, Cell[]>();
 /** Cells in the woods with dry ground all round and no tree close before them, away from where people begin, the thicket and the den. */
 function pasture(w: World, land: LandId): Cell[] {
-  const s = w.lands[land].survey; const had = pastures.get(s); if (had) return had; const g = gridOf(w, land).ground; const { home, camp, thicket, den, meadow } = s.places; const trees = new Set(s.trees.map((t) => t[1])); const out: Cell[] = [];
+  const s = w.lands[land].survey; const had = pastures.get(s); if (had) return had; const g = gridOf(w, land).ground; const { home, camp, thicket, den, meadow } = s.places; const out: Cell[] = []; const n = g.length; const no = new Uint8Array(n); /* a tree close before it, or too near to one of those places */ const dry = new Uint8Array(n);
   const far: [Cell | undefined, number][] = [[home, 196], [camp, 196], [meadow, 144], [thicket, 81], [den, 100]];
-  for (let c = 0; c < g.length; c++) {
-    const u = c % WIDE; const v = Math.floor(c / WIDE); if (g[c] !== 'w' || u < 5 || v < 5 || u > WIDE - 6 || v > HIGH - 6 || trees.has(c) || trees.has(c + WIDE) || trees.has(c + 2 * WIDE)) continue;
-    if (DISC.some(([du, dv]) => !'.w'.includes(g[c + dv * WIDE + du])) || far.some(([p, d]) => p !== undefined && apart2(p, c) < d)) continue; out.push(c);
-  }
+  for (const t of s.trees) for (const c of [t[1], t[1] - WIDE, t[1] - 2 * WIDE]) if (c >= 0) no[c] = 1; for (let c = 0; c < n; c++) if (g[c] === '.' || g[c] === 'w') dry[c] = 1;
+  for (const [p, d] of far) if (p !== undefined) { const r = Math.ceil(Math.sqrt(d)); const u = p % WIDE; const v = Math.floor(p / WIDE); for (let b = Math.max(0, v - r); b <= Math.min(HIGH - 1, v + r); b++) for (let a = Math.max(0, u - r); a <= Math.min(WIDE - 1, u + r); a++) if ((a - u) * (a - u) + (b - v) * (b - v) < d) no[b * WIDE + a] = 1; }
+  const disc = DISC.map(([du, dv]) => dv * WIDE + du); for (let v = 5; v <= HIGH - 6; v++) for (let c = v * WIDE + 5; c <= v * WIDE + WIDE - 6; c++) { if (g[c] !== 'w' || no[c]) continue; let all = true; for (const d of disc) if (!dry[c + d]) { all = false; break; } if (all) out.push(c); }
   pastures.set(s, out); return out;
 }
 const near = new WeakMap<readonly Thing[], Uint8Array>(); // by the list of things, which is another as soon as one is put down or gone
@@ -55,8 +54,9 @@ function lived(w: World, land: LandId): Uint8Array {
 }
 /** Those of them on one bank that can be walked to and where nobody lives. `fits` is asked first: it costs less than the way there. */
 function free(w: World, land: LandId, side: 'h' | 'f', from: Cell, fits: (c: Cell) => boolean = () => true): Cell[] {
-  const homes = lived(w, land); return pasture(w, land).filter((c) => fits(c) && !homes[c] && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && reach(w, land, from, c));
+  const homes = lived(w, land); return pasture(w, land).filter((c) => fits(c) && grazes(w, land, side, from, homes, c));
 }
+const grazes = (w: World, land: LandId, side: 'h' | 'f', from: Cell, homes: Uint8Array, c: Cell): boolean => !homes[c] && sideOf(w, land, c) === side && openAt(w, land, c) > 0 && reach(w, land, from, c);
 /** A place for each of a group about one cell. */
 function beds(w: World, land: LandId, c: Cell, n: number): Cell[] {
   const near = pasture(w, land).filter((x) => apart2(x, c) <= 25 && sideOf(w, land, x) === sideOf(w, land, c) && openAt(w, land, x) > 0 && reach(w, land, c, x)).sort((a, b) => apart2(a, c) - apart2(b, c) || a - b); const out: Cell[] = [c]; for (const x of near) { if (out.length >= n) break; if (out.every((y) => apart2(x, y) >= 5)) out.push(x); } while (out.length < n) out.push(c); return out;
@@ -92,8 +92,8 @@ export function whereAt(w0: Readonly<World>, x: Thing, t: Tick = w0.t): Where {
 /** With the first tick, hour or morning that is lived there and not with the survey: who and what the game begins with keep their numbers. The first group is the nearest to home, so that it is found. */
 function first(w: World, land: LandId): Effect[] {
   if (plotOf(w, land) || !Object.keys(w.towns).length) return NONE; const out: Effect[] = [keep(w, land, { h: {} })]; let g = 0;
-  for (const side of ['h', 'f'] as const) { const from = anchor(w, land, side); if (from === null) continue; const l = free(w, land, side, from).sort((a, b) => apart2(a, from) - apart2(b, from) || a - b); const had: Cell[] = [];
-    for (const c of l) { if (had.length >= HERDS) break; if (had.some((x) => apart2(x, c) < 225)) continue; had.push(c); g++; for (const at of beds(w, land, c, HERD)) out.push({ do: 'thing', kind: 'deer/deer', land, at, more: { n: { g } } }); } }
+  for (const side of ['h', 'f'] as const) { const from = anchor(w, land, side); if (from === null) continue; const homes = lived(w, land); const l = pasture(w, land).map((c) => apart2(c, from) * 1e4 + c).sort((a, b) => a - b); /* the nearest first */ const had: Cell[] = [];
+    for (const k of l) { const c = k % 1e4; if (had.length >= HERDS) break; if (had.some((x) => apart2(x, c) < 225) || !grazes(w, land, side, from, homes, c)) continue; had.push(c); g++; for (const at of beds(w, land, c, HERD)) out.push({ do: 'thing', kind: 'deer/deer', land, at, more: { n: { g } } }); } }
   return out;
 }
 /** From where a bank is walked. */
