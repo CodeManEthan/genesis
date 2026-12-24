@@ -1347,6 +1347,33 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 
 What cost most was not a rule: deleting an empty belt from somebody made whoever it was slow to look up from then on, and after a few minutes that was half of the people near by.
 
+**Measured once more at the end.** The table above is from before the last rules went in. `big.mjs`, the game before the beginning and the finished one in turn, three runs each with nothing else running, the middle one in ms:
+
+| | Before | Now | | Limit |
+| --- | --- | --- | --- | --- |
+| the world of 5,000: half of the seconds | 3.8 (3.7 to 5.6) | 5.1 (3.9 to 6.2) | +34 in 100 | 4, does not hold |
+| the same, 95 in 100 | 19 | 22 | +16 | 15, does not hold before either |
+| the same, the longest tick | 11 | 7.3 | less | 16 |
+| a copy, MB / written / opened | 1.8 / 28 / 40 | 2.0 / 31 / 37 | +11 / +11 / less | 2.5 / 50 / 60 |
+| a minute lived again | 525 | 498 | less | 1000 |
+| everybody far, worst second | 18 | 24 | +33 | 50 |
+| 36 hours closed | 2059 | 2084 | +1 | 2500 |
+| the longest of three days more | 1423 | 1526 | +7 | 2000 |
+| 500 in squads by day, 99 in 100 | 3.2 | 3.8 | +19 | 4 |
+| 500 in squads at night, 99 in 100 | 2.2 | 2.2 | 0 | 4 |
+| 100 at their own work by day, 99 in 100 | 3.5 | 3.8 | +9 | 4 |
+| 100 at their own work at night, 99 in 100 | 3.2 | 3.1 | less | 4 |
+| 500 at their own work by day, 99 in 100 | 3.8 | 4.4 | +16 | none |
+| 500 at their own work at night, 99 in 100 | 3.6 | 3.5 | less | none |
+| 200 in a line, worst second | 2.0 | 2.4 | +20 | 4 |
+
+- **The world of 5,000 by itself, fifteen runs each in turn:** half of the seconds 4.70 and 4.95, 95 in 100 22.4 and 22.4, all 240 seconds together 2085 and 1926. So the first line of the table is mostly the machine: the same code gives 3.7 in one run and 5.6 in the next. What is left of it, 5 in 100, has no single cause.
+- **The longest day had one cause, and it is not in the game.** In the made-up world of 5,000 fires burn for good (`light.to` is -1). `work/cook` takes such a fire, `next` in `hands` asks for one that burns 100 ticks more and finds -1 too early, so the meat is carried from the store to the fire and back again, some 21,000 times in the third day, and is never cooked. A fire that somebody makes always has an end. **Open:** taking -1 as "for good" there as well is one line. With it the longest day took 1549 and 1508 where the code without it took 1852 and 1949 and the game before the beginning 1610 and 1833. It was left out because it changes what happens in that made-up world.
+- **100 at their own work** has no single cause either: each answer of `work` costs a little more.
+- **What was changed:** what is on its way to and from the stores of a town is added up once, until something moves, and not once for everybody who asks (`trafficOf`); heaps of sticks and wood are passed over sooner. 280 checksums of worlds are the same before and after.
+
+**Two heaps on one spot.** `keep.mjs` had not been run since a world begins with nothing. It found that of two things which look alike on one cell, such as two heaps put down one after the other, the second was not noticed when only what changed is painted, and its shadow was missing. Each counts now. All of its scenes but the whole valley and the crowd stand on `homestead.mjs`, because "the house" had none any more.
+
 Two buttons in one place: when five things could be done and one of them was not allowed into the only free place, because it would have undone what was just done, "More" came to the last place on top of the button that was there. Neither the finger nor the script got at the lower one. Now "More" has the last place to itself; the buttons check plays 400 rows of presses and finds the old state 654 times.
 
 The whole game was changed in three places, none of them a limit: a trunk counts as a bridge from either bank, over the river the bed asked for is the one by the fire, and a stop says what could not be pressed and what lay over it.
