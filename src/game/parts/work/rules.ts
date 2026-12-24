@@ -113,7 +113,7 @@ function treesBy(w: World, land: LandId, at: Cell): Survey['trees'] {
 }
 
 /* ---- somebody who asks ---- */
-interface Ask { w: World; p: Person; t: Town; at: Cell; stores: readonly Thing[]; shelf: Shelves; deals: Deal[] | null; rooms: number[] | null; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; by: boolean; sought: number[]; tops: number; mark: number; kept: boolean; asks: Task[] | null; lies: Thing[] | null; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; told: boolean; have: Partial<Record<Good, number>>; space: Partial<Record<Good, number>>; open: number[] | null; lines: readonly Keep[] | null; sites: readonly Thing[] | null; much: number; lie: number } // `at`: the middle of the town; `stores`: those on this bank; `shelf`: the same as one; `rooms`: what is left of each when all that is on its way is in it; `much`: the room of all of those; `lie`: the room of what lies about and is to be brought in, -1 until somebody asks
+interface Ask { w: World; p: Person; t: Town; at: Cell; stores: readonly Thing[]; shelf: Shelves; deals: Deal[] | null; rooms: number[] | null; c: Cell; o: Cell; land: LandId; grown: boolean; weak: boolean; side: 'h' | 'f'; ix: Claims; by: boolean; sought: number[]; tops: number; mark: number; kept: boolean; asks: Task[] | null; lies: Thing[] | null; end: number; n: number; job: Job | null; home: (c: Cell) => number; minds: (w: World, land: LandId, c: Cell) => boolean; told: boolean; have: Partial<Record<Good, number>>; lack: Partial<Record<Good, number>>; most: Partial<Record<Good, number>>; more: Partial<Record<Good, number>>; space: Partial<Record<Good, number>>; open: number[] | null; lines: readonly Keep[] | null; sites: readonly Thing[] | null; much: number; lie: number } // `at`: the middle of the town; `stores`: those on this bank; `shelf`: the same as one; `rooms`: what is left of each when all that is on its way is in it; `much`: the room of all of those; `have`, `lack`, `most`, `more` and `space`: what was worked out for a good once stays for this one answer; `lie`: the room of what lies about and is to be brought in, -1 until somebody asks
 /** `load`: what they have in the arms at the end of it, by `end`. The way to the stores with that is only looked for once this is what they do. */
 interface Source { key: string; score: number; steps: Step[]; ticks: number; why: Kind; slot: string; trade?: Job; load?: Goods; end: Cell }
 const STRAIGHT = 643; const SLANT = 266; // hundredths of a tick over one cell, and what a slant is more
@@ -156,21 +156,21 @@ const sitesOf = (a: Ask): readonly Thing[] => {
 };
 const marks = new WeakMap<Town, { all: readonly Thing[]; stamp: number; at: Cell; side: 'h' | 'f'; l: readonly Thing[] }>();
 const short = (a: Ask, x: Thing, g: Good): number => (BUILDS[builtOf(x)].of === g ? Math.max(0, fitsIn(x, g) - coming(a.ix, x.id, g)) : 0);
-const lacked = (a: Ask, g: Good): number => { let n = 0; for (const x of sitesOf(a)) n += short(a, x, g); return n; };
+const lacked = (a: Ask, g: Good): number => { const old = a.lack[g]; if (old !== undefined) return old; let n = 0; for (const x of sitesOf(a)) n += short(a, x, g); return a.lack[g] = n; };
 /** So many pieces are wanted somewhere: nobody gathers one more. What lies about already comes first. */
 const wanted = (a: Ask, g: Good): number => lacked(a, g) + (a.much >= ENDLESS ? ENDLESS : Math.max(0, space(a, g) - Math.ceil(strewn(a) / SIZE[g])));
 /** Of what lies about they bring in as much as the town keeps of it, and more only while a fifth of the room is left over: or a pile of stones would push out the food. */
-function brings(a: Ask, g: Good): number { if (a.much >= ENDLESS) return ENDLESS; const more = upTo(a, FEEDS[g] ? MEALS : g) - have(a, FEEDS[g] ? MEALS : g); const fifth = a.much / 5; return Math.min(space(a, g), Math.max(more, Math.floor((a.much < SMALL ? fifth - have(a, g) * SIZE[g] : space(a, g) * SIZE[g] - fifth) / SIZE[g]), 0)); }
+function brings(a: Ask, g: Good): number { if (a.much >= ENDLESS) return ENDLESS; const old = a.more[g]; if (old !== undefined) return old; const more = upTo(a, FEEDS[g] ? MEALS : g) - have(a, FEEDS[g] ? MEALS : g); const fifth = a.much / 5; return a.more[g] = Math.min(space(a, g), Math.max(more, Math.floor((a.much < SMALL ? fifth - have(a, g) * SIZE[g] : space(a, g) * SIZE[g] - fifth) / SIZE[g]), 0)); }
 function strewn(a: Ask): number { if (a.lie >= 0) return a.lie; const sum: Goods = {}; for (const x of lying(a)) for (const g of PUTS) if (x.holds![g]) sum[g] = (sum[g] ?? 0) + Math.max(0, free(a, x, g)); let n = 0; for (const g in sum) n += Math.min(sum[g as Good]!, brings(a, g as Good)) * SIZE[g as Good]; return a.lie = n; }
 const PUTS: readonly Good[] = [...ALL[MEALS], ...GOODS.filter((g) => !FEEDS[g] && g !== 'water')]; // food first
 /** With what is in the arms to where it goes: what is being built and lacks it, then the stores, the nearest first and each as much as goes in. What goes nowhere stays in the arms. */
 function drop(a: Ask, c: Cell, load: Goods): Step[] {
-  const left = { ...load }; const steps: Step[] = []; let at = c; const rest = (): boolean => PUTS.some((g) => left[g] && (g !== 'seed' || left[g]! > 8)); // nobody goes to a store for a few seeds
+  const left = { ...load }; const steps: Step[] = []; let at = c; const kinds = PUTS.filter((g) => load[g]); const rest = (): boolean => kinds.some((g) => left[g] && (g !== 'seed' || left[g]! > 8)); // nobody goes to a store for a few seeds
   for (const x of rest() ? [...sitesOf(a)].sort((p, q) => apart2(p.at, c) - apart2(q.at, c) || num(p.id) - num(q.id)) : NOTHINGS) { const g = BUILDS[builtOf(x)].of; const n = left[g] ? Math.min(left[g], short(a, x, g)) : 0; if (n > 0) { steps.push(go(x.at), { do: 'put', at: x.id, what: g, n }); left[g]! -= n; at = x.at; } }
-  if (!rest()) return steps; const left0 = rooms(a); const open = new Map(a.stores.map((x, i) => [x, left0[i]])); const goes = (x: Thing, g: Good): number => Math.min(left[g] ?? 0, Math.floor(open.get(x)! / SIZE[g]));
-  while (open.size && rest()) {
-    let S: Thing | null = null; for (const x of open.keys()) if ((!S || apart2(x.at, at) < apart2(S.at, at)) && PUTS.some((g) => goes(x, g) > 0)) S = x; if (!S) break; steps.push(go(S.at));
-    for (const g of PUTS) { const n = goes(S, g); if (n > 0) { steps.push({ do: 'put', at: S.id, what: g, n }); open.set(S, open.get(S)! - n * SIZE[g]); left[g]! -= n; } } open.delete(S); at = S.at;
+  if (!rest()) return steps; const stores = a.stores; const open = rooms(a); const been: boolean[] = []; const goes = (i: number): boolean => { for (const g of kinds) if (left[g]! > 0 && open[i] >= SIZE[g]) return true; return false; };
+  for (let k = 0; k < stores.length && rest(); k++) {
+    let s = -1; for (let i = 0; i < stores.length; i++) if (!been[i] && (s < 0 || apart2(stores[i].at, at) < apart2(stores[s].at, at)) && goes(i)) s = i; if (s < 0) break; const S = stores[s]; let room = open[s]; been[s] = true; steps.push(go(S.at)); at = S.at;
+    for (const g of kinds) { const n = Math.min(left[g]!, Math.floor(room / SIZE[g])); if (n > 0) { steps.push({ do: 'put', at: S.id, what: g, n }); room -= n * SIZE[g]; left[g]! -= n; } }
   }
   return steps;
 }
@@ -197,7 +197,7 @@ const lying = (a: Ask): Thing[] => a.lies ??= heapsOf(a).filter((x) => loads(x.h
 /** Go there, take what fits and is wanted, what they came for first; then more of the same from close by, so that nobody turns back half full; then home. */
 function fetch(a: Ask, x: Thing, g: Good, heaps: readonly Thing[] | null): Source | null {
   const load: Goods = { ...a.p.load }; const steps: Step[] = []; let c = a.o; let ticks = 0; let got = 0; const full = (k: Good): number => Math.min(Math.floor((bears(a.w, a.p, k) - borne(load)) / SIZE[k]), lacked(a, k) + Math.max(0, brings(a, k) - Math.ceil((borne(load) - (load[k] ?? 0) * SIZE[k]) / SIZE[k])) - (load[k] ?? 0)); /* what else is in the arms takes room in a store, and none at what is being built */
-  const stop = (y: Thing, kinds: readonly Good[]): void => { const l: Step[] = []; for (const k of kinds) { const n = k === 'water' ? 0 : Math.min(free(a, y, k), full(k)); if (n > 0) { l.push({ do: 'take', at: y.id, what: k, n }); load[k] = (load[k] ?? 0) + n; got += n * worth(k); } } if (l.length) { ticks += at75(walk(a, c, y.at)) + 10 * l.length; steps.push(go(y.at), ...l); c = y.at; } };
+  const stop = (y: Thing, kinds: readonly Good[]): void => { const l: Step[] = []; for (const k of kinds) { const lies = k === 'water' ? 0 : free(a, y, k); const n = lies > 0 ? Math.min(lies, full(k)) : 0; if (n > 0) { l.push({ do: 'take', at: y.id, what: k, n }); load[k] = (load[k] ?? 0) + n; got += n * worth(k); } } if (l.length) { ticks += at75(walk(a, c, y.at)) + 10 * l.length; steps.push(go(y.at), ...l); c = y.at; } };
   stop(x, ALL[g]); if (!got) return null; stop(x, GOODS); if (heaps && full(g) > 0) for (const y of heaps.filter((q) => q !== x && apart2(q.at, x.at) <= BESIDE && ALL[g].some((k) => free(a, q, k) > 0) && yields(a, q)).sort((p, q) => apart2(p.at, x.at) - apart2(q.at, x.at) || num(p.id) - num(q.id)).slice(0, 3)) if (full(g) > 0) stop(y, ALL[g]);
   const back = at75(home(a, c)) + 10; return { key: x.id, score: Math.floor(((ticks + back) * 12) / got), steps, load, end: c, ticks: ticks + back, why: 'work/heap', slot: `heap/${x.id}` };
 }
@@ -452,7 +452,7 @@ function next(w: World, p: Person): Plan | null {
   const n = eatsOf(w, t.id); const weak = !grown || p.health <= 6; const sought = n < FEW ? [] : soughtIn(w, land);
   const tops = n < FEW ? 0 : topsOf(w, p); const mark = n < FEW ? 0 : stateOf(w, t); const told = !!w.rules.jobs && grown && others.jobs.asked(w, p.id); const none = !told && nothingFor(w, p, sought, num(t.id), tops, grown, weak, mark); if (none && !laden(p) && (apart2(c, at) <= 4 || !atHand(w, t, at, c))) return null; // the same answer as the one before them, and nothing at their feet
   const ix = claimsOf(w, land); const end = w.t - past + until - (here ? 0 : HOUR) - (by ? 85 : 0); const shelf = stores.length > 1 ? shelvesBy(w, t.id, c) : shelvesOf(w, t.id);
-  const a: Ask = { w, p, t, at, stores: shelf.all, shelf, deals: null, rooms: null, c, o: by ? at : c, land, grown, weak, side, ix, by, sought, tops, mark, kept: false, asks: null, lies: null, end, n, job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, at), minds: others.boar.minds, have: {}, space: {}, open: null, lines: null, sites: null, much: roomOf(shelf), lie: -1, told };
+  const a: Ask = { w, p, t, at, stores: shelf.all, shelf, deals: null, rooms: null, c, o: by ? at : c, land, grown, weak, side, ix, by, sought, tops, mark, kept: false, asks: null, lies: null, end, n, job: w.rules.jobs ? others.jobs.jobOf(w, p.id) : null, home: costTo(w, land, at), minds: others.boar.minds, have: {}, lack: {}, most: {}, more: {}, space: {}, open: null, lines: null, sites: null, much: roomOf(shelf), lie: -1, told };
   if (!laden(p) && grown) { const l = homeward(a, false); if (l) return l; } if (home(a, c) >= NONE) return null; if (sideOf(w, land, at) !== side) return grown && !laden(p) ? homeward(a, true) : null; if (!laden(p) && forHands(a)) return null; if (p.load.meat && burning(a, c)) return null; // `hands` cooks it
   return some(a, none) ?? (grown && !laden(p) ? homeward(a, true) : null);
 }
@@ -498,6 +498,9 @@ function fresh(w: World, land: LandId, ix: Claims): boolean {
 }
 /** How much of a line is as much as anybody brings: twice its number, or what there is room for. Baskets are kept at the number itself, or one good would push out the others. */
 function upTo(a: Ask, g: Good): number {
+  return a.most[g] ??= keeps(a, g);
+}
+function keeps(a: Ask, g: Good): number {
   const k = (pegs(a).find((k) => k.what === g)?.n ?? 0); if (g === 'water') return 2 * k; if (a.much < SMALL) return k; const R = Math.floor((a.much * 17) / 20); const T = Math.max(1, sumOf(pegs(a))); const n = R >= 2 * T ? 2 * k : Math.max(k, Math.floor((k * R) / T)); return g === 'wood' ? Math.max(n, Math.min(TIMBER, Math.floor(R / 4))) : n;
 }
 const sums = new WeakMap<readonly Keep[], number>(); // a list of numbers is never changed, only another put in its place
