@@ -6,7 +6,7 @@ import {
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type Keep, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tool, type Town, type TownId, type World,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, borne, cost, costTo, dayOf, feeds, filled, fills, fitsIn, gridOf, hasLoad, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, moves, openAt, peopleIn, peopleOf, placeOf, reach, shelvesBy, shelvesOf, sideOf, soughtIn, stand, steered, stock, storesOf, thingsOf, type Shelves } from '../../core.ts';
-import { armed, fuelOf, has, lack } from '../../having.ts';
+import { armed, fuelOf, has, isLight, lack } from '../../having.ts';
 import { BUILDS, builtOf } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { PARTS } from '../all.ts';
@@ -139,7 +139,7 @@ function have(a: Ask, g: Good): number {
   else { for (const k of ALL[g]) { let m = coming(ix, t.id, k) - taking(ix, t.id, k); m += a.shelf.sum[k] ?? 0; for (const { S, come, take } of deals(a)) { const d = (come?.[k] ?? 0) - (take?.[k] ?? 0); if (d) { const h = S.holds?.[k] ?? 0; m += Math.max(-h, d); } } n += Math.max(0, m) * (g === MEALS ? worth(k) : 1); } if (g === MEALS) n = Math.floor(n / MEAL); }
   return a.have[g] = n;
 }
-const free = (a: Ask, x: Thing, g: Good): number => (x.holds?.[g] ?? 0) - taking(a.ix, x.id, g);
+const free = (a: Ask, x: Thing, g: Good): number => (a.grown || isLight(g) ? (x.holds?.[g] ?? 0) - taking(a.ix, x.id, g) : 0); // a child takes up nothing heavy
 /** The nearest store with so much of it that nobody else is out for. */
 function from(a: Ask, c: Cell, g: Good, n = 1): Thing | null { if ((a.shelf.sum[g] ?? 0) < n) return null; let best: Thing | null = null; for (const x of a.stores) if (free(a, x, g) >= n && (!best || apart2(x.at, c) < apart2(best.at, c))) best = x; return best; }
 
@@ -230,7 +230,7 @@ function source(a: Ask, g: Good, want: number): Source | null {
     best = { key: `${10_000 + c}`, score, steps: [go(c), ...Array.from({ length: n }, () => ({ do: 'act', act }) as const)], load, end: c, ticks, why, slot, trade: act.trade }; return false;
   };
   if (cap > 0 && (g === MEALS || g === 'withies')) { const many = Math.max(24, Math.ceil(a.n / 2)); let n = 0; const l = cellsBy(w, land, a.at); const food = g === MEALS; for (let i = 0; i < l.length && i < many; i++) { const c = l[i]; if ((food ? pickers(ix, c) : count(ix, `hands/break|${c}`)) || a.minds(w, land, c)) continue; if (food ? toil(c, { kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, cap, MEAL, 'work/gather', `forage/${a.t.id}/${c}`, (k) => ({ [MEALS]: k })) : toil(c, { kind: 'hands/break', on: c, need: 160, own: 1 }, Math.ceil(cap / TWIGS), MEAL, 'work/withies', `withies/${a.t.id}`, (k) => ({ withies: Math.min(k * TWIGS, room(a, 'withies')) }))) break; if (++n === BESTS) break; } }
-  if (cap > 0 && g === 'stone') for (const c of others.hands.stonesOf(w, land)) if (sideOf(w, land, c) === a.side && home(a, c) < TOO_FAR) toil(c, { kind: 'hands/stone', on: c, need: 60, own: 1 }, cap, MEAL, 'work/stone', `stone/${a.t.id}`, (k) => ({ stone: k }));
+  if (cap > 0 && g === 'stone' && a.grown) for (const c of others.hands.stonesOf(w, land)) if (sideOf(w, land, c) === a.side && home(a, c) < TOO_FAR) toil(c, { kind: 'hands/stone', on: c, need: 60, own: 1 }, cap, MEAL, 'work/stone', `stone/${a.t.id}`, (k) => ({ stone: k }));
   if (cap > 0 && w.rules.jobs && a.grown) {
     if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'fish') / 2))), MEAL, 'work/line', `line/${x.id}`, (n) => ({ fish: n, oil: 1 })); }
     if (g === 'hide' || (g === MEALS && !hasty(a) && burning(a, a.at))) { // meat is no food before it was at a fire, and that takes too long for whoever is waited for.

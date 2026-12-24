@@ -6,7 +6,7 @@ import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
 import { logPic, lonerPic, smallLoad, type Mood } from './art.ts';
 import { lonerOf, partnerOf } from './rules.ts';
 
-const SMALL: Partial<Record<Good, 'wood' | 'berries'>> = { wood: 'wood', food: 'berries' };
+const SMALL: Partial<Record<Good, 'sticks' | 'berries'>> = { withies: 'sticks', food: 'berries' };
 const PACE = 80; // hundredths: how fast whoever is on the move is seen to walk
 /** Where somebody on the move is now, and whether they still walk. */
 function whereNow(v: View, x: Thing): { px: number; py: number; walks: boolean; right: boolean } {
