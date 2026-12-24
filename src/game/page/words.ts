@@ -31,6 +31,14 @@ export const whyNot = (s: Say): string => { const [part, key] = s.key.split('/')
 export function under(o: Offer): string {
   if (o.whyNot) return words(o.whyNot); const goods = GOODS.filter((g) => o.cost?.[g]).map((g) => `${o.cost![g]} ${goodName(g)}`).map(single).join(', '); const more = small(o.say); return goods && more ? `${goods} · ${more.replace(/^./, (c) => c.toLowerCase())}` : goods || more;
 }
+/** What is written while a town is planned. */
+export const PLAN = {
+  open: 'Build', done: 'Done', title: 'Plan the town', takes: 'What the plan takes', work: 'Only work', there: 'there', gap: 'There is a gap', round: 'No way round', away: 'Take away', stay: 'Let it stand', first: 'First', up: 'One up', down: 'One down', left: 'One left', right: 'One right',
+  begin: 'Pull something on to the ground', beginKeys: 'Pull something on to the ground, or press 1 to 8', touch: 'Touch the ground and pull it into place', draw: 'Draw a line on the ground', keysPiece: 'Arrows move it, E puts it there, Q stops', keysStart: 'Arrows move the start, E begins the line', keysLine: 'Arrows draw the line, E ends it, Q stops',
+  names: { shelter: 'Shelter', house: 'House', store: 'Store', barrel: 'Barrel', fire: 'Campfire', sign: 'Town sign', road: 'Road', fence: 'Fence' },
+  built: { shelter: 'Shelter', basket: 'Basket', house: 'House', store: 'Store', barrel: 'Barrel', cart: 'Cart', fire: 'Campfire', sign: 'Town sign', road: 'Road', stone: 'Stone road', fence: 'Fence' },
+  is: { marked: 'only marked', stands: 'stands', down: 'comes down' },
+} as const;
 /** How wide a text is about, in letters as wide as an n: the page asks this many times a second, and the checks have no screen. */
 const wide = (t: string): number => { let n = 0; for (const c of t) n += 'ijlt.,:;\'!|'.includes(c) ? 0.55 : c === ' ' ? 0.5 : 'fr'.includes(c) ? 0.65 : 'mwMW'.includes(c) ? 1.5 : 1; return n; };
 /** How many lines a text takes when so many letters go into one. */

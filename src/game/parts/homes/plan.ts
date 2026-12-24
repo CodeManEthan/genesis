@@ -79,23 +79,31 @@ function roadMarks(cells: readonly Cell[], lot: Lot): Mark[] {
   const out: Mark[] = []; let run: Cell[] = []; let is: Built | 'none' = 'none'; const end = (): void => { if (run.length && is !== 'none') out.push(...stretches(is, run)); run = []; }; for (const c of cells) { const now = there.get(c) ?? 'road'; if (now !== is) end(); is = now; run.push(c); } end(); return out;
 }
 const sum = (to: Goods, more: Goods): void => { for (const k in more) to[k as keyof Goods] = (to[k as keyof Goods] ?? 0) + more[k as keyof Goods]!; };
-/** For each piece of a plan whether it fits, against the land and the pieces before it, and what it comes to. The page asks it while something is drawn, and the entry when it is sent. */
-export function checkPlan(w: World, by: PlayerId, plan: Draft): Checked {
-  const { land } = plan; const gone = new Set(things(w, land, plan.away).filter((x) => x.kind === 'homes/site' && !isDown(x) && !built(x)).map((x) => x.id)); const fits: Fit[] = []; let lot = lotOf(w, land, gone); let cells = 0; let pieces = 0;
-  const none = (no: Say, bad?: Cell): Fit => ({ no, ...(bad === undefined ? {} : { bad }), marks: [], cost: {}, gates: [] });
+/** A plan as far as it has been checked: the pieces so far, and the land with them on it. It never changes, so one more piece can be tried on it again and again, and costs no more than that piece. */
+export interface Begun { w: World; by: PlayerId; land: LandId; gone: ReadonlySet<ThingId>; put: readonly Piece[]; fits: readonly Fit[]; lot: Lot; cells: number; pieces: number }
+/** The land before the first piece, without the marks that the plan erases. */
+export function planOn(w: World, by: PlayerId, land: LandId, away: readonly ThingId[] = []): Begun { const gone = new Set(things(w, land, away).filter((x) => x.kind === 'homes/site' && !isDown(x) && !built(x)).map((x) => x.id)); return { w, by, land, gone, put: [], fits: [], lot: lotOf(w, land, gone), cells: 0, pieces: 0 }; }
+/** The plan with one more piece in it: its `Fit` is the last one. Gates, and what a fence closes, are known only at the end. */
+export function withPiece(b0: Begun, p: Piece): Begun {
+  const { w, by, land, lot } = b0; const b = BUILDS[p.what]; const l = p.cells ?? []; const pieces = b0.pieces + 1; let cells = b0.cells + (b.line ? l.length : 0); const next = (f: Fit, on: Lot = lot): Begun => ({ ...b0, put: [...b0.put, p], fits: [...b0.fits, f], lot: on, cells, pieces });
+  const none = (no: Say, bad?: Cell): Begun => next({ no, ...(bad === undefined ? {} : { bad }), marks: [], cost: {}, gates: [] });
   const far = (c: Cell): Say | null => { const t = townFor(w, land, by, c); if (!t) return null; const heart = heartOf(w, t); if (!dryWay(w, land, heart, c)) return say('homes/no-dry'); return reach(w, land, heart, c) ? null : say('homes/no-path'); };
-  for (const p of plan.put) {
-    const b = BUILDS[p.what]; const l = p.cells ?? []; pieces++; cells += b.line ? l.length : 0; if (pieces > SIZES.pieces || cells > SIZES.cells) { cells -= l.length; fits.push(none(say('homes/no-more'))); continue; }
-    let marks: Mark[];
-    if (b.line) {
-      const what = p.what as Run; if (new Set(l).size !== l.length) { fits.push(none(say('homes/no-way'))); continue; } const no = lineNo(w, land, what, l, lot); if (no) { fits.push(none(say(REASON[no.no]), no.at)); continue; } const off = l.find((c) => sideOf(w, land, c) !== sideOf(w, land, l[0])); if (off !== undefined) { fits.push(none(say('homes/no-water'), off)); continue; }
-      marks = what === 'road' ? roadMarks(l, lot) : runsOf(l, (c) => runs(w, land, 'fence', c, lot) !== 'same').flatMap((r) => stretches('fence', r)); if (!marks.length) { fits.push(none(say('homes/no-same'))); continue; }
-    } else { const no = others.boar.minds(w, land, p.at!) ? 'boar' : barred(w, land, p.at!, p.what, lot); if (no) { fits.push(none(say(REASON[no]))); continue; } marks = [{ what: p.what, at: p.at! }]; }
-    const no = far(b.walls ? doorOf(marks[0].at) : marks[0].at); if (no) { fits.push(none(no)); continue; }
-    const cost: Goods = {}; for (const m of marks) { const k = BUILDS[m.what]; const n = (m.cells?.length ?? k.n) * perOf(k); if (n) sum(cost, { [k.of]: n }); } fits.push({ no: null, marks, cost, gates: [] }); lot = withMarks(lot, marks.map((m) => asThing(land, m)));
-  }
-  const gates = gated(w, land, by, fits, lot); const done = lotOf(w, land, gone, fits.flatMap((f) => f.marks.map((m) => asThing(land, m)))); closing(w, land, plan, fits, done); const cost: Goods = {}; for (const f of fits) sum(cost, f.cost); return { fits, cost, gates, lot: done };
+  if (pieces > SIZES.pieces || cells > SIZES.cells) { cells -= l.length; return none(say('homes/no-more')); }
+  let marks: Mark[];
+  if (b.line) {
+    const what = p.what as Run; if (new Set(l).size !== l.length) return none(say('homes/no-way')); const no = lineNo(w, land, what, l, lot); if (no) return none(say(REASON[no.no]), no.at); const off = l.find((c) => sideOf(w, land, c) !== sideOf(w, land, l[0])); if (off !== undefined) return none(say('homes/no-water'), off);
+    marks = what === 'road' ? roadMarks(l, lot) : runsOf(l, (c) => runs(w, land, 'fence', c, lot) !== 'same').flatMap((r) => stretches('fence', r)); if (!marks.length) return none(say('homes/no-same'));
+  } else { const no = others.boar.minds(w, land, p.at!) ? 'boar' : barred(w, land, p.at!, p.what, lot); if (no) return none(say(REASON[no])); marks = [{ what: p.what, at: p.at! }]; }
+  const no = far(b.walls ? doorOf(marks[0].at) : marks[0].at); if (no) return none(no);
+  const cost: Goods = {}; for (const m of marks) { const k = BUILDS[m.what]; const n = (m.cells?.length ?? k.n) * perOf(k); if (n) sum(cost, { [k.of]: n }); } return next({ no: null, marks, cost, gates: [] }, withMarks(lot, marks.map((m) => asThing(land, m))));
 }
+/** What the pieces so far come to together: the gates, what each fence closes, and the price of all of it. */
+export function planEnd(b: Begun): Checked {
+  const { w, land, by, put, gone } = b; const fits = b.fits.map((f): Fit => ({ ...f, marks: f.marks.map((m) => ({ ...m })), gates: [] })); const gates = gated(w, land, by, fits, b.lot); const lot = lotOf(w, land, gone, fits.flatMap((f) => f.marks.map((m) => asThing(land, m)))); closing(w, land, put, fits, lot);
+  const cost: Goods = {}; for (const f of fits) sum(cost, f.cost); return { fits, cost, gates, lot };
+}
+/** For each piece of a plan whether it fits, against the land and the pieces before it, and what it comes to. The page asks it while something is drawn, and the entry when it is sent. */
+export const checkPlan = (w: World, by: PlayerId, plan: Draft): Checked => planEnd(plan.put.reduce(withPiece, planOn(w, by, plan.land, plan.away)));
 function runsOf(cells: readonly Cell[], ok: (c: Cell) => boolean): Cell[][] { const out: Cell[][] = []; let l: Cell[] = []; for (const c of cells) if (ok(c)) l.push(c); else { if (l.length) out.push(l); l = []; } if (l.length) out.push(l); return out; }
 /** Every fence of a lot, marked or there, with its cells and its gates. */
 const fences = (lot: Lot): Thing[] => lot.things.filter((x) => isLine(x) && !isDown(x) && (x.kind === 'homes/fence' || builtOf(x) === 'fence'));
@@ -108,9 +116,9 @@ function gated(w: World, land: LandId, by: PlayerId, fits: readonly Fit[], lot: 
   for (const f of fits) for (const m of f.marks) if (m.what === 'fence') { const l = m.cells!.filter((c) => open.has(c)); if (l.length) { m.gates = l; f.gates.push(...l); } } return out;
 }
 /** Whether each fence of the plan closes anything, with those it hangs together with. */
-function closing(w: World, land: LandId, plan: Draft, fits: readonly Fit[], lot: Lot): void {
+function closing(w: World, land: LandId, put: readonly Piece[], fits: readonly Fit[], lot: Lot): void {
   const all = new Set(fences(lot).flatMap((x) => cellsOf(x))); if (!all.size) return; const known: { of: Set<Cell>; in: Cell[] }[] = []; const walls = new Set<Cell>(); for (const x of lot.things) if (x.id === 'x0' && x.shut) for (const c of x.shut) walls.add(c);
-  fits.forEach((f, i) => { if (f.no || plan.put[i].what !== 'fence') return; const l = plan.put[i].cells!; let k = known.find((q) => q.of.has(l[0])); if (!k) { const of = fenceOf(all, l); known.push(k = { of, in: insideOf(w, land, of, new Set([...all, ...walls])) }); } f.shut = k.in.length ? k.in : null; if (!k.in.length) f.ends = [l[0], l[l.length - 1]]; });
+  fits.forEach((f, i) => { if (f.no || put[i].what !== 'fence') return; const l = put[i].cells!; let k = known.find((q) => q.of.has(l[0])); if (!k) { const of = fenceOf(all, l); known.push(k = { of, in: insideOf(w, land, of, new Set([...all, ...walls])) }); } f.shut = k.in.length ? k.in : null; if (!k.in.length) f.ends = [l[0], l[l.length - 1]]; });
 }
 /** The ground that the fences which are there or marked close, and the ends of those with a gap: for the page, which shows it. */
 export function closedBy(w: World, x: Thing): Cell[] { const lot = lotOf(w, x.land); const all = new Set(fences(lot).flatMap((y) => cellsOf(y))); return insideOf(w, x.land, fenceOf(all, cellsOf(x)), all); }
