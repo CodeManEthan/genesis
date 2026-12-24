@@ -41,7 +41,7 @@ function pasture(w: World, land: LandId): Cell[] {
   const s = w.lands[land].survey; const had = pastures.get(s); if (had) return had; const g = gridOf(w, land).ground; const { home, camp, thicket, den, meadow } = s.places; const out: Cell[] = []; const n = g.length; const no = new Uint8Array(n); /* a tree close before it, or too near to one of those places */ const dry = new Uint8Array(n);
   const far: [Cell | undefined, number][] = [[home, 196], [camp, 196], [meadow, 144], [thicket, 81], [den, 100]];
   for (const t of s.trees) for (const c of [t[1], t[1] - WIDE, t[1] - 2 * WIDE]) if (c >= 0) no[c] = 1; for (let c = 0; c < n; c++) if (g[c] === '.' || g[c] === 'w') dry[c] = 1;
-  for (const [p, d] of far) if (p !== undefined) { const r = Math.ceil(Math.sqrt(d)); const u = p % WIDE; const v = Math.floor(p / WIDE); for (let b = Math.max(0, v - r); b <= Math.min(HIGH - 1, v + r); b++) for (let a = Math.max(0, u - r); a <= Math.min(WIDE - 1, u + r); a++) if ((a - u) * (a - u) + (b - v) * (b - v) < d) no[b * WIDE + a] = 1; }
+  for (const [p, d] of far) if (p !== undefined) { let r = 1; while (r * r < d) r++; const u = p % WIDE; const v = Math.floor(p / WIDE); for (let b = Math.max(0, v - r); b <= Math.min(HIGH - 1, v + r); b++) for (let a = Math.max(0, u - r); a <= Math.min(WIDE - 1, u + r); a++) if ((a - u) * (a - u) + (b - v) * (b - v) < d) no[b * WIDE + a] = 1; }
   const disc = DISC.map(([du, dv]) => dv * WIDE + du); for (let v = 5; v <= HIGH - 6; v++) for (let c = v * WIDE + 5; c <= v * WIDE + WIDE - 6; c++) { if (g[c] !== 'w' || no[c]) continue; let all = true; for (const d of disc) if (!dry[c + d]) { all = false; break; } if (all) out.push(c); }
   pastures.set(s, out); return out;
 }
