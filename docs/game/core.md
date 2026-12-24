@@ -494,6 +494,8 @@ function renewed(v: unknown, old: unknown): unknown {
 /** A copy of what holds nothing but records, lists, words and numbers. */
 const fresh = <T>(v: T): T => renewed(v, undefined) as T;
 const storeAt = (w: World, at: string): boolean => at[0] === 'p' || (w.things[at as ThingId]?.kind === 'life/store' && !!w.things[at as ThingId].town);
+/** `belt` and `kit` are there on everybody, in the order a save has them, and are undefined when there is nothing: a save leaves them out. Deleting one would make whoever it is slow to look up from then on. */
+function girt(p: Person): void { if ('belt' in p && 'kit' in p) return; const { belt, kit } = p; if ('kit' in p) delete p.kit; p.belt = belt; p.kit = kit; }
 export function apply(w: World, part: PartName, list: readonly Effect[], bag: Bag): void {
   for (const e of list) {
     const no = (why: string) => { bag.refused.push({ part, e, why }); }; moves.all++; if (e.do === 'goods' ? !storeAt(w, e.at) : e.do !== 'person') moves.sets++; if (STIRS.has(e.do)) shuffled(w); else if (ONE.has(e.do)) { const p = w.people[(e as { who: PersonId }).who]; if (p) { stir(w, p); if (p.down !== null || (e.do === 'person' && ('practice' in e.set || 'aim' in e.set || 'down' in e.set))) moves.folk++; } if (e.do === 'person' && 'practice' in e.set) moves.skill++; }
@@ -542,7 +544,7 @@ export function apply(w: World, part: PartName, list: readonly Effect[], bag: Ba
       case 'person': {
         const p = w.people[e.who]; if (!p) { no('nobody'); break; }
         if (Object.keys(e.set).some((k) => !OWNERS[k]?.includes(part))) { no('not your field'); break; }
-        const room = bears(w, p); const pails = bears(w, p, 'water'); const { belt, kit } = p; Object.assign(p, e.set); if (p.belt && !p.belt.length) delete p.belt; if (p.kit && !Object.keys(p.kit).length) delete p.kit; if (p.kit && p.belt && !belt && (kit || Object.keys(e.set).find((k) => k === 'belt' || k === 'kit') === 'kit')) { const { kit: all } = p; delete p.kit; p.kit = all; } /* after the belt, in the order a save has them; only when it is not, since whoever has had something deleted is slow to look up from then on */ if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
+        const room = bears(w, p); const pails = bears(w, p, 'water'); girt(p); Object.assign(p, e.set); if (!p.belt?.length) p.belt = undefined; if (p.kit && !Object.keys(p.kit).length) p.kit = undefined; if (('hand' in e.set || 'back' in e.set) && (bears(w, p) < room || bears(w, p, 'water') < pails)) spill(w, p); break; // only when there is less room than before: whoever has too much on them from an older game keeps it
       }
       case 'move': { const p = w.people[e.who]; if (!p) { no('nobody'); break; } if (!w.lands[e.land]) { no('no such land'); break; } if (p.land !== e.land) { const o = p.squad && w.squads[p.squad]; /* at camp a squad may be in two lands: it is where its leader is */ if (o && o.order.do !== 'camp') outOf(w, p); p.land = e.land; recount(w); if (o && o.who[0] === p.id) o.land = e.land; } const q = p.squad && w.squads[p.squad]; if (q && q.who[0] === p.id) scatter(w, q, e.at); p.u = uOf(e.at); p.v = vOf(e.at); p.plan = q && !p.by ? back(w, q, p) : null; const c = p.pulls && w.things[p.pulls]; if (c) { lifted(w, c); c.land = e.land; c.at = e.at; laid(w, c); } break; }
       case 'live': { const p = w.people[e.who]; if (!p || !w.towns[e.town]) { no('nobody, or nowhere'); break; } p.town = e.town; if (p.stays === e.town) p.stays = null; recount(w); break; }
@@ -602,7 +604,7 @@ export function mayWorsen(w: World, id: string): boolean {
   return w.t - s.moved >= 12 * HOUR;
 }
 export function person(id: PersonId, name: string, born: number, look: number, trait: Trait, town: Person['town'], land: LandId, at: Cell, t: Tick): Person {
-  return { id, name, born, look, trait, traitPoints: 0, practice: {}, today: {}, aim: null, town, land, u: uOf(at), v: vOf(at), health: 10, hunger: 0, ate: dayOf(t), toil: 0, fed: 0, rep: 0, deeds: [], hand: null, wear: null, back: null, load: {}, pulls: null, wetTo: 0, woke: t, worn: false, down: null, squad: null, stays: null, trip: null, by: null, mask: 0, plan: null, lived: t };
+  return { id, name, born, look, trait, traitPoints: 0, practice: {}, today: {}, aim: null, town, land, u: uOf(at), v: vOf(at), health: 10, hunger: 0, ate: dayOf(t), toil: 0, fed: 0, rep: 0, deeds: [], hand: null, wear: null, back: null, load: {}, pulls: null, wetTo: 0, woke: t, worn: false, down: null, squad: null, stays: null, trip: null, by: null, mask: 0, plan: null, lived: t, belt: undefined, kit: undefined };
 }
 /** Into a trip, or out of the one they are in. A trip whose leader goes has none; one with nobody left is over. */
 function join(w: World, p: Person, id: TripId | null): void {

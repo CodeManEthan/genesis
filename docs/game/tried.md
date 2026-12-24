@@ -1326,7 +1326,25 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 - **The ground within 12 cells of where the second one begins is quiet** when that is on the far bank: no wolves there, open or closed. In those valleys somebody who stood still was bitten down on the first evening. At 14 cells a den lay on it in 5 of 77 valleys.
 - **The two are in one camp in the code from the first moment** and act as one only from when they have met. No card says so before.
 - **Until the two have met, whoever nobody steers stays in their own half,** also to lie down by a fire: beside it they take a place clear of the line between, where there is one. Before, one walked over to the fire of the other in 21 of 200 runs of ten days.
+- **A fire to sleep by that would be out before morning** is said in the evening, with what to do: sticks laid beside it are burnt by night. **Open:** before the two have met, the other one can burn the same pile; then whoever sleeps there is tired for a day and nothing worse.
 - **A tool at the belt is with somebody besides the load,** and one thing in the hand and one on the back. Nothing else.
+
+#### Measured
+
+`big.mjs`, three runs each in turn on one machine with nothing else running, the middle one in ms, before and now:
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| the world of 5,000: half of the seconds | 3.8 | 4.0 | 4 |
+| the same, 95 in 100 | 17 | 18 | 15 |
+| 36 hours closed | 2060 | 2016 | 2500 |
+| 500 in squads by day, 99 in 100 | 3.2 | 3.4 | 4 |
+| 100 at their own work by day, half | 0.22 | 0.29 | 1 |
+| 100 at their own work by day, 99 in 100 | 3.4 | 3.9 | 4 |
+| 500 at their own work by day, half | 0.19 | 0.28 | none |
+| 500 at their own work in deep night, half | 1.3 | 0.99 | none |
+
+What cost most was not a rule: deleting an empty belt from somebody made whoever it was slow to look up from then on, and after a few minutes that was half of the people near by.
 
 ### Hands and life
 
@@ -1526,9 +1544,12 @@ All rows of `work`, `jobs` and `lead` that are about something else than the beg
 | lib: meals against portions | Somebody who joins in the same answer is passed over | It threw at the beginning, where the two only just come |
 | tidy: new | No part has its own choice of what closed hours change | It is said in `closed.ts` alone |
 | work: a shelter and a store, marked with bare hands | Limit from 120 to 36 hours | It passed while the last piece of the store waited three days beside wood. On the code before the change 5 of 16 valleys pass, now 16 |
+| work: a house and no store, three people for a week: new | At most 24 sticks on the ground, none for more than 28 hours, 12 valleys | Sticks laid down to have free arms were left there, up to 72. It also needs somebody without a bed in a house to light a fire (`night`): without that 2 of 12 pass, with it 12, and with that alone 5 |
 
 #### Small rules taken
 
+- **Sticks are laid down for free arms only while fewer than 8 lie about the camp.** With 16 a heap lay for up to 66 hours, with 12 for up to 38, with 8 for 23; the house stood as soon.
+- **In a camp without a store sticks that lie about are taken up**, before 15, by whoever has none and has eaten, before new ones are broken: the smallest heap first, then the oldest.
 - **Full arms and a site that lacks wood**, in a camp without a store: all but the food is laid by the fire, where it is burnt at night, and the wood is fetched. It is only done when there is wood to be had.
 - **What is in the arms takes room in a store, not at a site.** Whoever had one food in the arms was reckoned to have no use for the one piece of wood a site still lacked, even with an arm free. That was most of the waiting.
 - **One in four has an axe**, at most, by themselves, one being made at a time; more when somebody makes them by hand.
@@ -1544,12 +1565,9 @@ All rows of `work`, `jobs` and `lead` that are about something else than the beg
 - A full basket for a week, 24 valleys, camps of 2, 5 and 9 people: 4 of room on the ground at most, for 24 hours at most, in all 24.
 - An axe: 3 in a camp after two days. A shelter and a store marked with bare hands stand after 9 hours, half of them, and after 25 at the latest, in 16 valleys; before, the latest took 96.
 - Rough houses in a town of thirty on day 64: 7 of 481 in 40 valleys. A few hours earlier, before the last joining and before looking for work at a site was put in order: 530 of 584; which of the two did it was not looked into. The hunters among them, with a fire kept: 6.5; without one 2.7.
-- Speed, for ourselves and with other things running: the big world takes about one and a half times what it took at 5de0f90. `work` itself takes about a fifth more. 22% of the people there rest, before 14%, and whoever rests is asked more often.
 
 #### Left open
 
-- The big world has one house marked in each town where it had three. That was changed while the speed was being worked on, and it makes the measure lighter: numbers from before and after it cannot be compared.
-- **Speed.** It is above a tenth more. What is left lies mostly outside `work`: the evening and the night cost about twice what they did.
 - `homes/drink` copies the whole record of who drank each time somebody drinks: slow for thousands without barrels.
 
 ### The page

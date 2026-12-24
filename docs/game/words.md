@@ -391,6 +391,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/late-bed` | line |  | It is late. A bed in the house is free. |
 | `homes/late-roof` | line |  | It is late. The shelter is dry and warm to sleep in. |
 | `homes/late-fire` | line |  | It is late. Sleep by the fire. |
+| `homes/late-more` | line |  | The fire is out before morning. Get more sticks to lay beside it. |
+| `homes/late-feed` | line |  | The fire is out before morning. Put the sticks down beside it, and they are burnt while everybody sleeps. |
 | `homes/late-light` | line |  | It is late. Light a fire to sleep by. |
 | `homes/late-sticks` | line |  | It is late. Get sticks for a fire to sleep by. |
 | `homes/go-on` | line | There is timber on the stack, and the house can go on. | Go on building. What it takes lies there. |

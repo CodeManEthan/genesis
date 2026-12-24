@@ -410,8 +410,10 @@ function late(w: World, me: Person): Goal | null {
   const h = hourOf(w.t); if ((h >= 6 && h < 18) || offers.asleep(w, me.id) || w.t - me.woke < RESTED) return null; const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: me.land, at, now: 1 }); const c = placeOf(w, me); const town = homeOf(me);
   const all = others.life.met(w) ? peopleOf(w, town).filter((p) => homeOf(p) === town && !p.trip) : [me]; let has = all.length > 1 ? feeds(stock(w, town)) : 0; for (const p of all) has += feeds(p.load) + p.fed;
   const x = bedFor(w, me) ?? shelterFor(w, me) ?? fireFor(w, me); if (x && h >= 18 && h < 20 && has < all.length * MEAL) { const at = woodBy(w, me); if (at !== null) return go('homes/late-food', at); }
+  const fuel = (me.load.wood ?? 0) >= 1 || (me.load.withies ?? 0) >= 4;
+  if (x && !roof(x) && !others.night.lasts(w, me.id, x)) return go(fuel ? 'homes/late-feed' : 'homes/late-more', (fuel ? null : woodBy(w, me)) ?? x.at); // it would be out by morning, and they tired. What lies beside it is put on by night
   if (x) return go(x.beds ? 'homes/late-bed' : roof(x) ? 'homes/late-roof' : 'homes/late-fire', x.door ?? x.at);
-  const fuel = (me.load.wood ?? 0) >= 1 || (me.load.withies ?? 0) >= 4; return go(fuel ? 'homes/late-light' : 'homes/late-sticks', (fuel ? null : woodBy(w, me)) ?? c);
+  return go(fuel ? 'homes/late-light' : 'homes/late-sticks', (fuel ? null : woodBy(w, me)) ?? c);
 }
 /** The nearest bushes on their bank that they can get to, off the boar's ground. */
 function woodBy(w: World, p: Person): Cell | null {
