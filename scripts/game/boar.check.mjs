@@ -5,6 +5,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DAY, G, HOUR, L, Play as New, WIDE, heap, middle, rows, surveyFor as measured } from './play.mjs';
 import { Settled, T } from './settled.mjs';
 import { bring, find, meant, settle } from './press.mjs';
+import { HOWS, doorsOf, put as fenceOff, ringOf, within } from './fenced.mjs';
 
 /** Measured once for all who ask, in the folder `run.mjs` names. */
 const surveys = new Map(); const dir = process.env.GENESIS_SURVEYS;
@@ -221,6 +222,17 @@ async function touch(from, to, pictures) {
   const bad = out.filter((x) => x.bad); console.log(`${bad.length ? 'FAIL' : 'ok  '} the boar by touch alone: ${out.length - bad.length} of ${out.length}`); if (bad.length) process.exitCode = 1;
 }
 
+/* ---- the fences of a town ---- */
+/** Meat on the grass beside his ground inside such a fence: closed, with a gate, with a gap. And a field in there. Part of it stands on his ground, where people could not put it: what counts is the way. */
+const penned = (seed) => {
+  const q = new Play(seed); const { T } = plan(seed); const lair = boar(q).at; const spots = around(T, 32).filter((c) => !minds(q, c) && openAt(q.w, L, c, 'beast') && apart2(c, plan(seed).home) > 150 && !within(c, 3, lair)); const pick = spots.flatMap((c) => doorsOf(q, c, 2, lair).map((door) => [c, door])).sort((a, b) => apart2(a[1], lair) - apart2(b[1], lair))[0]; if (!pick) return { skip: 1 }; const [c, door] = pick; const real = G.offers.food.fields;
+  for (const how of HOWS) {
+    const p = new Play(seed); band(p, 1); move(p, p.a, p.store().at); move(p, p.b, p.store().at); p.watch(); fenceOff(p, ringOf(p, c, 2), how, door); p.put(heap({ meat: 2 }, c)); const t0 = p.w.t; let ate = false; for (let k = 0; k < 900; k += 4) { p.run(4); const x = boar(p); if (!openAt(p.w, L, x.at, 'beast')) return { bad: `${how}: he stands in the fence` }; if (how !== 'gap' && x.n.t0 > t0) return { bad: `${how}: he sets out for it` }; if (within(c, 2, x.at)) { if (how !== 'gap') return { bad: `${how}: he got in` }; ate = true; } } if (how === 'gap' && !ate) return { bad: 'he does not find the gap' };
+    try { const { fieldsBy, lieOf } = G.PARTS.boar; const f = thingsOf(p.w, L, 'hands/heap').find((x) => x.at === c); G.offers.food.fields = () => [f]; if (apart2(c, T) <= 128 && fieldsBy(p.w, L, lieOf(p.w, L)).length !== (how === 'gap' ? 1 : 0)) return { bad: `${how}: the field` }; } finally { G.offers.food.fields = real; }
+  }
+  /* corner to corner */ const p = new Play(seed); const k = G.PARTS.boar.lieOf(p.w, L); const free = (x) => minds(p, x) && openAt(p.w, L, x, 'beast') && !k.trees.has(x); const a = k.ground.find((x) => [0, 1, WIDE, WIDE + 1].every((d) => free(x + d))); if (a !== undefined) { const go = () => G.PARTS.boar.chargeOf(p.w, L, k, a, a + WIDE + 1); if (go().way.length < 2) return { bad: 'nothing to run through' }; fenceOff(p, [a + 1, a + WIDE]); const { way, stops } = go(); if (way.length > 1 || !stops) return { bad: 'he runs between two corners of a fence' }; } return {};
+};
+
 const cost = (l) => { const c = l.map((x) => x.cost ?? 0); return `health lost, half ${middle(c)}, most ${Math.max(...c)}.`; };
 const at = process.argv.indexOf('--pictures');
 if (isMainThread && process.argv[2] === 'touch') await touch(Number(process.argv[3] ?? 1), Number(process.argv[4] ?? 30), at < 0 ? null : process.argv[at + 1]);
@@ -239,5 +251,6 @@ else await rows(import.meta.url, [
   ['one press, then nothing', 200, once, (l) => `${cost(l)} No such place in ${l.filter((x) => x.skip).length}.`], ['what is pressed while he eats', 100, eaten, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed.`], ['in the way of a hurdle', 200, inWay, (l) => `Not to be stood on in ${l.filter((x) => x.skip).length}.`], ['food at one edge, picking at the other', 200, fed], ['food thrown to him from the grass', 200, thrown], ['several on his ground, one press each or none', 200, several, (l) => `${cost(l)} He sets out ${Math.max(...l.map((x) => x.rounds ?? 0))} times at most.`], ['what is pressed while he walks to food', 200, onTheWay, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed.`],
   ['two people nobody touches, 30 days near', 24, left(30)], ['the tasks, handed out', 100, handed],
   ['a year closed, he has not dug', 40, year(0)], ['a year closed, he has dug', 40, year(1), (l) => `A hole in ${l.filter((x) => x.holes).length}, ${l[0].days} days.`], ['a hole, open', 40, hole], ['the hide', 40, hide],
+  ['the fence of a town: closed, a gate, a gap', 30, penned, (l) => { const n = l.filter((x) => x.skip).length; if (n * 2 > l.length) process.exitCode = 1; return `${n * 2 > l.length ? "FAILS: " : ""}No such ground in ${n}.`; }],
   ['a copy in the middle of a charge', 40, copied], ['the sums', 200, sums],
 ]);

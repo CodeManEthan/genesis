@@ -4,7 +4,7 @@ import {
   type Act, type Cell, type Effect, type Goal, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Tick, type Town, type World,
 } from '../../types.ts';
 import { EDIBLE, HEAD, along, apart2, dayOf, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, litAt, mayWorsen, near as nearLands, openAt, peopleIn, pickOf, placeOf, reach, sideOf, stand, steered, storeBy, storesOf, thingsOf, whereIs } from '../../core.ts';
-import { isRoof } from '../../building.ts';
+import { fencesIn, isRoof } from '../../building.ts';
 import { harms, quiet, threatens } from '../../closed.ts';
 import { FULL, armed, felled, free, frees, full, has as hasTool, needs, noAxe } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -185,15 +185,21 @@ const tonight = (w: World): number => dayOf(w.t);
 /** Shut out of the den they hunt on two nights of three. */
 const prowls = (w: World, land: LandId, r: Rec, day: number): boolean => r.state < 2 || (r.state === 2 && pickOf(w.seed, 'wolves', land, day, 3) !== 0);
 const crossing = (w: World, land: LandId): boolean => others.river.crossings(w, land).some((x) => x.way?.beast);
+const overs = new WeakMap<Survey, { stamp: number; can: boolean }>();
+/** Do they get from the den on to the home bank, past the fences there? A fence across the end of a trunk leaves them a few cells beside the water: with less than a quarter of that bank they are not over. */
+function getsOver(w: World, land: LandId, wood: Wood): boolean {
+  if (!fencesIn(w, land)) return true; const { survey, stamp } = w.lands[land]; const had = overs.get(survey); if (had?.stamp === stamp) return had.can; const { beast } = gridOf(w, land).pace; const far = sideOf(w, land, wood.den); let all = 0; let n = 0;
+  for (let c = 0; c < beast.length; c++) if (beast[c] && sideOf(w, land, c) !== far) { all++; if (reach(w, land, wood.den, c, 'beast')) n++; } const can = n * 4 >= all; overs.set(survey, { stamp, can }); return can;
+}
 /** Is it one of the nights on which they come over a dry way? Only from the open bank, never from behind the lights. */
-const comesOver = (w: World, land: LandId, r: Rec, day: number): boolean => r.state !== 1 && prowls(w, land, r, day) && pickOf(w.seed, 'wolves/over', land, day, 3) === 0 && crossing(w, land);
+const comesOver = (w: World, land: LandId, r: Rec, wood: Wood, day: number): boolean => r.state !== 1 && prowls(w, land, r, day) && pickOf(w.seed, 'wolves/over', land, day, 3) === 0 && crossing(w, land) && getsOver(w, land, wood);
 /** Does somebody live there, with a store or a house? A fire on the ground, or a basket, keeps nothing away by itself. */
 const settledIn = (w: World, t: Town): boolean => storesOf(w, t.id).some((x) => !x.n.basket) || others.homes.beds(w, t.id) > 0;
 /** The cells they hunt in tonight; null when they hunt nowhere. */
 function range(w: World, land: LandId, r: Rec, wood: Wood): ((c: Cell) => boolean) | null {
   const day = tonight(w); if (!prowls(w, land, r, day)) return null; const { bank, den, prints } = wood; const homes = Object.values(w.towns).filter((t) => t.land === land && settledIn(w, t)).map((t) => heartOf(w, t)); const wild = (c: Cell): boolean => harms(w, land, c) && !quiet(w, land, c) && homes.every((x) => apart2(x, c) > HOUSES);
   const far = (c: Cell): boolean => bank.has(c) && (r.state !== 1 || apart2(c, den) <= EDGE) && wild(c); // where people live, on either bank, nobody is hunted, nor on the quiet ground where one of the two may begin over there
-  if (prints === null || !r.prints || !comesOver(w, land, r, day) || litAt(w, land, prints)) return far;
+  if (prints === null || !r.prints || !comesOver(w, land, r, wood, day) || litAt(w, land, prints)) return far;
   return (c) => far(c) || (!bank.has(c) && apart2(c, prints) <= OVER && sideOf(w, land, c) === sideOf(w, land, prints) && wild(c));
 }
 /** A cell off somebody, by one of the sixteen headings. Null off the land. */
@@ -233,7 +239,7 @@ function wander(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
   }
   if (watching(a) && (!b || watching(b))) return [];
   const may = (c: Cell): boolean => !litAt(w, land, c) && (r.state !== 1 || !wood.bank.has(a.at) || apart2(c, wood.den) <= EDGE || apart2(c, wood.den) < apart2(a.at, wood.den)); const leg = Number(a.n.leg ?? 0) % wood.legs.length; let to = a.at; let next = leg;
-  if (a.at === stand(w, land, wood.legs[leg], 'beast')) next = (leg + 1) % wood.legs.length; const c = along(w, land, a.at, wood.legs[next], STEP, 'beast'); if (may(c)) to = c; else next = (next + 1) % wood.legs.length;
+  if (a.at === stand(w, land, wood.legs[leg], 'beast')) next = (leg + 1) % wood.legs.length; if (fencesIn(w, land)) for (let i = 0; i < wood.legs.length && !reach(w, land, a.at, wood.legs[next], 'beast'); i++) next = (next + 1) % wood.legs.length; const c = along(w, land, a.at, wood.legs[next], STEP, 'beast'); if (may(c)) to = c; else next = (next + 1) % wood.legs.length;
   if (litAt(w, land, to)) to = shade(w, land, to) ?? wood.den; out.push(...put(w, a, to, to === a.at ? 'stand' : 'walk', '', next));
   if (b) { const c2 = to === a.at ? b.at : a.at; const d = !litAt(w, land, c2) && c2 !== to ? c2 : shade(w, land, b.at, to) ?? wood.den; out.push(...put(w, b, d, d === b.at ? 'stand' : 'walk', '', next)); } return out;
 }
@@ -290,15 +296,15 @@ function laid(w: World, land: LandId): Effect[] {
 const tillMorning = (w: World, land: LandId, c: Cell): boolean => lampsOf(w, land).some((x) => x.light && (x.light.to < 0 || x.light.to - w.t >= 8 * HOUR) && apart2(x.at, c) <= x.light.r * x.light.r);
 const FOOD: readonly Good[] = ['meat', ...EDIBLE]; // raw meat feeds nobody but them
 function visits(w: World, land: LandId, r: Rec, wood: Wood): Effect[] {
-  const out: Effect[] = []; const roofs = thingsOf(w, land).filter(isRoof);
+  const out: Effect[] = []; const roofs = thingsOf(w, land).filter(isRoof); const fences = !!fencesIn(w, land); const gets = (c: Cell): boolean => !fences || reach(w, land, wood.den, c, 'beast');
   for (const t of Object.values(w.towns)) {
-    const at = heartOf(w, t); if (t.land !== land || sideOf(w, land, at) !== sideOf(w, land, wood.den) || !threatens(w, land, at)) { const old = w.sightings.find((x) => x.id === `wolves/at-${t.id}`); if (old) out.push({ do: 'unsight', id: old.id }); continue; } const id: Kind = `wolves/at-${t.id}`; const s = w.sightings.find((x) => x.id === id); const out2 = r.state === 3 || (r.state === 1 && apart2(at, wood.den) > EDGE);
+    const at = heartOf(w, t); if (t.land !== land || sideOf(w, land, at) !== sideOf(w, land, wood.den) || !threatens(w, land, at) || !gets(at)) { const old = w.sightings.find((x) => x.id === `wolves/at-${t.id}`); if (old) out.push({ do: 'unsight', id: old.id }); continue; } const id: Kind = `wolves/at-${t.id}`; const s = w.sightings.find((x) => x.id === id); const out2 = r.state === 3 || (r.state === 1 && apart2(at, wood.den) > EDGE);
     const m = out2 ? null : others.away.marks(w, t.id); if (!m || (m.roof && m.nights >= 1)) { if (s) out.push({ do: 'unsight', id }); continue; } if (!prowls(w, land, r, tonight(w))) continue;
     const news = (key: string, more: Say['with'] = {}, who: PersonId[] = []): Effect => ({ do: 'news', weight: 2, who, at, land, say: say(key, { town: t.name, ...more }) });
     if (!s) { out.push({ do: 'sight', id, land, at, town: t.id, say: say('tracks', { town: t.name }) }, news('tracks')); continue; }
     if (m.nights >= 1 || tillMorning(w, land, at) || !mayWorsen(w, id) || s.step >= 3) continue; out.push({ do: 'worse', id });
-    if (s.step === 0) out.push(news('closer')); else if (s.step === 1) { let took = false; for (const x of storesOf(w, t.id)) for (const what of FOOD) if (x.holds?.[what]) { took = true; out.push({ do: 'goods', at: x.id, what, n: -Math.ceil(x.holds[what]! / 2) }); } if (took) out.push(news('raid')); }
-    else { const p = peopleIn(w, land).filter((q) => (q.stays ?? q.town) === t.id && q.down === null && q.health > 4 && threatens(w, land, placeOf(w, q)) && !litAt(w, land, placeOf(w, q)) && !roofs.some((x) => apart2(x.at, placeOf(w, q)) <= 9)).reduce<Person | null>((a, b) => (!a || b.health > a.health ? b : a), null); if (p) out.push({ do: 'hurt', who: p.id, n: 2, how: say('bite') }, news('raid-hurt', { name: p.name }, [p.id])); }
+    if (s.step === 0) out.push(news('closer')); else if (s.step === 1) { let took = false; for (const x of storesOf(w, t.id)) if (gets(x.at)) for (const what of FOOD) if (x.holds?.[what]) { took = true; out.push({ do: 'goods', at: x.id, what, n: -Math.ceil(x.holds[what]! / 2) }); } if (took) out.push(news('raid')); }
+    else { const p = peopleIn(w, land).filter((q) => (q.stays ?? q.town) === t.id && q.down === null && q.health > 4 && threatens(w, land, placeOf(w, q)) && gets(placeOf(w, q)) && !litAt(w, land, placeOf(w, q)) && !roofs.some((x) => apart2(x.at, placeOf(w, q)) <= 9)).reduce<Person | null>((a, b) => (!a || b.health > a.health ? b : a), null); if (p) out.push({ do: 'hurt', who: p.id, n: 2, how: say('bite') }, news('raid-hurt', { name: p.name }, [p.id])); }
   }
   return out;
 }
@@ -318,7 +324,7 @@ function hour(w: World, land: LandId, near: boolean): Effect[] {
 /** Prints in the mud for a day, after a night on which they were over the river. The first ones that somebody could see are the warning, with a line of words: from then on they hunt on this bank too. */
 function dawn(w: World, land: LandId): Effect[] {
   const r = sliceOf(w)[land]; const wood = r && woodOf(w, land); if (!wood) return []; const out: Effect[] = thingsOf(w, land, 'wolves/prints').map((x) => ({ do: 'gone', id: x.id })); const c = wood.prints;
-  if (c === null || !comesOver(w, land, r, tonight(w) - 1) || thingsOf(w, land, '*').some((x) => x.light && (x.light.to < 0 || x.light.to >= w.t) && apart2(x.at, c) <= x.light.r * x.light.r)) return out;
+  if (c === null || !comesOver(w, land, r, wood, tonight(w) - 1) || thingsOf(w, land, '*').some((x) => x.light && (x.light.to < 0 || x.light.to >= w.t) && apart2(x.at, c) <= x.light.r * x.light.r)) return out;
   return [...out, { do: 'thing', kind: 'wolves/prints', land, at: c, more: { n: { t0: w.t } } }, ...(r.prints || !nearLands(w).includes(land) ? [] : [keep(w, land, { prints: 1 }), { do: 'news', weight: 2, who: [], at: c, land, say: say('prints') } satisfies Effect])];
 }
 
