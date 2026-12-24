@@ -4,16 +4,15 @@ import {
   HIGH, HOUR, MEAL, JOBS, TRAITS, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Job, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type Trait, type World,
 } from '../../types.ts';
-import { aboutAt, apart2, cellOf, dayOf, feeds, gridOf, guestsIn, holdsYet, hourOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, reach, roll, sideOf, stand, thingsOf } from '../../core.ts';
+import { aboutAt, apart2, cellOf, dayOf, feeds, gridOf, guestsIn, heartOf, holdsYet, hourOf, isDark, isGrown, loads, openAt, peopleIn, peopleOf, pickOf, placeOf, reach, roll, sideOf, stand, stock, storeBy, storesOf, thingsOf } from '../../core.ts';
+import { bearing, joining, pairing, threatens } from '../../closed.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 
-/** What goes on while the game is closed. Open: whether it should. Nobody who waits to be found ever joins by themselves. */
-export const CLOSED = { births: 1, couples: 1 } as const;
 /** Whose beds count for a child: houses, and nothing that is only a roof for a night. */
 const HOUSES: readonly string[] = ['homes/house', 'jobs/longhouse'];
 export const TOGETHER = 6; // looks, two a day: three days and nights at one place make two people a couple
-export const STORED = 3; // portions in the store for each of them and for the child, before the meal of the morning: that meal, and half of the next. With one meal two people had more children than they could feed, and with two they stopped at four people
+export const STORED = 3; // portions in the baskets and stores for each of them and for the child, before the meal of the morning: that meal, and half of the next. With one meal two people had more children than they could feed, and with two they stopped at four people
 export const MOUTHS = 3; // children at most for each grown person of a town: what is in the store one morning does not say who fills it, and with nine mouths two people went hungry
 export const APART = 4; // days at least from one child of a couple to their next
 const FIRE = 3; // how far the fire of whoever waits to be found lights: a small one, that warms nobody else
@@ -138,11 +137,11 @@ function given(w: World, p: Person, act: Act): Effect[] {
 /* ---- couples ---- */
 /** Looked at in the morning and at night: whoever has nobody yet keeps in mind one other of their town, and how often the two were near each other. */
 function looks(w: World, land: LandId, of: Slice['of']): Effect[] {
-  if (!LOOKS.includes(hourOf(w.t)) || (w.away !== null && !CLOSED.couples)) return [];
+  if (!LOOKS.includes(hourOf(w.t)) || !pairing(w)) return [];
   const s = sliceOf(w); const taken = new Set(s.pairs.flat()); const l = peopleIn(w, land).filter((p) => !taken.has(p.id) && p.down === null && isGrown(w, p)); const was = s.close[land] ?? {}; if (!l.length && !Object.keys(was).length) return [];
-  const at = new Map(l.map((p) => [p.id, aboutAt(w, p)])); const out: Effect[] = []; const now: Slice['close'][LandId] = {}; const pairs: Slice['pairs'] = []; const boxes = new Map<number, Person[]>(); const box = (c: Cell): number => Math.floor(Math.floor(c / WIDE) / 12) * 20 + Math.floor((c % WIDE) / 12);
+  const met = others.life.met(w); const at = new Map(l.map((p) => [p.id, aboutAt(w, p)])); const out: Effect[] = []; const now: Slice['close'][LandId] = {}; const pairs: Slice['pairs'] = []; const boxes = new Map<number, Person[]>(); const box = (c: Cell): number => Math.floor(Math.floor(c / WIDE) / 12) * 20 + Math.floor((c % WIDE) / 12);
   for (const p of l) { const k = box(at.get(p.id)!); const b = boxes.get(k); if (b) b.push(p); else boxes.set(k, [p]); }
-  const suits = (p: Person, q: Person | undefined): q is Person => !!q && q !== p && at.has(q.id) && q.town === p.town && !taken.has(q.id) && !kin(s, p.id, q.id); const by = (p: Person, q: Person): boolean => apart2(at.get(p.id)!, at.get(q.id)!) <= BESIDE;
+  const suits = (p: Person, q: Person | undefined): q is Person => !!q && q !== p && at.has(q.id) && q.town === p.town && !taken.has(q.id) && !kin(s, p.id, q.id) && (met || !others.life.starts(w, p.id) || !others.life.starts(w, q.id)); /* the first two not before they have met */ const by = (p: Person, q: Person): boolean => apart2(at.get(p.id)!, at.get(q.id)!) <= BESIDE;
   for (const p of l) {
     if (taken.has(p.id)) continue; const old = was[p.id]; let q = old ? w.people[old[0]] : undefined; let n = old ? old[1] : 0; if (suits(p, q)) n += by(p, q) ? 1 : -1; else n = 0;
     if (n <= 0) { q = undefined; n = 1; let bd = Infinity; let left = SEARCH; const k = box(at.get(p.id)!); for (const d of [0, 1, -1, 20, -20, 21, 19, -19, -21]) for (const x of boxes.get(k + d) ?? []) { if (left <= 0) break; if (x === p || !by(p, x) || !suits(p, x)) continue; left--; const e = apart2(at.get(p.id)!, at.get(x.id)!); if (e < bd) { bd = e; q = x; } } }
@@ -153,21 +152,36 @@ function looks(w: World, land: LandId, of: Slice['of']): Effect[] {
 }
 
 /* ---- children ---- */
-const enough = (w: World, t: Town, n: number): boolean => { if (feeds(w.things[t.store]?.holds ?? {}) + MEAL * (n - 1) < STORED * n) return false; /* they have eaten by now */ const l = peopleOf(w, t.id); const grown = l.filter((p) => isGrown(w, p)).length; return l.length - grown < MOUTHS * grown && l.every((p) => p.hunger === 0); };
+/** What a town or a camp has to eat, in portions: in all of its baskets and stores, and before there is one in the arms of its people. */
+const larder = (w: World, t: Town): number => { if (storesOf(w, t.id).length) return feeds(stock(w, t.id)); let n = 0; for (const p of peopleOf(w, t.id)) if (p.land === t.land) n += feeds(p.load); return n; };
+/** Is there enough for one more, `n` with the child? `eaten`: so many have had their meal of the morning already. */
+const stored = (w: World, t: Town, n: number, eaten: number): boolean => larder(w, t) + MEAL * eaten >= STORED * n;
+/** Are there enough grown people for one more child? */
+const raised = (w: World, t: Town): boolean => { const l = peopleOf(w, t.id); let grown = 0; for (const p of l) if (isGrown(w, p)) grown++; return l.length - grown < MOUTHS * grown; };
+type Pair = Slice['pairs'][number];
+/** Which of some couples could have a child on that day: how many children everybody has, and who had one just now, counted once for all who ask. */
+function expecting(w: World, land: LandId, of: Slice['of']): (l: readonly Pair[]) => Pair | undefined {
+  const day = dayOf(w.t); const has = new Map<PersonId, number>(); const young = new Set<PersonId>(); for (const i in of) for (const a of of[i as PersonId]) { has.set(a, (has.get(a) ?? 0) + 1); if (day - (w.people[i as PersonId]?.born ?? day) < APART) young.add(a); }
+  const many = ([a, b]: Pair): number => (has.get(a) ?? 0) + (has.get(b) ?? 0); const well = (i: PersonId): boolean => w.people[i]?.down === null && w.people[i].land === land && !young.has(i);
+  return (l) => { let best: Pair | undefined; for (const x of l) if (x.every(well) && (!best || many(x) < many(best))) best = x; return best; }; // whoever has the fewest, and of two alike the older couple
+}
+/** A bed is free, a couple could have a child, and only the food for one more is missing: for the card. By the next morning the others eat of it too. */
+export function wantsFood(w: World, town: TownId): boolean {
+  const t = w.towns[town]; if (!t) return false; const n = headsOf(w, t) + 1; if (bedsOf(w, t) < n || !raised(w, t) || stored(w, t, n, 0)) return false;
+  const { pairs, of } = sliceOf(w); return !!expecting(w, t.land, of)(pairs.filter(([a]) => w.people[a]?.town === town));
+}
 /** The look of one parent, mostly the nature of one of them, and a name nobody there has. */
 function newborn(w: World, t: Town, a: Person, b: Person): Omit<Extract<Effect, { do: 'join' }>, 'do'> {
   const day = dayOf(w.t); const where = `${a.id}+${b.id}`; const k = pickOf(w.seed, 'family/trait', where, day, 8); const used = new Set([...peopleOf(w).map((p) => p.name), ...thingsOf(w, HOME, 'family/loner').map((x) => String(x.n.name))]); const names = founderNames(roll(w.seed, 'family/name', where, day), 40).filter((n) => !n.includes(' '));
-  return { name: names.find((n) => !used.has(n)) ?? names[0], born: day, look: roll(w.seed, 'family/look', where, day) % 2 ? a.look : b.look, trait: k < 3 ? a.trait : k < 6 ? b.trait : TRAITS[pickOf(w.seed, 'family/nature', where, day, TRAITS.length)], land: t.land, at: stand(w, t.land, t.at), town: t.id };
+  return { name: names.find((n) => !used.has(n)) ?? names[0], born: day, look: roll(w.seed, 'family/look', where, day) % 2 ? a.look : b.look, trait: k < 3 ? a.trait : k < 6 ? b.trait : TRAITS[pickOf(w.seed, 'family/nature', where, day, TRAITS.length)], land: t.land, at: stand(w, t.land, heartOf(w, t)), town: t.id };
 }
 /** A child for a couple of each town at most, after the meals of the morning: what the store card says is eaten at dawn is what is eaten. */
 function births(w: World, land: LandId): { of: Slice['of']; out: Effect[] } {
-  const s = sliceOf(w); const { pairs } = s; let { of } = s; const day = dayOf(w.t); const out: Effect[] = []; const born: Effect[] = []; if (!pairs.length || (w.away !== null && !CLOSED.births)) return { of, out };
+  const s = sliceOf(w); const { pairs } = s; let { of } = s; const out: Effect[] = []; const born: Effect[] = []; if (!pairs.length || !bearing(w)) return { of, out }; let due: ReturnType<typeof expecting> | null = null;
   const by = new Map<TownId, Slice['pairs']>(); for (const x of pairs) { const { town } = w.people[x[0]]; if (w.towns[town]?.land !== land) continue; const l = by.get(town); if (l) l.push(x); else by.set(town, [x]); }
   for (const id of ([...by.keys()].sort((a, b) => no(a) - no(b)))) {
-    const t = w.towns[id]; const heads = headsOf(w, t); if (bedsOf(w, t) <= heads || !enough(w, t, heads + 1)) continue;
-    const has = new Map<PersonId, number>(); const young = new Set<PersonId>(); for (const [i, both] of Object.entries(of) as [PersonId, Slice['of'][PersonId]][]) for (const a of both) { has.set(a, (has.get(a) ?? 0) + 1); if (day - (w.people[i]?.born ?? day) < APART) young.add(a); }
-    const many = ([a, b]: Slice['pairs'][number]): number => (has.get(a) ?? 0) + (has.get(b) ?? 0); const x = by.get(id)!.filter(([a, b]) => w.people[a].down === null && w.people[b].down === null && w.people[a].land === land && w.people[b].land === land).sort((q, r) => many(q) - many(r)).find((q) => !q.some((i) => young.has(i))); if (!x) continue; // whoever has the fewest
-    const [a, b] = [w.people[x[0]], w.people[x[1]]]; const n = newborn(w, t, a, b); const child: PersonId = `p${w.next + born.length}`; born.push({ do: 'join', ...n }); of = { ...of, [child]: x }; out.push({ do: 'news', weight: 2, who: [child, ...x], at: n.at, land, say: say('born', { name: n.name, a: a.name, b: b.name }) });
+    const t = w.towns[id]; const heads = headsOf(w, t); if (bedsOf(w, t) <= heads) continue; const x = (due ??= expecting(w, land, of))(by.get(id)!); if (!x || !raised(w, t) || peopleOf(w, id).some((p) => p.hunger > 0) || !stored(w, t, heads + 1, heads)) continue; // what is in all of the stores is asked last
+    const [a, b] = [w.people[x[0]], w.people[x[1]]]; const n = newborn(w, t, a, b); const child: PersonId = `p${w.next + born.length}`; born.push({ do: 'join', ...n }); of = { ...of, [child]: x }; out.push({ do: 'news', weight: 3, who: [child, ...x], at: n.at, land, say: say('born', { name: n.name, a: a.name, b: b.name }) });
   }
   return { of, out: born.length ? [...born, { do: 'slice', value: { ...s, of } satisfies Slice }, ...out] : out };
 }
@@ -179,27 +193,33 @@ function dawn(w: World, land: LandId): Effect[] {
   for (const i of Object.keys(s.of) as PersonId[]) {
     const p = w.people[i]; if (!p || p.land !== land) continue; const age = day - p.born; if (age > 5 * YEAR) continue;
     if (age === 5 * YEAR) { const q = w.people[s.with[i] ?? s.of[i][0]]; const job = others.jobs.jobOf(w, i); out.push({ do: 'news', weight: 2, who: [i], at: placeOf(w, p), land, say: q && job ? say(`grown-${job}`, { name: p.name, who: q.name }) : say('grown', { name: p.name }) }); continue; }
-    if (s.of[i].some((q) => w.people[q]?.town === p.town)) continue; const to = s.of[i].map((q) => w.people[q]).find((q) => q && w.towns[q.town]?.land === land); if (!to) continue; const t = w.towns[to.town]; const at = w.things[t.store]?.at ?? t.at; // to the one parent there still is
+    if (s.of[i].some((q) => w.people[q]?.town === p.town)) continue; const to = s.of[i].map((q) => w.people[q]).find((q) => q && w.towns[q.town]?.land === land); if (!to) continue; const t = w.towns[to.town]; const at = heartOf(w, t); // to the one parent there still is
     out.push({ do: 'live', who: i, town: t.id }); if (p.down === null && p.by === null && reach(w, land, placeOf(w, p), at)) out.push({ do: 'plan', who: i, plan: { from: 'family', why: say('moves', { town: t.name }), steps: [...loadOff(w, p), { do: 'wait', ticks: HOUR }, { do: 'go', to: at }], gone: 0, start: placeOf(w, p), slot: 'family/moves' } });
   }
   if (pairs !== s.pairs || of !== s.of || along !== s.with) out.push({ do: 'slice', value: { ...s, pairs, of, with: along } satisfies Slice }); return out;
 }
-/** Whatever is in a child's arms is put into the store first, when they are beside it. */
-const loadOff = (w: World, p: Person): Step[] => { const S = w.things[others.life.storeOf(w, p.id)]; return S && S.land === p.land && apart2(S.at, placeOf(w, p)) <= 5 ? putAll(p, S) : []; };
-const putAll = (p: Person, S: Thing): Step[] => (Object.keys(p.load) as Good[]).map((what) => ({ do: 'put', at: S.id, what, n: p.load[what]! }));
+/** Whatever is in a child's arms is put into a basket or a store with room first, when they are beside one. */
+function loadOff(w: World, p: Person): Step[] {
+  const c = placeOf(w, p); const out: Step[] = []; for (const what of Object.keys(p.load) as Good[]) { const S = storeBy(w, homeOf(p), c, what, 'room'); if (S && S.land === p.land && apart2(S.at, c) <= 5) out.push({ do: 'put', at: S.id, what, n: p.load[what]! }); } return out;
+}
 
 /* ---- going along ---- */
 const FROM = 6; const UNTIL = 18; // the hours of a child's day
+const TWIGS = 4; const FEW = 8; // sticks a child breaks off a bush; with fewer than that in the stores it brings some to whoever builds
+/** What a child brings from a bush, and where it goes: berries, or four sticks when it is with a builder and few are left. Null when neither goes in anywhere, or there is no basket yet. */
+function brings(w: World, t: Town, at: Cell, job: Job | undefined): { what: Good; n: number; S: Thing } | null {
+  const sticks = job === 'builder' && (stock(w, t.id).withies ?? 0) < FEW; for (const [what, n] of [...(sticks ? [['withies', TWIGS] as const] : []), [BERRIES, 1] as const]) { const S = storeBy(w, t.id, at, what, 'room'); if (S) return { what, n, S }; } return null;
+}
 /** From two years on a child without anything to do goes where somebody works, watches, and brings one small load home. */
 function follow(w: World, p: Person): Plan | null {
-  const { land } = p; const t = w.towns[p.town]; const S = t && w.things[t.store]; if (!S || S.land !== land || loads(p.load) || p.down !== null) return null; const c = placeOf(w, p); const side = sideOf(w, land, S.at); if (sideOf(w, land, c) !== side || !reach(w, land, c, S.at)) return null;
+  const { land } = p; const t = w.towns[p.town]; if (!t || t.land !== land || loads(p.load) || p.down !== null) return null; const at = heartOf(w, t); const c = placeOf(w, p); const side = sideOf(w, land, at); if (sideOf(w, land, c) !== side || !reach(w, land, c, at)) return null;
   const who = guideOf(w, p); if (!who) return null; const q = w.people[who]; const a = q.plan?.steps.find((x) => x.do === 'act'); const act = a?.do === 'act' ? a.act : null; const on = act ? (typeof act.on === 'number' ? act.on : w.things[act.on]?.at) : undefined;
-  const safe = (x: Cell): boolean => sideOf(w, land, x) === side && !':='.includes(gridOf(w, land).ground[x]) && apart2(x, t.at) <= 400 && !others.boar.minds(w, land, x) && !w.sightings.some((y) => y.land === land && apart2(y.at, x) <= 196); const slot = `family/with-${who}`; const why = say('along', { name: q.name });
-  const home = (): Plan => ({ from: 'family', why: say('at-home'), steps: [...(apart2(c, S.at) <= 5 ? [] : [{ do: 'go', to: S.at } as const]), { do: 'wait', ticks: HOUR - 40 }], gone: 0, start: c, slot });
+  const safe = (x: Cell): boolean => sideOf(w, land, x) === side && !':='.includes(gridOf(w, land).ground[x]) && apart2(x, at) <= 400 && !others.boar.minds(w, land, x) && !threatens(w, land, x) && !w.sightings.some((y) => y.land === land && apart2(y.at, x) <= 196); const slot = `family/with-${who}`; const why = say('along', { name: q.name });
+  const home = (): Plan => ({ from: 'family', why: say('at-home'), steps: [...(apart2(c, at) <= 5 ? [] : [{ do: 'go', to: at } as const]), { do: 'wait', ticks: HOUR - 40 }], gone: 0, start: c, slot });
   if (on === undefined || w.t % (24 * HOUR) >= (UNTIL - 7 - 2) * HOUR) return home(); const to = stand(w, land, on); if (!safe(to) || !reach(w, land, c, to) || !others.river.dry(w, land, c, to)) return home();
-  const { ground } = gridOf(w, land); let spot = to; let bd = Infinity; for (const x of near(to, 6)) { const d = apart2(x, to); if (d <= 36 && d < bd && ground[x] === 'w' && openAt(w, land, x) && safe(x) && reach(w, land, to, x)) { bd = d; spot = x; } } const berries = ground[spot] === 'w';
-  const job = act!.trade ?? q.plan!.trade; const learns = job && (p.practice[job] ?? 0) < 48 ? { trade: job } : {}; const what: Good = berries ? BERRIES : 'wood';
-  return { from: 'family', why, steps: [...(to === c ? [] : [{ do: 'go', to } as const]), { do: 'wait', ticks: 200 }, ...(spot === to ? [] : [{ do: 'go', to: spot } as const]), { do: 'act', act: { kind: 'family/gather', on: spot, need: berries ? 1800 : 400, own: 1 } }, { do: 'go', to: S.at }, { do: 'put', at: S.id, what, n: 1 }], gone: 0, start: c, slot, ...learns };
+  const { ground } = gridOf(w, land); let spot = to; let bd = Infinity; for (const x of near(to, 6)) { const d = apart2(x, to); if (d <= 36 && d < bd && ground[x] === 'w' && openAt(w, land, x) && safe(x) && reach(w, land, to, x)) { bd = d; spot = x; } }
+  const job = act!.trade ?? q.plan!.trade; const learns = job && (p.practice[job] ?? 0) < 48 ? { trade: job } : {}; const b = ground[spot] === 'w' ? brings(w, t, spot, job) : null; // with no bush near it only watches
+  return { from: 'family', why, steps: [...(to === c ? [] : [{ do: 'go', to } as const]), { do: 'wait', ticks: b ? 200 : HOUR }, ...(b ? [...(spot === to ? [] : [{ do: 'go', to: spot } as const]), { do: 'act', act: { kind: 'family/gather', on: spot, need: b.what === BERRIES ? 1800 : 400, own: 1, ...(b.what === BERRIES ? {} : { data: 1 }) } } as const, { do: 'go', to: b.S.at } as const, { do: 'put', at: b.S.id, what: b.what, n: b.n } as const] : [{ do: 'go', to: at } as const])], gone: 0, start: c, slot, ...learns };
 }
 
 function hour(w: World, land: LandId): Effect[] {
@@ -212,8 +232,8 @@ function hour(w: World, land: LandId): Effect[] {
 function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const d = e.d as { at?: unknown; who?: unknown; child?: unknown } | null; if (!d || typeof d !== 'object') return []; const person = (i: unknown): Person | null => (typeof i === 'string' && Object.hasOwn(w.people, i) ? w.people[i as PersonId] : null);
   if (e.k === 'family/home') { // from this part alone: whoever could not be taken along goes to the camp by themselves
-    const p = e.by === 'u0' ? person(d.who) : null; if (!p || p.by || p.plan || p.down !== null) return []; const told = (key: string): Effect => ({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land: p.land, say: say(key, { name: p.name, town: w.towns[p.town].name }) }); if (p.squad) return [told('joined')]; const S = w.things[others.life.storeOf(w, p.id)]; const c = placeOf(w, p); if (!S || S.land !== p.land || !reach(w, p.land, c, S.at)) return [told('joined-stays')];
-    const by = others.river.by(w, p.land, c, S.at) ?? []; return [told('joined-walks'), { do: 'plan', who: p.id, plan: { from: 'family', why: say('to-camp'), steps: [...by.map((to) => ({ do: 'go', to }) as const), { do: 'go', to: S.at }], gone: 0, start: c, slot: 'family/home' } }];
+    const p = e.by === 'u0' ? person(d.who) : null; if (!p || p.by || p.plan || p.down !== null) return []; const told = (key: string): Effect => ({ do: 'news', weight: 2, who: [p.id], at: placeOf(w, p), land: p.land, say: say(key, { name: p.name, town: w.towns[p.town].name }) }); if (p.squad) return [told('joined')]; const t = w.towns[homeOf(p)]; const at = heartOf(w, t); const c = placeOf(w, p); if (t.land !== p.land || !reach(w, p.land, c, at)) return [told('joined-stays')];
+    const by = others.river.by(w, p.land, c, at) ?? []; return [told('joined-walks'), { do: 'plan', who: p.id, plan: { from: 'family', why: say('to-camp'), steps: [...by.map((to) => ({ do: 'go', to }) as const), { do: 'go', to: at }], gone: 0, start: c, slot: 'family/home' } }];
   }
   const me = peopleOf(w).find((p) => p.by === e.by); if (!me || me.down !== null) return [];
   if (e.k === 'family/ask') { const x = isGrown(w, me) ? reached(w, me, d.at) : null; if (!x || x.n.asked === 1) return []; const l = lonerOf(x); return [{ do: 'set', id: x.id, set: { n: { asked: 1 } } }, { do: 'news', weight: 2, who: [], at: x.at, land: x.land, say: say(`wants-${l.trade}`, { name: l.name, n: l.wants, what: called(l) }) }]; }
@@ -221,10 +241,12 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   return [];
 }
 
+/** What comes off the bush: only a bush gives anything to a child. */
+const picks = (act: Act): Good => (act.data === 1 ? 'withies' : BERRIES);
 export const part: Part = {
   name: 'family', version: 1, text, things: { loner: { label: 'Somebody' } },
   offers: offersFor, hour, dawn, entry, tick: laysOut,
-  ready(w, p, act) { if (act.kind === 'family/give') { if (w.away !== null) return false; const x = reached(w, p, act.on); return !!x && x.n.asked === 1 && gift(p, lonerOf(x)) !== null; } return act.kind !== 'family/gather' || holdsYet(w, p, BERRIES) > 0; },
-  done(w, p, act) { return act.kind === 'family/give' ? given(w, p, act) : act.kind === 'family/gather' ? [{ do: 'goods', at: p.id, what: gridOf(w, p.land).ground[cellOf(p.u, p.v)] === 'w' ? BERRIES : 'wood', n: 1 }] : []; },
+  ready(w, p, act) { if (act.kind === 'family/give') { if (!joining(w)) return false; const x = reached(w, p, act.on); return !!x && x.n.asked === 1 && gift(p, lonerOf(x)) !== null; } return act.kind !== 'family/gather' || holdsYet(w, p, picks(act)) > 0; },
+  done(w, p, act) { return act.kind === 'family/give' ? given(w, p, act) : act.kind === 'family/gather' && gridOf(w, p.land).ground[cellOf(p.u, p.v)] === 'w' ? [{ do: 'goods', at: p.id, what: picks(act), n: Math.min(act.data === 1 ? TWIGS : 1, holdsYet(w, p, picks(act))) }] : []; },
 };
 export const offers = {};
