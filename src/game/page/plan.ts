@@ -56,9 +56,11 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
     const h = held; if (!h) return false; const { d } = h; if (!isRun(d.what)) { if (d.at === c) return false; d.at = c; judged(); return true; }
     if (h.from) { const du = col(c) - col(h.from.at), dv = row(c) - row(h.from.at); if (!h.from.cells.every((x) => col(x) + du >= 0 && col(x) + du < WIDE && row(x) + dv >= 0 && row(x) + dv < HIGH)) return false; const l = h.from.cells.map((x) => x + du + dv * WIDE); if (l[0] === d.cells![0]) return false; d.cells = l; judged(); return true; }
     const l = d.cells!; if (!h.stuck && l.at(-1) === c) return false; if (h.stuck?.at === c) return false;
-    const line = h.aims ? homes.lineTo(w, land, d.what, [], c, h.on.lot) : closes(d.what, l, c, h.on) ?? homes.lineTo(w, land, d.what, l, c, h.on.lot);
+    const line = h.aims ? homes.lineTo(w, land, d.what, [], c, h.on.lot) : closes(d.what, l, c, h.on) ?? goesOn(d.what, l, c, h.on);
     if (line) { h.stuck = null; d.cells = line; } else h.stuck = { at: c, why: homes.withPiece(h.on, { what: d.what, cells: [c] }).fits.at(-1)!.no }; judged(); return true;
   }
+  /** The line on to a cell. Where its end has run into a corner that it cannot leave without crossing itself, the last cells of it are given up. */
+  function goesOn(what: Run, l: readonly Cell[], c: Cell, on: Begun): Cell[] | null { let k = homes.lineTo(w, land, what, l, c, on.lot); if (k || !homes.lineTo(w, land, what, [], c, on.lot)) return k; for (let n = 2; n <= 16 && n < l.length && !k; n *= 2) k = homes.lineTo(w, land, what, l.slice(0, -n), c, on.lot); return k; }
   /** A fence whose end comes near its beginning ends beside it. Null when it is not there. */
   function closes(what: Run, l: readonly Cell[], c: Cell, on: Begun): Cell[] | null {
     if (what !== 'fence' || l.length < LOOP || seenApart(l[0], c) > 5) return null; const end = l[l.length - 1]; if (beside(l[0], end)) return [...l]; let best: Cell[] | null = null;
