@@ -7,7 +7,7 @@ import { cellAt, cellPx, standsAt, type Px } from './ground.ts';
 import { goodPic } from './icon.ts';
 import { Picture } from './Picture.tsx';
 import { ROW, isRun, makePlan, type Mine, type Plan, type Shown, type Tool } from './plan.ts';
-import { HIGH_UP, PLAN_ICONS, awayIcon, paintPlan, toolIcon } from './plan-paint.ts';
+import { HIGH_UP, paintPlan, planIcon, toolIcon } from './plan-paint.ts';
 import type { Session } from './session.ts';
 import { PLAN, goodName, words } from './words.ts';
 
@@ -144,8 +144,8 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
       <div className="bm-foot" ref={foot}>
         {m !== null && !drags && (own || thing) && <div className="bm-card" data-state={state ?? 'drawn'}>
           <div><p><b>{name}</b>{state && <small>{PLAN.is[state]}</small>}</p><div className="bm-does">
-            {state === 'down' ? <button data-do="plan-keep" onClick={drop}><Picture pic={PLAN_ICONS.stand} scale={2} /><span>{PLAN.stay}</span></button> : <button data-do="plan-away" onClick={drop}><Picture pic={awayIcon()} scale={2} /><span>{PLAN.away}</span></button>}
-            {canLead(m) && <button data-do="plan-first" aria-pressed={leads} onClick={first}><Picture pic={PLAN_ICONS.first} scale={2} /><span>{PLAN.first}</span></button>}</div></div>
+            {state === 'down' ? <button data-do="plan-keep" onClick={drop}><Picture pic={planIcon('keep')} scale={2} /><span>{PLAN.stay}</span></button> : <button data-do="plan-away" onClick={drop}><Picture pic={planIcon('away')} scale={2} /><span>{PLAN.away}</span></button>}
+            {canLead(m) && <button data-do="plan-first" aria-pressed={leads} onClick={first}><Picture pic={planIcon('first')} scale={2} /><span>{PLAN.first}</span></button>}</div></div>
           {typeof m === 'number' && <div className="bm-pad">{ARROWS.map(([, way, d]) => <button key={way} className={way} data-do={`plan-${way}`} aria-label={PLAN[way]} onClick={() => step(d)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l8 12H4z" fill="currentColor" /></svg></button>)}</div>}
         </div>}
         {says && !drags && <p className="bm-says">{says}</p>}

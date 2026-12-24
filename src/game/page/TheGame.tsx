@@ -7,6 +7,7 @@ import { offers as ask } from '../offers.ts';
 import { parts } from '../parts/all.ts';
 import { fare, pileOf } from '../parts/life/larder.ts';
 import { firstNames } from '../parts/life/words.ts';
+import { ICONS } from '../parts/icons.ts';
 import { PANELS } from '../parts/panels.ts';
 import { ABOUT } from '../parts/traits/words.ts';
 import { TRAITS, WIDE, type Cell, type Effect, type News, type Offer, type PartName, type Person, type PersonId, type ThingId, type Trait, type World } from '../types.ts';
@@ -180,7 +181,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
         <div className="gw-head">
           <button className="gw-time" onClick={() => setOver('news')} aria-label={`Day ${ui.day}, ${ui.hour}. What has happened`}><b>Day {ui.day}</b> {ui.hour}{ui.food && <span className={ui.food.low ? 'low' : ''}><b>{ui.food.name}:</b> <b>{fare(ui.food)}</b></span>}{ui.me && ui.me.health < 10 && <span className={`gw-health${ui.me.health <= 4 ? ' low' : ''}`} data-health={ui.me.health}>{ui.me.name}: health {ui.me.health} of 10<i><u style={{ width: `${ui.me.health * 10}%` }} /></i></span>}</button>
           <span className="gw-tools">
-            {nobody !== 'left' && <button onClick={build} data-do="build" aria-label={PLAN.open} title={`${PLAN.open} (B)`}><Icon of="build" /></button>}
+            {nobody !== 'left' && <button onClick={build} data-do="build" aria-label={PLAN.open} title={`${PLAN.open} (B)`}><Picture pic={ICONS['homes/plan']} scale={2} /></button>}
             <button onClick={() => engine.current?.wide()} aria-label={ui.reach === 'wide' ? 'Back down' : 'The whole valley'} title={ui.reach === 'wide' ? 'Back down (V)' : 'The whole valley (V)'}>{ui.reach === 'wide' ? <Icon of="near" /> : <Icon of="wide" />}</button>
             <button onClick={() => setOver('menu')} aria-label="Valley menu" title="Menu (Esc)"><Icon of="menu" /></button>
           </span>
@@ -333,7 +334,7 @@ function Again({ e, s }: { e: Engine; s: Session }) {
     <div className="gw-row">{([0, 1] as const).map((i) => <button key={i} className={who === i ? 'main' : 'quiet'} aria-pressed={who === i} onClick={() => setWho(i)}>{names[i]}</button>)}</div>
     <div className="gw-gifts">{TRAITS.map((t) => <button key={t} onClick={() => come(t)}><Gift t={t} d={lookOf(s.w, { look: who, born: -400 } as Person)} /></button>)}</div></div>;
 }
-const LINES = { wide: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', near: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18', build: 'M4 12l8-7 8 7M6.5 10.5V19h11v-8.500M10 19v-5h4v5' };
+const LINES = { wide: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', near: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18' };
 const Icon = ({ of }: { of: keyof typeof LINES }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[of]} /></svg>;
 
 const CSS = `
