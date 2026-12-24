@@ -51,26 +51,29 @@ export function spotOf(w: World, p: Person): Px {
 
 /** What a tap on the ground asks for: a cell to walk to, and why it is not the one that was tapped, if it is not. */
 export type Why = 'shallows' | 'far' | 'cart' | 'deep' | 'edge' | 'boar';
-/** `by`: the places to go by before, when the straight way leads over the boar's ground and there is one round it. */
-export function tapGo(w: World, p: Person, c: Cell): { to: Cell; why?: Why; by?: Cell[] } {
-  const go = reaches(w, p, c); const mode = modeOf(p); const at = stand(w, p.land, placeOf(w, p), mode); const way = offers.boar.round(w, p.land, at, go.to, mode); const wet = way && way.length > 1 && fills(p.load) > 1 && [at, ...way].some((q, i, l) => i > 0 && nearEnd(w, p.land, l[i - 1], q, mode) !== null);
-  return !way || wet ? { ...go, why: go.why ?? 'boar' } : way.length > 1 ? { ...go, by: way.slice(0, -1) } : go;
+export interface Go { to: Cell; why?: Why; by?: Cell[] }
+/** `by`: the places to go by before, when the straight way leads over the boar's ground and there is one round it, or through the shallows with full arms and there is a log. */
+export function tapGo(w: World, p: Person, c: Cell): Go {
+  const go = reaches(w, p, c); const mode = modeOf(p); const at = stand(w, p.land, placeOf(w, p), mode); const legs = [...(go.by ?? []), go.to]; const parts = legs.map((q, i) => offers.boar.round(w, p.land, i ? legs[i - 1] : at, q, mode)); const way = parts.flatMap((x) => x ?? []);
+  const wet = way.length > legs.length && fills(p.load) > 1 && !dryBy(w, p.land, at, way, mode); return parts.includes(null) || wet ? { ...go, why: go.why ?? 'boar' } : way.length > 1 ? { ...go, by: way.slice(0, -1) } : go;
 }
-function reaches(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
+const dryBy = (w: World, land: LandId, from: Cell, way: readonly Cell[], mode: Mode): boolean => way.every((q, i) => nearEnd(w, land, i ? way[i - 1] : from, q, mode) === null);
+function reaches(w: World, p: Person, c: Cell): Go {
   const letter = letterAt(w, p.land, c); const go = besideFire(w, p, goTo(w, p, c)); if (go.why || go.to === c) return go; const wet = (q: Cell): boolean => '~='.includes(letterAt(w, p.land, q)); const river = (): boolean => [-2, -1, 0, 1, 2].some((v) => [-2, -1, 0, 1, 2].some((u) => wet(c + v * WIDE + u)));
   return openAt(w, p.land, c) ? go : letter === '#' ? { ...go, why: river() ? 'deep' : 'edge' } : wet(c) ? { ...go, why: 'deep' } : go; // the river goes on past the last cell anybody can stand on
 }
 /** Sent to a fire they stop beside it, on the side they come from, and not in the flames. */
-function besideFire(w: World, p: Person, go: { to: Cell; why?: Why }): { to: Cell; why?: Why } {
+function besideFire(w: World, p: Person, go: Go): Go {
   if (!thingsOf(w, p.land, 'hands/fire').some((x) => x.at === go.to)) return go; const at = placeOf(w, p); let best = go.to; let bd = Infinity;
   for (const d of [2, -2, 2 * WIDE, -2 * WIDE]) { const c = go.to + d; const far = apart2(c, at); if (far < bd && openAt(w, p.land, c, modeOf(p)) && sideOf(w, p.land, c) === sideOf(w, p.land, go.to) && reach(w, p.land, at, c, modeOf(p))) { best = c; bd = far; } }
   return { ...go, to: best };
 }
-function goTo(w: World, p: Person, c: Cell): { to: Cell; why?: Why } {
+function goTo(w: World, p: Person, c: Cell): Go {
   const mode: Mode = modeOf(p); const at = placeOf(w, p); const to = stand(w, p.land, c, mode);
   if (openAt(w, p.land, to, mode) && reach(w, p.land, at, to, mode)) {
     const heavy = fills(p.load) > 1; if (!heavy || sideOf(w, p.land, to) === sideOf(w, p.land, at)) return { to };
-    const end = nearEnd(w, p.land, at, to, mode); return end === null ? { to } : { to: end, why: 'shallows' };
+    const end = nearEnd(w, p.land, at, to, mode); if (end === null) return { to };
+    const by = mode === 'foot' ? offers.river.by(w, p.land, at, to)?.map((q) => stand(w, p.land, q, mode)) : null; return by?.length && dryBy(w, p.land, at, [...by, to], mode) ? { to, by } : { to: end, why: 'shallows' };
   }
   let best = at; let bd = Infinity; const side = sideOf(w, p.land, at); // the nearest that can be reached on their own bank
   for (let x = 0; x < WIDE * HIGH; x++) { const d = apart2(x, c); if (d < bd && openAt(w, p.land, x, mode) && sideOf(w, p.land, x) === side && reach(w, p.land, at, x, mode)) { bd = d; best = x; } }

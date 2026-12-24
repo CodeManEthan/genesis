@@ -2007,3 +2007,5 @@ Old rows that were changed, each only in the words it looks for:
 | --- | --- | --- | --- |
 | page: nothing is cut off, and Esc goes one step back | "meals, next dawn takes" and a number | a name, a number and "meals", and nothing after it | a line at the top without its number |
 | page: at the start there is a camp and no town | "0 meals, ", "2 meals, ", "3 meals" | the whole line, "Wren: 0 meals", "2 meals" at its end, "The camp: 3 meals" | the wrong count before they have met, in the hands, and in two baskets |
+
+**Over the log.** A tap on the other bank with full arms stopped before the shallows when they were nearer than the log. It asks for the dry way now, the one people take by themselves, and goes by both ends of the log. A tap on somebody over there does the same; there the places to go by were dropped before, also those round the boar. With free arms the shorter way is still taken, and with a cart nothing changed. Row: river "a tap over the log with full arms".
