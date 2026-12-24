@@ -306,6 +306,8 @@ function next(w: World, p: Person): Plan | null {
   }
   /* the light of somebody they have not met is no fire to lie by: they light their own */
   if (by && !cold && !roof && alone(p) && isGrown(w, p)) { const f = near; const own = others.life.starts(w, p.id); if (f && own && apart2(f.at, own[1]) < apart2(f.at, own[0])) { const camp = campHere(w, p, c); if (camp.slot === LIGHTS) return camp; } }
+  /* a lit house gives light and keeps nobody warm outside: whoever finds no bed in it lights their own */
+  if (by && !cold && !roof && !near && alone(p) && isGrown(w, p) && !others.homes.bedBy(w, p.id) && !others.homes.shelterBy(w, p.id)) { const camp = campHere(w, p, c); if (camp.slot === LIGHTS || camp.why?.key === 'night/wait') return camp; }
   if (roof && !roof.beds && apart2(roof.at, c) <= 9) return null; // they are at their shelter, which gives no light and needs none
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
   if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && !p.worn && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;

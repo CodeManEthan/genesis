@@ -1309,6 +1309,7 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 | Line | What would have to go wrong |
 | --- | --- |
 | evening: sticks and a fire; sticks and a shelter; left alone, looked at and far; closed on the first morning | Anybody of the two is down or dead within two days, in 100 valleys each |
+| night: no bed for the third, far, near and closed | Three people, a house with two beds and no store. The third slept outside by the lit house without a fire, lost a health each night and could die at home. 0 of 40 before, 40 of 40 now |
 | evening: who does nothing is cold and hungry, and alive | Somebody who stands still for a day is well fed and rested, or dead, on the first morning |
 
 #### Checks changed
@@ -1317,6 +1318,7 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 | --- | --- | --- |
 | big: the big world | Each of the fifty towns has one house marked when it begins. For a while it was three | Nobody marks a house unsteered now. In the world from before, all fifty towns together had none marked at the start and three after 3,600 ticks |
 | homes: a house by one, two and four | A piece takes what the table of buildings says, was written into the check | It could not fail when the table changed |
+| homes: from dusk on | A roof or a fire comes before food, and nobody is sent for berries from 20 on | Whoever did word for word what the line said still picked berries at midnight |
 
 #### Small rules taken
 

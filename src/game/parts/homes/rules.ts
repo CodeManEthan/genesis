@@ -405,12 +405,12 @@ function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['
   const beds: Slice['beds'] = {}; for (const i of Object.keys(s.beds) as PersonId[]) if (w.people[i] && w.people[i].land !== land) beds[i] = s.beds[i]; for (const [i, x] of now) beds[i] = x; return beds;
 }
 
-/** What the evening asks of whoever is steered, before anything is built: something to eat for the morning, then a roof or a fire, then sleep. */
+/** What the evening asks of whoever is steered, before anything is built: a roof or a fire, then something to eat for the morning as long as it is early enough to be back by midnight, then sleep. */
 function late(w: World, me: Person): Goal | null {
   const h = hourOf(w.t); if ((h >= 6 && h < 18) || offers.asleep(w, me.id) || w.t - me.woke < RESTED) return null; const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: me.land, at, now: 1 }); const c = placeOf(w, me); const town = homeOf(me);
   const all = others.life.met(w) ? peopleOf(w, town).filter((p) => homeOf(p) === town && !p.trip) : [me]; let has = all.length > 1 ? feeds(stock(w, town)) : 0; for (const p of all) has += feeds(p.load) + p.fed;
-  if (h >= 18 && h < 22 && has < all.length * MEAL) { const at = woodBy(w, me); if (at !== null) return go('homes/late-food', at); }
-  const x = bedFor(w, me) ?? shelterFor(w, me) ?? fireFor(w, me); if (x) return go(x.beds ? 'homes/late-bed' : roof(x) ? 'homes/late-roof' : 'homes/late-fire', x.door ?? x.at);
+  const x = bedFor(w, me) ?? shelterFor(w, me) ?? fireFor(w, me); if (x && h >= 18 && h < 20 && has < all.length * MEAL) { const at = woodBy(w, me); if (at !== null) return go('homes/late-food', at); }
+  if (x) return go(x.beds ? 'homes/late-bed' : roof(x) ? 'homes/late-roof' : 'homes/late-fire', x.door ?? x.at);
   const fuel = (me.load.wood ?? 0) >= 1 || (me.load.withies ?? 0) >= 4; return go(fuel ? 'homes/late-light' : 'homes/late-sticks', (fuel ? null : woodBy(w, me)) ?? c);
 }
 /** The nearest bushes on their bank that they can get to, off the boar's ground. */

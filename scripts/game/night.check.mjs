@@ -1,6 +1,6 @@
 // The rules of `night`: torches, posts, fires that are kept in, cold, and what people do in the dark by themselves. `node scripts/game/night.check.mjs [part of a row's name]`, after a build.
 import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
-import { Settled as Play, T } from './settled.mjs';
+import { Settled as Play, T, spotBy } from './settled.mjs';
 
 const { apart2, isDark, litAt, thingsOf, openAt, reach, sideOf } = G; const DUSK = 12 * HOUR; const N = WIDE * G.HIGH;
 const lit = (w, x) => !!x.light && (x.light.to < 0 || x.light.to > w.t); const fireBurns = (w, x) => lit(w, x) && x.light.r >= 7;
@@ -111,6 +111,13 @@ const wetHome = (seed, near) => { const p = new Play(seed, { trait: 'charismatic
   const c = close(p, f.at, (x) => apart2(x, f.at) >= 400 && open(p, x) && !thingsOf(p.w, L).some((y) => fireBurns(p.w, y) && apart2(y.at, x) < 400)); if (c === null) return { bad: 'no such spot' }; p.put(move(i, c)); p.set(i, { wetTo: p.w.t + 2500, hand: null, health: 10 }); p.run(2000); if (p.p(i).wetTo > p.w.t) return { bad: `still wet at 23, ${p.p(i).plan?.why.key}` }; p.run(HOUR); return 10 - p.p(i).health > 1 ? { bad: `${10 - p.p(i).health} health lost` } : { lost: 10 - p.p(i).health, dry: p.p(i).wetTo <= p.w.t }; };
 const wetOut = (seed) => { const all = []; const p = new Play(seed, { trait: 'charismatic' }).alone(); cold(p.to(20)); const c = close(p, surveyFor(seed).places.home, (x) => apart2(x, surveyFor(seed).places.home) > 250 && apart2(x, surveyFor(seed).places.camp) > 250 && open(p, x)); p.put(move(p.a, c)); p.set(p.a, { health: 10 }); const from = shot(p.w); for (const off of [20, 200, 290, 310, 420, 580]) { p.w = shot(from); p.run(off); p.set(p.a, { wetTo: p.w.t + 1600 }).run(1800); all.push(10 - p.p(p.a).health); } return all.some((n) => n < 2 || n > 3) ? { bad: `lost ${all}` } : { all }; };
 
+/** Three people, a house with two beds and no store: whoever has no bed lights a fire beside it, though the house gives light. */
+const third = (seed, how) => {
+  const p = new Plain(seed).met(); const home = p.at(p.a); const c = spotBy(p, 'house'); more(p, 1, home, ['hardy']); if (how === 'near') p.watch(); p.to(16);
+  const at = c ?? G.stand(p.w, L, home); p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at, more: { town: p.p(p.a).town, beds: 2, light: { r: 3, to: -1 } } }]); let worst = 10;
+  for (let h = 0; h < 6 * 24; h++) { if (how === 'closed') p.away(1); else p.run(HOUR); for (const q of G.peopleOf(p.w)) { worst = Math.min(worst, q.health); if (G.hourOf(p.w.t) === 7 && q.worn) return { bad: `day ${G.dayOf(p.w.t)}: ${q.id} is tired` }; } }
+  return worst < 10 || p.w.dead.length ? { bad: `health ${worst}, dead ${p.w.dead.length}` } : {};
+};
 const town = (seed, near, peat) => { // one bed too few, three wood each evening, thirty nights. A far land lives an hour at a time, so what begins at 19 is seen there two hours on
   const p = new Play(seed).met(); more(p, 4, G.stand(p.w, L, surveyFor(seed).places.home)); if (near) p.watch(); for (const q of Object.values(p.w.people)) if (q.trait === 'hardy') q.trait = 'adventurous'; /* the hardy work on past dusk and bring wood while it is counted */ const home = () => p.w.towns[p.p(p.a).town]; const fire = () => fires(p).filter((x) => apart2(x.at, home().at) <= 30).sort((x, y) => apart2(x.at, home().at) - apart2(y.at, home().at))[0]; let last = null; const sat = new Set();
   for (let d = 0; d < (near ? 5 : 30); d++) {
@@ -183,6 +190,7 @@ await rows(import.meta.url, [
   ['wet at 20, a fire 20 cells off, near', 100, (s) => wetHome(s, true), (l) => `Lost ${total(l, 'lost')} health in all.`],
   ['wet at 20, a fire 20 cells off, far', 100, (s) => wetHome(s, false), (l) => `Lost ${total(l, 'lost')} health in all.`],
   ['wet all night with no fire', 20, wetOut, (l) => `${Math.min(...l.flatMap((x) => x.all ?? []))} to ${Math.max(...l.flatMap((x) => x.all ?? []))} health.`],
+  ['no bed for the third, no store, six nights, far', 20, (s) => third(s, 'far')], ['no bed for the third, near', 10, (s) => third(s, 'near')], ['no bed for the third, closed', 10, (s) => third(s, 'closed')],
   ['a bed too few and 3 wood, 30 nights, far', 5, (s) => town(s, false, false), (l) => `${middle(l.map((x) => x.sat ?? 0))} people took turns.`],
   ['a bed too few and 3 wood, 5 nights, near', 5, (s) => town(s, true, false), (l) => `${middle(l.map((x) => x.sat ?? 0))} people took turns.`],
   ['the same with 1 peat, far', 5, (s) => town(s, false, true), () => 'Nobody sat up.'], ['the same with 1 peat, near', 5, (s) => town(s, true, true), () => 'Nobody sat up.'],
