@@ -318,7 +318,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 const STINT = 2400; // ticks of building in one go, a third of that late in the day
 function tasks(w: World, t: Town): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const sites = sitesOf(w, t.land, t.id); if (!sites.length) return []; const out: Task[] = []; const h = hourOf(w.t); const has = stock(w, t.id);
-  const taken = new Set<string>(); const others0 = new Map<string, number>(); for (const [at, n] of tally(w, t.land, 'sites', buildsAt)) { const i = at.indexOf('|'); const x = at.slice(0, i); const slot = at.slice(i + 1); if (slot.startsWith(`homes/build-${x}-`)) taken.add(slot); else others0.set(x, (others0.get(x) ?? 0) + n); } // gone through once, and not for each mark
+  const taken = new Set<string>(); const others0 = new Map<string, number>(); const all0 = tally(w, t.land, 'sites', buildsAt); if (all0.size) for (const { id: x } of sites) { const mark = `${x}|`; const own = `${x}|homes/build-${x}-`; for (const [at, n] of all0) if (at.startsWith(mark)) { if (at.startsWith(own)) taken.add(at.slice(mark.length)); else others0.set(x, (others0.get(x) ?? 0) + n); } }
   for (const x of sites) {
     if (!others.river.dry(w, t.land, heartOf(w, t), x.at)) continue; // nobody is sent through the shallows with it
     /* whoever is steered, or was when they began, stands wherever they like and takes up a place */

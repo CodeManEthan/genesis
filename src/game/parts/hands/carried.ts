@@ -18,10 +18,11 @@ export function carriedIn(w: World, land: LandId): Carried {
   }
   return k;
 }
+function add(n: Brings, g: Good, k: number): void { if (g === 'wood' || g === 'withies' || g === 'stone') n[g] += k; else n.meals += k * (FEEDS[g] ?? 0); }
 /** Sticks come off a bush four at a time, and a stone alone. What comes out of a store is no gain. */
 function brings(w: World, q: Person): Brings {
-  const n = nothing(); if (q.by || q.down !== null) return n; const add = (g: Good, k: number): void => { if (g === 'wood' || g === 'withies' || g === 'stone') n[g] += k; else n.meals += k * (FEEDS[g] ?? 0); }; for (const k in q.load) add(k as Good, q.load[k as Good]!);
-  if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { const k = s.act.kind; if (k === 'hands/fell') n.wood += 2; else if (k === 'hands/forage') n.meals += MEAL; else if (k === 'hands/break') n.withies += 4; else if (k === 'hands/stone') n.stone++; } else if (s.do === 'take' && w.things[s.at]?.kind !== 'life/store') add(s.what, s.n);
+  const n = nothing(); if (q.by || q.down !== null) return n; for (const k in q.load) add(n, k as Good, q.load[k as Good]!);
+  if (q.plan) for (const s of q.plan.steps) if (s.do === 'act') { const k = s.act.kind; if (k === 'hands/fell') n.wood += 2; else if (k === 'hands/forage') n.meals += MEAL; else if (k === 'hands/break') n.withies += 4; else if (k === 'hands/stone') n.stone++; } else if (s.do === 'take' && w.things[s.at]?.kind !== 'life/store') add(n, s.what, s.n);
   return n;
 }
 /** For the checks: whoever brings something else than was counted, and nobody said so. */
