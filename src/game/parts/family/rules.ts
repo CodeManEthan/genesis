@@ -119,8 +119,8 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const out: Offer[] = [];
   for (const y of thingsOf(w, p.land, 'family/loner')) {
     const x = reached(w, p, y.id); if (!x) continue; const l = lonerOf(x); const { name } = l;
-    if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: loads(p.load) ? 5 : isDark(w.t) || thingsOf(w, p.land, 'homes/site').some((s) => apart2(s.at, placeOf(w, p)) <= 36) ? 2 : 1 /* a bed at night and a house begun come first */ }); continue; }
-    const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: called(l), name, had: p.load[good] ?? 0 };
+    if (!l.asked) { out.push({ act: { kind: 'family/ask', on: x.id, need: 0 }, say: say('ask', { name }), give: { k: 'family/ask', d: { at: x.id } }, rank: 2 /* they wait, so a deer in reach, a bed at night, and what is in the arms where it is of use, come first */ }); continue; }
+    const got = gift(p, l); const good = got ?? WISHES[l.trade][0]; const at = { n: l.wants, what: good, name, had: p.load[good] ?? 0 };
     out.push({ act: { kind: 'family/give', on: x.id, need: 30, own: 1 }, say: say(!bedFree(w, homeOf(p)) ? 'give-no-bed' : others.lead.room(w, p.id) ? 'give' : 'give-walks', at), cost: { [good]: l.wants }, uses: good, ...(got ? { rank: 1 } : { rank: 4, whyNot: say(at.had ? 'bring-more' : 'bring', at) }) });
   }
   return out;

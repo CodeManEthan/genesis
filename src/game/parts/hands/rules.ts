@@ -170,7 +170,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const fires = by.filter(([x]) => x.kind === 'hands/fire'); const { cost: fuel, no: none } = kindling(w, p); const lit: Partial<Offer> = { cost: fuel, ...(none ? { whyNot: none } : {}) };
   add({ kind: 'hands/fire', on: hearth(w, land, c), need: 60, own: 1, data: 1 }, isDark(w.t) ? 4 : 8, { ...lit, is: 'light', make: 'spot', give: { k: 'hands/fire', d: {} } });
   for (const [x, d] of fires) if (d <= 4) { if (low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...lit, is: 'light', ...(burning(w, x) ? { say: say('hands/stoke') } : {}) }); if (p.by) add({ kind: 'hands/fire-away', on: x.id, need: 60 }, 40); }
-  if (p.load.meat) { const f = fires.find(([x, d]) => d <= NEXT && burning(w, x))?.[0]; add({ kind: 'hands/cook', on: f?.id ?? c, need: 100, own: 1 }, 3, f ? {} : { whyNot: say('hands/needs-fire') }); }
+  if (p.load.meat) { const f = fires.find(([x, d]) => d <= NEXT && burning(w, x))?.[0]; add({ kind: 'hands/cook', on: f?.id ?? c, need: 100, own: 1 }, 2, f ? { uses: 'meat' } /* before it is put away raw */ : { whyNot: say('hands/needs-fire') }); }
   if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
   for (const what of ['axe', 'spear'] as const) if (!has(p, what)) { const cost = TOOLED[what]!; const lack = lacks(w, p, cost); add({ kind: `hands/${what}`, on: c, need: 160, own: 1 }, 9, { make: 'hands', cost, ...(lack ? { whyNot: lack } : {}) }); }
   { const lack = lacks(w, p, { seed: 1 }); add({ kind: 'hands/plant', on: c, need: 100, own: 1 }, 9, { make: 'spot', give: { k: 'hands/plant', d: {} }, cost: { seed: 1 }, ...(lack ? { whyNot: lack } : {}) }); }
@@ -186,7 +186,7 @@ function told(w: World, p: Person, l: Offer[]): Offer[] {
   const c = placeOf(w, p); let his: boolean | null = null;
   return l.map((o) => {
     const k = o.act.kind; if (k === 'hands/lift') return w.things[o.act.on as ThingId]?.kind === 'homes/barrel' ? { ...o, rank: 9 } : o;
-    if (k !== 'hands/forage' && k !== 'hands/break' && k !== 'hands/fell' && k !== 'hands/hunt') return o; his ??= others.boar.minds(w, p.land, c); const n = his ? others.boar.price(w, p.id, c, o.act.need) : 0; return n ? { ...o, hurts: 1, say: { key: `${k}-his`, with: { n } } } : o;
+    if (k !== 'hands/forage' && k !== 'hands/break' && k !== 'hands/fell') return o; his ??= others.boar.minds(w, p.land, c); const n = his ? others.boar.price(w, p.id, c, o.act.need) : 0; return n ? { ...o, hurts: 1, say: { key: `${k}-his`, with: { n } } } : o;
   });
 }
 const no = (id: string): number => Number(id.slice(1));

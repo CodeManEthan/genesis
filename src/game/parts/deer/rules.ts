@@ -166,7 +166,7 @@ const aims = (p: Person, x: Thing): Act => ({ kind: 'deer/throw', on: x.id, need
 /** What is on the buttons. In the dark they are not seen beyond the light. */
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p) || p.pulls || !armed(p)) return NONE; /* the card of a deer says what is needed */ const l = about(w, p, NOTICED).filter((q) => visible(w, p.land, q.c)); if (!l.length) return NONE; const [{ x, d }] = l; const how = arm(p); const why: Partial<Offer> = full(w, p) ? { whyNot: FULL, rank: 9 } : {};
-  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 1, ...why }];
+  const act = aims(p, x); if (d <= REACH[how]) return [{ act, say: say(how === 'bow' ? 'shoot' : 'throw'), rank: 3 / 2 /* it is gone in a moment, so before all other work; but no button moves for it under a finger, as for somebody in need */, ...why }];
   return [{ act: { kind: 'deer/sneak', on: x.id, need: 0 }, say: say('sneak'), give: { k: 'deer/sneak', d: { on: x.id } }, rank: d <= 100 ? 2 : 4, ...why }];
 }
 function entry(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[] {

@@ -1,6 +1,6 @@
 // The buttons: which are shown, in which order, and that what is made anywhere is really made. The scenes put everything within reach at once.
 // `node scripts/game/buttons.check.mjs [part of a row's name]`, after a build.
-import { DAY, G, HOUR, L, WIDE, heap, rows, surveyFor } from './play.mjs';
+import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, rows, surveyFor } from './play.mjs';
 import { Settled as Play, T } from './settled.mjs'; // the rows are about a place with a store, a house and a fire
 
 const thing = (part, kind, at, more = {}) => [part, { do: 'thing', kind: `${part}/${kind}`, land: L, at, more }]; const move = (who, at) => ['life', { do: 'move', who, land: L, at }];
@@ -144,7 +144,7 @@ const paths = (seed) => {
 };
 /** What they hold goes where it is needed before it goes on the ground, on the page as well, where a button keeps its place; late at night a bed comes before work; nobody makes a yard nicer with nothing to eat; and what is a step from a pile can reach it. */
 const needed = (seed) => {
-  const p = new Play(seed).met().alone(); p.to(9); const c = bare(p); if (c === null) return { skip: 1 }; const site = (holds) => thing('homes', 'site', c + 2, { town: T, holds, room: 12, n: { built: 0 } }); const back = G.worldText(p.w); const from = (...e) => { p.w = G.worldFrom(back); p.log = []; p.put(...e); }; const near = (last = null) => see(p, last).near;
+  const p = new Play(seed).met().alone(); p.to(9); const c = bare(p); if (c === null) return { skip: 1 }; /* nobody to be found stands there */ for (const x of G.thingsOf(p.w, L, 'family/loner')) delete p.w.things[x.id]; G.forget(p.w); const site = (holds) => thing('homes', 'site', c + 2, { town: T, holds, room: 12, n: { built: 0 } }); const back = G.worldText(p.w); const from = (...e) => { p.w = G.worldFrom(back); p.log = []; p.put(...e); }; const near = (last = null) => see(p, last).near;
   /* the page: what it showed first, and what it shows a second later with nobody having gone a step */
   { /* "more" has the last place to itself, whatever was pressed before */ const read = (o) => o.say.key; const o = (key, is, on = 1) => ({ act: { kind: `hands/${key}`, on }, say: { key, with: { what: key.slice(-1) } }, rank: 5, is }); const all = ['a', 'b', 'c', 'd'].flatMap((g) => [o(`lift-${g}`, 'lift'), o(`put-${g}`, 'put'), o(`lay-${g}`, 'lay')]); let twice = 0, more = 0, lost = 0;
     for (let k = 0; k < 400; k++) { const s = G.makeSteady(read, 5); let t = 0; let z = k * 7919 + 1; const next = (n) => { z = (z * 48271) % 2147483647; return z % n; }; for (let i = 0; i < 30; i++) { const l = all.filter(() => next(5) < 2); t += 1000; const b = s.show(l, { t, pressed: false, hidden: false, anew: true, went: next(3) === 0 }); if (b.rest.length) { more++; if (b.own[4]) twice++; } if (l.some((x) => !b.own.includes(x) && !b.rest.includes(x))) lost++; const p = b.own.filter(Boolean); if (p.length) s.did(p[next(p.length)]); } }
@@ -186,7 +186,51 @@ const letGo = (seed) => {
   p.put(move(p.a, c), thing('hands', 'fire', c + 1, { town: T, light: { r: 7, to: p.w.t + 600 } }), heap({ food: 1 }, c - 1), thing('homes', 'barrel', c + WIDE, { town: T, holds: { water: 4 }, room: 20 }), thing('homes', 'site', c - 2, { town: T, holds: { wood: 2 }, room: 10, n: { built: 0 } }), thing('life', 'store', c + 2 * WIDE, { town: T, holds: { food: 4, wood: 3, hide: 1 }, room: 60 }));
   for (const load of [{ stone: 1, wood: 1 }, { stone: 1, withies: 2, food: 1 }, { food: 1, wood: 1 }]) { p.set(p.a, { load, hand: 'axe', belt: undefined }); p.run(1); const l = see(p).near; for (const g of Object.keys(load)) if (!l.some((o) => name(o) === 'hands/put down' && o.give.d.what === g)) return { bad: `${JSON.stringify(load)}: the ${g} cannot be laid down: ${list(p, l)}` }; n++; } return { n };
 };
+/* ---- the first day out in the open, with all that both the beginning and the tribe have put there ---- */
+const TRADES = ['builder', 'hunter', 'fisher', 'forager']; const GIFTS = { builder: 'wood', hunter: 'meat', fisher: 'fish', forager: 'food' };
+/** At the edge of the woods: a bush, a stone, a basket, a fire, a shelter that is only marked, somebody to be found, and a deer three steps off. Nothing else is made yet. */
+function wild(seed, hour, { trade = 'builder', asked = 0, wants = 2, far = false, holds = {} } = {}) {
+  const p = new Bare(seed).met(); p.alone(); const s = surveyFor(seed).places; const stones = G.offers.hands.stonesOf(p.w, L); const by = (c, r) => stones.some((x) => G.apart2(x, c) <= r && G.sideOf(p.w, L, x) === G.sideOf(p.w, L, c));
+  const c = p.near(s.home, (i) => letter(p, i) === 'w' && by(i, 5) && !G.offers.boar.minds(p.w, L, i) && [0, 1, -1, 2, -2, WIDE, -WIDE, WIDE + 1].every((d) => G.openAt(p.w, L, i + d)) && G.thingsOf(p.w, L).every((x) => G.apart2(x.at, i) > 100)); if (c === null) return null;
+  at(p, HOURS[hour]); const town = p.p(p.a).town; const lone = G.thingsOf(p.w, L, 'family/loner')[0]; const x = G.thingsOf(p.w, L, 'deer/deer').find((q) => G.sideOf(p.w, L, q.at) === G.sideOf(p.w, L, c)); if (!lone || !x) return null;
+  p.put(thing('life', 'store', c + 1, { town, holds: { food: 2, ...holds }, room: 10, n: { basket: 1 } }), thing('hands', 'fire', c + WIDE, { town, light: { r: 7, to: p.w.t + 11 * HOUR } }), thing('homes', 'site', c - 2, { town, holds: {}, room: 2, n: { what: 'shelter', built: 0 } }), move(p.a, c)); lone.at = c + WIDE + 1; Object.assign(lone.n, { trade, wants, asked }); delete lone.n.t0;
+  Object.assign(x, { at: c }); x.n = { g: 9 }; G.touched(p.w); G.forget(p.w); const find = (far) => { const off = far ? [25, 100] : [4, 16]; for (let v = -9; v <= 9; v++) for (let u = -9; u <= 9; u++) { x.at = c + v * WIDE + u; if (!G.openAt(p.w, L, x.at)) continue; G.touched(p.w); const d = G.apart2(G.deer.whereAt(p.w, x).c, c); if (d >= off[0] && d <= off[1] && p.offersWith('spear').some((o) => o.act.kind === (far ? 'deer/sneak' : 'deer/throw'))) return x.at; } return null; }; const [close, off] = [find(false), find(true)]; if (close === null || off === null) return null; p.deer = (near) => { p.w.things[x.id].at = near ? close : off; G.touched(p.w); G.forget(p.w); }; p.deer(!far);
+  p.set(p.a, { load: {}, hand: null, belt: undefined, health: 10, worn: false, wetTo: 0 }); return p;
+}
+class Bare extends Plain { offersWith(hand) { const q = this.p(this.a); const was = q.hand; q.hand = hand; const l = this.offers(this.a); q.hand = was; return l; } }
+/** What somebody sensible does first there, by what they have. The deer is gone in a moment and whoever waits is not; what is in the arms goes where it is of use; at night they sleep. */
+const WILD = [
+  ['nothing', {}, 'family/ask'], ['a spear', { hand: 'spear' }, 'deer/throw'], ['a spear, and the deer further off', { hand: 'spear' }, 'family/ask', { far: true }], ['a spear on the belt and one wood', { belt: ['spear'], load: { wood: 1 } }, 'deer/throw'],
+  ['sticks', { load: { withies: 8 } }, 'homes/stack'], ['raw meat', { load: { meat: 2 } }, 'hands/cook'], ['some raw meat', { load: { meat: 1 } }, 'hands/cook'], ['stones', { load: { stone: 4 } }, 'hands/put'], ['what was asked for', { load: { wood: 2 } }, 'family/give', { asked: 1 }],
+  ['what was asked for, and a spear', { hand: 'spear', load: { wood: 1 } }, 'family/give' /* it is given at once, and is what they came for */, { asked: 1, wants: 1 }], ['nothing, and somebody asked already', {}, ['hands/lift', 'hands/forage', 'hands/break', 'hands/stone', 'homes/lie' /* offered from dusk on */], { asked: 1 }], ['nothing, and worn', { worn: true }, 'homes/lie'],
+];
+const page6 = () => G.makeSteady((o) => G.words(o.say), 5); // five squares, and the sixth is for Make
+const outside = (seed) => {
+  let n = 0; let most = 0;
+  for (const hour of Object.keys(HOURS)) for (const [name0, set, want, o = {}] of WILD) {
+    const p = wild(seed, hour, o); if (!p) return { skip: 1 }; p.set(p.a, structuredClone(set)); const { near: l, make } = see(p); const got = `${hour}, ${name0}: ${list(p, l)}`; 
+        const b = page6().show(l, { t: 0, pressed: false, hidden: false, anew: true, went: true }); const own = b.own.filter(Boolean); if (own.length + Number(b.rest.length > 0) > 5 || !make.length) return { bad: `${own.length} squares, ${b.rest.length} behind More. ${got}` }; /* the page never puts first what cannot be pressed */ if (!own[0] || own[0].whyNot || ![hour === 'night' ? 'homes/lie' : want].flat().includes(own[0].act.kind)) return { bad: `the first is ${own[0] ? name(own[0]) : 'missing'}. ${got}` };
+    const read = l.map((x) => G.words(x.say)); const twice = read.find((x, i) => read.indexOf(x) !== i); if (twice) return { bad: `twice "${twice}". ${got}` }; if (read.some((x) => !x)) return { bad: `one says nothing. ${got}` };
+    for (const k of ['family/ask', 'deer/throw', 'deer/sneak']) if (hour !== 'night' && !G.full(p.w, p.me) /* full arms are emptied first, and there are three places for it */ && l.some((x) => x.act.kind === k && !x.whyNot) && !own.some((x) => x.act.kind === k)) return { bad: `${k} is behind More. ${got}` }; n++; most = Math.max(most, own.length + Number(b.rest.length > 0) + 1);
+  } return { n, most };
+};
+/** Half a minute beside all of it, with nobody going a step: the deer comes near and goes, three times, the fire burns down, somebody is asked. A button that stays has its place, and under a finger nothing changes at all. */
+const still = (seed) => {
+  let turns = 0;
+  for (const [hand, load] of [['spear', {}], ['spear', { wood: 1 }], [null, { withies: 2 }]]) {
+    const p = wild(seed, 'day', { far: true }); if (!p) return { skip: 1 }; p.set(p.a, { hand, load }); const s = page6(); let was = null; let t = 0; const read = (o) => (o ? G.words(o.say) : ''); let had = '';
+    for (let i = 0; i < 150; i++) { p.run(4); t += 400; if (i % 20 === 10) p.deer(i % 40 === 10); if (i === 120) { const ask = p.offer('family/ask'); if (ask) p.send(ask).run(1); } const l = see(p).near; const pressed = i % 9 > 5; const own = s.show(l, { t, pressed, hidden: false, anew: i === 0, went: i === 0 }).own.map(read); const now = own.join('|'); if (now !== had) turns++; had = now;
+      if (was) { if (pressed && was.join('|') !== now) return { bad: `under a finger: ${was.join(', ')}; then ${own.join(', ')}` }; for (const [j, k] of was.entries()) if (k && own.includes(k) && own[j] !== k) return { bad: `${k} goes from place ${j} to ${own.indexOf(k)}: ${was.join(', ')}; then ${own.join(', ')}` }; } was = own; }
+  } return { turns };
+};
+/** Whatever somebody wants: the button and the price below it name it alike, one of it and several. */
+const alike = (seed) => {
+  let n = 0; for (const trade of TRADES) for (const wants of [1, 2]) { const p = wild(seed, 'day', { trade, wants, asked: 1 }); if (!p) return { skip: 1 }; p.set(p.a, { load: { [GIFTS[trade]]: wants } }); const o = p.offer('family/give'); if (!o) return { bad: `nothing to give to a ${trade}` }; const said = G.words(o.say).replace(/^Give /, ''); const price = G.under(o); if (!price.startsWith(`${said} ·`)) return { bad: `"${G.words(o.say)}" and below it "${price}"` }; if (/\b1 \w+(ies|sticks)\b/.test(said) || /food/.test(said + price)) return { bad: `"${said}"` }; n++; } return { n };
+};
 await rows(import.meta.url, [
+  ['the first day outside: a deer, a bush, a stone, a basket, a fire, a mark and somebody to be found', 30, outside, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} scenes, ${l.filter((x) => x.skip).length} valleys without such a spot, ${Math.max(...l.map((x) => x.most ?? 0))} squares at most.`],
+  ['all of that for half a minute, and no button moves', 30, still, (l) => `${l.filter((x) => x.skip).length} without such a spot, the squares changed ${l.reduce((n, x) => n + (x.turns ?? 0), 0)} times.`],
+  ['a button and its price name a thing alike', 10, alike, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} times.`],
   ['each thing in the arms can be laid down', 30, letGo],
   ['beside what is being built: wood, building, and then trees', 30, beside], ['what takes away is only behind More', 30, away, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} times`],
   ['where it is needed before the ground', 30, needed, (l) => `${l.filter((x) => x.boar).length} times beside the boar.`],
