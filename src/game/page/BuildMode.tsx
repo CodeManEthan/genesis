@@ -79,16 +79,15 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   function set(): void { const key = plan.drop(); byKeys.current = false; if (key !== null) { picked.current = key; const d = plan.find(key)!; if (!isRun(d.what)) tool.current = null; } see(); change(); }
 
   /* ---- a hand on the row ---- */
-  function take(q: Point): void { if (over.current || hand.current) return; const p = local(q); hand.current = { id: q.pointerId, does: 'waits', row: true, free: false, fixed: true, x0: p[0], y0: p[1], x: p[0], y: p[1], at: performance.now(), moved: false, lift: q.pointerType === 'mouse' ? 0 : LIFT, off: [0, q.pointerType === 'mouse' ? 0 : -LIFT], key: null }; if (q.pointerType === 'mouse') (q.currentTarget as Element).setPointerCapture?.(q.pointerId); tapped.current = false; }
-  const tapped = useRef(false); // the click after a drag is none
+  function take(q: Point): void { if (over.current || hand.current) return; const p = local(q); hand.current = { id: q.pointerId, does: 'waits', row: true, free: false, fixed: true, x0: p[0], y0: p[1], x: p[0], y: p[1], at: performance.now(), moved: false, lift: q.pointerType === 'mouse' ? 0 : LIFT, off: [0, q.pointerType === 'mouse' ? 0 : -LIFT], key: null }; if (q.pointerType === 'mouse') (q.currentTarget as Element).setPointerCapture?.(q.pointerId); }
   function pull(t: Tool, q: Point): void {
-    const h = hand.current; if (!h || h.id !== q.pointerId || !h.row || over.current) return; const p = local(q); h.x = p[0]; h.y = p[1]; e.touch(); if (!h.moved) { if (p[1] - h.y0 > -SLOP) return; h.moved = true; h.does = 'draws'; tapped.current = true; tool.current = null; picked.current = null; if (byKeys.current) { byKeys.current = false; plan.back(); } plan.make(t, isRun(t)); }
+    const h = hand.current; if (!h || h.id !== q.pointerId || !h.row || over.current) return; const p = local(q); h.x = p[0]; h.y = p[1]; e.touch(); if (!h.moved) { if (p[1] - h.y0 > -SLOP) return; h.moved = true; h.does = 'draws'; tool.current = null; picked.current = null; if (byKeys.current) { byKeys.current = false; plan.back(); } plan.make(t, isRun(t)); }
     if (tip(h)[1] < bottom()) h.free = true; follow(h); change();
   }
   function let_(t: Tool, q: Point): void {
-    const h = hand.current; if (!h || h.id !== q.pointerId || !h.row) return; hand.current = null; if (h.does !== 'draws' || over.current) return; if (q.type === 'pointercancel' || !h.free || tip(h)[1] >= bottom()) { plan.back(); change(); return; } /* back into the row */ plan.anchor(); if (isRun(t)) tool.current = t; set();
+    const h = hand.current; if (!h || h.id !== q.pointerId || !h.row) return; hand.current = null; if (over.current) return; if (h.does !== 'draws') { if (q.type === 'pointerup' && Math.hypot(h.x - h.x0, h.y - h.y0) < SLOP) choose(t); return; } if (q.type === 'pointercancel' || !h.free || tip(h)[1] >= bottom()) { plan.back(); change(); return; } /* back into the row */ plan.anchor(); if (isRun(t)) tool.current = t; set();
   }
-  function choose(t: Tool, finger: boolean): void { if (tapped.current) { tapped.current = false; return; } if (!finger) { byHand(t); return; } if (byKeys.current) { byKeys.current = false; plan.back(); } tool.current = tool.current === t ? null : t; picked.current = null; change(); }
+  function choose(t: Tool): void { if (byKeys.current) { byKeys.current = false; plan.back(); } tool.current = tool.current === t ? null : t; picked.current = null; change(); }
 
   /* ---- with the keys ---- */
   const middle = (): Cell => { const r = root.current!; return cell([r.clientWidth / 2, (top() + bottom()) / 2]); };
@@ -112,6 +111,10 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   function see(): void { requestAnimationFrame(() => { const a = spot(); if (!a || !root.current || over.current || e.gliding()) return; const [x, y] = screen(a); const w = root.current.clientWidth; const low = bottom() - 34, high = top() + 76; const dy = y > low ? low - y : y < high ? high - y : 0; const dx = x < 40 ? 40 - x : x > w - 40 ? w - 40 - x : 0; if (dx || dy) e.pull(dx, dy, true); }); }
   /** Where what is in the hand or picked is, in pixels of the ground. */
   function spot(): Px | null { const h = plan.held(); if (h?.stuck) return cellPx(h.stuck.at); const m = picked.current; const d = h?.d ?? (typeof m === 'number' ? plan.find(m) : undefined); if (d) { const c = d.at ?? d.cells?.at(-1); return c === undefined ? null : cellPx(c); } const x = typeof m === 'string' ? plan.thing(m) : undefined; return x ? (typeof x.n.cells === 'string' ? cellPx(x.at) : standsAt(s.w, x)) : null; }
+
+  const pressed = useRef<Element | null>(null);
+  /** A button of the card: at once when the finger is lifted, since a browser may leave out the click that comes after a pull. */
+  const taps = (f: () => void) => ({ onPointerDown: (q: Point): void => { pressed.current = q.currentTarget; }, onPointerCancel: (): void => { pressed.current = null; }, onPointerUp: (q: Point): void => { const el = q.currentTarget; const own = pressed.current === el; pressed.current = null; const r = el.getBoundingClientRect(); if (own && q.clientX >= r.left && q.clientX <= r.right && q.clientY >= r.top && q.clientY <= r.bottom) f(); }, onClick: (q: { detail: number }): void => { if (!q.detail) f(); } });
 
   /* ---- closing ---- */
   function finish(): void { if (over.current) return; over.current = true; const d = plan.entry(); if (d) { s.give('homes/plan', d); s.run(1); } e.still(null); closed(!!d); }
@@ -149,12 +152,12 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
       <div className="bm-foot" ref={foot}>
         {m !== null && !drags && (own || thing) && <div className="bm-card" data-state={state ?? 'drawn'}>
           <div><p><b>{name}</b>{state && <small>{PLAN.is[state]}</small>}</p><div className="bm-does">
-            {state === 'down' ? <button data-do="plan-keep" onClick={drop}><Picture pic={planIcon('keep')} scale={2} /><span>{PLAN.stay}</span></button> : <button data-do="plan-away" onClick={drop}><Picture pic={planIcon('away')} scale={2} /><span>{PLAN.away}</span></button>}
-            {canLead(m) && <button data-do="plan-first" aria-pressed={leads} onClick={first}><Picture pic={planIcon('first')} scale={2} /><span>{PLAN.first}</span></button>}</div></div>
-          {typeof m === 'number' && <div className="bm-pad">{ARROWS.map(([, way, d]) => <button key={way} className={way} data-do={`plan-${way}`} aria-label={PLAN[way]} onClick={() => step(d)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l8 12H4z" fill="currentColor" /></svg></button>)}</div>}
+            {state === 'down' ? <button data-do="plan-keep" {...taps(drop)}><Picture pic={planIcon('keep')} scale={2} /><span>{PLAN.stay}</span></button> : <button data-do="plan-away" {...taps(drop)}><Picture pic={planIcon('away')} scale={2} /><span>{PLAN.away}</span></button>}
+            {canLead(m) && <button data-do="plan-first" aria-pressed={leads} {...taps(first)}><Picture pic={planIcon('first')} scale={2} /><span>{PLAN.first}</span></button>}</div></div>
+          {typeof m === 'number' && <div className="bm-pad">{ARROWS.map(([, way, d]) => <button key={way} className={way} data-do={`plan-${way}`} aria-label={PLAN[way]} {...taps(() => step(d))}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5l8 12H4z" fill="currentColor" /></svg></button>)}</div>}
         </div>}
         {says && !drags && (m === null || byKeys.current) && <p className="bm-says">{says}</p>}
-        <div className="bm-row">{ROW.map((k, i) => <button key={k} data-do={`plan-${k}`} aria-pressed={t === k || held?.d.what === k} onPointerDown={(q) => take(q)} onPointerMove={(q) => pull(k, q)} onPointerUp={(q) => let_(k, q)} onPointerCancel={(q) => let_(k, q)} onClick={(q) => choose(k, q.detail > 0)}><Picture pic={toolIcon(k)} scale={2} /><b>{PLAN.names[k]}</b>{keys && <kbd>{i + 1}</kbd>}</button>)}</div>
+        <div className="bm-row">{ROW.map((k, i) => <button key={k} data-do={`plan-${k}`} aria-pressed={t === k || held?.d.what === k} onPointerDown={(q) => take(q)} onPointerMove={(q) => pull(k, q)} onPointerUp={(q) => let_(k, q)} onPointerCancel={(q) => let_(k, q)} onClick={(q) => { if (!q.detail) byHand(k); }}><Picture pic={toolIcon(k)} scale={2} /><b>{PLAN.names[k]}</b>{keys && <kbd>{i + 1}</kbd>}</button>)}</div>
       </div>
     </div>
   );
@@ -170,7 +173,7 @@ const BUILD_CSS = `
 .bm-row { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 4px max(12px, env(safe-area-inset-left)) 6px; touch-action: pan-x; scrollbar-width: none; overscroll-behavior: contain; } .bm-row::-webkit-scrollbar { display: none; }
 .gw .bm-row button, .gw .bm-card button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 3px; border-radius: 0; color: var(--ink); background: var(--wood); box-shadow: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink), inset 0 2px 0 0 #fffaf0, inset 0 -3px 0 0 var(--wood2); } .gw .bm-row button { flex: 0 0 66px; height: 66px; touch-action: pan-x; } .bm-row b, .bm-card span { font-size: 12.5px; line-height: 13px; font-weight: 650; white-space: nowrap; text-align: center; }
 .gw .bm button[aria-pressed=true] { background: #ffe38a; } .gw .bm-row kbd { position: absolute; left: 2px; top: 2px; margin: 0; border: 0; padding: 2px; font-size: 10px; } .bm-row canvas, .bm-card canvas { flex: none; pointer-events: none; }
-.bm-card { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; width: min(366px, calc(100% - 24px)); padding: 8px 10px 10px; background: #fdf8ef; box-shadow: var(--frame), 0 5px 8px rgba(31,28,45,.22); } .bm-card > div:first-child { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; } .gw .bm-card p { line-height: 1.2; } .gw .bm-card p small { display: inline; margin-left: 8px; color: #5f5872; } .bm-does { display: flex; gap: 10px; } .gw .bm-does button { width: 86px; height: 60px; }
+.bm-card { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; width: min(366px, calc(100% - 24px)); padding: 8px 10px 10px; background: #fdf8ef; box-shadow: var(--frame), 0 5px 8px rgba(31,28,45,.22); } .bm-card > div:first-child { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; } .gw .bm-card p { line-height: 1.2; } .gw .bm-card p small { display: inline; margin-left: 8px; color: #5f5872; } .bm-card button, .bm-head button { touch-action: manipulation; } .bm-does { display: flex; gap: 10px; } .gw .bm-does button { width: 86px; height: 60px; }
 .bm-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 7px; } .gw .bm-pad button { width: 48px; height: 48px; padding: 0; } .bm-pad .up { grid-area: 1 / 2; } .bm-pad .left { grid-area: 1 / 1 / 3 / 2; align-self: center; } .bm-pad .right { grid-area: 1 / 3 / 3 / 4; align-self: center; } .bm-pad .down { grid-area: 2 / 2; } .bm-pad .left svg { transform: rotate(-90deg); } .bm-pad .right svg { transform: rotate(90deg); } .bm-pad .down svg { transform: rotate(180deg); }
 .gw.touch .bm kbd { display: none; }
 `;
