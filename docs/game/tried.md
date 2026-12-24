@@ -1886,7 +1886,7 @@ Two builds on one game, joined: people who begin with nothing, and deer, people 
 | buttons: where it is needed before the ground | Nobody waits near by | "Nothing near" was not true |
 | page: a tap on a name in the wide view | The name of a town | Places have none |
 | page: names on the map keep apart | Exactly three names, was more than three | The same |
-| big: closed | No fewer than 5,000 | Children are born |
+| big: closed | Everybody who was there before is there still | Children are born, so a number alone would hide somebody who is gone |
 | whole | Looks for `Farmer` | The word changed |
 | jobs: thirty people, 64 days | Nobody born. A trade is empty when nobody has done most of it on day 64, and for builders when that is so at any noon while a house is being built, or when nobody is one at the end | Nobody marks a house by themselves, so nothing is built after day 16, and builders come to have done more of something else. That was so in the beginning too (1.8 of them left on day 64, now 0.8), in 2 of 40 towns with none and now in 15. The limits are the old ones, and it fails when no builders are wanted |
 
@@ -1932,6 +1932,26 @@ An ordinary tick with 500 people takes what it took before, about 0.15 ms. The d
 | Food goes into a store before anything else that is carried | A full basket kept berries out |
 | One raw and one cooked together are the price of a hunter | Both are meat to them |
 | A few seeds in a pocket are no load | They kept people from hunting |
+
+### Played for the first time, and read by somebody who did not write it
+
+Three days and nights by somebody who had never seen the game, by touch, with time standing still between two presses: a roof, a fire, a log over the river, a deer cooked, a house with two beds. Nobody was found in that time.
+
+| Found | Now |
+| --- | --- |
+| Who is played changed without a word | "Playing Lark now." |
+| A mark is placed, and it is not said of what | "House: it can go here." |
+| "More below" looks like a button and did nothing | It moves the page on |
+| On the far end of a log, at night: sticks for a fire, with the shelter in sight | They are told of the roof on the other side when a log leads there. Beds are given out as before |
+| Tree seeds on the ground took the first place | They come after everything that is of use |
+| "Make has a basket too" read as if Make was a person | "Press Make for a basket." |
+| In a town of 24 and more, somebody without a spear found nothing to hunt, and then whoever had one did not look either: 0 deer in six days | What is noted says whether they had a spear or a bow |
+| What was being built went over to another town, and the new town saw it only after the world was opened again: another world in 2 of 12 valleys | Whose it is is asked every time |
+| `big`, closed: somebody who is gone could be hidden by a birth | Everybody is asked for by their number |
+
+Rows for them: river "late, with a log to the roof", work "one of thirty has a spear, and hunts" and "what is built goes over to another town". The two of `work` fail on the code before.
+
+**Left as it is:** the buttons that take another place when something new is near (they are kept still for a moment, and time did not run while the player looked), the list behind Make that closes up when something is made once, the long carrying of wood for a house alone, one deer being one meal, and cooked meat on the ground that no store counts.
 
 ### Open
 

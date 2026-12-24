@@ -29,8 +29,8 @@ scene('the world of 5,000', (name) => {
   say('a copy of it', [['size', text.length / 1e6, 2.5, 'MB'], ['written in', middle(writes), 50], ['opened in', plain, 60], ['with a minute to live again', relive, 1000]], bad);
   const m = G.bigWorld(parts, 22 * HOUR); G.live(m.world, m.log, m.world.t + HOUR - 20, m.parts, m.bag); const dawn = ticks(m, 200); say('6 in the morning, when all of them wake', [['the longest tick', most([...dawn.plain, ...dawn.hours])], ['99 in 100', share(dawn.plain, 0.99)]], wrong(m));
   const f = G.bigWorld(parts); const l = []; for (let k = 0; k < 240; k++) l.push(timed(() => G.live(f.world, [], f.world.t + 20, f.parts, f.bag))); say('everybody far', [['the worst second', most(l), 50], ['half', middle(l)]], wrong(f));
-  const night = timed(() => G.live(f.world, [{ t: f.world.t, by: 'u0', k: 'world/away', d: 36 }], f.world.t + 1, f.parts, f.bag)); const days = []; G.awayBegin(f.world, f.bag); for (let d = 0; d < 3; d++) days.push(timed(() => G.awayOn(f.world, 24, f.bag))); G.awayEnd(f.world);
-  say('closed', [['a night, 36 hours', night, 2500], ['the longest of three days more', most(days), 2000]], wrong(f) || (Object.keys(f.world.people).length < 5000 ? 'somebody is gone' : ''));
+  const all = Object.keys(f.world.people); const night = timed(() => G.live(f.world, [{ t: f.world.t, by: 'u0', k: 'world/away', d: 36 }], f.world.t + 1, f.parts, f.bag)); const days = []; G.awayBegin(f.world, f.bag); for (let d = 0; d < 3; d++) days.push(timed(() => G.awayOn(f.world, 24, f.bag))); G.awayEnd(f.world);
+  say('closed', [['a night, 36 hours', night, 2500], ['the longest of three days more', most(days), 2000]], wrong(f) || (all.length !== 5000 || all.some((i) => !f.world.people[i]) ? 'somebody is gone' : ''));
 });
 
 for (const [name, make, hard] of [['500 in one spot in squads', (at) => G.squads(parts, 500, at), true], ['a crowd of 100, each at their own work', (at) => G.ownWork(parts, 100, at), true], ['a crowd of 500, each at their own work', (at) => G.ownWork(parts, 500, at), false]]) for (const [when, at] of [['by day', G.NOON], ['in deep night', G.DEEP_NIGHT]]) scene(`${name}, ${when}`, (n) => {

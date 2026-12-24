@@ -405,11 +405,16 @@ function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['
   const beds: Slice['beds'] = {}; for (const i of Object.keys(s.beds) as PersonId[]) if (w.people[i] && w.people[i].land !== land) beds[i] = s.beds[i]; for (const [i, x] of now) beds[i] = x; return beds;
 }
 
+/** A roof with room or a fire on the other bank that a log leads to. Nobody is given a bed there, since a log may be gone again, but whoever stands over here is told of it and not of another fire. */
+function overLog(w: World, p: Person): Thing | null {
+  const c = placeOf(w, p); const side = sideOf(w, p.land, c); const full = taken(w, p); const l = [...lampsOf(w, p.land), ...thingsOf(w, p.land, 'homes/shelter')].filter((x) => sideOf(w, p.land, x.at) !== side && (roof(x) ? roof(x) > (full.get(x.id) ?? 0) : burns(w, x)) && mine(w, p, x.at));
+  l.sort((a, b) => Number(!roof(a)) - Number(!roof(b)) || apart2(a.at, c) - apart2(b.at, c) || num(a.id) - num(b.id)); return l.slice(0, 2).find((x) => others.river.dry(w, p.land, c, x.at)) ?? null;
+}
 /** What the evening asks of whoever is steered, before anything is built: a roof or a fire, then something to eat for the morning as long as it is early enough to be back by midnight, then sleep. */
 function late(w: World, me: Person): Goal | null {
   const h = hourOf(w.t); if ((h >= 6 && h < 18) || offers.asleep(w, me.id) || w.t - me.woke < RESTED) return null; const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: me.land, at, now: 1 }); const c = placeOf(w, me); const town = homeOf(me);
   const all = others.life.met(w) ? peopleOf(w, town).filter((p) => homeOf(p) === town && !p.trip) : [me]; let has = all.length > 1 ? feeds(stock(w, town)) : 0; for (const p of all) has += feeds(p.load) + p.fed;
-  const x = bedFor(w, me) ?? shelterFor(w, me) ?? fireFor(w, me); if (x && h >= 18 && h < 20 && has < all.length * MEAL) { const at = woodBy(w, me); if (at !== null) return go('homes/late-food', at); }
+  const x = bedFor(w, me) ?? shelterFor(w, me) ?? fireFor(w, me) ?? overLog(w, me); if (x && h >= 18 && h < 20 && has < all.length * MEAL) { const at = woodBy(w, me); if (at !== null) return go('homes/late-food', at); }
   const fuel = (me.load.wood ?? 0) >= 1 || (me.load.withies ?? 0) >= 4;
   if (x && !roof(x) && !others.night.lasts(w, me.id, x)) return go(fuel ? 'homes/late-feed' : 'homes/late-more', (fuel ? null : woodBy(w, me)) ?? x.at); // it would be out by morning, and they tired. What lies beside it is put on by night
   if (x) return go(x.beds ? 'homes/late-bed' : roof(x) ? 'homes/late-roof' : 'homes/late-fire', x.door ?? x.at);

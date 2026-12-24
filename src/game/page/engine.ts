@@ -123,7 +123,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   function here(): void { const q = placing; if (!q) return; const why = mayGo(q.offer, q.at); if (why) { moveTo(q.at); return; } placing = null; if (q.offer.give) { give(q.offer.give.k, { ...(q.offer.give.d as object | null), at: q.at }); did(q.offer); } else act({ ...q.offer, act: { ...q.offer.act, on: q.at } }); }
   function unplace(): void { placing = null; touch(); lastUi = -1e9; }
   function be(id: PersonId): void {
-    if (!s || !w) return; const p = w.people[id]; if (!p) return; placing = null; const far = p.land !== land; if (far) { s.give('world/look', p.land); land = p.land; } give('world/be', id); const moved = shifted; shifted = false; pick(null); follows = true;
+    if (!s || !w) return; const p = w.people[id]; if (!p) return; placing = null; const far = p.land !== land; if (far) { s.give('world/look', p.land); land = p.land; } give('world/be', id); const moved = shifted; shifted = false; pick(null); follows = true; say(`Playing ${p.name} now.`);
     const [x, y] = feet(p); const d = lens ? Math.hypot(x - cam.cx - lens.vw / cam.zoom / 2, y - cam.cy - lens.vh / cam.zoom / 2) : 0; hold.held = false; if (moved || isWide() || d > 260 || reach() !== 'close') goTo(closeCam(x, y), far ? 0 : 700);
   }
   function pick(id: Picked): void { if (id) been.picked = true; else if (shifted) { shifted = false; const p = me(); if (p && lens && !isWide()) { follows = true; hold.held = false; goTo(closeCam(...feet(p)), 350); } } picked = id; lastUi = -1e9; o.open(id); }

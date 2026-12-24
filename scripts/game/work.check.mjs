@@ -193,7 +193,21 @@ const spilt = (seed) => { const p = new Play(seed).met(); grow(p, 8); p.run(HOUR
 /** What they drink is drunk at dusk: nobody sets out for more before it is light, and nobody goes thirsty for it. */
 const byDay = (seed) => { const p = new Play(seed).met(); grow(p, 10); p.run(HOUR); let bad = null; const stop = listen((w, q, r) => { if (w === p.w && r?.why.key === 'work/water' && G.isDark(w.t) && !G.loads(q.load)) bad ??= `${q.id} on day ${G.dayOf(w.t)} at ${G.hourOf(w.t)}`; }); try { p.watch(); for (let d = 0; d < 6; d++) { p.to(18); p.run(HOUR); const n = G.PARTS.work.heldOf(p.w, T, 'water'); if (n < 10) bad ??= `${n} loads of water for ten at dusk of day ${d}`; p.run(6 * HOUR); } } finally { stop(); } return bad ? { bad } : {}; };
 
+/** Thirty people, small game gone, and one of them with a spear who was asked to hunt. Whoever has no spear finds nothing to hunt, and that says nothing for the one who has. */
+const armedOne = (seed) => {
+  const p = new Play(seed).met(); for (const x of G.thingsOf(p.w, L, 'hands/fire')) x.light.to = -1; grow(p, 30); p.store().holds = { food: 1500, wood: 300 }; const who = G.peopleOf(p.w).at(-1).id; p.set(who, { hand: 'spear' }); p.give('jobs/aim', { who, job: 'hunter' }, 'u0').run(1); p.watch(false); const was = p.bag.flow.hide ?? 0;
+  for (let k = 0; k < 4 * 144; k++) { for (const x of G.thingsOf(p.w, L, 'jobs/run')) x.n.left = 0; p.run(100); } const n = (p.bag.flow.hide ?? 0) - was; return n ? { n } : { bad: 'no deer in four days' };
+};
+/** Everybody goes to live in the other town, and what was being built goes over to it. Lived on, or saved and opened every hour: the same world. */
+const newOwner = (seed) => {
+  const p = new Play(seed).met(); grow(p, 6); for (const q of G.peopleOf(p.w)) q.hand = 'axe'; const from = p.store().at; const c = p.near(from, (x) => G.apart2(x, from) > 600 && G.sideOf(p.w, L, x) === G.sideOf(p.w, L, from) && G.openAt(p.w, L, x) === 100 && G.reach(p.w, L, x, from)); if (c === null) return { skip: 1 };
+  const t = `t${p.w.next}`; p.put(['homes', { do: 'found', name: 'Newby', land: L, at: c, store: 'x0' }]); const store = `x${p.w.next}`; p.put(['homes', { do: 'thing', kind: 'life/store', land: L, at: G.stand(p.w, L, c + 2), more: { town: t, room: 80, holds: { food: 40 } } }], ['homes', { do: 'town', id: t, set: { store } }]);
+  const at = spotBy(p, 'house', c); if (at === null) return { skip: 1 }; const id = mark(p, 'house', at); p.run(60); for (const q of G.peopleOf(p.w)) p.put(['homes', { do: 'live', who: q.id, town: t }], put(q.id, G.stand(p.w, L, c + 3)), ['life', { do: 'plan', who: q.id, plan: null }]); p.run(100); const copy = G.worldFrom(G.worldText(p.w));
+  const on = (w, again) => { const bag = { parts: G.parts, refused: [], flow: {} }; for (let h = 0; h < 26; h++) { G.live(w, [], w.t + HOUR, G.parts, bag); if (again) w = G.worldFrom(G.worldText(w)); } return w; }; const a = on(p.w, false); const b = on(copy, true); return a.things[id]?.town === T ? { bad: 'the mark still belongs to nobody' } : G.checksum(a) === G.checksum(b) ? {} : { bad: 'another world after it was opened' };
+};
+
 const LIST = [
+  ['one of thirty has a spear, and hunts', 6, armedOne, (l) => `${l.map((x) => x.n).join(' ')} deer in four days`], ['what is built goes over to another town, opened every hour', 12, newOwner, (l) => `${l.filter((x) => x.skip).length} where it cannot be tried`],
   ['water is fetched by daylight', 12, byDay],
   ['the first hour: one number leaves the others', 12, firstHour], ['a town nobody lives in is fetched empty', 6, ghost], ['water in the store', 12, spilt], ['a seed that fits no pocket lies by the tree', 12, seeds], ['supper from the nearest store that has it', 12, suppers],
   ['time: a week away with 120 people, under 2.5 s', 3, speed(120), (l) => `half of them ${Math.round(least(l, 'ms'))} ms.`],

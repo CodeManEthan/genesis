@@ -152,7 +152,7 @@ function space(a: Ask, g: Good): number { const old = a.space[g]; if (old !== un
 /** What is being built for the town on this bank, and how many pieces of a good each still lacks with what is on its way. */
 const sitesOf = (a: Ask): readonly Thing[] => {
   if (a.sites) return a.sites; const { w, land, t, at, side } = a; const all = thingsOf(w, land, 'homes/site'); if (!all.length) return a.sites = NOTHINGS; const { stamp } = w.lands[land]; let k = marks.get(t); // which of them can be got to is the same until a way opens or shuts
-  if (!k || k.all !== all || k.stamp !== stamp || k.at !== at || k.side !== side) marks.set(t, k = { all, stamp, at, side, l: all.filter((x) => x.town === t.id && sideOf(w, land, x.at) === side && reach(w, land, x.at, at)) }); return a.sites = k.l.filter((x) => !a.minds(w, land, x.at));
+  if (!k || k.all !== all || k.stamp !== stamp || k.at !== at || k.side !== side) marks.set(t, k = { all, stamp, at, side, l: all.filter((x) => sideOf(w, land, x.at) === side && reach(w, land, x.at, at)) }); return a.sites = k.l.filter((x) => x.town === t.id && !a.minds(w, land, x.at)); // whose it is can change without a way that opens: a town that nobody lives in gives what it was building to the next
 };
 const marks = new WeakMap<Town, { all: readonly Thing[]; stamp: number; at: Cell; side: 'h' | 'f'; l: readonly Thing[] }>();
 const short = (a: Ask, x: Thing, g: Good): number => (BUILDS[builtOf(x)].of === g ? Math.max(0, fitsIn(x, g) - coming(a.ix, x.id, g)) : 0);
@@ -468,19 +468,20 @@ const atHand = (w: World, t: Town, at: Cell, c: Cell): boolean => { for (const x
 const FEW = 24; // people: in a small town each looks for themselves, since the next may find what this one has just made ready
 const PACKED = 18; const HAUL = 20; const SITE = 21; const SOON = 23; const FIRST = 24; const FOURTH = 25; const REST = 26; // the goods come before, by their place in GOODS
 const WOOD = GOODS.indexOf('wood');
-const noOf = (town: number, tops: number, q: number, mark = 0): number => -(((mark * 65_536 + town) * 32 + tops) * 32 + q);
+const noOf = (town: number, tops: number, q: number, mark = 0): number => -(((mark * 65_536 + town) * 64 + tops) * 32 + q);
 /** How far everything is that is being built for a town, in one number: once a piece is brought or put on, it is another, and what there was nothing to do at is looked at again. 0: nothing is. */
 const stateOf = (w: World, t: Town): number => { let k = 0; for (const x of thingsOf(w, t.land, 'homes/site')) if (x.town === t.id) k = (k * 31 + num(x.id) * 7 + Number(x.n.built ?? 0) * 101 + Math.floor((x.room ?? 0) * 4) * 13 + 1) % 65_521; return k; };
-/** What others cannot do and they can: the jobs they are a master of, and whether they have an axe. Such a person looks for themselves at what is asked for, and what they find nothing of nobody else would. */
-const topsOf = (w: World, p: Person): number => { let k = 0; if (w.rules.jobs) for (const j of JOBS) if ((p.practice[j] ?? 0) > 0) k = k * 2 + (others.jobs.level(w, p.id, j) === 2 ? 1 : 0); else k *= 2; return k * 2 + (has(p, 'axe') ? 1 : 0); };
+/** What others cannot do and they can: the jobs they are a master of, whether they have something to hunt with, and whether they have an axe. Such a person looks for themselves at what is asked for, and what they find nothing of nobody else would. */
+const topsOf = (w: World, p: Person): number => { let k = 0; if (w.rules.jobs) for (const j of JOBS) if ((p.practice[j] ?? 0) > 0) k = k * 2 + (others.jobs.level(w, p.id, j) === 2 ? 1 : 0); else k *= 2; return k * 4 + (armed(p) ? ARMED : 0) + (has(p, 'axe') ? 1 : 0); };
+const ARMED = 2; const HIDE = GOODS.indexOf('hide'); const EATEN = GOODS.indexOf(MEALS); // a deer is had with a spear or a bow only: whoever has none says nothing about it for those who have
 const HUNT = 2400; // ticks for one deer where nobody sees it
 const JOBS: readonly Job[] = ['forager', 'hunter', 'fisher', 'builder'];
-const lineNo = (a: Ask, q: number): number => noOf(num(a.t.id), q >= SITE && q <= FOURTH ? a.tops : q === WOOD ? a.tops % 2 : 0, q, about(q) ? a.mark : 0);
+const lineNo = (a: Ask, q: number): number => noOf(num(a.t.id), q >= SITE && q <= FOURTH ? a.tops : q === WOOD ? a.tops & 1 : q === HIDE || q === EATEN ? a.tops & ARMED : 0, q, about(q) ? a.mark : 0);
 /** Is it about what is being built, or about the whole list? */
 const about = (q: number): boolean => q >= SITE || q === BOTH;
 const gone = (a: Ask, q: number): boolean => a.sought.includes(lineNo(a, q)) && (a.by || q !== 0); // further off there may be a tree by them
 /** Nothing found: for them, and for all who can do no more than they can. */
-const note = (a: Ask, q: number): void => { const t = num(a.t.id); const m = about(q) ? a.mark : 0; a.sought.push(noOf(t, a.tops, q, m)); if (a.tops) a.sought.push(noOf(t, 0, q, m)); if (a.tops > 1 && a.tops % 2) a.sought.push(noOf(t, 1, q, m)); };
+const note = (a: Ask, q: number): void => { const t = num(a.t.id); const m = about(q) ? a.mark : 0; for (const k of new Set([a.tops, a.tops & (ARMED | 1), a.tops & ARMED, a.tops & 1, 0])) a.sought.push(noOf(t, k, q, m)); };
 /** Whether what they find nothing of nobody else would: grown and well, by the store, with free arms. */
 const like = (a: Ask): boolean => a.by && a.grown && !a.weak && !laden(a.p);
 /** One line of the list. */
