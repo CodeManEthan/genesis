@@ -2,7 +2,7 @@ import type { PersonState } from '../../../art-people.ts';
 import { BUILDS, builtOf, isDown, isLine, madeOf, perOf, piecesOf, type Built } from '../../building.ts';
 import { cellsOf, filled, fills, isGrown, loads, peopleIn, placeOf, thingsOf } from '../../core.ts';
 import { offers } from '../../offers.ts';
-import { GOODS, type Person, type PersonId, type Thing, type Cell, type LandId, type ThingId, type TownId, type World } from '../../types.ts';
+import { GOODS, type Person, type PersonId, type Thing, WIDE, type Cell, type LandId, type ThingId, type TownId, type World } from '../../types.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import { placePic } from '../../page/placing.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
@@ -50,11 +50,12 @@ const lined = new WeakMap<object, Lines>(); const LINED = ['homes/road', 'homes/
 function lines(v: View): Lines {
   const had = lined.get(v.w); if (had?.v === v) return had; const of = LINED.map((k) => thingsOf(v.w as World, v.land, k)); if (had && had.land === v.land) { let i = 0; if (of.every((l, k) => (l === had.of[k] || l.length === had.of[k].length) && l.every((x) => x.n === had.n[i++])) && i === had.n.length) { had.v = v; return had; } }
   const [roads, fences, sites] = of; const m: Lines = { v, land: v.land, of, n: of.flatMap((l) => l.map((x) => x.n)), ways: [], pales: new Map(), downs: new Map() }; const ways = new Map<Cell, Way>(); const pales = new Map<Cell, FenceCell>(); for (const x of sites) if (isDown(x)) m.downs.set(String(x.n.down) as ThingId, x);
+  const turn = (c: Cell): { turn?: 1 | 2 } => { const is = (d: number): boolean => ways.has(c + d) && ways.get(c + d) !== 'gone'; const l = is(1) || is(-1), u = is(WIDE) || is(-WIDE); return ways.has(c) && l !== u ? { turn: l ? 2 : 1 } : {}; }; // a gate stands across the road
   /** How many of its cells are out already, or -1 when nobody takes it down. */
   const out = (x: Thing): number => { const y = m.downs.get(x.id); return y ? Number(y.n.built ?? 0) : -1; };
   for (const x of [...roads].sort((a, b) => Number(!!a.n.stone) - Number(!!b.n.stone))) { const k = out(x); const is = x.n.stone ? 'stone' : 'earth'; cellsOf(x).forEach((c, i) => ways.set(c, k < 0 ? is : i < k ? 'gone' : `${is}-off`)); }
   for (const x of sites) if (isLine(x) && !isDown(x) && builtOf(x) !== 'fence') { const n = Number(x.n.built ?? 0); const k = out(x); const stone = builtOf(x) === 'stone'; cellsOf(x).forEach((c, i) => { if (i < k) { if (!ways.has(c)) ways.set(c, 'gone'); } else if (i < n) ways.set(c, `${stone ? 'stone' : 'earth'}${k < 0 ? '' : '-off'}`); else if (k < 0) ways.set(c, stone ? 'mark-stone' : 'mark'); }); }
-  const fence = (x: Thing, n: number): void => { const k = out(x); const gates = typeof x.n.gates === 'string' && x.n.gates ? x.n.gates.split(',').map(Number) : []; cellsOf(x).forEach((c, i) => { if (i < k) pales.set(c, { is: 'gone' }); else if (i < n || k < 0) pales.set(c, { is: i >= n ? 'mark' : k < 0 ? 'up' : 'off', gate: gates.includes(c) }); }); };
+  const fence = (x: Thing, n: number): void => { const k = out(x); const gates = typeof x.n.gates === 'string' && x.n.gates ? x.n.gates.split(',').map(Number) : []; cellsOf(x).forEach((c, i) => { if (i < k) pales.set(c, { is: 'gone' }); else if (i < n || k < 0) pales.set(c, { is: i >= n ? 'mark' : k < 0 ? 'up' : 'off', ...(gates.includes(c) ? { gate: true, ...turn(c) } : {}) }); }); };
   const pale = sites.filter((x) => isLine(x) && !isDown(x) && builtOf(x) === 'fence'); for (const x of pale) fence(x, Number(x.n.built ?? 0)); for (const x of fences) fence(x, Infinity); for (const x of [...pale, ...fences]) m.pales.set(x.id, fenceStamps(cellsOf(x), pales));
   m.ways = wayStamps(ways); lined.set(v.w, m); return m;
 }
@@ -87,8 +88,8 @@ export function planned(what: Built, at: Cell | readonly Cell[], o: { ok: boolea
   const cells = typeof at === 'number' ? [at] : at; const key = `${what}|${o.ok ? 1 : 0}|${cells.join()}|${o.gates?.join() ?? ''}|${o.bad ?? ''}`; const had = plans.get(key); if (had) return had; const out = plan(what, cells, o); if (plans.size >= 200) plans.delete(plans.keys().next().value!); plans.set(key, out); return out;
 }
 function plan(what: Built, cells: readonly Cell[], { ok, gates = [], bad }: { ok: boolean; gates?: readonly Cell[]; bad?: Cell }): Planned {
-  const t = ok ? 'ok' : 'no'; const dyed = (l: readonly Stamp[]): Stamp[] => l.map(({ pic, x, y }) => ({ pic: tinted(pic, t), x, y })); const flat: Stamp[] = []; const standing: Stamp[] = [];
-  if (what === 'road' || what === 'stone') flat.push(...dyed(wayStamps(new Map(cells.map((c) => [c, what === 'stone' ? 'stone' : 'earth'] as const))))); else if (what === 'fence') standing.push(...dyed(fenceStamps(cells, new Map(cells.map((c) => [c, { is: 'up', gate: gates.includes(c) }] as const)))));
+  const t = ok ? 'ok' : 'no'; const dyed = (l: readonly Stamp[]): Stamp[] => l.map(({ pic, x, y }) => ({ pic: tinted(pic, t), x, y })); const ways = (is: Way): Stamp[] => wayStamps(new Map(cells.map((c) => [c, is] as const))); const flat: Stamp[] = []; const standing: Stamp[] = [];
+  if (what === 'road' || what === 'stone') flat.push(...dyed(ways(what === 'stone' ? 'stone' : 'earth')), ...ways('edge')); else if (what === 'fence') standing.push(...dyed(fenceStamps(cells, new Map(cells.map((c) => [c, { is: 'up', gate: gates.includes(c) }] as const)))));
   else for (const c of cells) { const [x, y] = cellPx(c); const pic = wholePic(what); flat.push({ pic: placePic(ok, pic.w), x, y }); standing.push(...dyed([{ pic, x, y }])); }
   if (bad !== undefined) { const [x, y] = cellPx(bad); flat.push({ pic: badPic(), x, y }); } return { flat, standing };
 }

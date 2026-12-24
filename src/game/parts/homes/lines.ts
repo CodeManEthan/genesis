@@ -6,14 +6,14 @@ import { away, grain, runs, type Seg } from '../../page/way.ts';
 import { HIGH, WIDE, type Cell } from '../../types.ts';
 
 /** Green where it fits, red where it does not: a picture of something that is only drawn on the plan. */
-export const TINT = { ok: ['#2fae74', '#d6ffe4'], no: ['#d8412f', '#ffdcd2'] } as const; export type Tint = keyof typeof TINT;
+export const TINT = { ok: '#2fae74', no: '#d8412f' } as const; export type Tint = keyof typeof TINT;
 /** The same picture in one of the two colours. Its light and dark parts stay. */
-export const tinted = (pic: Pic, t: Tint): Pic => ({ ...pic, key: `${pic.key}|${t}`, draw: (c, x, y) => { pic.draw(c, x, y); c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.52; c.fillStyle = TINT[t][0]; c.fillRect(x - pic.ax, y - pic.ay, pic.w, pic.h); c.restore(); } });
+export const tinted = (pic: Pic, t: Tint): Pic => ({ ...pic, key: `${pic.key}|${t}`, draw: (c, x, y) => { pic.draw(c, x, y); c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.52; c.fillStyle = TINT[t]; c.fillRect(x - pic.ax, y - pic.ay, pic.w, pic.h); c.restore(); } });
 
 /* ---- roads ---- */
-/** What a road is on one cell: earth, pebbles; marked to be earth, or to get pebbles; earth or pebbles on their way out; and where it was until now. */
-export type Way = 'earth' | 'stone' | 'mark' | 'mark-stone' | 'earth-off' | 'stone-off' | 'gone';
-const WAYS: readonly Way[] = ['earth', 'stone', 'mark', 'mark-stone', 'earth-off', 'stone-off', 'gone'];
+/** What a road is on one cell: earth, pebbles; marked to be earth, or to get pebbles; earth or pebbles on their way out; and where it was until now. `edge`: a pale line round it and nothing else, for the plan. */
+export type Way = 'earth' | 'stone' | 'mark' | 'mark-stone' | 'earth-off' | 'stone-off' | 'gone' | 'edge';
+const WAYS: readonly Way[] = ['earth', 'stone', 'mark', 'mark-stone', 'earth-off', 'stone-off', 'gone', 'edge'];
 const PATCH = 8; const N = PATCH + 4; // cells along a side of one picture, and with two more all round, which bend the line at its edge
 const R = 0.6; // cells from its middle to its edge
 const EARTH = { rim: mix(PAL.grassEdge, PAL.dirt, 0.45), edge: PAL.dirtEdge, body: PAL.dirt, pale: PAL.dirtPale } as const;
@@ -41,17 +41,18 @@ function cobbles(c: Ctx, x: number, y: number, w: number, h: number, X0: number,
 }
 /** The way in one square of 8 cells by 8. `of`: what it is on a cell of the land. */
 export function wayPic(pu: number, pv: number, of: (u: number, v: number) => Way | undefined): Pic {
-  const on: number[] = []; let key = ''; let nib = 0; for (let i = 0; i < N * N; i++) { const k = of(pu - 2 + (i % N), pv - 2 + Math.floor(i / N)); on[i] = k ? WAYS.indexOf(k) + 1 : 0; nib = nib * 8 + on[i]; if (i % 4 === 3) { key += `${nib.toString(36)}.`; nib = 0; } }
+  const on: number[] = []; let key = ''; let nib = 0; for (let i = 0; i < N * N; i++) { const k = of(pu - 2 + (i % N), pv - 2 + Math.floor(i / N)); on[i] = k ? WAYS.indexOf(k) + 1 : 0; nib = nib * 16 + on[i]; if (i % 4 === 3) { key += `${nib.toString(36)}.`; nib = 0; } }
   const w = PATCH * CW, h = PATCH * CH; return { key: `homes/way|${pu},${pv}|${key}`, w, h, ax: 0, ay: 0, draw: (c, x, y) => {
-    const X0 = pu * CW, Y0 = pv * CH; const has = (...l: Way[]): Far | null => { const n = l.map((k) => WAYS.indexOf(k) + 1); if (!on.some((k) => n.includes(k))) return null; const at = (u: number, v: number): number => (u >= 0 && v >= 0 && u < N && v < N ? on[v * N + u] : 0); const near = middle((u, v) => n.includes(at(u, v)), (u, v) => at(u, v) > 0 && at(u, v) < WAYS.length, pu - 2, pv - 2); return (X, Y) => { const u = (X - X0 + 0.5) / CW + 2, v = (Y - Y0 + 0.5) / CH + 2; const l1 = near[Math.floor(v) * N + Math.floor(u)]; return l1?.length ? away(l1, u, v) : 9; }; };
+    const X0 = pu * CW, Y0 = pv * CH; const has = (...l: Way[]): Far | null => { const n = l.map((k) => WAYS.indexOf(k) + 1); if (!on.some((k) => n.includes(k))) return null; const at = (u: number, v: number): number => (u >= 0 && v >= 0 && u < N && v < N ? on[v * N + u] : 0); const near = middle((u, v) => n.includes(at(u, v)), (u, v) => at(u, v) > 0 && at(u, v) !== WAYS.indexOf('gone') + 1, pu - 2, pv - 2); return (X, Y) => { const u = (X - X0 + 0.5) / CW + 2, v = (Y - Y0 + 0.5) / CH + 2; const l1 = near[Math.floor(v) * N + Math.floor(u)]; return l1?.length ? away(l1, u, v) : 9; }; };
     const cellOf = (X: number, Y: number): Way | undefined => WAYS[on[(Math.floor((Y - Y0) / CH) + 2) * N + Math.floor((X - X0) / CW) + 2] - 1];
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const paint = (far: Far, col: (d: number, X: number, Y: number) => string | null): void => runs(c, x, y, w, h, (i, j) => { const d = far(X0 + i, Y0 + j); return d < 9 ? col(d, X0 + i, Y0 + j) : null; });
+    const edge = has('edge'); if (edge) paint(edge, (d) => (d < R + 0.1 && d > R - 0.06 ? CHALK : null));
     const gone = has('gone'); if (gone) paint(gone, (d, X, Y) => (d < R && grain(X >> 1, Y, 51) > 0.8 ? (grain(X, Y, 52) > 0.5 ? EARTH.rim : EARTH.edge) : null));
     const laid = has('earth', 'stone', 'mark-stone', 'earth-off', 'stone-off'); if (laid) paint(laid, earth);
     const stone = has('stone', 'stone-off'); if (stone) { paint(stone, (d, X, Y) => { const e = d + (grain(X >> 2, Y >> 1, 3) - 0.5) * 0.12; return e > R + 0.08 ? null : e > R ? BED.rim : e > R - 0.08 ? BED.edge : BED.body; }); cobbles(c, x, y, w, h, X0, Y0, stone); }
     const off = has('earth-off', 'stone-off'); if (off) paint(off, (d, X, Y) => (d < R - 0.1 && cellOf(X, Y)?.endsWith('-off') && (((X + Y * 2) % 12) + 12) % 12 < 3 && grain(X >> 2, Y >> 1, 53) > 0.25 ? '#7d5a3f' : null)); // dug up in furrows
-    const mark = has('mark', 'mark-stone'); if (mark) {
-      paint(mark, (d, X, Y) => { const here = cellOf(X, Y); if (d > R + 0.04 || (laid && !here?.startsWith('mark') && laid(X, Y) < R + 0.1)) return null; if (d > R - 0.09) return (((X + Y * 2) % 9) + 9) % 9 < 5 ? CHALK : null; return here === 'mark-stone' ? null : (X + Y) & 1 ? 'rgba(214,172,125,0.6)' : 'rgba(253,248,238,0.22)'; }); if (has('mark-stone')) cobbles(c, x, y, w, h, X0, Y0, (X, Y) => (cellOf(X, Y) === 'mark-stone' && mark(X, Y) < R - 0.12 ? 0 : 9), 0.16);
+    const mark = has('mark', 'mark-stone'); if (mark) { const other = has('earth', 'stone', 'earth-off', 'stone-off'); const over = has('mark-stone');
+      paint(mark, (d, X, Y) => { if (d > R + 0.04 || (other && other(X, Y) < R + 0.04 && !cellOf(X, Y)?.startsWith('mark'))) return null; if (d > R - 0.09) return (((X + Y * 2) % 9) + 9) % 9 < 5 ? CHALK : null; return over && over(X, Y) <= d ? null : (X + Y) & 1 ? 'rgba(214,172,125,0.6)' : 'rgba(253,248,238,0.22)'; }); if (over) cobbles(c, x, y, w, h, X0, Y0, (X, Y) => (cellOf(X, Y) === 'mark-stone' && over(X, Y) < R - 0.12 ? 0 : 9), 0.16);
     }
     c.restore();
   } };
@@ -66,29 +67,31 @@ export function wayStamps(cells: ReadonlyMap<Cell, Way>): Stamp[] {
 /* ---- fences ---- */
 /** What a fence is on one cell: there, only marked, on its way out, or taken out until now. */
 export type Pale = 'up' | 'mark' | 'off' | 'gone';
-export interface FenceCell { is: Pale; gate?: boolean }
+export interface FenceCell { is: Pale; gate?: boolean; turn?: 1 | 2 } // turn: which way a gate stands, where a road goes through it: 1 across the screen, 2 up and down it
 const BARK = '#7a5237'; const STICK = '#a9794a'; const PEEL = '#cfa06a'; const BUTT = '#efd6a6'; const NEW = '#d8b06f'; const STRING = '#fdf8ee';
 const line = (c: Ctx, x0: number, y0: number, x1: number, y1: number, w: number, h: number, col: string): void => { const n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) rect(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, h, col); };
 /** A pole laid from post to post. */
 const pole = (c: Ctx, x0: number, y0: number, x1: number, y1: number): void => { line(c, x0, y0 + 1, x1, y1 + 1, 1, 2, BARK); line(c, x0, y0, x1, y1, 1, 2, STICK); line(c, x0, y0, x1, y1, 1, 1, PEEL); };
+/** The same seen along it: the upper one on this side of the posts, the lower one on the other, or one would hide the other. */
+const along = (c: Ctx, x: number, y0: number, y1: number, hs: readonly number[]): void => { const n = y1 - y0; for (const h of hs) if (h === hs[0]) { rect(c, x - 3, y0 - h, 1, n, PEEL); rect(c, x - 2, y0 - h, 1, n, BARK); } else { rect(c, x + 2, y0 - h, 1, n, STICK); rect(c, x + 3, y0 - h, 1, n, '#5f3f2c'); } };
 function post(c: Ctx, x: number, y: number, h: number, w = 3, col: string = STICK): void { rect(c, x - (w >> 1), y - h, w, h + 1, col); rect(c, x - (w >> 1), y - h, 1, h + 1, PEEL); rect(c, x - (w >> 1) + w - 1, y - h, 1, h + 1, BARK); rect(c, x - (w >> 1), y - h - 1, w, 1, BUTT); }
-/** One cell of a fence as it is drawn: what goes on from it to each side, how far aside its post stands, and those above and below. */
-interface Bit { is: Pale; gate: 0 | 1 | 2; l: boolean; r: boolean; up: number | null; down: number | null; dx: number; odd: number } // gate: 1 across the screen, 2 up and down it. up, down: where the next post stands, or null
-const nameOf = (b: Bit): string => `${b.is[0]}${b.gate}${Number(b.l)}${Number(b.r)}${b.up ?? '_'}${b.down ?? '_'}/${b.dx}${b.odd}`;
+/** One cell of a fence as it is drawn: what goes on from it to each side, and whether it has a post. */
+interface Bit { is: Pale; gate: 0 | 1 | 2; l: boolean; r: boolean; up: boolean; down: boolean; odd: number; bare: boolean } // gate: 1 across the screen, 2 up and down it. bare: only the poles, and no post
+const nameOf = (b: Bit): string => `${b.is[0]}${b.gate}${Number(b.l)}${Number(b.r)}${Number(b.up)}${Number(b.down)}${b.odd}${b.bare ? 'b' : ''}`;
 /** Its poles and its post, or its peg and string. */
 function drawBit(c: Ctx, x: number, y: number, b: Bit): void {
-  const px = x + b.dx; if (b.is === 'gone') { poly(c, diamond(px, y, 8), PAL.tillDark); rect(c, px - 1, y, 2, 1, '#5f463b'); rect(c, px + 3, y + 1, 2, 1, PAL.till); return; }
+  if (b.is === 'gone') { poly(c, diamond(x, y, 8), PAL.tillDark); rect(c, x - 1, y, 2, 1, '#5f463b'); rect(c, x + 3, y + 1, 2, 1, PAL.till); return; }
   if (b.is === 'mark') { // a peg on each cell, and a string from one to the next
-    const s = (x1: number, y1: number): void => line(c, px, y - 5, x1, y1 - 5, 1, 1, STRING); if (b.up !== null) s(x + (b.dx + b.up) / 2, y - 4); if (b.l) s(x - 8, y); if (b.r) s(x + 7, y); if (b.down !== null) s(x + (b.dx + b.down) / 2, y + 4);
+    const s = (x1: number, y1: number): void => line(c, x, y - 5, x1, y1 - 5, 1, 1, STRING); if (b.up) s(x, y - 4); if (b.l) s(x - 8, y); if (b.r) s(x + 7, y); if (b.down) s(x, y + 4);
     if (b.gate) { for (const [dx, dy] of b.gate === 1 ? [[-6, 0], [6, 0]] : [[-2, -3], [2, 4]]) { rect(c, x + dx - 1, y + dy - 11, 2, 12, STICK); rect(c, x + dx - 1, y + dy - 11, 1, 12, BUTT); rect(c, x + dx - 1, y + dy - 12, 5, 3, NEW); } return; }
-    rect(c, px - 2, y + 1, 5, 1, PAL.shadow); rect(c, px - 1, y - 7, 2, 8, STICK); rect(c, px - 1, y - 7, 1, 8, PEEL); rect(c, px - 1, y - 8, 2, 2, BUTT); return;
+    rect(c, x - 2, y + 1, 5, 1, PAL.shadow); rect(c, x - 1, y - 7, 2, 8, STICK); rect(c, x - 1, y - 7, 1, 8, PEEL); rect(c, x - 1, y - 8, 2, 2, BUTT); return;
   }
-  const off = b.is === 'off'; const links = Number(b.l) + Number(b.r) + Number(b.up !== null) + Number(b.down !== null); const end = links < 2; const rails = off ? [4] : [10, 5];
-  if (b.up !== null) for (const h of rails) pole(c, px, y - h, x + (b.dx + b.up) / 2, y - 4 - h);
-  rect(c, x - (b.l ? 8 : 1), y + 1, (b.l ? 8 : 1) + (b.r ? 8 : 1), 2, PAL.shadow); poly(c, diamond(px + 2, y + 1, 12), PAL.shadow); const sag = b.odd && !off ? 1 : 0;
-  if (b.gate !== 1) { if (b.l) for (const h of rails) pole(c, x - 8, y - h, px, y - h - sag); if (b.r) for (const h of rails) pole(c, px, y - h - sag, x + 7, y - h + (off ? 3 : 0)); }
-  if (!b.gate) { if (end && !off) { const away1 = b.r ? -1 : b.l ? 1 : 1; line(c, px + away1 * 7, y, px, y - 9, 2, 2, BARK); line(c, px + away1 * 7, y - 1, px, y - 10, 1, 1, PEEL); } const h = (end ? 16 : 13) + b.odd - (off ? 2 : 0); post(c, px, y, h, end ? 4 : 3); if (end && !off) { rect(c, px - 2, y - 12, 4, 2, BUTT); } else if (!off) for (const r of rails) rect(c, px - 1, y - r, 3, 1, BUTT); /* where the poles are tied on */ }
-  if (b.down !== null) for (const h of rails) pole(c, px, y - h, x + (b.dx + b.down) / 2, y + 4 - h);
+  const off = b.is === 'off'; const links = Number(b.l) + Number(b.r) + Number(b.up) + Number(b.down); const end = links < 2; const rails = off ? [4] : [10, 5];
+  const y0 = y - (b.up ? 4 : 0), y1 = y + (b.down ? 4 : 0); if (y1 > y0) rect(c, x + 3, y0 + 1, 3, y1 - y0, PAL.shadow); if (b.up) along(c, x, y0, y, rails); if (b.bare) return along(c, x, y, y1, rails);
+  rect(c, x - (b.l ? 8 : 1), y + 1, (b.l ? 8 : 1) + (b.r ? 8 : 1), 2, PAL.shadow); poly(c, diamond(x + 2, y + 1, 12), PAL.shadow); const sag = b.odd && !off ? 1 : 0;
+  if (b.gate !== 1) { if (b.l) for (const h of rails) pole(c, x - 8, y - h, x, y - h - sag); if (b.r) for (const h of rails) pole(c, x, y - h - sag, x + 7, y - h + (off ? 3 : 0)); }
+  if (!b.gate) { if (end && !off) { const away1 = b.r ? -1 : 1; line(c, x + away1 * 7, y, x, y - 9, 2, 2, BARK); line(c, x + away1 * 7, y - 1, x, y - 10, 1, 1, PEEL); } const h = (end ? 16 : 13) + b.odd - (off ? 2 : 0); post(c, x, y, h, end ? 4 : 3); if (end && !off) { rect(c, x - 2, y - 12, 4, 2, BUTT); } else if (!off && (b.l || b.r)) for (const r of rails) rect(c, x - 1, y - r, 3, 1, BUTT); /* where the poles are tied on */ }
+  if (b.down) along(c, x, y, y1, rails);
 }
 /** The leaf between two tall posts, shut or swung open for somebody who goes through. */
 function drawGate(c: Ctx, x: number, y: number, across: boolean, open: boolean): void {
@@ -96,7 +99,7 @@ function drawGate(c: Ctx, x: number, y: number, across: boolean, open: boolean):
   /* boards from one post to the other, a slat over them from corner to corner */
   const leaf = (x0: number, y0: number, x1: number, y1: number): void => { const n = Math.max(1, Math.abs(x1 - x0)); for (let i = 0; i <= n; i++) { const px = x0 + Math.sign(x1 - x0) * i, py = Math.round(y0 + ((y1 - y0) * i) / n); const gap = i % 4 === 3; rect(c, px, py - 14, 1, 13, gap ? BARK : NEW); if (!gap) rect(c, px, py - 14, 1, 1, BUTT); for (const h of [12, 4]) rect(c, px, py - h, 1, 2, '#94653f'); const k = Math.round((i / n) * 6); rect(c, px, py - 5 - k, 1, 2, '#94653f'); } };
   if (across) { tall(x - 7, y); if (open) leaf(x - 5, y, x - 1, y - 7); else leaf(x - 5, y, x + 4, y); tall(x + 7, y); return; }
-  tall(x - 3, y - 4); if (open) leaf(x + 3, y + 4, x + 12, y + 1); else leaf(x - 2, y - 3, x + 2, y + 3); tall(x + 3, y + 5);
+  tall(x - 4, y - 5); if (open) leaf(x + 6, y + 4, x + 15, y + 1); else leaf(x - 2, y - 4, x + 3, y + 3); tall(x + 4, y + 5);
 }
 /** A piece of a fence: cells of one row that look alike, from the left. */
 const rowPic = (l: readonly Bit[]): Pic => ({ key: `homes/pale|${l.map(nameOf).join()}`, w: l.length * CW + 32, h: 48, ax: 24, ay: 32, draw: (c, x, y) => l.forEach((b, i) => drawBit(c, x + i * CW, y, b)) });
@@ -106,8 +109,8 @@ export interface FenceStamp extends Stamp { open?: Stamp; cell?: Cell }
 /** Some cells of a fence as pictures, joined to all others there are. */
 export function fenceStamps(cells: readonly Cell[], all: ReadonlyMap<Cell, FenceCell>): FenceStamp[] {
   const whole = (c: Cell): boolean => { const k = all.get(c); return !!k && k.is !== 'gone'; }; const joins = (a: Cell, b: Cell): boolean => whole(a) && whole(b) && (all.get(a)!.is === 'mark') === (all.get(b)!.is === 'mark'); // string goes to pegs, and poles to posts
-  const side = (c: Cell, d: 1 | -1): boolean => { const u = (c % WIDE) + d; return u >= 0 && u < WIDE && joins(c, c + d); }; const aside = (c: Cell): number => (all.get(c)?.gate || side(c, 1) || side(c, -1) || !joins(c, c - WIDE) || !joins(c, c + WIDE) ? 0 : Math.floor(c / WIDE) & 1 ? 2 : -2); // up and down the screen it goes in a zigzag, or one post would hide the next
-  const bit = (c: Cell): Bit => { const k = all.get(c)!; const l = side(c, -1), r = side(c, 1); return { is: k.is, gate: k.gate && k.is !== 'gone' ? (l || r || !(joins(c, c - WIDE) || joins(c, c + WIDE)) ? 1 : 2) : 0, l, r, up: joins(c, c - WIDE) ? aside(c - WIDE) : null, down: joins(c, c + WIDE) ? aside(c + WIDE) : null, dx: aside(c), odd: (c % WIDE) & 1 }; };
+  const side = (c: Cell, d: 1 | -1): boolean => { const u = (c % WIDE) + d; return u >= 0 && u < WIDE && joins(c, c + d); }; const straight = (c: Cell): boolean => !all.get(c)?.gate && !side(c, 1) && !side(c, -1) && joins(c, c - WIDE) && joins(c, c + WIDE); const bare = (c: Cell): boolean => straight(c) && (Math.floor(c / WIDE) & 1) === 1 && straight(c - WIDE) && straight(c + WIDE); // up and down the screen the cells are half as far apart, and every second one has a post
+  const bit = (c: Cell): Bit => { const k = all.get(c)!; const l = side(c, -1), r = side(c, 1), up = joins(c, c - WIDE), down = joins(c, c + WIDE); return { is: k.is, gate: k.gate && k.is !== 'gone' ? k.turn ?? (l || r || !(up || down) ? 1 : 2) : 0, l, r, up, down, odd: (c % WIDE) & 1, bare: bare(c) }; };
   const out: FenceStamp[] = []; let row: Bit[] = []; let from = -1; const end = (): void => { if (row.length) { const [x, y] = cellPx(from); out.push({ pic: rowPic(row), x, y }); } row = []; };
   let last = -9; for (const c of [...cells].sort((a, b) => a - b)) { if (!all.has(c)) continue; const b = bit(c); if (b.gate) { end(); const [x, y] = cellPx(c); out.push({ pic: gatePic(b, false), x, y, cell: c, ...(b.is === 'mark' ? {} : { open: { pic: gatePic(b, true), x, y } }) }); last = -9; continue; } if (c !== last + 1 || !side(c, -1)) { end(); from = c; } row.push(b); last = c; } end(); return out;
 }
