@@ -1354,7 +1354,12 @@ Two people begin with nothing: see [the beginning](beginning.md). Below is which
 | life: a house begun again | Nothing is there when it is begun or begun again | The start has nothing |
 | life: nobody left | The two who come begin with nothing | The same |
 
-No limit was loosened.
+| hands: an empty basket, a basket full of stone, before they have met | New, 24 valleys each, looked at, far and closed. Sticks alone lie 28 hours at most, anything else 36 | With an empty basket 15 of 24 fail on the code before. The one with stone held there too: it only keeps it so |
+| work: a full basket for a week | In every second valley stones take all the room. Sticks alone have a limit of their own, 28 hours; anything else 36, was 48 | 13 of 24 fail on the code before |
+| work: a full basket for a week, what is in it | Looked at at 19 on the last evening, was at 7. The limit of 5 is the same | At 7 breakfast and the fires of the night are out of it: valley 16 has 9.9 of 10 all day and 4.9 at 7 |
+| river: the tall tree; wolves: the four ways | The seed is not lost with a full pocket when nobody steers them | It could not be lost before either, see below |
+
+No other limit was loosened.
 
 #### Small rules taken
 
@@ -1369,6 +1374,10 @@ No limit was loosened.
 - **Sticks beside a fire for the night** lie on the ground (`night`): they are laid there to be burnt.
 - **Food and meat are fetched from the landing and the narrows too.** Only what a raft or a bridge is made of is left lying there.
 - **Stoke the fire** is what a player does with sticks from the arms to a fire that burns, **Light it again** to one that is out. "Feed the fire" is said by `night` for what lies beside it.
+- **Sticks a night left over are picked up from 6 to 15:** into a store, and where none has room into the arms, up to the four a fire takes. Those at the landing stay, a raft is tied with them; so sticks for a night are not broken off within five cells of it.
+- **Fewer than four sticks stay in the arms** when somebody goes for the fire of the night. They were laid down first, and lay there for a week.
+- **Who has both arms full of food** goes for the sticks of the night only when nobody else near can: the food would lie on the ground.
+- **The seed of a tall or a great tree** always finds a place: whoever has their arms full cannot fell, and with a free arm a seed fits. `felled()` lays it down for everybody now if that should ever change.
 - **Whatever else of the town's lies about** (meat, hides) is brought in by day when there is room; sticks and wood lying by a fire are left for it.
 
 #### Measured
@@ -1422,6 +1431,24 @@ New rows: the first day; everything that can be marked; the only basket taken aw
 - What is taken away gives nothing back. A wooden store, a house and a cart cannot be taken away.
 - Without a barrel nobody goes thirsty who is on a trip, on the way with a squad, down, or lives more than 1,500 ticks from water.
 - A mark reached only through the shallows gets no tasks; whoever is steered can still bring what it takes.
+
+#### Five faults a second player found around building
+
+| Row (new) | What it looks at; all five fail on the code before |
+| --- | --- |
+| homes: what is put into a house stays there | "Pick up wood" takes nothing out of a mark; a pile beside it can still be picked up |
+| homes: how much of what is missing | With 11 of 12 it says "1 wood still missing"; for sticks that nobody has it leads to a bush where they come off; "Needs sticks" says, when pressed, that they come off any bush |
+| homes: one at a house, and why it takes long | The bar runs once for each piece; tired, in the dark and "Two are quicker than one" are said, and only when they are so |
+| homes: wood from every side of a house | "Add wood" from every open cell within two cells and a half of a wall or the door (810 cells) |
+| homes: sticks off any bush | "Break off sticks" in and beside every lone bush, not only in the woods |
+
+| Row (changed) | Changed | Reason |
+| --- | --- | --- |
+| homes: what the story says; river: the line of the story | The keys are `to-bush` and `go-on-short` | The lines are new |
+| page: a house is counted by its pieces (was: as a whole) | The bar may start again with the next piece, never within one; and why it takes long has to be there | The bar runs for each piece |
+| hands: every offer | Sticks broken off are four more than before, up to eight, were four in all | It is offered beside a bush by a fire now, with five in the arms already |
+
+Small rules taken: whoever stands up to 5.6 cells from the middle of a house takes the last steps by themselves, to add wood and to build. What was put into a mark cannot be taken out again; "Take the mark away", as long as nothing is built, still lays it down there. Beside a lone bush with full hands there is no gray button. Berries are still only picked in the woods.
 
 ### Night, river, wolves, boar, traits
 
@@ -1496,9 +1523,12 @@ All rows of `work`, `jobs` and `lead` that are about something else than the beg
 | laws: on a trip through an absence | On this bank only, with cooked food | Over the river wolves threaten whoever waits, closed or open; raw meat is no meal |
 | lib: meals against portions | Somebody who joins in the same answer is passed over | It threw at the beginning, where the two only just come |
 | tidy: new | No part has its own choice of what closed hours change | It is said in `closed.ts` alone |
+| work: a shelter and a store, marked with bare hands | Limit from 120 to 36 hours | It passed while the last piece of the store waited three days beside wood. On the code before the change 5 of 16 valleys pass, now 16 |
 
 #### Small rules taken
 
+- **Full arms and a site that lacks wood**, in a camp without a store: all but the food is laid by the fire, where it is burnt at night, and the wood is fetched. It is only done when there is wood to be had.
+- **What is in the arms takes room in a store, not at a site.** Whoever had one food in the arms was reckoned to have no use for the one piece of wood a site still lacked, even with an arm free. That was most of the waiting.
 - **One in four has an axe**, at most, by themselves, one being made at a time; more when somebody makes them by hand.
 - **A store is full for keeps at 17 of 20** of its room; a basket keeps a fifth free. The rest is for tools and for what is on its way out.
 - **Up to eight seeds in a pocket** are no reason to walk to a store.
@@ -1510,12 +1540,13 @@ All rows of `work`, `jobs` and `lead` that are about something else than the beg
 #### Measured
 
 - A full basket for a week, 24 valleys, camps of 2, 5 and 9 people: 4 of room on the ground at most, for 24 hours at most, in all 24.
-- An axe: 3 in a camp after two days. A shelter and a store marked with bare hands stand after 48 hours, half of them.
+- An axe: 3 in a camp after two days. A shelter and a store marked with bare hands stand after 9 hours, half of them, and after 25 at the latest, in 16 valleys; before, the latest took 96.
 - Rough houses in a town of thirty on day 64: 7 of 481 in 40 valleys. A few hours earlier, before the last joining and before looking for work at a site was put in order: 530 of 584; which of the two did it was not looked into. The hunters among them, with a fire kept: 6.5; without one 2.7.
 - Speed, for ourselves and with other things running: the big world takes about one and a half times what it took at 5de0f90. `work` itself takes about a fifth more. 22% of the people there rest, before 14%, and whoever rests is asked more often.
 
 #### Left open
 
+- The big world has one house marked in each town where it had three. That was changed while the speed was being worked on, and it makes the measure lighter: numbers from before and after it cannot be compared.
 - **Speed.** It is above a tenth more. What is left lies mostly outside `work`: the evening and the night cost about twice what they did.
 - `homes/drink` copies the whole record of who drank each time somebody drinks: slow for thousands without barrels.
 
@@ -1558,3 +1589,14 @@ Rows on frames were run while other work held the machine (load about 21 on 4 co
 
 New rows, each failing on the code before: "beside what is being built: wood, building, and then trees" (0 of 30), "what takes away is only behind More" (1 of 30), "a bed in a house, then a shelter, then a fire" (0 of 20), "nothing is hidden behind a house" (0 of 20).
 New rows on the page, not run on the code before: "the evening, from a card and in words", "berries that are eaten as they are picked are said".
+
+#### After a second person had played the first two days
+
+| Row | Now | Why |
+| --- | --- | --- |
+| page: the first day | the two have met before the berries are spoken of; before that no line may speak of a mark | the ring is on the other one until then |
+| page: the wording of the food | "0 meals, next dawn takes 2" | was "2 needed at dawn", which read like a loss |
+| page: keys alone | the key for putting down is chosen by what is put down | tree seeds have a "Put down" of their own, and it can stand first |
+| wolves: the four ways | no line about the far woods before a house stands | it came on the first day |
+
+New rows: life "the other one by name, red only when it is late, and who went without"; homes "from dusk on: food, a roof or a fire, sleep, and no building"; page "a ring belongs to the line that is read, and what they get is said"; and in buttons, inside "where it is needed before the ground": a button that goes and comes back within twenty seconds has its old place.
