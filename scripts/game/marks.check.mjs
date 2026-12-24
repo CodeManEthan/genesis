@@ -1,5 +1,6 @@
 // The plan of a town without the page: the order of the marks, the entry, roads and fences, taking down.
-// `node scripts/game/marks.check.mjs [part of a row's name]`, after a build. `forty` for a town of about forty marks in 100 valleys lived far away, `watched` for ten of them near; `forty:1-25` for some of them.
+// `node scripts/game/marks.check.mjs [part of a row's name]`, after a build. `far` for a town of about forty marks in 100 valleys lived far away, `watched` for ten of them near; `far 1-25` for some of them.
+import { isMainThread } from 'node:worker_threads';
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
 import { Settled, T, mark } from './settled.mjs';
 import { cutter, empty, fence, marksOf, ringed, road, spots, townOf } from './drawn.mjs';
@@ -186,7 +187,7 @@ const forty = (near) => (seed) => {
   const a = lived(seed, near, true); if (!a.n.fence) return { bad: 'no closed fence' }; if (a.n.house < 3) return { bad: `${a.n.house} houses` }; if (a.at !== a.marks) return { bad: `${a.at} marks of ${a.marks}` }; if (a.day === null) return { bad: `not built in 40 days: ${a.left.slice(0, 3)}` }; if (a.cut || a.lost) return { bad: a.cut ?? a.lost };
   drawn0 = Math.max(a.day + 3, 10); const b = lived(seed, near, false); return a.missed > b.missed ? { bad: `${a.missed} went hungry, ${b.missed} without a plan` } : { day: a.day, marks: a.marks, houses: a.n.house, hungry: a.missed, without: b.missed };
 };
-const only = process.argv.slice(2).find((x) => /^\d+-\d+$/.test(x))?.split('-').map(Number); const some = (f) => (seed) => (only && (seed < only[0] || seed > only[1]) ? { out: 1 } : f(seed));
+const LONG = { far: 'forty marks, lived far away', watched: 'forty marks, watched' }; if (isMainThread && process.argv[3]) process.env.VALLEYS = process.argv[3]; const only = process.env.VALLEYS?.split('-').map(Number); const some = (f) => (seed) => (only && (seed < only[0] || seed > only[1]) ? { out: 1 } : f(seed));
 
 const skips = (l) => { const n = l.filter((x) => x.skip).length; return n ? `${n} without the ground for it.` : ''; }; const list = [
   ['the order: put first leads, then the number, so many at once', 12, order, (l) => `Withies in ${Math.max(...l.map((x) => x.most ?? 0))} marks at most. ${skips(l)}`],
@@ -212,5 +213,6 @@ const skips = (l) => { const n = l.filter((x) => x.skip).length; return n ? `${n
 ];
 const told = (l0) => { const l = l0.filter((x) => !x.out); return l.length ? `${l.length} valleys, ${Math.min(...l.map((x) => x.marks ?? 99))} to ${Math.max(...l.map((x) => x.marks ?? 0))} marks, all of it stands after ${middle(l.map((x) => x.day ?? 99))} days, the last after ${Math.max(...l.map((x) => x.day ?? 0))}.` : ''; };
 const long = [['forty marks, lived far away', 100, some(forty(false)), told], ['forty marks, watched', 10, some(forty(true)), told]];
-if (process.argv[2]?.match(/^\d/)) process.argv.splice(2, 1);
-rows(import.meta.url, process.argv[2]?.match(/^(forty|watched)/) || process.argv.includes('all') ? long : list);
+/* the workers know nothing of what was asked for: the list is the same for all, and the valleys are told by the environment */
+if (isMainThread) { const word = process.argv[2]; if (!word) process.argv[2] = list.map((x) => x[0]).join('|'); else if (LONG[word]) process.argv[2] = LONG[word]; }
+rows(import.meta.url, [...list, ...long]);

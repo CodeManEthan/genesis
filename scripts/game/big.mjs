@@ -2,6 +2,7 @@
 //   node scripts/game/big.mjs             nothing else should be running
 //   node scripts/game/big.mjs crowd       those with this word in their name
 import { G, middle, most, parts, share, strayed, tangled, unmet } from './lib.mjs';
+import { cutter, empty, fence, road, spots } from './drawn.mjs';
 
 const want = process.argv.slice(2); let ok = true; const HOUR = G.HOUR; const ms = (n) => (Number.isInteger(n) ? String(n) : n < 1 ? n.toFixed(2) : n < 10 ? n.toFixed(1) : String(Math.round(n)));
 /** One line: each number with the limit it must stay under, or none when it is only written down. */
@@ -36,6 +37,18 @@ scene('the world of 5,000', (name) => {
 for (const [name, make, hard] of [['500 in one spot in squads', (at) => G.squads(parts, 500, at), true], ['a crowd of 100, each at their own work', (at) => G.ownWork(parts, 100, at), true], ['a crowd of 500, each at their own work', (at) => G.ownWork(parts, 500, at), false]]) for (const [when, at] of [['by day', G.NOON], ['in deep night', G.DEEP_NIGHT]]) scene(`${name}, ${when}`, (n) => {
   const s = make(at); G.live(s.world, s.log, s.world.t + 40, s.parts, s.bag); const { plain, hours } = ticks(s, 2400); const there = gathered(s, 15); const cap = (x) => (hard ? x : undefined);
   say(n, [['a tick, half', middle(plain), cap(1)], ['99 in 100', share(plain, 0.99), cap(4)], ['the beginning of an hour', most(hours), cap(16)], ['still there', there, undefined, `of ${s.crowd.length}`]], wrong(s) || (there < s.crowd.length * 0.9 ? 'the crowd went away' : ''));
+});
+
+/** The same crowd with a town drawn round it: so many marks, a road and a fence that stand already, or none of it. Lived in turn, a stretch each, so that whatever else the machine does falls on all of them. */
+function drawn(marks) {
+  const s = G.ownWork(parts, 100, G.NOON); if (!marks) return { s, n: 0 }; const w = s.world; const t = w.towns[w.people[s.crowd[0]].town]; const heart = G.heartOf(w, t); const send = (d) => G.live(w, [{ t: w.t, by: 'u1', k: 'homes/plan', d }], w.t + 1, s.parts, s.bag); const sites = () => G.thingsOf(w, s.land, 'homes/site').filter((x) => x.town === t.id);
+  const lines = empty(s.land); const f = fence(w, lines, heart, cutter(w, s.land, s.bag), [[10, 18], [10, 30], [6, 40]]); road(w, lines, heart, 20); send(lines); for (const x of sites()) { const k = x.kind && G.builtOf(x); const cells = G.cellsOf(x); G.apply(w, 'homes', [{ do: 'gone', id: x.id }, { do: 'thing', kind: `homes/${k}`, land: s.land, at: x.at, more: { town: t.id, n: { cells: x.n.cells, line: x.n.line, ...(x.n.gates ? { gates: x.n.gates } : {}) }, ...(k === 'road' ? { way: { cells, pace: 125, cart: 1, beast: 1 } } : { shut: cells.filter((c) => !String(x.n.gates ?? '').split(',').includes(String(c))), ...(x.n.gates ? { bars: x.n.gates.split(',').map(Number) } : {}) }) } }], s.bag); }
+  const d = empty(s.land); for (const [what, n] of [['house', 4], ['store', 4], ['barrel', 8], ['shelter', 8], ['sign', 16]]) spots(w, d, what, Math.min(n, marks - d.put.length), heart, { far: 24 }); send(d); return { s, n: sites().length, fence: !!f };
+}
+scene('a crowd of 100 in a town with forty marks, a road and a fence', (name) => {
+  const all = [0, 3, 40].map((n) => { const x = drawn(n); G.live(x.s.world, x.s.log, x.s.world.t + 60, x.s.parts, x.s.bag); return { ...x, plain: [], hours: [] }; }); for (let k = 0; k < 40; k++) for (let i = 0; i < 3; i++) { const x = all[(k + i) % 3]; const { plain, hours } = ticks(x.s, 60); x.plain.push(...plain); x.hours.push(...hours); }
+  const [none, three, forty] = all; const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length; const calm = (l) => mean([...l].sort((a, b) => a - b).slice(0, Math.floor(l.length * 0.98))); /* without the few ticks in which the machine was at something else */
+  say(name, [['a tick, half', middle(forty.plain), 1], ['99 in 100', share(forty.plain, 0.99), 4], ['without them', share(none.plain, 0.99)], ['the beginning of an hour', most(forty.hours), 16], ['forty marks against three, a tick', calm(forty.plain) / calm(three.plain), 1.1, 'times']], wrong(forty.s) || wrong(three.s) || (forty.n < 38 || three.n !== 3 || !forty.fence ? `${forty.n} and ${three.n} marks, ${forty.fence ? 'a' : 'no'} fence` : ''));
 });
 
 scene('200 in thirteen squads, one line, walking', (name) => { const s = G.oneLine(parts, G.NOON); G.live(s.world, s.log, s.world.t + 40, s.parts, s.bag); const l = []; for (let k = 0; k < 120; k++) l.push(timed(() => G.live(s.world, s.log, s.world.t + 20, s.parts, s.bag)) / 20); say(name, [['a tick, the worst second', most(l), 4], ['half', middle(l)]], wrong(s)); });
