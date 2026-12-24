@@ -927,10 +927,10 @@ export function tick(w: World, entries: readonly Entry[], bag: Bag): void {
 /** Live from where `w` stands through a run of the log, up to tick `to`. Changes `w`; clone it first to keep it. */
 export function live(w: World, log: readonly Entry[], to: Tick, parts: readonly Part[], bag: Bag = { parts, refused: [], flow: {} }): Bag {
   let i = 0; while (i < log.length && log[i].t < w.t) i++;
-  living(w, () => { while (w.t < to) { // an entry at tick `to` belongs to the next run
+  while (w.t < to) { // an entry at tick `to` belongs to the next run
     const now: Entry[] = []; while (i < log.length && log[i].t === w.t) now.push(log[i++]);
-    tick(w, now, bag);
-  } });
+    living(w, () => tick(w, now, bag));
+  }
   return bag;
 }
 export const newWorld = (seed: number, parts: readonly Part[] = []): World => ({ seed, t: 0, away: null, begun: -HOUR, next: 1, rules: Object.fromEntries(parts.map((p) => [p.name, p.version])), lands: {}, towns: {}, people: {}, dead: [], things: {}, squads: {}, trips: {}, done: {}, looks: {}, sightings: [], news: [], slices: {} });
