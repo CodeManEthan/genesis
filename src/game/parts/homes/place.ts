@@ -64,7 +64,7 @@ function small(w: World, land: LandId, c: Cell, lot: Lot, fire: boolean): No | n
   } // nor right behind a house, where nobody would see it
   return null;
 }
-export const barred = (w: World, land: LandId, c: Cell, what: Built, lot: Lot = lotOf(w, land)): No | null => (others.boar.minds(w, land, c) ? 'boar' : BUILDS[what].walls ? walled(w, land, c, lot) : small(w, land, c, lot, what === 'fire'));
+export const barred = (w: World, land: LandId, c: Cell, what: Built, lot: Lot = lotOf(w, land)): No | null => (BUILDS[what].walls ? walled(w, land, c, lot) : small(w, land, c, lot, what === 'fire'));
 
 /* ---- a line over the ground ---- */
 export type Run = 'road' | 'fence';

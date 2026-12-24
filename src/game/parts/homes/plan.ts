@@ -24,11 +24,11 @@ function queue(w: World, t: Town): readonly Thing[] {
 }
 /** How many marks people are at together. */
 function many(w: World, town: TownId): number { const l = peopleOf(w, town); const day = dayOf(w.t); let k = grown.get(l); if (!k || k[0] !== day) { let n = 0; for (const p of l) if (isGrown(w, p)) n++; grown.set(l, k = [day, n]); } return THREE + Math.floor(k[1] / MORE); }
-/** The marks people work at: the first ones in the order that somebody can go on with now. It is the only list of them there is: what is brought, built, gathered for and spoken of follows from it. */
+/** The marks people work at: the first ones in the order that somebody can go on with now. What was put first stands before anything behind it is begun. It is the only list of them there is: what is brought, built, gathered for and spoken of follows from it. */
 export function atWork(w: World, town: TownId): readonly Thing[] {
   const t = w.towns[town]; if (!t) return []; const l = queue(w, t); if (!l.length) return l; const n = many(w, town); const out: Thing[] = []; const heart = heartOf(w, t); let had: Partial<Record<string, boolean>> | null = null;
   for (const x of l) {
-    if (out.length >= n) break; const b = BUILDS[builtOf(x)];
+    if (out.length >= n || (out.length && out[0].n.first && x.n.first !== out[0].n.first)) break; const b = BUILDS[builtOf(x)];
     if (!isDown(x) && perOf(b) && (x.holds?.[b.of] ?? 0) < perOf(b)) { had ??= {}; if (!(had[b.of] ??= others.work.can(w, town, b.of))) continue; } // what it is made of cannot be had
     if (sideOf(w, t.land, x.at) !== sideOf(w, t.land, heart) && !others.river.dry(w, t.land, heart, x.at)) continue; // nobody is sent through the shallows with it
     if (others.boar.minds(w, t.land, x.at)) continue; // nor past the boar
@@ -90,7 +90,7 @@ export function checkPlan(w: World, by: PlayerId, plan: Draft): Checked {
     if (b.line) {
       const what = p.what as Run; if (new Set(l).size !== l.length) { fits.push(none(say('homes/no-way'))); continue; } const no = lineNo(w, land, what, l, lot); if (no) { fits.push(none(say(REASON[no.no]), no.at)); continue; } const off = l.find((c) => sideOf(w, land, c) !== sideOf(w, land, l[0])); if (off !== undefined) { fits.push(none(say('homes/no-water'), off)); continue; }
       marks = what === 'road' ? roadMarks(l, lot) : runsOf(l, (c) => runs(w, land, 'fence', c, lot) !== 'same').flatMap((r) => stretches('fence', r)); if (!marks.length) { fits.push(none(say('homes/no-same'))); continue; }
-    } else { const no = barred(w, land, p.at!, p.what, lot); if (no) { fits.push(none(say(REASON[no]))); continue; } marks = [{ what: p.what, at: p.at! }]; }
+    } else { const no = others.boar.minds(w, land, p.at!) ? 'boar' : barred(w, land, p.at!, p.what, lot); if (no) { fits.push(none(say(REASON[no]))); continue; } marks = [{ what: p.what, at: p.at! }]; }
     const no = far(b.walls ? doorOf(marks[0].at) : marks[0].at); if (no) { fits.push(none(no)); continue; }
     const cost: Goods = {}; for (const m of marks) { const k = BUILDS[m.what]; const n = (m.cells?.length ?? k.n) * perOf(k); if (n) sum(cost, { [k.of]: n }); } fits.push({ no: null, marks, cost, gates: [] }); lot = withMarks(lot, marks.map((m) => asThing(land, m)));
   }

@@ -195,7 +195,7 @@ function offersFor(w: World, p: Person): Offer[] {
   if (isGrown(w, p)) {
     const no = p.pulls ? { key: 'hands/let-go' } as const : null; const rough = others.jobs.makes(w, p.id, 'homes/build') === 'rough';
     WHATS.forEach((what, i) => { const { of, n, plan } = BUILDS[what]; if (!plan) out.push({ act: { kind: 'homes/mark', on: c, need: 20, own: 1, data: i }, say: say(`homes/mark-${what}${rough && (what === 'house' || what === 'cart') ? '-rough' : ''}`), cost: { [of]: n }, make: 'spot', give: { k: 'homes/mark', d: { what } }, ...(no ? { whyNot: no } : {}), rank: no ? 9 : 8 }); });
-    const old = at0(AWAY); if (old && (old.kind !== 'life/store' || old.n.basket)) give('homes/take-away', old.id, { at: old.id }, LAST, say(`homes/away-${old.kind === 'life/store' ? 'basket' : old.kind.slice(6)}`));
+    const old = by.filter((x) => AWAY.includes(x.kind) && apart2(x.at, c) <= 5 && (x.kind !== 'life/store' || x.n.basket)).sort((a, b) => apart2(a.at, c) - apart2(b.at, c))[0]; if (old) give('homes/take-away', old.id, { at: old.id }, LAST, say(`homes/away-${old.kind === 'life/store' ? 'basket' : old.kind.slice(6)}`));
     const sign = by.find((x) => apart2(x.at, c) <= 5 && x.town && x.town !== p.town && !x.trip && w.towns[x.town]?.land === land && (x.kind === 'homes/sign' || (x.kind === 'life/store' && !thingsOf(w, land, 'homes/sign').some((y) => y.town === x.town)))); if (sign && !p.trip) give('homes/live', sign.id, { at: sign.id }, 9);
   }
   return out;
@@ -212,6 +212,8 @@ const dawnAfter = (t: number): number => { let to = t - (t % HOUR) + HOUR; while
 
 /* ---- the work is done ---- */
 const siteAt = (w: World, p: Person, act: Act): Thing | null => { const x = typeof act.on === 'string' ? w.things[act.on] : null; return x?.kind === 'homes/site' && x.land === p.land && reachable(w, p.land, partBy(w, x, placeOf(w, p)), placeOf(w, p), HAND) ? x : null; };
+/** Whoever stands where a fence shuts now is a step beside it. */
+const stepOff = (w: World, land: LandId, shut: readonly Cell[]): Effect[] => peopleIn(w, land).flatMap((q) => { const c = placeOf(w, q); if (!shut.includes(c)) return []; let to: Cell | null = null; for (let dv = -3; dv <= 3; dv++) for (let du = -3; du <= 3; du++) { const x = c + dv * WIDE + du; if (x >= 0 && x < WIDE * HIGH && Math.abs((x % WIDE) - (c % WIDE)) <= 3 && openAt(w, land, x) && !shut.includes(x) && (to === null || apart2(x, c) < apart2(to, c))) to = x; } return to === null ? [] : [{ do: 'move', who: q.id, land, at: to } as const]; });
 /** What stands there once the last piece is in, and whose it is. */
 function stands(w: World, p: Person, x: Thing): Effect[] {
   const what = builtOf(x); const b = BUILDS[what]; const { land, at } = x; const id: ThingId = `x${w.next}`; const by = townBy(w, land, at); const own = whose(w, p, at); const t = own ? w.towns[own] : undefined; const rough = others.jobs.makes(w, p.id, 'homes/build') === 'rough';
@@ -225,7 +227,7 @@ function stands(w: World, p: Person, x: Thing): Effect[] {
     case 'shelter': return [thing({}), news('homes/up-shelter', early)];
     case 'fire': return [others.hands.fire(w, land, at, own, p.id), news('homes/up-fire', early)]; // a fire like any that is lit by hand
     case 'road': case 'stone': case 'fence': { const cells = cellsOf(x); const n = { cells: String(x.n.cells), line: Number(x.n.line ?? num(x.id)) }; const gates = gatesOf(x); /* it becomes a way, or shuts, once, when all of the stretch is done */ const whole = !thingsOf(w, land, 'homes/site').some((y) => y !== x && !isDown(y) && y.n.line === x.n.line);
-      return [thing(what === 'fence' ? { shut: cells.filter((c) => !gates.includes(c)), ...(gates.length ? { bars: [...gates] } : {}), n: { ...n, ...(gates.length ? { gates: gates.join() } : {}) } } : { way: { cells: [...cells], pace: b.pace!, cart: 1, beast: 1 }, n: { ...n, ...(what === 'stone' ? { stone: 1 } : {}) } }), ...(whole ? [news(`homes/up-${what}`, early)] : [])]; }
+      return [thing(what === 'fence' ? { shut: cells.filter((c) => !gates.includes(c)), ...(gates.length ? { bars: [...gates] } : {}), n: { ...n, ...(gates.length ? { gates: gates.join() } : {}) } } : { way: { cells: [...cells], pace: b.pace!, cart: 1, beast: 1 }, n: { ...n, ...(what === 'stone' ? { stone: 1 } : {}) } }), ...(what === 'fence' ? stepOff(w, land, cells.filter((c) => !gates.includes(c))) : []), ...(whole ? [news(`homes/up-${what}`, early)] : [])]; }
     case 'sign': return by ? [thing({ town: by.id }), by.name ? news('homes/up-sign-of', 1, { town: by.name }) : news('homes/up-sign', 2)] : [{ do: 'found', name: '', land, at, store: NO_STORE }, thing({ town: `t${w.next}` }), news('homes/up-sign', 2)]; // far from every other one another town begins here
   }
 }
