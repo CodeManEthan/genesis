@@ -55,9 +55,9 @@ function taken(w: World, p: Person): Map<ThingId, number> {
 }
 /** Until the first two have met, whoever nobody steers stays in the half they began in, and lies over 1.6 cells from the line between where there is room: they would meet by accident. */
 function half(w: World, p: Person, clear = false): (at: Cell) => boolean { const own = p.by ? null : others.life.starts(w, p.id); return (at) => { if (!own) return true; const d = apart2(at, own[1]) - apart2(at, own[0]); return d > 0 && (!clear || d * d > 11 * apart2(own[0], own[1])); }; }
-/** Before they have met, neither lies down where the other is nearer. */
+/** Before the first two have met, neither lies down where the other is nearer. Whoever has been found by then lies where they like. */
 function mine(w: World, p: Person, at: Cell): boolean {
-  if (others.life.met(w)) return true; if (!half(w, p)(at)) return false; const d = apart2(at, placeOf(w, p)); return !peopleOf(w, p.town).some((q) => q !== p && q.land === p.land && apart2(at, placeOf(w, q)) <= d);
+  if (others.life.met(w) || !others.life.starts(w, p.id)) return true; if (!half(w, p)(at)) return false; const d = apart2(at, placeOf(w, p)); return !peopleOf(w, p.town).some((q) => q !== p && others.life.starts(w, q.id) !== null && q.land === p.land && apart2(at, placeOf(w, q)) <= d);
 }
 /** Their own bed if it is free and near, else the nearest other one that is, of any town or none. */
 function bedFor(w: World, p: Person): Thing | null {
