@@ -1826,3 +1826,118 @@ On the page at 390 x 844 the crowds hold in two runs of two on both sides: 500 f
 **What made it faster:** the cells near houses are kept as one list; whoever is quiet is only looked at by deer close by; a land gets its deer without asking about every cell of its woods; those to be found are laid out for a third of the time; the deer nearest to a store are sorted once. The deer and the people laid out in 40 valleys were the same to the byte before and after.
 
 **A second round on the same code**, on that copy, five runs each in turn, the middle one: half 3.8 before and 4.9 now, 95 in 100 16 and 18, the longest tick in 240 seconds 9.2 and 9.7 (highest 16 and 11), closed for 36 hours 2073 and 2125, the longest of three days more 1377 and 1466. From `big.mjs` itself, three runs each: squads by day 3.6 and 4.1, own work by day 4.0 and 4.5. So half of the seconds near, squads by day and own work by day are more than a tenth slower. On the page all lines held in three runs of three on both sides; 500 far off at night had 51 to 57 pictures a second before and 44 to 47 now.
+
+## The beginning, the deer and the families together
+
+Two builds on one game, joined: people who begin with nothing, and deer, people to be found, couples and children. Where the two sections above name a rule that is another one below, the one below holds.
+
+### One rule for each place where they meet
+
+| What | The rule, and where it stands |
+| --- | --- |
+| Sizes | Whole pieces only. `hit` in `deer` and everything a child or somebody who fishes takes up asks `holdsYet`. A deer had given 1.75 meat to whoever had a stick in the arms |
+| The spear | One use for each deer that is hit, in `hit`, near, far and closed. None for a miss, none with a bow. Whoever hunts and has no spear gets one by `arming` in `work`: out of a store, else of a stick and a stone, one at a time |
+| Meat | Raw until it was at a fire. For meals people hunt only where a fire burns, for hides at any time. While the stores hold less than two days of meals, raw meat out of them is cooked, also before going to bed |
+| A hunter to be found | Takes two pieces, raw or cooked or one of each (`WISHES`), and the line and the card say so. The button names what goes |
+| Fish | Has the size, the share of a store and the place in a basket that berries have, and is eaten as it is |
+| Food for a child | `stock`: what is in all baskets and stores; before there is any, what is in the arms. When a bed is free and only food is missing the card of the camp says "Needs more food stored for a child" |
+| Beds | Houses only |
+| Found before there is anything | They come along, or walk to the middle of the camp, with or without a basket |
+| The fire of somebody who waits | `lampsOf` in `core.ts` leaves it out: nobody lies down by it, cooks at it, feeds it or puts it out. It still gives light |
+| Closed | `pairing`, `bearing`, `deerBack` and `joining` in `closed.ts`, and nothing of it anywhere else |
+| A child | Takes up only what `isLight` in `having.ts` names: berries, sticks, raw meat, seeds. Brings berries, or four sticks off a bush, and never wood. Makes no tool, wears none out, is no builder |
+| The first button | What is being built, a bed at night, somebody who gets what they asked for; then a throw; then talking and cooking |
+| The wide view | Writes names of people and towns, and "The camp". A place has its mark only, and a tap there still goes to it |
+| Words | One list, [words](words.md): 1 berry, sticks, raw meat, cooked meat, fish. The check of the words fails when the page and the list call a good by two names |
+
+### Rows that are new, and what they catch
+
+| Row | Fails when |
+| --- | --- |
+| laws: whole pieces, whatever is in the arms | Anybody or anything holds a part of a piece: a deer, a catch, a child, with sticks and seeds in the arms, 168 cases |
+| deer: five deer wear out a spear; five deer with a bow | The spear is not gone after five hits, near, far or closed, or the bow is worn at all |
+| work: hungry beside a store of raw meat | Anybody starves there, or it is not cooked (0 of 20 without the rule) |
+| work: fish is kept and eaten like berries; a spear for a hunter | Fish stays outside the share, or is not eaten; a hunter gets a spear in any other way |
+| family: who hunts takes meat raw or cooked | The price is not what goes |
+| family: one basket is enough for a first child and not for a second; food in the arms counts; only houses count | As they say |
+| family: found on the first morning; the fire of somebody who waits; whoever waits is not hurt | They do not reach the camp or do not belong to it; anybody uses their fire; anything happens to them in ten days, near, far or closed. The last one was not seen to fail |
+| family: a birth told on coming back; a child goes nowhere that threatens; what a child does; berries or four sticks | As they say. Eight of these ten rows of `family` fail on the code before |
+| buttons: the first day outside, 36 scenes a valley | The first button is not the sensible one, more than six are shown, two read the same |
+| buttons: the deer comes and goes, and no button moves; a button and its price name a thing alike | As they say |
+| page: the map without names of places | One is written, or a tap beside a mark does not go there. It fails on the page before |
+| page: whatever a thing is called fits on its button | A button is cut off on a narrow phone. "Get berries from store" was: it is "Take out berries" |
+
+### Rows that were changed
+
+"Nobody born" is `childless` in `play.mjs`: the row counts so many people and has births switched off. "Dark" switches off the fires and those who wait.
+
+| Row | Now | Why |
+| --- | --- | --- |
+| homes: water for five of eight; life: five hungry days, ten hours at the shaft; work: 30 people for 64 days, two people for 16 days | Nobody born | A ninth drinks, a third eats, a small one counts as at rest. What they catch is as before |
+| life: one left | Two grown people, at most one child | Births are allowed |
+| traits: points in 200 days; hardy, at work until dusk | Whoever is born starts at 0; only who was there from the start | Births are allowed |
+| wolves: a day of theirs; night: every button and its price | Dark | Somebody waited with a fire where the row wants none |
+| night: forty in the dark | The plan of the leader ends with each order, as with an order that is given on the page | The leader sat by a fire and fell behind |
+| wolves: who begins over there | A second store beside the camp, and hunted only past the quiet ground | It had tested nobody in 40 valleys, now 11 |
+| hands: five hunts, hunting against berries; buttons: a tool on the belt; night: let go of at dusk, at a hunt | A real deer | There is no button for a hunt without one. Berries bring 0.24 meals an hour, a hunt 0.50 |
+| jobs: fished and snared empty, a net, both hands on the page | `fish` | It is what comes out of the water |
+| deer: hunters by themselves, several who hunt | A store and a burning fire | For meals nobody hunts without a fire |
+| family: the older rows | On a place that is lived in, and people have eaten before they give | The beginning has nothing |
+| buttons: where it is needed before the ground | Nobody waits near by | "Nothing near" was not true |
+| page: a tap on a name in the wide view | The name of a town | Places have none |
+| page: names on the map keep apart | Exactly three names, was more than three | The same |
+| big: closed | No fewer than 5,000 | Children are born |
+| whole | Looks for `Farmer` | The word changed |
+| jobs: thirty people, 64 days | Nobody born. A trade is empty when nobody has done most of it on day 64, and for builders when that is so at any noon while a house is being built, or when nobody is one at the end | Nobody marks a house by themselves, so nothing is built after day 16, and builders come to have done more of something else. That was so in the beginning too (1.8 of them left on day 64, now 0.8), in 2 of 40 towns with none and now in 15. The limits are the old ones, and it fails when no builders are wanted |
+
+No number of a limit was changed. The row of the jobs is the one whose way of counting is another.
+
+### Speed of the two together
+
+Measured with nothing else running, each version in a process of its own and in turn. "Before" is the game without a beginning from nothing, deer or families.
+
+| Limit | Before | Joined | After the repairs |
+| --- | --- | --- | --- |
+| Half of the seconds near, 4 ms | 4.2 | 6.2 | 5.5, beside 5.0 before in the same nine turns |
+| 95 in 100 of them, 15 ms | 20 | 21 | 21.7, beside 23.4 |
+| Closed for 36 hours, 2,500 ms | 2065 | 2597 | 1802, beside 2222 |
+| The longest of three closed days, 2,000 ms | 1426 | 1275 | 1140, beside 1477 |
+| 500 in squads by day, 99 in 100 ticks, 4 ms | 3.3 | 4.4 | 3.4, beside 3.5 |
+| 100 at their own work by day, 99 in 100 ticks, 4 ms | 3.7 | 4.4 | 4.0 (3.7 to 4.9), beside 3.6 |
+| The longest tick in 240 seconds, 16 ms | 8.4 | 7.2 | 7.5, beside 8.4 |
+| 6 in the morning, the longest tick | 8.4 | 18 | 13, beside 10 |
+
+**Not put right:** the first two are over on this machine, before and after. Half of the seconds is a tenth slower than before, and all 240 of them together take a tenth less.
+
+**What was slow, and what was done.**
+
+| What | Done |
+| --- | --- |
+| A fire that burns for good, `light.to` -1, was taken for one that went out long ago, so that somebody was sent to it again and again (`next` in `hands`) | It is asked whether it is below 0. Only made-up worlds have such a fire at work, and only their checksums are others now |
+| The first time in a land, trees, berries and banks were put in order by comparing, thousands of them in one tick | `nearFirst` in `core.ts` counts by distance. Both banks in one pass, marked from the water |
+| What is laid out in a land, and the wood near a town, looked over every cell | In rings from the middle, and only what is asked for |
+
+33 worlds, near, far and closed, had the same checksum before and after the last two.
+
+An ordinary tick with 500 people takes what it took before, about 0.15 ms. The deer add 0.015 ms to it, a third of it for looking whether somebody comes near.
+
+### Small rules that were taken
+
+| Rule | Why |
+| --- | --- |
+| The first two are no couple before they have met | They have not seen each other |
+| A child brings sticks only with a builder, and while there are fewer than eight | Else sticks lie everywhere |
+| A birth has weight 3 in the news | The account on coming back names it |
+| Whoever is hungry with their arms full of raw meat and no fire lays it down | They starved with it |
+| Food goes into a store before anything else that is carried | A full basket kept berries out |
+| One raw and one cooked together are the price of a hunter | Both are meat to them |
+| A few seeds in a pocket are no load | They kept people from hunting |
+
+### Open
+
+- A first house by two beginners is rough and has two beds. One house gives no child until it is made sound or a second stands.
+- One basket that also holds sticks, stones and wood often has room for four berries only: in 5 of 12 valleys tried without a second basket there was no first child.
+- Berries or fish that were meant for somebody may be eaten on the first day by whoever has not eaten.
+- Nobody lights a fire by day only to cook.
+- The line about a throw can wait behind one that warns.
+- "Forty in the dark", past the ten valleys of the row: in valley 42 one of them walks 21 ticks without a light.

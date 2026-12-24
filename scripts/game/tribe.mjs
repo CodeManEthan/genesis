@@ -1,4 +1,4 @@
-// From the first screen with nothing made: the two together, a basket and a shelter, a deer from the first look to raw meat and the fire, and somebody found, asked, given what they want and led home, in Chromium. By one thumb at 390 x 844, or by keys alone at 1280 x 800.
+// From the first screen with nothing made: the two together, a basket and a shelter, a deer from the first look to raw meat and the fire, somebody found, asked, given what they want and led home, and then houses and food until the first child is born, in Chromium. By one thumb at 390 x 844, or by keys alone at 1280 x 800.
 //   node scripts/game/tribe.mjs touch 1 30 [--pictures <folder>]     the valleys 1 to 30, two at a time; with pictures of each step
 //   node scripts/game/tribe.mjs keys 1 6 [--steps]                   and each press and each way as it goes, with the hour
 // Every press is one of `hand.mjs`: nothing in the world is set by hand, it is read to know where to go, and only the clock is helped on.
@@ -72,7 +72,18 @@ function steps(h, seed) {
     const q = Object.values(h.w.people).find((p) => p.name === name); if (!q) await stop(`"${said}", and nobody came`); if (q.town !== h.w.people[s.me.id].town || !q.squad || q.squad !== h.w.people[s.me.id].squad) await stop(`${name} does not follow`);
     /* home, which is the middle of the camp */ await camped(); await night(); const at = heart(); await mustGo(at, 2.5, 'home'); for (let i = 0; i < 20 && (await see(), dist(G.placeOf(h.w, h.w.people[q.id]), at)) > 7; i++) await run(30); if (dist(G.placeOf(h.w, h.w.people[q.id]), at) > 7) await stop(`${name} is not home`); await shot('home'); return said;
   };
-  return { did, camp, hunt, cook, find };
+  /** A bed for everybody and one more, and food in the baskets every day, until there is a child. Nothing else is done for it: there is no button. */
+  const child = async () => {
+    const people = () => Object.keys(h.w.people).length; const born = () => Object.keys(h.w.slices.family?.of ?? {})[0]; const baskets = () => things('life/store'); const eats = (x) => ['food', 'roast', 'fish'].reduce((n, g) => n + (x.holds?.[g] ?? 0) * (G.FEEDS[g] ?? 1), 0); const before = did.houses = things('homes/house').length;
+    for (let day = 0; day < 24 && !born(); day++) {
+      await night(); let s = await see(); if (born()) break; const { town } = s.me; if (G.offers.homes.beds(h.w, town) <= people()) { await tool('axe'); await raise('house'); did.houses = things('homes/house').length; did.house ??= +(h.w.t / G.DAY).toFixed(1); await see(); }
+      for (let i = 0; i < 8 && !born(); i++) {
+        s = await see(); if (s.hour > 16.5 || s.hour < 6) break; if (baskets().reduce((n, x) => n + eats(x), 0) >= 3 * G.FEEDS.food * (people() + 1)) break; await fetch('food', 1, (c) => baskets().some((x) => x.at === c)); s = await see(); if (!load(s, 'food')) continue;
+        const b = nearest(baskets().filter((x) => reaches(s.at, x.at) && G.fitsIn(x, 'food') >= 1), s.at)[0]; if (!b) { if (baskets().length > 3) break; await raise('basket'); continue; } await mustGo(b.at, 1.5, 'the basket'); if (!await act('hands/put food')) { if (load(await see(), 'food')) await run(40); continue; } await over(200);
+      } if (!born()) await toMorning();
+    } await see(); const id = born(); if (!id) await stop(`no child after ${did.houses - before} houses, ${JSON.stringify([people(), G.offers.homes.beds(h.w, Object.values(h.w.towns)[0].id), baskets().map((x) => x.holds), h.w.slices.family?.pairs])}`); await sleep(300); await shot('child'); const q = h.w.people[id]; if (!q) await stop('the child is gone'); if (Object.values(h.w.people).some((p) => p.health <= 0)) await stop('somebody died meanwhile'); return q.name;
+  };
+  return { did, camp, hunt, cook, find, child };
 }
 
 async function play(b, url, seed) {
@@ -82,7 +93,7 @@ async function play(b, url, seed) {
   const s = steps(h, seed); const walk = WALKS[seed % 3]; const where = PLACES[Math.floor(seed / 3) % 3]; const flip = Math.floor(seed / 9) % 2 === 1; const out = { how: keys ? where : `${walk} ${where}${flip ? ' left' : ''}`, days: {} }; let now = 'begin';
   try {
     await h.begin(['Hardy', 'Charismatic', 'Adventurous'][seed % 3]); await h.ways(walk, where, flip); await h.see(); await h.run(20);
-    for (now of ['camp', 'hunt', 'cook', 'find']) { out[now] = await s[now](); await h.see(); out.days[now] = +(h.w.t / G.DAY).toFixed(1); if (h.faults.length) await h.stop(`the page complains: ${h.faults[0]}`); if (h.wrong.length) await h.stop(`a press did something else: ${h.wrong[0]}`); }
+    for (now of ['camp', 'hunt', 'cook', 'find', 'child']) { out[now] = await s[now](); await h.see(); out.days[now] = +(h.w.t / G.DAY).toFixed(1); if (h.faults.length) await h.stop(`the page complains: ${h.faults[0]}`); if (h.wrong.length) await h.stop(`a press did something else: ${h.wrong[0]}`); }
   } catch (e) { await h.shot('fault').catch(() => {}); out.bad = `${now}: ${e.message.slice(0, 700)}${h.faults.length ? `; ${h.faults[0]}` : ''}`; } finally { await c.close(); }
   return { ...out, ...s.did, presses: h.presses, all: Math.round((performance.now() - t0) / 1000) };
 }
@@ -90,4 +101,4 @@ const dir = mkdtempSync(join(tmpdir(), 'genesis-tribe-')); writeFileSync(join(di
 const b = await puppeteer.launch({ executablePath: chrome, headless: 'new', args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }); const seeds = Array.from({ length: to - from + 1 }, (_, i) => from + i); const out = [];
 try { await Promise.all([0, 1].map(async () => { for (let s = seeds.shift(); s !== undefined; s = seeds.shift()) { const r = await play(b, url, s); out.push({ s, ...r }); console.log(`  ${s}: ${JSON.stringify(r)}`); } })); } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
 const bad = out.filter((x) => x.bad); const good = out.filter((x) => !x.bad);
-console.log(`${bad.length ? 'FAIL' : 'ok  '} a hunt, and somebody led home, by ${keys ? 'keys' : 'touch'} alone: ${good.length} of ${out.length} valleys${good.length ? `; the meat after ${middle(good.map((x) => x.days.hunt))} days and ${middle(good.map((x) => x.throws))} throws, home with somebody after ${middle(good.map((x) => x.days.find))}, ${middle(good.map((x) => x.presses))} presses, ${middle(good.map((x) => x.all))} s` : ''}${bad.map((x) => `; ${x.s}: ${x.bad}`).join('')}`); if (bad.length) process.exitCode = 1;
+console.log(`${bad.length ? 'FAIL' : 'ok  '} a hunt, somebody led home and a first child, by ${keys ? 'keys' : 'touch'} alone: ${good.length} of ${out.length} valleys${good.length ? `; the meat after ${middle(good.map((x) => x.days.hunt))} days and ${middle(good.map((x) => x.throws))} throws, home with somebody after ${middle(good.map((x) => x.days.find))}, a first house after ${middle(good.map((x) => x.house))} and a child after ${middle(good.map((x) => x.days.child))}, ${middle(good.map((x) => x.presses))} presses, ${middle(good.map((x) => x.all))} s` : ''}${bad.map((x) => `; ${x.s}: ${x.bad}`).join('')}`); if (bad.length) process.exitCode = 1;
