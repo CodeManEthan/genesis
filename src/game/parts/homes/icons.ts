@@ -1,7 +1,8 @@
-import { icon } from '../../page/icon.ts';
-import type { Icons } from '../../page/types.ts';
+import { FLAME, LOGS, icon } from '../../page/icon.ts';
+import type { Icons, Pic } from '../../page/types.ts';
 import { BUILDS, type Built } from '../../building.ts';
 import { housePic, shelterPic, signPic, smallSitePic } from './art.ts';
+import { fenceStamps, wayPic } from './lines.ts';
 
 const HOUSE = ['.......kk', '......kppk', '.....kpyypk', '....kpyyyypk', '...kpyyyyyypk', '..kpyyyyyyyypk', '.kpyyyyyyyyyypk', 'kkkkkkkkkkkkkkkk', '..klllllllllk', '..klkkkllkzklk', '..klkdkllkYklk', '..klkdkllkkklk', '..klkdklllllk', '..klkdklllllk', '..kkkkkkkkkkk'];
 const FRAME = ['.......kk', '......kwwk', '.....kwkkwk', '....kwk..kwk', '...kwk....kwk', '..kwk......kwk', '.kwkkkkkkkkkkwk', 'kkkwwwwwwwwwwkkk', '..kwkkkkkkkkwk', '..kwk......kwk', '..kwk......kwk', '..kwk......kwk', '..kwk......kwk', '..kwk......kwk', '..kkk......kkk'];
@@ -21,10 +22,24 @@ const DRINK = ['', '.......A', '......AaA', '......aaa', '.......a', '', 'nPPk..
 const AWAY = ['', '...kkkkkkkk', '...kwwwwwwk', '...kllllllk', '...kwwwwwwk', '...kkkkkkkk', '', '......kk', '.....kzzk', '....kzzzzk', '...kzzzzzzk', '...kkkzzkkk', '.....kzzk', '.....kzzk', '.....kkkk'];
 const MOVE = ['.......kk', '......kppk', '.....kpyypk', '....kpyyyypk', '...kpyyyyyypk', '..kkkkkkkkkkkk', '...klllllllk', '...klkkkllllk', '...klkdkllllk', '...kkkdkkkkkk', '', '..zz..zz..zz', '..zzz.zzz.zzz', '..zzzzzzzzzzzz', '..zzz.zzz.zzz', '..zz..zz..zz'];
 
-const MARKS: Record<Built, readonly string[]> = { shelter: SHELTER, basket: BASKET, store: STORE, barrel: CASK, sign: SIGN, house: HOUSE, cart: CART, fire: STACK, road: STACK, stone: STACK, fence: STACK };
-const marks: Icons = Object.fromEntries((Object.keys(MARKS) as Built[]).flatMap((k) => { const pic = icon(`mark-${k}`, [...MARKS[k]]); const here = k === 'house' ? housePic({ seed: 1, lit: false, asleep: 0, smoke: 0 }) : k === 'shelter' ? shelterPic() : k === 'sign' ? signPic(true) : smallSitePic(k, BUILDS[k].n - 1, BUILDS[k].n); return [[`homes/mark-${k}`, pic], [`homes/mark-${k} here`, here], ...(k === 'house' || k === 'cart' ? [[`homes/mark-${k}-rough`, pic], [`homes/mark-${k}-rough here`, here]] : [])]; }));
+const PLAN = ['.kkkkkkkkkkkkk', '.kWWWWWWWWWWWk', '.kWWWWaaWWWWWk', '.kWWWaWWaWWWWk', '.kWWaWWWWaWWWk', '.kWaaaaaaaaWWk', '.kWWaWWWWaWWWk', '.kWWaWaaWaWWWk', '.kWWaWaaWaWWWk', '.kWWaaaaaaWWWk', '.kWWWWWWWWWWWk', '.kWWWWWWWWWWWk', '.kkkkkkkkkkkkk'];
+const ROAD = ['', '.........kkkk', '.gg.....kpTTk', '......kkpTTk..g', '....kkpTTTk', '...kpTTTkk', '..kpTTTk....gg', '..kpTTTk', '..kpTTTTkk', '...kpTTTTTkk', 'g...kkpTTTTTk', '......kkpTTTTk', '........kpTTTTk', '.gg.....kpTTTTk', '.......kpTTTTTk', '......kkkkkkkk'];
+const STONED = ['', '.........xxxx', '.gg.....xLsLx', '......xxsLsx..g', '....xxLLxLsx', '...xLsxLsxx', '..xsLLxsLx..gg', '..xLsxLLsx', '..xsLLxsLsxx', '...xLsLLxLsLxx', 'g...xxLsxLLxsLx', '......xxsLsLLsx', '........xLLxLsx', '.gg.....xsLsxLx', '.......xLsxLLsx', '......xxxxxxxx'];
+const FENCE = ['.pk....pk....pk', '.wk....wk....wk', 'kwkkkkkwkkkkkwk', 'plkllllllllllll', 'kwkkkkkwkkkkkwk', '.wk....wk....wk', 'kwkkkkkwkkkkkwk', 'plkllllllllllll', 'kwkkkkkwkkkkkwk', '.wk....wk....wk', '.wk....wk....wk', '.dk....dk....dk', 'gggggggggggggggg'];
+const GATE = ['ppk........ppk', 'dwk........dwk', 'dwk........dwk', 'dwkkkkkkkkkdwk', 'dwklwlwlwlkdwk', 'dwkkkkkkkdkdwk', 'dwklwlwldlkdwk', 'dwklwlwdwlkdwk', 'dwklwldlwlkdwk', 'dwklwdwlwlkdwk', 'dwkldlwlwlkdwk', 'dwkdkkkkkkkdwk', 'dwklwlwlwlkdwk', 'dwkkkkkkkkkdwk', 'dwk........dwk', 'kkkggggggggkkk'];
+const UNDO = ['.kk.........kk', 'kRRk.......kRRk', 'kRCRk.....kRCRk', '.kRCRk...kRCRk', '..kRCRk.kRCRk', '...kRCRkRCRk', '....kRCRCRk', '.....kRCRk', '....kRCRCRk', '...kRCRkRCRk', '..kRCRk.kRCRk', '.kRCRk...kRCRk', 'kRCRk.....kRCRk', 'kRRk.......kRRk', '.kk.........kk'];
+const FIRST = ['..kk', '.kllkkkkkkkkkk', '.kwkRRRRRRRRRk', '.kwkRRRRWRRRk', '.kwkRRRWWRRk', '.kwkRRRRWRRRk', '.kwkRRRRWRRRRk', '.kwkRRRWWWRRRk', '.kwkcccccccccck', '.kwkkkkkkkkkkkk', '.kwk', '.kwk', '.kwk', '.kwk', '.kdk', 'eeeeee'];
+const DONE = ['', '.............HH', '............HGH', '...........HGGH', '..........HGGH', '.HH......HGGH', 'HGGH....HGGH', 'HGGGH..HGGH', '.HGGGHHGGH', '..HGGGGGH', '...HGGGH', '....HGH', '.....H'];
+const STAND = ['......kk', '.....kppk', '....kpyypk', '...kpyyyypk', '..kpyyyyyypk', '.kkkkkkkkkkkk', '..klllllllk', '..klkkklllk', '..klkdkllk...HH', '..kkkkkkk...HGH', '...........HGGH', '......HH..HGGH', '.....HGGHHGGH', '......HGGGGH', '.......HGGH', '........HH'];
+
+const MARKS: Record<Built, readonly string[]> = { shelter: SHELTER, basket: BASKET, store: STORE, barrel: CASK, sign: SIGN, house: HOUSE, cart: CART, fire: LOGS, road: ROAD, stone: STONED, fence: FENCE };
+/** Three cells of a road or a fence, as they lie there. */
+const linePic = (k: Built): Pic => (k === 'fence' ? { ...fenceStamps([1000, 1001, 1002], new Map([1000, 1001, 1002].map((c) => [c, { is: 'up' }])))[0].pic, ax: 40 } : { ...wayPic(0, 0, (u, v) => (v === 3 && u > 2 && u < 6 ? (k === 'stone' ? 'stone' : 'earth') : undefined)), ax: 72, ay: 28 });
+const marks: Icons = Object.fromEntries((Object.keys(MARKS) as Built[]).flatMap((k) => { const pic = k === 'fire' ? icon('mark-fire', LOGS, FLAME) : icon(`mark-${k}`, [...MARKS[k]]); const here = k === 'house' ? housePic({ seed: 1, lit: false, asleep: 0, smoke: 0 }) : k === 'shelter' ? shelterPic() : k === 'sign' ? signPic(true) : BUILDS[k].line ? linePic(k) : smallSitePic(k, BUILDS[k].n - 1, BUILDS[k].n); return [[`homes/mark-${k}`, pic], [`homes/mark-${k} here`, here], ...(k === 'house' || k === 'cart' ? [[`homes/mark-${k}-rough`, pic], [`homes/mark-${k}-rough here`, here]] : [])]; }));
 
 export const icons: Icons = {
   'homes/mark': icon('house', HOUSE), 'homes/build': icon('build', FRAME, HAMMER), 'homes/clear': icon('stakes', PULLED), 'homes/draw': icon('pail', PAIL), 'homes/pour': icon('pour', POUR), 'homes/lie': icon('bed', BED), 'homes/stack': icon('stack', STACK),
-  ...marks, 'homes/drink': icon('drink', DRINK), 'homes/take-away': icon('away', AWAY), 'homes/live': icon('live', MOVE), 'homes/mark here': housePic({ seed: 1, lit: false, asleep: 0, smoke: 0 }),
+  ...marks, 'homes/drink': icon('drink', DRINK), 'homes/take-away': icon('away', AWAY), 'homes/live': icon('live', MOVE), /* the page where a town is laid out */
+  'homes/plan': icon('plan', PLAN, HAMMER), 'homes/plan-fire': marks['homes/mark-fire'], 'homes/plan-road': marks['homes/mark-road'], 'homes/plan-stone': marks['homes/mark-stone'], 'homes/plan-fence': marks['homes/mark-fence'], 'homes/plan-gate': icon('gate', GATE), 'homes/plan-away': icon('undo', UNDO), 'homes/plan-keep': icon('stand', STAND), 'homes/plan-first': icon('first', FIRST), 'homes/plan-done': icon('done', DONE),
+  'homes/mark here': housePic({ seed: 1, lit: false, asleep: 0, smoke: 0 }),
 };
