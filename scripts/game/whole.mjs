@@ -98,7 +98,7 @@ function steps(h, seed) {
   const axe = async () => { await tool('axe'); await fetch('wood', 2); await shot('axe'); return `${did.axes} made`; };
   /** A sign beside the camp, and then a name, written on the page. */
   const sign = async () => {
-    await raise('sign'); let s = await see(); const x = things('homes/sign')[0]; const name = NAMES[seed % NAMES.length]; if (!await h.p.$('#gw-name')) { await sleep(1200); } if (!await h.p.$('#gw-name')) await stop('nobody asks for a name'); await h.write('#gw-name', name); await shot('naming'); await press('name-it'); await run(10); s = await see();
+    const name = h.town = NAMES[seed % NAMES.length]; await raise('sign'); let s = await see(); const x = things('homes/sign')[0]; const has = () => !!h.w.towns[x.town]?.name; if (!has()) { if (!await h.p.$('#gw-name')) await sleep(1200); if (!await h.p.$('#gw-name')) await stop('nobody asks for a name'); await h.named(); s = await see(); } h.town = null;
     if (h.w.towns[x.town]?.name !== name) await stop(`"${name}" was written, and the town is called "${h.w.towns[x.town]?.name}"`); await sleep(300); await shot('named'); return name;
   };
 

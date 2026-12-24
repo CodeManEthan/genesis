@@ -4,7 +4,7 @@ import type { Offer } from '../types.ts';
 
 const WAIT = 350, LONGEST = 900, LATE = 250; // milliseconds: a change has to last this long before it is shown; how long it may be put off; so long after a change a key still means what was there before
 /** So long a place does nothing once its button has become another; so long after a button has gone it still counts as the one before. */
-export const DEAF = 600; const PAST = 3000, BACK = 20_000; // and so long it has its old place when it comes back, also after some steps
+export const DEAF = 600, PRICED = 1500; /* what may cost health waits longer: a slow hand is still on its way to what was there before */ const PAST = 3000, BACK = 20_000; // and so long it has its old place when it comes back, also after some steps
 export interface Buttons { own: (Offer | null)[]; rest: Offer[] }
 export interface Moment {
   t: number;
@@ -30,6 +30,7 @@ const waits = (o: Offer): boolean => !!o.whyNot || (o.rank ?? 5) > 1 || o.is ===
 export function makeSteady(read: (o: Offer) => string, most: number) {
   let now: Buttons = { own: [], rest: [] }; let want = ''; let since = 0; let began = 0; let live: readonly Offer[] = []; let old: { own: Buttons['own']; t: number } | null = null; let seen = false; let did: { o: Offer; i: number } | null = null; let anew = false; let went = false; const seats = new Map<string, { i: number; t: number }>(); // where each one was last beside the first place, and when
   const was: { k: string; t: number }[] = [], turned: number[] = []; // what each place held last and until when; when it last became another
+  const deaf = (i: number): number => { const o = now.own[i]; return o?.hurts && waits(o) ? PRICED : DEAF; };
   const names = (b: Buttons): string => `${b.own.map((o) => (o ? `${read(o)}${o.whyNot ? '-' : ''}` : '')).join('|')}/${b.rest.length}`; const fresh = (o: Offer | null): Offer | null => o && (live.find((q) => read(q) === read(o)) ?? o);
   /** The places as they are to be: at most `most`, and when there is more to do the last of them is for "more", which has the rest. What takes something away again is only ever there. `went`: they have gone some steps, and the best one may come to the first place. */
   function lay(all: Offer[], went: boolean): Buttons {
@@ -65,8 +66,8 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
     /** This one was pressed, or something else was done: what undoes it does not come to the same place, until they have gone some steps. */
     did(o: Offer | null): void { const i = o ? now.own.findIndex((q) => q && read(q) === read(o)) : -1; did = o && i >= 0 ? { o, i } : null; },
     /** Has the button in this place just become another? `most - 1` is also the place of "more". */
-    young: (i: number, t: number): boolean => t - (turned[i] ?? -1e9) < DEAF,
+    young: (i: number, t: number): boolean => t - (turned[i] ?? -1e9) < deaf(i),
     /** What a key means at `t`: a hand is slower than the picture. Nothing while the place is young. */
-    key(i: number, t: number): Offer | undefined { if (old && t - old.t < LATE) return fresh(old.own[i] ?? null) ?? undefined; return t - (turned[i] ?? -1e9) < DEAF ? undefined : fresh(now.own[i] ?? null) ?? undefined; },
+    key(i: number, t: number): Offer | undefined { if (old && t - old.t < LATE) return fresh(old.own[i] ?? null) ?? undefined; return t - (turned[i] ?? -1e9) < deaf(i) ? undefined : fresh(now.own[i] ?? null) ?? undefined; },
   };
 }
