@@ -3,27 +3,17 @@ import { PAL, diamond, mix, poly, rect, shade, type Ctx } from '../../../art.ts'
 import { WADE, drawBeam, drawPerson, type PersonState } from '../../../art-people.ts';
 import { drawGood } from '../../page/goods.ts';
 import { CH, CW, cellPx } from '../../page/ground.ts';
+import { away, grain, runs, type Seg } from '../../page/way.ts';
 import { HIGH, WIDE, type Cell, type Good } from '../../types.ts';
 import type { Pic, Shift, Stamp } from '../../page/types.ts';
 
 type Over = NonNullable<Shift['over']>;
 const DARK = '#3b2c33'; const CORD = '#e9d6b0'; const SOIL = '#6b4a38'; const CLOTH = '#e9d6b0';
 const line = (c: Ctx, x0: number, y0: number, x1: number, y1: number, w: number, col: string): void => { const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) rect(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, w, col); };
-/** A number from 0 to 1 that belongs to a place, so that two pictures side by side go on in each other. */
-const grain = (x: number, y: number, k = 0): number => { let h = Math.imul(x + 4099, 374761393) ^ Math.imul(y + 1021, 668265263) ^ Math.imul(k + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /* ---- the way ---- */
 const R = 0.66; // cells from its middle to its edge
 const EARTH = { rim: mix(PAL.grassEdge, PAL.dirt, 0.45), edge: PAL.dirtEdge, body: PAL.dirt, pale: PAL.dirtPale } as const;
-type Seg = readonly [ax: number, ay: number, bx: number, by: number];
-/** How far a point is from the nearest of some lines, all in cells. */
-function away(l: readonly Seg[], x: number, y: number): number {
-  let best = 9; for (const [ax, ay, bx, by] of l) { const dx = bx - ax, dy = by - ay; const q = dx * dx + dy * dy; const k = q ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / q)) : 0; const d = Math.hypot(x - ax - dx * k, y - ay - dy * k); if (d < best) best = d; } return best;
-}
-/** Paints every pixel of a box by its place, a run of one colour at a time. */
-function runs(c: Ctx, x: number, y: number, w: number, h: number, of: (i: number, j: number) => string | null): void {
-  for (let j = 0; j < h; j++) { let from = 0; let was: string | null = null; for (let i = 0; i <= w; i++) { const now = i < w ? of(i, j) : null; if (now === was) continue; if (was) { c.fillStyle = was; c.fillRect(x + from, y + j, i - from, 1); } from = i; was = now; } }
-}
 const earth = (d: number, X: number, Y: number): string | null => { const g = grain(X, Y); const e = d + (grain(X >> 2, Y >> 1, 3) - 0.5) * 0.07; if (e > R + 0.15) return null; if (e > R + 0.06) return EARTH.rim; if (e > R - 0.08) return EARTH.edge; if (g > 0.993) return PAL.stoneLight; if (grain(X >> 1, Y, 1) > 0.972) return EARTH.edge; return e < 0.27 + grain(X >> 3, Y >> 1, 5) * 0.12 ? EARTH.pale : EARTH.body; };
 /** The stones along an edge: one in each square of a net that lies over the whole land, wherever the edge goes through it. */
 function kerb(c: Ctx, x: number, y: number, w: number, h: number, X0: number, Y0: number, far: (X: number, Y: number) => number): void {
