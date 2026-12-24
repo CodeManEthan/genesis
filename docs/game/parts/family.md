@@ -106,7 +106,7 @@ With one basket and houses in time, seven valleys of twelve had a first child. I
 | Closed for a night, a week, a year | Somebody who waited joins or is gone, or more are born than beds |
 | Closed while something is given; a new partner; only children left | They join while it is closed; another child within four days; nobody grown is there after six days |
 | Grown at five; small ones; learning; nature; left alone | As each row says |
-| A morning with 500 people | Over 5 ms |
+| A morning with 500 people | Over 5 ms, or it measures nothing: under 125 children, lists left as they were, or a town without a birth |
 | Two people, houses in time, 30 days, 12 | More people than beds, one dead, hungry past 1 |
 
 `node scripts/game/family.check.mjs grow <days> <from> <to> [houses|one|none]` measures how a tribe grows from nothing: each house in time, one house and no more, or none.
