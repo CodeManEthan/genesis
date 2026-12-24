@@ -298,14 +298,14 @@ function next(w: World, p: Person): Plan | null {
   if (sits && sits[0] === p.id && sits[1] === dayOf(w.t)) { const t = w.towns[mineOf(p)]; const q = t.land === land ? watch(w, p, t) : null; if (q) return q; }
   const by = thingLit(w, land, c); const cold = wet(w, p); const sticks = () => plan(w, p, 'night/sticks', [{ do: 'act', act: sticksAct(c) }]);
   if (cold && warmAt(w, land, c, 5)) return plan(w, p, 'night/dry', [{ do: 'wait', ticks: 200 }]);
-  const roof = others.homes.bedBy(w, p.id) ?? others.homes.shelterBy(w, p.id);
+  const near = by && !cold ? offers.fireBy(w, land, c) : null; const asks = thingsOf(w, land, 'homes/shelter').length > 0 || !!near; const roof = asks ? others.homes.bedBy(w, p.id) ?? others.homes.shelterBy(w, p.id) : null; // with no shelter in the land and no fire by them it is all the same
   if (by && !cold && !roof) { // `homes` puts whoever has a roof under it
-    const near = offers.fireBy(w, land, c); const f = near && apart2(near.at, c) <= HOME && sideOf(w, land, near.at) === sideOf(w, land, c) ? near : null; const more = f && isGrown(w, p) ? fetchMore(w, p, f, c) : null; if (more) return more;
+    const f = near && apart2(near.at, c) <= HOME && sideOf(w, land, near.at) === sideOf(w, land, c) ? near : null; const more = f && isGrown(w, p) ? fetchMore(w, p, f, c) : null; if (more) return more;
     /* home is over dark water: they lie down by this fire, or `hands` would send them through it */
     const t = w.towns[mineOf(p)]; const s = t?.land === land ? others.life.starts(w, p.id)?.[0] ?? heartOf(w, t) : null; if (f && s !== null && sideOf(w, land, s) !== sideOf(w, land, c) && !others.river.dry(w, land, c, s)) return plan(w, p, 'night/by-fire', [{ do: 'go', to: beside(w, p, f) }, { do: 'sleep', at: f.id }]);
   }
   /* the light of somebody they have not met is no fire to lie by: they light their own */
-  if (by && !cold && !roof && alone(p) && isGrown(w, p)) { const f = offers.fireBy(w, land, c); const own = others.life.starts(w, p.id); if (f && own && apart2(f.at, own[1]) < apart2(f.at, own[0])) { const camp = campHere(w, p, c); if (camp.slot === LIGHTS) return camp; } }
+  if (by && !cold && !roof && alone(p) && isGrown(w, p)) { const f = near; const own = others.life.starts(w, p.id); if (f && own && apart2(f.at, own[1]) < apart2(f.at, own[0])) { const camp = campHere(w, p, c); if (camp.slot === LIGHTS) return camp; } }
   if (roof && !roof.beds && apart2(roof.at, c) <= 9) return null; // they are at their shelter, which gives no light and needs none
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
   if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && !p.worn && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
