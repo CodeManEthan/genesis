@@ -10,7 +10,7 @@ import { LINE, linesOf, plain, small, under, words } from '../../dist/game/check
 const root = fileURLToPath(new URL('../../', import.meta.url)); const PAGE = 'docs/game/words.md';
 const MOST = { words: 4, letters: 22 }; // on a button, spaces counted, with the longest thing or name that can stand in it
 /** Old words and words of a craft. A line that needs one of these is said another way. */
-const NEVER = /\b(withy|withies|hurdles?|plait\w*|thrusts?|sounder|draughts?|great net|knotted|elbows?|elbow room|lay out|laid out|shafts?|fell|fells|felled|felling|timbers?|thatch\w*|daub\w*|yokes?|sinews?|snares?|pelts?|hides?|crag|bog|narrows|thicket|forager|foraging|dazed|worn|sound|brew\w*|stretch(es)?|hearth|hew\w*)\b/i;
+const NEVER = /\b(withy|withies|hurdles?|plait\w*|thrusts?|sounder|draughts?|great net|knotted|elbows?|elbow room|lay out|laid out|shafts?|fell|fells|felled|felling|timbers?|thatch\w*|daub\w*|yokes?|sinews?|snares?|pelts?|hides?|crag|bog|narrows|thicket|forager|foraging|dazed|worn|sound|brew\w*|stretch(es)?|hearth|hew\w*|stok\w*|twigs?)\b/i;
 const isOld = (t) => NEVER.test(t.replace(/\{\w+\}/g, '')); // what stands in a line for a value is not shown
 /** Buttons with the same words, of which only one can be there at a time: by day or by night. Those with the same first word in their key take turns as well ('torch', 'torch-lay'). */
 const TURNS = [['night/feed', 'hands/relight'], ['homes/lie', 'homes/nap'], ['homes/lie-fire', 'homes/nap-fire'], ['homes/lie-low', 'homes/nap-fire'], ['homes/lie-low-wolves', 'homes/nap-fire']];
@@ -77,6 +77,7 @@ export function plainWords() {
   for (const [, x] of real()) for (const [k, { label }] of Object.entries(x.part.things ?? {})) if (isOld(label)) bad.push(`the name of ${x.part.name}/${k}: "${label}"`);
   for (const [at, t] of texts()) if (!/\/parts\/\w+\/words\.ts/.test(at) || !Object.values(say).includes(t)) if (isOld(t)) bad.push(`${at}: "${t.slice(0, 70)}"`);
   for (const g of G.GOODS) if (NEVER.test(plain(g))) bad.push(`a good is called ${plain(g)}`);
+  /* the names of the goods on the page are those on the screen, and no line stands there twice */ const named = new Map([...page.matchAll(/^\| `(\w+)` \| ([a-z ]+) \|/gm)].map(([, g, n]) => [g, n.trim()])); for (const g of G.GOODS) if (named.get(g) !== plain(g)) bad.push(`${PAGE} calls ${g} ${named.get(g) ?? 'nothing'}, and on the screen it is ${plain(g)}`); const once = new Set(); for (const r of rows) { if (once.has(r.key)) bad.push(`${PAGE} has two lines for ${r.key}`); once.add(r.key); }
   for (const r of rows) if (!(r.key in say)) bad.push(`${PAGE} has ${r.key}, which is gone`); else if (say[r.key] !== r.now) bad.push(`${PAGE} has another line for ${r.key}`);
   const seen = all.filter((k) => buttons.has(k)).length; const without = Object.keys(say).filter((k) => !rows.some((r) => r.key === k)).length;
   return [[...new Set(bad)], `${all.length} buttons, ${seen} of them met at ${n} spots, ${Object.keys(say).length} lines${without ? `, ${without} not on the page yet (words.mjs --write)` : ''}`];
