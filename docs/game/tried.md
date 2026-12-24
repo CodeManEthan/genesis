@@ -1403,6 +1403,7 @@ How a tribe of two grows is measured in [family](parts/family.md).
 | `night`, six days near and far | 123 | It compares the numbers of the people. A child has the number that is next, and how many things were made before it is not the same near and far. `laws.mjs` compared so too |
 | `jobs`, fished and snared empty; what was found by reading; both hands on the page | 116, 127, 178 | They wait for `food` out of the water, where `fish` comes now |
 | `work`, the numbers; the great way of 16; two, twelve, 30 and 40 people | 39, 96, 112, 113 | They count nine, sixteen or two people from the first day to the last. Whoever is born is in the number of the next morning, a quarter of all is more people at the great way, and small ones who work at nothing count as at rest. With no births all six hold; no meal is missed and nobody lacks water with them either |
+| `big.mjs`, closed | 33 | It asks for 5,000 people to the head and says that somebody is gone. Nobody is: 48 are born on the third closed day. A scene with such a word is not measured a second time, as a slow one is, so its times are those of a cold machine. To compare them, `!== 5000` is `< 5000` on a copy |
 | `night`, every button and its price; `wolves`, a day of theirs | 130, 155 | One valley each, 8 of 20 and 50 of 60: the small fire of somebody alone stands where the row wants it dark, and where the wolves walk by night |
 
 ### Open, with the rule taken
