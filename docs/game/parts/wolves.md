@@ -47,6 +47,7 @@ Goods lie in the arms of anybody at the act, or in heaps and carts within 4 cell
 1. **Whom they can reach.** Near lands, every 20 ticks, in the dark. Somebody is in reach when all of this holds: not down; not lit by `litAt`; not within 3 cells of a thing with `beds`; fewer than three others within 4 cells, wherever those stand; their cell is in range and can be reached from `den` by `beast`; and rule 5 finds a dark cell beside them.
 2. **The range.** Never within 8.5 cells (72 squared) of a town's `at`, on either bank, nor of a store until the two have met: one of the two may begin over there, asleep by a fire that goes out. What happens to a town is rule 16. `state` 0 and 2: the far bank by `sideOf`. `state` 1: only within 14 cells of `den`. `state` 2: only on nights when `pickOf(seed, 'wolves', land, day, 3)` is not 0.
    **Over a dry crossing.** While a thing with `way.beast` 1 stands, also the home bank within 11.3 cells (128 squared) of `narrows`, never within 8.5 cells (72 squared) of a town's `at`, on nights when `pickOf(seed, 'wolves/over', land, day, 3)` is 0, while `narrows` is not lit. The next dawn has `wolves/prints`. The first such night gives only those: `prints` becomes 1, and from the next one on they bite there too. A raft or the shallows never lets them over. Only prints that somebody could see count as the warning, with a line of words: the land near, the game open.
+   **Fences** (`homes/fence`). They go through a gap and through no gate: whoever cannot be reached from the den by `beast` is not hunted. They are over the river only when at least a quarter of the ground of that bank can be reached so: with a fence round the end of the trunk there are no prints and nobody is hunted there. A town that they cannot get to has no tracks, and a store that they cannot get to keeps its food.
 3. **The count.** Whoever is in reach has `who` one more each second. Whoever is not is taken out: one step into light ends it.
 4. **What comes.** The wolves stay with whoever they are after, as long as that one is in reach. When that one gets into light they step back and look for 4 seconds, and nobody is hunted meanwhile. Else they turn to the person with the highest count; of equal ones the healthiest, then the lowest number. Only that one is hurt.
 
@@ -119,6 +120,7 @@ The first three: 200 valleys, two people, six days, a simulated player who wande
 | A town over there with a light at its store and no roof | More than tracks |
 | The game closed in the middle of a hunt or of the smoke; the smoke by two adventurous ones | Somebody is hurt, it is settled, or the button says another sum than it takes |
 | Closed for 12 days with a way over | A night nobody saw counts as the warning, or the first prints come without a word |
+| A fence: round somebody in the dark, round a town over there, round the end of the trunk; closed, with a gate, with a gap | They get in where there is no gap, or do not where there is one |
 
 ## Must not touch
 

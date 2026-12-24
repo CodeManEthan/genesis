@@ -1,7 +1,7 @@
 /* What can be put up on a spot, said once: what it takes, how long one piece takes, and what stands there in the end. A mark is a `homes/site` with `n.what`; one without it, from before, is a house. */
-import type { Good, Goods, Kind, Thing } from './types.ts';
-import { ROOM } from './types.ts';
-import { cellsOf } from './core.ts';
+import type { Cell, Good, Goods, Kind, LandId, Survey, Thing, World } from './types.ts';
+import { ROOM, WIDE } from './types.ts';
+import { cellsOf, openAt, thingsOf } from './core.ts';
 
 export type Built = 'shelter' | 'basket' | 'store' | 'barrel' | 'sign' | 'house' | 'cart' | 'fire' | 'road' | 'stone' | 'fence';
 export interface Plan0 {
@@ -34,6 +34,7 @@ export const STRETCH = 6; // cells of a road or a fence that are one mark
 export const QUARTER = 4; // it comes down so many times as fast as it went up
 export const builtOf = (x: Thing): Built => { const k = x.n.what; return typeof k === 'string' && Object.hasOwn(BUILDS, k) ? (k as Built) : 'house'; };
 /** So much of its good goes into one piece. */
+export const KEEP = 4; // wood that is left in the store for the fire when somebody fetches for what is being built
 export const perOf = (b: Plan0): number => b.per ?? 1;
 /** How many pieces there are to a mark: to put in, or to take down. */
 export const piecesOf = (x: Thing): number => { const b = BUILDS[builtOf(x)]; return x.n.down ? Number(x.n.all ?? 0) : b.line ? cellsOf(x).length : b.n; };
@@ -52,5 +53,15 @@ export function madeOf(x: Thing): Built | null {
 }
 /** What comes back of so many pieces that were built in, whoever takes them down and however: half, rounded down. `before`: pieces of the same road or fence that were counted already, so that a line is rounded once. */
 export function backOf(what: Built, pieces: number, before = 0): Goods { const b = BUILDS[what]; const n = Math.floor(((before + pieces) * perOf(b)) / 2) - Math.floor((before * perOf(b)) / 2); return n > 0 ? { [b.of]: n } : {}; }
+/* ---- fences that stand, for the animals ---- */
+const fenced = new WeakMap<Survey, { stamp: number; cells: ReadonlySet<Cell> }>();
+/** The cells of every fence that stands in a land, its gates too. Null where there is none, and there animals go as they always did. */
+export function fencesIn(w: World, land: LandId): ReadonlySet<Cell> | null {
+  const l = thingsOf(w, land, 'homes/fence'); if (!l.length) return null; const { survey, stamp } = w.lands[land]; let k = fenced.get(survey); if (!k || k.stamp !== stamp) fenced.set(survey, k = { stamp, cells: new Set(l.flatMap(cellsOf)) }); return k.cells;
+}
+/** A slanting step between a fence and something else that is shut: no animal gets through there. */
+export function squeezed(w: World, land: LandId, a: Cell, b: Cell): boolean {
+  const all = fencesIn(w, land); if (!all) return false; const c = a - (a % WIDE) + (b % WIDE); const d = a + b - c; return c !== a && d !== a && (all.has(c) || all.has(d)) && !openAt(w, land, c, 'beast') && !openAt(w, land, d, 'beast');
+}
 /** Something to sleep under: a house, or the little shelter, which is no bed. */
 export const isRoof = (x: Thing): boolean => !!x.beds || x.kind === 'homes/shelter';

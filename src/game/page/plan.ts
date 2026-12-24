@@ -87,7 +87,7 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   function step(key: number, d: number): void { const own = held?.d.key === key; if (!own) lift(key); const h = held; if (!h) return; const at = h.d.at ?? h.stuck?.at ?? h.d.cells?.at(-1); if (at === undefined) return; const c = at + d; if (c >= 0 && c < WIDE * HIGH && Math.abs(col(c) - col(at)) <= 1) to(c); if (!own) drop(); }
 
   /* ---- what is done with what is picked ---- */
-  function take(m: Mine): void { known = null; if (typeof m === 'number') { put = put.filter((d) => d.key !== m); first = first.filter((x) => x !== m); return; } if (keep.has(m)) keep.delete(m); else away.add(m); if (stateOf(m) === 'marked') first = first.filter((x) => x !== m); }
+  function take(m: Mine): void { if (held && held.d.key === m) back(); known = null; if (typeof m === 'number') { put = put.filter((d) => d.key !== m); first = first.filter((x) => x !== m); return; } if (keep.has(m)) keep.delete(m); else away.add(m); if (stateOf(m) === 'marked') first = first.filter((x) => x !== m); }
   function stay(id: ThingId): void { known = null; if (away.has(id)) away.delete(id); else keep.add(id); first = first.filter((x) => x !== id); }
   function lead(m: Mine): void { first = first.includes(m) ? first.filter((x) => x !== m) : [...first, m]; }
   /** What goes before everything else, the foremost first: what was put first here, then what had been before. */
@@ -97,13 +97,13 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   /** What everything that is drawn or marked still takes. */
   function takes(): [Good, number][] {
     const n: Partial<Record<Good, number>> = {}; const add = (g: Good, k: number): void => { if (k > 0) n[g] = (n[g] ?? 0) + k; }; for (const f of held ? [...held.on.fits, ...(held.fit ? [held.fit] : [])] : all().fits) for (const g in f.cost) add(g as Good, f.cost[g as Good]!);
-    for (const x of thingsOf(w, land, 'homes/site')) if (!isDown(x) && !gone(x)) { const b = BUILDS[builtOf(x)]; add(b.of, (piecesOf(x) - Number(x.n.built ?? 0)) * perOf(b) - (x.holds?.[b.of] ?? 0)); } return GOODS.filter((g) => n[g]).map((g) => [g, n[g]!]);
+    const down = new Set(goingDown()); for (const x of thingsOf(w, land, 'homes/site')) if (!isDown(x) && !gone(x) && !down.has(x) && !(homes.downOf(w, x) && !keep.has(pickable(x)!))) { const b = BUILDS[builtOf(x)]; add(b.of, (piecesOf(x) - Number(x.n.built ?? 0)) * perOf(b) - (x.holds?.[b.of] ?? 0)); } return GOODS.filter((g) => n[g]).map((g) => [g, n[g]!]);
   }
   /** What lies in the stores of a town and on the ground by it. */
   function has(town: TownId | undefined, g: Good): number { const t = town && w.towns[town]; if (!t) return 0; let n = 0; for (const x of storesOf(w, t.id)) n += x.holds?.[g] ?? 0; for (const x of thingsOf(w, t.land, 'hands/heap')) if (apart2(x.at, heartOf(w, t)) <= 484) n += x.holds?.[g] ?? 0; return n; }
   /** The entry, or null when nothing has been changed. What does not fit is left out. */
   function entry(): Draft | null {
-    if (held) drop(); const { fits } = all(); const good = put.filter((_, i) => !fits[i].no); const at = (m: Mine): ThingId | number => (typeof m === 'number' ? good.findIndex((d) => d.key === m) : m); const d: Draft = { land, put: good.map(piece), away: [...away], keep: [...keep], first: first.map(at).filter((x) => x !== -1) };
+    if (held) { if (held.fit?.no && held.was.put.some((d) => d.key === held!.d.key)) back(); else drop(); } /* one that was only pulled over bad ground stays where it was */ const { fits } = all(); const good = put.filter((_, i) => !fits[i].no); const at = (m: Mine): ThingId | number => (typeof m === 'number' ? good.findIndex((d) => d.key === m) : m); const d: Draft = { land, put: good.map(piece), away: [...away], keep: [...keep], first: first.map(at).filter((x) => x !== -1) };
     return d.put.length || d.away.length || d.keep.length || d.first.length ? d : null;
   }
   return {

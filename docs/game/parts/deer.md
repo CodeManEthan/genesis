@@ -31,6 +31,7 @@ Owns `src/game/parts/deer/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `icon
 8. **Whoever nobody steers.** `work` gives a deer as a source of hides at any time, and of food only while a fire burns near the store to cook it at, `hands/hunt` on it, the nearest to the store first, 2,400 ticks, to anybody grown with a spear or a bow, by day, one person to a deer; a hunter without either first gets a spear: out of a store, else made of a stick and a stone, one of them at a time (`arming` in `work`). Far off that act is the whole hunt, and one deer is gone. Near, this part takes over as soon as they are out: up to 13 cells, then slowly, and a throw, and again if it missed.
 9. **They come back.** At each dawn, near, far and closed (`deerBack` in `closed.ts`), for each bank with fewer than six: one more when `pickOf(seed, 'deer/back', <land and bank>, day, 3)` is 0. It joins a group of fewer than three, else begins one. Never more than six on a bank, and never none for good.
 10. **In the dark** a deer can only be hunted where there is light.
+11. **Fences** (`homes/fence`). They graze, run and come back only where an animal can walk (`beast`): not over a fence or through a gate, but through a gap. One that is inside when a fence closes stays inside, goes about on its side of it, and runs as far as it can in there; with nowhere further to go it stands. One that a fence cuts off on its way stays on the side it came from. Those that come back come to the widest woods of the bank that hang together, and join no group that is shut in. A mark for a road, a fence or something to be taken down keeps none away; one for a house, a store or anything else to be built does.
 
 ## Checks (`deer.check.mjs`)
 
@@ -49,6 +50,7 @@ Owns `src/game/parts/deer/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `icon
 | Hunters by themselves for ten days, near and far | Nobody gets one, or one way brings over half as much again as the other |
 | A year after the last was shot, open and closed | Over six on a bank, none for three weeks, or fewer than five in the end |
 | A squad that nobody steers, 40; tools, full arms and dusk, 20; several who hunt, 16 | They let the squad come within 3 cells; a spear or a bow on the belt is no use; somebody hunts on in the dark or is without a light; two go for one deer, or one far off with others near; somebody steered gets one for standing there |
+| A fence: closed, a gate, a gap, 20; right beside one, 20; closing while they run, 40; round home, 40; round the woods they come back to, 40; marks, 20 | One goes over it or through the gate, none through the gap; one never stirs; none comes back for three weeks, or one inside; a mark for a house keeps none away, or another does |
 | The same twice; a tick with 300 people | Another world; over 0.1 ms |
 
 ## Must not touch

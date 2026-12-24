@@ -2,7 +2,7 @@ import { FLAME, LOGS, icon } from '../../page/icon.ts';
 import type { Icons, Pic } from '../../page/types.ts';
 import { BUILDS, type Built } from '../../building.ts';
 import { housePic, shelterPic, signPic, smallSitePic } from './art.ts';
-import { fenceStamps, wayPic } from './lines.ts';
+import { fenceStamps, wayPic } from './art-lines.ts';
 
 const HOUSE = ['.......kk', '......kppk', '.....kpyypk', '....kpyyyypk', '...kpyyyyyypk', '..kpyyyyyyyypk', '.kpyyyyyyyyyypk', 'kkkkkkkkkkkkkkkk', '..klllllllllk', '..klkkkllkzklk', '..klkdkllkYklk', '..klkdkllkkklk', '..klkdklllllk', '..klkdklllllk', '..kkkkkkkkkkk'];
 const FRAME = ['.......kk', '......kwwk', '.....kwkkwk', '....kwk..kwk', '...kwk....kwk', '..kwk......kwk', '.kwkkkkkkkkkkwk', 'kkkwwwwwwwwwwkkk', '..kwkkkkkkkkwk', '..kwk......kwk', '..kwk......kwk', '..kwk......kwk', '..kwk......kwk', '..kwk......kwk', '..kkk......kkk'];
@@ -34,7 +34,7 @@ const STAND = ['......kk', '.....kppk', '....kpyypk', '...kpyyyypk', '..kpyyyyyy
 
 const MARKS: Record<Built, readonly string[]> = { shelter: SHELTER, basket: BASKET, store: STORE, barrel: CASK, sign: SIGN, house: HOUSE, cart: CART, fire: LOGS, road: ROAD, stone: STONED, fence: FENCE };
 /** Three cells of a road or a fence, as they lie there. */
-const linePic = (k: Built): Pic => (k === 'fence' ? { ...fenceStamps([1000, 1001, 1002], new Map([1000, 1001, 1002].map((c) => [c, { is: 'up' }])))[0].pic, ax: 40 } : { ...wayPic(0, 0, (u, v) => (v === 3 && u > 2 && u < 6 ? (k === 'stone' ? 'stone' : 'earth') : undefined)), ax: 72, ay: 28 });
+const linePic = (k: Built): Pic => { const [pic, dx, dy] = k === 'fence' ? [fenceStamps([1000, 1001, 1002], new Map([1000, 1001, 1002].map((c) => [c, { is: 'up' }])))[0].pic, 16, 0] : [wayPic(0, 0, (u, v) => (v === 3 && u > 2 && u < 6 ? (k === 'stone' ? 'stone' : 'earth') : undefined)), 72, 28]; return { key: `homes/here|${k}`, w: 80, h: 48, ax: 40, ay: 32, draw: (c, x, y) => { c.save(); c.translate(x - dx, y - dy); pic.draw(c, 0, 0); c.restore(); } }; };
 const marks: Icons = Object.fromEntries((Object.keys(MARKS) as Built[]).flatMap((k) => { const pic = k === 'fire' ? icon('mark-fire', LOGS, FLAME) : icon(`mark-${k}`, [...MARKS[k]]); const here = k === 'house' ? housePic({ seed: 1, lit: false, asleep: 0, smoke: 0 }) : k === 'shelter' ? shelterPic() : k === 'sign' ? signPic(true) : BUILDS[k].line ? linePic(k) : smallSitePic(k, BUILDS[k].n - 1, BUILDS[k].n); return [[`homes/mark-${k}`, pic], [`homes/mark-${k} here`, here], ...(k === 'house' || k === 'cart' ? [[`homes/mark-${k}-rough`, pic], [`homes/mark-${k}-rough here`, here]] : [])]; }));
 
 export const icons: Icons = {

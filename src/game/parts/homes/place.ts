@@ -19,19 +19,21 @@ export function treesAt(w: World, land: LandId, c: Cell): number[] { const { fel
 
 /* ---- the land with a plan laid over it ---- */
 /** What is to be reckoned with: the things that stand or are marked, those of a plan among them, and the cells that will be shut once the fences that are only marked stand. */
-export interface Lot { things: readonly Thing[]; shut: ReadonlySet<Cell>; runs: { road: (No | undefined)[]; fence: (No | undefined)[] } }
+export interface Lot { things: readonly Thing[]; shut: ReadonlySet<Cell>; free: ReadonlySet<Cell>; /* the walls of marks that are erased: open ground again */ runs: { road: (No | undefined)[]; fence: (No | undefined)[] } }
 /** Why something cannot stand on a cell. `over` is none: a road and a fence that cross there. `same`: there is one of its own sort already. */
 export type No = 'open' | 'trees' | 'near' | 'way' | 'boar' | 'water' | 'over' | 'same' | 'fit';
 /** A fence that is marked, on the cells that nobody will get through. */
 const fenced = (x: Thing): Cell[] => (x.kind === 'homes/site' && builtOf(x) === 'fence' && !isDown(x) ? cellsOf(x).filter((c) => !gatesOf(x).includes(c)) : []);
 export function lotOf(w: World, land: LandId, but?: ReadonlySet<ThingId>, more?: readonly Thing[]): Lot {
-  const all = thingsOf(w, land); const things = !but?.size && !more?.length ? all : [...all.filter((x) => !but?.has(x.id)), ...(more ?? [])]; const shut = new Set<Cell>(); for (const x of things) if (x.kind === 'homes/site') for (const c of fenced(x)) shut.add(c); return { things, shut, runs: { road: [], fence: [] } }; // never kept: a tree that falls, a way that opens, and it is another
+  const all = thingsOf(w, land); const things = !but?.size && !more?.length ? all : [...all.filter((x) => !but?.has(x.id)), ...(more ?? [])]; const shut = new Set<Cell>(); for (const x of things) if (x.kind === 'homes/site') for (const c of fenced(x)) shut.add(c); const free = new Set<Cell>(); if (but?.size) for (const x of all) if (but.has(x.id) && x.shut) for (const c of x.shut) free.add(c); return { things, shut, free, runs: { road: [], fence: [] } }; // never kept: a tree that falls, a way that opens, and it is another
 }
 /** The same land with some marks more, for the next piece of a plan: only what they stand on is asked again. */
 export function withMarks(lot: Lot, more: readonly Thing[]): Lot {
   const shut = new Set(lot.shut); const runs = { road: lot.runs.road.slice(), fence: lot.runs.fence.slice() }; for (const x of more) { for (const c of fenced(x)) shut.add(c); for (const c of [...cellsOf(x), x.at, ...(x.shut ?? []), ...(x.door === undefined ? [] : [x.door])]) { delete runs.road[c]; delete runs.fence[c]; } }
-  return { things: [...lot.things, ...more], shut, runs };
+  return { things: [...lot.things, ...more], shut, free: lot.free, runs };
 }
+/** Can it be walked on, once what the plan erases is gone? */
+const opens = (w: World, land: LandId, c: Cell, lot: Lot): boolean => lot.free.has(c) || openAt(w, land, c) > 0;
 /** The gates of a stretch of fence, marked or there. */
 export const gatesOf = (x: Thing): readonly Cell[] => (typeof x.n.gates === 'string' && x.n.gates ? x.n.gates.split(',').map(Number) : []);
 
@@ -42,20 +44,20 @@ const STANDS = /^(life\/store|homes\/|hands\/fire|jobs\/|night\/post)/;
 function walled(w: World, land: LandId, c: Cell, lot: Lot): No | null {
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 5 || v < 5 || u > WIDE - 6 || v > HIGH - 6) return 'open'; const g = gridOf(w, land).ground; const k = landOf(w, land); const { felled } = w.lands[land]; const under = new Set([...wallsOf(c), doorOf(c)]);
   for (const x of under) if (g[x] !== '.' && g[x] !== 'w') return 'open';
-  for (const x of about(c, 2, 2, 2)) if (apart2(x, c) <= 4 && (!openAt(w, land, x) || lot.shut.has(x) || '~:='.includes(g[x]))) return 'open'; for (const x of about(c, 1, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return 'trees';
+  for (const x of about(c, 2, 2, 2)) if (apart2(x, c) <= 4 && (!opens(w, land, x, lot) || lot.shut.has(x) || '~:='.includes(g[x]))) return 'open'; for (const x of about(c, 1, 1, 1)) if (k.at.get(x)?.some((id) => !felled.includes(id))) return 'trees';
   for (const x of lot.things) {
     if (isDown(x)) continue; if (isLine(x)) { if (cellsOf(x).some((q) => under.has(q))) return 'way'; continue; }
     const d = apart2(x.at, c); if (d <= 25 && (x.beds || x.kind === 'food/field' || (x.kind === 'homes/site' && BUILDS[builtOf(x)].walls))) return 'near'; if (d <= 4 && (x.kind === 'life/store' || x.kind.startsWith('homes/'))) return 'near'; if (d <= 16 && isFire(x)) return 'near'; if (hides(c, x.at) && STANDS.test(x.kind)) return 'near';
   } // whoever builds stands two cells from it, and not in a fire
   for (const x of lot.things) if (x.kind === 'work/road' && x.way && apart2(x.at, c) <= 900 && x.way.cells.some((q) => under.has(q))) return 'way'; // people have laid a way there
-  if (!fitsHouse(w, land, c, lot.shut)) return 'way'; if (w.rules.jobs) for (let dv = -5; dv <= 5; dv++) for (let du = -5; du <= 5; du++) if (du * du + dv * dv <= 25 && w.done[`${land}|jobs/longhouse|${c + dv * WIDE + du}`]) return 'near'; // a long house is begun there, and whoever can end it may come later
+  if (!fitsHouse(w, land, c, lot)) return 'way'; if (w.rules.jobs) for (let dv = -5; dv <= 5; dv++) for (let du = -5; du <= 5; du++) if (du * du + dv * dv <= 25 && w.done[`${land}|jobs/longhouse|${c + dv * WIDE + du}`]) return 'near'; // a long house is begun there, and whoever can end it may come later
   return null;
 }
 const isFire = (x: Thing): boolean => x.kind === 'hands/fire' || (x.kind === 'homes/site' && x.n.what === 'fire' && !isDown(x));
 const PASSES: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolves/wolf', 'boar/boar']; // what lies loose or walks off is in nobody's way
 /** The same for something small, that people walk round and nobody is shut in by: a dry cell of its own, a step from whatever else stands there and off every way and doorstep. */
 function small(w: World, land: LandId, c: Cell, lot: Lot, fire: boolean): No | null {
-  if (!'.w'.includes(gridOf(w, land).ground[c]) || !openAt(w, land, c)) return 'open'; const { felled, survey } = w.lands[land]; if (landOf(w, land).at.get(c)?.some((id) => !felled.includes(id))) return 'trees';
+  if (!'.w'.includes(gridOf(w, land).ground[c]) || !opens(w, land, c, lot)) return 'open'; const { felled, survey } = w.lands[land]; if (landOf(w, land).at.get(c)?.some((id) => !felled.includes(id))) return 'trees';
   for (const [k, x] of Object.entries(survey.places)) if (x === c && k !== 'home' && k !== 'camp') return 'way';
   for (const x of lot.things) {
     if (isDown(x)) continue; if (isLine(x)) { if (cellsOf(x).includes(c)) return 'way'; continue; }
@@ -76,7 +78,7 @@ export function runs(w: World, land: LandId, what: Run, c: Cell, lot: Lot): No |
 function runs0(w: World, land: LandId, what: Run, c: Cell, lot: Lot): No | null {
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 2 || v < 2 || u > WIDE - 3 || v > HIGH - 3) return 'open'; const letter = gridOf(w, land).ground[c]; if ('~:='.includes(letter)) return 'water'; if (!'.w;'.includes(letter)) return 'open'; // marsh is no hindrance: animals cross it, so a fence has to
   let over = false; let same = false; for (const x of lot.things) { if (isDown(x) || x.pull || PASSES.includes(x.kind) || x.kind === 'deer/deer') continue; if (isLine(x)) { if (cellsOf(x).includes(c)) { if (runOf(x) === what) same = true; else over = true; } continue; } if (x.at === c || x.door === c || x.shut?.includes(c) || x.way?.cells.includes(c)) return 'near'; }
-  if (Object.values(w.lands[land].survey.places).includes(c)) return 'way'; if (others.boar.minds(w, land, c)) return 'boar'; if (same) return 'same'; if (over) return 'over'; if (!openAt(w, land, c)) return 'open'; return what === 'fence' && treesAt(w, land, c).length ? 'trees' : null;
+  if (Object.values(w.lands[land].survey.places).includes(c)) return 'way'; if (others.boar.minds(w, land, c)) return 'boar'; if (same) return 'same'; if (over) return 'over'; if (!opens(w, land, c, lot)) return 'open'; return what === 'fence' && treesAt(w, land, c).length ? 'trees' : null;
 }
 const goes = (n: No | null): boolean => n === null || n === 'over' || n === 'same';
 const NEXT = [1, -1, WIDE, -WIDE] as const; const beside = (a: Cell, b: Cell): boolean => Math.abs((a % WIDE) - (b % WIDE)) + Math.abs(Math.floor(a / WIDE) - Math.floor(b / WIDE)) === 1;
@@ -103,8 +105,8 @@ export function lineNo(w: World, land: LandId, what: Run, cells: readonly Cell[]
 
 /* ---- what a fence closes ---- */
 /** Which cells hang together for somebody on foot or for an animal, once everything that is planned stands: a number for each piece of ground, 0 for what is shut. `open`: cells that are taken as open ground. */
-export function grounds(w: World, land: LandId, mode: 'foot' | 'beast', shut: Iterable<Cell>, open: Iterable<Cell> = []): { of: Uint16Array; size: number[] } {
-  const pace = gridOf(w, land).pace[mode]; const N = pace.length; const of = new Uint16Array(N); const size = [0]; const free = new Uint8Array(N); for (let c = 0; c < N; c++) free[c] = pace[c] > 0 ? 1 : 0; for (const c of open) free[c] = 1; for (const c of shut) free[c] = 0; const q = new Int32Array(N);
+export function grounds(w: World, land: LandId, mode: 'foot' | 'cart' | 'beast', shut: Iterable<Cell>, open: Iterable<Cell> = []): { of: Uint16Array; size: number[] } {
+  const { ground, pace: by } = gridOf(w, land); const pace = by[mode]; const N = pace.length; const of = new Uint16Array(N); const size = [0]; const free = new Uint8Array(N); for (let c = 0; c < N; c++) free[c] = pace[c] > 0 && !(mode === 'foot' && ground[c] === ':' && pace[c] === WADES) ? 1 : 0; for (const c of open) free[c] = 1; for (const c of shut) free[c] = 0; const q = new Int32Array(N);
   for (let s = 0; s < N; s++) {
     if (!free[s] || of[s]) continue; const n = size.length; let e = 1; q[0] = s; of[s] = n;
     for (let i = 0; i < e; i++) { const c = q[i]; const u = c % WIDE; if (u < WIDE - 1 && free[c + 1] && !of[c + 1]) { of[c + 1] = n; q[e++] = c + 1; } if (u && free[c - 1] && !of[c - 1]) { of[c - 1] = n; q[e++] = c - 1; } if (c + WIDE < N && free[c + WIDE] && !of[c + WIDE]) { of[c + WIDE] = n; q[e++] = c + WIDE; } if (c >= WIDE && free[c - WIDE] && !of[c - WIDE]) { of[c - WIDE] = n; q[e++] = c - WIDE; } }
@@ -114,21 +116,29 @@ export function grounds(w: World, land: LandId, mode: 'foot' | 'beast', shut: It
 }
 /** The cells of all the fences that a cell of one hangs together with, corner to corner as well: nobody gets through between those. */
 export function fenceOf(cells: ReadonlySet<Cell>, from: readonly Cell[]): Set<Cell> { const out = new Set(from); for (const c of out) for (let dv = -1; dv <= 1; dv++) for (let du = -1; du <= 1; du++) { const x = c + dv * WIDE + du; if (cells.has(x) && Math.abs((x % WIDE) - (c % WIDE)) <= 1) out.add(x); } return out; }
+const WADES = 70; // the pace in the shallows: nobody is sent through them for a fence, and a log or a bridge over them has another
 const SOME = 6; // cells: a corner between a fence and a rock is no place that is closed
 function* both(a: Iterable<Cell>, b: Iterable<Cell>): Generator<Cell> { yield* a; yield* b; }
 /** The ground inside: what no animal gets to from the rest of the land because of these cells. Nothing when there is a gap. Water closes it as well as wood does. */
 export function insideOf(w: World, land: LandId, fence: ReadonlySet<Cell>, shut: ReadonlySet<Cell>): Cell[] {
-  const { of, size } = grounds(w, land, 'beast', both(shut, fence)); const by = new Set<number>(); for (const c of fence) for (const d of NEXT) if (of[c + d]) by.add(of[c + d]); if (by.size < 2) return []; let most = 0; for (const n of by) if (size[n] > size[most]) most = n; by.delete(most); for (const n of by) if (size[n] < SOME) by.delete(n);
+  const { of, size } = grounds(w, land, 'beast', both(shut, fence)); const by = new Set<number>(); for (const c of fence) for (const d of NEXT) if (of[c + d]) by.add(of[c + d]); if (by.size < 2) return []; let most = 0; for (const n of by) if (size[n] > size[most]) most = n; by.delete(most); for (const n of by) if (size[n] < SOME && of.some((k, c) => k === n && NEXT.some((d) => of[c + d] !== n && !fence.has(c + d)))) by.delete(n); // with a fence on all sides it is closed, however small
   const out: Cell[] = []; if (by.size) for (let c = 0; c < of.length; c++) if (by.has(of[c])) out.push(c); return out;
 }
 /** The cells of new fences that have to be gates so that everybody still gets to wherever they got to before: the nearest to the middle of the camp first. `gates`: those there are already, where a road goes through. */
-export function gatesFor(w: World, land: LandId, fresh: ReadonlySet<Cell>, gates: ReadonlySet<Cell>, shut: ReadonlySet<Cell>, heart: Cell): Cell[] {
-  const walls = new Set([...shut].filter((c) => !fresh.has(c))); const old = grounds(w, land, 'foot', walls, gates); const now = grounds(w, land, 'foot', both(walls, [...fresh].filter((c) => !gates.has(c))), gates); const up = now.size.map((_, i) => i); const root = (n: number): number => { while (up[n] !== n) n = up[n]; return n; }; const out: Cell[] = [];
-  const l = [...fresh].filter((c) => !gates.has(c)).sort((a, b) => apart2(a, heart) - apart2(b, heart) || a - b);
-  const joins = (c: Cell): void => { let first = 0; let new1 = false; for (const d of NEXT) { const n = now.of[c + d]; if (!n || old.of[c + d] !== old.of[c]) continue; if (!first) first = root(n); else if (root(n) !== root(first)) { up[root(n)] = root(first); new1 = true; } } if (new1) out.push(c); };
-  for (const c of l) joins(c);
+export function gatesFor(w: World, land: LandId, fresh: ReadonlySet<Cell>, had: ReadonlySet<Cell>, shut: ReadonlySet<Cell>, heart: Cell, free: ReadonlySet<Cell> = new Set()): Cell[] {
+  const walls = new Set([...shut].filter((c) => !fresh.has(c))); const out: Cell[] = []; const l = [...fresh].filter((c) => !had.has(c)).sort((a, b) => apart2(a, heart) - apart2(b, heart) || a - b); type Sides = (c: Cell, of?: number) => number[];
+  /** The pieces of ground beside a cell that hung together with it before, and which of them do again. */
+  const by = (mode: 'foot' | 'cart', least: number): { old: Uint16Array; sides: Sides; apart(n: readonly number[]): boolean; size: readonly number[]; join(n: readonly number[]): void } => {
+    const old = grounds(w, land, mode, walls, both(free, had)).of; const now = grounds(w, land, mode, both(walls, l), both(free, had)); const up = now.size.map((_, i) => i); const root = (n: number): number => { while (up[n] !== n) n = up[n]; return n; };
+    return { old, sides: (c, of = old[c]) => (of ? NEXT.map((d) => (old[c + d] === of ? now.of[c + d] : 0)).filter((n) => n && now.size[n] >= least) : []), size: now.size, apart: (n) => n.some((k) => root(k) !== root(n[0])), join: (n) => { for (const k of n) up[root(k)] = root(n[0]); } };
+  };
+  const foot = by('foot', 1); const cart = by('cart', SOME);
+  /* a gate is where somebody on foot would be cut off; of the cells for it the nearest where a cart gets from the most ground to the most, else the nearest */
+  const wide = l.map((c) => { const k = cart.sides(c); return { c, k, n: cart.apart(k) ? k.map((x) => cart.size[x]).sort((a, b) => b - a)[1] : 0 }; }).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  for (const { c, k } of wide) { const n = foot.sides(c); if (foot.apart(n)) { foot.join(n); cart.join(k); out.push(c); } }
+  for (const c of l) { const n = foot.sides(c); if (foot.apart(n)) { foot.join(n); out.push(c); } }
   /* a corner of the fence touches one side only: there two or three cells in a row are open */
-  for (const c of l) for (const d of NEXT) { const a = now.of[c + d]; if (!a) continue; const by = new Map<Cell, Cell>([[c, c]]); for (const x of by.keys()) { const b = NEXT.map((e) => now.of[x + e]).find((n) => n && root(n) !== root(a)); if (b && old.of[c] === old.of[x]) { up[root(b)] = root(a); for (let y = x; ; y = by.get(y)!) { if (!out.includes(y)) out.push(y); if (y === c) break; } break; } for (const e of NEXT) if (fresh.has(x + e) && !by.has(x + e)) by.set(x + e, x); } }
+  for (const c of l) for (const a of foot.sides(c)) { const from = new Map<Cell, Cell>([[c, c]]); for (const x of from.keys()) { const n = foot.sides(x, foot.old[c]).find((k) => foot.apart([a, k])); if (n) { foot.join([a, n]); for (let y = x; ; y = from.get(y)!) { if (!out.includes(y)) out.push(y); if (y === c) break; } break; } for (const e of NEXT) if (fresh.has(x + e) && foot.old[x + e] === foot.old[c] && !from.has(x + e)) from.set(x + e, x); } }
   return out;
 }
 

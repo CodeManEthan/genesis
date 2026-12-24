@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { feeds, isDark, isGrown, peopleOf, stock, storesOf, thingsOf } from '../../core.ts';
-import { BUILDS, builtOf } from '../../building.ts';
+import { BUILDS, builtOf, isDown, perOf } from '../../building.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { JOBS, MEAL, type Job, type Person, type PersonId, type ThingId, type World } from '../../types.ts';
 import { townAt } from '../../page/towns.ts';
@@ -24,8 +24,8 @@ const names = (l: readonly Person[]): string => (l.length > 4 ? `${l.slice(0, 3)
 const hasKeys = (): boolean => !matchMedia('(hover: none) and (pointer: coarse)').matches;
 /** Why somebody who was asked to build is not at it just now, or null. */
 function waits(w: World, p: Person): string | null {
-  if (!w.rules.work || p.by || p.aim !== 'builder' || !others.jobs.asked(w, p.id) || p.plan?.trade === 'builder' || isDark(w.t)) return null; const town = p.stays ?? p.town; const sites = thingsOf(w, p.land, 'homes/site').filter((x) => x.town === town);
-  if (!sites.length) return 'nothing is begun that needs a builder'; if (short(w, p)) return 'gets food for the morning first'; const wants = sites.map((x) => BUILDS[builtOf(x)].of); return sites.some((x, i) => x.holds?.[wants[i]]) ? null : `${wants[0] === 'withies' ? 'sticks' : wants[0]} must be brought first`;
+  if (!w.rules.work || p.by || p.aim !== 'builder' || !others.jobs.asked(w, p.id) || p.plan?.trade === 'builder' || isDark(w.t)) return null; const town = p.stays ?? p.town; const sites = others.homes.atWork(w, town);
+  if (!sites.length) return 'nothing is begun that needs a builder'; if (short(w, p)) return 'gets food for the morning first'; const wants = sites.map((x) => BUILDS[builtOf(x)].of); return sites.some((x, i) => isDown(x) || !perOf(BUILDS[builtOf(x)]) || x.holds?.[wants[i]]) ? null : `${wants[0] === 'withies' ? 'sticks' : wants[0]} must be brought first`;
 }
 function Trade({ v, p, give }: { v: PanelProps['v']; p: Person; give: PanelProps['give'] }) {
   const [open, setOpen] = useState(false); const [said, setSaid] = useState(''); const w = v.w as World; const grown = isGrown(w, p); const may = grown && p.down === null && p !== v.me && !!w.rules.work && v.me?.town === p.town && (!p.by || p.id === v.me.id); const ask = (job: Job | null): void => { give('jobs/aim', { who: p.id, job }); setOpen(false); setSaid(job ? (short(w, p) ? `${p.name} says yes, and gets food first.` : `${p.name} says yes, and begins as soon as there is such work.`) : `${p.name} does as they like.`); };

@@ -310,6 +310,22 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/build-sign` | line |  | Put up the sign |
 | `homes/build-house` | line |  | Build the house |
 | `homes/build-cart` | line |  | Build the cart |
+| `homes/build-fire` | line |  | Build the campfire |
+| `homes/build-road` | line |  | Build the road |
+| `homes/build-stone` | line |  | Lay the stones |
+| `homes/build-fence` | line |  | Build the fence |
+| `homes/down-shelter` | line |  | Take shelter down |
+| `homes/down-basket` | line |  | Take basket down |
+| `homes/down-store` | line |  | Take store down |
+| `homes/down-barrel` | line |  | Take barrel down |
+| `homes/down-sign` | line |  | Take sign down |
+| `homes/down-house` | line |  | Take house down |
+| `homes/down-fire` | line |  | Take campfire down |
+| `homes/down-road` | line |  | Take road up |
+| `homes/down-stone` | line |  | Take stones up |
+| `homes/down-fence` | line |  | Take fence down |
+| `homes/keep` | line |  | Let it stand |
+| `homes/trees-first` | line |  | Cut the trees first |
 | `homes/draw` | button | Draw water | Get water |
 | `homes/drink` | button |  | Drink |
 | `homes/drink+` | below |  | Lasts until morning |
@@ -358,6 +374,14 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/no-trees` | why not | There are trees in the way. | Trees in the way |
 | `homes/no-near` | why not | Too near what stands here already. | No room here |
 | `homes/no-way` | why not | It would be in somebody’s way. | Blocks the way |
+| `homes/no-boar` | line |  | Too close to the boar |
+| `homes/no-water` | line |  | Water in the way |
+| `homes/no-same` | line |  | Already there |
+| `homes/no-dry` | line |  | No dry way there yet |
+| `homes/no-path` | line |  | Nobody gets there |
+| `homes/no-more` | line |  | Too much for one plan |
+| `homes/taking-down` | line |  | Taking it down |
+| `homes/clearing` | line |  | Cutting trees for the road |
 | `homes/sleep` | line | Asleep in a house | Asleep in a house |
 | `homes/sheltered` | line |  | Asleep in a shelter |
 | `homes/by-fire` | line | Asleep by the fire | Asleep by the fire |
@@ -370,6 +394,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/building` | line | Putting up the next piece of a house | Building |
 | `homes/marking` | line | Going to lay out a house | Marking the place |
 | `homes/drinking` | line |  | Going to drink |
+| `homes/up-fire` | line |  | The campfire burns. |
+| `homes/up-road` | line |  | The road is ready. |
+| `homes/up-stone` | line |  | The stone road is ready. |
+| `homes/up-fence` | line |  | The fence is ready. |
 | `homes/up` | line | A new house stands in {town}. | A new house stands in {town}. |
 | `homes/up-camp` | line |  | A new house stands in the camp. |
 | `homes/up-alone` | line | A new house stands, and it is anybody’s. | A new house stands. Anybody can use it. |

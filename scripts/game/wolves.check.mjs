@@ -2,6 +2,7 @@
 // `node scripts/game/wolves.check.mjs [part of a row's name]`, after a build. The valleys are numbers 1 to n.
 import { DAY, G, HOUR, L, Play as Plain, WIDE, heap, middle, rows, surveyFor } from './play.mjs';
 import { Settled as Play, T } from './settled.mjs';
+import { HOWS, doorsOf, put as fence, ringOf, within as inRing } from './fenced.mjs';
 
 const { apart2, isDark, hourOf, litAt, openAt, peopleIn, reach, sideOf, thingsOf } = G; const N = WIDE * G.HIGH;
 const places = (p) => surveyFor(p.w.seed).places; const of = (p, kind) => thingsOf(p.w, L, kind); const rec = (p) => p.w.slices.wolves[L]; const den = (p) => of(p, 'wolves/den')[0]; const pack = (p) => of(p, 'wolves/wolf');
@@ -237,6 +238,28 @@ const quietGround = (seed) => {
   } return { began: 1 };
 };
 
+/* ---- fences ---- */
+/** Alone in the dark inside a fence over there: closed, with a gate, with a gap. */
+const penned = (seed) => {
+  for (const how of HOWS) {
+    const p = new Play(seed).met(); p.watch(); const c = farBy(p, places(p).over, (x) => doorsOf(p, x, 4, x).length > 0 && !inRing(x, 6, den(p).at)); if (c === null) return { skip: 1 }; fence(p, ringOf(p, c, 4), how, doorsOf(p, c, 4, den(p).at)[0]); p.to(20); bare(p); move(p, p.b, p.store().at); fire(p, p.store().at + 3, DAY); held(p, p.b); move(p, p.a, c); held(p, p.a); well(p, p.a); p.set(p.a, { hand: null }); let lost = 0; let came = 0;
+    for (let i = 0; i < 60 * 20; i += 10) { p.run(10); lost += 10 - p.p(p.a).health; well(p, p.a); for (const x of pack(p)) { if (!openAt(p.w, L, x.at, 'beast')) return { bad: `${how}: a wolf in the fence` }; if (inRing(c, 4, x.at)) came++; } } if (how === 'gap' ? !lost || !came : lost || came) return { bad: `${how}: ${lost} lost, ${came ? 'they got in' : 'they stayed out'}` };
+  } return {};
+};
+/** A town over there with a fence round it: no tracks, unless there is a gap. */
+const fencedTown = (seed) => {
+  const old = G.offers.away.marks; try { G.offers.away.marks = () => ({ roof: false, nights: 0, closed: false }); for (const how of HOWS) { const p = new Play(seed).met(); p.watch(); const t = second(p); const { at } = p.w.towns[t]; if (inRing(at, 6, den(p).at)) return { skip: 1 }; const door = doorsOf(p, at, 5, den(p).at)[0]; if (door === undefined) return { skip: 1 }; fence(p, ringOf(p, at, 5), how, door); p.to(21).run(1); p.to(21).run(1); const n = p.w.sightings.filter((x) => x.id === `wolves/at-${t}`).length; if (n !== (how === 'gap' ? 1 : 0)) return { bad: `${how}: ${n ? 'tracks' : 'no tracks'}` }; } return {}; } finally { G.offers.away.marks = old; }
+};
+/** A fence round the end of the trunk, on a night on which they come over: prints, and somebody hunted on the bank of home, only where there is a gap. */
+const logEnd = (seed) => {
+  const s = surveyFor(seed).places; let day = 0; while (G.pickOf(seed, 'wolves/over', L, day, 3) !== 0) day++;
+  for (const how of [...HOWS, 'over there']) {
+    const p = new Play(seed).met(); p.watch(); trunk(p); const c = p.near(s.narrows, (x) => sideOf(p.w, L, x) === 'h' && openAt(p.w, L, x, 'beast') && apart2(x, s.narrows) <= 100 && apart2(x, s.narrows) >= 36 && !inRing(s.narrows, 5, x) && apart2(x, p.w.towns[T].at) > 72); if (c === null) return { skip: 1 };
+    const line = lineOf(seed); if (how === 'over there') { const l = new Set(); for (const x of line) for (const d of [1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -1 - WIDE]) if ('.w;'.includes(groundOf(seed)[x + d]) && sideOf(p.w, L, x + d) === 'f') l.add(x + d); fence(p, [...l]); } else { const ring = ringOf(p, s.narrows, 4).filter((x) => sideOf(p.w, L, x) === 'h'); const door = doorsOf(p, s.narrows, 4, c).find((x) => ring.includes(x)); if (door === undefined) return { skip: 1 }; fence(p, ring, how, door); }
+    p.w.slices.wolves[L].prints = 1; while (G.dayOf(p.w.t) !== day || !isDark(p.w.t)) p.run(HOUR - (p.w.t % HOUR)); bare(p); if (!p.p(p.a).by) p.be(p.a); move(p, p.a, c); held(p, p.a); well(p, p.a); p.set(p.a, { hand: null, down: null }); let hunted = false; for (let i = 0; i < 40 * 20; i += 20) { p.run(20); hunted ||= rec(p).who[p.a] !== undefined; if (how !== 'gap' && pack(p).some((x) => sideOf(p.w, L, x.at) === 'h')) return { bad: `${how}: a wolf on the bank of home` }; well(p, p.a); }
+    move(p, p.a, p.store().at); p.to(5); bare(p); p.run(HOUR + 1); const prints = of(p, 'wolves/prints').length; if (hunted !== (how === 'gap') || prints !== (how === 'gap' ? 1 : 0)) return { bad: `${how}: ${hunted ? 'hunted' : 'not hunted'}, ${prints} prints` };
+  } return {};
+};
 const every = (l) => Math.max(...l.map((x) => x.skip ? 1 : 0)) ? `${total(l, 'skip')} had no such ground. ` : '';
 await rows(import.meta.url, [
   ['careful with light, six days on both banks', 200, wander('careful'), within(0, 0.5)],
@@ -270,5 +293,6 @@ await rows(import.meta.url, [
   ['left over there with a fire that burns and food, closed', 40, leftOver('fire', 6), () => 'Alive and unhurt after six days.'], ['left over there with a shelter and food, closed', 40, leftOver('roof', 6), () => 'Alive and unhurt after six days.'],
   ['left over there and they see to themselves, closed', 40, leftOver('left', 4), () => 'Nobody is down or dead after four days.'], ['a week at home without food, closed', 40, weekHome, () => 'Hungry, and nobody hurt or dead.'],
   ['the word about that bank', 40, saidOnce, () => 'Said once, open or closed.'], ['the ground where the second begins over there', 40, quietGround, (l) => `${total(l, 'began')} of them begin there: never hunted on it, open or closed.`],
+  ['inside a fence in the dark: closed, a gate, a gap', 12, penned, (l) => `${every(l)}Bitten only with the gap.`], ['a town over there inside a fence', 10, fencedTown, (l) => `${every(l)}Tracks only with the gap.`], ['a fence round the end of the trunk', 12, logEnd, (l) => `${every(l)}Prints and wolves on the bank of home only with the gap.`],
   ['the same log again, paths forgotten, a copy in the middle', 20, replay, () => 'Same, and nothing refused.'],
 ]);

@@ -7,7 +7,7 @@ import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import { placePic } from '../../page/placing.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
 import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, shelterPic, signPic, sitePic, smallSitePic, stackPic, sticksPic, type Fill, type HouseLook } from './art.ts';
-import { badPic, crossPic, fenceStamps, ropesPic, stonesPic, tinted, wayStamps, type FenceCell, type FenceStamp, type Way } from './lines.ts';
+import { badPic, crossPic, fenceStamps, ropesPic, stonesPic, tinted, wayStamps, type FenceCell, type FenceStamp, type Way } from './art-lines.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 /** Where somebody is lying, by night or by day: a house, a fire, or null for the bare ground. Undefined: they are up. */
@@ -88,7 +88,7 @@ export function planned(what: Built, at: Cell | readonly Cell[], o: { ok: boolea
   const cells = typeof at === 'number' ? [at] : at; const key = `${what}|${o.ok ? 1 : 0}|${cells.join()}|${o.gates?.join() ?? ''}|${o.bad ?? ''}`; const had = plans.get(key); if (had) return had; const out = plan(what, cells, o); if (plans.size >= 200) plans.delete(plans.keys().next().value!); plans.set(key, out); return out;
 }
 function plan(what: Built, cells: readonly Cell[], { ok, gates = [], bad }: { ok: boolean; gates?: readonly Cell[]; bad?: Cell }): Planned {
-  const t = ok ? 'ok' : 'no'; const dyed = (l: readonly Stamp[]): Stamp[] => l.map(({ pic, x, y }) => ({ pic: tinted(pic, t), x, y })); const ways = (is: Way): Stamp[] => wayStamps(new Map(cells.map((c) => [c, is] as const))); const flat: Stamp[] = []; const standing: Stamp[] = [];
+  const t = ok ? 'ok' : 'no'; const dyed = (l: readonly Stamp[]): Stamp[] => l.map(({ pic, x, y, foot }) => ({ pic: tinted(pic, t), x, y, ...(foot === undefined ? {} : { foot }) })); const ways = (is: Way): Stamp[] => wayStamps(new Map(cells.map((c) => [c, is] as const))); const flat: Stamp[] = []; const standing: Stamp[] = [];
   if (what === 'road' || what === 'stone') flat.push(...dyed(ways(what === 'stone' ? 'stone' : 'earth')), ...ways('edge')); else if (what === 'fence') standing.push(...dyed(fenceStamps(cells, new Map(cells.map((c) => [c, { is: 'up', gate: gates.includes(c) }] as const)))));
   else for (const c of cells) { const [x, y] = cellPx(c); const pic = wholePic(what); flat.push({ pic: placePic(ok, pic.w), x, y }); standing.push(...dyed([{ pic, x, y }])); }
   if (bad !== undefined) { const [x, y] = cellPx(bad); flat.push({ pic: badPic(), x, y }); } return { flat, standing };
