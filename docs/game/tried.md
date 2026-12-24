@@ -1992,3 +1992,9 @@ In two whole runs of `page` one row each stopped with "Attempted to use detached
 - Nobody lights a fire by day only to cook.
 - The line about a throw can wait behind one that warns.
 - "Forty in the dark", past the ten valleys of the row: in valley 42 one of them walks 21 ticks without a light.
+
+## Build mode
+
+### The three small things first
+
+**The night with somebody sitting up.** The page let the night go by quickly only when everybody's first step was sleep, and whoever keeps the fire waits and feeds it. Whoever has the place at the fire (`night/watch-…`) counts as asleep there now, and the line about who is still up does not name them. It is only the page's clock: no rule changed. Row: page "somebody sits up with the fire, and the night goes by"; on the page before, it stops at "is still up".

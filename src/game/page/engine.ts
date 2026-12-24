@@ -214,7 +214,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
 
   /* ---- time ---- */
   let next1: Goal | null = null, goalFrom = '', goalAt = -1; // the next step of the story as the rules have it just now
-  const naps = (p: Person): boolean => p.down !== null || p.plan?.steps[0]?.do === 'sleep';
+  const naps = (p: Person): boolean => p.down !== null || p.plan?.steps[0]?.do === 'sleep' || !!p.plan?.slot?.startsWith('night/watch-'); // whoever sits up with the fire has nothing to be steered for either, and the night would drag for all
   function live(dt: number): void {
     if (!s || !w) return; const p = me(); const want = p && p.down === null && p.land === land ? wanted() : 0; if (want) { strode += dt; if (strode > 2.5) been.far = true; }
     if (p && !s.waiting()) { if (want !== sent) { sent = want; if (want) { been.walked = true; bound = null; shifted = false; } if (want || p.mask) { s.give('world/walk', want); if (want) { if (p.plan) under = null; follows = true; touch(); if (isWide() && !glide) wide(); } } } else if (want && !p.mask && !p.plan) s.give('world/walk', want); } // what they were told to do is done, and the thumb is still down

@@ -32,7 +32,7 @@ them while the game is closed. A **load** is what one person carries comfortably
 a real week, so one year. A child helps at 2 and is grown at 5. How long people live is not settled, so no rule asks how old a grown person is. `Person.born` is kept, and that is all the room a later rule needs.
 What may happen to anybody while the game is closed is still open, so the core does not decide it: **each part says for itself, in its own file, what it does then.** It asks `w.away !== null`.
 
-**Dark** is from 19 to 6, five and a half minutes. When everybody is asleep the page runs the ticks faster, 840 ticks a second whatever the frames do, about 8 seconds for a night; the rules do not know it.
+**Dark** is from 19 to 6, five and a half minutes. When everybody is asleep, or sits up with the fire, the page runs the ticks faster, 840 ticks a second whatever the frames do, about 8 seconds for a night; the rules do not know it.
 
 ### What may differ between near and far
 
