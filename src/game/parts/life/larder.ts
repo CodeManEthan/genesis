@@ -12,7 +12,7 @@ export const pileOf = (w: World): ThingId | null => (w.slices.life as { pile?: T
 const needs = (w: World, p: Person): number => 1 + Number(offers.traits.again(w, p.id)) + Number(p.toil >= TOIL) + Number(p.hunger > 0);
 /** Who eats more than one meal the next morning, and why. */
 export const twice = (w: World, p: Person): string | null => (needs(w, p) < 2 ? null : [offers.traits.again(w, p.id) && 'being hardy', p.toil >= TOIL && 'after hard work', p.hunger > 0 && 'to catch up'].filter(Boolean).join(' and '));
-export const TIMES = ['', 'one meal', 'two meals', 'three meals', 'four meals']; export const eats = needs;
+export const TIMES = ['', 'one', 'two', 'three', 'four']; export const eats = needs;
 /** Everybody who eats there. */
 export const eatersOf = (w: World, town: TownId): Person[] => { const t = w.towns[town]; return t ? [...peopleOf(w, town).filter((p) => (p.stays ?? town) === town), ...guestsIn(w, t.land).filter((p) => p.stays === town && p.town !== town)] : []; };
 function sum(w: World, name: string, eaters: readonly Person[], stores: Goods, land: Person['land']): Larder {
@@ -27,4 +27,9 @@ export function larderOf(w: World, town: TownId): Larder | null {
 export function larderBy(w: World, who: PersonId): Larder | null {
   const p = w.people[who]; if (!p) return null; if (offers.life.met(w)) return larderOf(w, p.stays ?? p.town); return sum(w, p.name, [p], w.things[offers.life.storeOf(w, who)]?.holds ?? {}, p.land);
 }
-export const fare = (l: Larder): string => `${l.has} ${l.has === 1 ? 'meal' : 'meals'}, next dawn takes ${l.day}`;
+export const fare = (l: Larder): string => `${l.has} ${l.has === 1 ? 'meal' : 'meals'}`;
+/** For the card, after "At dawn": what goes then, and who eats more than one meal and why. */
+export function dawn(w: World, town: TownId): string {
+  const l = eatersOf(w, town); const day = l.reduce((n, p) => n + needs(w, p), 0); const more = l.filter((p) => needs(w, p) > 1); const few = more.length > 3 ? more.length - 3 : 0;
+  return l.length ? `${[`${l.length} ${l.length === 1 ? 'person eats' : 'people eat'} ${day} ${day === 1 ? 'meal' : 'meals'}`, ...more.slice(0, 3).map((p) => `${p.name} eats ${TIMES[needs(w, p)]}, ${twice(w, p)}`), ...(few ? [`${few} ${few === 1 ? 'other eats' : 'others eat'} more than one too`] : [])].join('. ')}.` : '';
+}
