@@ -1953,6 +1953,15 @@ Rows for them: river "late, with a log to the roof", work "one of thirty has a s
 
 **Left as it is:** the buttons that take another place when something new is near (they are kept still for a moment, and time did not run while the player looked), the list behind Make that closes up when something is made once, the long carrying of wood for a house alone, one deer being one meal, and cooked meat on the ground that no store counts.
 
+**A second time, somebody else, after these repairs:** three people found and led home, two deer, a house on the third day built by four, a log over the river, wolves held off with a fire basket, a couple on the morning of day 4. Not once was it unclear who is played or what is being placed. What they did not understand, and what is left as it is:
+
+- One person with no bed sits up with the fire, and the night does not go by quickly for as long as they do. The line says who, and not why.
+- Why the next dawn takes four meals for three people: some eat a second one.
+- The food is short and the line still says "Go on building" until dusk.
+- The map writes only some of the names, and there is no list of the people.
+- Of a fire basket it is said that it takes three wood, and two are all that the arms hold: it takes what lies on the ground as well, and that is not said.
+- "This button has just changed. Press it again." is taken for a rebuke.
+
 ### Open
 
 - A first house by two beginners is rough and has two beds. One house gives no child until it is made sound or a second stands.
