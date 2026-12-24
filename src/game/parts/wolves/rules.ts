@@ -354,7 +354,7 @@ function tasks(w: World, town: Town): Task[] {
   return out;
 }
 /** The first of the three spots with no fire on it, the middle one before the others, as long as they have the bank. */
-function goal(w: World): Goal | null { const wood = w.lands[HOME] && sliceOf(w)[HOME]?.state === 0 ? woodOf(w, HOME) : null; if (!wood) return null; const dark = [1, 0, 2].map((i) => wood.spots[i]).filter((c) => { const x = postAt(w, HOME, c); return !x || !burns(w, x); }); return { say: say('far-wood', { n: 3 - dark.length }), land: HOME, at: dark[0] ?? wood.spots[1], ...(dark.length < 3 ? { now: 1 as const } : {}) }; }
+function goal(w: World): Goal | null { const wood = w.lands[HOME] && sliceOf(w)[HOME]?.state === 0 ? woodOf(w, HOME) : null; if (!wood) return null; const dark = [1, 0, 2].map((i) => wood.spots[i]).filter((c) => { const x = postAt(w, HOME, c); return !x || !burns(w, x); }); if (dark.length === 3 && !thingsOf(w, HOME, 'homes/house').length) return null; /* a house comes first */ return { say: say('far-wood', { n: 3 - dark.length }), land: HOME, at: dark[0] ?? wood.spots[1], ...(dark.length < 3 ? { now: 1 as const } : {}) }; }
 
 /** Is there anybody left to fear in this land? */
 const roam = (w: World, land: LandId): boolean => { const r = sliceOf(w)[land]; return !!r && r.state < 3; };

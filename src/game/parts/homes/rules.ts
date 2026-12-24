@@ -1,9 +1,9 @@
 /* What stands somewhere and how it is put up, piece by piece; sleep and what it is worth; and water. Somebody steered says what and where, and whoever is near and free brings what it takes and builds. */
 import {
-  HIGH, HOUR, NO_STORE, ROOM, SIZE, WIDE,
+  HIGH, HOUR, MEAL, NO_STORE, ROOM, SIZE, WIDE,
   type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
 } from '../../types.ts';
-import { apart2, borne, bears, bedded, cost, dayOf, feeds, fitsIn, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, sideOf, stand, steered, still, stock, storeBy, storesOf, tally, thingsOf } from '../../core.ts';
+import { apart2, borne, bears, bedded, cost, dayOf, feeds, fitsIn, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, tally, thingsOf } from '../../core.ts';
 import { BUILDS, builtOf, type Built, type Plan0 } from '../../building.ts';
 import { canHurt } from '../../closed.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
@@ -405,6 +405,20 @@ function give(w: World, land: LandId, towns: readonly Town[], s: Slice): Slice['
   const beds: Slice['beds'] = {}; for (const i of Object.keys(s.beds) as PersonId[]) if (w.people[i] && w.people[i].land !== land) beds[i] = s.beds[i]; for (const [i, x] of now) beds[i] = x; return beds;
 }
 
+/** What the evening asks of whoever is steered, before anything is built: something to eat for the morning, then a roof or a fire, then sleep. */
+function late(w: World, me: Person): Goal | null {
+  const h = hourOf(w.t); if ((h >= 6 && h < 18) || offers.asleep(w, me.id) || w.t - me.woke < RESTED) return null; const go = (k: Kind, at: Cell): Goal => ({ say: say(k), land: me.land, at, now: 1 }); const c = placeOf(w, me); const town = homeOf(me);
+  const all = others.life.met(w) ? peopleOf(w, town).filter((p) => homeOf(p) === town && !p.trip) : [me]; let has = all.length > 1 ? feeds(stock(w, town)) : 0; for (const p of all) has += feeds(p.load) + p.fed;
+  if (h >= 18 && h < 22 && has < all.length * MEAL) { const at = woodBy(w, me); if (at !== null) return go('homes/late-food', at); }
+  const x = bedFor(w, me) ?? shelterFor(w, me) ?? fireFor(w, me); if (x) return go(x.beds ? 'homes/late-bed' : roof(x) ? 'homes/late-roof' : 'homes/late-fire', x.door ?? x.at);
+  const fuel = (me.load.wood ?? 0) >= 1 || (me.load.withies ?? 0) >= 4; return go(fuel ? 'homes/late-light' : 'homes/late-sticks', (fuel ? null : woodBy(w, me)) ?? c);
+}
+/** The nearest bushes on their bank that they can get to, off the boar's ground. */
+function woodBy(w: World, p: Person): Cell | null {
+  const c = placeOf(w, p); const g = gridOf(w, p.land).ground; const side = sideOf(w, p.land, c); const l: Cell[] = []; for (let r = 4; r <= 32 && !l.length; r *= 2) for (const q of about(c, r, r, r)) if (g[q] === 'w' && apart2(q, c) <= r * r && openAt(w, p.land, q) && sideOf(w, p.land, q) === side && !others.boar.minds(w, p.land, q)) l.push(q);
+  l.sort((a, b) => apart2(a, c) - apart2(b, c) || a - b); for (const q of l.slice(0, 20)) if (reach(w, p.land, c, q)) return q; return null;
+}
+
 export const part: Part = {
   name: 'homes', version: 2, text, things: { house: { label: 'House' }, site: { label: 'Being built' }, barrel: { label: 'Water barrel' }, shelter: { label: 'Little shelter' }, sign: { label: 'Town sign' } },
   /** From before: where a town would lay out its next house is nobody's to say but the player's any more, and a barrel was counted in loads. */
@@ -412,8 +426,8 @@ export const part: Part = {
   offers: offersFor, fits: unfit, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
   tick(w) { if (seen.has(peopleOf(w))) return []; const s = sliceOf(w); const beds = stillThere(w, s.beds); return beds === s.beds ? [] : [{ do: 'slice', value: { ...s, beds } }]; },
   goal(w) {
-    if (!w.lands.l0_0 || !others.life.met(w)) return null;
-    const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const go = (k: Kind, at: Cell, begun = true, more?: Say['with']): Goal => ({ say: say(k, more), land: 'l0_0', at, ...(begun ? { now: 1 } : {}) });
+    if (!w.lands.l0_0) return null; const me = steered(w).find((p) => p.land === 'l0_0' && p.down === null); const first = me && late(w, me); if (first) return first; if (!others.life.met(w)) return null;
+    const go = (k: Kind, at: Cell, begun = true, more?: Say['with']): Goal => ({ say: say(k, more), land: 'l0_0', at, ...(begun ? { now: 1 } : {}) });
     if (me?.load.water) { const l = thingsOf(w, 'l0_0', 'homes/barrel').filter((x) => x.town === homeOf(me) && fitsIn(x, 'water') > 0 && sideOf(w, 'l0_0', x.at) === sideOf(w, 'l0_0', placeOf(w, me))); if (l.length) return go('homes/to-barrel', l[0].at); }
     for (const x of thingsOf(w, 'l0_0', 'homes/site')) { // what somebody has marked; nothing is asked for that nobody has
       const { of } = planOf(x); const front = x.door ?? x.at; const begun = built(x) > 0 || ready0(x) > 0; const n = fitsIn(x, of); const what = { what: of, n }; if (ready0(x)) return n > 0 ? go('homes/go-on-short', front, true, what) : go('homes/go-on', front); /* before it, so that nothing lies over what is being built */ if (me?.load[of]) return go('homes/to-stack', front, begun, what);

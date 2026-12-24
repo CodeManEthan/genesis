@@ -109,7 +109,7 @@ The part `hands` draws it, in `hands/paint.ts`: `drawShallows` for the river, in
 
 ### The first step of the story
 
-Getting the two together is the story's first step, and the story needs it. `life` answers `goal` with `life/meet` and the place of whichever of the two is not being controlled, or of the second when neither is, until the two have stood within 3 cells of each other. Then `met` is 1, and news of weight 3 is told. If one of them is gone, it counts as met. From then on the pile is a store like any other to eat from; whoever has nothing better to do carries what is in it home, and it goes when it is empty.
+Getting the two together is the story's first step, and the story needs it. `life` answers `goal` with `life/meet` and the place of whichever of the two is not being controlled, or of the second when neither is, until the two have stood within 3 cells of each other. The line names both and the side on which the other one is. Then `met` is 1, and news of weight 3 is told. If one of them is gone, it counts as met. From then on the pile is a store like any other to eat from; whoever has nothing better to do carries what is in it home, and it goes when it is empty.
 **Before that**, whoever began at the camp eats from the pile and carries to it, and whoever began at home from the store there: `life` leaves the other's out of `tables`, near as it may be; both go on by themselves on their own side, and neither crosses the obstacle unless steered, or because the other is down. Everything else can be done as well before as after.
 The page shows the line at the top, small, and a mark at the place in both views: a gold ring on the ground close by, with an arrow in the wide view. A tap on the line (O) goes there to look. The wide view shows where both are.
 
@@ -235,7 +235,7 @@ A thing may be **made** by any part under another part's kind; only the owner ma
 
 The scenes of [the foundation](../foundation.md), section 9, are made by `src/game/big.ts`, which has no page in it, and are used twice: by `scripts/game/big.mjs` in `check:game`, and by the page `/speed`. **Later waves wait until the world of 5,000 and the two spots pass here:** 500 people in squads of 25, both sides together, and 100 each at their own work, by day and in deep night. 500 at their own work and 1,000 are measured and written down, and fail nothing. Nothing of battles is built beyond that check's stand-in.
 
-`/speed` has a list, and a button on the first screen of the phone build opens it. Each entry runs 20 seconds by itself and shows its own numbers: frames a second, the middle and the worst frame, and how the time splits between rules, people, land and light. **Copy** puts all of them on the clipboard as text, and they go into `onHandover`'s `state` too.
+`/speed` has a list, and `?speed` behind the address of the one-page build opens it. Each entry runs 20 seconds by itself and shows its own numbers: frames a second, the middle and the worst frame, and how the time splits between rules, people, land and light. **Copy** puts all of them on the clipboard as text, and they go into `onHandover`'s `state` too.
 
 | Page | What |
 | --- | --- |

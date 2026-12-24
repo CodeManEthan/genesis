@@ -4,7 +4,7 @@ import type { Offer } from '../types.ts';
 
 const WAIT = 350, LONGEST = 900, LATE = 250; // milliseconds: a change has to last this long before it is shown; how long it may be put off; so long after a change a key still means what was there before
 /** So long a place does nothing once its button has become another; so long after a button has gone it still counts as the one before. */
-export const DEAF = 600; const PAST = 3000;
+export const DEAF = 600; const PAST = 3000, BACK = 20_000; // and so long it has its old place when it comes back, also after some steps
 export interface Buttons { own: (Offer | null)[]; rest: Offer[] }
 export interface Moment {
   t: number;
@@ -28,7 +28,7 @@ export const undoes = (a: Offer, b: Offer): boolean => (a.is === 'lift' ? b.is =
 const waits = (o: Offer): boolean => !!o.whyNot || (o.rank ?? 5) > 1 || o.is === 'lay' || o.is === 'put';
 
 export function makeSteady(read: (o: Offer) => string, most: number) {
-  let now: Buttons = { own: [], rest: [] }; let want = ''; let since = 0; let began = 0; let live: readonly Offer[] = []; let old: { own: Buttons['own']; t: number } | null = null; let seen = false; let did: { o: Offer; i: number } | null = null; let anew = false; let went = false; const seats = new Map<string, number>(); // where each one was last
+  let now: Buttons = { own: [], rest: [] }; let want = ''; let since = 0; let began = 0; let live: readonly Offer[] = []; let old: { own: Buttons['own']; t: number } | null = null; let seen = false; let did: { o: Offer; i: number } | null = null; let anew = false; let went = false; const seats = new Map<string, { i: number; t: number }>(); // where each one was last beside the first place, and when
   const was: { k: string; t: number }[] = [], turned: number[] = []; // what each place held last and until when; when it last became another
   const names = (b: Buttons): string => `${b.own.map((o) => (o ? `${read(o)}${o.whyNot ? '-' : ''}` : '')).join('|')}/${b.rest.length}`; const fresh = (o: Offer | null): Offer | null => o && (live.find((q) => read(q) === read(o)) ?? o);
   /** The places as they are to be: at most `most`, and when there is more to do the last of them is for "more", which has the rest. What takes something away again is only ever there. `went`: they have gone some steps, and the best one may come to the first place. */
@@ -38,7 +38,7 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
     const ready = l.filter((o) => !o.whyNot && !wrong(o, 0)); const best = ready.find((o) => !o.hurts || o === l[0]) ?? ready[0]; const had = now.own[0] && own[0];
     /* the first place has come free: the best one takes it, but not from a place it has already. Then it stays empty until they have gone some steps, for whatever came there would be pressed for the one before */
     const kept = !!best && own.includes(best); if (!own[0] && best && !kept) own[0] = best; const from = own[0] || !kept ? 0 : 1;
-    for (const o of l) { const i = seats.get(read(o)) ?? 0; if (i > 0 && i < n && !own[i] && !own.includes(o) && !wrong(o, i)) own[i] = o; } // what was gone for a while comes back to where it was
+    for (const o of l) { const i = seats.get(read(o))?.i ?? 0; if (i > 0 && i < n && !own[i] && !own.includes(o) && !wrong(o, i)) own[i] = o; } // what was gone for a while comes back to where it was
     for (const o of l) {
       if (own.includes(o)) continue; let i = own.findIndex((q, i) => !q && i >= from && !wrong(o, i)); if (i < 0 && top.includes(o)) i = own.reduce((b, q, i) => (q && !top.includes(q) && !wrong(o, i) && (b < 0 || l.indexOf(q) > l.indexOf(own[b]!)) ? i : b), -1); // what matters more goes before what matters least
       if (i >= 0) own[i] = o;
@@ -50,11 +50,11 @@ export function makeSteady(read: (o: Offer) => string, most: number) {
     return { own, rest: all.filter((o) => !own.includes(o)) };
   }
   function set(b: Buttons, t: number): void {
-    const l = [...b.own.map((o) => (o ? read(o) : '')), ...Array.from({ length: most - b.own.length }, () => (b.rest.length ? '+' : ''))]; l.forEach((k, i) => { const w = was[i]; if (k && w && w.k !== k && t - w.t < PAST) turned[i] = t; if (k) was[i] = { k, t }; }); b.own.forEach((o, i) => { if (o) seats.set(read(o), i); }); now = b;
+    const l = [...b.own.map((o) => (o ? read(o) : '')), ...Array.from({ length: most - b.own.length }, () => (b.rest.length ? '+' : ''))]; l.forEach((k, i) => { const w = was[i]; if (k && w && w.k !== k && t - w.t < PAST) turned[i] = t; if (k) was[i] = { k, t }; }); b.own.forEach((o, i) => { if (o && i > 0) seats.set(read(o), { i, t }); }); now = b;
   }
   return {
     show(all: readonly Offer[], m: Moment): Buttons {
-      const { t } = m; if (m.other) { now = { own: [], rest: [] }; was.length = turned.length = 0; did = null; old = null; seats.clear(); } if (m.anew) anew = true; if (m.went) { went = true; seats.clear(); }
+      const { t } = m; if (m.other) { now = { own: [], rest: [] }; was.length = turned.length = 0; did = null; old = null; seats.clear(); } if (m.anew) anew = true; if (m.went) { went = true; for (const [k, x] of seats) if (t - x.t > BACK) seats.delete(k); }
       if (m.hidden) { seen = false; want = ''; return { own: [], rest: [] }; }
       live = all; const back = !seen; seen = true; const next = lay(once(all, read), went); const k = names(next);
       if (k === names(now) || back || (anew && !m.pressed)) { if (back || k !== names(now)) old = back ? null : { own: now.own, t }; want = ''; set(next, t); if (!m.pressed) anew = went = false; return now; }
