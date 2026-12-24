@@ -2009,3 +2009,30 @@ Old rows that were changed, each only in the words it looks for:
 | page: at the start there is a camp and no town | "0 meals, ", "2 meals, ", "3 meals" | the whole line, "Wren: 0 meals", "2 meals" at its end, "The camp: 3 meals" | the wrong count before they have met, in the hands, and in two baskets |
 
 **Over the log.** A tap on the other bank with full arms stopped before the shallows when they were nearer than the log. It asks for the dry way now, the one people take by themselves, and goes by both ends of the log. A tap on somebody over there does the same; there the places to go by were dropped before, also those round the boar. With free arms the shorter way is still taken, and with a cart nothing changed. Row: river "a tap over the log with full arms".
+
+### The plan, and what builds it
+
+Kinds `homes/road` and `homes/fence` are new, and a mark (`homes/site`) may have cells. Version of `homes`: 3. The rules are in `parts/homes.md`; here is what was tried and what was decided where nothing was written.
+
+- **A mark that is put first stands alone.** While it can be gone on with, nothing behind it is begun, even when there are places left for three. The first try let the others go on beside it, and then "first" said nothing in a small camp.
+- **Taken down is a mark of its own**, with the name of the thing in `n.down`. The thing stays what it was until the last piece is out, so nothing else had to learn a half way.
+- **Stones lie over the earth as a second road.** Both stand; the faster counts.
+- **A road and a fence may cross and not run along each other.** Where they cross there is a gate.
+- **A line makes a detour of 16 cells at most.** Without a limit a finger behind a wood drew a road round the whole wood.
+- **A fence goes round trees.** In every fourth valley the woods leave no closed way round a camp; the long rows fell a few trees first, as somebody would.
+- **A closed ground of fewer than 6 cells** does not count as closed: that is two posts and a stone.
+- **When a stretch of fence shuts, whoever stands on it steps off.** Before, one person in 12 valleys stood in a post.
+- **On ground the boar minds** nothing drawn fits. A house marked there from the Make page is as before, and is passed over in the order.
+- **Full arms go over the log** to a mark on the other bank also where the shallows are shorter: before, the mark was listed, nobody brought anything, and it held a place in the order for good.
+- **At a bend of the river** the place beside a mark could be the other bank by the way banks are told apart: nobody took the work. They stand at the mark itself then.
+- **A road is for feet and carts.** Animals are no faster on it.
+- **By hand** only a shelter, a sign, a barrel, a basket and a fire are taken away, as before. The rest is marked in the plan.
+
+Forty marks, `marks.check.mjs far 1-100` and `watched 1-10`: in 100 valleys 23 to 41 marks (what finds room), all of it stands after 2 days in the middle and 3 at most, no load is lost, nobody goes without a meal who has one without the plan, and every day there is a way from inside and outside to the store. Watched in 10 valleys: 25 to 34 marks, the same days.
+
+### Rows that were changed for the plan
+
+| Row | Before | Now | It still catches |
+| --- | --- | --- | --- |
+| buttons: what can be made is made; on a spot that was picked | every kind in the table has a button | those of the plan (campfire, road, stones, fence) have none, and it is a fault if one is offered | a kind of the Make page without its button |
+| tidy: files of a part | `art.ts` | `art.ts` and `art-*.ts` | a picture that is on no sheet |
