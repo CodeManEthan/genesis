@@ -2035,6 +2035,26 @@ Kinds `homes/road` and `homes/fence` are new, and a mark (`homes/site`) may have
 
 Forty marks, `marks.check.mjs far 1-100` and `watched 1-10`: in 100 valleys 23 to 41 marks (what finds room), all of it stands after 2 days in the middle and 3 at most, no load is lost, nobody goes without a meal who has one without the plan, and every day there is a way from inside and outside to the store. Watched in 10 valleys: 25 to 34 marks, the same days.
 
+### Read by somebody who did not write it
+
+One reader went through the rules with nothing but their text and wrote a small script for each doubt. Eleven faults were shown that way. All are repaired, and each that is about a rule has a row in `marks.check.mjs` that fails on the state before:
+
+| What was wrong | Now |
+| --- | --- |
+| A half-built mark that was to come down was built on meanwhile, and a new store stood in the end | whatever comes down is worked at from one side only |
+| A marked house could not be moved by a cell: its own walls, erased in the same plan, were in the way, and the house was lost | what a plan erases is open ground for the rest of it |
+| A fence that ends at the shallows had no gate: people could wade out, and at high water not even that | shallows are no way out of a fence; a log or a bridge over them is |
+| The gate was the nearest cell for feet, often in a wood, and carts were shut in | of the cells for a gate the nearest that lets a cart through to the most ground |
+| A small ring, 3 by 3, was said to have a gap | with a fence on all sides it is closed, however small |
+| Wood in the store that is kept for the fire counted as wood for a mark, and one that was put first held up all others | four wood stay out of the count |
+| Fire, lamp post and well could be put on a road or in a gate | none of them can |
+| Taking away a road with stones on it left the stones | earth and stones are one road |
+| The only wood over the river was carried through the shallows | nobody wades with it |
+| Somebody on the way to a later mark began it after another was put first | they stop and look again |
+| "Take away" for a piece in the hand of whoever plays by keys did nothing | it is let go |
+
+Two more that were only suspected are repaired too: a road through trees is passed over while nobody can come by an axe, and a piece that was being pulled over bad ground when the page is hidden goes back to where it was.
+
 ### Rows that were changed for the plan
 
 | Row | Before | Now | It still catches |
