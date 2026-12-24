@@ -12,8 +12,8 @@ wood and one with food, both with full arms. See them take a sack for a walk by 
 ## Files
 
 Owns `src/game/parts/work/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/work.check.mjs`.
-**Reads:** the world, core, the survey, `offers.life.eats`, `offers.river.crossings`, `offers.night.fireBy`, `offers.boar.minds`, `offers.traits.level`, `offers.jobs.jobOf` and `level`, and the `tasks` of every part, through `src/game/parts/all.ts`, looked at only inside functions.
-**Offers:** `lacks(w, town)`: for each good, what is kept less what all of its stores hold together, where that is over 0. `spare(w, town)`: what they hold above what is kept. What can be eaten counts under `food`, in meals by `feeds`, and never as spare under twice `eats`; raw meat is no food. For water the store is the town's `homes/barrel`s.
+**Reads:** the world, core, the survey, `offers.life.eats`, `offers.homes.atWork`, `offers.river.crossings`, `offers.night.fireBy`, `offers.boar.minds`, `offers.traits.level`, `offers.jobs.jobOf` and `level`, and the `tasks` of every part, through `src/game/parts/all.ts`, looked at only inside functions.
+**Offers:** `lacks(w, town)`: for each good, what is kept less what all of its stores hold together, where that is over 0. `spare(w, town)`: what they hold above what is kept. What can be eaten counts under `food`, in meals by `feeds`, and never as spare under twice `eats`; raw meat is no food. For water the store is the town's `homes/barrel`s. `can(w, town, good)`: is there any of it to be had for what is being built: in a store, in a heap of theirs, or out on the land.
 **Slice**, `{ did: {}, line: {}, by: {} }` when it is missing:
 
 ```ts
@@ -69,10 +69,11 @@ What somebody nobody is steering does next. Whoever has finished something goes 
 | Fisher | Oil while it is under its keep, then food |
 | Forager | Food, then wood |
 
+**Which sites there are** is said by `offers.homes.atWork(w, town)` and by nothing else: the marks people work at now, in their order ([homes](homes.md), rule 7). Nobody gathers, fetches or carries for a mark that is not in it, and for one that takes something down nothing is fetched at all.
 **Builders come first at a site.** As many places at it are left to them as there are builders with their hands free; everybody else takes what is over.
 Somebody with no job skips line 4 and counts as a forager in line 3. **The work in hand** is every task of rank 5 or more that a part brings: a raft or a bridge that was begun (`river/tie-<land>`, `river/bridge-<land>`), a fence, a field.
 **Rough things** stand in one row, by `Thing.id`, the lowest first: `jobs/mend`, one builder at a time on each, only by somebody good at its trade.
-They never do these by themselves: mark anything, plant, lay a road, put up a yard, start a fight, start one of the places, cross water where nobody has crossed, move a keep. What somebody has marked they build.
+They never do these by themselves: mark anything, plant, put up a yard, start a fight, start one of the places, cross water where nobody has crossed, move a keep. What somebody has marked or drawn they build, a road and a fence like a house, and take down what is to come down.
 
 ## Rules
 
@@ -92,11 +93,11 @@ They never do these by themselves: mark anything, plant, lay a road, put up a ya
    | Slot | Steps |
    | --- | --- |
    | `heap/<thing>` | Go to the heap, take, go to the nearest store with room, put. As many at once as it has full loads |
-   | `tree/<id>` | Go to the nearest standing tree on this bank, `hands/fell`, with an axe. Only when all of its wood has room somewhere, or a site wants any of it. The next one asked fetches the heap |
+   | `tree/<id>` | Go to the nearest standing tree on this bank, `hands/fell`, with an axe. Only when all of its wood has room somewhere, or a site at work wants any of it. The trees where a road is to go are tasks of `homes`, and an axe is made or fetched for them. The next one asked fetches the heap |
    | `forage/<town>/<cell>` | Go to a `w` cell, `hands/forage` once for each load, go to the store, put. The cells: the 24 nearest by `cost` that are at least 4 apart, one person on each |
    | `line/<thing>`, `snare/<thing>` | Go to a `jobs/reach` or `jobs/run` with something `left`, `jobs/line` or `jobs/snare` once for each load, go to the store, put all of it. Oil and hides come home with these |
    | `water/<town>` | Go to the nearest place to draw, `homes/draw`, go to the barrel, put |
-   | `withies/<town>` | Go to the nearest bush, `hands/break`, go to a store or to a site that lacks them, put |
+   | `withies/<town>` | Go to the nearest bush, `hands/break`, go to a store or to a site at work that lacks them, put |
    | `hands/arm-<town>` | An axe for wood, a spear for a hunter: out of a store, or made of a stick and a stone. One of them at a time, and none is made once one in four has one |
    | `cook/<town>` | Raw meat out of a store to a fire that burns, while meals are wanted; `hands` cooks it. Whoever is too hungry to work, or up in the dark, does so in `hands` as long as the stores hold no meal for each |
    | `pack/<town>`, `sack/<town>` | A backpack before a haul, for somebody without one, while the store has 2 hide: go to the store, take them, `hands/pack`. Else a sack, `hands/sack` where grass is nearest, before a haul that ends by 18, for somebody with nothing in the hand and no yoke |
@@ -186,7 +187,7 @@ Where this says something else than the text above, this holds.
 - **The index of promises** (`claims.ts`) is brought up to date before each answer by looking at whose plan is a new one. It follows from the world alone, so a copy gives the same, and it needs no limit in ticks and nobody waits for a tick that can be divided by 20.
 - **Hauling one way only** happens where the other town has under half of its number, or for a good nobody there can fetch by hand. Wood, food and withies are not carried a long way to come back with nothing.
 - **A yoke** is not offered to somebody with a backpack. It would take its place.
-- **Rest.** Thirty people rest for 76% of the daylight, more than before: nobody lays a great way, and nothing is built that is not marked. The check guards 80%.
+- **Rest.** Thirty people rest for 76% of the daylight, more than before: nobody lays a road that was not drawn, and nothing is built that is not marked. The check guards 80%.
 - **At night** whoever is on the wrong bank of the river with nothing dry to cross on stays there: `work/stay`.
 - **The panel** also shows a line the player has taken to nothing, so that the next tap does not land on another one, and can add a line.
 - **The tasks of other parts** are asked for by each person who gets that far down the list, not once for a town.

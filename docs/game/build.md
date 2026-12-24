@@ -28,7 +28,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 0 | [floor](parts/floor.md) | The joined branches, one camera for the homepage and the game, two views, the clock, log, save, page, squads, `life` and `hands`, the speed pages | | A valley to walk and work in, and two people to bring together |
 | 1 | [river](parts/river.md) | Three ways over | life, jobs | The first challenge, with a beginning and an end |
 | 1 | [night](parts/night.md) | Torches, lamp posts, feeding fires, cold | homes, lead, wolves, traits | Night matters |
-| 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water | life, night, lead, food, jobs, traits | A town that can grow |
+| 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water; the plan of a town, with its roads and fences | life, night, lead, food, jobs, traits | A town that can grow |
 | 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, sacks and backpacks, room in the stores | life, river, night, boar, traits, jobs | People who can be trusted with the work |
 | 2 | [traits](parts/traits.md) | How the three traits grow, and what they do for others | | People who are not alike |
 | 2 | [jobs](parts/jobs.md) | Getting good, teaching, rough and sound, what only a master makes | | People worth keeping |
@@ -39,7 +39,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 3 | [bog](parts/bog.md) | Peat | work | Fires that last the night |
 | 3 | [water](parts/water.md) | Fish and oil, and somebody who lives there | work, jobs | Lamps |
 | 3 | [tower](parts/tower.md) | A ruin, a traveller | work, jobs | A light seen from everywhere |
-| 4 | [carts](parts/carts.md) | Sledge, a bigger cart, roads cut for carts, carts in the hauling, worn ways | work, river, life, jobs | Heavy goods move |
+| 4 | [carts](parts/carts.md) | Sledge, a bigger cart, carts in the hauling | work, river, life, jobs | Heavy goods move |
 | 4 | [meadow](parts/meadow.md) | A second town | homes, river | Two towns that need each other |
 | 4 | [away](parts/away.md) | The three marks, what can happen while closed, raiders, one account on return | homes, wolves | A world that goes on |
 | 5 | [food](parts/food.md) | Fields | work, life | More mouths |

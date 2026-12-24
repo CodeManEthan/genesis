@@ -415,7 +415,7 @@ to the person of the player who sent it. So lifting is a plan with one `take`, p
 **A part's places** are laid by its `land`, which is called once: when a land's survey is entered, or when a world that already has the land meets the part for the first time. Not in `hour`, and not by looking whether a slice is empty.
 
 **Ground.** A cell is open, shut, or opened by a `Thing.way`. The little obstacle between the first two is `;`, open on foot at 50 of 100 and shut to carts, unless it is the river, and then it is the shallows. Deep water, the narrows and the edge are shut from the start. The shallows are open on foot from the first day at 70 of 100. Woods are open on foot and shut to carts. The survey does not mark bog or rock: the parts that need them shut some cells with a thing's `shut`, and open a way with another's `way`.
-Whatever changes a `way` or a `shut` first stands everybody who is walking there where they have got to, then raises the land's `stamp`, and paths are worked out again. A `shut` always beats a `way`. Whoever stands in a cell that is shut now steps out of it. **A house** has its walls in `shut` and the cell before its door in `door`: whoever is sent to its `at` or to any of its walls goes to the door, because `stand` answers with it, and with it every walk, every cost and every `reach`. So nobody has to know that the middle of a house cannot be stood on. The two outermost rings of cells are `#`: that is the edge of the land, and nobody passes it.
+Whatever changes a `way`, a `shut` or a `bars` first stands everybody who is walking there where they have got to, then raises the land's `stamp`, and paths are worked out again. A `shut` always beats a `way`; of several ways over one cell the fastest holds. **`bars`** are the gates of a fence: no animal gets through, whatever way leads there, and people and carts go as if nothing stood there. Whoever stands in a cell that is shut now steps out of it. **A house** has its walls in `shut` and the cell before its door in `door`: whoever is sent to its `at` or to any of its walls goes to the door, because `stand` answers with it, and with it every walk, every cost and every `reach`. So nobody has to know that the middle of a house cannot be stood on. The two outermost rings of cells are `#`: that is the edge of the land, and nobody passes it.
 
 ### Pace
 
@@ -429,7 +429,7 @@ Whatever changes a `way` or a `shut` first stands everybody who is walking there
 | Dark, in light | 90 | 80 |
 | Worn, or health 6 or less | 85 | 70 |
 | Hunger 1, 2, 3, 4. The hardy | 85, 70, 55, 40. The hardy 95, 85, 70, 55 | the same |
-| The cell's own | shallows 70, a trunk 80, the little obstacle 50 | |
+| The cell's own | shallows 70, a trunk 80, the little obstacle 50, a dirt road 125, a stone one 150 | |
 
 A job or a tool works through `helps`, between 50 and 250 altogether. Full pace is 637 grains a tick by hand and 643 hundredths of a tick for one cell by plan: 2.2 tiles a second.
 
@@ -729,8 +729,8 @@ export interface Offers { // src/game/offers.ts                                 
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId }; // meals a day; have the first two met; where somebody carries to, of the town they stay in // one for each person there; true; that town's store
   river: { crossings(w: World, land: LandId): Thing[] }; // ways over that stand       // none
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near // the nearest light of 7 cells or more within 40
-  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean }; // beds counted off Thing.beds; is their first step `sleep`
-  work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods }; // read off Town.keeps and the store
+  homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; atWork(w: World, town: TownId): readonly Thing[] }; // beds counted off Thing.beds; is their first step `sleep`; every mark of the town
+  work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods; can(w: World, town: TownId, what: Good): boolean }; // read off Town.keeps and the store; true
   lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // false; false. keepsUp: do not send them to bed. Who follows whom is in World.squads
   boar: { minds(w: World, land: LandId, c: Cell): boolean; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: Mode): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the cells to go by, null when no way leads round it     // false; [to]; false
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
