@@ -55,6 +55,8 @@ export class Play {
 }
 export const heap = (holds, at, more = {}) => ['hands', { do: 'thing', kind: 'hands/heap', land: L, at, more: { town: null, holds, ...more } }];
 export const food = (p) => Object.values(p.w.things).reduce((n, x) => n + G.feeds(x.holds ?? {}), 0) + Object.values(p.w.people).reduce((n, q) => n + G.feeds(q.load) + q.fed, 0);
+/** A row about so many grown people: nobody is born while it is lived. */
+export const unborn = (one) => (seed) => { const { part } = G.PARTS.family; const { hour } = part; part.hour = (...a) => hour(...a).filter((e) => e.do !== 'join' && e.say?.key !== 'family/born'); try { return one(seed); } finally { part.hour = hour; } };
 /** Milliseconds this thread has worked: a limit is on the work, and not on what else the machine has to do. */
 export const worked = () => { const c = process.threadCpuUsage(); return (c.user + c.system) / 1000; };
 export const middle = (l, share = 0.5) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * share))];

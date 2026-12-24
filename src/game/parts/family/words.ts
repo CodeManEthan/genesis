@@ -5,7 +5,7 @@ export const text: Record<string, string> = {
   /* why not */
   bring: 'Bring {n} {what}', 'bring-more': '{had} of {n} {what}',
   /* what they say they want */
-  'wants-builder': '{name} is a builder and wants {n} wood. Then they come along.', 'wants-hunter': '{name} is a hunter and wants {n} meat. Then they come along.', 'wants-fisher': '{name} is a fisher and wants {n} fish. Then they come along.', 'wants-forager': '{name} is a farmer and wants {n} {what}. Then they come along.',
+  'wants-builder': '{name} is a builder and wants {n} wood. Then they come along.', 'wants-hunter': '{name} is a hunter and wants {n} meat, raw or cooked. Then they come along.', 'wants-fisher': '{name} is a fisher and wants {n} fish. Then they come along.', 'wants-forager': '{name} is a farmer and wants {n} {what}. Then they come along.',
   /* what somebody is doing */
   'to-camp': 'Walking to the camp', along: 'Going along with {name}', 'at-home': 'Staying near home', moves: 'Moving to {town}',
   /* what has happened */

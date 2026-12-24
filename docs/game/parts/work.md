@@ -98,7 +98,7 @@ They never do these by themselves: mark anything, plant, lay a road, put up a ya
    | `water/<town>` | Go to the nearest place to draw, `homes/draw`, go to the barrel, put |
    | `withies/<town>` | Go to the nearest bush, `hands/break`, go to a store or to a site that lacks them, put |
    | `hands/arm-<town>` | An axe for wood, a spear for a hunter: out of a store, or made of a stick and a stone. One of them at a time, and none is made once one in four has one |
-   | `cook/<town>` | Raw meat out of a store to a fire that burns, while meals are wanted; `hands` cooks it |
+   | `cook/<town>` | Raw meat out of a store to a fire that burns, while meals are wanted; `hands` cooks it. Whoever is too hungry to work, or up in the dark, does so in `hands` as long as the stores hold no meal for each |
    | `pack/<town>`, `sack/<town>` | A backpack before a haul, for somebody without one, while the store has 2 hide: go to the store, take them, `hands/pack`. Else a sack, `hands/sack` where grass is nearest, before a haul that ends by 18, for somebody with nothing in the hand and no yoke |
    | `yoke/<town>` | Go to the store, take what it needs, make it: before drawing water, for one in eight of a town, never somebody with a backpack |
    | `mend/<thing>` | Go there, `jobs/mend` |
@@ -167,6 +167,9 @@ Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third c
 | Two stores | Somebody puts down or takes in the farther one |
 | A site marked with bare hands | It does not stand after a day and a half |
 | Raw meat | It counts as a meal, or stays raw by a fire while meals are wanted |
+| Everybody hungry, nothing to be had but a full store of raw meat, 20 valleys, near and far | Somebody dies, or is still hungry after three days |
+| Fish in a basket | It is no meal, does not go in before wood, or is not eaten as it is |
+| Hunters with nothing | A spear in the store stays there, or nobody makes one; two are at it at once; anything but a stick and a stone goes into it |
 | An old game with a big road and a yard | A cell of it is gone or cannot be walked |
 | Somebody starts a fight, a place or a new crossing | Once | |
 | The same town near and far, 10 days | More apart than the foundation allows | Not run |

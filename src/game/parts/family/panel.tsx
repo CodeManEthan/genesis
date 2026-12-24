@@ -2,13 +2,13 @@ import type { Panel, PanelProps } from '../../page/types.ts';
 import { apart2, isGrown, openAt, peopleOf, placeOf, reach, sideOf } from '../../core.ts';
 import { WIDE, type Person, type PersonId, type ThingId, type World } from '../../types.ts';
 import { JOB } from '../../page/words.ts';
-import { called, childrenOf, guideOf, isSmall, lonerOf, parentsOf, partnerOf } from './rules.ts';
+import { EITHER, called, childrenOf, guideOf, isSmall, lonerOf, parentsOf, partnerOf } from './rules.ts';
 
 const Row = ({ is, children }: { is: string; children: React.ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
 const names = (w: World, l: readonly PersonId[]): string => l.map((i) => w.people[i]?.name).filter(Boolean).join(' and ');
 /** Of whoever can be found: their trade and what they want. Of somebody of the tribe: partner, parents, children. Of a child: whom it goes along with. */
 function Card({ v, picked, give, words }: PanelProps) {
-  const w = v.w as World; const x = w.things[picked as ThingId]; if (x?.kind === 'family/loner') { const l = lonerOf(x); return <dl className="gl"><Row is="Is">a {JOB[l.trade]}, alone</Row><Row is="Wants">{l.asked ? `${l.wants} ${called(l)}, then comes along` : 'ask them'}</Row>{l.asked && <Row is="How">{words({ key: `family/how-${l.trade}` })}</Row>}</dl>; }
+  const w = v.w as World; const x = w.things[picked as ThingId]; if (x?.kind === 'family/loner') { const l = lonerOf(x); return <dl className="gl"><Row is="Is">a {JOB[l.trade]}, alone</Row><Row is="Wants">{l.asked ? `${l.wants} ${called(l)}${EITHER[l.trade] ?? ''}, then comes along` : 'ask them'}</Row>{l.asked && <Row is="How">{words({ key: `family/how-${l.trade}` })}</Row>}</dl>; }
   const p = w.people[picked as PersonId]; if (!p) return null; const pair = partnerOf(w, p.id); const of = names(w, parentsOf(w, p.id)); const young = names(w, childrenOf(w, p.id)); const tiny = isSmall(w, p); const child = !isGrown(w, p) && !tiny; const guide = child ? guideOf(w, p) : null; const mine = v.me && (v.me.stays ?? v.me.town) === p.town;
   if (!pair && !of && !young && !child && !tiny) return null; const others: Person[] = child && mine ? peopleOf(w, p.town).filter((q) => isGrown(w, q) && q.id !== guide).slice(0, 6) : [];
   return <><dl className="gl">{tiny && <Row is="Age">very small, stays at home</Row>}{pair && <Row is="Couple">with {w.people[pair]?.name}</Row>}{young && <Row is="Children">{young}</Row>}{of && <Row is="Parents">{of}</Row>}{guide && <Row is="Goes with">{w.people[guide]?.name}</Row>}</dl>

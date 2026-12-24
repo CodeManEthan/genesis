@@ -355,7 +355,7 @@ function tends(w: World, p: Person): boolean {
 function next(w: World, p: Person): Plan | null {
   if (p.trip) return null; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;
   if (dark && w.rules.work && p.trait === 'hardy' && !p.worn) { const past = w.t % (24 * HOUR) - 12 * HOUR; if (past >= 0 && past < [500, 800, 1100][others.traits.level(w, p.id) - 1]) return null; } // up a little longer, if there is work to have
-  if (dark && tends(w, p)) return null;
+  if (dark && (tends(w, p) || others.hands.cooks(w, p))) return null; // they see to the fire, or cook at it, before they lie down
   if (dark ? awake >= RESTED || !w.rules.work : p.worn && awake >= TIRED) { const bed = toBed(w, p); if (bed || dark) return bed; } // by day, with nowhere to lie down, the tired see to their water like anybody
   return dark ? null : thirst(w, p);
 }

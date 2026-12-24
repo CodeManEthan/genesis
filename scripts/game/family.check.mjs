@@ -32,7 +32,17 @@ if (process.argv[2] === 'grow') {
   console.log(`${l.length} valleys: after 30 days ${at(30)}, after ${days} ${at(Number(days))}; a couple after ${middle(l.map((r) => r.couple))} days; a free bed waits ${middle(waits)} days, four in five under ${middle(waits, 0.8)}; hungry ${Math.max(...l.map((r) => r.hungry))} at most, ${l.reduce((n, r) => n + r.dead, 0)} dead, more people than beds on ${l.reduce((n, r) => n + r.over, 0)} days`); process.exit(0);
 }
 
+/** Who hunts takes meat raw or cooked, the raw first, and the price is what goes. */
+const either = (s) => {
+  const p = new Play(s).met(); p.be(p.a); const x = loners(p).find((y) => y.n.trade === 'hunter'); if (!x) return { bad: 'nobody who hunts' }; x.n.wants = 2; p.put(put(p.a, G.stand(p.w, L, x.at + 1))); p.set(p.a, { load: {}, ate: 1e9 }).run(1); p.press('family/ask'); const said = p.w.news.at(-1).say; if (said.key !== 'family/wants-hunter' || !/raw or cooked/.test(part.text['wants-hunter'])) return { bad: `they say ${said.key}` }; const back = G.worldText(p.w);
+  for (const [load, cost] of [[{ meat: 2 }, { meat: 2 }], [{ roast: 2 }, { roast: 2 }], [{ meat: 1, roast: 1 }, { meat: 1, roast: 1 }], [{ meat: 2, roast: 1 }, { meat: 2 }], [{ meat: 1, roast: 2 }, { meat: 1, roast: 1 }], [{}, null], [{ meat: 1 }, null], [{ roast: 1 }, null], [{ food: 2 }, null]]) {
+    p.w = G.worldFrom(back); p.log = []; p.set(p.a, { load: { ...load } }); const o = p.offers().find((y) => y.act.kind === 'family/give'); const n = heads(p); const at = JSON.stringify(load); if (!o || !!o.whyNot === !!cost) return { bad: `with ${at}: ${o ? o.whyNot?.key ?? 'to be pressed' : 'no button'}` };
+    if (!cost) { const had = (load.meat ?? 0) + (load.roast ?? 0); if (o.whyNot.with.had !== had || Object.values(o.cost).reduce((a, b) => a + b) !== 2) return { bad: `with ${at}: ${JSON.stringify([o.whyNot, o.cost])}` }; p.give('world/act', o.act).run(60); if (heads(p) !== n) return { bad: `came for ${at}` }; continue; }
+    if (JSON.stringify(o.cost) !== JSON.stringify(cost)) return { bad: `with ${at} the price is ${JSON.stringify(o.cost)}` }; p.press(o); if (heads(p) !== n + 1) return { bad: `did not come for ${at}` }; for (const g of ['meat', 'roast']) if ((p.p(p.a).load[g] ?? 0) !== (load[g] ?? 0) - (cost[g] ?? 0)) return { bad: `of ${at} there is ${JSON.stringify(p.p(p.a).load)} left` };
+  } return {};
+};
 const list = [
+  ['who hunts takes meat raw or cooked', 8, either],
   ['who can be found, and that they can be got alone', 200, seeds((p) => {
     p.watch(); const { places } = p.w.lands[L].survey; const g = G.gridOf(p.w, L).ground; const side = G.sideOf(p.w, L, places.home); const l = loners(p); if (l.length < 4 || l.length > 6) return `${l.length} of them`; const trades = new Set(l.map((x) => x.n.trade)); if (trades.size !== 4) return `only ${[...trades]}`;
     const start = G.stand(p.w, L, p.at(p.a)); const far = l.filter((x) => G.sideOf(p.w, L, x.at) !== side).length; if (!far) return 'nobody over the river'; if (!l.some((x) => G.sideOf(p.w, L, x.at) === side && G.apart2(x.at, places.home) <= 1000)) return 'nobody near';

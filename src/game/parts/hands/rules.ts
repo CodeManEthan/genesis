@@ -3,7 +3,7 @@ import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, ROOM, SIZE, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, borne, byHand, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, borne, byHand, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
 import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
 import { isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
@@ -304,12 +304,13 @@ function hereOf(w: World, p: Person): Here {
   const t = w.towns[mineOf(p)]; const here = t?.land === land; let shelf = here ? shelvesBy(w, t.id, c) : NOTHING; if (starts && shelf.all.length) shelf = shelved(shelf.all.filter((x) => ours(x.at))); const stores = shelf.all;
   const heart = starts ? starts[0] : t?.land === land ? heartOf(w, t) : c; const about = usable(w, land, c, heart); return { c, own: !!starts, ours, mid: about ? heart : c, about, stores, shelf, across: stores.length || !here ? null : storesOf(w, t.id).find((x) => ours(x.at) && reach(w, land, c, x.at)) ?? null };
 }
+const STOWS: readonly Good[] = [...EDIBLE, ...GOODS.filter((g) => !EDIBLE.includes(g))]; // what can be eaten first, whatever it is
 /** Into the stores with it, the nearest first and each as much as goes in. Nothing when none has room. */
 function stow(h: Here, g: Goods, from: Cell): Step[] {
   const out: Step[] = []; const rest = { ...g }; const l = [...h.stores];
   while (l.length && loads(rest) > 0) {
     let i = 0; for (let k = 1; k < l.length; k++) { const d = apart2(l[k].at, from) - apart2(l[i].at, from); if (d < 0 || (d === 0 && no(l[k].id) < no(l[i].id))) i = k; } const [x] = l.splice(i, 1);
-    let room = x.room === undefined ? 1e9 : x.room - filled(x); const puts: Step[] = []; for (const k of kinds(rest)) { const n = Math.min(rest[k]!, Math.floor(room / SIZE[k])); if (n > 0) { puts.push({ do: 'put', at: x.id, what: k, n }); room -= n * SIZE[k]; rest[k]! -= n; } } if (puts.length) out.push({ do: 'go', to: x.at }, ...puts);
+    let room = x.room === undefined ? 1e9 : x.room - filled(x); const puts: Step[] = []; for (const k of STOWS) { if (!rest[k]) continue; const n = Math.min(rest[k]!, Math.floor(room / SIZE[k])); if (n > 0) { puts.push({ do: 'put', at: x.id, what: k, n }); room -= n * SIZE[k]; rest[k]! -= n; } } if (puts.length) out.push({ do: 'go', to: x.at }, ...puts);
   }
   return out;
 }
@@ -332,6 +333,20 @@ function armed4(w: World, p: Person, h: Here, tool: Tool): Step[] | null {
   return [...out, { do: 'act', act: { kind: `hands/${tool as 'axe' | 'spear'}`, on: at, need: 160, own: 1 } }];
 }
 const arm = (w: World, p: Person, tool: Tool): Step[] | null => armed4(w, p, hereOf(w, p), tool);
+
+/** The nearest fire that burns so long yet, and all the raw meat in their arms cooked at it. */
+function toFire(w: World, p: Person, h: Here, left: number): Step[] | null {
+  const { land } = p; const f = nearest(thingsOf(w, land, 'hands/fire'), (x) => x.at, h.c, (x) => burning(w, x) && (x.light!.to < 0 || x.light!.to - w.t > left) && apart2(x.at, h.c) <= 900 && h.ours(x.at) && usable(w, land, h.c, x.at)); return f && [{ do: 'go', to: beside(w, p, f.at) }, { do: 'act', act: { kind: 'hands/cook', on: f.id, need: 100, own: 1 } }];
+}
+const DAYS = 2; // so many meals for each are cooked ahead
+/** Raw meat feeds nobody: while the stores hold too few meals for the next two days, as many as that takes bring some of it to a fire and back. `work` sends one at a time, by day and nobody who is very hungry; most fires only burn once it is dark, so `homes` asks this before it sends anybody to bed. */
+function potful(w: World, p: Person, h0: Here | null = null): Step[] | null {
+  const mine = mineOf(p); const t = w.towns[mine]; if (!t || t.land !== p.land || !isGrown(w, p) || p.pulls || p.trip) return null; const has1 = stock(w, mine); const lacks = has1.meat ? DAYS * MEAL * headsOf(w, mine) - feeds(has1) : 0; const n0 = holdsYet(w, p, 'meat'); if (lacks <= 0 || n0 < 1) return null;
+  let some = 0; for (const q of peopleOf(w, mine)) if (q !== p && q.plan?.slot === `cook/${mine}`) some += ROOM.hands * FEEDS.roast!; if (some >= lacks) return null;
+  const h = h0 ?? hereOf(w, p); const dark = isDark(w.t); const S = nearest(h.stores, (x) => x.at, h.c, (x) => !!x.holds?.meat && (!dark || litAt(w, p.land, x.at))); const l = S && toFire(w, p, h, 300); if (!l) return null; const n = Math.min(S.holds!.meat!, n0);
+  return [{ do: 'go', to: S.at }, { do: 'take', at: S.id, what: 'meat', n }, ...l, { do: 'go', to: S.at }, { do: 'put', at: S.id, what: 'roast', n }];
+}
+const cooks = (w: World, p: Person): boolean => potful(w, p) !== null;
 
 function next(w: World, p: Person): Plan | null {
   if (p.trip) return null; const land = p.land; const mine = mineOf(p); const h = hereOf(w, p); const { c, ours, stores, shelf, mid } = h; const kept = stores.length > 0;
@@ -357,10 +372,11 @@ function next(w: World, p: Person): Plan | null {
     if (x.town !== mine || x.trip || x.puller || !x.holds || !loads(x.holds) || !ours(x.at) || !usable(w, land, c, x.at)) continue; if (steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25) || peopleOf(w, mine).some((q) => q.plan?.slot === `hands/cart-${x.id}`)) continue; // somebody is loading it, or fetching it
     const l = stow({ ...h, stores: stores.filter((s) => reach(w, land, x.at, s.at, 'cart')) }, both(x), x.at); if (l.length) return plan('hands/cart', [{ do: 'go', to: x.at }, { do: 'hitch', at: x.id }, ...l, { do: 'unhitch' }], `hands/cart-${x.id}`);
   }
-  if (p.load.meat) { const f = nearest(thingsOf(w, land, 'hands/fire'), (x) => x.at, c, (x) => burning(w, x) && (x.light!.to < 0 || x.light!.to - w.t > 100) && apart2(x.at, c) <= 900 && ours(x.at) && usable(w, land, c, x.at)); if (f) return plan('hands/cook', [{ do: 'go', to: beside(w, p, f.at) }, { do: 'act', act: { kind: 'hands/cook', on: f.id, need: 100, own: 1 } }]); }
+  if (p.load.meat) { const l = toFire(w, p, h, 100); if (l) return plan('hands/cook', l); }
   if (kept && loads(p.load)) { // all of it but the meal they still have to eat today
     const g = { ...p.load }; if (p.ate < dayOf(w.t)) { const k = EDIBLE.find((x) => g[x]); if (k) g[k]!--; } const l = stow(h, g, c); if (l.length) return plan('hands/home', l);
   }
+  const pot = potful(w, p, h); if (pot) return plan('hands/cook', pot, `cook/${mine}`);
 
   /* food, sticks, stones, wood. With a store so much as the camp wants, never over its share of the room; when nothing more goes in, and without one, only what they need themselves */
   const { sum: has1, room: total } = shelf; const goes = (g: Good): boolean => shelf.most >= SIZE[g];
@@ -384,7 +400,7 @@ function next(w: World, p: Person): Plan | null {
   if (!dark && hour >= 6 && hour < (kept ? 15 : 18)) {
     const got = feeds(has1); const want = kept && goes('food') ? short('food', FOOD * (h.own ? 1 : headsOf(w, mine)), FEEDS.food!) - got : 0; // berries, up to their share
     if (open('meals', want)) { const l = lying((g) => EDIBLE.find((k) => g[k])); if (l) return l; const n = holdsYet(w, p, 'food'); const to = n > 0 ? bushBy(w, p, h, 'hands/forage') : null; if (to !== null) { const k = hour < 12 ? Math.min(n, Math.ceil(want / FEEDS.food!)) : 1; return errand('hands/gather', to, { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' }, k, { food: k }); } }
-    if (got < MEAL * (h.own ? 1 : headsOf(w, mine)) && feeds(p.load) + p.fed < MEAL * (p.hunger ? 2 : 1) && holdsYet(w, p, 'food') > 0) { const to = bushBy(w, p, h, 'hands/forage'); if (to !== null) return plan('hands/gather', [{ do: 'go', to }, { do: 'act', act: { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' } }]); }
+    if (got < MEAL * (h.own ? 1 : headsOf(w, mine)) && feeds(p.load) + p.fed < MEAL * (p.hunger ? 2 : 1) && (holdsYet(w, p, 'food') > 0 || p.load.meat)) { const to = bushBy(w, p, h, 'hands/forage'); /* arms full of raw meat, no room for it and no fire: it lies there while they pick something to eat */ if (to !== null) return plan('hands/gather', [...(holdsYet(w, p, 'food') > 0 ? [] : [{ do: 'act', act: { kind: 'hands/down', on: c, need: 0, own: 1, data: Math.max(0, bears(w, p) - 1) } } as const]), { do: 'go', to }, { do: 'act', act: { kind: 'hands/forage', on: to, need: 1800, own: 1, trade: 'forager' } }]); }
   }
   if (!dark && hour < 18) {
     const sticks = kept ? (goes('withies') ? short('withies', STICKS, 1) - (has1.withies ?? 0) : 0) : fuelOf(p.load) ? 0 : FIRE; const n = holdsYet(w, p, 'withies'); // whoever has no store has a fire for the night in the arms
@@ -429,4 +445,4 @@ export const part: Part = {
     return out;
   },
 };
-export const offers = { stonesOf, bushNear, trees: planted, wears, left, arm, LEVELS };
+export const offers = { stonesOf, bushNear, trees: planted, wears, left, arm, cooks, LEVELS };

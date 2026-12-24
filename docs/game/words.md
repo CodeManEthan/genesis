@@ -784,7 +784,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `family/bring` | line |  | Bring {n} {what} |
 | `family/bring-more` | line |  | {had} of {n} {what} |
 | `family/wants-builder` | line |  | {name} is a builder and wants {n} wood. Then they come along. |
-| `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat. Then they come along. |
+| `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat, raw or cooked. Then they come along. |
 | `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
 | `family/wants-forager` | line |  | {name} is a farmer and wants {n} {what}. Then they come along. |
 | `family/to-camp` | line |  | Walking to the camp |
@@ -838,5 +838,5 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `deer/way-fast` | line |  | Walk fast |
 | `deer/fast-does` | line |  | They all run away. |
 | `deer/way-get` | line |  | A deer gives |
-| `deer/get-does` | line |  | two meat and one leather |
+| `deer/get-does` | line |  | two raw meat and one leather |
 | `deer/go-near` | line |  | Go near them |
