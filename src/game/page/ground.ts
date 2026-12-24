@@ -71,7 +71,7 @@ function besideFire(w: World, p: Person, go: Go): Go {
 function goTo(w: World, p: Person, c: Cell): Go {
   const mode: Mode = modeOf(p); const at = placeOf(w, p); const to = stand(w, p.land, c, mode);
   if (openAt(w, p.land, to, mode) && reach(w, p.land, at, to, mode)) {
-    const heavy = fills(p.load) > 1; if (!heavy || sideOf(w, p.land, to) === sideOf(w, p.land, at)) return { to };
+    const heavy = fills(p.load) > 1; if (!heavy || (sideOf(w, p.land, to) === sideOf(w, p.land, at) && isShallow(w, p.land, at))) return { to }; // half of the pale water counts as their own bank: a tap on it would lead in, and what is in the arms is gone
     const end = nearEnd(w, p.land, at, to, mode); if (end === null) return { to };
     const by = mode === 'foot' ? offers.river.by(w, p.land, at, to)?.map((q) => stand(w, p.land, q, mode)) : null; return by?.length && dryBy(w, p.land, at, [...by, to], mode) ? { to, by } : { to: end, why: 'shallows' };
   }
