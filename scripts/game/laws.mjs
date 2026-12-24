@@ -2,9 +2,9 @@
 //   node scripts/game/laws.mjs            all of them, one line each
 //   node scripts/game/laws.mjs squads     those with this word in their name
 import { fileURLToPath } from 'node:url';
-import { G, N, begin, copyOf, court, dice, headTo, joined, mealsWatched, middle, most, parts, play, replay, seedOf, strayed, surveyFor, tangled, unmet, withPart } from './lib.mjs';
+import { G, N, begin, copyOf, court, dice, headTo, joined, mealsWatched, middle, most, partial, parts, play, replay, seedOf, strayed, surveyFor, tangled, unmet, withPart } from './lib.mjs';
 import { homestead } from './homestead.mjs';
-import { worked } from './play.mjs';
+import { Play, worked } from './play.mjs';
 
 const { HOUR, DAY, CELL } = G;
 const sum = G.checksum; const nums = (all, k) => all.map((r) => r[k]).filter((n) => n !== undefined); const one = (n) => Number(n.toFixed(1));
@@ -48,9 +48,20 @@ const laws = [
   }, (all) => `the lists, the heads and the promises as worked out anew, ${nums(all, 'n').reduce((a, b) => a + b)} times`],
 
   ['every load and every head', LOGS, async (i) => {
-    const m = mealsWatched(G.ordered(parts)); let wrong = ''; const s = await played(i, LONG, { parts: m.list, each: (w, bag) => { if (!wrong && w.t % 200 === 0) wrong = unmet(w, bag.flow) ?? tangled(w) ?? strayed(w) ?? ''; } });
+    const m = mealsWatched(G.ordered(parts)); let wrong = ''; const s = await played(i, LONG, { parts: m.list, each: (w, bag) => { if (!wrong && w.t % 200 === 0) wrong = unmet(w, bag.flow) ?? partial(w) ?? tangled(w) ?? strayed(w) ?? ''; } });
     wrong ||= unmet(s.world, s.bag.flow) ?? ''; if (!wrong && m.sum.portions !== m.sum.meals * G.MEAL + m.sum.kept) wrong = `${m.sum.portions} portions taken for ${m.sum.meals} meals, ${m.sum.kept} kept`; return { bad: wrong, meals: m.sum.meals };
   }, (all) => `the sums meet in ${all.length} logs, ${nums(all, 'meals').reduce((a, b) => a + b)} meals of two portions; nobody on shut ground, no squad in a tangle`],
+
+  ['whole pieces, whatever is in the arms', 12, async (i) => { // a deer, a small load of a child, fish: each with sticks, seeds or stones in the arms already, and then a day of putting them away
+    const p = new Play(1 + (i % 6), { survey: await surveyFor(1 + (i % 6)) }).met(); const L = 'l0_0'; homestead(p.w, p.bag); p.run(1); const town = p.p(p.a).town; const c = p.store().at; const loads = [{ withies: 3, seed: 5 }, { withies: 7 }, { stone: 1, seed: 20 }, { withies: 5, seed: 15 }, { stone: 3, withies: 1 }, { seed: 16 }, {}]; let n = 0;
+    p.put(['life', { do: 'join', name: 'Wren', born: G.dayOf(p.w.t) - 3 * G.YEAR, look: 4, trait: 'hardy', land: L, at: c, town }]); const child = `p${p.w.next - 1}`; const bush = p.near(c, (x) => G.gridOf(p.w, L).ground[x] === 'w' && G.openAt(p.w, L, x));
+    const fish = G.thingsOf(p.w, L, 'jobs/reach').find((x) => G.sideOf(p.w, L, x.at) === G.sideOf(p.w, L, c)); const ends = (part, q, act) => { const mine = G.PARTS[part].part; if (!mine.ready || mine.ready(p.w, q, act)) { n++; G.apply(p.w, part, mine.done(p.w, q, act), p.bag); } };
+    for (const load of loads) for (const [who, at, part, act] of [[p.b, null, 'hands', { kind: 'hands/hunt', need: 1 }], [child, bush, 'family', { kind: 'family/gather', on: bush, need: 1 }], [child, G.stand(p.w, L, c + 4), 'family', { kind: 'family/gather', on: c + 4, need: 1 }], [p.b, fish?.at, 'jobs', { kind: 'jobs/line', on: fish?.id, need: 1 }]]) {
+      const x = at === null ? G.offers.deer.nearest(p.w, L, G.sideOf(p.w, L, c), c)[0] : null; const to = at ?? x?.at; if (to === undefined || to === null) continue; const q = p.p(who); p.put(['life', { do: 'move', who, land: L, at: G.stand(p.w, L, to) }]); for (const k in q.load) p.put(['hands', { do: 'goods', at: who, what: k, n: -q.load[k] }]); for (const k in load) p.put(['hands', { do: 'goods', at: who, what: k, n: load[k] }]); p.set(who, { hand: act.kind === 'hands/hunt' ? 'spear' : null, plan: null }); const had = G.borne(q.load); ends(part, q, x ? { ...act, on: x.id } : act);
+      const bad = partial(p.w) ?? unmet(p.w, p.bag.flow) ?? (G.borne(q.load) > Math.max(had, G.bears(p.w, q)) ? `${JSON.stringify(q.load)} in the arms of ${who}` : null); if (bad) return { bad: `${act.kind} with ${JSON.stringify(load)}: ${bad}` };
+    }
+    for (let k = 0; k < 144; k++) { p.run(100); const bad = partial(p.w) ?? unmet(p.w, p.bag.flow); if (bad) return { bad }; } return { n, bad: n < 14 ? `only ${n} of them came to anything` : '' };
+  }, (all) => `${nums(all, 'n').reduce((a, b) => a + b)} deer, small loads and fish, taken by arms with something in them`],
 ];
 
 /** The same logs lived in a browser: `lib.mjs` and `dist/` from a small server that is gone afterwards. */

@@ -183,6 +183,8 @@ export function replay(seed, survey, log, to, list = parts, bag) { const w = G.n
 export function stock(w) { const out = { people: Object.keys(w.people).length }; for (const g of GOODS) out[g] = 0; const add = (h) => { for (const g of GOODS) out[g] += h?.[g] ?? 0; }; for (const p of Object.values(w.people)) add(p.load); for (const x of Object.values(w.things)) add(x.holds); return out; }
 /** What is wrong with the sums, or null. `before`: what was there when `flow` began to count. */
 export function unmet(w, flow, before = {}) { const s = stock(w); for (const k of Object.keys(s)) { const want = (before[k] ?? 0) + (flow[k] ?? 0); if (s[k] !== want) return `${k}: ${s[k]} there, ${want} counted`; } return null; }
+/** Whoever or whatever holds a part of a piece, or less than nothing, or null. */
+export function partial(w) { for (const x of [...Object.values(w.people), ...Object.values(w.things)]) for (const g of [x.load, x.holds]) for (const k in g ?? {}) if (!Number.isInteger(g[k]) || g[k] < 0) return `${x.id} holds ${g[k]} ${k}, tick ${w.t}`; return null; }
 /** Whoever stands on shut ground or off the land, or null. */
 export function strayed(w) { for (const p of G.peopleOf(w)) { const c = G.placeOf(w, p); if (!(c >= 0 && c < N) || !G.openAt(w, p.land, c)) return `${p.id} on shut ground at ${c}, tick ${w.t}`; } return null; }
 /** What is wrong with the squads, or null: somebody in two, in none that they say, or a squad behind itself. */

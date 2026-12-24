@@ -3,7 +3,7 @@ import {
   GOODS, HIGH, HOUR, JOBS, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Grade, type Job, type Kind, type LandId, type Level, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Survey, type Thing, type ThingId, type TownId, type World,
 } from '../../types.ts';
-import { apart2, cellOf, dayOf, fitsIn, gridOf, holdsYet, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
+import { apart2, cellOf, dayOf, fitsIn, gridOf, hasLoad, holdsYet, isGrown, loads, openAt, peopleIn, peopleOf, placeOf, reach, sideOf, steered, still, thingsOf, whereIs } from '../../core.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
 import { FULL, goAnd, has as holds, isCell, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -22,7 +22,7 @@ const bySelf = (w: World, who: PersonId): boolean => { const l = (w.slices.jobs 
 const LINE = { need: 2200, holds: 6, back: 2 }; const SNARE = { need: 3000, holds: 12, back: 4, load: 3 }; // `load`: portions of game in a load of meat
 const TEACH = 72; const HAND = 11; const BY = 5; // squared cells: beside somebody, within reach, at this very spot
 const FADE = 3; export const ROW = 240; const WIDEST = 196; // ticks to row over; how far a boat goes, squared
-const HAUL = 8; // food in the great net every morning
+const HAUL = 8; // fish in the great net every morning
 const BOW = 125; // how much quicker game is had with a bow
 const WORKED_AS: Partial<Record<Kind, Kind>> = { 'river/raft': 'river/tie' }; // what is made, and the work it is made by, where the two have different names
 
@@ -271,7 +271,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const p = typeof d.who === 'string' && Object.hasOwn(w.people, d.who) ? w.people[d.who] : null; const job = JOBS.find((j) => j === d.job); if (!p) return [];
   if (e.k === 'jobs/aim') {
     if ((!job && d.job !== null) || !isGrown(w, p) || (e.by !== 'u0' && ((p.by && p.by !== e.by) || !steered(w).some((q) => q.by === e.by && q.town === p.town)))) return []; const s = sliceOf(w); const own = s.self.includes(p.id); if (p.aim === (job ?? null) && !own) return []; // asked for what they do anyway: now it holds
-    return [{ do: 'person', who: p.id, set: { aim: job ?? null } }, ...(job && !p.by && p.plan?.from === 'work' && !loads(p.load) ? [{ do: 'plan', who: p.id, plan: null } as const] : []), ...(own ? [{ do: 'slice', value: { ...s, self: s.self.filter((i) => i !== p.id) } satisfies Slice } as const] : [])];
+    return [{ do: 'person', who: p.id, set: { aim: job ?? null } }, ...(job && !p.by && p.plan?.from === 'work' && !hasLoad(p.load) ? [{ do: 'plan', who: p.id, plan: null } as const] : []), ...(own ? [{ do: 'slice', value: { ...s, self: s.self.filter((i) => i !== p.id) } satisfies Slice } as const] : [])];
   }
   if (e.k === 'jobs/knows') { const n = d.points; if (e.by !== 'u0' || !job || !Number.isInteger(n) || n! < 1 || pts(p, job) >= MOST) return []; return [{ do: 'person', who: p.id, set: { practice: { ...p.practice, [job]: Math.min(MOST, pts(p, job) + n!) } } }]; }
   return [];
