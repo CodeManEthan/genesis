@@ -1,6 +1,6 @@
 /* Where something may stand, as the land is or with a plan laid over it; how a line runs over the ground; what a fence closes, and where its gates are. */
 import { HIGH, WIDE, type Cell, type Kind, type LandId, type Survey, type Thing, type ThingId, type Town, type World } from '../../types.ts';
-import { apart2, cellsOf, gridOf, heartOf, openAt, thingsOf } from '../../core.ts';
+import { apart2, cellsOf, gridOf, heartOf, openAt, sideOf, thingsOf } from '../../core.ts';
 import { BUILDS, builtOf, isComing, isDown, isLine, type Built } from '../../building.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
 import { offers as others } from '../../offers.ts';
@@ -130,6 +130,13 @@ export function gatesFor(w: World, land: LandId, fresh: ReadonlySet<Cell>, gates
   /* a corner of the fence touches one side only: there two or three cells in a row are open */
   for (const c of l) for (const d of NEXT) { const a = now.of[c + d]; if (!a) continue; const by = new Map<Cell, Cell>([[c, c]]); for (const x of by.keys()) { const b = NEXT.map((e) => now.of[x + e]).find((n) => n && root(n) !== root(a)); if (b && old.of[c] === old.of[x]) { up[root(b)] = root(a); for (let y = x; ; y = by.get(y)!) { if (!out.includes(y)) out.push(y); if (y === c) break; } break; } for (const e of NEXT) if (fresh.has(x + e) && !by.has(x + e)) by.set(x + e, x); } }
   return out;
+}
+
+/* ---- over the river ---- */
+const ways = new WeakMap<Survey, { stamp: number; m: Map<string, readonly Cell[] | null> }>();
+/** The places to go by from one to the other with full arms: none on one bank, the ends of a log or a bridge when the shallows are shorter, and null when no dry way leads there. */
+export function dryWay(w: World, land: LandId, from: Cell, to: Cell): readonly Cell[] | null {
+  if (sideOf(w, land, from) === sideOf(w, land, to)) return []; const { survey, stamp } = w.lands[land]; let k = ways.get(survey); if (!k || k.stamp !== stamp) ways.set(survey, k = { stamp, m: new Map() }); const key = `${from}|${to}`; let l = k.m.get(key); if (l === undefined) k.m.set(key, l = others.river.by(w, land, from, to)); return l;
 }
 
 /* ---- whose it is ---- */

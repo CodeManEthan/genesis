@@ -55,10 +55,11 @@ const passed = (seed) => {
   G.touched(p.w); return homes.atWork(p.w, T)[0]?.n.what === 'stone' ? {} : { bad: 'still passed over with stones there' };
 };
 const otherBank = (seed) => {
-  const p = town(seed, 4); const h = heart(p); const s = p.w.lands[L].survey; const far = [...ringed(s.places.landing ?? h, 40)].filter((c) => G.sideOf(p.w, L, c) !== G.sideOf(p.w, L, h) && '.'.includes(G.gridOf(p.w, L).ground[c])).slice(0, 60); const fits = (c) => homes.checkPlan(p.w, 'u1', { ...empty(), put: [{ what: 'sign', at: c }] }).fits[0].no?.key ?? null;
-  const why = new Set(far.map(fits)); if (why.has(null)) return { bad: 'green without a dry way' }; if (!why.has('homes/no-dry')) return { skip: 1 };
-  const log = G.logSpot?.(p.w) ?? null; void log; const dry = G.offers.river.dry; let on = true; G.offers.river.dry = (...a) => on || dry(...a);
-  try { const c = far.find((x) => !fits(x)); if (c === undefined) return { skip: 1 }; plan(p, { put: [{ what: 'sign', at: c }] }); const x = sites(p)[0]; if (!x) return { bad: 'not marked with a dry way' }; if (homes.atWork(p.w, T)[0] !== x) return { bad: 'not at work with a dry way' }; on = false; if (homes.atWork(p.w, T).length) return { bad: 'at work without a dry way' }; p.run(HOUR * 3); return p.w.things[x.id] ? {} : { bad: 'the mark is gone' }; } finally { G.offers.river.dry = dry; }
+  const p = town(seed, 6, { holds: { wood: 30, withies: 20 } }); const h = heart(p); const { narrows } = p.w.lands[L].survey.places; if (narrows === undefined) return { skip: 1 }; const g = G.gridOf(p.w, L).ground; 
+  const far = ringed(narrows, 16).filter((c) => G.sideOf(p.w, L, c) !== G.sideOf(p.w, L, h) && g[c] === '.'); const fits = (c, what = 'sign') => homes.checkPlan(p.w, 'u1', { ...empty(), put: [{ what, at: c }] }).fits[0].no?.key ?? null; const why = new Set(far.slice(0, 60).map((c) => fits(c))); if (why.has(null)) return { bad: 'green without a dry way' }; if (!why.has('homes/no-dry')) return { skip: 1 };
+  const { line } = G.PARTS.river.riverOf(p.w, L); if (!line) return { skip: 1 }; const id = `x${p.w.next}`; p.put(['river', { do: 'thing', kind: 'river/trunk', land: L, at: narrows, more: { n: { from: narrows, made: 0 }, way: { cells: line, pace: 80, cart: 0, beast: 1 } } }]); const d = empty(); for (const what of ['shelter', 'store', 'barrel']) { const c = far.find((x) => { d.put.push({ what, at: x }); const no = homes.checkPlan(p.w, 'u1', d).fits.at(-1).no; if (no) d.put.pop(); return !no; }); if (c === undefined) return { skip: 1 }; }
+  if (seed % 2) p.watch(); plan(p, d); if (sites(p).length !== 3 || homes.atWork(p.w, T).length !== 3) return { bad: 'not marked, or not at work, with a log there' }; const text = G.worldText(p.w); let wet = 0; for (let k = 0; k < 24 * 40 && sites(p).length; k++) { p.run(150); for (const q of G.peopleOf(p.w)) if (G.fills(q.load) > 1 && g[G.placeOf(p.w, q)] === ':') wet++; } if (sites(p).length && !p.w.things[id]) return { skip: 1 }; /* high water took it */ if (sites(p).length) return { bad: `${sites(p).length} not built: ${JSON.stringify(sites(p).map((x) => [x.n.what, x.n.built, x.holds]))}` };
+  const day = (p.w.t - G.worldFrom(text).t) / DAY; p.w = G.worldFrom(text); p.log = []; p.put(['river', { do: 'gone', id }]); if (homes.atWork(p.w, T).length) return { bad: 'at work without a dry way' }; p.run(HOUR * 3); return sites(p).length === 3 ? { day, wet } : { bad: 'the marks are gone' };
 };
 
 /* ---- the entry ---- */
@@ -193,7 +194,7 @@ const skips = (l) => { const n = l.filter((x) => x.skip).length; return n ? `${n
   ['the order: put first leads, then the number, so many at once', 12, order, (l) => `Withies in ${Math.max(...l.map((x) => x.most ?? 0))} marks at most. ${skips(l)}`],
   ['the order is by number, not by text, the marks of the Make page among them', 4, numbers, skips],
   ['a mark nobody can go on with is passed over', 6, passed, skips],
-  ['the other bank: red without a dry way, and it waits when the log goes', 12, otherBank, skips],
+  ['the other bank: red without a dry way, built over a log, and it waits when that goes', 12, otherBank, (l) => `Built after ${middle(l.map((x) => x.day ?? 0)).toFixed(1)} days; loads in the shallows ${l.reduce((n, x) => n + (x.wet ?? 0), 0)} times. ${skips(l)}`],
   ['the same log is the same world, with plans in it', 10, again],
   ['a plan works whoever is played, down, asleep or by night, and two on one spot are one', 12, whoever, skips],
   ['nonsense gives nothing', 3, nonsense, (l) => `${l[0]?.n} sorts of it.`],

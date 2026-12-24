@@ -152,7 +152,7 @@ function space(a: Ask, g: Good): number { const old = a.space[g]; if (old !== un
 /** What is being built for the town on this bank, and how many pieces of a good each still lacks with what is on its way. */
 const sitesOf = (a: Ask): readonly Thing[] => {
   if (a.sites) return a.sites; const { w, land, t, at, side } = a; const all = others.homes.atWork(w, t.id); if (!all.length) return a.sites = NOTHINGS; const { stamp } = w.lands[land]; let k = marks.get(t); // which of them can be got to is the same until a way opens or shuts
-  if (!k || k.all !== all || k.stamp !== stamp || k.at !== at || k.side !== side) marks.set(t, k = { all, stamp, at, side, l: all.filter((x) => sideOf(w, land, x.at) === side && reach(w, land, x.at, at)) }); return a.sites = k.l.filter((x) => !a.minds(w, land, x.at));
+  if (!k || k.all !== all || k.stamp !== stamp || k.at !== at || k.side !== side) marks.set(t, k = { all, stamp, at, side, l: all.filter((x) => (sideOf(w, land, x.at) === side || (sideOf(w, land, at) === side && others.homes.dryWay(w, land, at, x.at))) && reach(w, land, x.at, at)) }); return a.sites = k.l.filter((x) => !a.minds(w, land, x.at));
 };
 const marks = new WeakMap<Town, { all: readonly Thing[]; stamp: number; at: Cell; side: 'h' | 'f'; l: readonly Thing[] }>();
 const short = (a: Ask, x: Thing, g: Good): number => (BUILDS[builtOf(x)].of === g && !isDown(x) ? Math.max(0, fitsIn(x, g) - coming(a.ix, x.id, g)) : 0);
@@ -166,7 +166,7 @@ const PUTS: readonly Good[] = [...ALL[MEALS], ...GOODS.filter((g) => !FEEDS[g] &
 /** With what is in the arms to where it goes: what is being built and lacks it, then the stores, the nearest first and each as much as goes in. What goes nowhere stays in the arms. */
 function drop(a: Ask, c: Cell, load: Goods): Step[] {
   const left = { ...load }; const steps: Step[] = []; let at = c; const kinds = PUTS.filter((g) => load[g]); const rest = (): boolean => kinds.some((g) => left[g] && (g !== 'seed' || left[g]! > 8)); // nobody goes to a store for a few seeds
-  for (const x of rest() ? [...sitesOf(a)].sort((p, q) => apart2(p.at, c) - apart2(q.at, c) || num(p.id) - num(q.id)) : NOTHINGS) { const g = BUILDS[builtOf(x)].of; const n = left[g] ? Math.min(left[g], short(a, x, g)) : 0; if (n > 0) { steps.push(go(x.at), { do: 'put', at: x.id, what: g, n }); left[g]! -= n; at = x.at; } }
+  for (const x of rest() ? [...sitesOf(a)].sort((p, q) => apart2(p.at, c) - apart2(q.at, c) || num(p.id) - num(q.id)) : NOTHINGS) { const g = BUILDS[builtOf(x)].of; const n = left[g] ? Math.min(left[g], short(a, x, g)) : 0; if (n > 0) { steps.push(...(others.homes.dryWay(a.w, a.land, at, x.at) ?? []).map(go), go(x.at), { do: 'put', at: x.id, what: g, n }); left[g]! -= n; at = x.at; } }
   if (!rest()) return steps; const stores = a.stores; const open = rooms(a); const been: boolean[] = []; const goes = (i: number): boolean => { for (const g of kinds) if (left[g]! > 0 && open[i] >= SIZE[g]) return true; return false; };
   for (let k = 0; k < stores.length && rest(); k++) {
     let s = -1; for (let i = 0; i < stores.length; i++) if (!been[i] && (s < 0 || apart2(stores[i].at, at) < apart2(stores[s].at, at)) && goes(i)) s = i; if (s < 0) break; const S = stores[s]; let room = open[s]; been[s] = true; steps.push(go(S.at)); at = S.at;
