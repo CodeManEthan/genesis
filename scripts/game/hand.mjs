@@ -17,7 +17,7 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   /* ---- what is on the screen ---- */
   const text = (q = '.gw') => p.evaluate((q) => document.querySelector(q)?.innerText.replace(/\n+/g, ' | ') ?? '', q);
   const shot = async (n) => { if (pictures) { await sleep(250); await p.screenshot({ path: join(pictures, `${seed}-${String(++shots).padStart(2, '0')}-${n}.png`) }); } };
-  const stop = async (why) => { throw new Error(`${why}. On the screen: ${(await text()).slice(0, 420)}`); };
+  const stop = async (why) => { throw new Error(`${why}${h.why ? ` (the last that could not be pressed: ${h.why})` : ""}. On the screen: ${(await text()).slice(0, 420)}`); };
   const place = (t, ready = false) => find(p, t, ready);
   /** The world as it is now, and whoever is steered. The land itself never changes and is fetched once. */
   const see = async () => {
