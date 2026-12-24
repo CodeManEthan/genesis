@@ -107,7 +107,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (after) { if (on) return; const { x } = after; after = null; if (!p.plan) act(x); return; }
     const q = meet && w.people[meet.id]; if (!meet || !q || q.land !== p.land || (p.plan && !on)) { meet = null; return; } const to = placeOf(w, q); const d = apart2(placeOf(w, p), to);
     if (d <= SPEAKS && sideOf(w, land, placeOf(w, p)) === sideOf(w, land, to)) { meet = null; give('world/stop', 0); bound = null; if (known) pick(q.id); return; }
-    if (on && (now() - meet.at < 1500 || apart2(bound?.to ?? to, to) <= 9)) return; if (!on && ++meet.tries > 4) { meet = null; say(`${q.name} is out of reach from here.`, 4); return; } const m = meet; const go = tapGo(w, p, beside(q)); if (go.to === placeOf(w, p)) { meet = null; pick(q.id); return; } give('world/go', go.to as Cell); bound = { to: go.to, plan: null }; meet = { ...m, at: now() };
+    if (on && (now() - meet.at < 1500 || apart2(bound?.to ?? to, to) <= 9)) return; if (!on && ++meet.tries > 4) { meet = null; say(`${q.name} is out of reach from here.`, 4); return; } const m = meet; const go = tapGo(w, p, beside(q)); if (go.to === placeOf(w, p)) { meet = null; pick(q.id); return; } give('world/go', go.by ? [...go.by, go.to] : go.to); bound = { to: go.to, plan: null }; meet = { ...m, at: now() };
   }
   /** To somebody, to speak to them. */
   function goSee(id: PersonId): void { const p = me(), q = w?.people[id]; if (!p || !q) return; walkTo(beside(q)); bound &&= { to: bound.to, plan: null }; meet = { id, who: p.id, at: now(), tries: 0 }; }
