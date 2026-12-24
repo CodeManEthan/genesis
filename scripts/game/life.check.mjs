@@ -58,13 +58,13 @@ const missed = (trait) => (seed) => {
   if (pace.slice(0, 4).join() !== want) return { bad: `pace ${pace}` }; return down !== 6 - soon || dead !== 7 - soon ? { bad: `down at dawn ${down - 1} without food, dead at ${dead - 1}` } : { down: down - 1, dead: dead - 1 };
 };
 const plenty = (good) => (seed) => {
-  const p = lived(seed).alone(); p.set(p.b, { ate: 1e6 }).put(['life', { do: 'move', who: p.b, land: L, at: p.store().at }]); plain(p); bare(p); for (let d = 0; d < 6; d++) { p.set(p.a, { health: 10 }); p.to(6); p.run(1); } p.set(p.a, { health: 10 }); if (p.p(p.a).hunger !== 4) return { bad: `hunger ${p.p(p.a).hunger}` };
+  const p = lived(seed).alone(); p.set(p.b, { ate: 1e6 }).put(['life', { do: 'move', who: p.b, land: L, at: p.store().at }]); plain(p); bare(p); p.childless(); for (let d = 0; d < 6; d++) { p.set(p.a, { health: 10 }); p.to(6); p.run(1); } p.set(p.a, { health: 10 }); if (p.p(p.a).hunger !== 4) return { bad: `hunger ${p.p(p.a).hunger}` };
   p.to(12).put(['life', { do: 'goods', at: p.store().id, what: good, n: 40 }]); const l = []; let had = food(p); for (let d = 0; d < 6; d++) { p.run(d ? DAY : 30); l.push(`${had - food(p)}:${p.p(p.a).hunger}`); had = food(p); }
   return l.join(' ') === '4:3 4:2 4:1 4:0 2:0 2:0' ? {} : { bad: `portions and hunger from day to day: ${l.join(' ')}` };
 };
 /** Ten hours at the shaft every day, between two spots by the door. What goes off the store and is not in anybody's arms was eaten. */
 const puller = (near, good) => (seed) => {
-  const p = lived(seed); plain(p); if (near) p.watch(); const { w } = p; const at = p.at(p.a); bare(p); const id = `x${w.next}`; const got = [];
+  const p = lived(seed); plain(p); p.childless(); if (near) p.watch(); const { w } = p; const at = p.at(p.a); bare(p); const id = `x${w.next}`; const got = [];
   p.put(['life', { do: 'goods', at: p.store().id, what: good, n: 60 }], ['hands', { do: 'thing', kind: 'hands/cart', land: L, at, more: { town: T(p), room: 24, pull: 1, puller: null, holds: {} } }], ['life', { do: 'plan', who: p.a, plan: null }], ['life', { do: 'move', who: p.b, land: L, at }], ['life', { do: 'plan', who: p.b, plan: { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 40 * DAY }], gone: 0, start: at } }]); p.set(p.b, { ate: 1e6 }).set(p.a, { ate: G.dayOf(w.t), fed: 0, toil: 0 }); // the other one stands by and eats nothing: both have one store
   /* all that can be eaten: a meal takes away from it, berries gathered in the evening add to it at another time */
   const there = () => G.thingsOf(w, L).reduce((n, x) => n + G.feeds(x.holds ?? {}), 0) + G.peopleOf(w).reduce((n, q) => n + G.feeds(q.load) + q.fed, 0); let eaten = 0; const live = (hours) => { for (let h = 0; h < hours * 20; h++) { const had = there(); p.run(HOUR / 20); eaten += Math.max(0, had - there()); } };
@@ -91,7 +91,7 @@ const closed = (seed) => {
 const left = (seed) => {
   const p = lived(seed).met(); p.put(['life', { do: 'die', who: p.b, how: { key: 'life/lay-out' } }]); p.run(HOUR); const day = p.w.slices.life.comes - G.dayOf(p.w.t); if (day !== 2 && day !== 3) return { bad: `comes in ${day} days` };
   if (seed % 2) { p.away(24 * 6); if (G.peopleOf(p.w).length !== 1) return { bad: 'somebody came while the game was closed' }; p.to(6).run(1); } else { p.to(6).run((day - 1) * DAY - 1); if (G.peopleOf(p.w).length !== 1) return { bad: 'too soon' }; p.run(2); }
-  const q = G.peopleOf(p.w)[1]; if (!q) return { bad: 'nobody came' }; const years = (G.dayOf(p.w.t) - q.born) / G.YEAR; if (years < 5 || years > 10 || !G.isGrown(p.w, q) || q.name === p.p(p.a).name) return { bad: `${q.name}, ${years} years` }; p.run(5 * DAY); return G.peopleOf(p.w).length === 2 && G.peopleOf(p.w).every((x) => !x.hunger) ? { day } : { bad: 'they do not get on' };
+  const q = G.peopleOf(p.w)[1]; if (!q) return { bad: 'nobody came' }; const years = (G.dayOf(p.w.t) - q.born) / G.YEAR; if (years < 5 || years > 10 || !G.isGrown(p.w, q) || q.name === p.p(p.a).name) return { bad: `${q.name}, ${years} years` }; p.run(5 * DAY); const l = G.peopleOf(p.w); /* a child of theirs may be there by now */ return l.filter((x) => G.isGrown(p.w, x)).length === 2 && l.length <= 3 && l.every((x) => !x.hunger) ? { day } : { bad: 'they do not get on' };
 };
 const again = (seed) => {
   const d = { town: 'Newholt', names: ['Finch', 'Moss'], who: 1, trait: 'charismatic' }; const p = lived(seed); p.give('life/begin', d, 'u0').give('life/begin-again', d, 'u0').run(1);

@@ -33,7 +33,7 @@ const points = (seed) => {
   const was = {}; const trait = {}; let changes = 0; let bad = null; let most = 0;
   const r = town(seed, 8, TRAITS, POINTS, { points: (seed * 7) % 100, watch: (w) => {
     if (bad) return; for (const q of G.peopleOf(w)) {
-      const n = q.traitPoints; if (!Number.isInteger(n) || n < 0 || n > 100) bad = `${q.id} at ${n}`; if ((trait[q.id] ??= q.trait) !== q.trait) bad = `${q.id} is ${q.trait} and was ${trait[q.id]}`; const had = was[q.id] ?? (seed * 7) % 100; was[q.id] = n; most = Math.max(most, n);
+      const n = q.traitPoints; if (!Number.isInteger(n) || n < 0 || n > 100) bad = `${q.id} at ${n}`; if ((trait[q.id] ??= q.trait) !== q.trait) bad = `${q.id} is ${q.trait} and was ${trait[q.id]}`; const had = was[q.id] ?? (w.slices.family?.of[q.id] ? 0 : (seed * 7) % 100); /* whoever is born here begins with none */ was[q.id] = n; most = Math.max(most, n);
       if (n !== had) { changes++; if (G.hourOf(w.begun) !== 6) bad = `points changed at ${G.hourOf(w.begun)}`; if (n - had > 3 || n < had - 1) bad = `${had} to ${n} in a day`; }
     }
   } });
@@ -63,7 +63,7 @@ const byHand = (seed) => {
   return !two || two > 26 ? { bad: `level 2 on day ${two}` } : three && three < 36 ? { bad: `level 3 on day ${three}` } : { two, three };
 };
 /** And with work past dusk once that is open to them. */
-const byWork = (seed) => { let two = 0, three = 0; town(seed, 3, ['hardy'], 62, { keeps: ENDLESS, watch: (w, h) => { const n = Math.min(...G.peopleOf(w).map((q) => q.traitPoints)); const d = Math.ceil((h + 1) / 24); if (n >= 24) two ||= d; if (n >= 60) three ||= d; } }); return !two || two > 26 ? { bad: `level 2 on day ${two}` } : three && three < 36 ? { bad: `level 3 on day ${three}` } : { two, three: three || 99 }; };
+const byWork = (seed) => { let two = 0, three = 0; town(seed, 3, ['hardy'], 62, { keeps: ENDLESS, watch: (w, h) => { const n = Math.min(...G.peopleOf(w).filter((q) => !w.slices.family?.of[q.id]).map((q) => q.traitPoints)); /* not those born since */ const d = Math.ceil((h + 1) / 24); if (n >= 24) two ||= d; if (n >= 60) three ||= d; } }); return !two || two > 26 ? { bad: `level 2 on day ${two}` } : three && three < 36 ? { bad: `level 3 on day ${three}` } : { two, three: three || 99 }; };
 
 /** Somebody at a long piece of work, and others at theirs so many cells off. */
 function atWork(seed, others) { const { part: work } = G.PARTS.work; const { next } = work; work.next = () => null; try { return sideBySide(seed, others); } finally { work.next = next; } } // the two of the town are given no work: one of them may be charismatic, and came by

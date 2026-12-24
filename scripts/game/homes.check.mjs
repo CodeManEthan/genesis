@@ -64,7 +64,7 @@ const grade = (seed) => {
 /* ---- water ---- */
 /** Five loads for eight, evening after evening, with a good bed for everybody. */
 const thirst = (seed) => {
-  const p = new Settled(seed).met(); more(p, 6); for (const at of [2, 4, 6]) p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at: G.stand(p.w, L, p.store().at + at * WIDE), more: { town: T, beds: 3, light: { r: 3, to: -1 } } }]); if (seed % 2) p.watch(); p.to(6).run(1); let used = 0;
+  const p = new Settled(seed).met(); more(p, 6); p.childless(); for (const at of [2, 4, 6]) p.put(['homes', { do: 'thing', kind: 'homes/house', land: L, at: G.stand(p.w, L, p.store().at + at * WIDE), more: { town: T, beds: 3, light: { r: 3, to: -1 } } }]); if (seed % 2) p.watch(); p.to(6).run(1); let used = 0;
   for (let d = 0; d < 20; d++) {
     settled(p.to(18)); p.store().holds.food = 99; const b = of(p, 'barrel'); if (b.length !== 1) return { bad: `${b.length} barrels` }; b[0].holds = { water: 5 }; b[0].room = 10; p.w.slices.homes ??= {}; p.w.people[p.a].load = {}; for (const q of G.peopleOf(p.w)) q.health = 9; settled(p.to(19)); used += 5 - (b[0].holds.water ?? 0); if (Object.keys(p.w.slices.homes.dry).length !== 3) return { bad: `${Object.keys(p.w.slices.homes.dry).length} dry` };
     settled(p.to(6)); const l = G.peopleOf(p.w); if (l.filter((q) => q.worn).length !== 3 || l.some((q) => q.health < 9)) return { bad: `day ${d}: ${l.filter((q) => q.worn).length} worn, health ${l.map((q) => q.health)}` };

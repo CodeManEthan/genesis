@@ -46,6 +46,10 @@ export class Play {
   put(...effects) { for (const [part, e] of effects) G.apply(this.w, part, [e], this.bag); return this; }
   set(id, set) { Object.assign(this.w.people[id], set); return this; }
   met() { const [a, b] = [this.a, this.b]; this.put(['life', { do: 'move', who: b, land: L, at: this.at(a) }]); this.watch(); this.run(6); return this.watch(false); }
+  /** Nobody is born for as long as these are the ones who live here: all of them have the same two parents, whom nobody knows. For rows that count people, or what they eat. */
+  childless() { const s = this.w.slices.family; const of = Object.fromEntries(G.peopleOf(this.w).map((p) => [p.id, ['p9998', 'p9999']])); return this.put(['family', { do: 'slice', value: { pairs: [], with: {}, close: {}, laid: {}, ...s, of: { ...s?.of, ...of } } }]); }
+  /** Nobody waits to be found, and no fire burns: for rows that want it dark. */
+  dark() { for (const x of G.thingsOf(this.w, L)) if (x.kind === 'family/loner' || x.kind === 'hands/fire') this.put([x.kind.split('/')[0], { do: 'gone', id: x.id }]); return this; }
   store(of = this.a) { return this.w.things[G.offers.life.storeOf(this.w, of)]; }
   /** Nobody but one: the other stands where they are, held by a second player. */
   alone(id = this.a) { return this.be(id).give('world/be', id === this.a ? this.b : this.a, 'u2').run(1); }
