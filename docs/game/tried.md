@@ -2151,4 +2151,23 @@ Eight pictures are in `pictures/skills/`. `node scripts/game/skills-by-hand.mjs 
 | `work`, through the shallows with one load at most | Seeds counted as a load of their own beside water | Seeds are left out, as in `sweeps`: they are in a pocket, and the river takes none | Two loads of anything the river takes |
 | `wolves`, what a hunt costs | Somebody good at it takes one off | Level 4 takes nothing off, 5 takes one, 10 takes two | A price that does not follow the level |
 | `hands`, the words | No number typed into a line | None but the levels 5 and 10 | Any other number, a day, and somebody called the wrong thing |
+| `traits`, by hand, by work, a day and what the morning makes of it, kept, the page | Levels 2 and 3 | Levels 5 and 10, on the same days | Points, days or food that change |
+| `traits`, the ten levels, one by one | New | All ten thresholds, the pace, those beside, the ticks after dusk, a line at 5 and 10 only | Any one wrong number of a level |
+| `traits`, the adventurous after dark | New | On to the end from level 5, not at 4, and a squad with them; no bed at 15 and the fire at 19; worn after a night; no longer work | Being taken off the way, or working on late |
+| `traits`, a group brought home, and somebody found | New | 3 points, at most 3 a day | Counting twice |
+| `lead`, how many come | By reputation, few levels | 41 kinds of people at the ten levels, one more asked each time | One too many |
+| `lead`, nobody leads who was not set to | Reputation 3, and a yes | The old entries do nothing | Leading without being set |
+| `lead`, whom a town sends | New | The highest level, then the lowest number | Another order |
+| `lead`, an hour of leading, and a group brought home | New | Hours on the way or at work; 2,400 ticks once a day beyond 17 cells; none if somebody fell | Standing, or a second time, counted |
+| `lead`, made to stand by a fence, at dusk | New | On an open way, left 130, 40 and 10 ticks before 18, they go on; on a shut one they are sent in | A squad that stands all night, or is sent in on its way |
+| `lead`, orders with 5 and 59 along, copies, nonsense, four with forty | Leaders by a yes | Leaders at level 7 and 10 | The same |
+| `lead`, nobody who is gone is kept | All at once | Beds after a tick, squads within an hour: the list is cleared every hour | The dead kept in a list |
+| `homes`, `night`, `boar`, `river` | 60 or 300 points | The profession too; 480 points in `river` | The same |
+| `buttons`, what can be made, and on a spot | One person with both trades | Made once with each trade | A thing nobody can make |
+| `deer`, how good they are | Three levels, 10 and 8 in 100 apart | 1, 5 and 10, 10 and 6 apart, since a bow gains 8 in the table from 5 to 10, and each within 4 of its number there | Wrong hits |
+| `deer`, a throw; how much meat; from how far they hear | Points at once; the rest new | 2,400 ticks that day; 2, 3 and 4, and two without the profession; just within and just beyond at all ten levels | A throw that teaches nothing, meat by the level alone, one wrong distance |
+| `family`, whoever is found | 48 to 150 points | Exactly 48, no profession, and never a leader | Other points |
+| `family`, a child learns | Under 288 points | 48 at most | Going past 5 with no profession |
+| `wave-2`, `words`, `tidy`, `hand`, `whole` | The question who leads, two levels, the draught | None of these; ten levels and each profession | The same |
+| `page`, the numbers belong to the list that is open | 1 alone | J and 1 to 6; 5 and 7 do nothing on somebody hardy | A wrong or covered button |
 | `jobs`, by touch and by keys | A trade and a master | The new card, with one choice more | A button that does not do what it says |
