@@ -1,5 +1,5 @@
 /* Trade: gold to break from rocks, dry country, and what a city takes, sells and buys. Two towns trade when a road joins them. */
-import type { Act, Effect, LandId, Offer, Part, PartEntry, Person, PersonId, Say, Thing, Town, TownId, World } from '../../types.ts';
+import type { Act, Cell, Effect, LandId, Offer, Part, PartEntry, Person, PersonId, Say, Thing, Town, TownId, World } from '../../types.ts';
 import { apart2, cellOf, fitsIn, holdsYet, isGrown, placeOf, sideOf, traitLevel } from '../../core.ts';
 import { FULL, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -8,21 +8,19 @@ import { areJoined, joined, joins } from './joined.ts';
 import { goldOf, kept, pileOf } from './pile.ts';
 import { GOLD, MOST, PRICE, isWare, type Ware } from './price.ts';
 import { sliceOf, type Slice } from './slice.ts';
+import { eatsUp, isShut, moved, pair, taxOf, tidied } from './tax.ts';
 import { text } from './words.ts';
 
 export { sliceOf, type Slice } from './slice.ts';
 const say = (key: string, w0?: Say['with']): Say => ({ key: `trade/${key}`, ...(w0 ? { with: w0 } : {}) });
 
 /* ---- what the player has set ---- */
-const taxOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).tax?.[town]?.[what] ?? 0;
 const buysOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).buy?.[town]?.[what] ?? 0;
 const wantsGold = (w: World, town: TownId): number => sliceOf(w).gold?.[town] ?? GOLD;
 /** May this one do the runs of a town: grown, and living there? */
 const canGo = (w: World, town: TownId, p: Person | undefined): boolean => !!p && p.town === town && isGrown(w, p);
 const crewOf = (w: World, town: TownId): readonly PersonId[] => { const l = sliceOf(w).who?.[town]; return l ? l.filter((i) => canGo(w, town, w.people[i])) : NOBODY; };
 const NOBODY: readonly PersonId[] = [];
-const pair = (a: TownId, b: TownId): string => (Number(a.slice(1)) < Number(b.slice(1)) ? `${a}|${b}` : `${b}|${a}`);
-const isShut = (w: World, a: TownId, b: TownId): boolean => !!sliceOf(w).shut?.includes(pair(a, b));
 const isOpen = (w: World, a: TownId, b: TownId): boolean => areJoined(w, a, b) && !isShut(w, a, b);
 
 /** One of the slice's records with something in it another, or out of it; and what is empty goes. */
@@ -66,14 +64,22 @@ function done(w: World, p: Person, act: Act): Effect[] {
   return [{ do: 'slice', value: broken(w, sliceOf(w), p.land, r) }, { do: 'goods', at: to.id, what: 'gold', n: GOLD_ROCKS.load }, ...others.hands.wears(w, p, 'pickaxe')];
 }
 
+/** How much gold a city's people are still to go for by themselves. */
+const goldFor = (w: World, town: TownId): number => { const x = pileOf(w, town); return x && joined(w, town).length ? Math.min(wantsGold(w, town) - (x.holds?.gold ?? 0), fitsIn(x, 'gold')) : 0; };
+
 /* ---- dry country ---- */
 const SLOW = 80; const TOUGH = 5; // hundredths of the work somebody does there, and from which level on the hardy do all of it
 /** Resting is no work, and goes as quickly there as anywhere. The core knows that this asks where they stand and how hardy they are: see `Beat`. */
-const helps = (w: World, p: Person, kind: string): number => (kind !== 'homes/rested' && dry(w, p.land, cellOf(p.u, p.v)) && !(p.trait === 'hardy' && traitLevel(p) >= TOUGH) ? SLOW : 100);
+const helps = (w: World, p: Person, kind: string): number => (kind === 'homes/rested' ? 100 : paceAt(w, p, cellOf(p.u, p.v)));
+/** The same for somebody who is not there yet. */
+const paceAt = (w: World, p: Person, c: Cell): number => (dry(w, p.land, c) && !(p.trait === 'hardy' && traitLevel(p) >= TOUGH) ? SLOW : 100);
 
-export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, over: kept };
+/** The people of a town have too little to eat for the city to take any of it. */
+const little = (w: World, town: TownId): Say | null => { const t = w.towns[town]; return t && joined(w, town).length && eatsUp(w, t) ? say('little') : null; };
+
+export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, over: (w, land) => [...kept(w, land), ...tidied(w)] };
 export const offers = {
-  PRICE, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
-  joined, joins, pileOf, goldOf, onTrip: (_w: World, _x: Thing): boolean => false,
-  says: (_w: World, _town: TownId): Say | null => null, little: (_w: World, _town: TownId): Say | null => null, short: (_w: World, _town: TownId): Say | null => null,
+  PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
+  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip: (_w: World, _x: Thing): boolean => false,
+  says: (_w: World, _town: TownId): Say | null => null, little, short: (_w: World, _town: TownId): Say | null => null,
 };

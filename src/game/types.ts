@@ -238,7 +238,7 @@ export type Effect =
   | { do: 'worse'; id: Kind } | { do: 'unsight'; id: Kind } // one step on, if the foundation allows it
   | { do: 'news'; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
   | { do: 'ask'; k: Kind; d: unknown } // another part's entry, given as u0, at once
-  | { do: 'slice'; value: unknown }; // your own, whole
+  | { do: 'slice'; value: unknown; still?: 1 }; // your own, whole. `still`: nothing in it is another that `helps` goes by, so nobody's pace is worked out anew
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
   hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family', 'homes', 'iron', 'trade'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
@@ -262,6 +262,8 @@ export interface Offer {
 }
 /** A piece of work a town could use, for people nobody is steering. The work part hands them out. */
 export interface Task { id: string; town: TownId; why: Say; steps: Step[]; hands: number; rank: number; trade?: Job; tool?: Tool } // rank: lower is first; `tool`: only for somebody who has it with them
+/** So many of a good, or a tool, that came to a holder or, below 0, went. What is only moved is there twice, first where it went. */
+export interface Moved { at: Thing | Person; what: Good | Tool; n: number; made?: { level: number; left: number } }
 export interface Part {
   name: PartName;
   version: number; // 0 is a stub. Raise it whenever the same log could give another world
@@ -276,6 +278,7 @@ export interface Part {
   next?(w: World, who: Person): Plan | null; // somebody unsteered has nothing to do. Asked in NEXT order
   tick?(w: World, land: LandId): Effect[]; // every tick, near lands only
   hour?(w: World, land: LandId, near: boolean): Effect[]; // every hour, every land
+  moved?(w: World, l: readonly Moved[], by: PartName | null): Effect[]; // whenever goods or tools have changed hands, whichever way: once for a step of somebody (`by` null), once for a whole list of effects of a part
   over?(w: World, land: LandId): Effect[]; // once more when every part has had its `hour`, for what has next to nothing to do: it does not count as a piece of the hour's end, so a far land goes through it at the pace it had
   dawn?(w: World, land: LandId): Effect[]; // at 6 every morning, before that hour's `hour`
   meets?(w: World, a: Squad, b: Squad, ticks: number): Effect[]; // two squads within reach of each other, one of them ordered to `meet`: once a second near, once an hour far
