@@ -5,8 +5,8 @@ import { isGone } from '../../building.ts';
 import { doorOf, wallsOf } from '../../land/house.ts';
 import type { Slice } from './slice.ts';
 
-/** The numbers, and the only place for them. `far`, `apart`, `dry`, `round`: cells. `load`: pieces. `within`: how much farther than the nearest cell that will do a small rock may lie. */
-export const GOLD_ROCKS = { small: 2, loads: 4, big: 12, load: 10, need: 600, hands: 2, days: 8, far: 18, apart: 13, within: 6, dry: 26, round: 8 } as const;
+/** The numbers, and the only place for them. `far`, `apart`, `dry`, `round`, `boar`: cells. `load`: pieces. `within`: how much farther than the nearest cell that will do a small rock may lie. */
+export const GOLD_ROCKS = { small: 2, loads: 4, big: 12, load: 10, need: 600, hands: 2, days: 8, far: 18, apart: 13, within: 6, dry: 26, round: 8, boar: 16 } as const;
 export const REACH = 5; // squares of cells: so far off somebody breaks gold from it
 const RING = [0, 1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -WIDE - 1] as const;
 
@@ -23,7 +23,8 @@ export function layOf(w: World, land: LandId): Lay {
   const off = (c: Cell): number => Math.min(...from.map((x) => apart2(x, c)));
   /* dry country: where the least grows and flows. What lies past the edge of the land counts as if something did, so that a stretch cut off by the edge has no advantage */
   const r = GOLD_ROCKS.round; const busy = (c: Cell): number => { let n = 0; const u = c % WIDE; const v = Math.floor(c / WIDE); for (let y = v - r; y <= v + r; y++) for (let x = u - r; x <= u + r; x++) if ((x - u) * (x - u) + (y - v) * (y - v) <= r * r && (x < 0 || y < 0 || x >= WIDE || y >= HIGH || trees[y * WIDE + x] || '#w~:='.includes(ground[y * WIDE + x]))) n++; return n; };
-  let least = Infinity; for (const c of good) if (off(c) >= GOLD_ROCKS.dry * GOLD_ROCKS.dry) { const n = busy(c); if (n < least) { least = n; k.middle = c; } }
+  const boar = s.places.thicket; const calm = (c: Cell): boolean => boar === undefined || apart2(c, boar) >= GOLD_ROCKS.boar * GOLD_ROCKS.boar; // his bushes bear, and a fence there takes as long as it always has
+  let least = Infinity; for (const some of [calm, () => true]) { for (const c of good) if (off(c) >= GOLD_ROCKS.dry * GOLD_ROCKS.dry && some(c)) { const n = busy(c); if (n < least) { least = n; k.middle = c; } } if (k.middle !== null) break; }
   if (k.middle !== null) { k.rocks.push({ at: k.middle, big: true }); for (let c = 0; c < WIDE * HIGH; c++) if (apart2(c, k.middle) <= r * r && '.w;'.includes(ground[c]) && sideOf(w, land, c) === side) k.dry[c] = 1; }
   for (let i = 0; i < GOLD_ROCKS.small; i++) {
     const free = good.filter((c) => !k.dry[c] && k.rocks.every((x) => apart2(x.at, c) >= GOLD_ROCKS.apart * GOLD_ROCKS.apart)); if (!free.length) break; const l = free.filter((c) => off(c) >= GOLD_ROCKS.far * GOLD_ROCKS.far); if (!l.length) { k.rocks.push({ at: free.reduce((a, c) => (off(c) > off(a) ? c : a)), big: false }); continue; }
