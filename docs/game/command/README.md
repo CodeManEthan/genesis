@@ -6,13 +6,19 @@ Everybody in the valley lives their own life. They eat when they are hungry, sle
 
 The player looks over the whole valley from above. They tap somebody and that person looks up. They tap a place, and that person goes there. They hold a finger on a tree, a deer or the boar, and a few buttons open: cut it down, hunt it, fight him. They can add one thing after another, and it is all done in turn.
 
-Whoever has been sent somewhere carries a small flag over the head: they are under the player's command. They stay around that spot and keep busy with what is there. They still come home to eat and sleep. The next morning they go back to their daily routine, unless they were asked to stay, and the player can send them back to it at any time.
+Whoever has been sent somewhere carries a small flag over the head: they are under the player's command. They stay around that spot and keep busy with what is there. They still come home to eat and sleep. Near home they go back to their daily routine as soon as the job is done. Further away they go back to it the next morning, unless they were asked to stay, and the player can send them back to it at any time.
 
 Left alone, people are safe and nothing ever changes. The first two pick berries, sit by their fires, and never even meet. They will not build, explore, fight or settle anywhere unasked. All of that is the player's to decide: that they meet, where the fire goes, where the house stands, who becomes a hunter, who goes over the river, and whether the boar is worth it.
 
 So there is little to press and a lot to decide. A good plan needs a few taps, and then the town is busy for days. Sending somebody oneself is for what no plan does: the far side, the deer, the stranger in the woods, the danger.
 
+One thing is not solved. After the first house, about 25 minutes in, the two had nothing to do for about 70% of the day in the trials. Nothing that has been tested so far changes that.
+
+Optional challenges that show the way are wanted too. They are worked out separately, and the one line on the screen is not one of them: the line only names the next thing that can be tried, and the challenges will have a place of their own, for whoever opens it.
+
 Danger is fair. By themselves people keep out of it, sent or not. They only go into it when a button was pressed that shows what it may cost. So when somebody gets hurt in a fight, the player knew the price. Somebody who falls is fetched home by the others.
+
+Some areas are dangerous, and the world goes on while the game is closed. The first time somebody goes to such a place, the game says so: people can die if they are left there without what it takes. Whoever is not asked to stay comes home before dark by themselves. Whoever is asked to stay there stays, whether the game is open or closed, and then it hangs on what they have with them. In the trial everybody who was left there for a night with nothing was brought down by the wolves, and nobody who had a fire and enough wood was hurt. Somebody who falls there and whom nobody can reach dies.
 
 ---
 
@@ -80,15 +86,15 @@ A **hunt** follows its animal out of the area, on that bank, until it is got or 
 
 | | Rule | Owner |
 | --- | --- | --- |
-| Food | Not eaten today (`ate`), and at 15 o'clock nothing to eat in the arms or within 14 cells, or `hunger` 1 or more: home to eat, if there is food; else berries where they are | `lead` gives the walk, `life` the meal |
+| Food | Not eaten today (`ate`), and at 15 o'clock nothing to eat in the arms or within 14 cells, or `hunger` 1 or more: home to eat, if there is food; else berries where they are. Whoever was told to "Stay here" on the wolves' bank does not go home for it, and eats what is there | `lead` gives the walk, `life` the meal |
 | Water | Once a day, as everybody | `homes` |
 | Dark, on a bank that is quiet | Home, by the reckoning `lead` has for squads today (`dusk`, `:444`): `rests` is 1 until 6, and until then `lead` gives them nothing, so nobody walks to and fro. No dry way home: they stay, and see to a fire as below | `lead` |
 | **Dark, for the adventurous from level 5 on** | On the way to a place they were sent to, they walk on through the night, and so does the group they lead. Section 5 | `lead` |
-| **Dark, where wolves roam** (`threatens`) | They are back over the water by 17, wading if there is no other way: wet for 800 ticks by day, so dry before dark. Only "Stay here", or a job with hearts that needs the dark, keeps them there at night. **This needs a reckoning of its own**: `dusk` and `homeward` know no way through water (`shelter` asks `river.dry`, `lead/rules.ts:333`). It is a way that may use the shallows, all but one load laid down first, or the raft when it lies on their side | `lead` |
-| A night outside | Sticks from 15 on and their own fire burning by 18:45. `night/rules.ts:287` cannot do it: it leaves out whoever has a plan of `lead`, whoever is in a squad, and every town with beds. So `lead` gives the sticks and the fire itself, as it gives the way home | `lead` |
+| **Dark, where wolves roam** (`threatens`) | They are back over the water by 17, wading if there is no other way: wet for 800 ticks by day, so dry before dark. Only "Stay here", or a job with hearts that needs the dark, keeps them there at night, open or closed. **This needs a reckoning of its own**: `dusk` and `homeward` know no way through water (`shelter` asks `river.dry`, `lead/rules.ts:333`). It is a way that may use the shallows, all but one load laid down first, or the raft when it lies on their side | `lead` |
+| A night outside | Sticks from 15 on and their own fire burning by 18:45. **Not for whoever was told to "Stay here" where wolves roam:** they light and feed a fire with what lies there or what they carry, and gather nothing for it. See below. `night/rules.ts:287` cannot do it: it leaves out whoever has a plan of `lead`, whoever is in a squad, and every town with beds. So `lead` gives the sticks and the fire itself, as it gives the way home | `lead` |
 | Cold, wet | To the nearest fire or roof, as everybody | `night` |
 | Somebody is down | Whoever is nearest and free goes, under command or not | `life` |
-| A growl | To the nearest light or roof; without one they light what they have | `wolves`, new, for everybody |
+| A growl | To the nearest light or roof; without one they light what they have. With nothing to light they stay where they are | `wolves`, new, for everybody |
 
 **What ends it, for good:**
 
@@ -98,13 +104,26 @@ A **hunt** follows its animal out of the area, on that bank, until it is got or 
 | **The next morning** | At 6, when `until` has come and no step is left. `until` is the next 6 o'clock that is at least 6 hours off. Every new order sets it anew | `lead` |
 | **A job done at home** | The last step was a job, not a plain "go there", and the spot is within 10 cells of `heartOf` their town: they go back to their routine at once | `lead` |
 | The two have met | That step is done. When it was the last one, so is the order | `life` |
-| Hurt | `health` falls to 4 or less while under it, or they are down. They go home. One line says it | `lead` |
+| Hurt | `health` falls to 4 or less while under it, or they are down. They go home. One line says it. **Two orders do not end at 4:** a fight, which has its own price and may leave them 3 (section 5), and then ends; and "Stay here" on the wolves' bank in the dark, which ends at first light, since the way home through the dark is no safer | `lead` |
 | They join a group, or move to another town | | `lead`, `homes` |
 
 - **The next morning** is one constant in `lead`: `const MORNING = 1`. At 0 every `until` is 0, and that is the other answer. "Stay here" in the strip writes 0 for that one person, either way. **Kept, because tried:** forgotten for three days, nobody is hungry or down with it, and the house of a camp of two stands in 40 of 40 valleys when they pick berries there and in 36 when they cut trees. In the middle valley that is half an hour sooner, or three hours later, than with nobody sent; in 4 of the 40 there was no house at all within the three days. Without it, in 23 or in none. From the far bank it stands in 35 of 37 with the switch on, and in none of 37 without.
 - **A job done at home** is added. Tried: staying under command until morning, the house was later in all 40 valleys, and the one who had helped sat for 67% of the day. **Away they stay, at home they go on with their day.** So that this is no surprise, home has its own ring on the ground while somebody is picked, and the strip says beforehand which it will be: "then stays there", or "then back to daily routine". "Stay here" makes it the first at home too: they go on cutting.
-- **"Stay here" where wolves roam has hearts**: all but 4 of what they have, since at 4 the order ends. It says "Wolves. Ash can be hurt here at night." Whoever is hurt there in the dark stays by the fire until light, or until somebody fetches them, and does not run home through the night.
-- **While the game is closed** all this goes on by the hour, but nobody spends a night where wolves roam, "Stay here" or not: they come home at dusk and go back at 6. When the game is closed at night, whoever is there counts as home from the first hour on. An absence ends at 7 in the morning, so whoever was not told to stay is home again.
+- **"Stay here" where wolves roam can cost a life, and the button says so.** It has no hearts, since there is no most. It says "Ash can die here at night", and under it what is there for the nights to come: "Fire for two nights", "No wood for a fire", "A roof". Whoever is told to stay there stays.
+- **What counts as prepared** is what the rules have already (`range` and `within`, `wolves/rules.ts:199-223`). For every night until somebody comes, one of these:
+
+  | | Enough when |
+  | --- | --- |
+  | A fire and wood for it | It burns within 7 cells of them from 18 to 6. That is 3 wood or 12 sticks a night, lying within 8 cells of the fire; whoever sleeps within 5 cells feeds it (`night/rules.ts:375-378`) |
+  | A roof | Within 3 cells |
+  | Company | Four people who are up, within 4 cells of each other |
+  | A town | A wooden store or beds within 8 cells. A basket is not enough |
+
+  **A weapon is of no use there at night,** by the rules as they are: a spear is for the hunt by day and for the deer. A hide or a pelt only delays the bites. Food matters from the fourth morning on. On the quiet ground round the camp over there (`quiet`, `closed.ts`) nobody is bitten at all.
+- **They live on what they have with them.** What they were given to carry, what lies at the spot, and what they have gathered there by their own work or as told: somebody who was told to cut trees has wood for many nights. But no rule gathers wood for the night for them. (Tried: with sticks from 15 o'clock on, nobody of 40 was ever bitten, and staying would be no risk at all.) `night` ties a torch out of nothing today (`night/rules.ts:137`); whoever stays there needs a stick for it.
+- **What happens to somebody unprepared** (tried, 40 valleys, a hardy person): eight bites, and down at 1 in the night, in all 40. Whoever is free at home wades over and fetches them, in 35 of 40 before dawn. So with somebody at home nobody died, and they lie at home with 2 health. With nobody to fetch them, all 40 were alive after one night and dead after three: whoever has been down for more than 6 hours at a dawn, and is not by a fire or under a roof, dies (`life/rules.ts:142-145`). Somebody adventurous falls before 22 and dies in the first night. **Prepared, nobody was bitten,** in one night or in three. With wood for one night only, all fell in the second. There is no middle and hardly any chance in it.
+- **While the game is closed** all this goes on by the hour, and exactly the same: `closed.ts` says that an area that threatens is as it is when the game is open, and the design adds nothing to that and takes nothing away. Whoever was not told to stay comes home before dark by themselves, as when it is open. Near home nobody is hurt or dies. A real night of eight hours is a day and a night in the valley. **The first time** anybody is on that bank, `wolves` says it once (`warns`, `wolves/rules.ts:270`): "Wolves live on this side of the river. Whoever is left here at night without a fire or a roof can die, also while the game is closed." That stays, and before the game is closed nothing more is asked.
+- **One fault makes the two differ today.** Closed, an adventurous person falls at midnight and is alive at dawn; open, before 22, and is dead. `hunts` reckons 2 health for each of their bites (`wolves/rules.ts:265`), but sends all bites of an hour as one hurt, and the core takes the extra 1 only once for each hurt (`core.ts:517`). It has to send each bite by itself. That is in step 0.
 - **Another land:** whoever is told into one has `until` 0. Nobody walks half a day back because it is 6 o'clock.
 
 **How it is shown.** A small flag over the head, on a white disc, in the close view and in the wide one. That is the only sign, but for a question mark in its place when something could not be done. While somebody is picked the area is a thin ring of dashes on the ground, their spot a flag, and their steps small numbers. Nobody else's are shown.
@@ -141,7 +160,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 | **Tap the ground** | Nothing happens to anybody. The two or three nearest people light up for a moment, and the line says "Tap somebody first" | They go there |
 | **Tap a tree, an animal, a thing** | Its name, and what it is good for | They go there. The choices for it stand in the strip as buttons; one press makes it a job |
 | **Tap a building, a store, a sign** | Its card: what is in it, who sleeps there, "keep this much" | The same card, with the choices for the one who is picked on it. **Nobody is sent until one is pressed:** a look into the basket must not cost somebody their steps |
-| **Tap the other bank** | As the ground | They go, by the way that is open. The strip says "gets wet" when they have to wade, and "back by evening" where wolves roam. **There, from 15 o'clock on, a tap sends nobody.** It opens one choice, "Stay here", with its hearts |
+| **Tap the other bank** | As the ground | They go, by the way that is open. The strip says "gets wet" when they have to wade, and "back by evening" where wolves roam. **There, from 15 o'clock on, a tap sends nobody.** It opens one choice, "Stay here", with what can happen |
 | **Tap a place in another land** | As the ground | They go, and stay until told otherwise |
 | **Tap where it is dangerous** | As the ground | Does **not** send them. The choices open as with a hold, so that the price is seen. The boar's ground has a clear edge while somebody is picked: the fresh player walked over it three times without knowing |
 | **Hold, 400 ms** | On land: "Build here", which opens the plan at that spot. On a person: picks them, and their card opens. On a thing: its card | A small list opens there: at most four choices, the rest behind "More" |
@@ -220,7 +239,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 
 ## 5. Danger
 
-**One rule: nobody walks into danger, in either mode, unless a button was pressed that shows hearts.** Then it is the player's doing. Otherwise it is the world's, and it is kept small.
+**One rule: nobody walks into danger, in either mode, unless a button was pressed that shows hearts, or says that they can die.** The one exception is whoever fetches somebody who is down: that is asked of nobody. Then it is the player's doing. Otherwise it is the world's, and it is kept small.
 
 `Offer.hurts` exists for this. It becomes a number, `hearts`: **the most the whole job can cost**, drawn as hearts on the button and in the list. For the wolves it is what the part asks already. For the boar it is new, since his price today is one charge.
 
@@ -228,7 +247,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 | --- | --- | --- |
 | **Boar** | Goes round his ground, as now | A plain tap on his ground opens the choices. A way that leads over it goes round (`boar.round`), else stops on the grass (`boar.before`). A job on it has hearts |
 | **A fight** | Never | "Fight him", 4 thrusts (`HITS`). The part leads them as `hunts` leads a hunter to a deer: in, stand by a tree, step behind it as he scrapes, thrust while he is dizzy. Whether they step aside in time goes by their level as a hunter, through `pickOf` |
-| **Wolves** | Not on that bank in the dark, as now. At a growl to light or roof | The same: back over the water by 17. Only "Stay here" spends a night there, and it has hearts. Smoke and hunt: with hearts, only with enough people, as now |
+| **Wolves** | Not on that bank in the dark, as now. At a growl to light or roof | The same: back over the water by 17. Only "Stay here" spends a night there, and it says that they can die: section 1. Smoke and hunt: with hearts, only with enough people, as now |
 | **Dark** | Home, a torch, or a fire. As now | Home, by `lead`'s own reckoning (section 1). A plain tap sends nobody through the dark but the adventurous from level 5 on, see below. The one job that needs it, shutting the den, has hearts and waits for the dark by a fire |
 | **Cold, wet** | To a fire. As now | The same. They cross water by day only, once out and once back, unless a step says otherwise |
 | **Hunger** | Eats at home | Goes home for it, section 1 |
@@ -240,7 +259,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 
 **It can be called off.** A tap on safe ground, or "Back to daily routine", and they leave his ground at once. A charge already under way still counts, and is within the price.
 
-**Whose fault is it?** The player's in two cases: a button with hearts was pressed for a job, or for "Stay here" where wolves roam. The line says so without blame: "Ash was hurt fighting the boar, as told." In every other case the game has done something wrong, and it is a failed check: an animal hurt somebody whom nobody had sent into danger. Cold is the exception. It takes 1 an hour from whoever is wet, in the dark and far from a fire (`night/rules.ts:383-389`), one more from the adventurous, and 1 at dawn from whoever slept on bare ground (`homes/rules.ts:123`). Crossing by day only and a fire of their own keep it rare, and the news says why it happened.
+**Whose fault is it?** The player's in two cases: a button with hearts was pressed for a job, or "Stay here" where wolves roam. The line says so without blame: "Ash was hurt fighting the boar, as told." In every other case the game has done something wrong, and it is a failed check: an animal hurt somebody whom nobody had sent into danger. Cold is the exception. It takes 1 an hour from whoever is wet, in the dark and far from a fire (`night/rules.ts:383-389`), one more from the adventurous, and 1 at dawn from whoever slept on bare ground (`homes/rules.ts:123`). Crossing by day only and a fire of their own keep it rare, and the news says why it happened.
 
 **What is lost:** stepping aside with one's own thumb. A good hand could come out unhurt; now a good hunter can. The player chooses who goes, with what, and when to call it off, and watches the rest. This is the second question below.
 
@@ -336,7 +355,7 @@ Each step leaves a whole game that is played before the next.
 
 | | What | Played after it | Beside |
 | --- | --- | --- | --- |
-| **0** | The two faults the trial found: berries behind a house, a camp in the water | Valley 15 and valley 30, ten days | Anything |
+| **0** | The three faults the trials found: berries behind a house, a camp in the water, and the bites of an hour that nobody looks at, which take too little from the adventurous | Valley 15 and valley 30, ten days; one night on the wolves' bank, open and closed | Anything |
 | **1a** | `lead`: one person's order, steps, area, dusk, ends. `who` on entries, and a far land brought up to now for it | The page as it is, one still played, and on the card of the other: "Go there", "Back to daily routine" | 1b |
 | **1b** | `choicesAt`, what is needed first, and the reasons each part owes | The buttons of today, as before. The check asks every kind of thing from afar | 1a |
 | **1c** | Danger by themselves: the fight, the hunt and the growl; news weights; the crossing | On the card of the one who is not played: "Fight him", "Hunt it". The played one fights by hand as before (`core.ts:539` lets nobody plan for them) | Nothing: it needs 1a and 1b |
@@ -369,14 +388,15 @@ If this lands first, the skills find the same functions, and only `lead/rules.ts
 | Meeting | An order for it, or a flag, is left 100 ticks later |
 | Sent and forgotten, three days, both banks, camps of two and six | Hunger over 1, a bite, anybody down. With the morning switch: they are not at their routine by 7, or the house is over 4 hours later than with nobody sent in over 4 valleys |
 | The same with "Stay here", eight days | Anybody is down or dead. On the home bank a feller is idle for over 40% of the day while trees and room at home are left |
-| "Stay here" on the wolves' bank, the game closed for a week, at noon and at midnight | A bite, or anybody down |
+| "Stay here" on the wolves' bank for one night and for three, closed and open, 40 each | **Prepared** (a fire and 3 wood for each night; a roof; four people): anybody is bitten in more than 2. **With nothing:** fewer than 30 are bitten; or, with nobody to fetch them, fewer than 30 are dead after three nights. Open and closed differ in who is bitten, down or dead, hardy and adventurous. Anybody is home who was told to stay and could stand. The button does not say it |
+| Not told to stay, sent to the wolves' bank by day, the game closed at noon and at 16 | Anybody is there in the dark, or was bitten |
 | Under command, by day | Work is begun over 10 cells from the spot, or with no dry way from it (valleys 29 and 37 have water inside the ten cells). Over 25% idle in woods with trees left, on the first day |
 | On the wolves' bank, with neither "Stay here" nor a job with hearts that needs the dark | Anybody is there after 17:30, or still wet at dark; the same on a day of high water, and for whoever came by raft |
 | A step that worked, one that failed on the way, one that failed at the place | The first shows a question mark; one of the others is tried again, or stops the steps after it |
 | A step that another part carries out, like building | The flag goes down before the work has ended |
 | A job at home | They are not back at their routine within 100 ticks |
 | A ninth step | It is taken, or one of the eight is lost |
-| Danger, every kind, both modes | Anybody loses health to an animal without an entry that showed hearts. A fight takes more than the button said, or leaves anybody under health 3 |
+| Danger, every kind, both modes | Anybody loses health to an animal without an entry that showed hearts or said that they can die, but for whoever was fetching somebody. A fight takes more than the button said, or leaves anybody under health 3 |
 | Every kind of thing, asked from 20 cells off with bare hands, full hands, a spear | `choicesAt` gives nothing, or a choice of something else. A choice that was not grey fails on arriving in over 5 of 100, for things that stand still |
 | A hunt that was told, 100 | Under 60 deer within a day, for a beginner |
 | The view dragged about for a day, and not | The checksums differ |

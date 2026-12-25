@@ -119,6 +119,34 @@ The world of 5,000, 500 of them in the near land, 459 grown people each with an 
 
 The worst ticks are not proven: a browser was running beside it, and two worlds without any orders gave 9 and 26. In the evening, at the top of an hour, one tick took **63** with orders and 17 without. That was seen once, and is over the limit of 16.
 
+## 7. Left on the wolves' bank
+
+One person is told to stay within 10 cells of a spot on open ground near the landing over there, from noon of day 2, with full health, dry and fed. The other is at home. The game is closed at 16 o'clock, for one night (to 7 the next morning) or for three. 40 valleys a row, somebody hardy where it does not say otherwise. "Open" is the same night with the game open and watched.
+
+| What they have | Nights | Bitten | Health lost, middle and worst | Down at the end | Dead |
+| --- | --- | --- | --- | --- | --- |
+| **Nothing** | 1, closed; open | 40; 40 | 8, 8 | 40; 40 | 0; 0 |
+| | 3 | 40 | 8, 8 | 40 | 0 |
+| **Nothing, and nobody at home who could fetch them** | 1, closed; open | 40; 40 | 8, 8 | 40; 40 | 0; 0 |
+| | 3 | 40 | 8, 8 | | **40** |
+| A spear only | 1, closed; open | 40; 40 | 8, 8 | 40; 40 | 0; 0 |
+| A pelt only | 1 | 40 | 7, 7 | 0 | 0 |
+| **A fire, and 3 wood for each night** | 1, closed; open | **0; 0** | 0 | 0 | 0 |
+| | 3 | **0** | 0 | 0 | 0 |
+| A fire, and wood for one night | 3 | 40, all in the second night | 8, 8 | 40 | 0 |
+| A roof | 1, closed; open; 3 | 0; 0; 0 | 0 | 0 | 0 |
+| Four people together | 1, closed; open; 3 | 0; 0; 0 | 1, 1; 1, 1; 3, 3, from cold | 0 | 0 |
+| Nothing, but a rule that has them gather sticks from 15 on and light a fire | 1, closed; open; 3 | 0; 0; 0 | 0 | 0 | 0 |
+| Somebody adventurous with nothing | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 5** |
+| The same, and nobody at home | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 40** |
+
+- **All or nothing.** Wolves are out every night until their den is shut or the lights burn, and they find whoever is without light, roof or company.
+- **What saves the unprepared is the other one at home,** who wades over at night: in 35 of 40 valleys the fallen one was home before dawn. In the rest there was no way over at first. So the rows of three nights with nothing try only one night on that bank.
+- **Open and closed agree but for the adventurous.** The bites of an hour come as one hurt when nobody looks, and take too little: closed they fall at midnight, open before 22. More than 6 hours down at dawn is death.
+- **The rule about sticks takes the whole risk away.** At the spot in each valley that is furthest from wood, 2 of 40 were still bitten.
+- Nobody starved: hunger takes health from the fourth morning after the last meal on. Nobody died of cold.
+- **What colours it:** the spot was always near a wood and near the landing, which helps sticks and rescue. The order ended only when they were down. The rules of staying were written once and not tuned; the script around them had five versions, for mistakes of its own.
+
 ## Not tried
 
-A real thumb and a real phone. The days after the house with trades and a wooden store. Bringing a full heap home. Being back over the water by 17. "Stay here" on the wolves' bank with the game closed. The ways home shared out over the evening hour. The first ten minutes exactly as they are written. Hold and then slide to a choice. Fighting as one order. Orders to a squad on the new page. The skills that are being built. More than one fresh player. Whether it is pleasant.
+A real thumb and a real phone. The days after the house with trades and a wooden store. Bringing a full heap home. Being back over the water by 17. The ways home shared out over the evening hour. The first ten minutes exactly as they are written. Hold and then slide to a choice. Fighting as one order. Orders to a squad on the new page. The skills that are being built. More than one fresh player. Whether it is pleasant.
