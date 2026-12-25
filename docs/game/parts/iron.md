@@ -48,12 +48,12 @@ Owns `src/game/parts/iron/` (`rules.ts`, `rocks.ts`, `forge.ts`, `words.ts`, `ar
 
 ## How it shows
 
-A rock is gray with rust in it, and unlike any other. On its card: how much is left, and what it takes. The forge is a stone hearth with an anvil; iron and wood that lie in it are seen, and it glows while somebody works at it. "Tools" is on the card of a town, below what it keeps: a line for each, "Axes: 1 of 2", with one less and one more.
+A rock is gray with rust in it, and unlike any other. On its card: how much is left, and what it takes. The forge is a stone hearth with an anvil; iron and wood that lie in it are seen, and it glows while somebody works at it. "Tools" is on the card of a town, below what it keeps: a line for each, "Axes: 1 of 2", with one less and one more, and below them why nothing is being made when something is missing. The card of a forge says what each tool takes. By night a forge that is worked at lights what is before it, for the eye only: it keeps nobody safe.
 
 ## Checks
 
 `iron.check.mjs`: where the rocks stand in 100 valleys, a load, a whole rock into a cart, two at one, gone and back, built where it stood, six iron by hand and with a cart, over the river only when sent, and what thirty people get out of all three in thirty days.
-`smith.check.mjs`: every tool at every level, one at a forge at a time, what a forge holds, learning near and far, eight tools in a day, twice the speed, one of each, no iron for ten days, every reason on the card, the numbers, the better tool, an old town, and from nothing to the first axe of iron.
+`smith.check.mjs`: every tool at every level, one at a forge at a time, what a forge holds, learning near and far, eight tools in a day, twice the speed, one of each, no iron for ten days, every reason on the card, the numbers, the better tool, a store that is nearly full, two forges, the only forge over the river, an old town, and from nothing to the first axe of iron.
 `iron-by-hand.mjs` plays it on the page by touch and by keys.
 
 ## As it was built

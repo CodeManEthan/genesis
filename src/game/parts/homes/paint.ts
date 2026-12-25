@@ -5,6 +5,7 @@ import { offers } from '../../offers.ts';
 import { GOODS, type Person, type PersonId, type Thing, WIDE, type Cell, type LandId, type ThingId, type TownId, type World } from '../../types.ts';
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import { placePic } from '../../page/placing.ts';
+import type { Light } from '../../../light.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
 import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, forgePic, type ForgeLook, dustPic, housePic, matPic, shelterPic, signPic, sitePic, smallSitePic, stackPic, sticksPic, type Fill, type HouseLook } from './art.ts';
 import { badPic, crossPic, fenceStamps, ropesPic, stonesPic, tinted, wayStamps, type FenceCell, type FenceStamp, type Way } from './art-lines.ts';
@@ -145,4 +146,6 @@ export const painters: Painter[] = [{
   kinds: ['homes/house', 'homes/site', 'homes/barrel', 'homes/shelter', 'homes/sign', 'homes/road', 'homes/fence', 'homes/forge'],
   things: (v, x): Stamp[] => { if (x.kind === 'homes/site') return site(v, x); if (x.kind === 'homes/road') return []; if (x.kind === 'homes/fence') return pales(v, x); const less = lessened(v, x); if (less) return less; if (x.kind === 'homes/house') return house(v, x); const [px, py] = spot(v, x); if (x.kind === 'homes/shelter') return [{ pic: shelterPic(), x: px, y: py, foot: py - 4 }]; /* whoever lies there lies before it */ if (x.kind === 'homes/forge') return [{ pic: forgePic(forgeOf(v, x)), x: px, y: py }]; return [{ pic: x.kind === 'homes/sign' ? signPic(!!(x.town && v.w.towns[x.town]?.name)) : barrelPic(fillOf(x)), x: px, y: py }]; },
   ground: (v) => [...lines(v).ways, ...mats(v)], person: drawnAs,
+  /* a forge that is worked at lights what is before it, and gives no safety: that would be `Thing.light` */
+  lights: (v) => { const out: Light[] = []; if (v.dark > 0) for (const x of v.things) if (x.kind === 'homes/forge' && forgeOf(v, x).lit) { const [px, py] = spot(v, x); out.push({ x: px, y: py + 4, r: 80, squash: 0.5, strength: 0.85, tint: 'torch' }); } return out; },
 }];

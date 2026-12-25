@@ -2,9 +2,10 @@ import { useRef } from 'react';
 import { INSIDE_CSS, Inside } from '../../page/Inside.tsx';
 import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
-import { storesOf } from '../../core.ts';
-import type { ThingId, Town, World } from '../../types.ts';
-import { TOP, linesOf, worksAt, type Kept } from './forge.ts';
+import { feeds, peopleOf, stock, storesOf } from '../../core.ts';
+import { offers } from '../../offers.ts';
+import { MEAL, type ThingId, type Town, type World } from '../../types.ts';
+import { MAKES, TOP, idle, linesOf, worksAt, type Kept } from './forge.ts';
 import { icons } from './icons.ts';
 import { ROCKS, loadsIn } from './rocks.ts';
 
@@ -14,7 +15,7 @@ function Rock({ x, words }: { x: World['things'][ThingId]; words: PanelProps['wo
 }
 /** What lies in a forge, and who is at it. */
 function Forge({ x, v, words, give, offers }: PanelProps & { x: World['things'][ThingId] }) {
-  const p = worksAt(v.w as World, x); return <>{p && <dl className="gl"><div><dt>At work</dt><dd>{p.name}</dd></div></dl>}<Inside x={x} offers={offers} give={give} words={words} /><p>{words({ key: 'iron/forge-1' })}</p><p>{words({ key: 'iron/forge-2' })}</p></>;
+  const p = worksAt(v.w as World, x); return <>{p && <dl className="gl"><div><dt>At work</dt><dd>{p.name}</dd></div></dl>}<Inside x={x} offers={offers} give={give} words={words} /><p>{words({ key: 'iron/forge-1' })}</p><p>{words({ key: 'iron/forge-2', with: MAKES.axe.cost })}</p><p>{words({ key: 'iron/forge-3', with: MAKES.spear.cost })}</p></>;
 }
 function Card(o: PanelProps) { const x = o.v.w.things[o.picked as ThingId]; return x?.kind === 'homes/forge' ? <Forge {...o} x={x} /> : x?.kind === 'iron/rock' && loadsIn(x) ? <Rock x={x} words={o.words} /> : null; }
 
@@ -24,13 +25,14 @@ function Tools({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
   const w = v.w as World; const lines = linesOf(w, t.id); const sent = useRef<Partial<Record<Kept, { n: number; at: number }>>>({}); // what was pressed counts from the press, before the world has answered
   const nOf = (what: Kept, is: number): number => { const s = sent.current[what]; if (s && s.n !== is && v.clock - s.at < 2) return s.n; delete sent.current[what]; return is; };
   const set = (what: Kept, n: number): void => { sent.current[what] = { n, at: v.clock }; give('iron/keep', { town: t.id, what, n }); };
+  /* red numbers and nothing being made: why not */ const them = peopleOf(w, t.id).filter((p) => p.aim === 'smith' && p.down === null && !p.by); const food = feeds(stock(w, t.id)) < offers.life.eats(w, t.id) * MEAL; const stuck = them.map((p) => ({ p, why: idle(w, p, food) })); const why = !lines.some((l) => l.has < l.n) ? null : !them.length ? (peopleOf(w, t.id).some((p) => p.aim === 'smith') ? null : words({ key: 'iron/nobody' })) : stuck.every((s) => s.why) ? `${stuck[0].p.name}: ${words({ key: `iron/why-${stuck[0].why}` })}` : null;
   return (
     <section className="ir" aria-label="Tools">
       <h3>Tools</h3><p>{words({ key: lines[0].iron ? 'iron/tools-iron' : 'iron/tools' })}</p>
       <ul>{lines.map((l) => { const n = nOf(l.what, l.n); const name = NAME[l.what]; return (
         <li key={l.what}><Picture pic={icons[`iron/${l.what}`]} scale={2} /><div><b>{name}: <span className={l.has < n ? 'low' : ''}>{l.has} of {n}</span></b>{l.iron && l.stone > 0 && <small>and {l.stone} of stone</small>}</div>
           <button data-do={`less-${l.what}`} aria-disabled={n <= 0} onClick={() => { if (n > 0) set(l.what, n - 1); }} aria-label={`${name}: one less`}>−1</button>
-          <button data-do={`more-${l.what}`} aria-disabled={n >= TOP} onClick={() => { if (n < TOP) set(l.what, n + 1); }} aria-label={`${name}: one more`}>+1</button></li>); })}</ul>
+          <button data-do={`more-${l.what}`} aria-disabled={n >= TOP} onClick={() => { if (n < TOP) set(l.what, n + 1); }} aria-label={`${name}: one more`}>+1</button></li>); })}</ul>{why && <p>{why}</p>}
     </section>
   );
 }

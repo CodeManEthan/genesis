@@ -84,7 +84,7 @@ const PLAIN: Offers = {
   },
   jobs: { level: () => 5, is: () => true, profession: () => null, jobOf: () => null, asked: () => false, makes: () => 'sound' },
   deer: { nearest: () => [], hunt: () => [] },
-  iron: { rocks: () => [], places: () => [], breaks: (x) => ({ kind: 'iron/break', on: x.id, need: 600, own: 1 }), room: () => 0, pace: () => 100, MAKES: { axe: { cost: {}, stone: true }, pickaxe: { cost: {}, stone: true }, mallet: { cost: {}, stone: true }, spear: { cost: {}, stone: true }, rod: { cost: {}, stone: false } }, forgesOf: () => [], makes: (x, what) => ({ kind: `iron/${what}`, on: x.id, need: 2400 }), short: () => [], ironFor: () => 0, woodFor: () => 0, worksAt: () => null, idle: () => null, linesOf: () => [] },
+  iron: { rocks: () => [], places: () => [], breaks: (x) => ({ kind: 'iron/break', on: x.id, need: 600, own: 1 }), room: () => 0, pace: () => 100, MAKES: { axe: { cost: {}, stone: true }, pickaxe: { cost: {}, stone: true }, mallet: { cost: {}, stone: true }, spear: { cost: {}, stone: true }, rod: { cost: {}, stone: false } }, forgesOf: () => [], makes: (x, what) => ({ kind: `iron/${what}`, on: x.id, need: 2400 }), short: () => [], ironFor: () => 0, woodFor: () => 0, worksAt: () => null, idle: () => null, linesOf: () => [], fits: () => false },
 };
 
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */

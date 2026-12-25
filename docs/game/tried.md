@@ -2206,6 +2206,12 @@ Before and after, in turn on the same machine, the middle of three runs, 5,000 p
 - A blacksmith at level 5 or more who has no forge makes no more tools of stone.
 - When two start at one forge in the same moment, whoever is played stays, else the first of them.
 - In build mode the forge is the ninth kind, on the key 9.
+- A town counts only on a forge that stands on the bank of one of its stores, since nobody goes over the river for it by themselves. Whoever is played can work at any.
+- Of two forges the blacksmith takes the one that has the most of what the next tool costs, then the nearest.
+- A tool goes into a store as long as it fits there now. What others are on the way with is not counted, or a blacksmith would stand about beside a store that is nearly full.
+- A cart that was left where a rock comes back counts as something that stands there: the rock comes back on the nearest free cell.
+- Taking something down goes quicker with a hammer too, and wears none.
+- Beside a better blacksmith somebody learns twice as fast, as in every other skill; the most that counts of one day is taken before that.
 - The best way over long distances was not changed for iron: with a cart people go only where a way for wheels leads and a cart stands free.
 - By the keys, K steps into what a town keeps, and Tab now goes on from there to the numbers for tools. Before, it went round and round in the first list.
 

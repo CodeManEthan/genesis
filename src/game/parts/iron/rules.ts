@@ -4,7 +4,7 @@ import { apart2, fitsIn, holdsYet, isGrown, peopleIn, placeOf, sideOf, thingsOf 
 import { FULL, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { REACH, ROCKS, backIn, besides, breaking, laidIn, loadsIn, taken } from './rocks.ts';
-import { MAKES, atForge, forgeAt, forged, forgesOf, idle, ironFor, isForging, kept, linesOf, makes, oneEach, short, woodFor, worksAt } from './forge.ts';
+import { MAKES, atForge, fits, forgeAt, forged, forgesOf, idle, ironFor, isForging, kept, linesOf, makes, oneEach, short, woodFor, worksAt } from './forge.ts';
 import { text } from './words.ts';
 
 /** `laid`: the lands whose rocks are laid out. `keep`: how many of each tool a town keeps, only what the player has set.
@@ -50,6 +50,6 @@ export const ironOffers = {
   /** How many more loads can be begun there by somebody who isn't at it yet: none when two are. */
   room: (w: World, x: Thing, but?: Person): number => (breaking(w, x, but) >= ROCKS.hands ? 0 : loadsIn(x)),
   /* the forge, for whoever plans the work */
-  MAKES, forgesOf, makes, short, ironFor, woodFor, worksAt, idle, linesOf,
+  MAKES, forgesOf, makes, short, ironFor, woodFor, worksAt, idle, linesOf, fits,
 };
 export const offers = ironOffers;

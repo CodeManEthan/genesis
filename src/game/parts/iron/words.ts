@@ -5,8 +5,9 @@ export const text: Record<string, string> = {
   needs: 'Needs {iron} iron, {wood} wood in it', busy: 'Somebody works at it', made: '{name} has made an iron {what}.',
   /* why a blacksmith is at something else just now */
   'why-food': 'Getting food for the morning first', 'why-forge': 'No forge yet', 'why-enough': 'Enough tools for now', 'why-iron': 'Iron must be brought first', 'why-wood': 'Wood must be brought first',
-  'forge-1': 'A blacksmith makes iron tools here.', 'forge-2': 'It needs iron and wood in it. What a tool takes is on its button.',
-  tools: 'So many are kept in the stores. Tools that people carry do not count.', 'tools-iron': 'So many of iron are kept in the stores. Tools that people carry do not count.',
+  'forge-1': 'A blacksmith makes iron tools here.', 'forge-2': 'An axe, a pickaxe or a hammer takes {iron} iron and {wood} wood.', 'forge-3': 'A spear or a fishing pole takes {iron} iron and {wood} wood.',
+  tools: 'How many tools to keep in the stores. What people carry does not count.', 'tools-iron': 'How many iron tools to keep in the stores. What people carry does not count.',
+  nobody: 'Nobody is set to become a blacksmith.',
   /* on the card of a rock */
   left: '{n} of {all}', what: 'Break iron from it with a pickaxe.', heavy: 'Iron is heavy: bare hands carry one piece, a cart twelve.',
 };

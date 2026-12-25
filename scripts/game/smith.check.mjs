@@ -72,11 +72,29 @@ const forges = (seed, near) => {
   for (let h = 0; h < 8 * 24 && !done; h++) { p.run(HOUR); for (const m of S.tools ?? []) if (m.level > 1) seen.add(m.what); const at = peopleOf(p.w).filter((q) => q.plan?.steps[0]?.act?.kind?.startsWith('iron/') && q.plan.steps[0].act.kind !== 'iron/break'); most = Math.max(most, at.length); if (at.some((q) => q.id !== who)) return { bad: `somebody else is at the forge` }; if (seen.size === 5) done = (p.w.t / DAY) | 0; }
   if (p.sums().includes('iron')) return { bad: `iron is lost` }; if (p.bag.refused.length) return { bad: p.bag.refused[0].why }; if (!done) return { bad: `made in eight days: ${[...seen]}; ${JSON.stringify([S.holds, p.w.things[f].holds, S.tools, text(p, who)])}` }; return { done };
 };
-/** No iron anywhere: nobody goes hungry for it or stands about, and the card says why. */
+/** Does somebody stand about: nothing to do, or by the fire with nothing else to do? */
+const STANDS = new Set(['hands/by-fire', 'hands/idle']); const stands = (q) => !q.plan || STANDS.has(q.plan.why.key);
+/** No iron anywhere: nobody goes hungry for it, the blacksmith stands about no more than the others do, and the card says why. */
 const none = (seed) => {
-  const { p, who } = town(seed, { iron: 0 }); p.run(HOUR); for (const x of thingsOf(p.w, L, 'iron/rock')) p.put(['iron', { do: 'set', id: x.id, set: { n: { left: 0, back: 1e9 }, shut: [] } }]); let still = 0; let day = 0; const said = new Set();
-  for (let h = 0; h < 240; h++) { p.run(HOUR); for (const q of peopleOf(p.w)) if (q.hunger > 1) return { bad: `somebody is hungry on day ${(h / 24) | 0}` }; const hour = G.hourOf(p.w.t); if (hour < 9 || hour > 16) continue; day++; const q = p.p(who); if (!q.plan) still++; said.add(text(p, who)); }
-  if (!said.has('iron') || said.size !== 1) return { bad: `the card says ${[...said]}` }; const others = still / day; if (others > 0.35) return { bad: `idle in ${still} of ${day} hours` }; return { still: others };
+  const { p, who } = town(seed, { iron: 0 }); p.run(HOUR); for (const x of thingsOf(p.w, L, 'iron/rock')) p.put(['iron', { do: 'set', id: x.id, set: { n: { left: 0, back: 1e9 }, shut: [] } }]); let still = 0; let others = 0; let day = 0; const said = new Set();
+  for (let h = 0; h < 240; h++) { p.run(HOUR); for (const q of peopleOf(p.w)) if (q.hunger > 1) return { bad: `somebody is hungry on day ${(h / 24) | 0}` }; const hour = G.hourOf(p.w.t); if (hour < 9 || hour > 16) continue; day++; const q = p.p(who); if (stands(q)) still++; const l = peopleOf(p.w).filter((x) => x.id !== who); others += l.filter(stands).length / l.length; said.add(text(p, who)); }
+  if (!said.has('iron') || said.size !== 1) return { bad: `the card says ${[...said]}` }; return still > others + day / 5 ? { bad: `stands about in ${still} of ${day} hours, the others in ${others.toFixed(0)}` } : { still: still / day, others: others / day };
+};
+/** A store of the usual size that is nearly full, as they are: whenever there is something to make and all it takes, the blacksmith is at it or at something else that is needed, or the card says why. */
+const crammed = (near) => (seed) => {
+  const p = new Settled(seed).met(); const S = p.store(); S.holds = { food: 40, wood: 17, stone: 10, withies: 8, iron: 6 }; delete S.tools; join(p, 8); forge(p); p.set(p.b, smith(5)); p.give('world/be', null).watch(near).run(1); let idle = 0; let made = 0;
+  for (let h = 0; h < 6 * 24; h++) { p.run(HOUR); const hour = G.hourOf(p.w.t); if (hour < 8 || hour > 13) continue; const q = p.p(p.b); if (stands(q) && !text(p, p.b) && G.feeds(S.holds) > 14) idle++; made = Math.max(made, thingsOf(p.w, L, 'life/store').reduce((n, x) => n + (x.tools ?? []).filter((m) => m.level > 1).length, 0)); }
+  return idle > 3 ? { bad: `stands about for ${idle} hours and nobody knows why` } : !made ? { bad: 'no tool of iron in six days' } : { idle, made };
+};
+/** Two forges, and what the next tool takes lies in the one farther off: it is made there. */
+const twoForges = (seed) => {
+  const p = settled(seed, { food: 60, wood: 12 }); join(p, 4); const S = p.store(); S.tools = KEPT.filter((x) => x !== 'axe').map((what) => ({ what, level: 2, left: 20 })); forge(p); const f = forge(p, { iron: 2, wood: 2 }); p.set(p.b, smith(5)); for (const x of thingsOf(p.w, L, 'iron/rock')) p.put(['iron', { do: 'set', id: x.id, set: { n: { left: 0, back: 1e9 }, shut: [] } }]);
+  p.give('world/be', null).watch(seed % 2 > 0).run(1); for (let h = 0; h < 72; h++) { p.run(HOUR); if (S.tools.some((m) => m.what === 'axe' && m.level > 1) || peopleOf(p.w).some((q) => q.kit?.axe?.level > 1)) /* it lies there, or somebody has it with them already */ return p.w.things[f].holds?.iron ? { bad: 'not from what lay in it' } : {}; } return { bad: `no axe in three days: ${JSON.stringify([p.w.things[f].holds, text(p, p.b)])}` };
+};
+/** The only forge is over the river: for the town by itself there is none, and nobody brings iron for it. */
+const beyond = (seed) => {
+  const p = settled(seed, { food: 60, wood: 12 }); join(p, 4); const S = p.store(); const g = G.gridOf(p.w, L).ground; const side = G.sideOf(p.w, L, S.at); const at = [...g].map((_, c) => c).find((c) => G.openAt(p.w, L, c) && G.sideOf(p.w, L, c) !== side && G.openAt(p.w, L, c + 1) && G.openAt(p.w, L, c + WIDE)); if (at === undefined) return { none: 1 };
+  p.put(['homes', { do: 'thing', kind: 'homes/forge', land: L, at, more: { town: T, room: 12, holds: {} } }]); p.set(p.b, smith(5)); p.give('world/be', null).watch(false).run(1); if (text(p, p.b) !== 'forge') return { bad: `the card says ${text(p, p.b)}` }; p.run(4 * DAY); return S.holds.iron ? { bad: `${S.holds.iron} iron was brought for nothing` } : {};
 };
 /** The reasons on the card, the first that fits. */
 const reasons = (seed) => {
@@ -132,7 +150,9 @@ await rows(import.meta.url, [
   ['from nothing to the first axe of iron', 30, first, (l) => `Day ${Math.min(...l.map((x) => x.day ?? 99))} to ${Math.max(...l.map((x) => x.day ?? 0))}, in the middle ${middle(l.map((x) => x.day ?? 0))}; ${(middle(l.map((x) => x.awake ?? 0)) / G.HZ / 60).toFixed(0)} minutes awake in the middle, ${(Math.max(...l.map((x) => x.awake ?? 0)) / G.HZ / 60).toFixed(0)} at most`],
   ['a town from before there was iron', 1, older],
   ['a blacksmith makes one of each, near', 10, (s) => forges(s, true), (l) => `on day ${middle(l.map((x) => x.done ?? 9))} in the middle, ${Math.max(...l.map((x) => x.done ?? 0))} at most`], ['a blacksmith makes one of each, far', 10, (s) => forges(s, false), (l) => `on day ${middle(l.map((x) => x.done ?? 9))} in the middle`],
-  ['set to it on the first day, near', 10, (s) => learns(s, true), learned], ['set to it on the first day, far', 10, (s) => learns(s, false), learned], ['no iron at all for ten days', 6, none, (l) => `the blacksmith is idle in ${(100 * Math.max(...l.map((x) => x.still ?? 1))).toFixed(0)} of 100 hours by day at most`], ['thirty, a blacksmith and a pickaxe', 4, thirty],
+  ['set to it on the first day, near', 10, (s) => learns(s, true), learned], ['set to it on the first day, far', 10, (s) => learns(s, false), learned], ['no iron at all for ten days', 6, none, (l) => `The blacksmith stands about in ${(100 * Math.max(...l.map((x) => x.still ?? 1))).toFixed(0)} of 100 hours by day at most, the others in ${(100 * Math.max(...l.map((x) => x.others ?? 1))).toFixed(0)}`],
+  ['a store that is nearly full, near', 4, crammed(true), (l) => `${Math.max(...l.map((x) => x.idle ?? 99))} hours at most without a reason, ${Math.min(...l.map((x) => x.made ?? 0))} tools at least`], ['a store that is nearly full, far', 4, crammed(false), (l) => `${Math.max(...l.map((x) => x.idle ?? 99))} hours at most without a reason, ${Math.min(...l.map((x) => x.made ?? 0))} tools at least`],
+  ['two forges', 10, twoForges], ['the only forge over the river', 10, beyond], ['thirty, a blacksmith and a pickaxe', 4, thirty],
   ['eight tools in a day', 10, eight], ['twice the speed, and a master', 1, speed, (l) => `${l[0].d} days from 5 to 10`], ['every tool at every level at a forge', 6, works], ['iron is worked at a forge alone, by one', 10, alone], ['what a forge holds', 10, roomy], ['a forge is marked and built', 10, builds],
   ['why a blacksmith does something else', 10, reasons], ['how many of each tool a town keeps', 10, numbers], ['they take the better one', 10, swaps, (l) => `after ${middle(l.map((x) => x.h ?? 48))} hours in the middle`], ['the better one by the button', 10, byHand], ['a town makes nobody a blacksmith', 40, never],
 ]);
