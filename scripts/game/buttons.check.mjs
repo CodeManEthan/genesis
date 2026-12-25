@@ -58,7 +58,7 @@ const plenty = (seed) => {
 
 /* ---- one act after another ---- */
 /** Out in the open, with nothing about but what a row lays there. */
-const bare = (p) => { const s = surveyFor(p.w.seed).places; return p.near(s.home, (i) => G.apart2(i, s.home) > 200 && G.apart2(i, s.camp) > 144 && !G.thingsOf(p.w, L, 'life/store').some((x) => G.apart2(x.at, i) <= 100) && (s.thicket === undefined || G.apart2(i, s.thicket) > 256) && open(p, i) && !treeBy(p, i, 9) && !G.offers.hands.stonesOf(p.w, L).some((x) => G.apart2(x, i) <= 5)); };
+const bare = (p) => { const s = surveyFor(p.w.seed).places; return p.near(s.home, (i) => G.apart2(i, s.home) > 200 && G.apart2(i, s.camp) > 144 && !G.thingsOf(p.w, L, 'life/store').some((x) => G.apart2(x.at, i) <= 100) && (s.thicket === undefined || G.apart2(i, s.thicket) > 256) && open(p, i) && !treeBy(p, i, 9) && !G.offers.hands.stonesOf(p.w, L).some((x) => G.apart2(x, i) <= 5) && !G.offers.trade.rocks(p.w, L).some((r) => G.apart2(r.at, i) <= 9)); };
 const after = (seed) => {
   const p = new Play(seed).alone(); p.to(9); const c = bare(p); if (c === null) return { skip: 1 }; const back = G.worldText(p.w); const from = (...e) => { p.w = G.worldFrom(back); p.log = []; p.put(...e); }; const then = (o) => see(p, o.give?.k ?? o.act.kind).near;
   from(move(p.a, c), heap({ wood: 4 }, c + 1)); let o = p.press('hands/lift'); let l = then(o); if (name(l[0]) !== 'hands/put down') return { bad: `after picking up: ${list(p, l)}` };
