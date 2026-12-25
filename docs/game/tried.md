@@ -2271,8 +2271,9 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 `trade` is new at 1, `hands` and `homes` are at 5 and `work` at 4. The rules are in `parts/trade.md`, `parts/homes.md` 6a and `parts/work.md` 7.
 
 - **Dry country at the edge.** What is past the edge of the land counts as if something grew there. Without that its middle lies nearer than 8 cells to the edge in 4 of 60 valleys, with it in none.
-- **One town as before.** Over 20 valleys and twelve days with the same log the people, goods, things and news have the same sum as in the version before in 18; in the other two somebody hunts on dry ground, where work is slower. With the dry ground taken away these are the same too.
-- **Where it lies, 100 valleys:** 28 cells from home in the middle, 26 to 43; from its middle to the nearest berries a walk of 8 cells, 10 at most; a sign fits on 137 of its cells at least. No small rock had to lie nearer than 18.
+- **One town as before.** Over 20 valleys and twelve days with the same log the people, goods, things and news have the same sum as in the version before in 17; in the other three somebody works on dry ground, where work is slower. With the dry ground taken away these are the same too.
+- **Where it lies, 100 valleys:** 28 cells from home in the middle, 26 to 43; from its middle to the nearest berries a walk of 8 cells, 10 at most; a sign fits on 136 of its cells at least. No small rock had to lie nearer than 18.
+- **Dry country over the boar's thicket** in three of 200 valleys: two bushes bore nothing and a fence took 66 ticks too long. It now lies 16 cells from the thicket where there is room.
 - **Ten who move at once** all planned to take the same two fish, and most left with nothing. Each now leaves out what the others on their way are about to take.
 - Rows in `work.check.mjs` about hauling between two towns run without the part `trade`, since nobody does so with it. New there: two towns without a road, twelve days, and a haul from a saved game that is carried to its end.
 
