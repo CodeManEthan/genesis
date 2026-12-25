@@ -2134,3 +2134,10 @@ Versions of `jobs`, `traits` and `lead`: 3. The rules are in `parts/jobs.md`, `p
 
 | Row | Before | Now | It still catches |
 | --- | --- | --- | --- |
+| `jobs`, one job all day, alone | Good after at most 5 days, master after 50 to 70 | Level 5 after at most 5 days, 10 after 35 to 45 | Points that come too fast or too slowly |
+| `jobs`, fading, now switching | What is not done fades slowly | The old skill is at 48 at once and nothing else changes; a day of other work takes nothing | A switch without its price, and anything lost without a switch |
+| `jobs`, what only a master makes, now what takes a profession | All of it from a master | Bow and boat at 5 with the profession, not without it and not at 4; net, long house and well at 10, not at 9; no draught | A thing made by somebody who cannot |
+| `jobs`, rough and sound | Whoever had practice | Builders by profession | A good house without a builder |
+| `jobs`, thirty people, 64 days | One row, everybody by themselves | Two rows: professions set by the player, and nobody ever set. Food, wood and water at every noon are asked in both. How many hunt in a week is an average over the weeks in the first, as before, and the lowest week of all in the second | A kind of work left undone, one job for more than 60 in 100, hunger, a good house where nobody is set, more than 1 rough house in 10 where they are |
+| `jobs`, asked to take something up, and nonsense | The four jobs | Also a profession without level 5 in it, a leader who is not charismatic, somebody of another town | Any of these going through |
+| `jobs`, by touch and by keys | A trade and a master | The new card, with one choice more | A button that does not do what it says |
