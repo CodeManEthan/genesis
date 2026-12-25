@@ -61,11 +61,11 @@ export function heldOf(w: Readonly<World>, town: TownId, what: Good): number {
 const keepOf = (w: World, t: Town, g: Good): number => linesOf(w, t).find((k) => k.what === g)?.n ?? 0;
 const against = (w: World, town: TownId, sign: 1 | -1): Goods => { const out: Goods = {}; const t = w.towns[town]; if (t) for (const g of GOODS) { if (FEEDS[g] && g !== MEALS) continue; const has = heldOf(w, town, g); const keep = keepOf(w, t, g); const n = sign < 0 ? keep - has : g === MEALS ? Math.min(has - keep, has - 2 * eatsOf(w, town)) : has - keep; if (n > 0) out[g] = n; } return out; };
 
-/** Can anybody bring it by themselves: by hand, or from another town that has some? */
+/** Can anybody bring it by themselves: by hand, or in a world without `trade` from another town that has some? */
 export function brought(w: Readonly<World>, t: Town, g: Good): boolean {
   if (g === MEALS || g === 'water' || g === 'wood' || g === 'withies' || g === 'stone') return true; const W = w as World; if (g === 'hide' && (thingsOf(W, t.land, 'jobs/run').length || thingsOf(W, t.land, 'deer/deer').length)) return true; if (g === 'oil' && thingsOf(W, t.land, 'jobs/reach').length) return true;
   if (g === 'iron' && others.iron.rocks(W, t.land).some((x) => sideOf(W, t.land, x.at) === sideOf(W, t.land, t.at))) return true;
-  return Object.values(w.towns).some((x) => x.id !== t.id && x.land === t.land && heldOf(w, x.id, g) > 0) || thingsOf(W, t.land, 'hands/heap').some((x) => x.town === t.id && !!x.holds?.[g]);
+  return (!w.rules.trade && Object.values(w.towns).some((x) => x.id !== t.id && x.land === t.land && heldOf(w, x.id, g) > 0)) || thingsOf(W, t.land, 'hands/heap').some((x) => x.town === t.id && !!x.holds?.[g]);
 }
 
 /* ---- the ground about a store ---- */
@@ -229,7 +229,7 @@ function source(a: Ask, g: Good, want: number): Source | null {
     const load = { ...p.load }; const more = got(n); for (const k in more) load[k as Good] = (load[k as Good] ?? 0) + more[k as Good]!;
     best = { key: `${10_000 + c}`, score, steps: [go(c), ...Array.from({ length: n }, () => ({ do: 'act', act }) as const)], load, end: c, ticks, why, slot, trade: act.trade }; return false;
   };
-  if (cap > 0 && (g === MEALS || g === 'withies')) { const many = Math.max(24, Math.ceil(a.n / 2)); let n = 0; const l = cellsBy(w, land, a.at); const food = g === MEALS; for (let i = 0; i < l.length && i < many; i++) { const c = l[i]; if ((food ? pickers(ix, c) : count(ix, `hands/break|${c}`)) || a.minds(w, land, c)) continue; if (food ? toil(c, { kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, cap, MEAL, 'work/gather', `forage/${a.t.id}/${c}`, (k) => ({ [MEALS]: k })) : toil(c, { kind: 'hands/break', on: c, need: 160, own: 1 }, Math.ceil(cap / TWIGS), MEAL, 'work/withies', `withies/${a.t.id}`, (k) => ({ withies: Math.min(k * TWIGS, room(a, 'withies')) }))) break; if (++n === BESTS) break; } }
+  if (cap > 0 && (g === MEALS || g === 'withies')) { const many = Math.max(24, Math.ceil(a.n / 2)); let n = 0; const l = cellsBy(w, land, a.at); const food = g === MEALS; for (let i = 0; i < l.length && i < many; i++) { const c = l[i]; if ((food ? pickers(ix, c) : count(ix, `hands/break|${c}`)) || (food && others.trade.dry(w, land, c)) || a.minds(w, land, c)) continue; if (food ? toil(c, { kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, cap, MEAL, 'work/gather', `forage/${a.t.id}/${c}`, (k) => ({ [MEALS]: k })) : toil(c, { kind: 'hands/break', on: c, need: 160, own: 1 }, Math.ceil(cap / TWIGS), MEAL, 'work/withies', `withies/${a.t.id}`, (k) => ({ withies: Math.min(k * TWIGS, room(a, 'withies')) }))) break; if (++n === BESTS) break; } }
   if (cap > 0 && g === 'stone' && a.grown) for (const c of others.hands.stonesOf(w, land)) if (sideOf(w, land, c) === a.side && home(a, c) < TOO_FAR) toil(c, { kind: 'hands/stone', on: c, need: 60, own: 1 }, cap, MEAL, 'work/stone', `stone/${a.t.id}`, (k) => ({ stone: k }));
   if (cap > 0 && w.rules.jobs && a.grown) {
     if (g === MEALS || g === 'oil') for (const x of thingsOf(w, land, 'jobs/reach')) { const left = Number(x.n.left ?? 0) - count(ix, `jobs/line|${x.id}`); if (left > 0 && sideOf(w, land, x.at) === a.side) toil(x.at, { kind: 'jobs/line', on: x.id, need: 2200, own: 1, trade: 'fisher' }, Math.min(cap, left, Math.max(1, Math.floor(room(a, 'fish') / 2))), MEAL, 'work/line', `line/${x.id}`, (n) => ({ fish: n, oil: 1 })); }
@@ -342,7 +342,7 @@ function water(a: Ask): Plan | null {
 const TRIPS = 2; // walks for water in one go. Far off three times as many: nobody sees them turn round, and each asking costs as much as a walk
 const yokes = (a: Ask): number => { let n = count(a.ix, `slot|yoke/${a.t.id}`); for (const q of peopleOf(a.w, a.t.id)) if (q.back === 'yoke') n++; return n; };
 
-/* ---- hauling ---- */
+/* ---- hauling: only in a world without the part `trade`. With it goods go from one town to another by a deal, or when the player has somebody carry them ---- */
 /** So many pieces of a good from one store to another. `part`: how much of its number the other has, in thousandths. */
 interface Lot { good: Good; line: Good; n: number; part: number; from: Thing | null; to: Thing | null }
 const NOTHING: Lot = { good: MEALS, line: MEALS, n: 0, part: 0, from: null, to: null };
@@ -410,10 +410,10 @@ function haul(a: Ask): Plan | null {
   return plan(a, say(out.n ? 'work/haul' : 'work/haul-for', { what: out.n ? out.good : back.good, town: nameOf(B) }), [...(out.n ? [go(out.from!.at), { do: 'take', at: out.from!.id, what: out.good, n: out.n } as const] : [go(at)]), ...r.steps, ...(out.n ? [...(out.to!.at === there ? [] : [go(out.to!.at)]), { do: 'put', at: out.to!.id, what: out.good, n: out.n } as const] : [])], slot);
 }
 const MOST = ROOM.pack; const WADES = 1; // room: the most somebody can have on the back; what is safe in the shallows
-/** At another town's store with empty arms: whatever home wants and this town may give, even one load. `empty`: there was nothing on the way home either. */
+/** At another town's store with empty arms: whatever home wants and this town may give, even one load; with `trade` they only go home. `empty`: there was nothing on the way home either. */
 function homeward(a: Ask, empty: boolean): Plan | null {
-  const { w, p, t, at, land, c } = a; if (apart2(c, at) <= 100) return null; let here: Thing | null = null; const B = townsOf(a.ix, w, land).find((x) => x.id !== t.id && storesOf(w, x.id).some((q) => apart2(q.at, c) <= 8 && !!(here = q))); if (!B || !here) return null; const from = (here as Thing).at;
-  if (!reach(w, land, from, at)) return null; const r = road(a, from, at); if (!fits(a, at75(r.k) + 20)) return null; const l = lot(a, B, t, r.dry ? bears(w, p) : Math.min(WADES, bears(w, p))); const slot = `back/${B.id}/${t.id}/${l.good}/${l.n}`;
+  const { w, p, t, at, land, c } = a; if (apart2(c, at) <= 100 || (w.rules.trade && !empty)) return null; let here: Thing | null = null; const B = townsOf(a.ix, w, land).find((x) => x.id !== t.id && storesOf(w, x.id).some((q) => apart2(q.at, c) <= 8 && !!(here = q))); if (!B || !here) return null; const from = (here as Thing).at;
+  if (!reach(w, land, from, at)) return null; const r = road(a, from, at); if (!fits(a, at75(r.k) + 20)) return null; const l = w.rules.trade ? NOTHING : lot(a, B, t, r.dry ? bears(w, p) : Math.min(WADES, bears(w, p))); const slot = `back/${B.id}/${t.id}/${l.good}/${l.n}`;
   return l.n ? plan(a, say('work/back', { what: l.good }), [go(l.from!.at), { do: 'take', at: l.from!.id, what: l.good, n: l.n }, ...r.steps, ...(l.to!.at === at ? [] : [go(l.to!.at)]), { do: 'put', at: l.to!.id, what: l.good, n: l.n }], slot) : empty ? plan(a, 'work/back-empty', r.steps, slot) : null;
 }
 
@@ -585,7 +585,7 @@ function listed(a: Ask): Plan | null {
   const pot = cook(a); if (pot) return pot;
   for (const { g, k, h } of lines()) if (h * 2 < k && (g === MEALS || g === 'water' || g === 'wood')) { const q = bring(g); if (q) return q; }
   const first0 = asks(FIRST, -99, 4) ?? sites(); if (first0) return first0;
-  if (lines().length) { const q = gone(a, HAUL) ? null : line(a, bears(w, a.p) === 2 ? HAUL : PACKED, () => haul(a)); if (q) return q; }
+  if (!w.rules.trade && lines().length) { const q = gone(a, HAUL) ? null : line(a, bears(w, a.p) === 2 ? HAUL : PACKED, () => haul(a)); if (q) return q; }
   const own = a.job ?? 'forager'; for (const { g, k, h } of lines()) if (h < k && (h * 2 < k || FREE.includes(g) || FETCHES[own].includes(g))) { const q = bring(g); if (q) return q; }
   const fourth = asks(FOURTH, 4, 5); if (fourth) return fourth;
 
@@ -661,15 +661,23 @@ function dawn(w: World, land: LandId): Effect[] {
   }
   if (news) out.push({ do: 'slice', value: { ...s, did, line } satisfies Slice }); return out;
 }
+/** Nobody hauls by themselves any more where there is `trade`. A haul that was under way when an older game was saved is carried to its end: the load for the way home, which was only looked for over there, is in the plan from now on. */
+function ended(w: World): void {
+  for (const id of Object.keys(w.people).sort() as Person['id'][]) {
+    const p = w.people[id]; const { plan } = p; if (p.by || !plan?.slot?.startsWith('haul/')) continue; const [what, a, b, good, n, back, k0] = plan.slot.split('/'); const k = Number(k0); const home = w.towns[a as TownId]; if (!home || !w.towns[b as TownId] || !(k > 0)) continue;
+    const g = back as Good; const S = [...storesOf(w, b as TownId)].sort((x, y) => (y.holds?.[g] ?? 0) - (x.holds?.[g] ?? 0) || num(x.id) - num(y.id))[0]; const H = storesOf(w, home.id).find((x) => fitsIn(x, g) >= k) ?? w.things[home.store]; if (!S?.holds?.[g] || !H) continue;
+    plan.steps.push(go(S.at), { do: 'take', at: S.id, what: g, n: k }, ...(others.river.by(w, p.land, S.at, H.at) ?? []).map(go), go(H.at), { do: 'put', at: H.id, what: g, n: k }); plan.slot = [what, a, b, good, n, back, 0].join('/');
+  }
+}
 /** The great way is laid no more. What was laid of one goes into the road it belongs to, so that every cell of it stays. */
 function upgrade(slice: unknown, from: number, w: World): unknown {
-  if (from !== 1 || !slice) return slice; const { way, ...rest } = slice as Slice & { way?: Record<TownId, { to: string | null; laid: Cell[] }> };
+  if (from > 0 && from < 4) ended(w);   if (from !== 1 || !slice) return slice; const { way, ...rest } = slice as Slice & { way?: Record<TownId, { to: string | null; laid: Cell[] }> };
   for (const id of Object.keys(way ?? {}).sort() as TownId[]) { const { to, laid } = way![id]; const t = w.towns[id]; if (!t || !laid?.length) continue; const old = Object.values(w.things).find((x) => x.kind === 'work/road' && x.town === id && x.n.place === to); if (old?.way) old.way = { ...old.way, cells: [...old.way.cells, ...laid] }; else { const x: Thing = { id: `x${w.next++}`, kind: 'work/road', land: t.land, at: w.things[t.store]?.at ?? laid[0], town: id, way: { cells: [...laid], pace: 115, cart: 1, beast: 1 }, n: { place: to ?? 'camp' } }; w.things[x.id] = x; } }
   return rest;
 }
 
 export const part: Part = {
-  name: 'work', version: 3, text, upgrade, things: { yard: { label: 'Yard' }, road: { label: 'Big road' } }, // no road is laid any more: older games have some
+  name: 'work', version: 4, text, upgrade, things: { yard: { label: 'Yard' }, road: { label: 'Big road' } }, // no road is laid any more: older games have some
   offers: offersFor, ready, done, entry, next, hour, dawn,
 };
 /** Is there any of it to be had for what is being built: in a store, in a heap, or out on the land by the town? */

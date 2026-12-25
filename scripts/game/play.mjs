@@ -9,8 +9,8 @@ const surveys = new Map();
 export const surveyFor = (seed) => { let s = surveys.get(seed); if (!s) surveys.set(seed, s = G.homeSurvey(seed)); return s; };
 /** A world, who writes in its log, and how long it has been lived. */
 export class Play {
-  constructor(seed, { trait = 'hardy', who = 0, begin = true, survey = surveyFor(seed) } = {}) {
-    this.w = G.newWorld(seed, G.parts); this.bag = { parts: G.parts, refused: [], flow: {} }; this.log = []; this.trait = trait;
+  constructor(seed, { trait = 'hardy', who = 0, begin = true, survey = surveyFor(seed), trade = true } = {}) { // `trade: false`: a world without that part, where people haul between towns by themselves
+    this.w = G.newWorld(seed, G.parts); if (!trade) delete this.w.rules.trade; this.bag = { parts: G.parts, refused: [], flow: {} }; this.log = []; this.trait = trait;
     if (!begin) return; this.give('world/survey', survey, 'u0'); this.give('life/begin', { town: 'Alderford', names: ['Wren', 'Ash'], who, trait }, 'u0'); this.run(1);
     [this.a, this.b] = G.peopleOf(this.w).map((p) => p.id);
   }

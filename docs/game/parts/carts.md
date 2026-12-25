@@ -1,5 +1,7 @@
 # Carts
 
+**Goods from one town to another are in [trade](trade.md), and that goes first.** What stands here about people who haul between towns by themselves was written before it, and only holds in a world without the part `trade`.
+
 Wave 4. Two hands carry two loads, a sack three, a backpack four. A sledge carries five, a cart eight and a well-made big one fourteen, but only where the ground lets them, and whoever pulls has their hands full and eats more.
 
 **Roads are none of this part.** The player draws them on the plan of a town, and they belong to [homes](homes.md), rule 16. Woods are shut to carts, and felling the trees alone does not open them: a dirt road lets a cart through, and a stone one is the fastest. No road comes by itself, however often somebody walks there.

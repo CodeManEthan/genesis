@@ -1,5 +1,7 @@
 # Other lands
 
+**Goods from one town to another are in [trade](trade.md), and that goes first.** What stands here about people who haul between towns by themselves was written before it, and only holds in a world without the part `trade`.
+
 Wave 5. At the edge of the valley a way goes on, through open country, half a day of it. Behind it lies another land as large as home, made and measured in the same way. Each is good at one thing, and no two of the four next to home at the same.
 
 ## What a player can do afterwards
