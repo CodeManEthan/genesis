@@ -2291,3 +2291,19 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 | `hands`, the words | No number in a line but a level | Two lines more, each by its key and word for word: the tax (so many of 10) and one step missing | Any other number, also in these two, and `of 10` in any other line |
 | `trade`, one town as before | The slice is empty | Empty but for `low` | Anything else in it, and any change outside it |
 | `trade`, the city's pile | Gold nobody goes for by themselves | The same, with the number set to 0 | Whoever takes or puts in anything |
+
+## How many a place feeds
+
+Ten valleys, 20 days, lived by the hour, on the rules before there was trade: how berries, fish, game and trees come back is the same since. One wooden store for ten people, a bed for each, stone tools in proportion, three berries a head to begin with, no professions. Meals are what was brought home; the hours are whole errands for food, walks and all.
+
+| People in one town | Meals for an hour of gathering, middle (least to most) | Days with somebody hungry |
+| --- | --- | --- |
+| 12 | 0.367 (0.357 to 0.373) | 0 of 200 |
+| 30 | 0.357 (0.350 to 0.361) | 0 of 200 |
+| 60 | 0.355 (0.352 to 0.361) | 0 of 200 |
+| 90 | 0.354 (0.351 to 0.357) | 0 of 200 |
+
+- **60 people in two towns of 30:** 0.354 against 0.355 for one of 60, and nobody hungry in either. In single valleys the two towns had 0.98 to 1.02 of what the one had. Lived near, in two valleys, 0.351 against 0.348.
+- **What it says:** a big town does nearly as well as a small one. It gets 3 in 100 less for an hour, and two towns are no better than one. The walks do get longer, but they are only 8 to 11 of 100 hours.
+- **What it doesn't say:** how many a place could feed at most. People stop gathering at about twice the number for food, and the bushes never ran out. There were no children, no building and no wolves, and beds and fires for all.
+- **Open:** a second town isn't worth it for its food alone. Nothing was changed for that.

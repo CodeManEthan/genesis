@@ -41,16 +41,33 @@ export function made(w, list) {
   const n = {}; const add = (k, m) => { n[k] = (n[k] ?? 0) + m; if (!n[k]) delete n[k]; }; const tools = new Map(); const at = (id) => { if (!tools.has(id)) tools.set(id, [...w.things[id]?.tools ?? []]); return tools.get(id); };
   const see = (l) => { for (const e of l) { if (e.do === 'goods') { const h = e.at[0] === 'p' ? w.people[e.at]?.load : w.things[e.at]?.holds; if (e.n < 0 && (h?.[e.what] ?? 0) < -e.n) add(`more ${e.what} than there is`, 1); add(e.what, e.n); } else if (e.do === 'pay') { for (const k in e.cost) add(k, -e.cost[k]); see(e.then); } else if (e.do === 'thing') { for (const k in e.more?.holds ?? {}) add(k, e.more.holds[k]); for (const m of e.more?.tools ?? []) add(`${m.what} ${m.level}`, 1); } else if (e.do === 'tool') { const l0 = at(e.at); if (e.take !== undefined) { const [m] = l0.splice(e.take, 1); if (m) add(`${m.what} ${m.level}`, -1); else add('a tool that is not there', 1); } if (e.put) { l0.push(e.put); add(`${e.put.what} ${e.put.level}`, 1); } } } }; see(list); return n;
 }
-/** The books of a world: begun now, and asked every hour. Every load that any part made or used up is known by `bag.flow`; of what trade does nothing may come or go but the gold it breaks from a rock; and iron tools are as many as there were but for those that were forged or wore out. `bad()` says what does not hold. */
+/** Every tool in the world, each by what it is, how good and how often it can still be used, `axe 2 left 40`, and how many there are just like it: in stores, piles, carts and forges, on the ground, in hands and on belts. A new one of stone has nothing written on it while somebody has it with them, and one that says more than a new one is as good as new. */
+export function tools(w) {
+  const { LEVELS, madeOf } = G.offers.hands; const n = {}; const add = (m) => { const most = LEVELS[m.what]?.[m.level].uses ?? 1; const k = `${m.what} ${m.level} left ${m.level > 1 ? m.left : Math.min(m.left, most)}`; n[k] = (n[k] ?? 0) + 1; };
+  for (const x of Object.values(w.things)) { if (x.tools) for (const m of x.tools) add(m); else if (x.kind === 'hands/lying' && (LEVELS[x.n?.what] || x.n?.what === 'bow')) add({ what: x.n.what, level: x.n.level ?? 1, left: x.n.left ?? LEVELS[x.n.what]?.[x.n.level ?? 1].uses ?? 1 }); }
+  for (const q of Object.values(w.people)) for (const what of new Set([q.hand, ...(q.belt ?? [])])) if (LEVELS[what] || what === 'bow') add(madeOf(q, what)); return n;
+}
+/** What became of the tools between two looks at them, `l` being all that came and went in that one step: they change hands, one is used once more, one that had a single use left is gone, or one new one is made of what the step uses up. All else is a fault: what it is, or null. */
+export function toolsStep(was, now, l) {
+  const d = new Map(); for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[k] !== now[k]) d.set(k, (now[k] ?? 0) - (was[k] ?? 0)); if (!d.size) return null; const net = {}; for (const m of l) if (!m.made) net[m.what] = (net[m.what] ?? 0) + m.n; let more = 0;
+  for (const [k, m] of d) for (let i = m; i < 0; i++) { const [what, level, , left] = k.split(' '); const less = `${what} ${level} left ${left - 1}`; if (d.get(less) > 0) d.set(less, d.get(less) - 1); else if (left !== '1' || what === 'bow') return `${k} is gone`; }
+  for (const [k, m] of d) if (m > 0) { const [what, level, , left] = k.split(' '); more += m; if (more > 1 || Number(left) !== (G.offers.hands.LEVELS[what]?.[level].uses ?? 1) || (level > 1 ? !(net.iron < 0) : !Object.values(net).some((x) => x < 0))) return `${k} comes from nothing`; } return null;
+}
+/** The books of a world: begun now, and asked every hour. Every load that any part made or used up is known by `bag.flow`; of what trade does nothing may come or go but the gold it breaks from a rock; and of the tools, one by one, each is still there with as many uses left as it had, but for those that were used or wore out, and each new one was made. `bad()` says what does not hold. */
 export class Books {
   constructor(p) {
-    this.p = p; this.wrong = null; this.gold = 0; counted(p); this.was = all(p.w); this.refused = p.bag.refused.length; const seen = (l, broke = 0) => { const n = made(this.p.w, l ?? []); if (broke) { this.gold += n.gold ?? 0; delete n.gold; } if (Object.keys(n).length) this.wrong ??= `trade makes ${JSON.stringify(n)}`; return l; };
+    this.p = p; this.wrong = null; this.gold = 0; counted(p); this.was = all(p.w); this.refused = p.bag.refused.length; this.tools = tools(p.w); const seen = (l, broke = 0) => { const n = made(this.p.w, l ?? []); if (broke) { this.gold += n.gold ?? 0; delete n.gold; } if (Object.keys(n).length) this.wrong ??= `trade makes ${JSON.stringify(n)}`; return l; };
     this.old = { done: PART.done, moved: PART.moved, over: PART.over, hour: PART.hour, next: PART.next, entry: PART.entry }; const { old } = this; PART.done = (W, q, act) => seen(old.done(W, q, act), act.kind === 'trade/break' ? 1 : 0); for (const k of ['moved', 'over', 'hour', 'entry']) if (old[k]) PART[k] = (...a) => seen(old[k](...a));
+    const { moved } = PART; PART.moved = (W, l, by) => { if (W === this.p.w && l.some((m) => m.made || m.n < 0)) this.look(l, by); return moved ? moved(W, l, by) : []; };
   }
+  /** A row has laid something down or put it into a hand itself: from here on it belongs there. */
+  laid() { this.tools = tools(this.p.w); }
+  /** The tools as they are now against those of the last look. */
+  look(l, by) { const now = tools(this.p.w); const bad = toolsStep(this.tools, now, l); if (bad) this.wrong ??= `${bad}, ${by ?? 'in a step of somebody'}, tick ${this.p.w.t}`; this.tools = now; }
   bad() {
-    if (this.wrong) return this.wrong; const { p } = this; const lost = p.sums(); if (lost.length) return `the sums of ${lost.join()} do not hold`; const now = all(p.w); const gold = (now.gold ?? 0) - (this.was.gold ?? 0); if (gold !== this.gold) return `${gold} gold more, and ${this.gold} broken from rocks`;
+    this.look([], 'at the end of the hour'); if (this.wrong) return this.wrong; const { p } = this; const lost = p.sums(); if (lost.length) return `the sums of ${lost.join()} do not hold`; const now = all(p.w); const gold = (now.gold ?? 0) - (this.was.gold ?? 0); if (gold !== this.gold) return `${gold} gold more, and ${this.gold} broken from rocks`;
     if (p.bag.refused.length > this.refused) return `refused: ${JSON.stringify(p.bag.refused.at(-1))}`; for (const x of Object.values(p.w.things)) { for (const k in x.holds ?? {}) if (!(x.holds[k] > 0) || !Number.isInteger(x.holds[k])) return `${x.id} holds ${x.holds[k]} ${k}`; if (x.kind === 'trade/pile') { const { gold: g = 0, ...rest } = x.holds ?? {}; if (g * G.SIZE.gold > x.room / 2 || G.fills(rest) + (x.tools?.length ?? 0) * G.ROOM.tool > x.room / 2) return `a pile too full: ${JSON.stringify(x.holds)}`; } }
-    for (const k of new Set([...Object.keys(now), ...Object.keys(this.was)])) if (/ [23456]$/.test(k) && !this.free && (now[k] ?? 0) > (this.was[k] ?? 0)) return `${now[k]} ${k}, and there were ${this.was[k] ?? 0}`; return null;
+    return null;
   }
   close() { Object.assign(PART, this.old); for (const k in this.old) if (this.old[k] === undefined) delete PART[k]; }
 }
