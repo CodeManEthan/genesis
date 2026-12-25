@@ -2275,3 +2275,19 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 - **Where it lies, 100 valleys:** 28 cells from home in the middle, 26 to 43; from its middle to the nearest berries a walk of 8 cells, 10 at most; a sign fits on 137 of its cells at least. No small rock had to lie nearer than 18.
 - **Ten who move at once** all planned to take the same two fish, and most left with nothing. Each now leaves out what the others on their way are about to take.
 - Rows in `work.check.mjs` about hauling between two towns run without the part `trade`, since nobody does so with it. New there: two towns without a road, twelve days, and a haul from a saved game that is carried to its end.
+
+## How many a place feeds
+
+Ten valleys, 20 days, lived by the hour, on the rules before there was trade: how berries, fish, game and trees come back is the same since. One wooden store for ten people, a bed for each, stone tools in proportion, three berries a head to begin with, no professions. Meals are what was brought home; the hours are whole errands for food, walks and all.
+
+| People in one town | Meals for an hour of gathering, middle (least to most) | Days with somebody hungry |
+| --- | --- | --- |
+| 12 | 0.367 (0.357 to 0.373) | 0 of 200 |
+| 30 | 0.357 (0.350 to 0.361) | 0 of 200 |
+| 60 | 0.355 (0.352 to 0.361) | 0 of 200 |
+| 90 | 0.354 (0.351 to 0.357) | 0 of 200 |
+
+- **60 people in two towns of 30:** 0.354 against 0.355 for one of 60, and nobody hungry in either. In single valleys the two towns had 0.98 to 1.02 of what the one had. Lived near, in two valleys, 0.351 against 0.348.
+- **What it says:** a big town does nearly as well as a small one. It gets 3 in 100 less for an hour, and two towns are no better than one. The walks do get longer, but they are only 8 to 11 of 100 hours.
+- **What it doesn't say:** how many a place could feed at most. People stop gathering at about twice the number for food, and the bushes never ran out. There were no children, no building and no wolves, and beds and fires for all.
+- **Open:** a second town isn't worth it for its food alone. Nothing was changed for that.
