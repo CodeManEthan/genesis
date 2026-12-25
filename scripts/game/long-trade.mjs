@@ -4,7 +4,7 @@
 // Scenes. two: ten people by the river, two of them fishers, 3 of 10 fish for the city, and they want 3 iron axes; and eight with a blacksmith and a forge, 5 of 10 iron axes for the city, who want 30 fish. A road, a cart and somebody picked for each, and no gold.
 //   closed: the same with the road closed for trade. high, none: the same with a tax of 9 on fish, and with 0. three: with six more in dry country, who sell nothing and want 30 fish. alike: two for twenty days, near and by the hour, side by side.
 // FOOD=60 in the environment: Alderford is told to keep so many meals, and not three for each. DIARY=1: how each town stands at every noon.
-// LAST=1: the two fishers are the last of their town and not the first, and by the hour that makes a great difference.
+// STORES=3: so many stores for each town, and not two. LAST=1: the two fishers are the last of their town and not the first, and by the hour that makes a great difference.
 // near: somebody looks at the land all the time. far: nobody does, and it is lived by the hour.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +23,7 @@ function settle(p, town, n, keep) {
   const round = []; for (let c = 0; c < WIDE * HIGH; c++) { const d = G.apart2(c, at); if (d >= 5 && d <= 400 && !keep.has(c) && G.sideOf(w, L, c) === G.sideOf(w, L, at) && G.openAt(w, L, c) && others.every((o) => G.apart2(c, o) > d)) round.push(c); } round.sort((a, b) => G.apart2(a, at) - G.apart2(b, at) || a - b);
   const spot = (what) => { const c = round.find((x) => !HOMES.fits(w, me, 'homes/mark', x, { what }) && !(what === 'house' && G.wallsOf(x).some((y) => keep.has(y)))); if (c === undefined) less++; return c; }; const S = w.things[w.towns[town].store]; S.holds = { food: 3 * n, wood: Math.ceil((2 * n) / 3), withies: n, stone: Math.ceil(n / 3) };
   const put = (what, part, kind, more) => { const c = spot(what); if (c !== undefined) lay(part, kind, c, more(c)); return c; };
-  put('store', 'life', 'life/store', () => ({ room: G.ROOM.store, holds: {} })); for (let i = 0; i < Math.ceil(n / 15); i++) { put('barrel', 'hands', 'hands/fire', () => ({ light: { r: 7, to: -1 } })); put('barrel', 'homes', 'homes/barrel', () => ({ room: 40, holds: { water: n } })); } for (let i = 0; i < Math.ceil(n / 3); i++) put('house', 'homes', 'homes/house', (c) => ({ beds: 3, light: { r: 3, to: -1 }, shut: G.wallsOf(c), door: G.doorOf(c) }));
+  for (let i = 1; i < Number(process.env.STORES ?? 2); i++) put('store', 'life', 'life/store', () => ({ room: G.ROOM.store, holds: {} })); for (let i = 0; i < Math.ceil(n / 15); i++) { put('barrel', 'hands', 'hands/fire', () => ({ light: { r: 7, to: -1 } })); put('barrel', 'homes', 'homes/barrel', () => ({ room: 40, holds: { water: n } })); } for (let i = 0; i < Math.ceil(n / 3); i++) put('house', 'homes', 'homes/house', (c) => ({ beds: 3, light: { r: 3, to: -1 }, shut: G.wallsOf(c), door: G.doorOf(c) }));
   S.tools = [['axe', 4], ['spear', 5], ['pickaxe', 10], ['mallet', 10]].flatMap(([what, m]) => Array.from({ length: Math.ceil(n / m) }, () => ({ what, level: 1, left: G.offers.hands.LEVELS[what][1].uses })));
   const c = round.find((x) => G.openAt(w, L, x, 'cart') === 100 && G.reach(w, L, x, at, 'cart') && !G.thingsOf(w, L).some((y) => y.at === x || y.door === x)); if (c === undefined) less++; else lay('hands', 'hands/cart', c, { room: G.ROOM.cart, pull: 1, puller: null, holds: {} }); lay('homes', 'homes/sign', G.stand(w, L, at + 2), {}); return less;
 }
