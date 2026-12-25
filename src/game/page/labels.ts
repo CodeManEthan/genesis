@@ -2,7 +2,7 @@
 import type { Cam, Lens } from '../../camera.ts';
 import type { Px } from './ground.ts';
 
-export interface Label { key: string; text: string; x: number; y: number; kind: 'town' | 'who' | 'me'; size?: number } // world pixels
+export interface Label { key: string; text: string; short?: string; x: number; y: number; kind: 'town' | 'who' | 'me'; size?: number } // world pixels. `short`: what is written where there is no room for all of it
 export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 const RANK = { town: 0, me: 1, who: 2 } as const;
 /** Pixels: how far a name may be from what it names, and from how far off it has a line to it. */
@@ -18,15 +18,15 @@ function spots(kind: Label['kind'], x: number, y: number, w: number, h: number):
   const by: Px[] = [[right, level], [left, level], [right, up], [left, up], [right, under], [left, under]]; const out: Px[] = [[mid, up], ...by, [mid, under]]; for (const d of [14, 28]) out.push([mid, up - d], [mid, under + d], [right + d, up], [left - d, up], [right + d, under], [left - d, under]); return out;
 }
 export function makeLabels(host: HTMLElement) {
-  interface Tag { el: HTMLElement; w: number; h: number; spot: number; since: number; kind: Label['kind']; box?: Box }
+  interface Tag { el: HTMLElement; w: number; h: number; spot: number; since: number; kind: Label['kind']; box?: Box; short?: boolean }
   const tags = new Map<string, Tag>(); const kept = new Map<string, number>(); let laidFor = '';
   return {
     /** What no name may lie on, in CSS pixels: `solid` stands still, houses and fires; `bodies` are those who walk. */
     show(l: readonly Label[], lens: Lens, cam: Readonly<Cam>, solid: readonly Box[], bodies: readonly Box[], top: number, bottom: number): void {
       for (const [k, t] of tags) if (!l.some((x) => x.key === k)) { t.el.remove(); tags.delete(k); }
       const as = `${lens.vw} ${lens.vh} ${cam.zoom.toFixed(4)} ${Math.round(cam.cx)} ${Math.round(cam.cy)} ${top} ${bottom} ${solid.length} ${l.filter((x) => x.kind === 'town').map((x) => `${x.key}${x.text}`).join()}`; const anew = as !== laidFor; laidFor = as; const now = performance.now(); const names: { x: Label; b: Box; t: Tag }[] = [];
-      const lay = (x: Label): void => {
-        let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.dataset.name = x.key; host.append(el); t = { el, w: 0, h: 0, spot: kept.get(x.key) ?? -1, since: -1, kind: x.kind }; tags.set(x.key, t); } t.kind = x.kind;
+      const lay = (whole: Label, less = false): void => { const cut = whole.short !== undefined && (less || (!anew && !!tags.get(whole.key)?.short)); const x = cut ? { ...whole, text: whole.short! } : whole;
+        let t = tags.get(x.key); if (!t) { const el = document.createElement('span'); el.dataset.name = x.key; host.append(el); t = { el, w: 0, h: 0, spot: kept.get(x.key) ?? -1, since: -1, kind: x.kind }; tags.set(x.key, t); } t.kind = x.kind; t.short = cut;
         if (t.el.textContent !== x.text || !t.w) { t.el.className = `gw-tag ${x.kind === 'me' ? 'who' : x.kind}`; t.el.textContent = x.text; if (x.size) t.el.style.fontSize = `${x.size}px`; t.w = t.el.offsetWidth || 60; t.h = t.el.offsetHeight || 20; }
         const { w, h } = t; const X = (x.x - cam.cx) * cam.zoom, Y = (x.y - cam.cy) * cam.zoom; const walks = x.kind === 'who' || x.kind === 'me'; const at = spots(x.kind, X, Y, w, h);
         const box = (i: number): Box => { const px = Math.max(6, Math.min(lens.vw - w - 6, at[i][0])); return [px, at[i][1], px + w, at[i][1] + h]; }; 
@@ -35,7 +35,7 @@ export function makeLabels(host: HTMLElement) {
         const first = (ok: (i: number) => boolean): number => { for (let i = 0; i < at.length; i++) if (ok(i)) return i; return -1; };
         if (!walks) { if (anew) { const had = kept.get(x.key); t.spot = had !== undefined && free(had) ? had : first(free); if (t.spot < 0) t.spot = first(clear); if (t.spot >= 0) kept.set(x.key, t.spot); } }
         else { const held = t.spot >= 0; if (held && free(t.spot)) t.since = -1; else if (t.since < 0) t.since = now; if (!held || !clear(t.spot) || (t.since >= 0 && now - t.since > WAITS)) { t.since = -1; t.spot = first(free); if (t.spot < 0) t.spot = first(clear); if (t.spot >= 0) kept.set(x.key, t.spot); } } // somebody who walks past something keeps their side of it for a moment
-        if (t.spot < 0) { t.box = undefined; return; } const b = box(t.spot); t.box = b; names.push({ x, b, t });
+        if (t.spot < 0) { if (anew && !cut && x.short !== undefined) { lay(whole, true); return; } t.box = undefined; return; } const b = box(t.spot); t.box = b; names.push({ x, b, t });
       };
       for (const x of [...l].sort((a, b) => RANK[a.kind] - RANK[b.kind] || (a.key < b.key ? -1 : 1))) lay(x);
       for (const t of tags.values()) if (!t.box) t.el.style.visibility = 'hidden'; for (const { x, b, t } of names) {
