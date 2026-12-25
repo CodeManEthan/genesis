@@ -433,8 +433,8 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
   }
   return out;
 }
-/** Sent somewhere, with somebody at the head who goes on through the night: they stop when they are there. */
-const presses = (w: World, st: Stand, p: Person): boolean => st.do === 'go' && goesFar(p) && placeOf(w, p) !== stand(w, p.land, st.at);
+/** Sent somewhere, with somebody at the head who goes on through the night: they stop when they are there, or when the way is shut and they were made to stand. */
+const presses = (w: World, st: Stand, p: Person): boolean => st.do === 'go' && squadOf(w, p.id)?.order.do === 'go' && goesFar(p) && placeOf(w, p) !== stand(w, p.land, st.at);
 /** Is it time to go in? By the way to the nearest shelter from where the leader is, as `night` reckons it for those who are alone. */
 function dusk(w: World, land: LandId, p: Person, h: number): boolean { if (h < 6 || h > 18) return true; if (h < 15) return false; if (h === 18) return true; const to = shelter(w, p, placeOf(w, p), lights(w, land)); return !!to && Math.floor(to.k / 70) > (18 - h) * HOUR; }
 

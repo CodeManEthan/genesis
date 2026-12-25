@@ -283,7 +283,7 @@ function ahead(w: World, land: LandId): Effect[] {
   const h = hourOf(w.t); if (h < 15 || h > 18) return []; const out: Effect[] = []; const seen: Cell[] = []; const roofed = new Map<TownId, boolean>(); const dusk = (dayOf(w.t) + 1) * DAY - 13 * HOUR; // at 18 the first of them light theirs
   const all = peopleIn(w, land); const laden = (p: Person): boolean => loads(p.load) > 0 && !roomFor(w, p).keep && !!EDIBLE.find((k) => p.load[k]); // both arms full of food: somebody else goes, if there is one, or it would lie on the ground
   for (const p of all.some(laden) ? [...all.filter((q) => !laden(q)), ...all.filter(laden)] : all) {
-    if (!alone(p) || p.squad || !isGrown(w, p) || (p.plan && ([...THEIRS].includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const t = mineOf(p); let r = roofed.get(t); if (r === undefined) roofed.set(t, r = others.homes.bedless(w, t) <= 0); if (r) continue;
+    if (!alone(p) || p.squad || !isGrown(w, p) || pressesOn(p) || (p.plan && ([...THEIRS].includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const t = mineOf(p); let r = roofed.get(t); if (r === undefined) roofed.set(t, r = others.homes.bedless(w, t) <= 0); if (r) continue;
     const c = isNear(w, land) ? placeOf(w, p) : aboutAt(w, p); const side = sideOf(w, land, c); const may = ours(w, p); if (!dry(w, land, c) || seen.some((x) => apart2(x, c) <= 144 && sideOf(w, land, x) === side && may(x)) || others.homes.bedBy(w, p.id) || others.homes.shelterBy(w, p.id)) continue;
     const ok = (x: Cell): boolean => sideOf(w, land, x) === side && may(x) && reach(w, land, c, x); const f = hearthOf(w, p, c, ok); const by = f?.at ?? c; seen.push(c); if (f) { if (seen.includes(f.at)) continue; seen.push(f.at); }
     if (peopleIn(w, land).some((q) => q.plan?.slot === PILES && apart2(placeOf(w, q), by) <= 400 && may(placeOf(w, q))) || (f && f.light!.to < 0)) continue;
@@ -355,7 +355,7 @@ function watch(w: World, p: Person, t: Town): Plan | null {
 }
 /** Those of a town who could, in the order they are asked: not last night's, whoever is best known last, then by number. */
 function sitters(w: World, t: Town, last: PersonId | null, tired: boolean): Person[] {
-  const l = peopleIn(w, t.land).filter((p) => mineOf(p) === t.id && alone(p) && !p.squad && isGrown(w, p) && p.health > 6 && (tired || !p.worn) && !p.plan?.slot?.startsWith('life/') && !p.plan?.slot?.startsWith('night/') && sideOf(w, t.land, placeOf(w, p)) === sideOf(w, t.land, heartOf(w, t)) && reach(w, t.land, placeOf(w, p), heartOf(w, t))); let top = 0; for (const p of l) top = Math.max(top, p.rep);
+  const l = peopleIn(w, t.land).filter((p) => mineOf(p) === t.id && alone(p) && !p.squad && !pressesOn(p) && isGrown(w, p) && p.health > 6 && (tired || !p.worn) && !p.plan?.slot?.startsWith('life/') && !p.plan?.slot?.startsWith('night/') && sideOf(w, t.land, placeOf(w, p)) === sideOf(w, t.land, heartOf(w, t)) && reach(w, t.land, placeOf(w, p), heartOf(w, t))); let top = 0; for (const p of l) top = Math.max(top, p.rep);
   const order = (p: Person) => (p.id === last ? 2 : top > 0 && p.rep === top ? 1 : 0); return l.sort((a, b) => order(a) - order(b) || num(a.id) - num(b.id));
 }
 /** At 19, and on each later hour if nobody sits there and the fire is low. Before the first two have met there is nobody to take turns with. */

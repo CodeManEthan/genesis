@@ -12,9 +12,9 @@ export const ABOUT: Record<Trait, { price: string; grows: string }> = {
   hardy: { price: 'Eats a second meal every few days', grows: 'by full days and work after dark' },
   charismatic: { price: 'A little slower at work alone', grows: 'by work beside others, bringing a group home, and finding people' },
 };
-/** What it is good for at a level. What only comes with another part is said once that part is there. */
-export function goodAt(t: Trait, level: number, rules: World['rules']): string[] {
+/** What it is good for at a level. What only comes with another part is said once that part is there. `leading`: past 5 in it nobody more comes along for what they are like. */
+export function goodAt(t: Trait, level: number, rules: World['rules'], leading = 1): string[] {
   if (t === 'adventurous') return ['Walks faster', ...(level > 4 && rules.night ? ['Walks on through the night'] : [])];
-  if (t === 'charismatic') return ['Those beside them work quicker', ...(rules.lead ? [level > 9 ? 'Three more come along' : level > 4 ? 'Two more come along' : 'One more comes along'] : []), ...(rules.jobs ? ['Can become a leader'] : [])];
+  if (t === 'charismatic') return ['Those beside them work quicker', ...(rules.lead && leading < 6 ? [`Can take ${level > 9 ? 'three' : level > 4 ? 'two' : 'one'} more along than others`] : []), ...(rules.jobs ? ['Can become a leader'] : [])];
   return ['Hunger slows them less', ...(rules.work ? ['Works on past dusk'] : []), ...(level > 4 && rules.homes ? [level > 9 ? 'A night outside does no harm' : 'One bad night does no harm'] : [])];
 }

@@ -18,7 +18,7 @@ export const text: Record<string, string> = {
   'on-his': 'Step back onto the grass. This dug-up ground is the boar\'s.',
   begun: 'Go on with the fence round the boar, from both ends to the middle.',
   /* what has happened */
-  seen: '{name} sees a boar in the berries. The dug-up ground is his: he runs at whoever steps on it.', 'ran-into': 'The boar ran into {name}: {n} health.', turned: 'The boar ran at {name}, and a good hunter turned him away.', charged: 'The boar ran into them on his ground.',
+  seen: '{name} sees a boar in the berries. The dug-up ground is his: he runs at whoever steps on it.', 'ran-into': 'The boar ran into {name}: {n} health.', turned: 'The boar ran at {name}, and somebody good at hunting turned him away.', charged: 'The boar ran into them on his ground.',
   fenced: '{name} put up the last piece of the fence. The bushes on this side are free.', dead: 'The boar is dead. {name} was there. There is raw meat and leather.', gone: '{name} chased the boar off with a torch. He does not come back.', dug: 'Something dug up a field in the night.',
   /* his card: every way, and what it costs */
   'card-stand': 'He runs at whoever stays on the dug-up ground, and at nobody on the grass.', 'card-round': 'He goes round, to where nothing stands between him and somebody.', 'card-scrape': 'He scrapes the ground and is about to run. Off the dug-up ground he lets people be.', 'card-charge': 'He runs straight on and does not turn.', 'card-dazed': 'He is dizzy. A spear can hit him now.', 'card-eat': 'He eats, and only looks up for somebody close by.', 'card-back': 'He goes back to where he sleeps.', 'card-fenced': 'He is behind the fence. The ground on his side is still his.',

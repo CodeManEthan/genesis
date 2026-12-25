@@ -183,6 +183,15 @@ const found = (seed) => {
 };
 /** A master builder, more stone than a well takes and nobody steered: none is ever begun, nor anything else that stands somewhere. */
 const unasked = (seed) => { const p = new Play(seed).met(); const [b] = more(p, 5); knows(p, b, 'builder', 480).run(1); p.store().holds.stone = 20; const own = (k) => /^(jobs\/(well|net|boat|longhouse)|homes\/site)$/.test(k); for (let d = 0; d < 6; d++) { p.run(DAY); const x = Object.values(p.w.things).find((y) => own(y.kind)); if (x) return { bad: `${x.kind} stands there on day ${d + 1}` }; const k = Object.keys(p.w.done).find((y) => own(y.split('|')[1])); if (k) return { bad: `${k} is begun on day ${d + 1}` }; } return {}; };
+/** Somebody who falls 14 cells from home, in a town with a master farmer: up again no later than in a town without one while there was still a draught, which was at the next dawn. */
+const UP = { 9: 21.5, 15: 15.5, 22: 8.5 };
+const falls = (seed) => {
+  for (const isNear of [false, true]) for (const hour of [9, 15, 22]) {
+    const p = new Play(seed).met(); const S = p.store(); S.holds = { food: 60, wood: 12 }; const [m, v] = more(p, 8); knows(p, m, 'forager', 480).run(1); if (J.profession(p.w, m) !== 'forager' || level(p.p(m), 'forager') !== 10) return { bad: 'no master farmer' }; if (isNear) p.watch(); p.to(hour);
+    const c = p.near(S.at, (i) => !near(i, S.at, 195) && G.openAt(p.w, L, i) && G.reach(p.w, L, i, S.at)); p.put(put(v, c), ['life', { do: 'hurt', who: v, n: 9, how: { key: 'life/lay-out' } }]); const t = p.w.t; if (p.p(v).down === null) return { bad: 'still up' };
+    while (p.w.people[v] && p.p(v).down !== null && p.w.t - t <= UP[hour] * HOUR) p.run(HOUR / 2); if (!p.w.people[v] || p.p(v).down !== null) return { bad: `${isNear ? 'near' : 'far'}, down at ${hour}: not up after ${UP[hour]} hours` };
+  } return {};
+};
 const avg = (l, f) => l.reduce((n, x) => n + (f(x) || 0), 0) / Math.max(1, l.length);
 const word = process.argv[2];
 /** Asked to build while they fish, with a house begun and the next morning's food in the store: they are at it within a few seconds. With no food they get food first. */
@@ -206,6 +215,7 @@ if (word !== 'touch' && word !== 'by the keys') await rows(import.meta.url, [
   ['thirty people, set by the player, 64 days', 40, town(true), spoken(true)],
   ['thirty people, nobody ever set, 64 days', 40, town(false), spoken(false)],
   ['thirty people, set, to level 5 far and near', 4, toFive, (l) => { const far = middle(l.map((x) => x.far)), near2 = middle(l.map((x) => x.near)); const wrong = [far, near2].some((d) => d < 5 || d > 11); if (wrong) process.exitCode = 1; return `${wrong ? 'OVER A LIMIT: ' : ''}after ${far} days of their work far and ${near2} near, in the middle; within 24 days ${avg(l, (x) => x.farN).toFixed(0)} and ${avg(l, (x) => x.nearN).toFixed(0)} of 29`; }],
+  ['somebody down in a town with a master farmer', 6, falls, () => 'Up at the next dawn, near and far, as before without one'],
   ['on the hour, with the last step just taken', 6, spent],
   ['the next master builder beside the first', 8, next(true), (l) => { const d = middle(l.map((x) => x.day ?? 999)); if (d < 20 || d > 40) process.exitCode = 1; return `day ${d} in the middle, ${Math.min(...l.map((x) => x.day))} to ${Math.max(...l.map((x) => x.day))}${d < 20 || d > 40 ? ', OVER A LIMIT' : ''}`; }],
   ['the only master dies on day 4', 8, (s) => { const r = next(false)(s); return r.day && r.day < 24 ? { bad: `the next on day ${r.day}` } : r; }, (l) => `the next on day ${middle(l.map((x) => x.day ?? 999))} in the middle, ${Math.min(...l.map((x) => x.day))} to ${Math.max(...l.map((x) => x.day))}`],
