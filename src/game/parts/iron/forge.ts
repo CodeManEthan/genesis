@@ -15,7 +15,7 @@ export const KEPT = Object.keys(MAKES) as Kept[];
 export const FORGING = 2400;
 /** What a town keeps while the player has set nothing: of stone for whoever is learning, one in a camp of baskets, and of iron once a blacksmith has a forge. */
 const LEARNS = { store: 2, basket: 1 }; const FORGED = 1; export const TOP = 20;
-const REACH = 5;
+const REACH = 9; // squares of cells: from where something can be put in it can be worked at too
 const say = (key: string, w0?: Say['with']): Say => ({ key: `iron/${key}`, ...(w0 ? { with: w0 } : {}) });
 
 /** The forges a town counts on: on the bank of one of its stores, since nobody goes over the river for it by themselves. */
@@ -60,7 +60,7 @@ function cannot(w: World, p: Person, x: Thing, what: Kept): Say | null {
 }
 export function atForge(w: World, p: Person): Offer[] {
   const out: Offer[] = []; const c = placeOf(w, p);
-  for (const x of thingsOf(w, p.land, 'homes/forge')) if (apart2(x.at, c) <= REACH && sideOf(w, p.land, x.at) === sideOf(w, p.land, c) && !others.homes.downOf(w, x)) for (const what of KEPT) { const no = cannot(w, p, x, what); out.push({ act: makes(x, what), say: say(what), cost: MAKES[what].cost, rank: !no ? 4 : what === 'axe' && isSmith(w, p) ? 5 : 8, ...(no ? { whyNot: no } : {}) }); }
+  for (const x of thingsOf(w, p.land, 'homes/forge')) if (apart2(x.at, c) <= REACH && sideOf(w, p.land, x.at) === sideOf(w, p.land, c) && !others.homes.downOf(w, x)) for (const what of KEPT) { const no = cannot(w, p, x, what); out.push({ act: makes(x, what), say: say(what), cost: MAKES[what].cost, rank: !no ? 4 : what === 'axe' && no.key === 'iron/needs' ? 2 : 8, /* a blacksmith always sees one of them, with what it needs */ ...(no ? { whyNot: no } : {}) }); }
   return out;
 }
 /** The forge an act is at, while it is one they can do. */

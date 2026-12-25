@@ -23,7 +23,7 @@ function treesIn(w: World, land: LandId): ReadonlySet<Cell> { const s = w.lands[
 /** Cells within `ROCKS.off` of anything that stands or is marked. */
 function takenIn(w: World, land: LandId, but?: Thing): ReadonlySet<Cell> {
   const out = new Set<Cell>(); const near = (c: Cell, r: number): void => { for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r) out.add(c + dv * WIDE + du); };
-  for (const x of thingsOf(w, land)) if (x !== but && !x.puller && x.kind !== 'hands/heap' && x.kind !== 'hands/lying' && x.kind !== 'deer/deer') for (const c of [...cellsOf(x), x.at, ...(x.shut ?? []), ...(x.way?.cells ?? []), ...(x.door === undefined ? [] : [x.door])]) near(c, ROCKS.off);
+  for (const x of thingsOf(w, land)) if (x !== but && !x.puller && x.kind !== 'hands/heap' && x.kind !== 'hands/lying' && x.kind !== 'deer/deer') for (const c of [...cellsOf(x), x.at, ...(x.shut ?? []), ...(x.way?.cells ?? []), ...(x.door === undefined ? [] : [x.door]), ...(x.kind.startsWith('family/') && x.n.b !== undefined ? [Number(x.n.a), Number(x.n.b), Number(x.n.c)] : [])]) near(c, ROCKS.off); // and where somebody who goes about camps on other days
   for (const c of [...Object.values(w.lands[land].survey.places), ...others.wolves.keeps(w, land)]) near(c, ROCKS.off); return out;
 }
 /** Open ground with open ground all round: so a rock never closes a way, and two people have room at it. */

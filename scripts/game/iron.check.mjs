@@ -12,9 +12,9 @@ function atRock(seed, more = {}) { const p = new Play(seed).alone(); p.run(2); c
 /* ---- where they stand ---- */
 const lie = (seed) => {
   const p = new Play(seed).alone(); p.run(2); const s = p.w.lands[L].survey; const { home, camp } = s.places; const l = rocks(p); if (l.length < 1 || l.length > ROCKS.many) return { bad: `${l.length} rocks` };
-  const side = sideOf(p.w, L, home); const own = l.filter((x) => sideOf(p.w, L, x.at) === side); if (!own.length) return { bad: 'none on the bank of home' }; const trees = new Set(s.trees.map((t) => t[1]));
+  const side = sideOf(p.w, L, home); const own = l.filter((x) => sideOf(p.w, L, x.at) === side); if (!own.length) return { bad: 'none on the bank of home' }; const trees = new Set(s.trees.map((t) => t[1])); const kept = [...G.offers.wolves.keeps(p.w, L), ...Object.values(p.w.things).filter((x) => x.kind.startsWith('family/') && x.n.b !== undefined).flatMap((x) => [x.n.a, x.n.b, x.n.c])]; if (kept.length < 3) return { bad: 'nothing to keep off' };
   for (const x of l) {
-    if (openAt(p.w, L, x.at)) return { bad: 'people walk through it' }; if (G.offers.boar.minds(p.w, L, x.at)) return { bad: 'on the ground of the boar' }; if (trees.has(x.at)) return { bad: 'in a tree' };
+    if (openAt(p.w, L, x.at)) return { bad: 'people walk through it' }; if (G.offers.boar.minds(p.w, L, x.at)) return { bad: 'on the ground of the boar' }; if (trees.has(x.at)) return { bad: 'in a tree' }; if (kept.some((c) => apart2(c, x.at) <= 4)) return { bad: 'where somebody camps, or where a light goes against the wolves' };
     for (const d of [1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -WIDE - 1]) if (!openAt(p.w, L, x.at + d)) return { bad: `it closes a way at ${x.at + d}` };
     for (const y of thingsOf(p.w, L)) if (y !== x && y.kind !== 'deer/deer' && y.kind !== 'hands/heap' && apart2(y.at, x.at) <= 4) return { bad: `${y.kind} is ${cells(apart2(y.at, x.at)).toFixed(1)} cells off` };
     for (const y of l) if (y !== x && apart2(x.at, y.at) < ROCKS.apart ** 2) return { bad: 'two rocks side by side' };
@@ -69,6 +69,6 @@ const thirty = (seed) => {
 await rows(import.meta.url, [
   ['thirty people and all the rocks for thirty days', 10, thirty, (l) => `${middle(l.map((x) => x.n ?? 0))} iron in the middle, ${Math.min(...l.map((x) => x.n ?? 0))} to ${Math.max(...l.map((x) => x.n ?? 0))}`],
   ['six iron for the store, by hand', 10, (s) => fetched(s, false), took], ['six iron for the store, with a cart', 10, (s) => fetched(s, true), took], ['six iron for the store, far', 10, (s) => fetched(s, false, false), took],
-  ['where the rocks stand', 100, lie, lies], ['a load', 20, breaks], ['a whole rock into a cart', 20, byCart], ['two at one rock', 10, crowd],
+  ['where the rocks stand', 200, lie, lies], ['a load', 20, breaks], ['a whole rock into a cart', 20, byCart], ['two at one rock', 10, crowd],
   ['a rock is gone, and back after eight days', 10, (s) => again(s, false)], ['something was built where it stood', 10, (s) => again(s, true), (l) => `${Math.max(...l.map((x) => x.off ?? 0)).toFixed(1)} cells off at most`],
 ]);

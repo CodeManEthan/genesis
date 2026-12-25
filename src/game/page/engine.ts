@@ -9,7 +9,7 @@ import { parts } from '../parts/all.ts';
 import { thinned } from '../parts/hands/paint.ts';
 import { goalPic, offPic, spotPic } from '../parts/life/art.ts';
 import { larderBy, pileOf, type Larder } from '../parts/life/larder.ts';
-import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type Good, type Goods, type LandId, type News, type Offer, type Person, type PersonId, type Say, type Sort, type SquadId, type Thing, type ThingId, type TownId, type World } from '../types.ts';
+import { HIGH, HOUR, HZ, WIDE, type Act, type Cell, type Entry, type Goal, type Good, type Goods, type LandId, type News, type Offer, type Person, type PersonId, type Say, type Sort, type SquadId, type Thing, type ThingId, type Tool, type TownId, type World } from '../types.ts';
 import { farGoal, makeFramer, seasonOf, type Seen } from './frame.ts';
 import { cellAt, cellPx, headToward, midRiver, standsAt, tapGo, tileOf, type Px, type Why } from './ground.ts';
 import type { Session } from './session.ts';
@@ -247,7 +247,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   const SAID: readonly Good[] = ['withies', 'stone'], gearOf = (p: Person): string[] => [p.hand, ...(p.belt ?? [])].filter((x): x is NonNullable<typeof x> => !!x);
   function eaten(p: Person | null): void {
     if (!p || !w) { table = null; return; } const was = table; table = { who: p.id, ate: p.ate, load: { ...p.load }, gear: gearOf(p) }; if (was?.who !== p.id || asleep || naps(p)) return;
-    const tool = table.gear.find((x) => !was.gear.includes(x)); const more = SAID.find((g) => (p.load[g] ?? 0) > (was.load[g] ?? 0)); if (tool) tell1(`${p.name} has ${/^[aeiou]/.test(plain(tool)) ? 'an' : 'a'} ${plain(tool)} now.`, 4); else if (more) tell1(`${p.name} has ${holdings({ [more]: p.load[more] })} now.`, 3); if (p.ate <= was.ate) return; const own = EDIBLE.find((g) => (was.load[g] ?? 0) > (p.load[g] ?? 0)); const bush = p.plan?.steps.some((x) => x.do === 'act' && /forage|pick$/.test(x.act.kind)) || doneLast === 'pick' || under?.is === 'pick';
+    const tool = table.gear.find((x) => !was.gear.includes(x)); const more = SAID.find((g) => (p.load[g] ?? 0) > (was.load[g] ?? 0)); if (tool) { const name = `${(p.kit?.[tool as Tool]?.level ?? 1) > 1 && tool !== 'rod' ? 'iron ' : ''}${plain(tool)}`; tell1(`${p.name} has ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name} now.`, 4); } else if (more) tell1(`${p.name} has ${holdings({ [more]: p.load[more] })} now.`, 3); if (p.ate <= was.ate) return; const own = EDIBLE.find((g) => (was.load[g] ?? 0) > (p.load[g] ?? 0)); const bush = p.plan?.steps.some((x) => x.do === 'act' && /forage|pick$/.test(x.act.kind)) || doneLast === 'pick' || under?.is === 'pick';
     tell1(own || bush ? `${p.name} ate the ${own ? goodName(own) : 'berries'}.` : `${p.name} has eaten.`, 5);
   }
   /** How far a piece of work is that takes more than a moment. */

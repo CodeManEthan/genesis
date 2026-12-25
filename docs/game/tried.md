@@ -2209,7 +2209,7 @@ Before and after, in turn on the same machine, the middle of three runs, 5,000 p
 - A town counts only on a forge that stands on the bank of one of its stores, since nobody goes over the river for it by themselves. Whoever is played can work at any.
 - Of two forges the blacksmith takes the one that has the most of what the next tool costs, then the nearest.
 - A tool goes into a store as long as it fits there now. What others are on the way with is not counted, or a blacksmith would stand about beside a store that is nearly full.
-- No rock lies within 2 cells of the three spots for lights by the wolves' den. Two of 200 valleys had one there.
+- No rock lies within 2 cells of the three spots for lights by the wolves' den, or of where somebody who can be found camps on other days. Two of 200 valleys had one at such a spot, one of 200 at such a camp.
 - A cart that was left where a rock comes back counts as something that stands there: the rock comes back on the nearest free cell.
 - Taking something down goes quicker with a hammer too, and wears none.
 - Beside a better blacksmith somebody learns twice as fast, as in every other skill; the most that counts of one day is taken before that.
