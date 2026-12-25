@@ -497,6 +497,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/day-stone-short` | line |  | Yesterday they mostly picked up stones. Missing this morning: {n} of {of} {what}. |
 | `work/day-iron` | line |  | Yesterday they mostly broke iron. Nothing was missing this morning. |
 | `work/day-iron-short` | line |  | Yesterday they mostly broke iron. Missing this morning: {n} of {of} {what}. |
+| `work/day-gold` | line |  | Yesterday they mostly broke gold. Nothing was missing this morning. |
+| `work/day-gold-short` | line |  | Yesterday they mostly broke gold. Missing this morning: {n} of {of} {what}. |
 | `work/day-hunt` | line |  | Yesterday they mostly hunted. Nothing was missing this morning. |
 | `work/day-hunt-short` | line |  | Yesterday they mostly hunted. Missing this morning: {n} of {of} {what}. |
 | `work/day-cook` | line |  | Yesterday they mostly cooked meat. Nothing was missing this morning. |
@@ -524,6 +526,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/withies` | line | Cutting withies | Getting sticks |
 | `work/stone` | line |  | Getting a stone |
 | `work/iron` | line |  | Breaking iron |
+| `work/gold` | line |  | Breaking gold |
 | `work/equip` | line |  | Getting a tool |
 | `work/tool` | line |  | Making a tool: {what} |
 | `work/stoke` | line |  | Bringing things to the forge |
@@ -982,6 +985,13 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `trade/on-way` | line |  | On the way to {town} |
 | `trade/short` | line |  | Food is short here |
 | `trade/little` | line |  | Little is left for the town |
+| `trade/comes-home` | line |  | Bringing the cart home |
+| `trade/leaves` | line |  | Leaving the cart here |
+| `trade/back` | line |  | {name} sold {sold} in {town}, bought {bought}, and brought home {n} gold |
+| `trade/back-paid` | line |  | {name} sold {sold} in {town}, bought {bought}, and paid {n} gold |
+| `trade/back-even` | line |  | {name} sold {sold} in {town} and bought {bought} |
+| `trade/back-sold` | line |  | {name} sold {sold} in {town} for {n} gold |
+| `trade/back-bought` | line |  | {name} bought {bought} in {town} for {n} gold |
 | `trade/joins` | line |  | Joins {a} and {b} |
 | `trade/missing` | line |  | {a} and {b}: {n} steps missing |
 | `trade/missing-1` | line |  | {a} and {b}: 1 step missing |

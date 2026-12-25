@@ -2276,6 +2276,21 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 - **Ten who move at once** all planned to take the same two fish, and most left with nothing. Each now leaves out what the others on their way are about to take.
 - Rows in `work.check.mjs` about hauling between two towns run without the part `trade`, since nobody does so with it. New there: two towns without a road, twelve days, and a haul from a saved game that is carried to its end.
 
+### The trip
+
+- **Somebody told to go went on with a job of four hours** and missed the morning. Whoever has nothing in their arms now puts their own work aside; whoever carries something brings it home first. Nobody is called from their bed: another one of the three goes.
+- **A night in the other town** did not work with `stay` alone: they walked home to their own bed and back. On a trip only beds within 20 cells of where the cart stands count (`isGuest`).
+- **Whoever was played and let go of a cart on a trip** still had it in their hands, and nobody could fetch it. They let go of it, and it is fetched the next morning.
+- **A line of weight 1** is never seen while somebody plays, so the line of a trade has weight 2.
+- **225 trips broken off at random** in 24 valleys, 119 on the way there, 70 on the way home, 36 before the load: every sum held at every hour, and every trip was over by the third morning.
+- Far from anybody who looks a person decides by the time their hour began. A trip that near would wait for the morning may end there an hour after dark.
+
+| Old row | Was | Is | Still catches |
+| --- | --- | --- | --- |
+| `hands`, the words | No number in a line but a level | So many of 10, and 1 step missing, too | Any other number |
+| `trade`, one town as before | The slice is empty | Empty but for `low` | Anything else in it, and any change outside it |
+| `trade`, the city's pile | Gold nobody goes for by themselves | The same, with the number set to 0 | Whoever takes or puts in anything |
+
 ## How many a place feeds
 
 Ten valleys, 20 days, lived by the hour, on the rules before there was trade: how berries, fish, game and trees come back is the same since. One wooden store for ten people, a bed for each, stone tools in proportion, three berries a head to begin with, no professions. Meals are what was brought home; the hours are whole errands for food, walks and all.

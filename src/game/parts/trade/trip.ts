@@ -156,7 +156,7 @@ export function done(w: World, p: Person, act: Act): Effect[] {
       for (const what of WARES) { m.store(x, t.from, rooms, what, Math.min(t.buy[what] ?? 0, rest(what))); const n = Math.min(rest(what), Math.max(0, Math.floor((half) / sizeOf(what)))); m.move(x, P, what, n); half -= n * sizeOf(what); m.store(x, t.from, rooms, what, rest(what)); }
       for (const k in x.holds) if (k !== 'gold' && !(k in PRICE)) m.store(x, t.from, rooms, k as Good, x.holds[k as Good]!); m.good(x, P, 'gold', Math.min(inGold(x), fitsIn(P, 'gold')));
       const net = worth(t.sell) - worth(t.buy); const some = worth(t.sell) + worth(t.buy) > 0; const key = !worth(t.sell) ? 'back-bought' : !worth(t.buy) ? 'back-sold' : net > 0 ? 'back' : net < 0 ? 'back-paid' : 'back-even'; const { name } = w.towns[t.to] ?? { name: '' };
-      return [...m.out, change(w, x.id, null), ...(some ? [{ do: 'news', weight: 1, who: [p.id], at: P.at, land: P.land, say: say(key, { name: p.name, town: name, sold: told(t.sell), bought: told(t.buy), n: Math.abs(net) }) } satisfies Effect] : [])];
+      return [...m.out, change(w, x.id, null), ...(some ? [{ do: 'news', weight: 2, who: [p.id], at: P.at, land: P.land, say: say(key, { name: p.name, town: name, sold: told(t.sell), bought: told(t.buy), n: Math.abs(net) }) } satisfies Effect] : [])];
     }
     case 'trade/rest': { const there = Q && (!P || apart2(Q.at, placeOf(w, p)) < apart2(P.at, placeOf(w, p))); return [change(w, x.id, { ...t, rest: there ? 2 : 1 }), ...(there ? [{ do: 'stay', who: p.id, town: t.to } satisfies Effect] : [])]; }
     case 'trade/turn': return [change(w, x.id, { ...t, is: 'home', sell: {}, buy: {} })];
