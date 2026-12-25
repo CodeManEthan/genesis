@@ -41,7 +41,7 @@ Code is named by file and line at `9912cee`. **Tried** means that it was measure
 
 ```ts
 /** One step of what somebody was told: the cell, and what to do there. Without `act`: go there. */
-interface Told { at: Cell; act?: Kind; on?: ThingId | PersonId; data?: number; what?: Good }
+interface Told { at: Cell; act?: Kind; on?: ThingId | PersonId; data?: number; what?: Good; is?: 'can' | 'handed' } // is: found possible on arriving; handed on to another part
 interface Stand {                 // in the slice of `lead`, by the one who was told
   who: PersonId[];                // one alone, or a leader and all who go with them
   land: LandId; at: Cell;         // the spot
@@ -192,7 +192,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 | Enter; Space | A tap; a hold, at the cross. In a list the arrows go up and down |
 | Tab, Shift Tab | The next person in the view |
 | 1 to 4 | The choices in the strip |
-| T, L, B, F, Escape | Add a step, back to daily routine, Build, the next one with a flag, back |
+| T, M, L, B, F, Escape | Add a step, Make, back to daily routine, Build, the next one with a flag, back |
 
 ## 3. The view
 
@@ -255,7 +255,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 
 **What a fight costs.** (Tried, 40 valleys each, health 10.) He is brought down in 40 of 40, within about a minute, half of it for making the spear. Somebody new loses 1 health in the middle and 4 at worst, somebody experienced none, and 1 at worst. With 7 health or more, rested and not adventurous, it cannot fail: whoever has a spear leaves him dizzy even when he runs into them, so four charges are always four thrusts, and skill only changes what it costs. With 5 health somebody new brings him down in 29 of 40, with 4 in 9, and breaks off in the others.
 
-One charge takes 1 to 3 (`costs`, `boar/rules.ts:73`: 1, one more when worn, one more for the adventurous). `hearts` is the smaller of four charges and what leaves them 3, in whole charges. The part keeps to it: **they break off while he is dizzy or stands, before the charge that would cost more than was shown.** Then they go home. Whoever cannot afford one charge gets the button in grey: "Ash has to get well first." In a fight this price is what counts, and not the 4 at which other orders end: somebody may come out of it with 3, and then the order is over and they go home. Once in each fight a good hunter with a spear close by takes 1 off a charge (`turned`, `boar/rules.ts:117`); the button does not count on it. So a fight with the boar can hurt and cannot kill. Whether it should be so is the third question below. The wolf hunt is as it is now: its button may say "one falls", and whoever falls has the others beside them.
+One charge takes 1 to 3 (`costs`, `boar/rules.ts:73`: 1, one more when worn, one more for the adventurous). `hearts` is the smaller of four charges and what leaves them 3, in whole charges. The part keeps to it: **they break off while he is dizzy or stands, before the charge that would cost more than was shown.** Then they go home. Whoever cannot afford one charge gets the button in grey: "Ash has to get well first." In a fight this price is what counts, and not the 4 at which other orders end: somebody may come out of it with 3, and then the order is over and they go home. Once in each fight a good hunter with a spear close by takes 1 off a charge (`turned`, `boar/rules.ts:118`); the button does not count on it. So a fight with the boar can hurt and cannot kill. Whether it should be so is the third question below. The wolf hunt is as it is now: its button may say "one falls", and whoever falls has the others beside them.
 
 **The adventurous go on through the night.** From level 5 on (`goesFar` in the skills) they do not turn round at dusk while the step they are at is a plain "go there", and they set out at night as well when they are told to; the group they lead goes with them. Whoever sends them can see it beforehand: the strip says "Goes on through the night" when the way will last past dusk, or it is dark already. They tie a torch first when they have a stick. Once they are there it is over, and dusk is for them as for everybody. Where their way or its end lies on the wolves' bank after 17, the tap opens the choice that says what can happen there, as for anybody. The skills know such a walk by a plan of `hands` with `hands/tap` (`pressesOn`, `core.ts:450` there). A tap is a plan of `lead` here, so it is asked like this instead: a `Stand` whose first step has no `act`, and `goesFar`. Four places ask it: `dusk` in `lead`, which then leaves them alone; `keepsUp`, which has to know a `Stand` of one; the choice of who sits up in `night` (`sitters`, `night/rules.ts:358` there), which knows only `pressesOn`; and the core, when it asks for a tap at night whether it waits until 6. `presses`, the same rule for a squad, reads the step in place of the order `go`.
 
@@ -340,12 +340,12 @@ All of it, one row each, with who does it now and how it is told: [acts.md](acts
 | `lead` | One person's `Stand`, steps, area, dusk, ends; the acts `lead/ask` and `lead/did`. Entries: `lead/order` `{ who, steps, add }`, `lead/free` `{ who }`, `lead/stay` `{ who, on }`, `lead/join` `{ who, leader }`. `raise`, `part` and `over` stay, `muster` too. **Out in the end:** `lead/come`, `with`, `send`. `yes`, `not-yet`, `no-more` and the question go with the skills, where who may lead no longer hangs on having said yes |
 | `work` | Its list can be asked for an area: `within(spot)`. What a steered one carries: out. `work/yard`: out |
 | `night` | Leaves the dusk of whoever has an order to `lead`, with the sticks and the fire for a night outside: the exceptions at `night/rules.ts:287`, `:326` and `:331` stay. A fire for a camp in the water looks for a dry cell |
-| `life`, `homes` | Meals at the hour for everybody; goals by the camp; buttons that go, by [acts.md](acts.md) |
-| `boar`, `wolves`, `deer` | The fight, the hunt and the growl as in section 5; a reason for bare hands |
+| `life`, `homes` | Meals at the hour for everybody; goals by the camp; buttons that go, by [acts.md](acts.md). `life/gift`, section 4. `homes/plan` takes basket and cart |
+| `boar`, `wolves`, `deer` | The fight, the hunt and the growl as in section 5; a reason for bare hands. `wolves`: the bites of an hour one by one (section 1) |
 | `river` | A choice at the raft, "Ride over"; whoever has an order does not wait two hours on the other side; `me` is `e.who`; the crossing counts for anybody |
 | `family`, `jobs`, `hands`, `traits` | `me` is `e.who`; news weights. Whoever has just been found goes along by `lead/join` and no longer by `lead/come` (`family/rules.ts:134`) |
 | `page` | **Deleted:** the ring, the thumb and the finger that walk, `headToward`, `steady.ts`, the squares and "More", the gold marker, "Playing X now", "Back to X", "How to walk", "Who to play". **Changed:** `engine.ts` picks and tells, `frame.ts` draws flags, area, steps and faces at the edge, `Buttons.tsx` is the strip and the list, `tips.ts` is the lines of section 4, `placing.ts` goes with the marks by hand. `BuildMode.tsx` opens at a spot and counts the stores of the nearest town. **Untouched:** `way.ts` (it paints roads), the plan |
-| `/catalog` | The flag; the question mark; the ring of the area and of home; numbers; the face at the edge with its one sign; the lifted hand; the edge of the boar's ground. In the same change that draws them |
+| `/catalog` | The flag; the question mark; the parcel; what the button says when somebody can die; the ring of the area and of home; numbers; the face at the edge with its one sign; the lifted hand; the edge of the boar's ground. In the same change that draws them |
 
 ### Documents
 
@@ -373,7 +373,7 @@ Each step leaves a whole game that is played before the next.
 | **1a** | `lead`: one person's order, steps, area, dusk, ends. `who` on entries, and a far land brought up to now for it | The page as it is, one still played, and on the card of the other: "Go there", "Back to daily routine" | 1b |
 | **1b** | `choicesAt`, what is needed first, and the reasons each part owes | The buttons of today, as before. The check asks every kind of thing from afar | 1a |
 | **1c** | Danger by themselves: the fight, the hunt and the growl; news weights; the crossing | On the card of the one who is not played: "Fight him", "Hunt it". The played one fights by hand as before (`core.ts:539` lets nobody plan for them) | Nothing: it needs 1a and 1b |
-| **2** | The page: view, pick, tap, hold, strip, steps, flags, first ten minutes. `near` by `looks`, and a new game begins with `world/look`. Nobody is steered, and the five old entries do nothing. Old saves. Taking somebody along, telling a group, "Only Ash" | **The new game, whole**, squads included. The five valleys by touch, two fresh players | Not to be split in two games. View and strip can be two people's work |
+| **2** | The page: view, pick, tap, hold, strip, steps, flags, first ten minutes. `near` by `looks`, and a new game begins with `world/look`. Nobody is steered, and the five old entries do nothing. Old saves. Taking somebody along, telling a group, "Only Ash". Make from the strip, the gift, basket and cart on the plan | **The new game, whole**, squads included. The five valleys by touch, two fresh players | Not to be split in two games. View and strip can be two people's work |
 | **3** | "Take more along", leaders over leaders; faces at the edge; the flag button; the wide view | Two groups out at once, one hurt out of sight | 4 |
 | **4** | Taking out what is dead: `take`, `letGo`, `read`, `beside` and the old fields of `Stand`, `steady`, the buttons. The documents | The same game. The lines that are gone are counted | 3, in other files |
 
