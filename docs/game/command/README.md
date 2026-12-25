@@ -44,7 +44,9 @@ interface Stand {                 // in the slice of `lead`, by the one who was 
   what?: Good; from?: ThingId; to?: ThingId; // for 'carry', as today
   until: Tick;                    // 0: until they are let go
   night: 0 | 1;                   // 1 only while a step is done that can only be done in the dark: no button sets it
-  rests: 0 | 1; well: number; put?: number; with?: PersonId; // as today. `with`: whose group they go back to
+  rests: 0 | 1; well: number; put?: number; with?: PersonId; // as today
+  back?: PersonId;                // one alone who was told apart from their group: whose it is
+  most?: number;                  // from the skills: how many stay with a leader past what the level gives
 }
 ```
 
@@ -52,7 +54,7 @@ Gone from it in the end: `said`, `amid`, `had`, `still`, `was`, `act`, and the o
 
 **What stops one alone today, all in `lead/rules.ts`:** `passOn` (`:376-385`) deletes a `Stand` without a squad at the next full hour; `next` (`:370`) and `look` (`:419`) ask for a squad; `call` (`:361`), `harmed`, `over`, `apart` and `finish` take only bands of squads. Each gets a branch for `who.length === 1`. The core needs none: no squad is made.
 
-**How a step is done.** `next` can only give a plan. So a step is: go there, do the act, and last `lead/did`, an act of 0 ticks. Its `done` asks the offer again, sends an entry by `ask` where the offer has one, takes the step off `then` and begins the next. It is the same near and far, and no step is given twice within one far hour. `lead` finds the parts through `parts/all.ts`, as `offers.ts` does.
+**How a step is done.** `next` can only give a plan, so a step is two of them, held together by two acts of 0 ticks. First: go there, then `lead/ask`. It asks the offer again, now that they stand there, and either marks the step as possible or drops it with its reason. Second: the act itself, then `lead/did`, which marks it as done; or, where the offer sends an entry, that entry by `ask`. **The step comes off `then` only when `lead.next` is asked the next time**, which is when the plan has ended, another part's plan included, so no flag goes down while the building has only begun. A step whose plan is gone without a mark has failed: `pause` puts a short wait in place of a whole plan that cannot go on (`core.ts:809`, `:818`), and without this rule the same step would be given for ever. It is the same near and far. `lead` finds the parts through `parts/all.ts`, as `offers.ts` does.
 
 | | Daily routine | Under command |
 | --- | --- | --- |
@@ -62,7 +64,7 @@ Gone from it in the end: `said`, `amid`, `had`, `still`, `was`, `act`, and the o
 | **What they do there** | Their own | The last thing told, if there is more of it: told to cut a tree, they go on cutting. After a plain "go there": the camp's own list, only what lies inside the area. So a hunter hunts, a builder builds a mark that is there. Nothing for them: berries, sticks, trees, else they sit, and the strip says "Nothing to do here" |
 | **What they gather** | Into the stores | Into a store or a mark inside the area. Else on **one heap at the spot, up to 16 pieces of wood's room** (`ROOM.rough`). It is their town's, so others fetch it. They take full arms along when they go home. When it is full, they bring it home themselves, an armful at a time, on the same bank and while there is room for it, and come back |
 
-A **hunt** follows its animal out of the area, on that bank, until it is got or it gets dark, and brings the meat home.
+A **hunt** follows its animal out of the area, on that bank, until it is got or it is time to go home, and brings the meat home. **A full heap over the river**, with no dry way home, stays there: the strip says "The heap is full", and then they do sit.
 
 **The picked line "keep busy by their own kind of work" is kept for a plain "go there" and changed after a job.** Somebody told to cut one tree would otherwise go off to pick berries. (Tried: on their own kind of work 40 people of 40 only picked berries.) Bringing the full heap home is new and not tried: in the trial a feller with a full heap sat for 54 to 64% of the day, and that is the standing still nobody wants.
 
@@ -73,8 +75,8 @@ A **hunt** follows its animal out of the area, on that bank, until it is got or 
 | Food | Not eaten today (`ate`), and at 15 o'clock nothing to eat in the arms or within 14 cells, or `hunger` 1 or more: home to eat, if there is food; else berries where they are | `lead` gives the walk, `life` the meal |
 | Water | Once a day, as everybody | `homes` |
 | Dark, on a bank that is quiet | Home, by the reckoning `lead` has for squads today (`dusk`, `:444`): `rests` is 1 until 6, and until then `lead` gives them nothing, so nobody walks to and fro. No dry way home: they stay, and see to a fire as below | `lead` |
-| **Dark, where wolves roam** (`threatens`) | They are back over the water by 17, wading if there is no other way: wet for 800 ticks by day, so dry before dark. Only with "Stay here" do they spend a night there | `lead` |
-| A night outside | Sticks from 15 on and their own fire burning by 18:45. `night/rules.ts:287` gives sticks only where a town lacks beds; it has to ask whether this person can get to one | `night` |
+| **Dark, where wolves roam** (`threatens`) | They are back over the water by 17, wading if there is no other way: wet for 800 ticks by day, so dry before dark. Only "Stay here", or a job with hearts that needs the dark, keeps them there at night. **This needs a reckoning of its own**: `dusk` and `homeward` know no way through water (`shelter` asks `river.dry`, `lead/rules.ts:333`). It is a way that may use the shallows, all but one load laid down first, or the raft when it lies on their side | `lead` |
+| A night outside | Sticks from 15 on and their own fire burning by 18:45. `night/rules.ts:287` cannot do it: it leaves out whoever has a plan of `lead`, whoever is in a squad, and every town with beds. So `lead` gives the sticks and the fire itself, as it gives the way home | `lead` |
 | Cold, wet | To the nearest fire or roof, as everybody | `night` |
 | Somebody is down | Whoever is nearest and free goes, under command or not | `life` |
 | A growl | To the nearest light or roof; without one they light what they have | `wolves`, new, for everybody |
@@ -86,14 +88,14 @@ A **hunt** follows its animal out of the area, on that bank, until it is got or 
 | "Back to daily routine" | `lead/free` | `lead` |
 | **The next morning** | At 6, when `until` has come and no step is left. `until` is the next 6 o'clock that is at least 6 hours off. Every new order sets it anew | `lead` |
 | **A job done at home** | The last step was a job, not a plain "go there", and the spot is within 10 cells of `heartOf` their town: they go back to their routine at once | `lead` |
-| The two have met | Whatever brought them together is done | `life` |
+| The two have met | That step is done. When it was the last one, so is the order | `life` |
 | Hurt | `health` falls to 4 or less while under it, or they are down. They go home. One line says it | `lead` |
 | They join a group, or move to another town | | `lead`, `homes` |
 
 - **The next morning** is one constant in `lead`: `const MORNING = 1`. At 0 every `until` is 0, and that is the other answer. "Stay here" in the strip writes 0 for that one person, either way. **Kept, because tried:** forgotten for three days, nobody is hungry or down with it, and the house of a camp of two stands in 40 or 36 of 40 valleys, at worst three hours later than with nobody sent. Without it, in 23 or in none, and in none of 37 from the far bank.
 - **A job done at home** is added. Tried: staying under command until morning, the house was later in all 40 valleys, and the one who had helped sat for 67% of the day. **Away they stay, at home they go on with their day.** So that this is no surprise, home has its own ring on the ground while somebody is picked, and the strip says beforehand which it will be: "then stays there", or "then back to daily routine". "Stay here" makes it the first at home too: they go on cutting.
-- **"Stay here" where wolves roam has hearts** and says "Wolves. Ash can be hurt here at night."
-- **While the game is closed** all this goes on by the hour, but nobody spends a night where wolves roam, "Stay here" or not: they come home at dusk and go back at 6. An absence ends at 7 in the morning, so whoever was not told to stay is home again.
+- **"Stay here" where wolves roam has hearts**: all but 4 of what they have, since at 4 the order ends. It says "Wolves. Ash can be hurt here at night." Whoever is hurt there in the dark stays by the fire until light, or until somebody fetches them, and does not run home through the night.
+- **While the game is closed** all this goes on by the hour, but nobody spends a night where wolves roam, "Stay here" or not: they come home at dusk and go back at 6. When the game is closed at night, whoever is there counts as home from the first hour on. An absence ends at 7 in the morning, so whoever was not told to stay is home again.
 - **Another land:** whoever is told into one has `until` 0. Nobody walks half a day back because it is 6 o'clock.
 
 **How it is shown.** A small flag over the head, on a white disc, in the close view and in the wide one. That is the only sign, but for a question mark in its place when something could not be done. While somebody is picked the area is a thin ring of dashes on the ground, their spot a flag, and their steps small numbers. Nobody else's are shown.
@@ -120,17 +122,17 @@ It asks `offersOf` for a copy of the person on up to six cells beside the target
 
 Each part owes a reason instead of silence for its own things: deer, boar, den, trunk, heap and fire give an offer with `whyNot` where they give none today.
 
-**Arriving, the offer is asked again** (`lead/did`). If it cannot be done any more, that step is left out, the next one begins, and a question mark stands in place of the flag until they are picked. The strip then says why. The same when a walk stops short.
+**Arriving, the offer is asked again** (`lead/ask`). If it cannot be done any more, that step is left out, the next one begins, and a question mark stands in place of the flag until they are picked. The strip then says why. The same when a walk stops short.
 
 ### What a finger does
 
 | | Nobody picked | Somebody picked |
 | --- | --- | --- |
-| **Tap a person** | Picks them: they look up, an outline, the strip at the bottom | Picks that one instead. The same one again: lets the picking go, and never the order |
+| **Tap a person** | Picks them: they look up, an outline, the strip at the bottom. Whoever is out with a group picks the group (section 9) | Picks that one instead. The same one again: lets the picking go, and never the order |
 | **Tap the ground** | Nothing happens to anybody. The two or three nearest people light up for a moment, and the line says "Tap somebody first" | They go there |
 | **Tap a tree, an animal, a thing** | Its name, and what it is good for | They go there. The choices for it stand in the strip as buttons; one press makes it a job |
 | **Tap a building, a store, a sign** | Its card: what is in it, who sleeps there, "keep this much" | The same card, with the choices for the one who is picked on it. **Nobody is sent until one is pressed:** a look into the basket must not cost somebody their steps |
-| **Tap the other bank** | As the ground | They go, by the way that is open. The strip says "gets wet" when they have to wade, and "back by evening" where wolves roam |
+| **Tap the other bank** | As the ground | They go, by the way that is open. The strip says "gets wet" when they have to wade, and "back by evening" where wolves roam. **There, from 15 o'clock on, a tap sends nobody.** It opens one choice, "Stay here", with its hearts |
 | **Tap a place in another land** | As the ground | They go, and stay until told otherwise |
 | **Tap where it is dangerous** | As the ground | Does **not** send them. The choices open as with a hold, so that the price is seen. The boar's ground has a clear edge while somebody is picked: the fresh player walked over it three times without knowing |
 | **Hold, 400 ms** | On land: "Build here", which opens the plan at that spot. On a person: picks them, and their card opens. On a thing: its card | A small list opens there: at most four choices, the rest behind "More" |
@@ -141,7 +143,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 
 - **A hold is a short cut and never the only way.** Whatever it opens is in the strip after a tap. The list opens above the finger and lifting it presses nothing. (Tried: the first build of the trial pressed a choice on lifting.) The strip says "Hold on something to choose" until it has been done twice: the fresh player learnt it there, and liked it best.
 - **How big a person is to a finger.** At least 44 pixels wide and high, from the feet to over the head, whatever the zoom and however they bend. The nearest wins; before the ground, if the tap is within that square. (Tried: 32 of 100 taps at the feet missed at zoom 1.)
-- **The strip** is one row, 64 pixels: face, name, "Daily routine" or "Under your command" with what they are at, and "Add a step", "Stay here", "Back to daily routine", each a picture with its words under it; the last two only while under command. The face opens the card. Choices are a second row while there are any. The view slides up when the strip would cover whoever is picked. No button ever moves because a message came.
+- **The strip** is two rows, 56 pixels each, words above and buttons below: face, name, "Daily routine" or "Under your command" with what they are at, and "Add a step", "Stay here", "Back to daily routine", each a picture with its words under it; the last two only while under command. The face opens the card. Choices take the place of the buttons while there are any, with "Back to daily routine" at the end. One short remark, like "gets wet", has its place behind the name and never pushes a button. The view slides up when the strip would cover whoever is picked. No button ever moves because a message came.
 - **Letting go** is "Back to daily routine" in the strip. **The pick "one tap on the sign" is replaced by two taps**, the person and the button. The sign is smaller than any button may be; two people side by side have their signs on top of each other; and it would take back an order without a word. A tap on a sign picks its person.
 - **Steps.** "Add a step" is a switch. While it is on, each tap or choice is added, with its number on the ground. It goes off when somebody else is picked, and when the last step is done. (Tried: left on, it spoiled later taps.) With eight, a further one is refused, "That is enough for now", and nothing is lost. With the switch off a new order takes the place of the old ones. A tap on a number takes that step out.
 - **Several at once** is a group, picked and told as one: two people, or a leader and theirs. Picking many with a lasso is left out: it does not come for free.
@@ -211,7 +213,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 | **Boar** | Goes round his ground, as now | A plain tap on his ground opens the choices. A way that leads over it goes round (`boar.round`), else stops on the grass (`boar.before`). A job on it has hearts |
 | **A fight** | Never | "Fight him", 4 thrusts (`HITS`). The part leads them as `hunts` leads a hunter to a deer: in, stand by a tree, step behind it as he scrapes, thrust while he is dizzy. Whether they step aside in time goes by their level as a hunter, through `pickOf` |
 | **Wolves** | Not on that bank in the dark, as now. At a growl to light or roof | The same: back over the water by 17. Only "Stay here" spends a night there, and it has hearts. Smoke and hunt: with hearts, only with enough people, as now |
-| **Dark** | Home, a torch, or a fire. As now | Home, by `lead`'s own reckoning (section 1). No button sends anybody through the dark. A step that needs it, like shutting the den, waits for it by a fire |
+| **Dark** | Home, a torch, or a fire. As now | Home, by `lead`'s own reckoning (section 1). A plain tap sends nobody through the dark. The one job that needs it, shutting the den, has hearts and waits for the dark by a fire |
 | **Cold, wet** | To a fire. As now | The same. They cross water by day only, once out and once back, unless a step says otherwise |
 | **Hunger** | Eats at home | Goes home for it, section 1 |
 | **Down** | The nearest free person fetches them | The same, and that person may be one with a flag, who comes back to it. No game ends with one person: only their order does |
@@ -249,7 +251,7 @@ All of it, one row each, with who does it now and how it is told: [acts.md](acts
 ## 8. Old saves and old logs
 
 - **A save with somebody steered opens.** `by` is null and `mask` 0 for everybody. **That person has their daily routine** and finishes the piece of work they were at. The page opens with the view on them and with them picked, and one line says it: "Everybody lives their own life now. Tap somebody to tell them what to do."
-- **The rules of `lead` go up twice**, once with step 1a for the new shape of `Stand`, and once with step 2, when nobody is steered any more. The skills have taken version 3, so these are 4 and 5.
+- **The rules of `lead` go up twice.** Step 1a only adds fields to `Stand`. Step 2, when nobody is steered any more, turns the old orders into the new ones: not sooner, since `read` goes on writing them until then. The skills have taken version 3, so these are 4 and 5.
 - `looks` gets the land they were in.
 - **A squad keeps its `Stand`.** `fell`, `forage` and `carry` go on. `go`, `hold` and `act` become `own` at the same spot, until the next morning. `none` stays `none`: a group with no order, each with their daily routine. Only the squad of somebody who may not lead it is dissolved.
 - `Person.by` and `Person.mask` stay in the saved form, null and 0, because the order of `KEYS` (`save.ts:21`) must not change.
@@ -258,11 +260,11 @@ All of it, one row each, with who does it now and how it is told: [acts.md](acts
 
 ## 9. Leaders and squads
 
-- **The same finger, the same entry, the same `Stand`.** Tap a leader, their banner in the wide view, or anybody in the group, then the ground or a choice. All go. The strip says "Wren and 11 others". A leader is told nothing differently, and that is the whole of it.
-- **Two people are a group as well.** Anybody can take one along ("Take Ash along"). More need a leader, and how many goes by `lead`'s own rule. The strip of a leader has "Take more along" (`lead/raise`).
+- **The same finger, the same entry, the same `Stand`.** Tap a leader, their banner in the wide view, or anybody who is out with them, then the ground or a choice. All go. **A group without an order is no group to the finger:** then a tap on Ash picks Ash, and a tap on the leader picks the leader with all of them. The strip says "Wren and 11 others". A leader is told nothing differently, and that is the whole of it.
+- **Two people are a group for one order.** Anybody can take one along ("Take Ash along"), and when that order ends the two are on their own again. More need a leader, and how many goes by `lead`'s own rule. The strip of a leader has "Take more along" (`lead/raise`).
 - The group walks as one, and on arriving each works round the spot. "Hold" in the ranks goes: standing in rows was for waiting.
-- **One of them alone.** The strip of a group has "Only Ash" for the one that was tapped. What is told then is for Ash, with a flag of their own. When that order ends, Ash goes back to the group: `Stand.with` says whose it is. "On their own again" on Ash's card is for good.
-- **In the morning** the order ends as for one person, and the group stays a group: `do` is `none`, everybody has their daily routine, and the next order calls them together. With "Stay here" the leader calls them at 6, as today.
+- **One of them alone.** The strip of a group has "Only Ash" for the one that was tapped. What is told then is for Ash, with a flag of their own. When that order ends, Ash goes back to the group: `Stand.back` says whose it is. (`with` is taken: `call` and `passOn` read it as the leader above this one, `lead/rules.ts:360`, `:379`.) "On their own again" on Ash's card is for good.
+- **In the morning** the order ends as for one person, and a leader's group stays a group: `do` is `none`, everybody has their daily routine, and the next order calls them together. With "Stay here" the leader calls them at 6, as today.
 - **Somebody is hurt:** the group goes home, as today.
 - **Fights:** the leader is told, with the price for each of them, and those with spears within 12 cells join, as now.
 - **A leader over leaders** is one order down the line, as now.
@@ -284,13 +286,13 @@ All of it, one row each, with who does it now and how it is told: [acts.md](acts
 
 | | |
 | --- | --- |
-| `lead` | One person's `Stand`, steps, area, dusk, ends; the act `lead/did`. Entries: `lead/order` `{ who, steps, add }`, `lead/free` `{ who }`, `lead/stay` `{ who, on }`, `lead/join` `{ who, leader }`. `raise`, `part` and `over` stay, `muster` too. **Out in the end:** `lead/come`, `with`, `send`. `yes`, `not-yet`, `no-more` and the question go with the skills, where who may lead no longer hangs on having said yes |
+| `lead` | One person's `Stand`, steps, area, dusk, ends; the acts `lead/ask` and `lead/did`. Entries: `lead/order` `{ who, steps, add }`, `lead/free` `{ who }`, `lead/stay` `{ who, on }`, `lead/join` `{ who, leader }`. `raise`, `part` and `over` stay, `muster` too. **Out in the end:** `lead/come`, `with`, `send`. `yes`, `not-yet`, `no-more` and the question go with the skills, where who may lead no longer hangs on having said yes |
 | `work` | Its list can be asked for an area: `within(spot)`. What a steered one carries: out. `work/yard`: out |
-| `night` | Leaves the dusk of whoever has an order to `lead`: the exceptions at `night/rules.ts:326` and `:331` stay. `:287` gives sticks to whoever cannot reach a bed. A fire for a camp in the water looks for a dry cell |
+| `night` | Leaves the dusk of whoever has an order to `lead`, with the sticks and the fire for a night outside: the exceptions at `night/rules.ts:287`, `:326` and `:331` stay. A fire for a camp in the water looks for a dry cell |
 | `life`, `homes` | Meals at the hour for everybody; goals by the camp; buttons that go, by [acts.md](acts.md) |
 | `boar`, `wolves`, `deer` | The fight, the hunt and the growl as in section 5; a reason for bare hands |
 | `river` | A choice at the raft, "Ride over"; whoever has an order does not wait two hours on the other side; `me` is `e.who`; the crossing counts for anybody |
-| `family`, `jobs`, `hands`, `traits` | `me` is `e.who`; news weights |
+| `family`, `jobs`, `hands`, `traits` | `me` is `e.who`; news weights. Whoever has just been found goes along by `lead/join` and no longer by `lead/come` (`family/rules.ts:134`) |
 | `page` | **Deleted:** the ring, the thumb and the finger that walk, `headToward`, `steady.ts`, the squares and "More", the gold marker, "Playing X now", "Back to X", "How to walk", "Who to play". **Changed:** `engine.ts` picks and tells, `frame.ts` draws flags, area, steps and faces at the edge, `Buttons.tsx` is the strip and the list, `tips.ts` is the lines of section 4, `placing.ts` goes with the marks by hand. `BuildMode.tsx` opens at a spot and counts the stores of the nearest town. **Untouched:** `way.ts` (it paints roads), the plan |
 | `/catalog` | The flag; the question mark; the ring of the area and of home; numbers; the face at the edge with its one sign; the lifted hand; the edge of the boar's ground. In the same change that draws them |
 
@@ -318,10 +320,10 @@ Each step leaves a whole game that is played before the next.
 | --- | --- | --- | --- |
 | **0** | The two faults the trial found: berries behind a house, a camp in the water | Valley 15 and valley 30, ten days | Anything |
 | **1a** | `lead`: one person's order, steps, area, dusk, ends. `who` on entries, and a far land brought up to now for it | The page as it is, one still played, and on the card of the other: "Go there", "Back to daily routine" | 1b |
-| **1b** | `choicesAt`, what is needed first, and the reasons each part owes | The buttons of today, as before. The check asks every kind of thing from afar | 1a, 1c. A job as a step needs both 1a and 1b |
-| **1c** | Danger by themselves: the fight, the hunt and the growl; news weights; the crossing | On the card of the one who is not played: "Fight him", "Hunt it". The played one fights by hand as before (`core.ts:539` lets nobody plan for them) | 1b. Needs 1a |
-| **2** | The page: view, pick, tap, hold, strip, steps, flags, first ten minutes. `near` by `looks`, and a new game begins with `world/look`. Nobody is steered, and the five old entries do nothing. Old saves. Taking somebody along and telling a group | **The new game, whole**, squads included. The five valleys by touch, two fresh players | Not to be split in two games. View and strip can be two people's work |
-| **3** | "Only Ash", "Take more along", leaders over leaders; faces at the edge; the flag button; the wide view | Two groups out at once, one hurt out of sight | 4 |
+| **1b** | `choicesAt`, what is needed first, and the reasons each part owes | The buttons of today, as before. The check asks every kind of thing from afar | 1a |
+| **1c** | Danger by themselves: the fight, the hunt and the growl; news weights; the crossing | On the card of the one who is not played: "Fight him", "Hunt it". The played one fights by hand as before (`core.ts:539` lets nobody plan for them) | Nothing: it needs 1a and 1b |
+| **2** | The page: view, pick, tap, hold, strip, steps, flags, first ten minutes. `near` by `looks`, and a new game begins with `world/look`. Nobody is steered, and the five old entries do nothing. Old saves. Taking somebody along, telling a group, "Only Ash" | **The new game, whole**, squads included. The five valleys by touch, two fresh players | Not to be split in two games. View and strip can be two people's work |
+| **3** | "Take more along", leaders over leaders; faces at the edge; the flag button; the wide view | Two groups out at once, one hurt out of sight | 4 |
 | **4** | Taking out what is dead: `take`, `letGo`, `read`, `beside` and the old fields of `Stand`, `steady`, the buttons. The documents | The same game. The lines that are gone are counted | 3, in other files |
 
 **If the skills land first,** which is likely, this is built on them and gets smaller:
@@ -329,7 +331,7 @@ Each step leaves a whole game that is played before the next.
 - Their `lead` has no question and no list of leaders, and `Stand` is all that is in its slice. How many go along is by level, 1 at level 1, so "anybody can take one along" is already their rule.
 - "Own work" asks `jobs.jobOf`: what the player set, else what the town has given them for now. Whether it was the player's word is `jobs.asked`.
 - Stepping aside and hunting go by levels 1 to 10.
-- `pressesOn` lets the adventurous walk on through the dark by a tap on the ground, and knows it by a plan of `hands` with `hands/tap`. A tap is a plan of `lead` then, so it has to ask for a plain "go there" of `lead` as well. It takes them no further than their price allows: never onto the wolves' bank.
+- `pressesOn` lets the adventurous walk on through the dark after a tap on the ground, and knows it by a plan of `hands` with `hands/tap`. A tap is a plan of `lead` then, and this does **not** carry over: nobody walks into the night without a button that shows its price, and the player could not see why one comes home and the other does not. It goes, and `goesFar` stays.
 - `jobs/aim` loses its steered sender there or here. Their upgrade of old saves runs first, and ours after it.
 
 If this lands first, the skills find the same functions, and only `lead/rules.ts` and its card meet in both. The question in `lead` then stays until they come, since who may lead hangs on it.
@@ -343,13 +345,15 @@ If this lands first, the skills find the same functions, and only `lead/rules.ts
 | Left alone, ten days | Anybody is hungry, hurt, down or dead; the two meet; anything is marked |
 | Told only to meet, and three marks | The basket is not there by 13:00 or the shelter by 19:00 of day 1 in 38, the house by dusk of day 4 in 38. Idle by day is over 10% on days 1 and 2. Anybody is dead |
 | The first ten minutes as in section 4, with one taken away for a tree | The shelter does not stand by dark in 38 |
-| Days 5 to 10, both with a trade, and a wooden store marked | Idle by day is over 50%. Not measured yet: when it fails, section 4 is not finished |
+| Days 5 to 10, both with a trade, and a wooden store marked | Idle by day is over 50% in the first build, over 30% in the end. Not measured yet: until it passes at 30, section 4 is not finished |
 | Meeting | An order for it, or a flag, is left 100 ticks later |
 | Sent and forgotten, three days, both banks, camps of two and six | Hunger over 1, a bite, anybody down. With the morning switch: they are not at their routine by 7, or the house is over 4 hours later than with nobody sent in over 4 valleys |
-| The same with "Stay here", eight days | Anybody is down or dead. A feller is idle for over 40% of the day while trees and room at home are left |
-| "Stay here" on the wolves' bank, the game closed for a week | A bite, or anybody down |
+| The same with "Stay here", eight days | Anybody is down or dead. On the home bank a feller is idle for over 40% of the day while trees and room at home are left |
+| "Stay here" on the wolves' bank, the game closed for a week, at noon and at midnight | A bite, or anybody down |
 | Under command, by day | Work is begun over 10 cells from the spot, or with no dry way from it (valleys 29 and 37 have water inside the ten cells). Over 25% idle in woods with trees left, on the first day |
-| On the wolves' bank without "Stay here" | Anybody is there after 17:30, or still wet at dark |
+| On the wolves' bank, with neither "Stay here" nor a job with hearts that needs the dark | Anybody is there after 17:30, or still wet at dark; the same on a day of high water, and for whoever came by raft |
+| A step that worked, one that failed on the way, one that failed at the place | The first shows a question mark; one of the others is tried again, or stops the steps after it |
+| A step that another part carries out, like building | The flag goes down before the work has ended |
 | A job at home | They are not back at their routine within 100 ticks |
 | A ninth step | It is taken, or one of the eight is lost |
 | Danger, every kind, both modes | Anybody loses health to an animal without an entry that showed hearts. A fight takes more than the button said, or leaves anybody under health 3 |

@@ -48,7 +48,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | Smoke out the den, hunt them | Only who is told, with enough people along | Hold on the den. Grey says "Needs two people" or "Needs three with spears" |
 | Lay wood down where a watch fire is to stand, `wolves/lay` | A step of the watch fires (`wolves/rules.ts:356`) | Nothing to press |
 | Fell the great trees of that wood, once it is quiet, `wolves/fell` | Alone when the town lacks wood, as now (`:359`). Told, anybody | Hold on the tree: "Cut it down" |
-| Close the den by night | Only who is told | Hold on the den: "Shut it in". They wait nearby in the light until it is dark enough |
+| Close the den by night | Only who is told | Hold on the den: "Shut it in", with hearts. They wait nearby in the light until it is dark enough |
 | **Night** | | |
 | Tie a torch, put it out | Alone, before walking in the dark. When a step needs one, for them or for the one who helps, it is tied first, by day as well | Nothing to press. `night/torch`, `sticks` and `douse` go as buttons |
 | Lamp posts: set one, feed it with wood, put it out | Setting: plan, by whoever is free. Feeding: alone, oil or wood | Plan, a piece called "Lamp". Putting one out goes; take it down instead |
@@ -56,7 +56,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | Fell the tall tree across the narrows | Only who is told | Hold on that tree: "Fell it across" |
 | Drag a trunk to the water, roll it off again | Only who is told | Hold on the trunk |
 | Begin a raft or a bridge | Only who is told. Others carry on alone, as now | Hold on the landing: "Tie a raft". On the narrows: "Build a bridge", grey for want of a master |
-| Ride the raft, row the boat | Only who is told | Hold on the raft or the boat: "Ride over". The next tap or step says where to. No way that people look for knows a raft (`river` moves them), and it stays so: a tap on the other bank means wading or a dry way. Whoever has an order is not kept waiting for two hours on the other side (`river/rules.ts:255`, `:266`), and nobody with an order is taken along by chance (`goers`, `:102-111`) |
+| Ride the raft, row the boat | Only who is told | Hold on the raft or the boat: "Ride over". The next tap or step says where to. No way that people look for knows a raft (`river` moves them), and it stays so: a tap on the other bank means wading or a dry way. Whoever has an order is not kept waiting for two hours on the other side (`river/rules.ts:255`, `:266`), and nobody with an order is taken along by chance (`goers`, `:105-114`). The raft they came by is their way back, and nobody else takes it over until they are home: on a day of high water nobody could wade |
 | Cut withies, `river/withies` | A step of the raft | Nothing to press |
 | Lay down what is in the arms before wading, `river/lay-down` | A step before wading, when it is more than one load | Nothing to press |
 | Stow goods in the boat | A part of bringing something over | |
@@ -113,6 +113,6 @@ What each asks after this. Outside the page there are 255 lines. By what is left
 | `lead/rules.ts:248-316`, `423-427`, `517-521` (`doing`, `leftOff`, `beside`, `workOf`, `read`) | What a steered leader does with their own hands, and what the others copy from it | **Deleted.** An order is given, never read off |
 | `lead/rules.ts:534` `keepsUp` | The leader is steered and up, or `night` is 1 | `night` is 1, which only a step that needs the dark sets, and no button |
 | `night/rules.ts:326`, `331` | Nobody with a plan of `lead` or in a squad is called in before dark | Stays: `lead` calls in whoever has an order, one or many, by its own reckoning (`dusk`). The one place where this could go wrong is somebody with an order and a plan of another part, so both ask for a `Stand` and not for the plan |
-| `night/rules.ts:287` | Sticks for a fire only where the town lacks beds | Also for whoever has an order and cannot get to a bed |
+| `night/rules.ts:287` | Sticks for a fire only where the town lacks beds, and never for whoever has a plan of `lead` or is in a squad | Stays: `lead` gives sticks and fire to whoever has an order and cannot get to a bed |
 | `work/claims.ts:20-60`, `work/slice.ts:7` | What a steered one carries promises nothing | Struck |
 | `page/*`, 35 lines | `me()` | Whoever is picked, which is the page's own business and never in the world |
