@@ -2246,6 +2246,21 @@ New rows are in `iron.check.mjs` and `smith.check.mjs`, in `hands` (how the new 
 
 Every tick with a new road or house sorted the trees by the walk to them and looked the walk up at every comparison, and whether a way goes through the shallows was asked cell by cell. Both look a walk up once now. In 8 valleys, two towns each, 12 days, the world is the same to the byte.
 
+`big`, three runs each in turn on one machine, the middle one, in ms:
+
+| Scene | Before | With iron | Limit |
+| --- | --- | --- | --- |
+| The world of 5,000, a second, half | 7.3 | 6.9 | 4 |
+| The same, 95 in 100 | 26 | 28 | 15 |
+| Closed for 36 hours | 2,598 | 2,418 | 2,500 |
+| 500 in squads by day, 99 in 100 | 4.5 | 5.0 | 4 |
+| A crowd of 100 at work by day, 99 in 100 | 5.1 | 5.7 | 4 |
+| The same in deep night | 3.9 | 3.8 | 4 |
+| 100 in a town with forty marks, 99 in 100 | 4.1 | 4.8 | 4 |
+
+- The town with forty marks is the one that got slower by more than a tenth. At a quiet hour it was 3.5 before and 4.0 with iron, so it went over its limit; after the change above 3.75 and 3.9, and 4.1 and 4.8 in the table. Without the rocks the same code takes 3.2 against 3.3: it is what three more things in the way do to that town, and with the rocks on other cells it is 3.9 to 4.1.
+- `speed`, crowds at night on a phone's screen: 36 to 44 frames a second before and 36 to 42 now with 500 people, 52 and 50 with 100. With the processor slowed four times no scene holds, before or now.
+
 ### Open
 
 - `work`, a house and no store, three people for a week, valley 12: sticks laid by for one evening lie for 38 hours, and the limit is 28. Three rocks take three numbers, so whoever comes later has another number and another day. The fault is older: over 60 valleys 54 pass on the code from before and 55 on this one, and the longest is 137 hours there and 39 here. Looking for laid sticks from twice as far away did not help and was taken out again.
