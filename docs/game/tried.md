@@ -2130,6 +2130,14 @@ Versions of `jobs`, `traits` and `lead`: 3. The rules are in `parts/jobs.md`, `p
 - **What is lost below level 6 is said too.** Whoever is at level 5 and on the way to 6 reads that some of it is lost, as no level drops.
 - **The reason why somebody is not at their work is looked up when the card is open and never kept.** It cannot be out of date, and it takes no room in the save.
 
+### What playing and reading brought to light
+
+Two players who had never seen it went four ways through it by touch: a profession for whoever is played, somebody who reaches level 5 in the night, a hunter at 8 who becomes a builder, and a leader who takes six along. Both got through all four and could say what a change costs and who may lead. What the first did not understand was changed before the second played: how a skill is learned and what level 5 means are said over the choice, *No profession* says where it ends, *How to* has a piece about it. Left as it is: a change is made at the first press, since its price stands on the button; the line in the morning is there for some seconds and then behind the day; whoever sleeps in a house or in a heap is hard to tap.
+
+A reader of the code found that somebody on their way through the night was called off it at 15 and at 19, that a squad could stand all night where the river had come up, that a throw at a deer that was gone taught as much as any, that a group counted as whole an hour after somebody fell, and that a child in an older save became a farmer. Each has a row now.
+
+Eight pictures are in `pictures/skills/`. `node scripts/game/skills-by-hand.mjs touch 10` and `keys 3` play the four ways.
+
 ### Rows that changed
 
 | Row | Before | Now | It still catches |
