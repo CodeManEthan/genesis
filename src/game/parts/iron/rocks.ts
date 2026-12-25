@@ -17,12 +17,12 @@ const AROUND = [0, 1, -1, WIDE, -WIDE, WIDE + 1, WIDE - 1, 1 - WIDE, -WIDE - 1] 
 /** The cells to stand on at a rock: beside it first, then before and behind it. */
 export const besides = (at: Cell): readonly Cell[] => [at - 1, at + 1, at + WIDE, at - WIDE];
 
-const wooded = new WeakMap<Survey, ReadonlySet<Cell>>();
+const wooded = new WeakMap<Survey, Uint8Array>();
 /** Where trees stand or stood, and a cell about them. */
-function treesIn(w: World, land: LandId): ReadonlySet<Cell> { const s = w.lands[land].survey; let k = wooded.get(s); if (!k) { const l = new Set<Cell>(); for (const t of s.trees) for (const d of AROUND) l.add(t[1] + d); wooded.set(s, k = l); } return k; }
+function treesIn(w: World, land: LandId): Uint8Array { const s = w.lands[land].survey; let k = wooded.get(s); if (!k) { k = new Uint8Array(WIDE * HIGH); for (const t of s.trees) for (const d of AROUND) k[t[1] + d] = 1; wooded.set(s, k); } return k; }
 /** Cells within `ROCKS.off` of anything that stands or is marked. */
-function takenIn(w: World, land: LandId, but?: Thing): ReadonlySet<Cell> {
-  const out = new Set<Cell>(); const near = (c: Cell, r: number): void => { for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r) out.add(c + dv * WIDE + du); };
+function takenIn(w: World, land: LandId, but?: Thing): Uint8Array {
+  const out = new Uint8Array(WIDE * HIGH); const near = (c: Cell, r: number): void => { for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r) out[c + dv * WIDE + du] = 1; };
   for (const x of thingsOf(w, land)) if (x !== but && !x.puller && x.kind !== 'hands/heap' && x.kind !== 'hands/lying' && x.kind !== 'deer/deer') for (const c of [...cellsOf(x), x.at, ...(x.shut ?? []), ...(x.way?.cells ?? []), ...(x.door === undefined ? [] : [x.door]), ...(x.kind.startsWith('family/') && x.n.b !== undefined ? [Number(x.n.a), Number(x.n.b), Number(x.n.c)] : [])]) near(c, ROCKS.off); // and where somebody who goes about camps on other days
   for (const c of [...Object.values(w.lands[land].survey.places), ...others.wolves.keeps(w, land)]) near(c, ROCKS.off); return out;
 }
@@ -33,7 +33,7 @@ export function clear(w: World, land: LandId, c: Cell): boolean {
 }
 /** The cells a rock may stand on, by what stands about them. */
 function spots(w: World, land: LandId, but?: Thing): Cell[] {
-  const trees = treesIn(w, land); const taken = takenIn(w, land, but); const out: Cell[] = []; for (let c = 0; c < WIDE * HIGH; c++) if (!trees.has(c) && !taken.has(c) && clear(w, land, c) && !AROUND.some((d) => others.boar.minds(w, land, c + d))) out.push(c); return out;
+  const trees = treesIn(w, land); const taken = takenIn(w, land, but); const out: Cell[] = []; for (let c = 0; c < WIDE * HIGH; c++) if (!trees[c] && !taken[c] && clear(w, land, c) && !AROUND.some((d) => others.boar.minds(w, land, c + d))) out.push(c); return out;
 }
 const rock = (land: LandId, at: Cell): Effect => ({ do: 'thing', kind: 'iron/rock', land, at, more: { shut: [at], n: { left: ROCKS.loads, back: 0 } } });
 
