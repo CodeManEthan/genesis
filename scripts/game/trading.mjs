@@ -23,6 +23,10 @@ export function twoTowns(p, { n = 2, more = 0, food = 40, line = true } = {}) {
   const to = spot(p); if (to === null) return null; const S = p.store(); const t = town(p, to, { n, food }); const X = p.w.things[p.w.towns[t].store]; p.w.towns[T].name = 'Alderford'; if (more) grown(p, more, T, S.at); const cells = lineBetween(p, S.at, X.at); if (!cells) return null; const road = line ? layRoad(p, cells) : null;
   p.put(['homes', { do: 'thing', kind: 'homes/sign', land: L, at: G.stand(p.w, L, S.at + 2), more: { town: T } }]); return { t, S, X, cells, road };
 }
+/** Both towns with water, wood, what they work with, and a cart by the store: nothing keeps anybody at home. The cart of the first. */
+export function stocked(p, { t, S, X }) {
+  const l = [T, t].map((id, i) => { const Y = [S, X][i]; Y.holds = { food: 200, wood: 40 }; Y.tools = [{ what: 'pickaxe', level: 1, left: 60 }]; const at = G.stand(p.w, L, Y.at + 2 * WIDE, 'cart'); p.put(['hands', { do: 'thing', kind: 'hands/cart', land: L, at, more: { town: id, room: G.ROOM.cart, pull: 1, puller: null, holds: {} } }]); return p.w.things[`x${p.w.next - 1}`]; }); return l[0];
+}
 /** What lies in a world at this moment, set as what it began with: `Play.sums` is right from here on. */
 export function counted(p) { const n = {}; for (const g of [...Object.values(p.w.things).map((x) => x.holds), ...Object.values(p.w.people).map((q) => q.load)]) for (const k in g ?? {}) n[k] = (n[k] ?? 0) + g[k]; p.bag.flow = n; return n; }
 /* ---- the sum that must always hold ---- */

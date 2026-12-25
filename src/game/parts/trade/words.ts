@@ -6,6 +6,9 @@ export const text: Record<string, string> = {
   /* the one line above a town's trade, the first that fits */
   'on-road': 'A cart stands on the road', nobody: 'Nobody to send', 'no-cart': 'No cart free', nothing: 'Nothing is for sale', 'no-gold': '{town} has no gold', waiting: 'Waiting for a full load', 'on-way': 'On the way to {town}',
   short: 'Food is short here', little: 'Little is left for the town',
+  /* what somebody does who is on a trip, and the line of news when they are back */
+  'comes-home': 'Bringing the cart home', leaves: 'Leaving the cart here',
+  back: '{name} sold {sold} in {town}, bought {bought}, and brought home {n} gold', 'back-paid': '{name} sold {sold} in {town}, bought {bought}, and paid {n} gold', 'back-even': '{name} sold {sold} in {town} and bought {bought}', 'back-sold': '{name} sold {sold} in {town} for {n} gold', 'back-bought': '{name} bought {bought} in {town} for {n} gold',
   /* while a road is drawn */
   joins: 'Joins {a} and {b}', missing: '{a} and {b}: {n} steps missing', 'missing-1': '{a} and {b}: 1 step missing',
   /* of ten that come in */

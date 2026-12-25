@@ -6,6 +6,7 @@ import { joined } from './joined.ts';
 import { pileOf } from './pile.ts';
 import { MOST, isWare, type Ware } from './price.ts';
 import { sliceOf, type Slice } from './slice.ts';
+import { ended } from './trip.ts';
 
 const NOTHING: Effect[] = [];
 export const pair = (a: TownId, b: TownId): string => (Number(a.slice(1)) < Number(b.slice(1)) ? `${a}|${b}` : `${b}|${a}`);
@@ -59,7 +60,7 @@ export function moved(w: World, l: readonly Moved[], part: PartName | null): Eff
     const pile = n > 0 && pileOf(w, x.town); if (!pile) return; const k = Math.min(n, x.holds?.[what] ?? 0, what === 'gold' ? fitsIn(pile, 'gold') : Math.max(0, fitsIn(pile, what) - Math.ceil((taken[pile.id] ?? 0) / SIZE[what]))); if (k <= 0) return;
     if (what !== 'gold') taken[pile.id] = (taken[pile.id] ?? 0) + k * SIZE[what]; out.push({ do: 'goods', at: x.id, what, n: -k }, { do: 'goods', at: pile.id, what, n: k });
   }
-  const s = mind.after(); if (s || rest.size) out.push({ do: 'slice', value: withRest(s ?? s0, rest), still: 1 }); return out;
+  const s = mind.after() ?? s0; const s1 = part === 'trade' ? s : ended(s, l); if (s1 !== s0 || rest.size) out.push({ do: 'slice', value: withRest(s1, rest), still: 1 }); return out;
 }
 function withRest(s: Slice, rest: ReadonlyMap<string, number>): Slice {
   if (!rest.size) return s; const all = { ...s.rest }; for (const [k, n] of rest) { const [t, what] = k.split('|') as [TownId, Ware]; const of = { ...all[t] }; if (n) of[what] = n; else delete of[what]; if (Object.keys(of).length) all[t] = of; else delete all[t]; }

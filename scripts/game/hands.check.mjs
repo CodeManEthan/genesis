@@ -264,7 +264,7 @@ const worth = (seed) => {
   return { forage: days('hands/forage', null), hunt: days('hunt', null), packed: days('hunt', 'pack'), gathered: days('hands/forage', 'pack') };
 };
 const mean = (l, f) => (l.reduce((n, x) => n + f(x), 0) / l.length).toFixed(2);
-const numbers = () => { const l = Object.entries(G.PARTS).filter(([, x]) => x.part.version).flatMap(([n, x]) => Object.entries(x.part.text).map(([k, t]) => [`${n}/${k}`, t])); const bad = l.find(([, t]) => /\d|\byou\b|\byour\b|founder|hero|\bdays?\b/i.test(t.replace(/\blevel (5|10)\b/g, ''))); /* a level is said as a number, nothing else is */ return bad ? { bad: bad.join(': ') } : { n: l.length }; };
+const numbers = () => { const l = Object.entries(G.PARTS).filter(([, x]) => x.part.version).flatMap(([n, x]) => Object.entries(x.part.text).map(([k, t]) => [`${n}/${k}`, t])); const bad = l.find(([, t]) => /\d|\byou\b|\byour\b|founder|hero|\bdays?\b/i.test(t.replace(/\blevel (5|10)\b|\bof 10\b|: 1 step missing/g, ''))); /* a level, so many of ten and one step are said as numbers, nothing else is */ return bad ? { bad: bad.join(': ') } : { n: l.length }; };
 
 await rows(import.meta.url, [
   ['every offer, sent as the button sends it', 40, buttons, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed`], ['nonsense from a button', 10, nonsense],

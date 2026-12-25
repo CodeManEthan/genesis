@@ -2,10 +2,10 @@
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
 import { Settled, T, mark, spotBy } from './settled.mjs';
 import { oneTown, seenOf } from './one-town.mjs';
-import { Books, counted, grown, layRoad, lineBetween, spot, town, twoTowns } from './trading.mjs';
+import { Books, counted, grown, layRoad, lineBetween, spot, stocked, town, twoTowns } from './trading.mjs';
 
 const { trade } = G.offers; const HANDS = G.PARTS.hands.part ?? G.PARTS.hands; const HOMES = G.PARTS.homes.part ?? G.PARTS.homes; const { GOLD_ROCKS, layOf, part: PART, sliceOf } = G.trade;
-const sent = (p, k, d, by = 'u1') => p.give(k, d, by).run(1); const slice = (p) => JSON.stringify(p.w.slices.trade ?? {});
+const sent = (p, k, d, by = 'u1') => p.give(k, d, by).run(1); const slice = (p) => { const { low: _, ...all } = p.w.slices.trade ?? {}; void _; return JSON.stringify(all); }; // but for since when food is short, which any town has
 const far = (a, b) => Math.sqrt(G.apart2(a, b)); const dist = (p, a, b) => Math.round(G.cost(p.w, L, a, b) / 643); // cells of a straight walk
 const count = counted;
 /* ---- one town, as it was ---- */
@@ -88,7 +88,7 @@ const bridge = (seed) => {
 /* ---- the city's pile ---- */
 const FULL = { wood: 6, stone: 2, food: 4, fish: 4, roast: 4, peat: 2, iron: 2, hide: 4, oil: 1, withies: 3, gold: 50 }; const lying = (x) => JSON.stringify([x.holds, x.tools]);
 const pile = (seed) => {
-  const p = new Settled(seed).met(); const { w } = p; const k = twoTowns(p, { more: 3 }); if (!k) return { none: 1 }; const { t, S, X, road } = k; S.holds = { wood: 20, food: 20, gold: 30 }; X.holds = { food: 40, gold: 700 }; count(p); p.watch(seed % 2 === 0); if (G.thingsOf(w, L, 'trade/pile').length) return { bad: 'a pile before anybody was joined' };
+  const p = new Settled(seed).met(); const { w } = p; const k = twoTowns(p, { more: 3 }); if (!k) return { none: 1 }; const { t, S, X, road } = k; S.holds = { wood: 20, food: 20, gold: 30 }; X.holds = { food: 40, gold: 700 }; for (const town of [T, t]) sent(p, 'trade/gold', { town, n: 0 }); /* nobody goes for more by themselves */ count(p); p.watch(seed % 2 === 0); if (G.thingsOf(w, L, 'trade/pile').length) return { bad: 'a pile before anybody was joined' };
   p.run(2 * HOUR + 20); const [A, B] = [T, t].map((i) => trade.pileOf(w, i)); if (!A || !B || G.thingsOf(w, L, 'trade/pile').length !== 2) return { bad: `${G.thingsOf(w, L, 'trade/pile').length} piles` }; for (const [x, H] of [[A, S], [B, X]]) { if (!G.openAt(w, L, x.at, 'cart') || !G.reach(w, L, x.at, H.at, 'cart') || far(x.at, H.at) > 10 || x.shut || x.room !== G.ROOM.store) return { bad: `a pile ${far(x.at, H.at).toFixed(1)} cells off its store` }; if (G.storesOf(w, x.town).includes(x)) return { bad: 'it is one of the stores' }; }
   p.run(HOUR); if (A.holds.gold !== 30 || S.holds.gold || B.holds.gold !== 640 || X.holds.gold !== 60) return { bad: `gold: ${A.holds.gold} and ${S.holds.gold}, ${B.holds.gold} and ${X.holds.gold}` }; if (trade.goldOf(w, T) !== 30) return { bad: 'its gold is not counted' };
   /* room: half for gold, half for all else */ A.holds = { wood: 40, gold: 30 }; if (G.fitsIn(A, 'wood') || G.fitsIn(A, 'food') || G.toolFits(A) || G.fitsIn(A, 'gold') !== 610) return { bad: 'the halves are not kept apart' }; A.holds = { wood: 39 }; A.tools = [{ what: 'axe', level: 2, left: 5 }, { what: 'axe', level: 2, left: 5 }]; if (G.fitsIn(A, 'wood') || G.toolFits(A)) return { bad: 'tools take no room' }; if (G.fitsIn(B, 'gold')) return { bad: 'more gold goes in than half' }; delete A.tools;
@@ -138,6 +138,57 @@ const digs = (seed) => {
     sent(p, 'trade/gold', { town: t, n: 20 }); bad = live(48); if (bad) return { bad }; const [d, e] = [T, t].map((i) => trade.goldOf(w, i)); if (d !== a || e < 20 || e > 29) return { bad: `${d} and ${e} gold, for 40 and 20` }; for (const x of G.thingsOf(w, L, 'homes/road')) p.put(['homes', { do: 'gone', id: x.id }]); p.run(10 * HOUR); sent(p, 'trade/gold', { town: T, n: 200 }); const had = b.gold; bad = live(24); if (bad) return { bad }; if (b.gold !== had) return { bad: 'they go for gold without a road' }; return { bad: most > 1 ? `${most} of a town are at it` : night ? 'they break it at night' : w.dead.length ? 'somebody died' : null, gold: b.gold }; } finally { b.close(); }
 };
 
+/* ---- the trip ---- */
+const at7 = (p) => { while ((p.w.t % DAY) !== 0) p.run(Math.min(HOUR, DAY - (p.w.t % DAY))); return p; }; // seven in the morning
+const tripsOf = (p) => Object.values(sliceOf(p.w).trips ?? {}); const inStores = (w, t, what) => (what in G.SIZE ? G.stock(w, t)[what] ?? 0 : G.storesOf(w, t).reduce((n, x) => n + (x.tools ?? []).filter((m) => m.what === what && m.level >= 2).length, 0)); const inPile = (w, t, what) => { const x = trade.pileOf(w, t); return what in G.SIZE ? x.holds?.[what] ?? 0 : (x.tools ?? []).filter((m) => m.what === what).length; };
+const news = (w) => w.news.filter((n) => n.say.key.startsWith('trade/back'));
+/** One full load of peat and the axes it brings back: when they go, what changes hands, and the same near and far. */
+const trades = (seed) => {
+  const run = (near) => {
+    const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 4, n: 4, food: 200 }); if (!k) return { none: 1 }; const { w } = p; const { t } = k; const cart = stocked(p, k); const id = cart.id; for (const [town, what, n] of [[t, 'peat', 12], [T, 'axe', 2]]) sent(p, 'trade/buy', { town, what, n }); for (const town of [T, t]) sent(p, 'trade/gold', { town, n: 0 }); at7(p); p.run(HOUR);
+    const A = trade.pileOf(w, T); const B = trade.pileOf(w, t); if (!A || !B) return { bad: 'no piles' }; p.put(['trade', { do: 'goods', at: A.id, what: 'peat', n: 20 }], ['trade', { do: 'goods', at: B.id, what: 'gold', n: 100 }], ['trade', { do: 'goods', at: A.id, what: 'gold', n: 10 }]); for (let i = 0; i < 3; i++) p.put(['trade', { do: 'tool', at: B.id, put: { what: 'axe', level: 2, left: 20 + i } }]); const b = new Books(p); try {
+      const live = (hours) => { for (let i = 0; i < hours * 6; i++) { p.run(100); const x = w.things[id]; if (tripsOf(p).length && tripsOf(p)[0].is !== 'set') { const h = G.hourOf(w.t); from ??= h; if (!x) return 'the cart is gone'; } else if (from !== null) to ??= G.hourOf(w.t); if (tripsOf(p).length > 1) return 'two trips'; if (i % 6 === 5) { const bad = b.bad(); if (bad) return bad; } } return null; }; let from = null; let to = null;
+      p.watch(near); let bad = live(26); if (bad) return { bad }; if (from !== null || tripsOf(p).length || news(w).length) return { bad: 'somebody goes and nobody was picked' }; const who = G.peopleOf(w, T).find((q) => q.id !== p.a && q.id !== p.b).id; sent(p, 'trade/who', { town: T, who, on: 1 }); bad = live(30); if (bad) return { bad };
+      const got = { peat: [inStores(w, t, 'peat'), inPile(w, T, 'peat')], axes: [inStores(w, T, 'axe'), inPile(w, t, 'axe')], gold: [inPile(w, T, 'gold'), inPile(w, t, 'gold')], news: news(w).map((n) => n.say.with), left: tripsOf(p).length, n: news(w).length };
+      return { bad: from === null ? `nobody goes: ${JSON.stringify([trade.says(w, T), w.people[who].plan?.why, w.people[who].hunger, sliceOf(w)])}` : from < 7 || from > 12 || to === null || to > 17 ? `from ${from} to ${to}: ${JSON.stringify(sliceOf(w).trips)} ${JSON.stringify(w.people[who].plan)}` : got.left ? 'the trip is not over' : null, got };
+    } finally { b.close(); }
+  };
+  const a = run(true); if (a.none || a.bad) return a; const c = run(false); if (c.bad) return { bad: `far: ${c.bad}` }; const want = JSON.stringify({ peat: [12, 8], axes: [2, 1], gold: [2, 108] }); for (const { got } of [a, c]) if (JSON.stringify({ peat: got.peat, axes: got.axes, gold: got.gold }) !== want || got.n !== 1) return { bad: `${JSON.stringify(got)}, and not ${want}` }; return {};
+};
+
+/** The world closed and opened again, as the page does it. */
+function reopened(p) { const { save, texts } = G.pack(G.newSave('trade', 'check', p.w).save, p.w); const at = Object.fromEntries(texts.filter(([n]) => /-\d$/.test(n)).map(([n, t]) => [n.at(-1), t])); const o = G.open(JSON.stringify(save), [0, 1, 2].map((k) => at[k] ?? null), G.parts); if (!o.ok) throw new Error(`does not open: ${o.why}`); p.w = o.world; }
+const BREAKS = ['hurt', 'die', 'played', 'sent', 'road', 'shut', 'away', 'opened', 'unloaded', 'nobody'];
+/** Ten trips of a valley, each broken off at a random moment in one of ten ways, near and far in turn. By the second evening after it everything is where it belongs, and every hour the books are right. */
+const broken = (seed) => {
+  let r = seed * 7919 + 13; const rnd = (n) => { r = (r * 1103515245 + 12345) % 2147483648; return Math.floor((r / 2147483648) * n); }; const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 12, n: 4, food: 200 }); if (!k) return { none: 1 }; const { t, cells } = k; const cart = stocked(p, k).id; for (const town of [T, t]) sent(p, 'trade/gold', { town, n: 0 }); at7(p); p.run(HOUR);
+  const pile = (id) => trade.pileOf(p.w, id); if (!pile(T) || !pile(t)) return { bad: 'no piles' }; const lay = (at, what, n) => p.put(['trade', { do: 'goods', at: at.id, what, n }]); lay(pile(T), 'peat', 40); lay(pile(t), 'hide', 36); lay(pile(t), 'gold', 200); const b = new Books(p); let n = 0; const at = {}; const seen = [];
+  const rest = () => { for (const q of G.peopleOf(p.w)) if (q.down === null) p.set(q.id, { fed: 12, hunger: 0 }); for (const x of G.thingsOf(p.w, L, 'homes/barrel')) x.holds = { ...x.holds }; }; const live = (ticks) => { for (let i = 0; i < ticks; i += 100) { p.run(100); if (i % HOUR === 500) { const bad = b.bad(); if (bad) return bad; } } return b.bad(); }; const the = () => { const l = Object.entries(sliceOf(p.w).trips ?? {}); return l[0] ?? null; };
+  const back = (from, to, what, most = 99) => { for (const x of from) { const m = Math.min(most, x?.holds?.[what] ?? 0, G.fitsIn(to, what)); if (m > 0) { lay(x, what, -m); lay(to, what, m); } } };
+  try { for (let i = 0; i < 10; i++) {
+    const how = BREAKS[(i + seed) % 10]; const crew = trade.crewOf(p.w, T); const l = G.peopleOf(p.w, T).filter((q) => q.id !== p.a && q.id !== p.b && q.down === null && !crew.includes(q.id)); for (let m = crew.filter((x) => p.w.people[x].down === null).length; m < 2 && l.length; m++) { const old = trade.crewOf(p.w, T); if (old.length === 3) sent(p, 'trade/who', { town: T, who: old.find((x) => p.w.people[x].down !== null), on: 0 }); sent(p, 'trade/who', { town: T, who: l.shift().id, on: 1 }); }
+    at7(p); /* everything back to where the trip began */ back(G.storesOf(p.w, t), pile(T), 'peat'); back(G.storesOf(p.w, T), pile(t), 'hide'); back([pile(T)], pile(t), 'gold'); /* eighteen and ten more than they have */ for (const [town, what, m] of [[t, 'peat', 18], [T, 'hide', 10]]) sent(p, 'trade/buy', { town, what, n: inStores(p.w, town, what) + m }); rest(); p.watch((i + (seed >> 1)) % 2 === 0);
+    let g = 0; const stage = ['set', 'out', 'out', 'home'][rnd(4)]; const all = ['set', 'out', 'home']; while (!(the() && all.indexOf(the()[1].is) >= all.indexOf(stage)) && g++ < 130) { const bad = live(100); if (bad) return { bad: `${bad}, before ${how}` }; } if (!the()) { seen.push(`${i}: nobody goes, ${JSON.stringify([trade.says(p.w, T), Object.keys(pile(T).holds ?? {})])}`); live(DAY); continue; } p.run(1 + rnd({ set: 200, out: 700, home: 450 }[the()[1].is])); const [id, trip] = the() ?? []; if (id) { n++; at[trip.is] = (at[trip.is] ?? 0) + 1; }
+    const who = trip?.who; const road = () => G.thingsOf(p.w, L, 'homes/road')[0]; const say = `${i}, ${how} while ${trip?.is}`;
+    if (who) switch (how) {
+      case 'hurt': p.put(['life', { do: 'hurt', who, n: 99, how: { key: 'life/fell' } }]); break; case 'die': p.put(['life', { do: 'die', who, how: { key: 'life/fell' } }]); break; case 'played': p.be(who); break; case 'sent': p.put(['lead', { do: 'muster', leader: who, who: [], order: { do: 'go', to: G.placeOf(p.w, p.p(who)) } }]); break;
+      case 'road': p.put(['homes', { do: 'gone', id: road().id }]); break; case 'shut': sent(p, 'trade/road', { a: T, b: t, open: 0 }); break; case 'away': p.away(3 + rnd(20)); break; case 'opened': reopened(p); break; case 'nobody': for (const x of trade.crewOf(p.w, T)) sent(p, 'trade/who', { town: T, who: x, on: 0 }); break;
+      case 'unloaded': { p.be(who); const x = p.w.things[id]; for (let m = 0; m < 9 && (G.loads(x.holds ?? {}) || x.tools?.length); m++) { const c = G.placeOf(p.w, p.p(who)); if (G.apart2(c, x.at) > 4) break; const [what] = Object.keys(x.holds ?? {}); if (!what) break; p.give('hands/lift', { at: x.id, what, n: Math.min(x.holds[what], Math.max(1, Math.floor(G.holdsYet(p.w, p.p(who), what)))) }).run(2); const had = p.p(who).load; for (const [h, m2] of Object.entries(had)) p.give('hands/put', { at: null, what: h, n: m2 }).run(2); } break; }
+    }
+    let bad = live(3 * HOUR); if (bad) return { bad: `${bad}: ${say}` }; if (how === 'played' || how === 'unloaded') p.be(p.p(p.a).down === null ? p.a : p.b); /* somebody else is played */ if (how === 'sent') for (const s of Object.keys(p.w.squads)) p.put(['lead', { do: 'dismiss', id: s }]); if (how === 'road') layRoad(p, cells); if (how === 'shut') sent(p, 'trade/road', { a: T, b: t, open: 1 }); rest();
+    if (how === 'nobody') { bad = live(DAY); if (bad) return { bad: `${bad}: ${say}` }; const l2 = G.peopleOf(p.w, T).filter((q) => q.down === null && q.id !== p.a && q.id !== p.b).slice(0, 2); for (const q of l2) sent(p, 'trade/who', { town: T, who: q.id, on: 1 }); }
+    for (let d = 0; d < 3; d++) { rest(); at7(p); rest(); bad = live(12 * HOUR); if (bad) return { bad: `${bad}: ${say}` }; if (!the()) break; if (d === 2) return { bad: `not over after three days: ${say}; ${JSON.stringify([the(), p.w.things[id]?.puller, G.hourOf(p.w.t), trade.crewOf(p.w, T).map((x) => [x, p.w.people[x].down, p.w.people[x].by, p.w.people[x].squad, p.w.people[x].hunger, p.w.people[x].pulls, p.w.people[x].plan?.why.key]), p.w.people[the()[1].who]?.plan, trade.says(p.w, T)])}` }; }
+    const x = p.w.things[cart]; if (x && (G.loads(x.holds ?? {}) || x.tools?.length)) return { bad: `${JSON.stringify(x.holds)} stay in the cart: ${say}` };
+  } return { bad: n < 6 ? `only ${n} trips began: ${seen.join('; ')}` : null, n, at }; } finally { b.close(); }
+};
+
+/** Food is short: said after three days under the number, in a town alone as well, and no longer once there is enough. */
+const low = (seed) => {
+  const p = new Settled(seed).met().childless(); const { w } = p; const S = p.store(); grown(p, 6, T, S.at); p.watch(seed % 2 === 0); const rest = () => { for (const q of G.peopleOf(w)) p.set(q.id, { fed: 12, hunger: 0 }); }; const lay = (n) => { S.holds = { food: n }; for (const x of Object.values(w.things)) if (x !== S && x.holds) for (const k of Object.keys(x.holds)) if (G.FEEDS[k]) delete x.holds[k]; };
+  const hours = (n, food) => { let said = 0; for (let i = 0; i < n; i++) { lay(food); rest(); p.run(HOUR); if (trade.short(w, T)) said ||= i + 1; } return said; };
+  if (hours(30, 900)) return { bad: 'said with 900 in the store' }; let n = hours(80, 0); if (n < 72 || n > 74) return { bad: `said after ${n} hours` }; if (trade.short(w, T).key !== 'trade/short') return { bad: 'another word' }; if (hours(3, 900) > 1 || trade.short(w, T)) return { bad: 'still said with 900' }; if (hours(60, 0) || hours(2, 900) || hours(60, 0)) return { bad: 'said, and it was never three days on end' }; return {};
+};
+
 /* ---- moving ---- */
 /** Ten are sent one after another at noon. */
 const ten = (seed) => {
@@ -183,6 +234,9 @@ if (!await rows(import.meta.url, [
   ['the tax: of ten new ones as many as was said, in loads of any size, and nothing twice', 16, tax],
   ['two towns that are taxed for four days: the sums at every hour', 8, taxed, (l) => { const a = l.filter((x) => x.n); return a.length ? `${Math.min(...a.map((x) => x.n))} to ${Math.max(...a.map((x) => x.n))} pieces in the two piles, of ${Math.min(...a.map((x) => x.kinds))} kinds or more.` : ''; }],
   ['gold is fetched for a joined town, one at a time, up to its number', 12, digs, (l) => `${l.filter((x) => x.gold).length} valleys.`],
+  ['a trip: peat out, axes and gold home, near and far the same', 12, trades],
+  ['two hundred trips broken off at random, near and far: nothing is lost and nothing is made', 24, broken, (l) => { const at = {}; for (const x of l) for (const k in x.at ?? {}) at[k] = (at[k] ?? 0) + x.at[k]; return `${l.reduce((n, x) => n + (x.n ?? 0), 0)} trips: ${Object.entries(at).map(([k, n]) => `${n} ${{ set: 'before the load', out: 'on the way there', home: 'on the way home' }[k]}`).join(', ')}.`; }],
+  ['food under its number for three days is short', 12, low],
   ['ten sent to another town at noon', 12, ten, (l) => { const a = l.filter((x) => !x.none && !x.bad); return `${a.length} valleys with room; the last is there after ${a.length ? middle(a.map((x) => x.hours)).toFixed(1) : '-'} hours, at most ${Math.max(0, ...a.map((x) => x.hours)).toFixed(1)}; they carry ${Math.min(...a.map((x) => x.meals))} to ${Math.max(...a.map((x) => x.meals))} portions.`; }],
   ['moving: whoever is played, the last one, a child, the river', 12, odd, (l) => `${l.filter((x) => x.over).length} with a town that no dry way leads to.`],
   ['nonsense in an entry does nothing', 4, entries],
