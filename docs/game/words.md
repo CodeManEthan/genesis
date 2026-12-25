@@ -356,6 +356,19 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/away-forge` | button |  | Take forge away |
 | `homes/away-forge+` | below |  | What is in it stays here |
 | `homes/live` | button |  | Live here |
+| `homes/move-to` | line |  | Move to {town} |
+| `homes/move-to-camp` | line |  | Move to the camp |
+| `homes/move-last` | button |  | Move to {town} |
+| `homes/move-last+` | below |  | Nobody is left here then |
+| `homes/move-last-camp` | button |  | Move to the camp |
+| `homes/move-last-camp+` | below |  | Nobody is left here then |
+| `homes/move-down` | line |  | Cannot walk now |
+| `homes/move-group` | line |  | Is out with a group |
+| `homes/move-no-way` | line |  | No dry way there |
+| `homes/moving` | line |  | Moving to {town} |
+| `homes/moving-camp` | line |  | Moving to the camp |
+| `homes/move-morning` | line |  | Going there in the morning |
+| `homes/moved-to` | line |  | {name} lives in {town} now. |
 | `homes/live+` | below |  | With whoever follows |
 | `homes/lie` | button | Lie down in the house | Sleep in the house |
 | `homes/lie-shelter` | line |  | Sleep in the shelter |
@@ -955,4 +968,19 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `trade/break` | button |  | Break gold |
 | `trade/crowded` | line |  | Two are at it already |
 | `trade/rock` | line |  | Gold rock |
+| `trade/rock-out` | line |  | Gold rock: used up for now |
 | `trade/dry` | line |  | Dry ground: little to eat |
+| `trade/on-road` | line |  | A cart stands on the road |
+| `trade/nobody` | line |  | Nobody to send |
+| `trade/no-cart` | line |  | No cart free |
+| `trade/nothing` | line |  | Nothing is for sale |
+| `trade/no-gold` | line |  | {town} has no gold |
+| `trade/waiting` | line |  | Waiting for a full load |
+| `trade/on-way` | line |  | On the way to {town} |
+| `trade/short` | line |  | Food is short here |
+| `trade/little` | line |  | Little is left for the town |
+| `trade/joins` | line |  | Joins {a} and {b} |
+| `trade/missing` | line |  | {a} and {b}: {n} steps missing |
+| `trade/missing-1` | line |  | {a} and {b}: 1 step missing |
+| `trade/tax` | line |  | {n} of 10 to the city, {k} for the town |
+| `trade/untaxed` | line |  | All of it for the town |

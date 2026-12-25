@@ -140,14 +140,15 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   /* ---- what is written ---- */
   const list = shown.current = plan.shown(late.current.soon); const m = picked.current; const held = plan.held(); const own = held ? list[list.length - 1] : typeof m === 'number' ? list.find((x) => x.d.key === m) : undefined;
   const why: Say | null = held?.stuck ? held.stuck.why : own?.fit?.no ?? null; const gap = own?.d.what === 'fence' && !why && !held?.stuck && !!own.fit && own.fit.shut === null && (own.d.cells?.length ?? 0) > 2;
-  const word = held?.stuck && !why ? PLAN.round : why ? words(why) : gap ? PLAN.gap : ''; const red = !!why || !!held?.stuck; const drags = !!hand.current && !!held; const state = typeof m === 'string' ? plan.stateOf(m) : null; const thing = typeof m === 'string' ? plan.thing(m) : undefined;
+  const joins = own?.d.what === 'road' && !why && !held?.stuck ? plan.joins(own.d) : null; /* which two towns it would join, or how much of it is missing */
+  const word = held?.stuck && !why ? PLAN.round : why ? words(why) : gap ? PLAN.gap : joins ? words(joins) : ''; const red = !!why || !!held?.stuck; const drags = !!hand.current && !!held; const state = typeof m === 'string' ? plan.stateOf(m) : null; const thing = typeof m === 'string' ? plan.thing(m) : undefined;
   const name = own ? (own.d.what === 'road' && own.fit?.cost.stone ? PLAN.built.stone : PLAN.names[own.d.what]) : thing ? PLAN.built[plan.whatOf(thing)] : ''; const takes = plan.takes(); const p = steered(s.w)[0]; const town = p && (p.stays ?? p.town); const t = tool.current; const leads = m !== null && plan.order()[0] === m;
   const says = held && byKeys.current ? (held.aims ? PLAN.keysStart : isRun(held.d.what) ? PLAN.keysLine : PLAN.keysPiece) : t ? (isRun(t) ? PLAN.draw : PLAN.touch) : list.length ? '' : keys ? PLAN.beginKeys : PLAN.begin;
   return (
     <div className="bm" ref={root} data-tool={t ?? undefined} data-picked={m ?? undefined} data-held={held ? '' : undefined}><style>{BUILD_CSS}</style>
       <div className="bm-ground" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
       <svg className="bm-string" aria-hidden="true"><line ref={string} style={{ display: 'none' }} /></svg>
-      <p className={`bm-tag${red ? ' no' : ''}`} ref={tag} role="status" data-why={why?.key ?? (red ? 'round' : gap ? 'gap' : undefined)}>{word}</p>
+      <p className={`bm-tag${red ? ' no' : ''}`} ref={tag} role="status" data-why={why?.key ?? (red ? 'round' : gap ? 'gap' : joins?.key)}>{word}</p>
       <div className="bm-head" ref={head}>
         <div className="bm-takes" aria-label={PLAN.takes}>{takes.map(([g, n]) => { const h = plan.has(town, g); return <span key={g} data-good={g} data-n={n} data-has={h} className={h < n ? 'short' : ''}><Picture pic={goodPic(g)} scale={2} /><b>{n} {goodName(g)}</b><small>{h} {PLAN.there}</small></span>; })}{!takes.length && <span className="bm-word">{list.some((x) => x.fit && !x.fit.no) ? PLAN.work : PLAN.title}</span>}</div>
         <button className="main" data-do="plan-done" onClick={finish}>{PLAN.done}{keys && <kbd>B</kbd>}</button>

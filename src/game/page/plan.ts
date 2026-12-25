@@ -112,8 +112,13 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   }
   /** The marks that stay, to be shown as they will look. */
   const marks = (): Thing[] => thingsOf(w, land, 'homes/site').filter((x) => !isDown(x) && !gone(x) && !Number(x.n.built ?? 0));
+  /** What the towns of this land gain by a road that is drawn: the two it would join, or how many steps are still missing. What else is drawn or marked as a road counts as if it stood. */
+  function joins(d: Drawn): Say | null {
+    if (!d.cells || d.cells.length < 2) return null; const l = new Set<Cell>(d.cells); for (const q of put) if (q.what === 'road' && q !== d && !fitOf(q)?.no) for (const c of q.cells ?? []) l.add(c); for (const x of thingsOf(w, land, 'homes/site')) if (!isDown(x) && !gone(x) && (builtOf(x) === 'road' || builtOf(x) === 'stone')) for (const c of cellsOf(x)) l.add(c);
+    const j = offers.trade.joins(w, land, [...l]); if (!j) return null; const [a, b] = [j.a, j.b].map((t) => w.towns[t]?.name ?? '').sort((x, y) => Number(!x) - Number(!y)).map((n) => n || 'the camp'); return { key: j.missing > 1 ? 'trade/missing' : j.missing ? 'trade/missing-1' : 'trade/joins', with: { a, b, n: j.missing } };
+  }
   return {
-    marks, world: w, land, make, lift, to, begin, endBy, extend, anchor, drop, back, step, take, stay, lead, takes, has, entry, all, pickable, parts, stateOf, gone, goingDown, whatOf, thing, order,
+    joins, marks, world: w, land, make, lift, to, begin, endBy, extend, anchor, drop, back, step, take, stay, lead, takes, has, entry, all, pickable, parts, stateOf, gone, goingDown, whatOf, thing, order,
     held: () => held, drawn: (): readonly Drawn[] => put, find: (key: number): Drawn | undefined => (held?.d.key === key ? held.d : put.find((d) => d.key === key)),
     /** Everything drawn, the piece in the hand last. `soon`: it is asked again in a moment, and what the whole plan has to be gone through for may be a little old. */
     shown(soon = false): Shown[] { const rank = order(); const of = (d: Drawn): number => rank.indexOf(d.key) + 1; const fits = (soon && nearly()) || all().fits; return [...put.map((d, i) => ({ d, fit: fits[i] ?? null, held: false, first: of(d), stuck: null })), ...(held ? [{ d: held.d, fit: fits[put.length] ?? held.fit, held: true, first: of(held.d), stuck: held.stuck }] : [])]; },

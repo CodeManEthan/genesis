@@ -20,7 +20,7 @@ import { makeLabels, type Box, type Label } from './labels.ts';
 import { placePic } from './placing.ts';
 import { COME_DOWN, FAST, FRAMES, FULL_PEOPLE, IDLE_AFTER, NEWS_FOR, SHARP_MOST, SPEAKS, TAP_PERSON } from './settings.ts';
 import { canvasStage } from './stage-canvas.ts';
-import { isThere, townName } from './towns.ts';
+import { goldIn, isThere, townName } from './towns.ts';
 import type { Reach, Stamp } from './types.ts';
 import { goodName, holdings, hourName, plain, whyNot, words } from './words.ts';
 
@@ -156,7 +156,11 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     if (placing) { const c = cellAt(x, y); if (apart2(c, placing.at) <= 2 && !placing.why) here(); else moveTo(c); return; }
     let who: Person | null = null; let bd = near; const strange = !hasMet(w); for (const p of seen.shown) { const [ax, ay] = feet(p); if (p !== me() && (y > ay + 4 || (strange && Math.hypot(ax - x, ay - 11 - y) > 13))) continue; /* the ground before their feet is the ground, and as long as the two have not met so is all that is not them */ const d = Math.hypot(ax - x, Math.max(0, Math.abs(ay - 11 - y) - 8)) + Math.abs(ay - 11 - y) / 100; if (d < bd) { bd = d; who = p; } } if (who) { const [ax, ay] = feet(who); const wide = who.id === picked ? 11 : 6; const l = seen.shown.filter((p) => { const [px, py] = feet(p); return Math.hypot(px - ax, py - ay) < wide; }).map((p) => p.id); const i = l.indexOf(picked as PersonId); const mine = me()?.id; const same = who.id === mine ? l.find((q) => { const o = q !== mine && w!.people[q]; if (!o) return false; const [px, py] = feet(o); return Math.hypot(px - ax, py - ay) < 2; }) : undefined; pick(i >= 0 ? l[(i + 1) % l.length] : same ?? who.id); return; } // of two in line the one whose middle is nearer; it is the nearest to the finger, and only from the very same spot the other one comes before whoever is steered; another tap there opens the next card
     let thing: ThingId | null = null; bd = near * 0.8; for (const q of seen.things) { if (q.kind === 'hands/path') continue; const [ax, ay] = standsAt(w, q); const post = q.kind === 'night/post'; const tall = q.beds || post ? 40 : q.kind === 'deer/deer' ? 32 : 14; const d = Math.hypot(Math.max(0, Math.abs(ax - x) - (q.beds ? 18 : 8)), y < ay ? Math.max(0, ay - tall - y) : y - ay) + (post ? 0 : 0.01); if (d < bd) { bd = d; thing = q.id; } } if (thing) { pick(thing); return; }
-    if (picked) { pick(null); return; } const p = me(); if (!p || p.land !== land || p.down !== null) return; been.tapped = true; walkTo(cellAt(x, y));
+    if (picked) { pick(null); return; } const p = me(); if (!p || p.land !== land || p.down !== null) return; been.tapped = true; const c = cellAt(x, y); walkTo(c); const lies = groundSays(x, y, c); if (lies && (lies.key !== 'trade/dry' || !hint || hint.till < now() + 2500)) say(words(lies), 5); /* why they cannot get there counts for more than that it is dry */
+  }
+  /** What the ground itself has to say to a tap on it: a gold rock, which is low and lies in the grass, or dry country. */
+  function groundSays(x: number, y: number, c: Cell): Say | null {
+    if (!w) return null; for (const r of ask.trade.rocks(w, land)) { const [a, b] = cellPx(r.at); if (Math.abs(a - x) < (r.big ? 28 : 18) && y > b - 14 && y < b + 8) return { key: r.left > 0 ? 'trade/rock' : 'trade/rock-out' }; } return ask.trade.dry(w, land, c) ? { key: 'trade/dry' } : null;
   }
   /** A squad's flag means whoever leads it, and opens their card. */
   function leader(id: Picked | undefined): void { if (typeof id === 'string' && id in w!.squads) pick(w!.squads[id as SquadId].who[0]); }
@@ -277,7 +281,7 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
     const l: Label[] = []; marks.length = 0; const solid: Box[] = [], bodies: Box[] = []; const block = (x: number, y: number, left: number, up: number, right: number, down: number): void => { const X = (x - cam.cx) * cam.zoom, Y = (y - cam.cy) * cam.zoom; solid.push([X - left * cam.zoom, Y - up * cam.zoom, X + right * cam.zoom, Y + down * cam.zoom]); };
     if (!w || !lens || glide || (!isWide() && s)) { tags.clear(); return; }
     for (const x of thingsOf(w, land)) if (x.beds) { const [px, py] = cellPx(whereIs(w, x)); block(px, py, 30, 56, 30, 8); } else if (x.kind === 'hands/fire' || x.kind === 'life/store') { const [px, py] = cellPx(whereIs(w, x)); block(px, py, 16, 16, 16, 8); }
-    for (const t of Object.values(w.towns)) if (t.land === land && framer.sizeOf(w, t.id) && isThere(w, t)) { const [x, y] = cellPx(heartOf(w, t)); marks.push({ x, y, id: t.id }); if (s) l.push({ key: t.id, text: townName(t), x, y: y - 82, kind: 'town', size: Math.min(20, 15 + Math.sqrt(framer.sizeOf(w, t.id)) / 2) }); }
+    for (const t of Object.values(w.towns)) if (t.land === land && framer.sizeOf(w, t.id) && isThere(w, t)) { const [x, y] = cellPx(heartOf(w, t)); marks.push({ x, y, id: t.id }); if (s) l.push({ key: t.id, text: `${townName(t)}${goldIn(w, t.id) === null ? '' : `, ${goldIn(w, t.id)} gold`}`, x, y: y - 82, kind: 'town', size: Math.min(20, 15 + Math.sqrt(framer.sizeOf(w, t.id)) / 2) }); }
     if (s) for (const [k, c] of Object.entries(w.lands[land].survey.places)) { if (!SIGHTS.has(k) || (k === 'camp' && !pileOf(w))) continue; const [x, y] = drawnAs(k, c) ?? cellPx(c); marks.push({ x, y, place: k }); }
     for (const q of Object.values(w.squads)) if (q.land === land) { const [x, y] = cellPx(q.trail[0]); marks.push({ x, y, id: q.id }); }
     const two = (w.slices.life as { first?: PersonId[] } | undefined)?.first ?? []; const p = me(); const show = new Set([...(p ? [p.id] : []), ...two]); for (const i of show) { const q = w.people[i]; if (!q || q.land !== land) continue; const [x, y] = feet(q); marks.push({ x, y: y - 8, id: q.id }); const Y = y - 16 / cam.zoom; bodies.push([(x - cam.cx) * cam.zoom - 7, (Y - cam.cy) * cam.zoom, (x - cam.cx) * cam.zoom + 7, (y - cam.cy) * cam.zoom + 3]); l.push({ key: q.id, text: q.name, x, y: y - 8 / cam.zoom, kind: q === p ? 'me' : 'who' }); }

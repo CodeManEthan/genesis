@@ -17,7 +17,7 @@ import { clock as real } from './clock.ts';
 import { cardPic, lookOf, type Dressed } from './crowd.ts';
 import { WALKS, howFar, makeEngine, type Engine, type Picked, type Ui, type Walk } from './engine.ts';
 import { headToward } from './ground.ts';
-import { MAKE, MORE } from './icon.ts';
+import { MAKE, MORE, goodPic } from './icon.ts';
 import { Picture } from './Picture.tsx';
 import { mapOf, newGame, openGame, preview, remember, worlds, type Listed, type Lost, type Passed, type Session } from './session.ts';
 import { BUTTONS, SPEAKS } from './settings.ts';
@@ -28,13 +28,13 @@ import { account } from './account.ts';
 import { inOrder, makes } from './making.ts';
 import { NAMING_CSS, Naming } from './Naming.tsx';
 import type { PanelProps } from './types.ts';
-import { isStore, townName, unnamed } from './towns.ts';
+import { isStore, goldIn, townAt, townName, unnamed } from './towns.ts';
 import { PLAN, TRAIT, thingName, words } from './words.ts';
 
 export { Speed } from './Speed.tsx';
 
 type Stage = 'opening' | 'first' | 'play' | 'passing' | 'lost';
-type Over = 'menu' | 'more' | 'make' | 'news' | 'how' | 'name' | null;
+type Over = 'menu' | 'more' | 'make' | 'news' | 'how' | 'name' | 'trade' | null;
 const params = (): URLSearchParams => new URLSearchParams(window.location.search);
 const touchOnly = (): boolean => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 const STEPS = 9; // cells squared: from so far on the first button may be another
@@ -84,7 +84,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
     const hide = (): void => { mode.current?.done(); e.stop(); if (stageNow.current === 'play' && session.current) { e.rest(); session.current.parting(); void session.current.store(true); } };
     const seen = (): void => { if (document.hidden) { hide(); return; } if (!session.current && listed.current && stageNow.current === 'passing') { setPassing(null); void openIt(listed.current); return; } e.start(); void away(); };
     const size = new ResizeObserver(() => e.size()); size.observe(root.current!); document.addEventListener('visibilitychange', seen); window.addEventListener('pagehide', hide); const blur = (): void => e.clearKeys(); window.addEventListener('blur', blur);
-    if (params().get('check') === '1') { const g = ((window as { __genesis?: object }).__genesis ??= {}); Object.assign(g, { parts, engine: e, plan: () => mode.current?.plan() ?? null, session: () => session.current, world: () => e.world(), put: (part: PartName, l: Effect[]) => { const s = session.current; if (s) apply(s.w, part, l, s.bag); }, steered: () => (e.world() ? steered(e.world()!)[0] ?? null : null) }); }
+    if (params().get('check') === '1') { const g = ((window as { __genesis?: object }).__genesis ??= {}); Object.assign(g, { parts, offers: ask, engine: e, plan: () => mode.current?.plan() ?? null, session: () => session.current, world: () => e.world(), put: (part: PartName, l: Effect[]) => { const s = session.current; if (s) apply(s.w, part, l, s.bag); }, steered: () => (e.world() ? steered(e.world()!)[0] ?? null : null) }); }
     return () => { gone = true; size.disconnect(); document.removeEventListener('visibilitychange', seen); window.removeEventListener('pagehide', hide); window.removeEventListener('blur', blur); e.close(); engine.current = null; };
   }, [away, begin, openIt]);
   const firstNow = useRef(first); firstNow.current = first;
@@ -194,7 +194,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           {ui.asleep && !nobody && <p className="gw-line">Everybody is asleep. The night goes by quickly.</p>}
           {!ui.asleep && ui.up.length > 0 && <p className="gw-line" data-up={ui.up.length}>{ui.up.length > 1 ? `${ui.up.length} others are` : `${ui.up[0]} is`} still up. Once everybody sleeps the night goes by quickly.</p>}
           {nobody === 'stands' && <p className="gw-line">Nobody here can walk right now.</p>}
-          {ui.v && !passed && !picked && !over && !placing && PANELS.filter((q) => q.slot === 'line').map((q, i) => <Fragment key={i}><style>{q.css}</style><q.Show v={ui.v!} offers={ui.offers} goal={ui.goal} picked={null} give={engine.current!.give} pick={engine.current!.pick} words={words} Picture={Picture} /></Fragment>)}
+          {ui.v && !passed && !picked && !over && !placing && PANELS.filter((q) => q.slot === 'line').map((q, i) => <Fragment key={i}><style>{q.css}</style><q.Show v={ui.v!} offers={ui.offers} goal={ui.goal} picked={null} give={engine.current!.give} pick={engine.current!.pick} open={setOver} words={words} Picture={Picture} /></Fragment>)}
           {tip && <p className="gw-goal tip" data-tip={tips.now() ?? undefined} role="status" onClick={() => tips.drop((performance.now() - opened.current) / 1000)}>{tip}</p>}
           {ui.goal && !passed && <button className="gw-goal" data-do="goal" onClick={() => engine.current?.look(ui.goal!)} title={byKeys ? 'Show where (O)' : undefined}><i aria-hidden="true" />{words(ui.goal.say)}</button>}
           </div>
@@ -214,7 +214,8 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           </div>}
         </div>
         <div className="gw-ring" ref={float} aria-hidden="true"><span /></div>
-        {picked && ui.v && engine.current?.world() && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} name={(x) => { engine.current?.pick(null); setSign(x); setOver('name'); }} />}
+        {picked && ui.v && engine.current?.world() && !over && !passed && <Card ui={ui} picked={picked} e={engine.current!} keys={byKeys} name={(x) => { engine.current?.pick(null); setSign(x); setOver('name'); }} open={setOver} />}
+        {over === 'trade' && picked && ui.v && <Sheet title={`Trade: ${townName(townAt(ui.v.w, picked))}`} close={() => setOver(null)}>{PANELS.filter((q) => q.slot === 'page').map((q, i) => <q.Show key={i} v={ui.v!} offers={ui.offers} goal={ui.goal} picked={picked} give={engine.current!.give} pick={engine.current!.pick} open={setOver} words={words} Picture={Picture} />)}{PANELS.filter((q) => q.slot === 'top').map((q, i) => <style key={i}>{q.css}</style>)}</Sheet>}
         {nobody === 'left' && <Again e={engine.current!} s={session.current!} />}
         {over === 'more' && <Sheet title="What can be done here" close={() => setOver(null)}><div className="gb-grid">{rest.map((o) => <Square key={words(o.say)} o={o} begun={begun(ui, o)} act={() => { setOver(null); doIt(o); }} />)}</div></Sheet>}
         {over === 'name' && <Sheet title="A name for this town" close={() => setOver(null)}><style>{NAMING_CSS}</style><Naming keys={byKeys} give={nameIt} close={() => setOver(null)} /></Sheet>}
@@ -284,19 +285,19 @@ function Sheet({ title, close, children }: { title: string; close(): void; child
   return <div className="gw-over" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}><section ref={el} role="dialog" aria-label={title} onKeyDown={keep}><header><h2>{title}</h2><button className="x" onClick={close} aria-label="Close"><Icon of="close" /></button></header>{children}<Below of={el} /></section></div>;
 }
 /** Somebody or something, as it is just now. */
-function Card({ ui, picked, e, keys, name }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean; name(sign: ThingId): void }) {
+function Card({ ui, picked, e, keys, name, open }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean; name(sign: ThingId): void; open: PanelProps['open'] }) {
   const v = ui.v!; const w = e.world()!; const p = w.people[picked as PersonId]; const x = w.things[picked as ThingId]; const town = w.towns[picked as `t${number}`];
-  const pile = !!x && x.id === pileOf(w); const isTown = !!town || (!!x && isStore(x)); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
+  const pile = !!x && x.id === pileOf(w); const isTown = !!town || (!!x && isStore(x)); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, open, words, Picture }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
   const line = p && (p.down !== null ? 'Cannot walk' : p === ui.me ? 'Played right now' : p.plan ? words(p.plan.why) : 'Nothing to do right now');
   /* once a button of the card has been reached by the keys, Tab goes through them and leaves the valley alone */ const keep = (k: ReactKey): void => { if (k.key !== 'Tab') return; const l = [...(box.current?.querySelectorAll<HTMLElement>('button, input') ?? [])].filter((b) => b.offsetParent); if (!l.length) return; k.preventDefault(); k.stopPropagation(); l[(l.indexOf(document.activeElement as HTMLElement) + (k.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }; const den = x?.kind === 'wolves/den';
   const title = p ? p.name : town ? townName(town) : pile ? 'The pile at the camp' : x ? thingName(x) : ''; const of = x && x.town && !pile && (isTown || x.kind === 'homes/sign') ? w.towns[x.town] : null; // whose basket, store or sign it is, once it has a name
-  if (!p && !x && !town) return null; const go = goOf(e, picked);
+  const own = isTown ? townAt(w, picked) : undefined; const gold = own ? goldIn(w, own.id) : null; if (!p && !x && !town) return null; const go = goOf(e, picked);
   return (
     <aside ref={box} className={`gw-card${all ? ' all' : ''}`} role="dialog" aria-label={title} onKeyDown={keep}>
       <header>{p && <span className="gw-face"><Picture pic={cardPic(lookOf(w, p), p.trait, ask.traits.level(w, p.id))} scale={2} crop={[-11, -30, 22, 32]} /></span>}
-        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}, level {ask.traits.level(w, p.id)}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
+        <div><h2>{title}{gold !== null && <span className="tg" data-gold={gold}><Picture pic={goodPic('gold')} scale={2} /><b>{gold}</b></span>}</h2>{p && <p>{TRAIT[p.trait].name}, level {ask.traits.level(w, p.id)}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
         <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
-      {PANELS.filter((q) => q.slot === (isTown ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
+      {isTown && PANELS.filter((q) => q.slot === 'top').map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.slot === (isTown ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
       {x?.kind === 'homes/sign' && x.town && w.towns[x.town] && !w.towns[x.town].name && <><p>No name is on it yet, so this is still a camp.</p><button className="main" data-do="name-sign" onClick={() => name(x.id)}>Name it</button></>}
       <button className="gw-andmore" data-do="and-more" onClick={() => setAll(true)}>And more</button>
       <Below of={box} />

@@ -15,7 +15,7 @@ function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
   const w = v.w as World; const by = sliceOf(w).by[t.id] ?? {}; const lines = linesOf(w, t); const people = eatsOf(w, t.id); const [more, setMore] = useState(false); const told = sliceOf(w).line[t.id]; const met = others0.life.met(w);
   const sent = useRef<Partial<Record<Good, { n: number; at: number }>>>({}); const hush = useRef(-9); // seconds of the page: what was pressed counts from the press, before the world has answered
   const nOf = (g: Good): number => { const is = lines.find((k) => k.what === g)?.n ?? 0; const s = sent.current[g]; if (s && s.n !== is && v.clock - s.at < 2) return s.n; delete sent.current[g]; return is; };
-  const shown = GOODS.filter((g) => by[g] === 1 || lines.some((k) => k.what === g)); const others = GOODS.filter((g) => (!FEEDS[g] || g === MEALS) && !shown.includes(g)); // a line that was taken to nothing stays where it is, or the next tap would land on another one
+  const shown = GOODS.filter((g) => by[g] === 1 || lines.some((k) => k.what === g)); const others = GOODS.filter((g) => (!FEEDS[g] || g === MEALS) && g !== 'gold' && !shown.includes(g)); // a line that was taken to nothing stays where it is, or the next tap would land on another one
   const set = (g: Good, n: number): void => { if (v.clock - hush.current < 0.35) return; sent.current[g] = { n, at: v.clock }; give('work/keep', { town: t.id, what: g, n }); };
   const row = (g: Good) => {
     const n = nOf(g); const has = heldOf(w, t.id, g); const top = pegTop(g, people); const mine = by[g] === 1; const none = n > has && !brought(w, t, g); const share = n ? Math.min(100, Math.floor((has * 100) / n)) : 100; const name = NAME[g]; const full = n >= top || (!n && lines.length >= LINES);

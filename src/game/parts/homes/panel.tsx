@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { BUILDS, backOf, builtOf, isDown, isLine, madeOf, perOf, piecesOf, type Built } from '../../building.ts';
 import { cellsOf, isGrown, loads, peopleIn } from '../../core.ts';
 import { offers } from '../../offers.ts';
-import { townAt } from '../../page/towns.ts';
+import { townAt, townName } from '../../page/towns.ts';
+import { small } from '../../page/words.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import type { Good, Person, PersonId, Thing, ThingId, World } from '../../types.ts';
 import { lying, roofless, thirsty } from './paint.ts';
@@ -45,11 +47,18 @@ function Rest({ v, p }: { v: PanelProps['v']; p: Person }) {
   const w = v.w; const at = lying(p); const bare = roofless(w, peopleIn(w, p.land)).has(p.id); const s = at !== undefined ? (!at ? 'asleep outside' : w.things[at]?.beds ? 'asleep in a house' : w.things[at]?.kind === 'homes/shelter' ? 'asleep in a shelter' : 'asleep by a fire') : p.worn ? 'tired. Works slower until they sleep in a bed or by a fire' : '';
   const parched = thirsty(w, p); return s || bare || parched ? <dl className="gl">{s && <Row is="Sleep">{s}</Row>}{parched && <Row is="Water">none last evening</Row>}{bare && <Row is="Bed">none in {isGrown(w, p) ? 'any house' : 'a house yet'}</Row>}</dl> : null;
 }
+const FEW_TOWNS = 2; // so many stand on the card at once; more of them come behind one button
+/** Another town for somebody: a button for each that has a sign. Why it cannot be, and that nobody stays behind, is on it before it is pressed. */
+function Moves({ w, p, give, words }: Pick<PanelProps, 'give' | 'words'> & { w: World; p: Person }) {
+  const [open, setOpen] = useState(false); const [to, setTo] = useState(''); useEffect(() => { setOpen(false); setTo(''); }, [p.id]); const l = offers.homes.movesOf(w, p.id); const now = townName(w.towns[p.town]).replace(/^The/, 'the');
+  const said = to && to === p.town ? <p className="gl-say" role="status">{p.name} lives in {now} now.</p> : null; if (!l.length) return said;
+  return <>{said}<div className="gm">{l.length > FEW_TOWNS && !open ? <button data-do="homes/moves" onClick={() => setOpen(true)}><span>Move to ...</span></button> : l.map(({ town, say, whyNot }) => <button key={town} data-do="homes/move" data-what={town} className={whyNot ? 'no' : undefined} aria-disabled={!!whyNot} onClick={() => { if (whyNot) return; give('homes/move', { who: p.id, town }); setTo(town); setOpen(false); }}><span>{words(say)}{(whyNot || small(say)) && <small>{whyNot ? words(whyNot) : small(say)}</small>}</span></button>)}</div></>;
+}
 const FEW = ['Nobody', 'One', 'Two', 'Three', 'Four'];
 /** From its card straight to bed, when it is time for that. */
 const go: Panel['go'] = (v, picked) => { const x = v.w.things[picked as ThingId]; return x && v.me && offers.homes.canLie(v.w as World, v.me.id, x.id) ? { to: x.door ?? x.at, say: x.beds || x.kind === 'homes/shelter' ? 'Sleep there' : 'Sleep beside it', give: ['homes/lie', { at: x.id }] } : undefined; };
 function Card(o: PanelProps) {
-  const w = o.v.w; const p = w.people[o.picked as PersonId]; if (p) return <Rest v={o.v} p={p} />; const x = w.things[o.picked as ThingId]; if (!x) return null; const down = madeOf(x) || x.kind === 'homes/site' ? offers.homes.downOf(w as World, x) : undefined; return down ? <Site w={w} x={down} /> : <Whole w={w} x={x} />;
+  const w = o.v.w; const p = w.people[o.picked as PersonId]; if (p) return <><Rest v={o.v} p={p} /><Moves w={w as World} p={p} give={o.give} words={o.words} /></>; const x = w.things[o.picked as ThingId]; if (!x) return null; const down = madeOf(x) || x.kind === 'homes/site' ? offers.homes.downOf(w as World, x) : undefined; return down ? <Site w={w} x={down} /> : <Whole w={w} x={x} />;
 }
 function Whole({ w, x }: { w: Readonly<World>; x: Thing }) {
   if (x.beds || x.kind === 'homes/shelter' || x.kind === 'hands/fire') return <>{x.beds ? <House w={w} x={x} /> : null}<p className="gl-say">{x.beds ? `${FEW[x.beds] ?? x.beds} can sleep in it.` : x.kind === 'homes/shelter' ? 'Two can sleep in it, dry and warm.' : 'Whoever sleeps beside it at night stays warm, as long as it burns.'}</p></>;
@@ -60,4 +69,4 @@ function Town({ v, picked }: PanelProps) {
   const t = townAt(v.w, picked); if (!t) return null; const w = v.w as World; const beds = offers.homes.beds(w, t.id); const n = offers.life.eats(w, t.id); if (!n) return null;
   return <dl className="gl"><Row is="Beds">{beds}, for {n} {n === 1 ? 'person' : 'people'}</Row></dl>;
 }
-export const panels: Panel[] = [{ slot: 'card', Show: Card, go, css: '.gw-card .gl-say { margin: 0; } .gl-bar i.wait { background: none; box-shadow: inset 0 0 0 1px #a87a1e; }' }, { slot: 'town', Show: Town, css: '' }];
+export const panels: Panel[] = [{ slot: 'card', Show: Card, go, css: '.gm { display: grid; gap: 6px; margin-top: 6px; } .gw .gm button { min-height: 48px; padding: 4px 10px; text-align: center; font-size: 15px; } .gw-card .gl-say { margin: 0; } .gl-bar i.wait { background: none; box-shadow: inset 0 0 0 1px #a87a1e; }' }, { slot: 'town', Show: Town, css: '' }];
