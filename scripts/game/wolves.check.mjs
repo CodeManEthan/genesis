@@ -119,9 +119,9 @@ const ways = (seed) => {
   return {};
 };
 const prices = (seed) => {
-  const out = []; for (const [n, how, want] of [[3, 'plain', 6], [3, 'good', 5], [2, 'bow', 6], [4, 'plain', 5], [5, 'plain', 4], [3, 'torch', 4]]) {
+  const out = []; for (const [n, how, want] of [[3, 'plain', 6], [3, 'level 4', 6], [3, 'good', 5], [3, 'master', 4], [2, 'bow', 6], [4, 'plain', 5], [5, 'plain', 4], [3, 'torch', 4]]) {
     const p = new Play(seed).met(); const ids = [p.a, p.b, ...more(p, 4)].slice(0, n); for (const q of G.peopleOf(p.w)) p.set(q.id, { trait: 'hardy' }); p.be(p.a); p.to(9); byDen(p, ids); for (const i of ids) p.set(i, { hand: how === 'bow' && i === p.b ? 'bow' : 'spear' }); if (how === 'torch') { const [q] = more(p, 1); move(p, q, G.stand(p.w, L, den(p).at + 4)); held(p, q); p.set(q, { hand: 'torch' }); }
-    const lv = G.offers.jobs.level; p.w.rules.jobs = how === 'good' ? 1 : 0; G.offers.jobs.level = (w, id) => (how === 'good' && id === p.b ? 1 : 0); const hurts = {}; const o = p.offers().find((x) => x.act.kind === 'wolves/hunt'); if (o.whyNot) { G.offers.jobs.level = lv; return { bad: `${n} ${how}: ${o.whyNot.key}` }; } if (o.say.with.n !== want) return { bad: `${n} ${how}: the button says ${o.say.with.n}` }; const twice = G.PARTS.wolves.part.done(p.w, p.p(p.a), o.act).filter((x) => x.do === 'hurt').map((x) => x.who); if (!twice.length || new Set(twice).size !== twice.length) return { bad: `${n} ${how}: hurt twice` }; const was = Object.fromEntries(ids.map((i) => [i, 10])); p.give('world/act', o.act).run(1); for (let i = 0; i < 6000 && p.me?.plan; i++) { p.run(1); for (const id of ids) if (p.p(id).health !== was[id]) { hurts[id] = (hurts[id] ?? 0) + 1; was[id] = p.p(id).health; } } G.offers.jobs.level = lv;
+    const lv = G.offers.jobs.level; const best = { 'level 4': 4, good: 5, master: 10 }[how]; p.w.rules.jobs = best ? 1 : 0; G.offers.jobs.level = (w, id) => (best && id === p.b ? best : 1); const hurts = {}; const o = p.offers().find((x) => x.act.kind === 'wolves/hunt'); if (o.whyNot) { G.offers.jobs.level = lv; return { bad: `${n} ${how}: ${o.whyNot.key}` }; } if (o.say.with.n !== want) return { bad: `${n} ${how}: the button says ${o.say.with.n}` }; const twice = G.PARTS.wolves.part.done(p.w, p.p(p.a), o.act).filter((x) => x.do === 'hurt').map((x) => x.who); if (!twice.length || new Set(twice).size !== twice.length) return { bad: `${n} ${how}: hurt twice` }; const was = Object.fromEntries(ids.map((i) => [i, 10])); p.give('world/act', o.act).run(1); for (let i = 0; i < 6000 && p.me?.plan; i++) { p.run(1); for (const id of ids) if (p.p(id).health !== was[id]) { hurts[id] = (hurts[id] ?? 0) + 1; was[id] = p.p(id).health; } } G.offers.jobs.level = lv;
     const all = lost(p, ids).reduce((a, b) => a + b); if (all !== want || Object.values(hurts).some((x) => x > 1)) return { bad: `${n} ${how}: ${all} and not ${want}` }; out.push(all);
   } return {};
 };
@@ -274,7 +274,7 @@ await rows(import.meta.url, [
   ['somebody goes down', 20, rests, () => 'Nobody is hunted for an hour.'],
   ['the home bank', 24, homeBank, (l) => `${every(l)}No bite without a way over, past a light, or on the first night; from the second on they bite there, and never by the town.`],
   ['the four ways, by the fewest each needs', 40, ways, () => 'Nine wood; one health each of two; three spears; three stone or three wood.'],
-  ['what a hunt costs', 20, prices, () => 'Three 6, with a good hunter 5, two with a bow 6, four 5, five 4, with a torch 2 less; one hurt each.'],
+  ['what a hunt costs', 20, prices, () => 'Three 6, with somebody at level 5 in hunting 5, with a master 4, two with a bow 6, four 5, five 4, with a torch 2 less; one hurt each.'],
   ['something missing as the work ends', 20, missing, () => 'The work is kept, nothing is taken, and nobody is hurt.'],
   ['the three spots and the great trees', 200, lands, () => 'All can be reached.'],
   ['a town over there, closed for 200 days', 10, farTown, () => 'As when open: tracks, half the food once, and one of them hurt once; nobody dies of it; a roof and a light keep them off.'],
