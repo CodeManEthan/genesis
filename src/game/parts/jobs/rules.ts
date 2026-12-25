@@ -132,12 +132,12 @@ function hour(w: World, land: LandId): Effect[] {
 function leading(w: World, land: LandId, s: Slice, leads: (p: Person) => void, tell: Effect[]): Pick<Slice, 'led' | 'out' | 'back'> | null {
   const squads = Object.values(w.squads).filter((q) => q.land === land && q.order.do !== 'camp'); if (!squads.length && !Object.keys(s.out).length) return null; let { led, out, back } = s;
   for (const q of squads) {
-    const h = w.people[q.who[0]]; if (!h || h.down !== null) continue; const others2 = [...q.who.slice(1), ...squads.flatMap((x) => (x.under === q.id ? x.who : []))]; if (!others2.length) continue;
+    const h = w.people[q.who[0]]; if (!h || h.down !== null) continue; const others2 = [...q.who.slice(1), ...squads.flatMap((x) => (x.under === q.id ? x.who : []))]; if (!others2.length) continue; const mine = others2.filter((i) => homeOf(w.people[i]) === homeOf(h)); // whoever lives elsewhere need not come back with them
     if (others2.some((i) => busy(w, w.people[i]))) { if (led === s.led) led = { ...led }; led[h.id] = (led[h.id] ?? 0) + 1; leads(h); }
-    const t = w.towns[homeOf(h)]; if (!t || (t.land === land && apart2(placeOf(w, h), heartOf(w, t)) <= FAR)) continue; const had = out[h.id] ?? []; if (out[h.id] && !had.length) continue; const more = others2.filter((i) => !had.includes(i)); if (more.length) out = { ...out, [h.id]: [...had, ...more] };
+    const t = w.towns[homeOf(h)]; if (!t || (t.land === land && apart2(placeOf(w, h), heartOf(w, t)) <= FAR)) continue; const had = out[h.id] ?? []; if (out[h.id] && !had.length) continue; const more = mine.filter((i) => !had.includes(i)); if (more.length) out = { ...out, [h.id]: [...had, ...more] };
   }
   for (const i of Object.keys(out) as PersonId[]) {
-    const h = w.people[i]; const all = [i, ...out[i]].map((x) => w.people[x]); if (h && h.land !== land) continue; const spoiled = !out[i].length; const drop = (): void => { out = { ...out }; delete out[i]; }; if (!h) { drop(); continue; } if (all.some((p) => !p || p.down !== null)) { if (!spoiled) out = { ...out, [i]: [] }; continue; } // one who fell: nobody is written down for this way, and it counts for nothing
+    const h = w.people[i]; const all = [i, ...out[i]].map((x) => w.people[x]); if (h && h.land !== land) continue; const spoiled = !out[i].length; const drop = (): void => { out = { ...out }; delete out[i]; }; if (!h) { drop(); continue; } if (all.some((p) => !p || p.down !== null)) { if (!spoiled) { out = { ...out, [i]: [] }; for (const p of all) { const n = p?.squad && w.squads[p.squad]?.who[0]; if (n && !out[n]?.length) out[n] = []; } } continue; } // one who fell: nobody is written down for this way, and it counts for nothing, for whoever leads the others on as well
     const t = w.towns[homeOf(h)]; if (!t || t.land !== land || all.some((p) => p.land !== land || apart2(placeOf(w, p), heartOf(w, t)) > FAR)) continue; drop(); if (spoiled || back.includes(i)) continue; back = [...back, i]; if (w.rules.traits) tell.push({ do: 'ask', k: 'traits/brought', d: { who: i } });
   }
   return led === s.led && out === s.out && back === s.back ? null : { led, out, back };

@@ -200,7 +200,7 @@ const levelOf = (w: World, p: Person): Level => (w.rules.jobs ? others.jobs.leve
 const strikes = (w: World, p: Person, x: Thing): boolean => pickOf(w.seed, 'deer/throw', `${p.id}|${x.id}`, w.t, 100) < HITS[arm(p)][levelOf(w, p) - 1];
 function done(w: World, p: Person, act: Act): Effect[] {
   const x = w.things[act.on as ThingId]; if (act.kind !== 'deer/throw' || !alive(x) || x.land !== p.land || !armed(p)) return []; const at = whereAt(w, x).c; const c = placeOf(w, p); if (running(w, x) || apart2(at, c) > REACH[arm(p)] + 20) return []; const got = strikes(w, p, x); const tell: Effect[] = p.by ? [{ do: 'news', weight: 2, who: [p.id], at, land: p.land, say: got ? say(holdsYet(w, p, 'hide') < 3 ? 'hit-rest' : 'hit', { name: p.name }) : say('miss') }] : [];
-  return [...(got ? hit(w, p, x) : []), ...flee(w, p.land, String(x.n.g), c, got ? x.id : undefined), ...tell];
+  const end = [...(got ? hit(w, p, x) : []), ...flee(w, p.land, String(x.n.g), c, got ? x.id : undefined), ...tell]; return end.length ? end : [keep(w, p.land, {})]; // a miss with nowhere for them to run is a throw all the same, and teaches as much
 }
 /** A hunt that nobody saw, for `hands/hunt`: one of those on that bank, the one they went for if it is still there. */
 function hunt(w: World, p: Person, act: Act): Effect[] { if (!armed(p) || p.by) return []; /* whoever is steered hunts with their own eyes */ const c = placeOf(w, p); const side = sideOf(w, p.land, c); const x = w.things[act.on as ThingId]; const y = alive(x) && x.land === p.land && sideOf(w, p.land, x.at) === side ? x : [...game(w, p.land, side)].sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || no(a.id) - no(b.id))[0]; return y ? hit(w, p, y) : []; }
