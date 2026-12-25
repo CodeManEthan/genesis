@@ -808,7 +808,7 @@ function goesOn(w: World, p: Person, bag: Bag): boolean {
   if (work) p.today[work] = (p.today[work] ?? 0) + 1; return true;
 }
 /** What somebody is at, and how fast, for as long as they are at the same step of the same plan and nothing about them is another: most people do the same on most ticks. Beside the world, never in it. By day alone for a walk and for work, since in the dark it hangs on every light that is carried past.
- * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand`, `belt` and `kit`, and the part's own slice, or an old answer is used here for up to an hour. */
+ * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand`, `belt` and `kit`, their personality, the cell they work on and what the survey says of it, and the part's own slice, or an old answer is used here for up to an hour. */
 interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; counts: boolean; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; kit: Person['kit']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
 function beatOf(w: World, p: Person, bag: Bag, dark: boolean): Beat | undefined {
   const plan = p.plan; const step = plan?.steps[0]; if (!step || p.down !== null || (step.do !== 'wait' && step.do !== 'sleep' && step.do !== 'go' && step.do !== 'act')) return undefined;
@@ -826,7 +826,7 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
     if (what === 'go') {
       if (k.start !== plan.start || k.pulls !== p.pulls || k.points !== p.traitPoints || k.load !== p.load || k.trek!.g !== gridOf(w, p.land)) return false; if (k.moved !== moves.all + begun) { if (k.loaded !== hasLoad(p.load)) return false; k.moved = moves.all + begun; }
       if (k.top - plan.gone <= k.pace) return false; if (p.pulls) p.toil++; plan.gone += k.pace;
-    } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.kit !== p.kit || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
+    } else { const t = k.trade; if (k.start !== plan.start || k.points !== p.traitPoints || k.hand !== p.hand || k.belt !== p.belt || k.kit !== p.kit || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
   }
   if (k.trade && k.counts) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
 }

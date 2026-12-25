@@ -27,7 +27,7 @@ const BARE = ['axe', 'spear', 'pickaxe', 'mallet'] as const satisfies readonly T
 const TOOLED: Partial<Record<Tool, Goods>> = Object.fromEntries(BARE.map((what) => [what, { withies: 1, stone: 1 }]));
 const bareOf = (kind: Kind): Bare => kind.slice(6) as Bare;
 /** Which tool makes which work quicker. A bow does for a hunt, and then the spear adds nothing. */
-const QUICKER: Partial<Record<string, Worn>> = { 'hands/fell': 'axe', 'hands/hunt': 'spear', 'homes/build': 'mallet', 'jobs/line': 'rod', 'iron/break': 'pickaxe' };
+const QUICKER: Partial<Record<string, Worn>> = { 'hands/fell': 'axe', 'hands/hunt': 'spear', 'homes/build': 'mallet', 'jobs/line': 'rod', 'iron/break': 'pickaxe', 'trade/break': 'pickaxe' };
 
 const mineOf = (p: Person) => p.stays ?? p.town;
 /** Theirs: their trip's if they are on one, else of the town they stay in, else of their own. */

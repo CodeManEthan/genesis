@@ -35,6 +35,7 @@ One name for each thing, here and on the screen. On the left is what the code ca
 | `seed` | tree seeds | One is "1 tree seed" |
 | `roast` | cooked meat | |
 | `fish` | fish | Eaten as it is |
+| `gold` | gold | |
 
 | Things and tools | Shown |
 | --- | --- |
@@ -946,3 +947,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `iron/left` | line |  | {n} of {all} |
 | `iron/what` | line |  | Break iron from it with a pickaxe. |
 | `iron/heavy` | line |  | Iron is heavy: bare hands carry one piece, a cart twelve. |
+
+### trade
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `trade/break` | button |  | Break gold |
+| `trade/crowded` | line |  | Two are at it already |
+| `trade/rock` | line |  | Gold rock |
+| `trade/dry` | line |  | Dry ground: little to eat |

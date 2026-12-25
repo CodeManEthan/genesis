@@ -5,6 +5,8 @@ import type { dryWay, lineTo, lotOf } from './parts/homes/place.ts';
 import type { Act, Say, Cell, Effect, Good, Goods, Grade, Job, Kind, LandId, Level, Made, PartName, Person, PersonId, Rank, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
 import type { ironOffers } from './parts/iron/rules.ts';
+import type { Rock } from './parts/trade/gold.ts';
+import { PRICE, type Ware } from './parts/trade/price.ts';
 import { apart2, feeds, peopleOf, sideOf, stock, thingsOf, traitLevel } from './core.ts';
 import { PARTS } from './parts/all.ts';
 
@@ -33,6 +35,9 @@ export interface Offers {
   /** The rocks that stand, with the cells to stand on at each; the act that breaks a load off; how many more can be at one now. */
   iron: typeof ironOffers;
   deer: { nearest(w: World, land: LandId, side: 'h' | 'f', from: Cell): readonly Thing[]; hunt(w: World, p: Person, act: Act): Effect[] }; // what there is to hunt on a bank, the nearest to a cell first; what comes of a hunt that nobody saw
+  /** What a thing costs, in pieces of gold: nothing else is traded. `joined`: the towns a road joins to this one, closed for trade or not; `open`: is the way between two of them open for trade; `taxOf`: of ten that come in, how many go to the city; `buysOf`: how many the stores are to have; `crewOf`: who does the runs; `pileOf`: the city's pile, null while it has none; `goldOf`: the gold in it; `wantsGold`: so much its people fetch by themselves.
+   * `onTrip`: a cart that is on a trip, which everybody else leaves alone. `rocks`: the gold rocks that can be seen, `left` loads of `of`, 0 while one waits to be whole again; `dry`: is this cell dry ground; `dryAt`: the middle of it, null where there is none. `says`: the one line above a town's trade; `little`: its people have too little to eat for the city to take any; `joins`: the two towns a road over these cells would join, and how many cells are still missing. */
+  trade: { PRICE: typeof PRICE; joined(w: World, town: TownId): readonly TownId[]; open(w: World, a: TownId, b: TownId): boolean; taxOf(w: World, town: TownId, what: Ware): number; buysOf(w: World, town: TownId, what: Ware): number; crewOf(w: World, town: TownId): readonly PersonId[]; pileOf(w: World, town: TownId): Thing | null; goldOf(w: World, town: TownId): number; wantsGold(w: World, town: TownId): number; onTrip(w: World, x: Thing): boolean; rocks(w: World, land: LandId): readonly Rock[]; dry(w: World, land: LandId, c: Cell): boolean; dryAt(w: World, land: LandId): Cell | null; says(w: World, town: TownId): Say | null; little(w: World, town: TownId): Say | null; joins(w: World, land: LandId, cells: readonly Cell[]): { a: TownId; b: TownId; missing: number } | null };
 }
 
 const lit = (w: World, x: Thing) => !!x.light && (x.light.to < 0 || x.light.to > w.t);
@@ -84,6 +89,7 @@ const PLAIN: Offers = {
   },
   jobs: { level: () => 5, is: () => true, profession: () => null, jobOf: () => null, asked: () => false, makes: () => 'sound' },
   deer: { nearest: () => [], hunt: () => [] },
+  trade: { PRICE, joined: () => [], open: () => false, taxOf: () => 0, buysOf: () => 0, crewOf: () => [], pileOf: () => null, goldOf: () => 0, wantsGold: () => 0, onTrip: () => false, rocks: () => [], dry: () => false, dryAt: () => null, says: () => null, little: () => null, joins: () => null },
   iron: { rocks: () => [], places: () => [], breaks: (x) => ({ kind: 'iron/break', on: x.id, need: 600, own: 1 }), room: () => 0, pace: () => 100, MAKES: { axe: { cost: {}, stone: true }, pickaxe: { cost: {}, stone: true }, mallet: { cost: {}, stone: true }, spear: { cost: {}, stone: true }, rod: { cost: {}, stone: false } }, forgesOf: () => [], makes: (x, what) => ({ kind: `iron/${what}`, on: x.id, need: 2400 }), short: () => [], ironFor: () => 0, woodFor: () => 0, worksAt: () => null, idle: () => null, linesOf: () => [], fits: () => false },
 };
 

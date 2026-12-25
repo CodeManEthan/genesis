@@ -16,7 +16,7 @@ export type PlayerId = `u${number}`; // u0 is the page itself, u1 the first play
 /* ---- the parts ---- */
 export const PART_NAMES = [
   'life', 'hands', 'river', 'night', 'homes', 'work', 'lead', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower',
-  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands', 'trips', 'deer', 'iron',
+  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands', 'trips', 'deer', 'iron', 'trade',
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 export type Kind = `${PartName}/${string}`;
@@ -24,11 +24,11 @@ export type Kind = `${PartName}/${string}`;
 export interface Say { key: Kind; with?: Record<string, string | number> }
 
 /* ---- goods ---- */
-export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat', 'seed', 'roast', 'fish'] as const; // add at the end only. 'withies' are sticks, 'meat' is raw and 'roast' is cooked
+export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron', 'hide', 'water', 'meat', 'seed', 'roast', 'fish', 'gold'] as const; // add at the end only. 'withies' are sticks, 'meat' is raw and 'roast' is cooked
 export type Good = (typeof GOODS)[number];
 export type Goods = Partial<Record<Good, number>>; // whole pieces
 /** The room one piece takes, against a piece of wood. Halves and quarters only, so that sums are exact. */
-export const SIZE: Record<Good, number> = { wood: 1, food: 1, withies: 1 / 4, stone: 1 / 2, peat: 1, oil: 1, iron: 2, hide: 1, water: 2, meat: 1, seed: 1 / 16, roast: 1, fish: 1 };
+export const SIZE: Record<Good, number> = { wood: 1, food: 1, withies: 1 / 4, stone: 1 / 2, peat: 1, oil: 1, iron: 2, hide: 1, water: 2, meat: 1, seed: 1 / 16, roast: 1, fish: 1, gold: 1 / 16 };
 /** What there is room for, in pieces of wood. A sack takes both hands and a backpack the back, but neither adds to the hands: it is one or the other. */
 export const ROOM = { child: 1, hands: 2, sack: 5, pack: 8, yoke: 4, rough: 16, cart: 24, basket: 10, store: 80, tool: 1 / 2 } as const;
 /** What can be eaten, and how much of it a load is, in portions. A meal is two. One table: nothing else says what food is. */
@@ -284,6 +284,6 @@ export interface Part {
   text?: Record<string, string>; // 'crossed': '{name} is over the river.'
 }
 /** Who is asked first what an idle person should do. */
-export const NEXT: readonly PartName[] = ['night', 'life', 'homes', 'trips', 'lead', 'work', 'hands'];
+export const NEXT: readonly PartName[] = ['night', 'life', 'homes', 'trade', 'trips', 'lead', 'work', 'hands'];
 /** Whose step of the story comes first. */
 export const STORY: readonly PartName[] = ['life', 'river', 'homes', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower', 'meadow'];

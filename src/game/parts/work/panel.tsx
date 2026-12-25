@@ -8,7 +8,7 @@ import { goodPic, knotPic } from './art.ts';
 import { brought, eatsOf, heldOf, linesOf, MEALS, pegTop, sliceOf } from './rules.ts';
 
 const STEP = 6; const LINES = 6;
-const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Sticks', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Leather', water: 'Water', meat: 'Raw meat', seed: 'Tree seeds', roast: 'Cooked meat', fish: 'Fish' };
+const NAME: Record<Good, string> = { wood: 'Wood', food: 'Meals', withies: 'Sticks', stone: 'Stone', peat: 'Peat', oil: 'Oil', iron: 'Iron', hide: 'Leather', water: 'Water', meat: 'Raw meat', seed: 'Tree seeds', roast: 'Cooked meat', fish: 'Fish', gold: 'Gold' };
 
 /** What a town keeps: a line for each good, what is there against its number, and the number moved by six. */
 function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {

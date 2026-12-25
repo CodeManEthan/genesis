@@ -291,7 +291,7 @@ function breaking(a: Ask, want: number): Plan | null {
   let n = Math.min(most, room(a, 'iron')); while (n > 0 && !fits(a, at75(walk(a, a.o, at)) + quick(n) + at75(home(a, at)) + 20)) n--; return n > 0 ? plan(a, 'work/iron', [go(at), ...hits(n), ...drop(a, at, { iron: n })], slot) : null;
 }
 /** What each work goes quicker with, or cannot be done without. */
-const WITH: Readonly<Partial<Record<Kind, Tool>>> = { 'hands/fell': 'axe', 'homes/build': 'mallet', 'iron/break': 'pickaxe', 'hands/hunt': 'spear', 'deer/throw': 'spear', 'jobs/line': 'rod' };
+const WITH: Readonly<Partial<Record<Kind, Tool>>> = { 'hands/fell': 'axe', 'homes/build': 'mallet', 'iron/break': 'pickaxe', 'trade/break': 'pickaxe', 'hands/hunt': 'spear', 'deer/throw': 'spear', 'jobs/line': 'rod' };
 /** Before they set out to a piece of work: the tool for it, when one lies in a store and they have none or a worse one. Theirs stays there for others. */
 function equip(a: Ask, q: Plan): Plan | null {
   if (!a.grown || a.weak || !a.stores.some((x) => x.tools?.length)) return null; let tool: Tool | undefined; for (const s of q.steps) if (s.do === 'act' && (tool = WITH[s.act.kind])) break; if (!tool || (tool === 'spear' && has(a.p, 'bow')) || (tool === 'mallet' && q.steps.some((s) => s.do === 'act' && s.act.kind === 'homes/build' && isDown(a.w.things[s.act.on as ThingId])))) return null;
@@ -623,7 +623,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
 export const pegTop = (what: Good, people: number): number => { const n = Math.max(12, people); return Math.min(TOP, what === MEALS ? 16 * n : what === 'water' ? 2 * n : 16 * Math.ceil(n / 3)); };
 function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const d = e.d as { town?: unknown; what?: unknown; n?: unknown } | null; if (e.k !== 'work/keep' || !d || typeof d !== 'object' || typeof d.town !== 'string' || !Object.hasOwn(w.towns, d.town)) return []; const t = w.towns[d.town as TownId]; const s = sliceOf(w);
-  const what = d.what as Good; const n = d.n as number; if (!GOODS.includes(what) || what === 'meat' || (FEEDS[what] && what !== MEALS) || !Number.isInteger(n) || n < -1 || n > TOP) return []; const by = { ...s.by[t.id] }; if (e.by === 'u0' && by[what] === 1) return []; const now = linesOf(w, t); // in its first hour a town has lines that are not written down yet
+  const what = d.what as Good; const n = d.n as number; if (!GOODS.includes(what) || what === 'meat' || what === 'gold' /* no good to keep: it goes to the city */ || (FEEDS[what] && what !== MEALS) || !Number.isInteger(n) || n < -1 || n > TOP) return []; const by = { ...s.by[t.id] }; if (e.by === 'u0' && by[what] === 1) return []; const now = linesOf(w, t); // in its first hour a town has lines that are not written down yet
   let keeps = now.filter((k) => k.what !== what); if (n < 0) { delete by[what]; keeps = pegged(w, { ...t, keeps }, by); } else { by[what] = e.by === 'u0' ? 2 : 1; if (n > 0) keeps = now.some((k) => k.what === what) ? now.map((k) => (k.what === what ? { what, n } : k)) : [...now, { what, n }].sort((a, b) => GOODS.indexOf(a.what) - GOODS.indexOf(b.what)); }
   return keeps.length > LINES ? [] : [{ do: 'town', id: t.id, set: { keeps } }, { do: 'slice', value: { ...s, by: { ...s.by, [t.id]: by } } satisfies Slice }];
 }
