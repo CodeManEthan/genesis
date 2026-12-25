@@ -264,7 +264,7 @@ function beside(w: World, land: LandId, band: readonly Squad[], me: Person, st: 
   if (d.do === 'fell' || d.do === 'forage') { const free = l.filter((p) => apart2(placeOf(w, p), at) <= 400); return [...out, ...handOut(w, land, { who: NONE, do: d.do, land, at, night: 0, rests: 0, well: 0 }, free, 1, claimed()).flatMap((e) => near1(e, d.do as Does))]; }
   if (d.do === 'act') { const c = claimed(); for (const p of l) c.cells.add(placeOf(w, me)); return [...out, ...handOut(w, land, { who: NONE, do: 'act', land, at, act: { ...d.act! }, night: 0, rests: 0, well: 0 }, l, 1, c)]; }
   /* the same goods into every pair of arms, and out of them again */
-  const by = thingsOf(w, land).filter((x) => (x.holds || x.room) && !x.puller && theirs(me, x) && apart2(x.at, at) <= CLOSE && same(w, land, x.at, at)); if (!by.length) return out; const c = claimed(); by.sort((a, b) => apart2(a.at, at) - apart2(b.at, at) || num(a.id) - num(b.id));
+  const by = thingsOf(w, land).filter((x) => (x.holds || x.room) && x.kind !== 'trade/pile' && !x.puller && theirs(me, x) && !others.trade.onTrip(w, x) && apart2(x.at, at) <= CLOSE && same(w, land, x.at, at)); if (!by.length) return out; const c = claimed(); by.sort((a, b) => apart2(a.at, at) - apart2(b.at, at) || num(a.id) - num(b.id));
   const what = d.do === 'lift' ? d.what! : (Object.keys(me.load) as Good[]).find((k) => k !== 'seed'); if (d.do === 'still' && !st?.still) return out; const lifts = d.do === 'lift' || (d.do === 'still' && what); const taken = d.do === 'lift' ? d.at : st?.from;
   for (const p of l) {
     if (lifts) {

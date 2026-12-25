@@ -48,7 +48,7 @@ export const needs = (what: Good, n: number): Say => ({ key: 'hands/needs', with
 /** The same for what has to be in the arms: when so much lies within 5 cells, or on what they pull, 'Pick up the wood first'. Null when they have it. */
 export function lack(w: World, p: Person, what: Good, n: number): Say | null {
   let k = p.load[what] ?? 0; if (k >= n) return null; const c = placeOf(w, p); const side = sideOf(w, p.land, c);
-  for (const x of thingsOf(w, p.land)) if (x.holds?.[what] && (x.id === p.pulls || (!x.puller && apart2(x.at, c) <= 25 && sideOf(w, p.land, x.at) === side)) && (p.trip ? x.trip === p.trip : !x.trip && (!x.town || x.town === p.town || x.town === p.stays)) && (x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull)) k += x.holds[what]!;
+  for (const x of thingsOf(w, p.land)) if (x.holds?.[what] && (x.id === p.pulls || (!x.puller && apart2(x.at, c) <= 25 && sideOf(w, p.land, x.at) === side)) && (p.trip ? x.trip === p.trip : !x.trip && (!x.town || x.town === p.town || x.town === p.stays)) && (x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull) && !ask.trade.onTrip(w, x)) k += x.holds[what]!;
   return k >= n ? { key: 'hands/in-arms', with: { what } } : needs(what, n);
 }
 /** The same for all that something takes: the first that is missing. */

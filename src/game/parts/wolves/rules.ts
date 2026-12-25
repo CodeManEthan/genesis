@@ -64,7 +64,7 @@ type Holder = { id: ThingId | PersonId; at: Cell; g: Goods };
 function toHand(w: World, land: LandId, c: Cell): Holder[] {
   const side = sideOf(w, land, c); const out: Holder[] = []; const add = (id: Holder['id'], x: Cell, g: Goods, far: number): void => { if (apart2(x, c) <= far && sideOf(w, land, x) === side) out.push({ id, at: x, g }); };
   for (const p of peopleIn(w, land)) if (p.down === null && (p.load.wood || p.load.stone)) add(p.id, placeOf(w, p), p.load, 9);
-  for (const x of thingsOf(w, land)) if (x.holds && (x.kind === 'hands/heap' || x.pull)) add(x.id, whereIs(w, x), x.holds, 16);
+  for (const x of thingsOf(w, land)) if (x.holds && (x.kind === 'hands/heap' || (x.pull && !others.trade.onTrip(w, x)))) add(x.id, whereIs(w, x), x.holds, 16);
   return out.sort((a, b) => apart2(a.at, c) - apart2(b.at, c) || no(a.id) - no(b.id));
 }
 const sum = (l: Holder[], what: Good): number => l.reduce((n, h) => n + (h.g[what] ?? 0), 0);

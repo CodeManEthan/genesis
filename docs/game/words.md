@@ -145,12 +145,15 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/lift-store+` | below |  | {n} of {all} |
 | `hands/lift-basket` | button |  | Take out {what} |
 | `hands/lift-basket+` | below |  | {n} of {all} |
+| `hands/lift-pile` | button |  | Take {what} from city |
+| `hands/lift-pile+` | below |  | {n} of {all} |
 | `hands/lift-cart` | button |  | Take {what} off cart |
 | `hands/put` | button | Put {what} in | Put {what} on pile |
 | `hands/put-store` | button | Put {what} in the store | Put {what} in store |
 | `hands/put-forge` | line |  | Put in {what} |
 | `hands/put-basket` | line |  | Put {what} in basket |
 | `hands/put-cart` | button | Put {what} in the cart | Put {what} in cart |
+| `hands/put-pile` | line |  | Give {what} to city |
 | `hands/lay` | button | Put {what} on the ground | Put down {what} |
 | `hands/tool-put` | button |  | Put away {what} |
 | `hands/tool-take` | line |  | Get the {what} |

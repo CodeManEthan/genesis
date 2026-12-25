@@ -341,6 +341,7 @@ export interface Part {
   next?(w: World, who: Person): Plan | null; // somebody unsteered has nothing to do. Asked in NEXT order
   tick?(w: World, land: LandId): Effect[]; // every tick, near lands only
   hour?(w: World, land: LandId, near: boolean): Effect[]; // every hour, every land
+  over?(w: World, land: LandId): Effect[]; // once more when every part has had its `hour`, for what has next to nothing to do: it does not count as a piece of the hour's end, so a far land goes through it at the pace it had
   dawn?(w: World, land: LandId): Effect[]; // at 6 every morning, before that hour's `hour`
   meets?(w: World, a: Squad, b: Squad, ticks: number): Effect[]; // two squads within reach of each other, one of them ordered to `meet`: once a second near, once an hour far
   goal?(w: World): Goal | null; // the story's next step, if it is this part's. Asked in STORY order
@@ -382,7 +383,7 @@ export declare const EDIBLE: readonly Good[]; export declare function feeds(g: G
 export declare function loads(g: Goods): number; export declare function fills(g: Goods): number; // the room they take: water counts twice
 export declare function bears(w: World, p: Person, what?: Good): number; // on themselves: hands 2, a sack 3, a backpack 4, a child 1; pulling, only a backpack
 export declare function carries(w: World, p: Person, what?: Good): number; // that, and the room of what they pull
-export declare function tables(w: World, p: Person): Goods[]; // whose loads they may eat from where they are, first to last
+export declare function tables(w: World, p: Person, not?: (x: Thing) => boolean): Goods[]; // whose loads they may eat from where they are, first to last
 export declare function byHand(w: World, p: Person, x: Cell, at: Cell): boolean; // within 3.4 cells, and on the same bank
 export declare function still(w: World, p: Person): boolean; // on a trip with `waits`, closed, past its next morning: nothing passes for them
 export declare function traitLevel(p: Person): Level; export declare function ranked(w: World, p: Person): boolean; // in the ranks of a squad
@@ -486,7 +487,7 @@ A **squad** is a leader and the people who follow: one companion in the woods, o
 `Person.town` is where somebody belongs, `stays` the town they live in for now, `trip` who they are away with, `squad` who they walk with. None of them says more than that.
 
 - **A store, a heap or a cart belongs to a town (`town`), to a trip (`trip`), or to nobody.** With both, the trip has it now and the town gets it back when the trip is over. `own` says which, for a thing of any part.
-- **A meal is eaten where somebody is.** `tables(w, p)` lists the loads they may eat from, first to last: a store within 14 cells on their bank (of the town they stay in, of their own, of any other), what stands or rolls and is their trip's, any heap or cart of theirs or of nobody's right beside them, their own arms, the arms of the others on the trip. Nothing is ever eaten from afar.
+- **A meal is eaten where somebody is.** `tables(w, p)` lists the loads they may eat from, first to last: a store within 14 cells on their bank (of the town they stay in, of their own, of any other), what stands or rolls and is their trip's, any heap or cart of theirs or of nobody's right beside them, their own arms, the arms of the others on the trip. A city's pile is none of them. Nothing is ever eaten from afar.
 - **`Person.ate`** is the last day they had a meal. Somebody who is out at dawn eats when they next stand by food, looked at once an hour. `life` has the rules.
 - **A trip** is a record of the foundation, because eating, sleeping, work and the save all ask about it. Until `trips` lands nobody begins one. Whether one can begin, be joined or end while the game is closed is for `trips` to say.
 - **While the game is closed** a trip with `waits: 1` lives on to its next morning, and then nothing passes for its people until somebody is back (`still`): they do not eat, walk or wake, and the days are not counted against them. Parts skip them in `dawn` and `hour` by asking `still`. It is one switch on the trip, 1 to begin with, which `trips` can set by `trip-set`; with 0 the trip goes on like everybody else.
