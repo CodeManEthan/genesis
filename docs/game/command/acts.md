@@ -17,7 +17,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | --- | --- | --- |
 | **Hands** | | |
 | Pick berries, break sticks, pick up a stone, fell a tree | Anybody, alone and told | Hold on the bush, stone or tree. They go on with it around that spot |
-| Make an axe or a spear | Anybody, alone, when work needs one. An order that needs one makes it first | Nothing to press. The button of the tree says "makes an axe first" |
+| Make an axe, a spear, a torch, a sack | Whoever is told, at any time. Also alone, when work needs one, and an order that needs one makes it first | "Make" in the strip opens the page. The button of the tree says "makes an axe first" |
 | Pick up a heap, bring it home | Alone when it is the town's. Told for any heap | Hold on the heap: "Bring it home" |
 | Put into a store, lay down, put a tool in, take one out, pour water, stack at a mark | Alone. Each is a part of some other job, and no order of its own | **Goes as a button.** `hands/lift`, `put`, `lay`, `tool-put`, `take-up`, `homes/pour`, `homes/stack` stay as steps |
 | Bring something to a mark or a store that lacks it | Alone. Told, they fetch it wherever it is nearest | Hold on the mark: "Build this". On the store: "Bring food", "Bring wood" |
@@ -27,7 +27,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | Cook a load | Alone, when there is raw meat and a fire burns. Told as well | Hold on the fire: "Cook the meat". They fetch the raw meat first |
 | Plant a tree | Whoever is told | Hold on open ground: "Plant a tree", when somebody of theirs has a seed |
 | Clear the gap | Whoever is told | Hold on the gap: "Clear a way" |
-| Make a sack, a backpack, a yoke | Alone, before a long haul, as `work` has it, and before an order to bring more than two armfuls | Nothing to press |
+| Make a backpack, a yoke | Whoever is told, on the same page. A sack, a backpack or a yoke also alone, before a long haul, as `work` has it, and before an order to bring more than two armfuls | "Make" in the strip |
 | Take a cart, leave it | Alone for a haul. Told as well | Hold on the cart: "Take it along". The next tap says where to |
 | Rest, nap, sleep by choice of place | Alone. They know when they are tired | Hold on a bed, a shelter or a fire: "Sleep here" from 18 o'clock on, as today (`homes/rules.ts:95`, `:114`), and new: at any hour when they are hurt or worn |
 | Eat, drink | Alone, always. There was never a button for eating | None. `homes/drink` goes as a button |
@@ -45,12 +45,12 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | Wear the hide, the pelt, the coat | Whoever brought it down, else whoever goes out most by night | Nothing to press. `boar/wear` and `wolves/wear` go as buttons |
 | **Wolves** | | |
 | The first watch fire at the edge of their wood | Only who is told. The other two, and feeding all three, go on alone as now | Hold on the wood's edge: "Light the edge" |
-| Smoke out the den, hunt them | Only who is told, with enough people along | Hold on the den. Grey says "Needs two people" or "Needs three with spears" |
+| Smoke out the den, hunt them | Only who is told, with enough people along | Hold on the den. Grey says "Needs two people" or "Needs three. Two go with Wren." The spears and torches are made first, by each who has none; two people are enough when one has a bow (`party`, `wolves/rules.ts:77`) |
 | Lay wood down where a watch fire is to stand, `wolves/lay` | A step of the watch fires (`wolves/rules.ts:356`) | Nothing to press |
 | Fell the great trees of that wood, once it is quiet, `wolves/fell` | Alone when the town lacks wood, as now (`:359`). Told, anybody | Hold on the tree: "Cut it down" |
 | Close the den by night | Only who is told | Hold on the den: "Shut it in", with hearts. They wait nearby in the light until it is dark enough |
 | **Night** | | |
-| Tie a torch, put it out | Alone, before walking in the dark. When a step needs one, for them or for the one who helps, it is tied first, by day as well | Nothing to press. `night/torch`, `sticks` and `douse` go as buttons |
+| Tie a torch, put it out | Alone, before walking in the dark. When a step needs one, for them or for the one who helps, it is tied first, by day as well. Told, at any time | "Make" in the strip. `sticks` and `douse` go as buttons |
 | Lamp posts: set one, feed it with wood, put it out | Setting: plan, by whoever is free. Feeding: alone, oil or wood | Plan, a piece called "Lamp". Putting one out goes; take it down instead |
 | **River** | | |
 | Fell the tall tree across the narrows | Only who is told | Hold on that tree: "Fell it across" |
@@ -75,7 +75,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | Well, long house | A master, from a mark | Plan. Grey without one |
 | Make a rough thing sound | Alone, builders | |
 | **Homes and town** | | |
-| Mark, take a mark away, take something down | The player; whoever is free does the work | Plan. `homes/mark`, `clear` and `take-away` go as buttons |
+| Mark, take a mark away, take something down | The player; whoever is free does the work | Plan, where basket and cart are now pieces of the row as well. `homes/mark`, `clear` and `take-away` go as buttons |
 | Name a town | The player | The sign, as now |
 | Live in another town | Who is told, with all who go with them | Hold on that town's sign: "Live here" |
 | "Keep this much here" | The player | The town's card, as now |
