@@ -62,12 +62,13 @@ function half(w: World, p: Person, clear = false): (at: Cell) => boolean { const
 function mine(w: World, p: Person, at: Cell): boolean {
   if (others.life.met(w) || !others.life.starts(w, p.id)) return true; if (!half(w, p)(at)) return false; const d = apart2(at, placeOf(w, p)); return !peopleOf(w, p.town).some((q) => q !== p && others.life.starts(w, q.id) !== null && q.land === p.land && apart2(at, placeOf(w, q)) <= d);
 }
+const GUEST = 400; // 20 cells
 /** Their own bed if it is free and near, else the nearest other one that is, of any town or none. */
 function bedFor(w: World, p: Person): Thing | null {
-  const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const x0 = own ? w.things[own] : undefined;
-  if (x0?.beds && x0.land === p.land) { const n = (tally(w, p.land, 'homes', lies).get(own!) ?? 0) - (lies(p) === own ? 1 : 0); if (n < x0.beds && mine(w, p, x0.at) && (!isDark(w.t) || others.river.dry(w, p.land, c, x0.at)) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
+  const c = placeOf(w, p); const own = sliceOf(w).beds[p.id]; const x0 = own ? w.things[own] : undefined; const guest = others.trade.isGuest(w, p); // on a trip they sleep where the cart stands, and do not walk home to their bed
+  if (x0?.beds && x0.land === p.land && !(guest && apart2(x0.at, c) > GUEST)) { const n = (tally(w, p.land, 'homes', lies).get(own!) ?? 0) - (lies(p) === own ? 1 : 0); if (n < x0.beds && mine(w, p, x0.at) && (!isDark(w.t) || others.river.dry(w, p.land, c, x0.at)) && cost(w, p.land, c, x0.at) <= NEAR_BED) return x0; } // most have one, and are done here
   const houses = lampsOf(w, p.land); let full: Map<ThingId, number> | null = null; const side = sideOf(w, p.land, c); const town = homeOf(p); const l: { x: Thing; k: number }[] = [];
-  for (const x of houses) if (x.beds && x.beds > ((full ??= taken(w, p)).get(x.id) ?? 0) && (sideOf(w, p.land, x.at) === side || (x.id === own && (!isDark(w.t) || others.river.dry(w, p.land, c, x.at)))) && mine(w, p, x.at)) l.push({ x, k: (x.id === own ? 0 : x.town === town ? 1 : 2) * 1e6 + apart2(x.at, c) }); // theirs, then their town's, then the others, each the nearest first
+  for (const x of houses) if (x.beds && !(guest && apart2(x.at, c) > GUEST) && x.beds > ((full ??= taken(w, p)).get(x.id) ?? 0) && (sideOf(w, p.land, x.at) === side || (x.id === own && (!isDark(w.t) || others.river.dry(w, p.land, c, x.at)))) && mine(w, p, x.at)) l.push({ x, k: (x.id === own ? 0 : x.town === town ? 1 : 2) * 1e6 + apart2(x.at, c) }); // theirs, then their town's, then the others, each the nearest first
   for (let n = 0; n < 6 && l.length; n++) { let i = 0; for (let j = 1; j < l.length; j++) if (l[j].k < l[i].k || (l[j].k === l[i].k && num(l[j].x.id) < num(l[i].x.id))) i = j; const { x } = l[i]; if (cost(w, p.land, c, x.at) <= NEAR_BED) return x; l[i] = l[l.length - 1]; l.pop(); } return null;
 }
 /** A little shelter with room, the nearest one they can get to dry. */
