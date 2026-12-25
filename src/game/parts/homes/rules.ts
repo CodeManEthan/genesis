@@ -11,11 +11,13 @@ import { goAnd, has, isCell, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 import { SAME, barred, dryWay, gatesOf, landOf, lineTo, lotOf, townBy, townsIn, treesAt, wet } from './place.ts';
+import { arrived, cannotMove, moves, movesOf, signed, type Moving } from './move.ts';
 import { atWork, canGo, checkPlan, closedBy, comesDown, downOf, lineOf, piecesIn, planEnd, planOn, planned, roomFor, withPiece } from './plan.ts';
 
 /** `beds`: whose bed is whose. `dry`: who went without water last evening. `bad`: who of the hardy had a bad night last.
+ * `moving`: who is on the way to the town they belong to now, and from where; left out while nobody is.
  * `thirsty`: who woke worn because of it; the page shows it until the next evening, and no rule asks. `drank`: who has been at the river today. */
-interface Slice { beds: Record<PersonId, ThingId>; dry: Record<PersonId, 1>; thirsty: Record<PersonId, 1>; bad: Record<PersonId, 1>; drank: { day: number; who: Record<PersonId, 1> } }
+interface Slice { beds: Record<PersonId, ThingId>; dry: Record<PersonId, 1>; thirsty: Record<PersonId, 1>; bad: Record<PersonId, 1>; drank: { day: number; who: Record<PersonId, 1> }; moving?: Moving }
 const NEW: Slice = { beds: {}, dry: {}, thirsty: {}, bad: {}, drank: { day: 0, who: {} } };
 const sliceOf = (w: World): Slice => ({ ...NEW, ...(w.slices.homes as Slice | undefined) });
 
@@ -234,6 +236,8 @@ function stands(w: World, p: Person, x: Thing): Effect[] {
 function done(w: World, p: Person, act: Act): Effect[] {
   const land = p.land; const c = placeOf(w, p);
   switch (act.kind) {
+    case 'homes/packed': { const s = sliceOf(w); const m = s.moving?.[p.id]; return m && !m.packed ? [{ do: 'slice', value: { ...s, moving: { ...s.moving, [p.id]: { ...m, packed: 1 } } } satisfies Slice }] : []; }
+    case 'homes/settled': { const s = sliceOf(w); if (!s.moving?.[p.id]) return []; const { [p.id]: _, ...rest } = s.moving; void _; const { moving: __, ...all } = s; void __; const t = w.towns[p.town]; return [{ do: 'slice', value: (Object.keys(rest).length ? { ...all, moving: rest } : all) satisfies Slice }, { do: 'news', weight: 1, who: [p.id], at: c, land, say: t.name ? say('homes/moved-to', { name: p.name, town: t.name }) : say('homes/moved', { name: p.name }) }]; }
     case 'homes/mark': {
       const at = act.on as Cell; const what = WHATS[act.data ?? -1]; if (!what || !isCell(at) || !reachable(w, land, at, c, HAND) || barred(w, land, at, what)) return []; const b = BUILDS[what]; // or somebody was quicker
       return [{ do: 'thing', kind: 'homes/site', land, at, more: { town: forWhom(w, p, at), holds: {}, room: roomFor(what, b.n), n: { what, built: 0 }, ...(b.walls ? { shut: wallsOf(at), door: doorOf(at) } : {}) } }]; // nobody walks through the walls to be, so nothing is ever shut in
@@ -264,7 +268,15 @@ function slow(w: World, who: PersonId): Say[] {
 }
 
 /* ---- what a button sends ---- */
+/** Told to live in another town, by whoever plays and from wherever they are. They belong there from now on; the bed they had is somebody else's. */
+function movesTo(w: World, e: PartEntry & { by: string }): Effect[] {
+  const d = e.d as { who?: unknown; town?: unknown } | null; if (!d || typeof d !== 'object' || typeof d.who !== 'string' || !Object.hasOwn(w.people, d.who) || typeof d.town !== 'string' || !Object.hasOwn(w.towns, d.town)) return []; const p = w.people[d.who as PersonId]; const t = w.towns[d.town as TownId];
+  if (t.id === p.town || t.land !== p.land || !isGrown(w, p) || !signed(w, t) || cannotMove(w, p, t)) return []; const s = sliceOf(w); const beds = { ...s.beds }; delete beds[p.id]; const moving = { ...s.moving, [p.id]: { from: p.town } };
+  const steered = !!p.by; if (steered && p.by !== e.by) return []; const plan = steered ? moves({ ...w, people: { ...w.people, [p.id]: { ...p, town: t.id, stays: null } } }, { ...p, town: t.id, stays: null }, moving) : null;
+  return [{ do: 'live', who: p.id, town: t.id }, ...(p.stays ? [{ do: 'stay', who: p.id, town: null } satisfies Effect] : []), { do: 'slice', value: { ...s, beds, moving } satisfies Slice }, ...(steered && !plan ? [] : [{ do: 'plan', who: p.id, plan } satisfies Effect])];
+}
 function entry(w: World, e: PartEntry & { by: string }): Effect[] {
+  if (e.k === 'homes/move') return movesTo(w, e);
   if (e.k === 'homes/plan') return planned(w, e.by as PlayerId, e.d); // whoever plays, wherever they are, and whether they are up or not
   if (e.k === 'homes/sound') { const x = e.by === 'u0' && typeof e.d === 'string' && Object.hasOwn(w.things, e.d) ? w.things[e.d as ThingId] : null; if (x?.kind !== 'homes/house' || x.n.grade !== 'rough') return []; const t = x.town && w.towns[x.town]; return [{ do: 'set', id: x.id, set: { beds: 3, n: { grade: 'sound' } } }, ...(t ? [{ do: 'news', weight: 1, who: [], at: x.at, land: x.land, say: t.name ? say('homes/sounder', { town: t.name }) : say('homes/sounder-camp') } satisfies Effect] : [])]; }
   if (e.k === 'homes/name') { // whoever plays gives the name, from wherever they are: the sign stands there
@@ -332,7 +344,7 @@ function tends(w: World, p: Person): boolean {
   return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !peopleIn(w, p.land).some((q) => q.plan?.slot === `hands/tend-${f!.id}` || (q.plan?.slot?.startsWith('night/') && q.plan.steps.some((s) => s.do === 'act' && s.act.on === f!.id)));
 }
 function next(w: World, p: Person): Plan | null {
-  if (p.trip) return null; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;
+  if (p.trip) return null; const { moving } = sliceOf(w); const off = moving?.[p.id] ? moves(w, p, moving) : null; if (off) return off; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;
   if (dark && w.rules.work && p.trait === 'hardy' && !p.worn) { const past = w.t % (24 * HOUR) - 12 * HOUR; if (past >= 0 && past < lateOf(p)) return null; } // up a little longer, if there is work to have
   if (dark && (tends(w, p) || others.hands.cooks(w, p))) return null; // they see to the fire, or cook at it, before they lie down
   if (dark ? awake >= RESTED || !w.rules.work : p.worn && awake >= TIRED) { const bed = toBed(w, p); if (bed || dark) return bed; } // by day, with nowhere to lie down, the tired see to their water like anybody
@@ -341,7 +353,7 @@ function next(w: World, p: Person): Plan | null {
 
 /* ---- every hour ---- */
 function hour(w: World, land: LandId): Effect[] {
-  const out: Effect[] = []; const h = hourOf(w.t); const towns = townsIn(w, land); const s = sliceOf(w); const next: Slice = { ...s }; const count = new Map(towns.map((t) => [t.id, lives(w, t.id)])); const people = peopleIn(w, land);
+  const out: Effect[] = []; const h = hourOf(w.t); const towns = townsIn(w, land); const s = sliceOf(w); const next: Slice = { ...s }; if (s.moving) { const l = arrived(w, land, s.moving); if (l) next.moving = l; else delete next.moving; } const count = new Map(towns.map((t) => [t.id, lives(w, t.id)])); const people = peopleIn(w, land);
   for (const x of thingsOf(w, land, 'homes/site')) if (isDown(x) && !Object.hasOwn(w.things, String(x.n.down))) out.push({ do: 'gone', id: x.id }); // what it was at is gone already
   /* whose they are: what nobody has any more is the nearest neighbours' */
   for (const x of thingsOf(w, land)) {
@@ -366,7 +378,7 @@ function hour(w: World, land: LandId): Effect[] {
         for (const p of who.slice(k)) next.dry[p.id] = 1; }
     }
   }
-  if (next.beds !== s.beds || next.dry !== s.dry || next.thirsty !== s.thirsty) out.push({ do: 'slice', value: next }); return out;
+  if (next.beds !== s.beds || next.moving !== s.moving || next.dry !== s.dry || next.thirsty !== s.thirsty) out.push({ do: 'slice', value: next }); return out;
 }
 /** Whoever is gone has no bed: looked at when there are other people than before. The same list when nobody in it is gone. */
 const seen = new WeakSet<readonly Person[]>();
@@ -407,8 +419,8 @@ function woodBy(w: World, p: Person): Cell | null {
 }
 
 export const part: Part = {
-  name: 'homes', version: 4, text, things: { house: { label: 'House' }, site: { label: 'Being built' }, barrel: { label: 'Water barrel' }, shelter: { label: 'Little shelter' }, sign: { label: 'Town sign' }, road: { label: 'Road' }, fence: { label: 'Fence' }, forge: { label: 'Forge' } },
-  /** From before: where a town would lay out its next house is nobody's to say but the player's any more, and a barrel was counted in loads. From before 3 there is nothing to change: marks without an order stand by their number, and no road or fence is there yet. From before 4 there is nothing to change either: no forge is there. */
+  name: 'homes', version: 5, text, things: { house: { label: 'House' }, site: { label: 'Being built' }, barrel: { label: 'Water barrel' }, shelter: { label: 'Little shelter' }, sign: { label: 'Town sign' }, road: { label: 'Road' }, fence: { label: 'Fence' }, forge: { label: 'Forge' } },
+  /** From before: where a town would lay out its next house is nobody's to say but the player's any more, and a barrel was counted in loads. From before 3 there is nothing to change: marks without an order stand by their number, and no road or fence is there yet. From before 4 there is nothing to change either: no forge is there, nor from before 5: nobody is on the way to another town. */
   upgrade(slice, from, w) { if (from < 2) for (const x of thingsOf(w)) if (x.kind === 'homes/barrel') x.room = Math.max(BARREL, x.room ?? 0) * SIZE.water; const { beds, dry, thirsty, bad, drank } = { ...NEW, ...(slice as Partial<Slice> | undefined) }; return { beds, dry, thirsty, bad, drank } satisfies Slice; },
   offers: offersFor, fits: unfit, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
   tick(w) { if (seen.has(peopleOf(w))) return []; const s = sliceOf(w); const beds = stillThere(w, s.beds); return beds === s.beds ? [] : [{ do: 'slice', value: { ...s, beds } }]; },
@@ -423,4 +435,4 @@ export const part: Part = {
     return null;
   },
 };
-export const offers = { dryWay, atWork, checkPlan, planOn, withPiece, planEnd, lineTo, lotOf, downOf, lineOf, canGo, closedBy, comesDown: (w: World, x: Thing): Effect[] => comesDown(w, x, piecesIn(x)).filter((e) => !(e.do === 'gone' && e.id !== x.id)) /* a mark to take it down goes with the hour */, slow, asleep: (w: World, who: PersonId): boolean => { const p = w.people[who]; const s = p?.plan?.steps; return !!s?.length && (s[0].do === 'sleep' || (s[0].do === 'wait' && s[1]?.do === 'sleep') || (s[0].do === 'act' && s[0].act.kind === 'homes/rested')); }, beds: bedsOf, bedless, canLie: (w: World, who: PersonId, at: ThingId): boolean => { const p = w.people[who]; const x = w.things[at]; return !!p && !!x && canLie(w, p, x); }, shelterBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? shelterFor(w, p) : null; }, bedBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? bedFor(w, p) : null; } };
+export const offers = { movesOf, dryWay, atWork, checkPlan, planOn, withPiece, planEnd, lineTo, lotOf, downOf, lineOf, canGo, closedBy, comesDown: (w: World, x: Thing): Effect[] => comesDown(w, x, piecesIn(x)).filter((e) => !(e.do === 'gone' && e.id !== x.id)) /* a mark to take it down goes with the hour */, slow, asleep: (w: World, who: PersonId): boolean => { const p = w.people[who]; const s = p?.plan?.steps; return !!s?.length && (s[0].do === 'sleep' || (s[0].do === 'wait' && s[1]?.do === 'sleep') || (s[0].do === 'act' && s[0].act.kind === 'homes/rested')); }, beds: bedsOf, bedless, canLie: (w: World, who: PersonId, at: ThingId): boolean => { const p = w.people[who]; const x = w.things[at]; return !!p && !!x && canLie(w, p, x); }, shelterBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? shelterFor(w, p) : null; }, bedBy: (w: World, who: PersonId): Thing | null => { const p = w.people[who]; return p ? bedFor(w, p) : null; } };

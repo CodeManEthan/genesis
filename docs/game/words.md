@@ -356,6 +356,19 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/away-forge` | button |  | Take forge away |
 | `homes/away-forge+` | below |  | What is in it stays here |
 | `homes/live` | button |  | Live here |
+| `homes/move-to` | line |  | Move to {town} |
+| `homes/move-to-camp` | line |  | Move to the camp |
+| `homes/move-last` | button |  | Move to {town} |
+| `homes/move-last+` | below |  | Nobody is left here then |
+| `homes/move-last-camp` | button |  | Move to the camp |
+| `homes/move-last-camp+` | below |  | Nobody is left here then |
+| `homes/move-down` | line |  | Cannot walk now |
+| `homes/move-group` | line |  | Is out with a group |
+| `homes/move-no-way` | line |  | No dry way there |
+| `homes/moving` | line |  | Moving to {town} |
+| `homes/moving-camp` | line |  | Moving to the camp |
+| `homes/move-morning` | line |  | Going there in the morning |
+| `homes/moved-to` | line |  | {name} lives in {town} now. |
 | `homes/live+` | below |  | With whoever follows |
 | `homes/lie` | button | Lie down in the house | Sleep in the house |
 | `homes/lie-shelter` | line |  | Sleep in the shelter |
