@@ -1,3 +1,6 @@
+import { G, L } from './play.mjs';
+import { Settled, T } from './settled.mjs';
+import { stocked, twoTowns } from './trading.mjs';
 // Two more towns, their stores, a city's pile and what `trade` answers about them, laid by hand into the world of an open page: for what the page shows of a trade, whatever the rules make of it.
 /** Runs in the page. `joined`: is there a road between them; `gray`: no way to the third town; `last`: one person alone; `real`: where they can move to is what the rules say. What the parts are asked can be changed later through `window.__trade`. Every entry the page sends is in `window.__gave`. */
 export function laid({ joined = true, gray = false, last = false, real = false } = {}) {
@@ -14,6 +17,12 @@ export function laid({ joined = true, gray = false, last = false, real = false }
   Object.assign(o.trade, { joined: (_w, id) => (s.joined.length ? (id === t.id ? s.joined : [t.id]) : []), open: (_w, a, b) => s.joined.length > 0 && !s.shut.includes(b) && !s.shut.includes(a), goldOf: (_w, id) => s.gold[id] ?? 0, pileOf: (_w, id) => (id === t.id && s.joined.length ? w.things[pile] : null), says: () => s.says, little: () => s.little, short: () => s.short, joins: () => s.joins, onTrip: (_w, x) => x.id === s.trip });
   if (!real) Object.assign(o.homes, { movesOf: (_w, who) => (/^p/.test(who) && w.people[who] ? Object.values(w.towns).filter((q) => q.id !== w.people[who].town).map((q) => ({ town: q.id, say: { key: `homes/move-${last ? 'last' : 'to'}${q.name ? '' : '-camp'}`, with: { town: q.name } }, ...(gray && !q.name ? { whyNot: { key: 'homes/move-no-way' } } : {}) })) : []) });
   const q = g.session(); if (!window.__gave) { window.__gave = []; const { give } = q; q.give = (k, d, ...r) => { window.__gave.push([k, structuredClone(d)]); if (k === 'trade/road') __trade.shut = d.open ? __trade.shut.filter((x) => x !== d.b) : [...__trade.shut, d.b]; /* no road lies there for the rules to close */ return give.call(q, k, d, ...r); }; } g.engine.pick(null); return { town: t.id, pile, store: t.store, me: m.id };
+}
+/** Two towns that trade by the rules themselves, at seven in the morning: a pile with 40 peat, a cart, a buyer with gold, and nobody picked yet. Whoever is played stands by the pile. */
+export function market(seed) {
+  const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 5, n: 4, food: 200 }); const { t } = k; stocked(p, k); for (const [town, what, n] of [[t, 'peat', 18], [T, 'hide', 10]]) p.give('trade/buy', { town, what, n }).run(1); for (const town of [T, t]) p.give('trade/gold', { town, n: 0 }).run(1);
+  p.to(7); const { pileOf } = G.offers.trade; const A = pileOf(p.w, T); const B = pileOf(p.w, t); const lay = (at, what, n) => p.put(['trade', { do: 'goods', at: at.id, what, n }]); lay(A, 'peat', 40); lay(B, 'hide', 30); lay(B, 'gold', 200); lay(A, 'gold', 10);
+  p.be(p.a); p.put(['life', { do: 'move', who: p.a, land: L, at: G.stand(p.w, L, A.at) }]); p.set(p.a, { load: {}, plan: null, hunger: 0, fed: 12 }); p.watch(); const who = G.peopleOf(p.w, T).find((q) => q.id !== p.a && q.id !== p.b).id; return { p, t, who };
 }
 /** What no line of the page may say. */
 export const NEVER = /\b(surplus|market|import|treasury|merchant|trader|you|your)\b/i;
