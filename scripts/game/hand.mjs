@@ -124,17 +124,19 @@ export function makeHand(p, { keys, url, seed, pictures }) {
   };
 
   /* ---- the first screen, and the menu ---- */
+  /** What a press did is noted beside what stood on the button. A world that was laid open as a save needs it too. */
+  const hooks = async () => { await p.evaluate(() => { window.addEventListener('pointerdown', (ev) => { const b = ev.target.closest?.('button[data-line]'); if (b) window.__down = { do: b.dataset.do, line: b.dataset.line, what: b.dataset.what, text: b.innerText.replace(/\n+/g, ' | ') }; }, true); const e = __genesis.engine; for (const k of ['act', 'place']) { const f = e[k]; e[k] = (o) => { if (!o.whyNot) window.__did = { kind: o.give?.k ?? o.act.kind, line: o.say.key, what: o.say.with?.what ?? null }; f(o); }; } }); };
   /** One of the two, a gift, and down to them. */
   const begin = async (gift) => {
     await meant(p); await p.goto(`${url}?check=1&seed=${seed}`); await p.waitForSelector('.gw-two button', { timeout: 30_000 }); await sleep(500); await shot('begin'); const name = await p.evaluate((k) => document.querySelectorAll('.gw-two button span')[k].innerText, seed % 2);
     for (const t of [name, gift]) { if (keys) { if (!await focus(t)) await stop(`the keys never get to "${t}"`); await key('Enter'); } else { const at = await place(t); if (!at) await stop(`no button "${t}"`); await tap(at.x, at.y); } await sleep(200); }
     await p.evaluate(async () => { for (let i = 0; i < 150 && !(window.__genesis?.steered() && __genesis.engine.cam().zoom >= 2); i++) await new Promise((r) => setTimeout(r, 100)); }); await sleep(300);
-    await p.evaluate(() => { window.addEventListener('pointerdown', (ev) => { const b = ev.target.closest?.('button[data-line]'); if (b) window.__down = { do: b.dataset.do, line: b.dataset.line, what: b.dataset.what, text: b.innerText.replace(/\n+/g, ' | ') }; }, true); const e = __genesis.engine; for (const k of ['act', 'place']) { const f = e[k]; e[k] = (o) => { if (!o.whyNot) window.__did = { kind: o.give?.k ?? o.act.kind, line: o.say.key, what: o.say.with?.what ?? null }; f(o); }; } }); const { me } = await see(); if (me.name !== name) await stop(`"${name}" was chosen, and ${me.name} is steered`); await shot('close');
+    await hooks(); const { me } = await see(); if (me.name !== name) await stop(`"${name}" was chosen, and ${me.name} is steered`); await shot('close');
   };
   /** How to walk and where the buttons are, in the menu. */
   const ways = async (walk, where, flip) => {
     if (keys) await key('Escape'); else await press('Valley menu'); await sleep(300); await shot('menu'); for (const t of [...(keys ? [] : [`walk-${walk}`]), `where-${where}`, ...(flip && !keys ? ['flip'] : [])]) await press(t);
     const is = await p.evaluate(() => { const e = document.querySelector('.gw'); return [e.dataset.walk, e.dataset.where, e.classList.contains('flip')]; }); if ((!keys && is[0] !== walk) || is[1] !== where || (!keys && is[2] !== !!flip)) await stop(`${walk}, ${where} and ${!!flip} were chosen, and it is ${is.join(', ')}`); await shut(); h.walk = walk;
   };
-  return Object.assign(h, { text, shot, stop, place, see, things, nearest, reaches, run, over, till, key, tap, press, write, shut, named, act, goTo, card, aim, begin, ways });
+  return Object.assign(h, { hooks, text, shot, stop, place, see, things, nearest, reaches, run, over, till, key, tap, press, write, shut, named, act, goTo, card, aim, begin, ways });
 }

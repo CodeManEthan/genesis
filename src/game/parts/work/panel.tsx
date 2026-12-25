@@ -48,7 +48,7 @@ function Show(o: PanelProps) {
   if (!t || !eatsOf(o.v.w, t.id)) return null;
   return (
     <div ref={box} onFocus={(e) => { at.current = all().indexOf(e.target as unknown as HTMLButtonElement); }} onBlur={(e) => { if (e.relatedTarget) at.current = -1; }} onPointerDown={() => { at.current = -1; }}
-      onKeyDown={(e) => { if (e.key === 'Escape') at.current = -1; if (e.key !== 'Tab') return; const l = all(); const i = l.indexOf(document.activeElement as HTMLButtonElement); if (i < 0) return; e.stopPropagation(); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }}>
+      onKeyDown={(e) => { if (e.key === 'Escape') at.current = -1; if (e.key !== 'Tab') return; const l = all(); const i = l.indexOf(document.activeElement as HTMLButtonElement); const to = l[i + (e.shiftKey ? -1 : 1)]; if (i < 0 || !to) return; /* past the last one the card goes on to what is below, the numbers for tools */ e.stopPropagation(); e.preventDefault(); to.focus(); }}>
       <Keeps key={`k${t.id}`} {...o} t={t} /></div>
   );
 }

@@ -3,8 +3,8 @@ import { around, sleep } from './hand.mjs';
 import { G, L } from './play.mjs';
 
 const { apart2, openAt, sideOf } = G;
-/** `more`: how anything else is come by, by what it is called in the code: `(n) => Promise`. */
-export function firstDays(h, seed, more = {}) {
+/** `more`: how anything else is come by, by what it is called in the code: `(n) => Promise`. `wild`: which stores are left alone when a stick and a stone are wanted, since a store gives as many as fill the arms. */
+export function firstDays(h, seed, more = {}, wild = undefined) {
   const { see, act, goTo, over, run, till, stop, shot, press, things, nearest, reaches } = h; const did = { nights: 0, beds: 0, roofs: 0, worn: 0, axes: 0 }; const places = () => h.w.lands[L].survey.places;
   const his = (c) => !!G.offers.boar.minds(h.w, L, c); const load = (s, g) => s.me.load[g] ?? 0; const trees = () => h.w.lands[L].survey.trees.filter(([id, , tall]) => tall && !h.w.lands[L].felled.includes(id)); const side = (c) => sideOf(h.w, L, c);
   const late = (s) => s.hour >= 18.6 || s.hour < 6; const mustGo = async (c, near, what) => { if (!await goTo(c, near)) await stop(`no way to ${what} at ${c}; ${h.last.slice(-4).join(', ')}`); };
@@ -39,7 +39,7 @@ export function firstDays(h, seed, more = {}) {
     for (let i = 0; i < 6; i++) {
       await night(); const s = await see(); if (holds(s.me, what)) return; const x = nearest(things('life/store').filter((x) => x.tools?.some((m) => m.what === what) && reaches(s.at, x.at)), s.at)[0];
       if (x) { await mustGo(x.at, 1.5, `the ${what}`); await act(`hands/tool-take ${what}`); await over(200); continue; }
-      if (!load(s, 'stone')) { if (load(s, 'withies') > 6) await empty(); await fetch('stone', 1, undefined, load(s, 'withies') > 6 ? [] : ['withies']); continue; } if (!load(s, 'withies')) { await fetch('withies', 1, undefined, ['stone']); continue; }
+      if (!load(s, 'stone')) { if (load(s, 'withies') > 6) await empty(); await fetch('stone', 1, wild, load(s, 'withies') > 6 ? [] : ['withies']); continue; } if (!load(s, 'withies')) { await fetch('withies', 1, wild, ['stone']); continue; }
       if (await act(`hands/${what}`)) { await over(400); if (what === 'axe') did.axes++; }
     } await stop(`no ${what} after six tries`);
   };
