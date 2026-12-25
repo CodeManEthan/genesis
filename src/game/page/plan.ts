@@ -6,7 +6,7 @@ import { GOODS, HIGH, WIDE, type Cell, type Good, type LandId, type PlayerId, ty
 
 const homes = offers.homes; type Checked = ReturnType<typeof homes.checkPlan>; type Begun = ReturnType<typeof homes.planOn>; export type Fit = Checked['fits'][number]; export type Draft = Parameters<typeof homes.checkPlan>[2]; type Piece = Draft['put'][number];
 /** What there is to draw with, in the order of the row at the bottom. */
-export const ROW = ['shelter', 'house', 'store', 'barrel', 'fire', 'sign', 'road', 'fence'] as const satisfies readonly Built[];
+export const ROW = ['shelter', 'house', 'store', 'barrel', 'fire', 'sign', 'road', 'fence', 'forge'] as const satisfies readonly Built[];
 export type Tool = (typeof ROW)[number]; type Run = 'road' | 'fence';
 export const isRun = (t: Tool): t is Run => !!BUILDS[t].line;
 /** One piece that is drawn. Its number stays, wherever it is moved. A line that has been begun nowhere yet has no cells. */

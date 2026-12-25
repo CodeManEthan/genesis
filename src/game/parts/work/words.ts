@@ -8,7 +8,7 @@ const days = Object.fromEntries(Object.entries(DAYS).flatMap(([k, l]) => [[`day-
 export const text: Record<string, string> = {
   ...days,
   /* what somebody is doing by themselves */
-  heap: 'Picking up what lies there', fell: 'Going to cut down a tree', gather: 'Picking berries', line: 'Fishing', snare: 'Checking the traps', water: 'Getting water', withies: 'Getting sticks', stone: 'Getting a stone', iron: 'Breaking iron', hunt: 'Hunting deer', cook: 'Getting raw meat to cook', home: 'Bringing it home',
+  heap: 'Picking up what lies there', fell: 'Going to cut down a tree', gather: 'Picking berries', line: 'Fishing', snare: 'Checking the traps', water: 'Getting water', withies: 'Getting sticks', stone: 'Getting a stone', iron: 'Breaking iron', equip: 'Getting a tool', tool: 'Making a tool: {what}', stoke: 'Bringing things to the forge', hunt: 'Hunting deer', cook: 'Getting raw meat to cook', home: 'Bringing it home',
   pack: 'Making a backpack for the walk', sack: 'Making a sack for the walk', yoke: 'Making a water pole', mend: 'Fixing it', yard: 'Working on the yard',
   haul: 'Taking {what} to {town}', 'haul-for': 'Going to {town} for {what}', back: 'Bringing {what} home', 'back-empty': 'Walking home', stay: 'Staying on this side until it is light',
   /* what a button says, and with a plus the small line below it */

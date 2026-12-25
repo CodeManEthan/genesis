@@ -99,7 +99,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   function next(back: boolean): void { const l: Mine[] = plan.drawn().map((d) => d.key); for (const x of thingsOf(s.w, land)) { const id = plan.gone(x) ? null : plan.pickable(x); if (id && !l.includes(id)) l.push(id); } if (!l.length) return; const i = picked.current === null ? -1 : l.indexOf(picked.current); picked.current = l[i < 0 ? (back ? l.length - 1 : 0) : (i + (back ? -1 : 1) + l.length) % l.length]; see(); change(); }
   function key(k: string, shift: boolean): boolean {
     if (over.current) return true; const arrow = ARROWS.find(([n]) => n.toLowerCase() === k); if (arrow) { step(arrow[2]); return true; }
-    if (/^[1-8]$/.test(k)) { if (byKeys.current) plan.back(); byHand(ROW[Number(k) - 1]); return true; }
+    if (/^[1-9]$/.test(k)) { if (byKeys.current) plan.back(); byHand(ROW[Number(k) - 1]); return true; }
     switch (k) {
       case 'escape': case 'b': finish(); return true; case 'e': case 'enter': { const h = plan.held(); if (h && byKeys.current) { if (h.aims) { plan.anchor(); change(); } else set(); } return true; }
       case 'q': if (byKeys.current) { plan.back(); byKeys.current = false; picked.current = null; change(); } else drop(); return true; case 'f': first(); return true; case 'tab': if (byKeys.current) set(); next(shift); return true; case '+': case '=': e.zoom(1); return true; case '-': e.zoom(-1); return true;

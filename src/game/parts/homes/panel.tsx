@@ -15,7 +15,7 @@ function House({ w, x }: { w: Readonly<World>; x: Thing }) {
   const here = peopleIn(w, x.land); const asleep = here.filter((p) => lying(p) === x.id); const beds = bedsOf(w); const whose = here.filter((p) => beds[p.id] === x.id);
   return <dl className="gl"><Row is="Beds">{x.beds ?? 0}{x.n.grade === 'rough' ? ', and one more when it is fixed' : ''}</Row>{whose.length > 0 && <Row is="Beds of">{names(whose)}</Row>}{asleep.length > 0 && <Row is="Asleep">{names(asleep)}</Row>}</dl>;
 }
-const WHAT: Record<Built, string> = { shelter: 'Little shelter', basket: 'Basket', store: 'Wooden store', barrel: 'Water barrel', sign: 'Town sign', house: 'House', cart: 'Cart', fire: 'Campfire', road: 'Road', stone: 'Stone road', fence: 'Fence' };
+const WHAT: Record<Built, string> = { shelter: 'Little shelter', basket: 'Basket', store: 'Wooden store', barrel: 'Water barrel', sign: 'Town sign', house: 'House', cart: 'Cart', fire: 'Campfire', road: 'Road', stone: 'Stone road', fence: 'Fence', forge: 'Forge' };
 const GOOD: Partial<Record<Good, string>> = { wood: 'Wood', withies: 'Sticks', stone: 'Stones' };
 const steps = (n: number): string => `${n} ${n === 1 ? 'step' : 'steps'}`;
 /** All of a road or a fence, what stands of it and what is only marked: how long it is, how much of it is there, and how many gates it has. */

@@ -6,15 +6,15 @@ import type { Pic, Shift } from '../../page/types.ts';
 import type { Job } from '../../types.ts';
 
 type Over = NonNullable<Shift['over']>;
-export const COLOUR: Record<Job, string> = { forager: '#6f9a4a', hunter: '#8a4f2f', fisher: '#3f78a8', builder: '#c98a2e', leader: '#8a5fa8' };
+export const COLOUR: Record<Job, string> = { forager: '#6f9a4a', hunter: '#8a4f2f', fisher: '#3f78a8', builder: '#c98a2e', leader: '#8a5fa8', smith: '#4a5470' };
 const line = (c: Ctx, x0: number, y0: number, x1: number, y1: number, col: string, w = 1): void => { const n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) rect(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, w, col); };
 const turned = (x: number, s: PersonState) => (c: Ctx, dx: number, y: number, w: number, h: number, col: string): void => rect(c, (s.faceRight ?? true) ? x + dx : x - dx - w + 1, y, w, h, col);
 const LINEN = '#f3e6c8'; const CORD = '#5c3a28';
 
 /* ---- on somebody ---- */
-/** What is on the front of the apron, or on the band of the hat: a leaf, a claw, a fish, a square, a pennant. */
+/** What is on the front of the apron, or on the band of the hat: a leaf, a claw, a fish, a square, a pennant, a hammer. */
 function sign(c: Ctx, x: number, y: number, job: Job): void {
-  const k = COLOUR[job]; if (job === 'forager') { rect(c, x, y, 2, 3, k); rect(c, x + 1, y - 1, 2, 2, shade(k, 0.25)); } else if (job === 'hunter') for (const d of [0, 2]) rect(c, x + d, y - 1, 1, 4, k); else if (job === 'fisher') { rect(c, x, y, 3, 2, k); rect(c, x + 3, y - 1, 1, 4, k); } else if (job === 'leader') { rect(c, x, y - 1, 1, 5, k); rect(c, x + 1, y - 1, 3, 2, k); } else { rect(c, x, y - 1, 1, 4, k); rect(c, x, y + 2, 3, 1, k); }
+  const k = COLOUR[job]; if (job === 'forager') { rect(c, x, y, 2, 3, k); rect(c, x + 1, y - 1, 2, 2, shade(k, 0.25)); } else if (job === 'hunter') for (const d of [0, 2]) rect(c, x + d, y - 1, 1, 4, k); else if (job === 'fisher') { rect(c, x, y, 3, 2, k); rect(c, x + 3, y - 1, 1, 4, k); } else if (job === 'smith') { rect(c, x - 1, y - 1, 5, 2, k); rect(c, x + 1, y + 1, 1, 3, k); } else if (job === 'leader') { rect(c, x, y - 1, 1, 5, k); rect(c, x + 1, y - 1, 3, 2, k); } else { rect(c, x, y - 1, 1, 4, k); rect(c, x, y + 2, 3, 1, k); }
 }
 /** 0: nothing. 1: the apron of a profession. 2: a master, with the hat and its feather too. */
 export type Worn = 0 | 1 | 2;

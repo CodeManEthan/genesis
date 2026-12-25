@@ -201,7 +201,7 @@ function offersFor(w: World, p: Person): Offer[] {
 }
 const LAST = 40; // never among the first buttons: only behind More
 /** What somebody steered can take away again. */
-const AWAY: readonly Kind[] = ['life/store', 'homes/shelter', 'homes/sign', 'homes/barrel'];
+const AWAY: readonly Kind[] = ['life/store', 'homes/shelter', 'homes/sign', 'homes/barrel', 'homes/forge'];
 /** Why it cannot stand there, or null. */
 function unfit(w: World, p: Person, k: Kind, at: Cell, d?: unknown): Say | null {
   const what = (d as { what?: unknown } | null | undefined)?.what ?? 'house'; if (k !== 'homes/mark' || !isCell(at) || !isWhat(what)) return say('homes/no-open');
@@ -224,6 +224,7 @@ function stands(w: World, p: Person, x: Thing): Effect[] {
     case 'cart': return [thing({ room: rough ? ROOM.rough : ROOM.cart, n: rough ? { grade: 'rough' } : {}, pull: 1, puller: null, holds: {} }), news('homes/up-cart', early)];
     case 'barrel': return [thing({ holds: {}, room: BARREL * SIZE.water }), news('homes/up-barrel', early)];
     case 'shelter': return [thing({}), news('homes/up-shelter', early)];
+    case 'forge': return [thing({ holds: {}, room: b.room }), news('homes/up-forge', early)];
     case 'fire': return [others.hands.fire(w, land, at, own, p.id), news('homes/up-fire', early)]; // a fire like any that is lit by hand
     case 'road': case 'stone': case 'fence': { const cells = cellsOf(x); const n = { cells: String(x.n.cells), line: Number(x.n.line ?? num(x.id)) }; const gates = gatesOf(x); /* it becomes a way, or shuts, once, when all of the stretch is done */ const whole = !thingsOf(w, land, 'homes/site').some((y) => y !== x && !isDown(y) && y.n.line === x.n.line);
       return [thing(what === 'fence' ? { shut: cells.filter((c) => !gates.includes(c)), ...(gates.length ? { bars: [...gates] } : {}), n: { ...n, ...(gates.length ? { gates: gates.join() } : {}) } } : { way: { cells: [...cells], pace: b.pace!, cart: 1, beast: 0 }, n: { ...n, ...(what === 'stone' ? { stone: 1 } : {}) } }), ...(what === 'fence' ? stepOff(w, land, cells.filter((c) => !gates.includes(c))) : []), ...(whole ? [news(`homes/up-${what}`, early)] : [])]; }
@@ -406,8 +407,8 @@ function woodBy(w: World, p: Person): Cell | null {
 }
 
 export const part: Part = {
-  name: 'homes', version: 3, text, things: { house: { label: 'House' }, site: { label: 'Being built' }, barrel: { label: 'Water barrel' }, shelter: { label: 'Little shelter' }, sign: { label: 'Town sign' }, road: { label: 'Road' }, fence: { label: 'Fence' } },
-  /** From before: where a town would lay out its next house is nobody's to say but the player's any more, and a barrel was counted in loads. From before 3 there is nothing to change: marks without an order stand by their number, and no road or fence is there yet. */
+  name: 'homes', version: 4, text, things: { house: { label: 'House' }, site: { label: 'Being built' }, barrel: { label: 'Water barrel' }, shelter: { label: 'Little shelter' }, sign: { label: 'Town sign' }, road: { label: 'Road' }, fence: { label: 'Fence' }, forge: { label: 'Forge' } },
+  /** From before: where a town would lay out its next house is nobody's to say but the player's any more, and a barrel was counted in loads. From before 3 there is nothing to change: marks without an order stand by their number, and no road or fence is there yet. From before 4 there is nothing to change either: no forge is there. */
   upgrade(slice, from, w) { if (from < 2) for (const x of thingsOf(w)) if (x.kind === 'homes/barrel') x.room = Math.max(BARREL, x.room ?? 0) * SIZE.water; const { beds, dry, thirsty, bad, drank } = { ...NEW, ...(slice as Partial<Slice> | undefined) }; return { beds, dry, thirsty, bad, drank } satisfies Slice; },
   offers: offersFor, fits: unfit, tasks: (w, t) => tasks(w, t), ready, done, entry, next, hour, dawn,
   tick(w) { if (seen.has(peopleOf(w))) return []; const s = sliceOf(w); const beds = stillThere(w, s.beds); return beds === s.beds ? [] : [{ do: 'slice', value: { ...s, beds } }]; },

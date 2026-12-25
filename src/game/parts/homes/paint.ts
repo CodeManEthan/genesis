@@ -6,7 +6,7 @@ import { GOODS, type Person, type PersonId, type Thing, WIDE, type Cell, type La
 import { cellPx, letterAt, pxOfTile } from '../../page/ground.ts';
 import { placePic } from '../../page/placing.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
-import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, dustPic, housePic, matPic, shelterPic, signPic, sitePic, smallSitePic, stackPic, sticksPic, type Fill, type HouseLook } from './art.ts';
+import { DIPPING, PAIL, PAIL_HUNG, ROLL, ROLL_HIGH, barrelPic, both, burden, chipsPic, forgePic, type ForgeLook, dustPic, housePic, matPic, shelterPic, signPic, sitePic, smallSitePic, stackPic, sticksPic, type Fill, type HouseLook } from './art.ts';
 import { badPic, crossPic, fenceStamps, ropesPic, stonesPic, tinted, wayStamps, type FenceCell, type FenceStamp, type Way } from './art-lines.ts';
 
 const num = (id: string): number => Number(id.slice(1));
@@ -64,7 +64,7 @@ function pales(v: View, x: Thing): Stamp[] {
   const l = lines(v).pales.get(x.id) ?? []; return l.map((s) => (s.open && v.reach !== 'wide' && v.shown.some((p) => { const { gx, gy } = v.where(p); const [px, py] = pxOfTile(gx, gy); return Math.abs(px - s.x) < 15 && Math.abs(py - s.y) < 9; }) ? s.open : s));
 }
 /** Where the ropes go: how far out their pegs are, and how high they are tied. */
-const TIED: Partial<Record<Built, readonly [number, number]>> = { house: [42, 48], store: [28, 24], shelter: [30, 22], sign: [28, 28], barrel: [18, 18], basket: [16, 12], fire: [16, 8], cart: [26, 14] };
+const TIED: Partial<Record<Built, readonly [number, number]>> = { house: [42, 48], store: [28, 24], shelter: [30, 22], sign: [28, 28], barrel: [18, 18], basket: [16, 12], fire: [16, 8], cart: [26, 14], forge: [20, 26] };
 /** The mark by which something is taken down: ropes and a red cross over it, and what is out already beside it. Of a line the cross alone, by the first cell that is still there. */
 function undoing(v: View, x: Thing): Stamp[] {
   const n = Number(x.n.built ?? 0); const what = builtOf(x); if (isLine(x)) { const l = cellsOf(x); const [px, py] = cellPx(l[Math.min(l.length - 1, Math.max(n, l.length >> 1))]); return [{ pic: crossPic(), x: px, y: py + 5, foot: py + 5 }]; }
@@ -94,8 +94,10 @@ function plan(what: Built, cells: readonly Cell[], { ok, gates = [], bad }: { ok
   if (bad !== undefined) { const [x, y] = cellPx(bad); flat.push({ pic: badPic(), x, y }); } return { flat, standing };
 }
 /** Anything but a line as it will stand there. */
-export const wholePic = (what: Built): Pic => (what === 'house' ? housePic({ seed: 1, lit: false, asleep: 0, smoke: -1 }) : what === 'shelter' ? shelterPic() : what === 'sign' ? signPic(true) : what === 'barrel' ? barrelPic('full') : smallSitePic(what, BUILDS[what].n, BUILDS[what].n));
+export const wholePic = (what: Built): Pic => (what === 'house' ? housePic({ seed: 1, lit: false, asleep: 0, smoke: -1 }) : what === 'shelter' ? shelterPic() : what === 'sign' ? signPic(true) : what === 'barrel' ? barrelPic('full') : what === 'forge' ? forgePic({ iron: 0, wood: 0, lit: false }) : smallSitePic(what, BUILDS[what].n, BUILDS[what].n));
 
+/** A forge: what lies in it, and a fire while somebody works at it. */
+const forgeOf = (v: View, x: Thing): ForgeLook => ({ iron: Math.min(3, x.holds?.iron ?? 0), wood: Math.min(3, x.holds?.wood ?? 0), lit: v.shown.some((p) => { const s = p.plan?.steps[0]; return s?.do === 'act' && s.act.on === x.id && s.act.kind.startsWith('iron/'); }) });
 const spot = (v: View, x: Thing): [number, number] => { const { gx, gy } = v.at(x.at); return pxOfTile(gx, gy); };
 function house(v: View, x: Thing): Stamp[] {
   const [px, py] = spot(v, x); const n = num(x.id); const lit = v.dark > 0.35; const asleep = Math.min(3, seen(v).within.get(x.id) ?? 0); const look: HouseLook = { seed: n, lit, asleep, smoke: asleep && v.reach !== 'wide' ? Math.floor(v.clock * 8 + n * 3) % 8 : -1, rough: x.n.grade === 'rough' };
@@ -140,7 +142,7 @@ function mats(v: View): Stamp[] {
   if (v.reach === 'wide') return []; const out: Stamp[] = []; for (const p of v.shown) { const at = lying(p); const x = at ? v.w.things[at] : null; if (!x || x.beds) continue; const { gx, gy } = v.where(p); const [px, py] = pxOfTile(gx, gy); out.push({ pic: matPic(v.how(p).faceRight !== false), x: px, y: py }); } return out;
 }
 export const painters: Painter[] = [{
-  kinds: ['homes/house', 'homes/site', 'homes/barrel', 'homes/shelter', 'homes/sign', 'homes/road', 'homes/fence'],
-  things: (v, x): Stamp[] => { if (x.kind === 'homes/site') return site(v, x); if (x.kind === 'homes/road') return []; if (x.kind === 'homes/fence') return pales(v, x); const less = lessened(v, x); if (less) return less; if (x.kind === 'homes/house') return house(v, x); const [px, py] = spot(v, x); if (x.kind === 'homes/shelter') return [{ pic: shelterPic(), x: px, y: py, foot: py - 4 }]; /* whoever lies there lies before it */ return [{ pic: x.kind === 'homes/sign' ? signPic(!!(x.town && v.w.towns[x.town]?.name)) : barrelPic(fillOf(x)), x: px, y: py }]; },
+  kinds: ['homes/house', 'homes/site', 'homes/barrel', 'homes/shelter', 'homes/sign', 'homes/road', 'homes/fence', 'homes/forge'],
+  things: (v, x): Stamp[] => { if (x.kind === 'homes/site') return site(v, x); if (x.kind === 'homes/road') return []; if (x.kind === 'homes/fence') return pales(v, x); const less = lessened(v, x); if (less) return less; if (x.kind === 'homes/house') return house(v, x); const [px, py] = spot(v, x); if (x.kind === 'homes/shelter') return [{ pic: shelterPic(), x: px, y: py, foot: py - 4 }]; /* whoever lies there lies before it */ if (x.kind === 'homes/forge') return [{ pic: forgePic(forgeOf(v, x)), x: px, y: py }]; return [{ pic: x.kind === 'homes/sign' ? signPic(!!(x.town && v.w.towns[x.town]?.name)) : barrelPic(fillOf(x)), x: px, y: py }]; },
   ground: (v) => [...lines(v).ways, ...mats(v)], person: drawnAs,
 }];

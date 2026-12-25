@@ -128,7 +128,7 @@ export interface Land {
 
 /* ---- people ---- */
 export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export type Trait = (typeof TRAITS)[number]; // one each, for life
-export const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader'] as const; export type Job = (typeof JOBS)[number]; // add at the end only. On the screen the forager is a farmer
+export const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader', 'smith'] as const; export type Job = (typeof JOBS)[number]; // add at the end only. On the screen the forager is a farmer and the smith a blacksmith
 /** The kinds of work a town shares out. Leading is none of them: nobody is short of it, and nobody waits to be found who does it. */
 export const TRADES = ['forager', 'hunter', 'fisher', 'builder'] as const satisfies readonly Job[]; export type Trade = (typeof TRADES)[number];
 export type Tool = 'spear' | 'bow' | 'axe' | 'pickaxe' | 'mallet' | 'rod'; // what a belt holds: add at the end only. On the screen the mallet is a hammer and the rod a fishing pole
@@ -187,7 +187,7 @@ export interface Act {
 }
 
 /** Ticks of practice for what is over quickly: a tree felled, one planted, a throw at a deer, which is what a hunt that nobody sees takes. */
-export const WORTH = { tree: 400, planted: 300, throw: 2400 } as const;
+export const WORTH = { tree: 400, planted: 300, throw: 2400, tool: 3600, iron: 7200 } as const;
 
 /* ---- squads: a leader and the people who follow ---- */
 /** One order for all of them. `follow` is behind the leader, wherever they go. */

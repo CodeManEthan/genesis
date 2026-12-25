@@ -5,7 +5,7 @@ import {
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, bedded, borne, byHand, cellsOf, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
 import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, isLight, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
-import { isComing, isGone, isLine, isRoof } from '../../building.ts';
+import { forgeTakes, isComing, isGone, isLine, isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { carriedIn } from './carried.ts';
 import { stonesOf } from './stones.ts';
@@ -108,7 +108,12 @@ const laidDown = (w: World, p: Person): Effect[] => (!p.hand || p.hand === 'torc
 /** What is left of a tool that lies in a store or on the ground, or nothing when it is of stone and new. */
 const worn = (what: Tool, m: { level?: unknown; left?: unknown }): Omit<Made, 'what'> | undefined => { const n = Number(m.left); const level = rankOf(m.level); return what === 'bow' || !(n > 0) || (level === 1 && n >= LEVELS[what][1].uses) ? undefined : { level, left: n }; };
 /** Out of a store into a hand that is free, or on the belt. */
-function outOf(w: World, p: Person, x: Thing, i: number): Effect[] { const m = x.tools?.[i]; return !m || has(p, m.what) ? [] : [{ do: 'tool', at: x.id, take: i }, takes(p, m.what, worn(m.what, m))]; }
+function outOf(w: World, p: Person, x: Thing, i: number): Effect[] {
+  const m = x.tools?.[i]; if (!m || !(has(p, m.what) ? betterIn(p, x, m.what) : true)) return []; const out: Effect = { do: 'tool', at: x.id, take: i }; if (!has(p, m.what)) return [out, takes(p, m.what, worn(m.what, m))];
+  const own = p.hand === m.what; return [out, { do: 'tool', at: x.id, put: madeOf(p, m.what) }, { do: 'person', who: p.id, set: { ...(own ? { hand: m.what } : {}), kit: { ...p.kit, [m.what]: { level: m.level, left: m.left } } } }]; // theirs lies there for others
+}
+/** Does a better one of what they have lie there? */
+const betterIn = (p: Person, x: Thing, what: Tool): boolean => { const i = bestIn(x, what); const m = i < 0 ? null : x.tools![i]; return !!m && what !== 'bow' && m.level > (left(p, what)?.level ?? 0); };
 const into = (p: Person, x: Thing, what: Tool): Effect[] => (has(p, what) && filled(x) + ROOM.tool <= (x.room ?? 1e9) ? [{ do: 'tool', at: x.id, put: madeOf(p, what) }, loses(p, what)] : []);
 
 /* ---- a new fire ---- */
@@ -159,9 +164,11 @@ function offersFor(w: World, p: Person): Offer[] {
   if (p.pulls) { const x = w.things[p.pulls]; if (x?.holds) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, 7, say('hands/lift-cart', g), { is: 'lift' }); } }
   const store = others.life.storeOf(w, p.id); const cart = p.pulls ? w.things[p.pulls] : null;
   for (const [x, d] of by) {
-    if (d > NEXT || x.id === p.pulls || x.puller || !(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue;
+    if (d > NEXT || x.id === p.pulls || x.puller) continue;
+    if (x.kind === 'homes/forge') { for (const g of ['iron', 'wood'] as const) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), forgeTakes(x, g)); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 2, say('hands/put-forge', g), { is: 'put', uses: g }); } for (const what of TOOLS) { const i = bestIn(x, what); if (i >= 0 && (!has(p, what) || betterIn(p, x, what))) give('hands/tool-take', x.id, { at: x.id, i }, 3, say('hands/tool-take', what)); } continue; }
+    if (!(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue;
     for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), fitsIn(x, g)); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 3, say(x.kind === 'life/store' ? (x.n.basket ? 'hands/put-basket' : 'hands/put-store') : x.pull ? 'hands/put-cart' : 'hands/put', g), { is: 'put', uses: g }); }
-    for (const what of TOOLS) { if (has(p, what)) { if (filled(x) + ROOM.tool <= (x.room ?? 1e9)) give('hands/tool-put', x.id, { at: x.id, what }, 8, say('hands/tool-put', what)); } else { const i = bestIn(x, what); if (i >= 0) give('hands/tool-take', x.id, { at: x.id, i }, 7, say('hands/tool-take', what)); } }
+    for (const what of TOOLS) { if (has(p, what)) { if (filled(x) + ROOM.tool <= (x.room ?? 1e9)) give('hands/tool-put', x.id, { at: x.id, what }, 8, say('hands/tool-put', what)); if (betterIn(p, x, what)) give('hands/tool-take', x.id, { at: x.id, i: bestIn(x, what) }, 7, say('hands/tool-swap', what)); } else { const i = bestIn(x, what); if (i >= 0) give('hands/tool-take', x.id, { at: x.id, i }, 7, say('hands/tool-take', what)); } }
   }
   for (const g of kinds(p.load).sort((a, b) => p.load[b]! * SIZE[b] - p.load[a]! * SIZE[a])) give('hands/put', c, { at: null, what: g, n: p.load[g] }, 10, say('hands/lay', g), { is: 'lay' }); // what frees most room first
   if (isDark(w.t) && !w.rules.homes) {
@@ -178,7 +185,7 @@ function offersFor(w: World, p: Person): Offer[] {
   for (const [x, d] of fires) if (d <= 4) { if (low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...lit, is: 'light', ...(burning(w, x) ? { say: say('hands/stoke') } : {}) }); if (p.by) add({ kind: 'hands/fire-away', on: x.id, need: 60 }, 40); }
   if (p.load.meat) { const f = fires.find(([x, d]) => d <= NEXT && burning(w, x))?.[0]; add({ kind: 'hands/cook', on: f?.id ?? c, need: 100, own: 1 }, 2, f ? { uses: 'meat' } /* before it is put away raw */ : { whyNot: say('hands/needs-fire') }); }
   if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
-  for (const what of BARE) if (!has(p, what)) { const cost = TOOLED[what]!; const lack = lacks(w, p, cost); add({ kind: `hands/${what}`, on: c, need: 160, own: 1 }, 9, { make: 'hands', cost, ...(lack ? { whyNot: lack } : {}) }); }
+  for (const what of BARE) if (!has(p, what)) { const cost = TOOLED[what]!; const lack = lacks(w, p, cost); add({ kind: `hands/${what}`, on: c, need: 160, own: 1, trade: 'smith', worth: WORTH.tool }, 9, { make: 'hands', cost, ...(lack ? { whyNot: lack } : {}) }); }
   { const lack = lacks(w, p, { seed: 1 }); add({ kind: 'hands/plant', on: c, need: 100, own: 1, trade: 'forager', worth: WORTH.planted }, 9, { make: 'spot', give: { k: 'hands/plant', d: {} }, cost: { seed: 1 }, ...(lack ? { whyNot: lack } : {}) }); }
   if (p.hand !== 'sack' && p.back !== 'pack') add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9, { make: 'hands', ...(p.hand === 'torch' ? { say: say('hands/sack-out') } : {}), ...(p.pulls ? { whyNot: say('hands/let-go') } : letter !== '.' ? { whyNot: say('hands/no-grass') } : {}) }); // that the torch goes out is said before it is chosen
   if (p.back !== 'pack') add({ kind: 'hands/pack', on: c, need: 600, own: 1 }, 6, { make: 'hands', ...(p.back === 'yoke' ? { say: say('hands/pack-yoke') } : {}), cost: { hide: 2 }, ...(sum(toHand(w, p), 'hide') >= 2 ? {} : { whyNot: needs('hide', 2) }) });
@@ -205,6 +212,14 @@ function atWork(w: World, land: LandId, kind: Kind, but: Person): { get(c: Cell)
 const outAt = (p: Person): string | undefined => { if (p.plan) for (const s of p.plan.steps) if (s.do === 'act') return typeof s.act.on === 'number' ? `${s.act.kind}|${s.act.on}` : undefined; return undefined; };
 
 /* ---- the work is done ---- */
+/** A tool for a store, of a stick and a stone that they get themselves, out on the land. Null: there is no way to it. */
+function craft(w: World, p: Person, tool: Tool): Step[] | null {
+  const cost = TOOLED[tool]; if (!cost || !isGrown(w, p) || space(w, p) < SIZE.withies + SIZE.stone) return null; const h = hereOf(w, p); const bush = bushBy(w, p, h, 'hands/break'); if (bush === null) return null; const stone = stoneBy(w, p, h, bush); if (stone === null) return null;
+  return [{ do: 'go', to: bush }, { do: 'act', act: BREAK(bush) }, { do: 'go', to: stone }, { do: 'act', act: PICK(stone) }, { do: 'act', act: { kind: `hands/${tool as Bare}`, on: stone, need: 160, own: 1, trade: 'smith', worth: WORTH.tool } }];
+}
+/** The best of a kind that lies in a store, if it is better than what they have. 0: nothing for them. */
+const offersBetter = (p: Person, x: Thing, tool: Tool): number => { const i = bestIn(x, tool); return i < 0 ? 0 : !has(p, tool) || betterIn(p, x, tool) ? x.tools![i].level : 0; };
+const swaps = (x: Thing, tool: Tool): Step => ({ do: 'act', act: { kind: 'hands/tool-take', on: x.id, need: 10, own: 1, data: TOOLS.indexOf(tool) } }); const stows = (x: Thing, tool: Tool): Step => ({ do: 'act', act: { kind: 'hands/tool-put', on: x.id, need: 10, own: 1, data: TOOLS.indexOf(tool) } });
 const enough = (g: Goods, cost: Goods): boolean => GOODS.every((k) => (g[k] ?? 0) >= (cost[k] ?? 0));
 function ready(w: World, p: Person, act: Act): boolean {
   switch (act.kind) {
@@ -336,7 +351,7 @@ function armed4(w: World, p: Person, h: Here, tool: Tool): Step[] | null {
     if ((p.load[g] ?? 0) >= cost[g]!) continue; if ((room -= SIZE[g]) < 0) return null; const s = nearest(h.stores, (y) => y.at, at, (y) => (y.holds?.[g] ?? 0) >= cost[g]!);
     if (s) { out.push({ do: 'go', to: s.at }, { do: 'take', at: s.id, what: g, n: cost[g]! }); at = s.at; continue; } const to = g === 'stone' ? stoneBy(w, p, h, at) : bushBy(w, p, h, 'hands/break'); if (to === null) return null; out.push({ do: 'go', to }, { do: 'act', act: g === 'stone' ? PICK(to) : BREAK(to) }); at = to;
   }
-  return [...out, { do: 'act', act: { kind: `hands/${tool as Bare}`, on: at, need: 160, own: 1 } }];
+  return [...out, { do: 'act', act: { kind: `hands/${tool as Bare}`, on: at, need: 160, own: 1, trade: 'smith', worth: WORTH.tool } }];
 }
 const arm = (w: World, p: Person, tool: Tool): Step[] | null => armed4(w, p, hereOf(w, p), tool);
 
@@ -439,7 +454,7 @@ function upgrade(slice: unknown, from: number, w: World): unknown {
 }
 
 export const part: Part = {
-  name: 'hands', version: 3, text, upgrade,
+  name: 'hands', version: 4, text, upgrade,
   things: { heap: { label: 'Pile' }, fire: { label: 'Fire' }, path: { label: 'Path' }, cart: { label: 'Cart' }, lying: { label: 'Something lying here' }, sapling: { label: 'Planted tree' } },
   offers: (w, p) => told(w, p, offersFor(w, p)), fits: (w, p, k, at) => unfit(w, p, k, at), ready, entry, next,
   done,
@@ -453,4 +468,4 @@ export const part: Part = {
 };
 /** A fire that has just been lit. */
 const fire = (w: World, land: LandId, at: Cell, whose: Partial<Thing>, by: PersonId, night = false): Effect => ({ do: 'thing', kind: 'hands/fire', land, at, more: { ...whose, light: { r: 7, to: w.t + BURNS }, n: { by: no(by), ...(night ? { night: 1 } : {}) } } });
-export const offers = { fire: (w: World, land: LandId, at: Cell, town: Thing['town'], by: PersonId): Effect => fire(w, land, at, { town }, by), stonesOf, bushNear, trees: planted, wears, left, arm, cooks, LEVELS };
+export const offers = { fire: (w: World, land: LandId, at: Cell, town: Thing['town'], by: PersonId): Effect => fire(w, land, at, { town }, by), stonesOf, bushNear, trees: planted, wears, left, arm, cooks, LEVELS, craft, madeOf, swaps, stows, offersBetter, gets: (p: Person, m: Made): Effect[] => (has(p, m.what) ? [{ do: 'person', who: p.id, set: { kit: { ...p.kit, [m.what]: { level: m.level, left: m.left } } } }] : [takes(p, m.what, worn(m.what, m))]) };

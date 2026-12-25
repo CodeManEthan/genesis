@@ -15,9 +15,9 @@ export const holdings = (h: Goods | undefined): string => single(GOODS.filter((g
 export const TRAIT: Record<Trait, { name: string; is: string }> = {
   adventurous: { name: 'Adventurous', is: 'quick on their feet' }, hardy: { name: 'Hardy', is: 'hunger slows them less' }, charismatic: { name: 'Charismatic', is: 'easy to follow' },
 };
-export const JOB: Record<Job, string> = { forager: 'farmer', hunter: 'hunter', fisher: 'fisher', builder: 'builder', leader: 'leader' };
+export const JOB: Record<Job, string> = { forager: 'farmer', hunter: 'hunter', fisher: 'fisher', builder: 'builder', leader: 'leader', smith: 'blacksmith' };
 /** The skill that goes with each. */
-export const SKILL: Record<Job, string> = { forager: 'farming', hunter: 'hunting', fisher: 'fishing', builder: 'building', leader: 'leading' };
+export const SKILL: Record<Job, string> = { forager: 'farming', hunter: 'hunting', fisher: 'fishing', builder: 'building', leader: 'leading', smith: 'toolmaking' };
 
 export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
@@ -34,9 +34,9 @@ export function under(o: Offer): string {
 /** What is written while a town is planned. */
 export const PLAN = {
   open: 'Build', done: 'Done', title: 'Plan the town', takes: 'What the plan takes', work: 'Costs nothing', there: 'at camp', red: 'Red will not be built', gap: 'There is a gap', round: 'No way round', away: 'Take away', stay: 'Let it stand', first: 'First', up: 'One up', down: 'One down', left: 'One left', right: 'One right',
-  begin: 'Pull something on to the ground', beginKeys: 'Pull something on to the ground, or press 1 to 8', touch: 'Touch the ground and pull it into place', draw: 'Draw a line on the ground', keysPiece: 'Arrows move it, E puts it there, Q stops', keysStart: 'Arrows move the start, E begins the line', keysLine: 'Arrows draw the line, E ends it, Q stops',
-  names: { shelter: 'Shelter', house: 'House', store: 'Store', barrel: 'Barrel', fire: 'Campfire', sign: 'Town sign', road: 'Road', fence: 'Fence' },
-  built: { shelter: 'Shelter', basket: 'Basket', house: 'House', store: 'Store', barrel: 'Barrel', cart: 'Cart', fire: 'Campfire', sign: 'Town sign', road: 'Road', stone: 'Stone road', fence: 'Fence' },
+  begin: 'Pull something on to the ground', beginKeys: 'Pull something on to the ground, or press 1 to 9', touch: 'Touch the ground and pull it into place', draw: 'Draw a line on the ground', keysPiece: 'Arrows move it, E puts it there, Q stops', keysStart: 'Arrows move the start, E begins the line', keysLine: 'Arrows draw the line, E ends it, Q stops',
+  names: { shelter: 'Shelter', house: 'House', store: 'Store', barrel: 'Barrel', fire: 'Campfire', sign: 'Town sign', road: 'Road', fence: 'Fence', forge: 'Forge' },
+  built: { shelter: 'Shelter', basket: 'Basket', house: 'House', store: 'Store', barrel: 'Barrel', cart: 'Cart', fire: 'Campfire', sign: 'Town sign', road: 'Road', stone: 'Stone road', fence: 'Fence', forge: 'Forge' },
   is: { marked: 'only marked', begun: 'half built', stands: 'stands', down: 'comes down' },
 } as const;
 /** How wide a text is about, in letters as wide as an n: the page asks this many times a second, and the checks have no screen. */

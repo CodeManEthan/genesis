@@ -6,6 +6,7 @@ export const TABLE: Partial<Record<string, readonly [trade: Job, tier: Tier]>> =
   'hands/forage': ['forager', 'simple'], 'hands/plant': ['forager', 'simple'],
   'jobs/snare': ['hunter', 'simple'], 'hands/hunt': ['hunter', 'simple'], 'deer/throw': ['hunter', 'simple'], 'jobs/bow': ['hunter', 'top'],
   'jobs/line': ['fisher', 'simple'], 'water/trap': ['fisher', 'middle'], 'jobs/boat': ['fisher', 'top'], 'jobs/net': ['fisher', 'top'],
+  'hands/axe': ['smith', 'simple'], 'hands/spear': ['smith', 'simple'], 'hands/pickaxe': ['smith', 'simple'], 'hands/mallet': ['smith', 'simple'], 'iron/axe': ['smith', 'simple'], 'iron/pickaxe': ['smith', 'simple'], 'iron/mallet': ['smith', 'simple'], 'iron/spear': ['smith', 'simple'], 'iron/rod': ['smith', 'simple'],
   'hands/fell': ['builder', 'simple'], 'hands/clear': ['builder', 'simple'], 'river/tie': ['builder', 'middle'], 'river/raft': ['builder', 'middle'], 'homes/build': ['builder', 'middle'], 'hands/build-cart': ['builder', 'middle'],
   'crag/hoist': ['builder', 'middle'], 'tower/roof': ['builder', 'middle'], 'jobs/mend': ['builder', 'simple'], 'river/bridge': ['builder', 'top'], 'jobs/well': ['builder', 'top'], 'jobs/longhouse': ['builder', 'top'],
 };
@@ -24,6 +25,8 @@ export const FROM = [0, 6, 16, 30, 48, 100, 170, 260, 365, 480] as const;
 /** The level that comes with a profession, the points it takes, and the most there are. Without the profession nobody gets past `HALF`. */
 export const SKILLED = 5; export const HALF = FROM[SKILLED - 1]; export const MASTER = 10; export const MOST = FROM[MASTER - 1];
 export const EACH = 600; // ticks of work for a point
+/** The most ticks of one day that count. Toolmaking is done in a moment, and would else be learned in a day. */
+export const MOST_A_DAY: Partial<Record<Job, number>> = { smith: 7200 };
 const LEVELS: readonly Level[] = Array.from({ length: MOST + 1 }, (_, n) => FROM.filter((x) => x <= n).length as Level);
 export const levelAt = (points: number): Level => LEVELS[points] ?? (points > 0 ? MASTER : 1);
 /** Of ten people in a town, how many of each are wanted. */

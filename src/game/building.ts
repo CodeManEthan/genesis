@@ -1,9 +1,9 @@
 /* What can be put up on a spot, said once: what it takes, how long one piece takes, and what stands there in the end. A mark is a `homes/site` with `n.what`; one without it, from before, is a house. */
 import type { Cell, Good, Goods, Kind, LandId, Survey, Thing, World } from './types.ts';
-import { ROOM, WIDE } from './types.ts';
+import { ROOM, SIZE, WIDE } from './types.ts';
 import { cellsOf, openAt, thingsOf } from './core.ts';
 
-export type Built = 'shelter' | 'basket' | 'store' | 'barrel' | 'sign' | 'house' | 'cart' | 'fire' | 'road' | 'stone' | 'fence';
+export type Built = 'shelter' | 'basket' | 'store' | 'barrel' | 'sign' | 'house' | 'cart' | 'fire' | 'road' | 'stone' | 'fence' | 'forge';
 export interface Plan0 {
   of: Good; n: number; // what it takes, all of one good: it is put in piece by piece
   per?: number; // so much of it goes into one piece, one if it is left out. 0: nothing but work
@@ -29,7 +29,10 @@ export const BUILDS: Record<Built, Plan0> = {
   road: { of: 'stone', n: 1, per: 0, piece: 60, kind: 'homes/road', line: 1, pace: 125, plan: 1 }, // and 120 for each tree, by the same act as any other
   stone: { of: 'stone', n: 1, piece: 60, kind: 'homes/road', line: 1, pace: 150, plan: 1 }, // laid over a dirt road that stands
   fence: { of: 'withies', n: 1, per: 2, piece: 60, kind: 'homes/fence', line: 1, plan: 1 },
+  forge: { of: 'stone', n: 12, piece: 400, kind: 'homes/forge', room: 12 }, // the room is for iron and wood
 };
+/** How much more iron or wood a forge takes. Neither takes the room that the other needs for one tool. */
+export const forgeTakes = (x: Thing, g: Good): number => { const has = x.holds?.[g] ?? 0; const free = (x.room ?? 12) - (x.holds?.iron ?? 0) * SIZE.iron - (x.holds?.wood ?? 0) * SIZE.wood; return g === 'iron' ? Math.max(0, Math.min(5 - has, Math.floor(free / SIZE.iron))) : g === 'wood' ? Math.max(0, Math.min(8 - has, free)) : 0; };
 export const STRETCH = 6; // cells of a road or a fence that are one mark
 export const QUARTER = 4; // it comes down so many times as fast as it went up
 export const builtOf = (x: Thing): Built => { const k = x.n.what; return typeof k === 'string' && Object.hasOwn(BUILDS, k) ? (k as Built) : 'house'; };
@@ -49,7 +52,7 @@ export const isGone = (x: Thing): boolean => x.kind === 'iron/rock' && !x.n.left
 /** What a thing that stands was built as, or null when it is none of these. */
 export function madeOf(x: Thing): Built | null {
   switch (x.kind) {
-    case 'homes/house': return 'house'; case 'homes/shelter': return 'shelter'; case 'homes/barrel': return 'barrel'; case 'homes/sign': return 'sign'; case 'hands/fire': return 'fire';
+    case 'homes/house': return 'house'; case 'homes/shelter': return 'shelter'; case 'homes/barrel': return 'barrel'; case 'homes/sign': return 'sign'; case 'homes/forge': return 'forge'; case 'hands/fire': return 'fire';
     case 'life/store': return x.n.basket ? 'basket' : 'store'; case 'homes/road': return x.n.stone ? 'stone' : 'road'; case 'homes/fence': return 'fence'; default: return null;
   }
 }

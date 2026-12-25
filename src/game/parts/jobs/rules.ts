@@ -8,7 +8,7 @@ import { isLine } from '../../building.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
 import { FULL, goAnd, has as holds, isCell, needs, standBy, takes } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
-import { EACH, FAST, FINE, HALF, MASTER, MENDS, MOST, SKILLED, SPEED, TABLE, TAKES, WANTED, levelAt, madeBy, type Fine } from './table.ts';
+import { EACH, FAST, FINE, HALF, MASTER, MENDS, MOST, MOST_A_DAY, SKILLED, SPEED, TABLE, TAKES, WANTED, levelAt, madeBy, type Fine } from './table.ts';
 import { text } from './words.ts';
 
 /** `beside`: hours today at a trade beside somebody better, by land, so that an hour in one land copies nothing of the others. `hands`: how many of its trade were at a piece of work and how many in all, counted every hour. `now`: the work the town has given to whoever has no profession and no wish of the player's, as "8 0,9 3": p8 gathers and p9 builds, by their place in TRADES. It is no profession, and nobody is told of it.
@@ -41,6 +41,8 @@ const levelOf = (p: Person, job: Job): Level => levelAt(p.practice[job] ?? 0);
 const near = (w: World, land: LandId, a: Cell, b: Cell, d: number): boolean => apart2(a, b) <= d && sideOf(w, land, a) === sideOf(w, land, b);
 /** Is it their profession: set by the player, and at level 5 or more? */
 const isA = (p: Person, job: Job): boolean => p.aim === job && pts(p, job) >= HALF;
+/** One of the four that a town shares out by itself. Leaders and blacksmiths are made by the player alone. */
+const isTrade = (j: Job | null): j is Trade => (TRADES as readonly (Job | null)[]).includes(j);
 const professionOf = (p: Person): Job | null => (p.aim && pts(p, p.aim) >= HALF ? p.aim : null);
 /** Can they make this at all? What only some can make takes the profession, and the level that goes with it. */
 const able = (p: Person, what: Fine): boolean => isA(p, FINE[what].trade) && levelOf(p, FINE[what].trade) >= FINE[what].level;
@@ -71,7 +73,7 @@ function dawn(w: World, land: LandId): Effect[] {
     const had = taught.get(p.id); const hours = led[p.id] ?? 0; const brought = back.has(p.id); if (hours) { delete led[p.id]; news = true; } if (brought) { back.delete(p.id); news = true; } if (still(w, p)) continue;
     let practice: Person['practice'] | null = null;
     for (const j of JOBS) {
-      const ticks = (p.today[j] ?? 0) + (j === 'leader' ? hours * HOUR + (brought ? BROUGHT : 0) : 0); if (!ticks) continue; // nobody loses anything on a day without work
+      const ticks = Math.min(MOST_A_DAY[j] ?? Infinity, p.today[j] ?? 0) + (j === 'leader' ? hours * HOUR + (brought ? BROUGHT : 0) : 0); if (!ticks) continue; // nobody loses anything on a day without work
       const was = pts(p, j); const n = Math.min(p.aim === j ? MOST : HALF, was + gained(ticks, had?.[j] ?? 0)); if (n <= was) continue; (practice ??= { ...p.practice })[j] = n;
       const level = levelAt(n); if (level === levelAt(was) || !isGrown(w, p)) continue; const rank = levelAt(was) < SKILLED && level >= SKILLED ? (p.aim === j ? 'is' : 'can') : level === MASTER ? 'master' : null; if (!rank) continue;
       const k = `${homeOf(p)}|${rank}|${j}`; const l = risen.get(k); if (l) l.push(p); else risen.set(k, [p]);
@@ -83,9 +85,9 @@ function dawn(w: World, land: LandId): Effect[] {
   for (const [k, l] of risen) { const [town, rank, job] = k.split('|') as [TownId, string, Job]; const weight = rank === 'can' ? 1 : 2;
     if (l.length > 3) out.push({ do: 'news', weight, who: l.slice(0, 8).map((p) => p.id), at: null, land, say: { key: `jobs/${rank}-many`, with: { n: l.length, town: w.towns[town]?.name ?? '' } } });
     else for (const p of l) out.push({ do: 'news', weight, who: [p.id], at: placeOf(w, p), land, say: { key: `jobs/${rank}-${job}`, with: { name: p.name } } }); }
-  /* work for whoever has no profession and no wish set: what they are good at already, else what the town is most short of. The town never counts leaders */
+  /* work for whoever has no profession and no wish set: what they are good at already, else what the town is most short of. The town never counts leaders or blacksmiths */
   const jobs = new Map(listed0(s.now)); let shared = false; const counts = new Map<TownId, { n: number; of: Record<Trade, number> }>();
-  const count = (town: TownId) => { let c = counts.get(town); if (!c) { c = { n: 0, of: { forager: 0, hunter: 0, fisher: 0, builder: 0 } }; for (const q of peopleOf(w, town)) if (isGrown(w, q) && q.aim !== 'leader') { c.n++; const j = q.aim ?? jobs.get(q.id); if (j) c.of[j]++; } counts.set(town, c); } return c; };
+  const count = (town: TownId) => { let c = counts.get(town); if (!c) { c = { n: 0, of: { forager: 0, hunter: 0, fisher: 0, builder: 0 } }; for (const q of peopleOf(w, town)) if (isGrown(w, q) && !(q.aim && !isTrade(q.aim))) { c.n++; const j = isTrade(q.aim) ? q.aim : jobs.get(q.id); if (j) c.of[j]++; } counts.set(town, c); } return c; };
   for (const p of people) {
     if (!isGrown(w, p) || still(w, p)) continue; if (p.aim) { if (jobs.delete(p.id)) shared = true; continue; } if (jobs.has(p.id)) continue;
     const c = count(p.town); let to: Trade | null = null; for (const j of TRADES) { const n = after(p)[j] ?? 0; if (n >= HALF && n > (to ? after(p)[to]! : 0)) to = j; }
@@ -308,7 +310,7 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   return [];
 }
 
-/** From four jobs with three steps to skills of ten levels and a profession that only the player sets. All of it is done here: who may lead is read from what `lead` kept until now, and taken out there. */
+/** From four jobs with three steps to skills of ten levels and a profession that only the player sets. All of it is done here: who may lead is read from what `lead` kept until now, and taken out there. From before 4 there is nothing to change: nobody has made a tool that counted. */
 function upgrade(slice: unknown, from: number, w: World): unknown {
   const old = slice as (Partial<Slice> & { self?: PersonId[]; brewed?: unknown }) | undefined; if (from >= 3) return slice; const self = new Set(old?.self); const lead = w.slices.lead as { leaders?: PersonId[]; asked?: unknown; stands?: unknown } | undefined; const leaders = new Set(lead?.leaders); const now = new Map<PersonId, Trade>();
   for (const p of peopleOf(w)) {
@@ -323,7 +325,7 @@ function upgrade(slice: unknown, from: number, w: World): unknown {
 /** Asked on every tick of everybody's work: looked up once. */
 const HELPS = new Map(Object.entries(TABLE).map(([kind, row]) => [kind, { job: row![0], k: FAST[row![1]] }] as const));
 export const part: Part = {
-  name: 'jobs', version: 3, text, upgrade,
+  name: 'jobs', version: 4, text, upgrade,
   things: { reach: { label: 'Water with fish' }, run: { label: 'Animal tracks' }, boat: { label: 'Boat' }, net: { label: 'Big net' }, well: { label: 'Well' }, longhouse: { label: 'Long house' } },
   offers: offersFor, fits: unfit, ready, done, entry, dawn, hour, tick: layOut,
   helps(w, p, kind) { const row = HELPS.get(kind); if (!row) return 100; const k = row.k[levelAt(p.practice[row.job] ?? 0) - 1]; return holds(p, 'bow') && row.job === 'hunter' ? Math.floor((k * BOW) / 100) : k; },

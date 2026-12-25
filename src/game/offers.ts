@@ -2,7 +2,7 @@
  * The parts import this file, so it looks them up when it is asked and never while loading. */
 import type { checkPlan, closedBy, downOf, canGo, lineOf, planEnd, planOn, withPiece } from './parts/homes/plan.ts';
 import type { dryWay, lineTo, lotOf } from './parts/homes/place.ts';
-import type { Act, Say, Cell, Effect, Good, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Rank, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
+import type { Act, Say, Cell, Effect, Good, Goods, Grade, Job, Kind, LandId, Level, Made, PartName, Person, PersonId, Rank, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
 import type { ironOffers } from './parts/iron/rules.ts';
 import { apart2, feeds, peopleOf, sideOf, stock, thingsOf, traitLevel } from './core.ts';
@@ -12,7 +12,8 @@ export interface Offers {
   /** Meals a day; have the first two met; the first store of the town they stay in, `NO_STORE` while it has none. What a town has is in all of its stores: `stock`, `storeBy` in the core. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId; starts(w: World, who: PersonId): readonly [own: Cell, other: Cell] | null }; // starts: where this one of the first two began, and the other; null once they have met. Before that each keeps to their own half
   /** Where stones lie; the planted trees that can be cut, as the survey writes its own, with numbers from 1e6 on; the effects of one use of a tool; what is left of one they have with them, null for one that does not wear; how to come by a tool by themselves, from a store or made of a stick and a stone, null when there is no way now. */
-  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; bushNear(w: World, p: Person): Cell | null; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: Rank } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; fire(w: World, land: LandId, at: Cell, town: TownId | null, by: PersonId): Effect; cooks(w: World, p: Person): boolean; LEVELS: Record<Exclude<Tool, 'bow'>, Record<Rank, { uses: number; speed: number }>> };
+  /** Of tools as well: how to make one for a store out of a stick and a stone that are got on the land; the tool as it goes into a store; the act by which one is taken out, against their own when they have one, and the one by which it is put in; how good the one is that lies there, 0 when it is no better than theirs; a tool on to their belt. */
+  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; bushNear(w: World, p: Person): Cell | null; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: Rank } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; fire(w: World, land: LandId, at: Cell, town: TownId | null, by: PersonId): Effect; cooks(w: World, p: Person): boolean; LEVELS: Record<Exclude<Tool, 'bow'>, Record<Rank, { uses: number; speed: number }>>; craft(w: World, p: Person, tool: Tool): Step[] | null; madeOf(p: Person, tool: Tool): Made; swaps(x: Thing, tool: Tool): Step; stows(x: Thing, tool: Tool): Step; offersBetter(p: Person, x: Thing, tool: Tool): number; gets(p: Person, m: Made): Effect[] };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
@@ -50,7 +51,7 @@ function against(w: World, town: TownId, sign: 1 | -1): Goods {
 
 const PLAIN: Offers = {
   life: { eats: (w, town) => peopleOf(w).filter((p) => (p.stays ?? p.town) === town).length, met: () => true, storeOf: (w, who) => { const p = w.people[who]; return w.towns[p.stays ?? p.town].store; }, starts: () => null },
-  hands: { stonesOf: () => [], bushNear: () => null, trees: () => [], wears: () => [], left: () => null, arm: () => null, cooks: () => false, fire: (_w, land, at, town) => ({ do: 'thing', kind: 'hands/fire', land, at, more: { town } }), LEVELS: {} as Offers['hands']['LEVELS'] }, // the numbers are in `hands` alone
+  hands: { stonesOf: () => [], bushNear: () => null, trees: () => [], wears: () => [], left: () => null, arm: () => null, cooks: () => false, fire: (_w, land, at, town) => ({ do: 'thing', kind: 'hands/fire', land, at, more: { town } }), LEVELS: {} as Offers['hands']['LEVELS'], craft: () => null, madeOf: (_p, what) => ({ what, level: 1, left: 1 }), offersBetter: () => 0, gets: () => [], swaps: (x) => ({ do: 'act', act: { kind: 'hands/tool-take', on: x.id, need: 10, own: 1 } }), stows: (x) => ({ do: 'act', act: { kind: 'hands/tool-put', on: x.id, need: 10, own: 1 } }) }, // the numbers are in `hands` alone
   river: { crossings: () => [], dry: (w, land, from, to) => sideOf(w, land, from) === sideOf(w, land, to), by: (w, land, from, to) => (sideOf(w, land, from) === sideOf(w, land, to) ? [] : null) },
   night: {
     fireBy: (w, land, c) => {
@@ -83,7 +84,7 @@ const PLAIN: Offers = {
   },
   jobs: { level: () => 5, is: () => true, profession: () => null, jobOf: () => null, asked: () => false, makes: () => 'sound' },
   deer: { nearest: () => [], hunt: () => [] },
-  iron: { rocks: () => [], places: () => [], breaks: (x) => ({ kind: 'iron/break', on: x.id, need: 600, own: 1 }), room: () => 0, pace: () => 100 },
+  iron: { rocks: () => [], places: () => [], breaks: (x) => ({ kind: 'iron/break', on: x.id, need: 600, own: 1 }), room: () => 0, pace: () => 100, MAKES: { axe: { cost: {}, stone: true }, pickaxe: { cost: {}, stone: true }, mallet: { cost: {}, stone: true }, spear: { cost: {}, stone: true }, rod: { cost: {}, stone: false } }, forgesOf: () => [], makes: (x, what) => ({ kind: `iron/${what}`, on: x.id, need: 2400 }), short: () => [], ironFor: () => 0, woodFor: () => 0, worksAt: () => null, idle: () => null, linesOf: () => [] },
 };
 
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */

@@ -39,7 +39,7 @@ const cellPic = (colour: string, by: number, n = 1): Pic => ({ key: `plan|cell|$
 function cells(l: readonly Cell[], colour: string, by: number): Stamp[] { const out: Stamp[] = []; const s = [...l].sort((a, b) => a - b); for (let i = 0; i < s.length;) { let n = 1; while (s[i + n] === s[i] + n && (s[i] % WIDE) + n < WIDE) n++; const [x, y] = cellPx(s[i]); out.push({ pic: cellPic(colour, by, n), x, y }); i += n; } return out; }
 
 /** How high a drawn piece is over its foot, in pixels of the art: for the words over it. */
-export const HIGH_UP: Record<Tool, number> = { house: 56, shelter: 34, store: 34, barrel: 28, sign: 36, fire: 30, road: 8, fence: 18 };
+export const HIGH_UP: Record<Tool, number> = { house: 56, shelter: 34, store: 34, barrel: 28, sign: 36, fire: 30, road: 8, fence: 18, forge: 34 };
 const px = (c: Cell): Px => cellPx(c); const WIDTH: Partial<Record<string, number>> = { house: 40, shelter: 26, store: 26, sign: 24 };
 
 /** The whole plan as stamps, over the dark and the trees: it is only a drawing, and all of it has to be seen. What lies flat goes under what stands. */
