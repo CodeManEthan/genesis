@@ -2233,6 +2233,19 @@ Before and after, in turn on the same machine, the middle of three runs, 5,000 p
 
 New rows are in `iron.check.mjs` and `smith.check.mjs`, in `hands` (how the new tools wear; every grade into a store and out) and in `jobs` (thirty people with a blacksmith, 64 days).
 
+### Played
+
+`node scripts/game/iron-by-hand.mjs touch 10` plays it by touch at 390 x 844 from saved worlds laid open, `keys 3` by the keys, and `touch 1 <folder> 1 e` plays all of it from an empty start.
+
+- By touch 10 of 10 valleys, by keys 3 of 3: the first pickaxe and the first iron; somebody becomes a blacksmith; the forge is marked, filled and worked at, and the axe cuts a tree; the numbers are set and somebody takes the better tool. All of it from an empty start in valley 1: the axe on day 6, after 265 presses.
+- Two people who had never seen the game got through all four. After what they said the forge has its own title and says what each tool takes, a blacksmith always sees "Make iron axe" with what is lacking, the forge is worked at from where it is filled, the card says why a number is not reached, a forge that is worked at gives light at night, and an iron axe that somebody has made is news.
+- Left as it is: an iron tool takes 2,400 ticks to make, and the numbers for tools stand low on the town's card.
+- Eight pictures of it are in `pictures/iron/`.
+
+### Speed
+
+Every tick with a new road or house sorted the trees by the walk to them and looked the walk up at every comparison, and whether a way goes through the shallows was asked cell by cell. Both look a walk up once now. In 8 valleys, two towns each, 12 days, the world is the same to the byte.
+
 ### Open
 
 - `work`, a house and no store, three people for a week, valley 12: sticks laid by for one evening lie for 38 hours, and the limit is 28. Three rocks take three numbers, so whoever comes later has another number and another day. The fault is older: over 60 valleys 54 pass on the code from before and 55 on this one, and the longest is 137 hours there and 39 here. Looking for laid sticks from twice as far away did not help and was taken out again.
