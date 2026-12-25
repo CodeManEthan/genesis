@@ -22,7 +22,7 @@ export interface Offers {
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods; can(w: World, town: TownId, what: Good): boolean }; // can: is there any of it to be had for what is being built, in a store or out on the land
   lead: { mayLead(w: World, who: PersonId): boolean; room(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean; most(w: World, who: PersonId): number }; // keepsUp: do not send them to bed; most: how many can go with them
   boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: 'foot' | 'cart' | 'beast'): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
-  wolves: { roam(w: World, land: LandId): boolean; after(w: World, who: PersonId): boolean }; // are there any left to fear; do they growl at this one now
+  wolves: { roam(w: World, land: LandId): boolean; after(w: World, who: PersonId): boolean; keeps(w: World, land: LandId): readonly Cell[] }; // are there any left to fear; do they growl at this one now; the spots for lights about their den
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' };
   food: { fields(w: World, town: TownId): Thing[] };
   traits: { level(w: World, who: PersonId): Level; again(w: World, who: PersonId): boolean }; // do they eat a second meal the next morning
@@ -70,7 +70,7 @@ const PLAIN: Offers = {
   work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1), can: () => true },
   lead: { mayLead: () => false, room: () => false, keepsUp: () => false, most: () => 1 },
   boar: { minds: () => false, price: () => 0, before: (_w, _land, _from, to) => to, round: (_w, _land, _from, to) => [to], eats: () => false },
-  wolves: { roam: () => false, after: () => false },
+  wolves: { roam: () => false, after: () => false, keeps: () => [] },
   away: { marks: () => ({ roof: true, nights: 9, closed: true }), says: () => 'holds' },
   food: { fields: () => [] },
   traits: { level: (w, who) => (w.people[who] ? traitLevel(w.people[who]) : 1), again: () => false },

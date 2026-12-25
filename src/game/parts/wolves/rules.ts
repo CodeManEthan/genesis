@@ -372,4 +372,6 @@ export const part: Part = {
 };
 /** Have they come so close to somebody that they growl? A light ends it. */
 const after = (w: World, who: PersonId): boolean => { const p = w.people[who]; return !!p && (sliceOf(w)[p.land]?.who[who] ?? -1) >= GROWL; };
-export const offers = { roam, after };
+/** The three spots for lights: nothing is laid on them. */
+const keeps = (w: World, land: LandId): readonly Cell[] => woodOf(w, land)?.spots ?? [];
+export const offers = { roam, after, keeps };

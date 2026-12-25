@@ -24,7 +24,7 @@ function treesIn(w: World, land: LandId): ReadonlySet<Cell> { const s = w.lands[
 function takenIn(w: World, land: LandId, but?: Thing): ReadonlySet<Cell> {
   const out = new Set<Cell>(); const near = (c: Cell, r: number): void => { for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r) out.add(c + dv * WIDE + du); };
   for (const x of thingsOf(w, land)) if (x !== but && !x.puller && x.kind !== 'hands/heap' && x.kind !== 'hands/lying' && x.kind !== 'deer/deer') for (const c of [...cellsOf(x), x.at, ...(x.shut ?? []), ...(x.way?.cells ?? []), ...(x.door === undefined ? [] : [x.door])]) near(c, ROCKS.off);
-  for (const c of Object.values(w.lands[land].survey.places)) near(c, ROCKS.off); return out;
+  for (const c of [...Object.values(w.lands[land].survey.places), ...others.wolves.keeps(w, land)]) near(c, ROCKS.off); return out;
 }
 /** Open ground with open ground all round: so a rock never closes a way, and two people have room at it. */
 export function clear(w: World, land: LandId, c: Cell): boolean {
