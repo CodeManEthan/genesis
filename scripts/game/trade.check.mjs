@@ -1,6 +1,7 @@
 // Gold, dry country, moving to another town, and what a player sets. `node scripts/game/run.mjs trade`, or `trade:gold` for the rows with that word.
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
 import { Settled, T, mark, spotBy } from './settled.mjs';
+import { NAMED, everything, inside, opened } from './old-towns.mjs';
 import { oneTown, seenOf } from './one-town.mjs';
 import { Books, counted, grown, layRoad, lineBetween, spot, stocked, town, twoTowns } from './trading.mjs';
 
@@ -234,6 +235,20 @@ const broken = (seed) => {
   } return { bad: n < 6 ? `only ${n} trips began: ${seen.join('; ')}` : null, n, at }; } finally { b.close(); }
 };
 
+/** An older game with three towns, before a day under these rules and after it: all that is there stays the town's. */
+const older = (seed) => {
+  const near = seed === 1; const { o } = opened(); if (!o.ok || o.lost) return { bad: `it does not open: ${o.why ?? o.lost}` }; const missing = inside(o.world).filter(([, how]) => !how); if (missing.length) return { bad: `not in it: ${missing.map(([l]) => l)}` };
+  const p = new Play(1, { begin: false }); p.w = o.world; const { w } = p; const { A, B, C } = NAMED; const all0 = everything(w); const who = Object.keys(w.people); const slice0 = slice(p); if (slice0 !== '{}') return { bad: `the slice is ${slice0}` };
+  if (trade.joined(w, A).join() !== B || trade.joined(w, B).join() !== A || trade.joined(w, C).length || !trade.open(w, A, B)) return { bad: `joined: ${[A, B, C].map((i) => trade.joined(w, i).join('+') || '-')}` }; for (const i of [A, B, C]) if (Object.keys(trade.PRICE).some((k) => trade.taxOf(w, i, k) || trade.buysOf(w, i, k)) || trade.crewOf(w, i).length) return { bad: `${i} has a tax, buys or sends somebody` }; if (trade.says(w, A)?.key !== 'trade/nobody') return { bad: `it says ${trade.says(w, A)?.key}` };
+  if (trade.rocks(w, L).some((r) => r.left !== r.of)) return { bad: 'gold has been taken' }; const going = (q) => /^(haul|back)\//.test(q.plan?.slot ?? ''); const haulers = new Map(G.peopleOf(w).filter(going).map((q) => [q.id, q.plan.slot])); const b = new Books(p); b.free = true; /* there is a blacksmith */ if (haulers.size < 2) return { bad: `${haulers.size} with a load between towns` }; const end = new Map(); const keeps = () => JSON.stringify([[A, B, C].map((i) => w.towns[i].keeps), w.slices.iron.keep]); const keeps0 = keeps();
+  try {
+    p.watch(near); for (let i = 0; i < 25 * 6; i++) { p.run(100); for (const q of G.peopleOf(w)) if (going(q)) { if (q.plan.slot !== haulers.get(q.id) && !(!G.loads(q.load) && /^back\/.*\/0$/.test(q.plan.slot)) /* whoever has brought one walks home with nothing */) return { bad: `${q.id} sets out from one town to the other after ${i * 100} ticks: ${q.plan.slot}` }; } else if (haulers.has(q.id) && !end.has(q.id)) end.set(q.id, q.load[haulers.get(q.id).split('/')[3]] ?? 0); if (i % 6 === 5) { const bad = b.bad(); if (bad) return { bad: `hour ${(i + 1) / 6}: ${bad}` }; } if (sliceOf(w).trips) return { bad: 'somebody is on a trip, and nobody was picked' }; }
+    const left = G.peopleOf(w).filter((q) => haulers.has(q.id) && going(q)); if (left.length) return { bad: `${left.map((q) => q.id)} are still on the way` }; for (const [id, n] of end) if (n) return { bad: `${id} is done and still holds ${n} of it` };
+    const [x, y, z] = [A, B, C].map((i) => trade.pileOf(w, i)); if (!x || !y || z) return { bad: `piles: ${[x, y, z].map((q) => !!q)}` }; for (const q of [x, y]) if (Object.keys(q.holds).some((g) => g !== 'gold') || q.tools) return { bad: `something of the town's went to the pile: ${JSON.stringify([q.holds, q.tools])}` }; const gone = who.filter((i) => !w.people[i]); if (gone.length) return { bad: `${gone} are gone` };
+    if (keeps() !== keeps0) return { bad: `the numbers are others: ${keeps()}` }; reopened(p); if (!trade.joined(p.w, A).includes(B) || !trade.pileOf(p.w, A)) return { bad: 'opened again they are not joined' }; return { goods: Object.keys(all0.goods).length, hauls: haulers.size };
+  } finally { b.close(); }
+};
+
 /** Food is short: said after three days under the number, in a town alone as well, and no longer once there is enough. */
 const low = (seed) => {
   const p = new Settled(seed).met().childless(); const { w } = p; const S = p.store(); grown(p, 6, T, S.at); p.watch(seed % 2 === 0); const rest = () => { for (const q of G.peopleOf(w)) p.set(q.id, { fed: 12, hunger: 0 }); }; const lay = (n) => { S.holds = { food: n }; for (const x of Object.values(w.things)) if (x !== S && x.holds) for (const k of Object.keys(x.holds)) if (G.FEEDS[k]) delete x.holds[k]; };
@@ -294,5 +309,6 @@ if (!await rows(import.meta.url, [
   ['food under its number for three days is short', 12, low],
   ['ten sent to another town at noon', 12, ten, (l) => { const a = l.filter((x) => !x.none && !x.bad); return `${a.length} valleys with room; the last is there after ${a.length ? middle(a.map((x) => x.hours)).toFixed(1) : '-'} hours, at most ${Math.max(0, ...a.map((x) => x.hours)).toFixed(1)}; they carry ${Math.min(...a.map((x) => x.meals))} to ${Math.max(...a.map((x) => x.meals))} portions.`; }],
   ['moving: whoever is played, the last one, a child, the river', 12, odd, (l) => `${l.filter((x) => x.over).length} with a town that no dry way leads to.`],
+  ['an older game with three towns, before a day and after it, near and far', 2, older, (l) => `${l[0].hauls} with a load between two towns when it was written.`],
   ['nonsense in an entry does nothing', 4, entries],
 ])) { /* a worker */ }
