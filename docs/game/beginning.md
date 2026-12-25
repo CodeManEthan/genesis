@@ -12,10 +12,10 @@ Berries, sticks off a bush, a stone from the ground. The two are brought togethe
 
 | Good | Room | | Place | Room |
 | --- | --- | --- | --- | --- |
-| wood, food, hide, raw meat, cooked meat, peat, oil, iron | 1 | | child | 1 |
+| wood, food, hide, raw meat, cooked meat, peat, oil | 1 | | child | 1 |
 | sticks (`withies`) | 1/4 | | hands | 2 |
 | stone | 1/2 | | sack, hands and all | 5 |
-| water | 2 | | backpack, hands and all | 8 |
+| water, iron | 2 | | backpack, hands and all | 8 |
 | tree seed (sixteen fit in a pocket and take no room on a person) | 1/16 | | cart, rough or sound | 16 or 24 |
 | a tool in a store | 1/2 | | basket, wooden store | 10 or 80 |
 
@@ -62,11 +62,12 @@ A fire is made at once by whoever steers, from what is in the hands, or built fr
 ## Sticks, stones, axes, trees
 
 - **Sticks** come off any bush, that is any cell of wood ground: `hands/break`, bare hands, 4 sticks in 160 ticks. **A stone** lies on `stonesOf(w, land)`, cells worked out from the survey alone, some of them close to where each of the two begins; `hands/stone`, 60 ticks, and there is always another.
-- **An axe** (`hands/axe`) and a **spear** (`hands/spear`) take a stick and a stone each, with bare hands. No tree is felled without an axe.
-- **Wear.** `Person.kit` holds what is left of each tool; one that is missing there is of stone and new. `LEVELS` in `hands` is one table: stone axe 10 trees, stone spear 5 hunts, and a second row for iron that nothing makes yet. `wears(w, p, tool)` gives the effects of one use, and the tool is gone after the last.
-- **With them** besides the load: one thing in the hand, axe, spear and bow at the belt, one thing on the back. A tool at the belt is enough for its work. Full hands can use none.
+- **An axe** (`hands/axe`) , a **spear** (`hands/spear`), a **pickaxe** (`hands/pickaxe`) and a **hammer** (`hands/mallet`) take a stick and a stone each, with bare hands, in 160 ticks. No tree is felled without an axe and no iron broken without a pickaxe. A hammer only makes building quicker.
+- **Wear.** `Person.kit` holds what is left of each tool; one that is missing there is of stone and new. `LEVELS` in `hands` is one table: stone axe 10 trees, stone spear 5 hunts, stone pickaxe 8 loads of iron, stone hammer 24 pieces, and six rows for iron, one for each level of a blacksmith from 5 to 10. A fishing pole is only of iron; without one everybody fishes with a line. `wears(w, p, tool)` gives the effects of one use, and the tool is gone after the last.
+- **With them** besides the load: one thing in the hand, axe, spear, bow, pickaxe, hammer and fishing pole at the belt, one thing on the back. A tool at the belt is enough for its work. Full hands can use none.
 - **Trees again.** A felled tree gives a seed. Planted on open ground it is a `hands/sapling`, and after twelve days a tree that can be cut like any other.
-- **By themselves** people make the axe or spear they need when they have none and no store has one.
+- **By themselves** people make the axe, the spear or the pickaxe they need when they have none and no store has one. Nobody makes a hammer by themselves but whoever is becoming a blacksmith. Whoever passes a store with a better tool than theirs, on the way to the work it is for, leaves the old one there and takes it.
+- **Iron** comes from rocks and goes to a forge, where only a blacksmith makes tools of it: [iron](parts/iron.md).
 
 ## Fire, food, water
 

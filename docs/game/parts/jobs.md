@@ -2,8 +2,10 @@
 
 What is common to all parts, and goes first where the two differ, is in [the beginning](../beginning.md).
 
-What somebody can do, and what they are. A skill goes from level 1 to 10 and grows by doing it. A profession is set by the player: farmer, hunter, fisher, builder or leader. In the code the farmer is `forager`. Later ones are more rows in the same tables:
-a blacksmith takes one more row in `JOBS`, `TRADES`, `TABLE`, `WANTED` and `FINE`, and its names on the card.
+What somebody can do, and what they are. A skill goes from level 1 to 10 and grows by doing it. A profession is set by the player: farmer, hunter, fisher, builder, leader or blacksmith. In the code the farmer is `forager` and the blacksmith `smith`.
+A leader and a blacksmith are in `JOBS` and in `TABLE`, but not in `TRADES` and `WANTED`: the town shares out four trades by itself, and only the player makes somebody one of these two.
+
+**Toolmaking** is raised by a finished tool and by nothing else: 3,600 ticks for one of stone, 7,200 for one of iron (`WORTH` in `types.ts`), and 7,200 of one day at most, before `SPEED`. No walk for it counts, and no gathering. A blacksmith at level 5 or more can work at a forge; see [iron](iron.md).
 
 ## What a player can do afterwards
 

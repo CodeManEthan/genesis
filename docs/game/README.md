@@ -44,7 +44,7 @@ It is played on a phone, with one thumb. It is slow, and there is always somethi
 | **To build from** | [The foundation](foundation.md): the clock, the exact types and functions, the log and the save, who owns what · [The core](core.md): its code, whole · [The survey](survey.md): the land in whole numbers · [The build plan](build.md): what is built when, and what is there after each step |
 | **First** | [Floor](parts/floor.md), then side by side [river](parts/river.md) · [night](parts/night.md) · [homes](parts/homes.md) |
 | **Then** | [work](parts/work.md) · [traits](parts/traits.md) · [jobs](parts/jobs.md) · [lead](parts/lead.md) · [boar](parts/boar.md) · [wolves](parts/wolves.md) · [deer](parts/deer.md) |
-| | [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
+| | [iron](parts/iron.md) · [crag](parts/crag.md) · [bog](parts/bog.md) · [water](parts/water.md) · [tower](parts/tower.md) |
 | | [carts](parts/carts.md) · [meadow](parts/meadow.md) · [away](parts/away.md) |
 | | [food](parts/food.md) · [family](parts/family.md) · [chiefs](parts/chiefs.md) · [lands](parts/lands.md) · [trips](parts/trips.md) |
 | **Around it** | [The places and the first ten minutes](places.md) · [Testing](testing.md) · [The phone](phone.md) · [What was tried, and what failed](tried.md) |
@@ -59,7 +59,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 2. Hands count, and people nobody steers do the same work. Their needs come first, then their profession, or what the town needs of them.
 3. No challenge is about time passing. Seasons are background.
 4. Night is played through. It is riskier, and light matters both ways.
-5. Nothing is unlocked by size or by a title. Things need material, people and work.
+5. Nothing is unlocked by the size of a town or by a day. Things need material, people and work, and some need somebody who has learned them: only a blacksmith works at a forge.
 6. Leading is learned by leading. Who is a leader is set by the player, and only the charismatic can be one.
 7. Health, hunger, reputation, gear. Houses are the real limit on people.
 8. The start is safe. A town farther out needs protection, and its place decides how much.
@@ -97,6 +97,6 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | Travellers early; raiders only once there is more than one town | |
 | A town without its king is slower and joins nothing, and goes on | |
 | If everybody dies, houses and ways stay and new people can come | |
-| Water is carried and kept like food, with no bar for thirst. No happiness bar, no tools that wear out, no research, no waiting on real time | Each is work without a choice in it |
+| Water is carried and kept like food, with no bar for thirst. No happiness bar, no research, no waiting on real time | Each is work without a choice in it |
 
 **Questions that are open:** what may happen while the game is closed. Building does not have to wait for it: each part has a rule for now, in one place, that can be changed there.

@@ -48,6 +48,15 @@ A keep is a standing order, `Town.keeps`: a peg on the pile itself. A camp has n
 
 The lines are set again at each `dawn`, and for baskets at each `hour`, but for those somebody has set.
 
+## Iron, and a blacksmith's day
+
+- **Going for iron.** Only while it is wanted: for the tools a town still has to make, as long as it has a blacksmith and a forge, or up to a number for iron that the player keeps. By day, on the bank the store is on, once the next morning's food is there, two at a time at most. A blacksmith with nothing to forge goes first, then whoever is free. Without a pickaxe they take one from a store or make one, one person at a time.
+  Where a cart stands free and a way for wheels leads there, it comes along and brings home as much as is wanted. Over the river iron is broken only by somebody the player sends.
+- **Whoever is set to toolmaking** has a branch of their own before the list, `smithing`. Below level 5 they break off a stick, pick up a stone and make the tool of stone the stores are shortest of, two a day at most and only with room in a store for one more; nothing for it is taken out of a store. A blacksmith with a forge brings iron and wood to it and makes the tool of iron that is furthest under its number.
+  Wood goes to the forge only while the stores have more than the 4 for the fire and no house or shelter waits for some. With nothing of this to do they do what is needed, and the card says why.
+- **The better tool.** Whoever sets out to cut trees, build, break iron, hunt or fish and passes a store with a better tool for it than theirs puts the old one in and takes the better one (`equip`). Nobody takes a hammer or a fishing pole out of nothing: without one they work with bare hands or a line.
+- In what a person was tried for (`tops`) there are eight bits: six for the trades and what they can carry, one for whoever is set to toolmaking, and one for whoever has a pickaxe.
+
 ## The list
 
 What somebody nobody is steering does next. Whoever has finished something goes down it from the top and does the first thing that fits: **needs first, then what they were asked, then what the town is short of, then their job, then anything left.** Whoever has a profession, or is to become something (`offers.jobs.asked`), does tasks of that trade before all of it, as long as the store has the next morning's food; a builder with a house begun also carries timber to it and fetches wood for it, and when food is short gets only what is missing for the morning, and lets that be at the next hour if somebody else brought it (their card says what they wait for); what they were at is dropped if their arms are empty. `NEXT` gives the order of the lines above; lines 3 to 5 are this part's.

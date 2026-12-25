@@ -39,6 +39,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 3 | [bog](parts/bog.md) | Peat | work | Fires that last the night |
 | 3 | [water](parts/water.md) | Fish and oil, and somebody who lives there | work, jobs | Lamps |
 | 3 | [tower](parts/tower.md) | A ruin, a traveller | work, jobs | A light seen from everywhere |
+| 3 | [iron](parts/iron.md) | Iron rocks, a forge, tools of iron, how many of each tool a town keeps; toolmaking and the blacksmith in `jobs` | hands, homes, jobs, life, boar | Tools that last |
 | 4 | [carts](parts/carts.md) | Sledge, a bigger cart, carts in the hauling | work, river, life, jobs | Heavy goods move |
 | 4 | [meadow](parts/meadow.md) | A second town | homes, river | Two towns that need each other |
 | 4 | [away](parts/away.md) | The three marks, what can happen while closed, raiders, one account on return | homes, wolves | A world that goes on |

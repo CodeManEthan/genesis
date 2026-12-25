@@ -130,6 +130,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/clear` | button | Clear a way for a cart | Clear a path |
 | `hands/clear+` | below |  | Lets a cart through |
 | `hands/spear` | button | Cut a spear | Make a spear |
+| `hands/pickaxe` | button |  | Stone pickaxe |
+| `hands/pickaxe+` | below |  | Breaks iron |
+| `hands/mallet` | button |  | Stone hammer |
+| `hands/mallet+` | below |  | Builds quicker |
 | `hands/sack` | button | Plait a sack from long grass | Make a sack |
 | `hands/sack+` | below |  | Out of long grass |
 | `hands/pack` | button | Sew a backpack | Make a backpack |
@@ -143,11 +147,14 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/lift-cart` | button |  | Take {what} off cart |
 | `hands/put` | button | Put {what} in | Put {what} on pile |
 | `hands/put-store` | button | Put {what} in the store | Put {what} in store |
+| `hands/put-forge` | line |  | Put in {what} |
 | `hands/put-basket` | line |  | Put {what} in basket |
 | `hands/put-cart` | button | Put {what} in the cart | Put {what} in cart |
 | `hands/lay` | button | Put {what} on the ground | Put down {what} |
 | `hands/tool-put` | button |  | Put away {what} |
 | `hands/tool-take` | line |  | Get the {what} |
+| `hands/tool-swap` | button |  | Take better {what} |
+| `hands/tool-swap+` | below |  | The old one stays here |
 | `hands/hitch` | button | Take the shaft | Pull the cart |
 | `hands/unhitch` | button | Let go of the shaft | Let go of cart |
 | `hands/rest` | button | Lie down here | Sleep here |
@@ -172,6 +179,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `hands/let-go` | why not |  | Let go of cart first |
 | `hands/needs-spear` | why not | It takes a spear. | Needs a spear or bow |
 | `hands/needs-axe` | why not |  | Needs an axe |
+| `hands/needs-pickaxe` | why not |  | Needs a pickaxe |
 | `hands/needs-fire` | line |  | Needs a burning fire |
 | `hands/no-way` | why not | There is no way there with this much to carry. | Too much to carry |
 | `hands/no-room` | line |  | Not on this ground |
@@ -298,6 +306,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/mark-barrel+` | below |  | Holds water for twenty |
 | `homes/mark-sign` | button |  | Town sign |
 | `homes/mark-sign+` | below |  | Names this place |
+| `homes/mark-forge` | button |  | Forge |
+| `homes/mark-forge+` | below |  | A blacksmith works at it |
 | `homes/mark-house` | button |  | House |
 | `homes/mark-house+` | below |  | Three beds |
 | `homes/mark-house-rough` | button |  | House |
@@ -317,6 +327,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/build-road` | line |  | Build the road |
 | `homes/build-stone` | line |  | Lay the stones |
 | `homes/build-fence` | line |  | Build the fence |
+| `homes/build-forge` | line |  | Build the forge |
 | `homes/down-shelter` | line |  | Take shelter down |
 | `homes/down-basket` | line |  | Take basket down |
 | `homes/down-store` | line |  | Take store down |
@@ -327,6 +338,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/down-road` | line |  | Take road up |
 | `homes/down-stone` | line |  | Take stones up |
 | `homes/down-fence` | line |  | Take fence down |
+| `homes/down-forge` | line |  | Take forge down |
 | `homes/keep` | line |  | Let it stand |
 | `homes/trees-first` | line |  | Cut the trees first |
 | `homes/draw` | button | Draw water | Get water |
@@ -340,6 +352,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/away-shelter` | line |  | Take shelter away |
 | `homes/away-sign` | line |  | Take sign away |
 | `homes/away-barrel` | line |  | Take barrel away |
+| `homes/away-forge` | button |  | Take forge away |
+| `homes/away-forge+` | below |  | What is in it stays here |
 | `homes/live` | button |  | Live here |
 | `homes/live+` | below |  | With whoever follows |
 | `homes/lie` | button | Lie down in the house | Sleep in the house |
@@ -409,6 +423,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `homes/up-store` | line |  | The wooden store is ready. |
 | `homes/up-barrel` | line |  | The barrel is ready. It needs water. |
 | `homes/up-cart` | line |  | The cart is ready. |
+| `homes/up-forge` | line |  | The forge is ready. A blacksmith can make iron tools at it. |
 | `homes/up-sign` | line |  | The sign stands. It needs a name. |
 | `homes/up-sign-of` | line |  | Another sign stands in {town}. |
 | `homes/named` | line |  | This place is called {town} now. |
@@ -463,6 +478,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/day-withies-short` | line | Yesterday they mostly cut withies. This morning {n} of {of} {what} were missing. | Yesterday they mostly broke off sticks. Missing this morning: {n} of {of} {what}. |
 | `work/day-stone` | line |  | Yesterday they mostly picked up stones. Nothing was missing this morning. |
 | `work/day-stone-short` | line |  | Yesterday they mostly picked up stones. Missing this morning: {n} of {of} {what}. |
+| `work/day-iron` | line |  | Yesterday they mostly broke iron. Nothing was missing this morning. |
+| `work/day-iron-short` | line |  | Yesterday they mostly broke iron. Missing this morning: {n} of {of} {what}. |
 | `work/day-hunt` | line |  | Yesterday they mostly hunted. Nothing was missing this morning. |
 | `work/day-hunt-short` | line |  | Yesterday they mostly hunted. Missing this morning: {n} of {of} {what}. |
 | `work/day-cook` | line |  | Yesterday they mostly cooked meat. Nothing was missing this morning. |
@@ -489,6 +506,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `work/water` | line | Fetching water | Getting water |
 | `work/withies` | line | Cutting withies | Getting sticks |
 | `work/stone` | line |  | Getting a stone |
+| `work/iron` | line |  | Breaking iron |
+| `work/equip` | line |  | Getting a tool |
+| `work/tool` | line |  | Making a tool: {what} |
+| `work/stoke` | line |  | Bringing things to the forge |
 | `work/hunt` | line |  | Hunting deer |
 | `work/cook` | line |  | Getting raw meat to cook |
 | `work/home` | line | Bringing it home | Bringing it home |
@@ -764,6 +785,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/only-hunter` | why not | Only a master hunter can. It takes {need}. | Needs a hunter |
 | `jobs/only-fisher` | why not | Only a master fisher can. It takes {need}. | Needs a fisher |
 | `jobs/only-builder` | why not | Only a master builder can. It takes {need}. | Needs a builder |
+| `jobs/only-smith` | line |  | Needs a blacksmith |
 | `jobs/best-forager` | line |  | For master farmers |
 | `jobs/best-hunter` | line |  | For master hunters |
 | `jobs/best-fisher` | why not |  | For master fishers |
@@ -777,6 +799,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/level-fisher` | why not |  | Needs level 5 in fishing |
 | `jobs/level-builder` | why not |  | Needs level 5 in building |
 | `jobs/level-leader` | line |  | Needs level 5 in leading |
+| `jobs/level-smith` | line |  | Needs level 5 in toolmaking |
 | `jobs/needs-charisma` | line |  | Needs somebody charismatic |
 | `jobs/has-well` | line |  | A well is near |
 | `jobs/no-room` | why not | There is no room for it here. | No room here |
@@ -793,18 +816,21 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/is-fisher` | line |  | {name} is a fisher now, and can build a boat. |
 | `jobs/is-builder` | line |  | {name} is a builder now, and can build good houses. |
 | `jobs/is-leader` | line |  | {name} is a leader now. |
+| `jobs/is-smith` | line |  | {name} is a blacksmith now, and can make iron tools at a forge. |
 | `jobs/is-many` | line |  | {n} people in {town} have a profession now. |
 | `jobs/can-forager` | line |  | {name} is at level 5 in farming, and could be a farmer. |
 | `jobs/can-hunter` | line |  | {name} is at level 5 in hunting, and could be a hunter. |
 | `jobs/can-fisher` | line |  | {name} is at level 5 in fishing, and could be a fisher. |
 | `jobs/can-builder` | line |  | {name} is at level 5 in building, and could be a builder. |
 | `jobs/can-leader` | line |  | {name} is at level 5 in leading. |
+| `jobs/can-smith` | line |  | {name} is at level 5 in toolmaking, and could be a blacksmith. |
 | `jobs/can-many` | line |  | {n} people in {town} are at level 5 now, and could take up a profession. |
 | `jobs/master-forager` | line | {name} is a master forager now, and can brew the waking draught. | {name} is a master farmer now. |
 | `jobs/master-hunter` | line | {name} is a master hunter now, and can make a bow. | {name} is a master hunter now. |
 | `jobs/master-fisher` | line | {name} is a master fisher now, and can build a boat and knot the great net. | {name} is a master fisher now, and can make a big net. |
 | `jobs/master-builder` | line | {name} is a master builder now, and can build a well, a long house and a stone bridge. | {name} is a master builder now, and can build a well, a long house and a stone bridge. |
 | `jobs/master-leader` | line |  | {name} is a master leader now. |
+| `jobs/master-smith` | line |  | {name} is a master blacksmith now. Their tools last longest. |
 | `jobs/master-many` | line | {n} people in {town} have become masters. | {n} people in {town} are masters now. |
 | `jobs/lost-forager` | line | {name} was the only master forager in {town}. Nobody there can brew the waking draught now. | {name} was the only master farmer in {town}. |
 | `jobs/lost-hunter` | line | {name} was the only master hunter in {town}. Nobody there can make a bow now. Those that were made are still there. | {name} was the only master hunter in {town}. |
@@ -890,3 +916,31 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `deer/way-get` | line |  | A deer gives |
 | `deer/get-does` | line |  | two raw meat and one leather |
 | `deer/go-near` | line |  | Go near them |
+
+### iron
+
+| Key | What it is | Before | Now |
+| --- | --- | --- | --- |
+| `iron/break` | button |  | Break iron |
+| `iron/crowded` | line |  | Two are at it already |
+| `iron/all-out` | line |  | The iron rock is used up. After a while there is iron again. |
+| `iron/axe` | line |  | Make iron axe |
+| `iron/pickaxe` | line |  | Make iron pickaxe |
+| `iron/mallet` | line |  | Make iron hammer |
+| `iron/spear` | line |  | Make iron spear |
+| `iron/rod` | line |  | Make fishing pole |
+| `iron/needs` | line |  | Needs {iron} iron, {wood} wood in it |
+| `iron/busy` | line |  | Somebody works at it |
+| `iron/made` | line |  | {name} has made an iron {what}. |
+| `iron/why-food` | line |  | Getting food for the morning first |
+| `iron/why-forge` | line |  | No forge yet |
+| `iron/why-enough` | line |  | Enough tools for now |
+| `iron/why-iron` | line |  | Iron must be brought first |
+| `iron/why-wood` | line |  | Wood must be brought first |
+| `iron/forge-1` | line |  | A blacksmith makes iron tools here. |
+| `iron/forge-2` | line |  | It needs iron and wood in it. What a tool takes is on its button. |
+| `iron/tools` | line |  | So many are kept in the stores. Tools that people carry do not count. |
+| `iron/tools-iron` | line |  | So many of iron are kept in the stores. Tools that people carry do not count. |
+| `iron/left` | line |  | {n} of {all} |
+| `iron/what` | line |  | Break iron from it with a pickaxe. |
+| `iron/heavy` | line |  | Iron is heavy: bare hands carry one piece, a cart twelve. |

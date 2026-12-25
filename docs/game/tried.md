@@ -2193,3 +2193,39 @@ Before and after, in turn on the same machine, the middle of three runs, 5,000 p
 - Among thirty people set by the player, 9 of 29 come to level 5 within 24 days when the town is reckoned from far, and 15 of 29 near by. Whoever does what is needed changes trades and learns each more slowly.
 - In a town of thirty with everybody set, 4.8 hunt in a week on the average, and in the lowest week 2.
 - When a leader dies and the next in line has no practice, only as many as that level allows come along the next morning. It follows from the rules, and no line says why.
+
+## Iron, the forge and the blacksmith
+
+`hands`, `homes` and `jobs` are at version 4, `work` at 3, and `iron` is new at 1. The rules are in `parts/iron.md`; here is what was decided where nothing was written, and which older rows had to change.
+
+### The small rules
+
+- A forge has room for 12 wood, but takes no more than 5 iron and 8 wood. With 6 iron in it no wood would go in, and nothing could be made.
+- Whoever makes a tool of a kind they have keeps the better of the two on the belt. The other lies in the forge, and anybody can take it out.
+- A number for tools that the player has set means tools of any kind until a blacksmith has a forge, and only those of iron from then on.
+- A blacksmith at level 5 or more who has no forge makes no more tools of stone.
+- When two start at one forge in the same moment, whoever is played stays, else the first of them.
+- In build mode the forge is the ninth kind, on the key 9.
+- The best way over long distances was not changed for iron: with a cart people go only where a way for wheels leads and a cart stands free.
+- By the keys, K steps into what a town keeps, and Tab now goes on from there to the numbers for tools. Before, it went round and round in the first list.
+
+### Rows that changed
+
+| Where | Was | Is | It still catches |
+| --- | --- | --- | --- |
+| `page`, the numbers belong to the list that is open | Five professions, none with 6; 5 and 7 do nothing on somebody hardy | Six and none with 7; 5 and 8 do nothing | A wrong or covered button |
+| `words`, the list of jobs | Five | The sixth at its end, and its lines at each level | A line without its word |
+| `buttons`, what can be made is made, and on a spot that was picked | Axe and spear | The pickaxe and the hammer too; the forge is one of the kinds of the Make page | A thing that is offered and never made |
+| `hands`, sizes | One iron takes as much as one wood | Twice as much: 1 in the hands, 2 in a sack, 4 in a backpack, 12 in a cart, 40 in a store | A wrong size |
+| `hands`, every offer, sent as the button sends it | The outcomes there were | Those of the pickaxe and the hammer besides | An offer that does something else |
+| `work`, two towns that each have what the other lacks | Stone and iron | Stone and peat, since iron can be had by hand now; every fire there needs no feeding, or one of the towns would burn some of its peat each night and send for it. All numbers and limits as before; on the code from before iron the row passes with peat as well | An empty walk, a load that is lost, somebody hungry |
+| `work`, one axe in the making at a time | Axe and spear | The pickaxe too; what a blacksmith makes for the store is not counted | Everybody making tools |
+| `jobs`, rows over all jobs | Five | Six; the rows over the four trades are at four | As before |
+| `jobs`, asked to take something up, and nonsense | Four trades and a leader | Also a blacksmith without level 5, for somebody who is something else | A profession that nobody learned |
+| `jobs`, what takes a profession | Hunter, builder | Also the forge: at 5 with the profession, not without it, not at 4 | Iron worked by just anybody |
+
+New rows are in `iron.check.mjs` and `smith.check.mjs`, in `hands` (how the new tools wear; every grade into a store and out) and in `jobs` (thirty people with a blacksmith, 64 days).
+
+### Open
+
+- `work`, a house and no store, three people for a week, valley 12: sticks laid by for one evening lie for 38 hours, and the limit is 28. Three rocks take three numbers, so whoever comes later has another number and another day. The fault is older: over 60 valleys 54 pass on the code from before and 55 on this one, and the longest is 137 hours there and 39 here. Looking for laid sticks from twice as far away did not help and was taken out again.

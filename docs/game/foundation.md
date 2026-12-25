@@ -57,7 +57,7 @@ The check for it lives the same town twice, and a third time changing between th
 - **Distances in the briefs are in cells and are compared as squares:** 2.4 cells is `apart2 <= 5`, 3.4 is `<= 11`, any whole number n is `<= n * n`.
 - **No part sets a limit on how many live in a place.** Houses and food do that. Where many are in one place, room is the reason in the game: a tree, a rock, a build has places for a few, and whoever finds none goes to the next one. Nobody is ever refused with a number. The 60 of a squad is how long a line can be, and nothing else.
 - **A lit town does better and is seen.** Work and walking go quicker in light, and whoever is out in the dark, and every wide view, sees a town by its lights.
-- **Whoever has the material can make the thing.** Nothing is unlocked and nobody is given anything.
+- **Whoever has the material can make the thing**, but for what only somebody who has learned it can make; tools of iron are made by a blacksmith alone. Nothing is unlocked by a day or by a size, and nobody is given anything. Tools wear out.
 - **There is no main character**, and nobody in the game is called *you*. `Person.by` says which player is steering somebody. It gives no strength, no safety and no look. The page draws the marker.
 
 ## 3. The types (`src/game/types.ts`)
