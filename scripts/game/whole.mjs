@@ -40,7 +40,7 @@ function steps(h, seed) {
   /** To the other one, by day and near enough to talk. */
   const beside = async () => { for (let i = 0; i < 12; i++) { await night(); const s = await see(); const c = G.placeOf(h.w, s.other); if (apart2(c, s.at) <= 25 && side(c) === side(s.at) && s.other.plan?.steps[0]?.do !== 'sleep') return s.other; if (!await goTo(c, 4)) await run(200); } await stop('the other one is not to be got at'); };
   const trade = async () => {
-    const other = await beside(); const want = TRADES[seed % 4]; await card(other.id); await press(`Give ${other.name} a job`); await shot('trades'); await press(TRADE[want]); await run(6); await see(); const { aim } = h.w.people[other.id]; if (aim !== want) await stop(`"${TRADE[want]}" was pressed, and ${other.name} takes up ${aim}`); await sleep(200); await shot('trade'); await h.shut(); return want;
+    const other = await beside(); const want = TRADES[seed % 4]; await card(other.id); await press('Choose profession'); await shot('trades'); await press(TRADE[want]); await run(6); await see(); const { aim } = h.w.people[other.id]; if (aim !== want) await stop(`"${TRADE[want]}" was pressed, and ${other.name} takes up ${aim}`); await sleep(200); await shot('trade'); await h.shut(); return want;
   };
 
   /** The other one comes along to some trees and is told to go on felling; the player is the other one meanwhile, sees two trees go down, and sends them home. */
