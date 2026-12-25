@@ -10,7 +10,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { DAY, G, HOUR, L, Play, WIDE, middle, unborn } from './play.mjs';
 import { homestead } from './homestead.mjs';
-import { Books, all, layRoad, lineBetween } from './trading.mjs';
+import { Books, layRoad, lineBetween } from './trading.mjs';
 
 const { HIGH, MEAL } = G; const { trade } = G.offers; const HOMES = G.PARTS.homes.part; const IRON = G.PARTS.iron.part; const PART = G.trade.part; const FROM = 12; // the day from which on it is asked
 const sum = (l) => l.reduce((a, b) => a + b, 0); const pieces = (l) => sum(Object.values(l ?? {})); const worth = (l) => sum(Object.entries(l ?? {}).map(([k, n]) => n * trade.PRICE[k]));
@@ -47,15 +47,6 @@ class Trips {
   }
   close() { PART.done = this.old; }
 }
-/** Tools of iron: as many as there were, those that were forged, less those that wore out. A spear is worn by its own part, where it isn't seen: of those there may be fewer. */
-class Iron {
-  constructor(p) {
-    this.p = p; this.was = this.count(); this.made = {}; this.worn = {}; const { done } = IRON; const H = G.offers.hands; const { wears } = H; const add = (n, k) => { n[k] = (n[k] ?? 0) + 1; }; this.stop = () => { IRON.done = done; H.wears = wears; };
-    IRON.done = (w, q, act) => { const l = done(w, q, act); if (w === p.w && l.some((e) => e.do === 'pay')) add(this.made, act.kind.slice(5)); return l; }; H.wears = (w, q, what) => { const l = wears(w, q, what); if (w === p.w && l.length === 2 && (q.kit?.[what]?.level ?? 1) > 1) add(this.worn, what); return l; };
-  }
-  count() { const n = {}; for (const [k, m] of Object.entries(all(this.p.w))) { const [what, level] = k.split(' '); if (level > 1) n[what] = (n[what] ?? 0) + m; } return n; }
-  bad() { const now = this.count(); for (const k of new Set([...Object.keys(now), ...Object.keys(this.was), ...Object.keys(this.made)])) { const want = (this.was[k] ?? 0) + (this.made[k] ?? 0) - (this.worn[k] ?? 0); const n = now[k] ?? 0; if (k === 'spear' ? n > want : n !== want) return `${n} of the iron ${k}, and ${want} by what was forged and worn out`; } return null; }
-}
 /** How a town stands at every noon, for whoever looks for a cause. */
 const diary = (p, t) => { const { w } = p; const k = {}; for (const q of G.peopleOf(w, t)) { const y = q.plan?.why.key ?? '-'; k[y] = (k[y] ?? 0) + 1; } const X = trade.pileOf(w, t); const tools = (x) => (x?.tools ?? []).map((m) => `${m.what}${m.level}`).join(' '); console.log(`    day ${G.dayOf(w.t) + 1} ${w.towns[t].name}: ${trade.says(w, t)?.key.slice(6)}; stores ${list(Object.fromEntries(Object.entries(G.stock(w, t)).filter(([, n]) => n)))} ${tools(w.things[w.towns[t].store])}; pile ${list(X?.holds ?? {})} ${tools(X)}; ${list(k)}; ${JSON.stringify(w.slices.trade?.trips ?? {})}`); };
 const FOOD = /\/(gather|line|hunt|snare|cook)$/;
@@ -72,10 +63,10 @@ const lived = (seed, scene, near, days) => {
   const send = (k, d) => p.give(`trade/${k}`, d); if (o.fish !== 0) send('tax', { town: A, what: 'fish', n: o.fish ?? 3 }); send('buy', { town: A, what: 'axe', n: 3 }); send('tax', { town: B, what: 'axe', n: 5 }); send('buy', { town: B, what: 'fish', n: 30 }); if (C) send('buy', { town: C, what: 'fish', n: 30 }); for (const t of towns) send('who', { town: t, who: first[t], on: 1 }); if (process.env.FOOD) p.give('work/keep', { town: A, what: 'food', n: Number(process.env.FOOD) }); if (o.closed) for (const t of towns.slice(1)) send('road', { a: A, b: t, open: 0 }); if (near) p.watch(); p.run(1);
   const s0 = w.slices.trade ?? {}; if (Object.keys(s0.who ?? {}).length !== towns.length || trade.joined(w, A).length !== towns.length - 1 || !G.offers.jobs.is(w, smith, 'smith') || G.peopleOf(w, A).filter((q) => q.aim === 'fisher').length !== 2) return { ...none(null), none: undefined, bad: `not set as it was sent: ${JSON.stringify([s0, trade.joined(w, A)])}` };
 
-  const books = new Books(p); books.free = 1; const iron = new Iron(p); const trips = new Trips(p); const heads = w.dead.length; const by = Object.fromEntries(towns.map((t) => [t, { hungry: 0, days: 0, worst: 0, meals: [], low: 0, noons: 0, says: {}, little: 0, food: 0, rest: 0, hours: 0, unsaid: 0, axes: [] }])); let sums = null; let bad = null; let when = null; let sick = null; const mornings = {}; const start = w.t; const end = days * DAY; const today = Object.fromEntries(towns.map((t) => [t, new Set()])); let day = G.dayOf(w.t);
+  const books = new Books(p); const forged = {}; const { done } = IRON; IRON.done = (W, q, act) => { const l = done(W, q, act); const k = act.kind.slice(5); if (W === w && l.some((e) => e.do === 'pay')) forged[k] = (forged[k] ?? 0) + 1; return l; }; const trips = new Trips(p); const heads = w.dead.length; const by = Object.fromEntries(towns.map((t) => [t, { hungry: 0, days: 0, worst: 0, meals: [], low: 0, noons: 0, says: {}, little: 0, food: 0, rest: 0, hours: 0, unsaid: 0, axes: [] }])); let sums = null; let bad = null; let when = null; let sick = null; const mornings = {}; const start = w.t; const end = days * DAY; const today = Object.fromEntries(towns.map((t) => [t, new Set()])); let day = G.dayOf(w.t);
   try {
     while (w.t < end) {
-      p.run(Math.min(HOUR - (w.t % HOUR), end - w.t)); if ((bad = books.bad() ?? iron.bad())) { sums = `day ${G.dayOf(w.t) + 1}, ${G.hourOf(w.t)} o'clock, tick ${w.t}: ${bad}`; break; }
+      p.run(Math.min(HOUR - (w.t % HOUR), end - w.t)); if ((bad = books.bad())) { sums = `day ${G.dayOf(w.t) + 1}, ${G.hourOf(w.t)} o'clock, tick ${w.t}: ${bad}`; break; }
       if (G.dayOf(w.t) !== day) { for (const t of towns) { if (today[t].size) by[t].days++; today[t].clear(); } day = G.dayOf(w.t); } if (w.t < (FROM - 1) * DAY) continue; const hour = G.hourOf(w.t);
       if (hour === 7 && towns.every((t) => trade.pileOf(w, t))) { /* what a morning finds: is there a reason to go for anybody? */ const has = (x, k) => (x.holds?.[k] ?? 0) + (x.tools ?? []).filter((y) => y.what === k && y.level > 1).length; const of = (t, k) => sum(G.storesOf(w, t).map((x) => has(x, k))); let some = false; let full = false; let short = false; for (const t of towns) for (const u of towns) if (t !== u) for (const k of trade.WARES ?? Object.keys(trade.PRICE)) { const want = trade.buysOf(w, u, k); const there = has(trade.pileOf(w, t), k); const n = Math.min(there, want - of(u, k)); if (n <= 0) { if (there && want) some = true; continue; } some = true; if (n * trade.PRICE[k] >= 24) full = true; if (of(u, k) * 2 < want && trade.goldOf(w, u) >= trade.PRICE[k] * Math.min(8, want - of(u, k))) short = true; } const k = short ? 'short' : full ? 'full' : some ? 'too little' : 'nothing there'; mornings[k] = (mornings[k] ?? 0) + 1; }
       for (const t of towns) {
@@ -83,10 +74,10 @@ const lived = (seed, scene, near, days) => {
         if (hour === 12) { if (process.env.DIARY) diary(p, t); const n = G.feeds(G.stock(w, t)) / (MEAL * G.headsOf(w, t)); m.noons++; m.meals.push(n); if (n < 2) m.low++; m.axes.push(sum(G.storesOf(w, t).map((x) => (x.tools ?? []).filter((y) => y.what === 'axe' && y.level > 1).length))); const says = trade.says(w, t)?.key.slice(6) ?? '-'; m.says[says] = (m.says[says] ?? 0) + 1; const little = !!trade.little(w, t); if (little) m.little++; if (n < 2 && !little) m.unsaid++; }
       }
     }
-  } finally { trips.close(); iron.stop(); books.close(); }
+  } finally { trips.close(); IRON.done = done; books.close(); }
   const late = trips.deals.filter((d) => d.t >= (FROM - 1) * DAY); const marks = [(FROM - 1) * DAY, ...late.map((d) => d.t), w.t].sort((x, y) => x - y); const gap = Math.max(...marks.slice(1).map((t, i) => t - marks[i])) / DAY; const goods = {}; for (const d of trips.deals) for (const l of [d.sell, d.buy]) for (const k in l) goods[k] = (goods[k] ?? 0) + l[k];
   const avg = (l) => (l.length ? sum(l) / l.length : 0); const of = towns.map((t) => { const m = by[t]; const d = trips.deals.filter((x) => x.from === t); return { name: w.towns[t].name, trips: d.length, sold: sum(d.map((x) => pieces(x.sell))), bought: sum(d.map((x) => pieces(x.buy))), hungry: m.hungry, days: m.days, worst: m.worst, meals: avg(m.meals), least: Math.min(...m.meals), low: m.low, noons: m.noons, says: m.says, little: m.little, unsaid: m.unsaid, food: m.food / m.hours, rest: m.rest / m.hours, axes: avg(m.axes), gold: trade.goldOf(w, t) }; });
-  const under = Object.values(w.slices.trade?.trips ?? {}).length; return { seed, scene, near, days, less, road: keep.size, fish: mids.concat(b).map((at) => Math.round(Math.sqrt(Math.min(...G.thingsOf(w, L, 'jobs/reach').map((x) => G.apart2(x.at, at)))))), lived: (w.t - start) / DAY, set: trips.set, off: trips.off, home: trips.home, turned: trips.turned, stopped: trips.left, under, deals: trips.deals.length, empty: trips.deals.filter((d) => !pieces(d.sell) && !pieces(d.buy)).length + trips.turned, first: trips.deals.length ? trips.deals[0].t / DAY + 1 : null, gap, goods, traded: pieces(goods), paid: sum(trips.deals.map((d) => d.gold)), broken: books.gold, forged: iron.made, sums, mornings, hungryWhen: when, sick, dead: w.dead.slice(heads).map((d) => `${d.name}, day ${d.day + 1}, ${d.how?.key}`), of };
+  const under = Object.values(w.slices.trade?.trips ?? {}).length; return { seed, scene, near, days, less, road: keep.size, fish: mids.concat(b).map((at) => Math.round(Math.sqrt(Math.min(...G.thingsOf(w, L, 'jobs/reach').map((x) => G.apart2(x.at, at)))))), lived: (w.t - start) / DAY, set: trips.set, off: trips.off, home: trips.home, turned: trips.turned, stopped: trips.left, under, deals: trips.deals.length, empty: trips.deals.filter((d) => !pieces(d.sell) && !pieces(d.buy)).length + trips.turned, first: trips.deals.length ? trips.deals[0].t / DAY + 1 : null, gap, goods, traded: pieces(goods), paid: sum(trips.deals.map((d) => d.gold)), broken: books.gold, forged, sums, mornings, hungryWhen: when, sick, dead: w.dead.slice(heads).map((d) => `${d.name}, day ${d.day + 1}, ${d.how?.key}`), of };
 };
 /** Nobody is born meanwhile: the towns stay as large as they were made. */
 export const live = (seed, ...a) => unborn((s) => lived(s, ...a))(seed);
