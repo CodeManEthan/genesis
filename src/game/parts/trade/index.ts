@@ -5,3 +5,4 @@ export * from './pile.ts';
 export * from './price.ts';
 export * from './rules.ts';
 export * from './tax.ts';
+export { STEPS, hourly } from './trip.ts';

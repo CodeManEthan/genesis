@@ -1,0 +1,176 @@
+/* The trip from one city to another: when it is worth it, who goes with what, the deal, the way home, and what becomes of a cart that stops on the way. */
+import { DAY, HOUR, ROOM, SIZE, type Act, type Effect, type Good, type LandId, type Made, type Moved, type Person, type PersonId, type Plan, type Say, type Step, type Thing, type ThingId, type Town, type TownId, type World } from '../../types.ts';
+import { apart2, cost, filled, fitsIn, heartOf, isDark, isGrown, loads, peopleOf, placeOf, reach, sideOf, stock, storesOf, thingsOf, whereIs } from '../../core.ts';
+import { offers as others } from '../../offers.ts';
+import { joined } from './joined.ts';
+import { pileOf } from './pile.ts';
+import { PRICE, WARES, isGood, type Ware } from './price.ts';
+import { sliceOf, type Load, type Slice, type Trip } from './slice.ts';
+import { isShut } from './tax.ts';
+
+const say = (key: string, w0?: Say['with']): Say => ({ key: `trade/${key}`, ...(w0 ? { with: w0 } : {}) });
+const MORNING = 1 * HOUR; const NOON = 5 * HOUR; const BACK = 11 * HOUR; const DUSK = 13 * HOUR; const past = (w: World): number => (w.t + HOUR) % DAY; // since 6: from 7 to 11 they set out, by 17 they are back, at 19 it is dark
+const LOADS = 60; const DEAL = 200; const FULL = 24; const SHORT = 8; const HAND = 9; // ticks, gold, pieces, and how near to a pile a cart has to stand
+const DEAR = [...WARES].sort((a, b) => PRICE[b] - PRICE[a] || WARES.indexOf(a) - WARES.indexOf(b)); const sizeOf = (what: Ware): number => (isGood(what) ? SIZE[what] : ROOM.tool); const worth = (l: Load): number => { let n = 0; for (const k in l) n += l[k as Ware]! * PRICE[k as Ware]; return n; };
+const isIron = (m: Made): boolean => m.level >= 2;
+
+/* ---- what there is, and what is wanted ---- */
+const inIt = (x: Thing | null | undefined, what: Ware): number => (!x ? 0 : isGood(what) ? x.holds?.[what] ?? 0 : x.tools?.reduce((n, m) => n + Number(m.what === what && isIron(m)), 0) ?? 0);
+const has = (w: World, town: TownId, what: Ware): number => { if (isGood(what)) return stock(w, town)[what] ?? 0; let n = 0; for (const x of storesOf(w, town)) n += inIt(x, what); return n; };
+const buysOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).buy?.[town]?.[what] ?? 0;
+const trips = (w: World): [ThingId, Trip][] => { const l = sliceOf(w).trips; return l ? (Object.entries(l) as [ThingId, Trip][]) : NONE; }; const NONE: [ThingId, Trip][] = [];
+/** What others are on the way with counts as if it were there: bought by a town, sold to it, and paid. */
+function coming(w: World, town: TownId, what: Ware, but: ThingId | null): number { let n = 0; for (const [id, t] of trips(w)) if (id !== but) n += (t.to === town && t.is !== 'home' ? t.sell[what] ?? 0 : 0) + (t.from === town ? t.buy[what] ?? 0 : 0); return n; }
+const wants = (w: World, town: TownId, what: Ware, but: ThingId | null = null): number => { const n = buysOf(w, town, what); return n ? Math.max(0, n - has(w, town, what) - coming(w, town, what, but)) : 0; };
+/** What of a pile or its gold somebody is to load who has not been there yet, and what others are on the way for. */
+function promised(w: World, town: TownId, what: Ware | 'gold', but: ThingId | null): number { let n = 0; for (const [id, t] of trips(w)) if (id !== but) { if (t.from === town && t.is === 'set') n += what === 'gold' ? worth(t.buy) : t.sell[what] ?? 0; if (t.to === town && t.is !== 'home') n += what === 'gold' ? worth(t.sell) : t.buy[what] ?? 0; } return n; }
+/** The room that is left in each store of a town. */
+const roomsOf = (w: World, town: TownId): number[] => storesOf(w, town).map((x) => (x.room === undefined ? 1e9 : x.room - filled(x)));
+/** So many of a size go in, at most `n`: how many, and the room is less. */
+function goIn(rooms: number[], size: number, n: number): number { let k = 0; for (let i = 0; i < rooms.length && k < n; i++) { const m = Math.min(n - k, Math.max(0, Math.floor(rooms[i] / size))); rooms[i] -= m * size; k += m; } return k; }
+const put = (l: Load, what: Ware, n: number): void => { if (n > 0) l[what] = (l[what] ?? 0) + n; };
+/** What is sold of all there is: the dearest first, as much as is wanted, has room and can be paid. */
+function sold(w: World, of: (what: Ware) => number, to: TownId, gold: number, room: number, but: ThingId | null, lies = false): { l: Load; left: number; more: boolean } {
+  const l: Load = {}; const rooms = roomsOf(w, to); let more = false; for (const what of DEAR) { const n0 = Math.min(of(what), lies ? Math.max(0, buysOf(w, to, what) - has(w, to, what)) : wants(w, to, what, but)); if (n0 <= 0) continue; const fits = Math.min(n0, Math.floor(gold / PRICE[what])); const held = Math.min(fits, Math.floor((room) / sizeOf(what))); const n = goIn(rooms, sizeOf(what), held); if (held < fits) more = true; put(l, what, n); gold -= n * PRICE[what]; room -= n * sizeOf(what); }
+  return { l, left: gold, more };
+}
+/** What is bought: first what is furthest under its number, as much as there is gold for, the cart holds and has room at home. */
+function bought(w: World, of: (what: Ware) => number, to: TownId, gold: number, room: number, but: ThingId | null): Load {
+  const l: Load = {}; const rooms = roomsOf(w, to); const list = WARES.filter((k) => wants(w, to, k, but) > 0 && of(k) > 0); const part = new Map(list.map((k) => [k, (has(w, to, k) + coming(w, to, k, but)) / buysOf(w, to, k)])); list.sort((a, b) => part.get(a)! - part.get(b)! || PRICE[b] - PRICE[a] || WARES.indexOf(a) - WARES.indexOf(b));
+  for (const what of list) { const size = sizeOf(what) - PRICE[what] * SIZE.gold; /* the gold leaves the cart */ const n = goIn(rooms, sizeOf(what), Math.min(of(what), wants(w, to, what, but), Math.floor(gold / PRICE[what]), size > 0 ? Math.floor((room) / size) : 1e9)); put(l, what, n); gold -= n * PRICE[what]; room -= n * size; } return l;
+}
+
+/* ---- is it worth it? ---- */
+interface Lot { to: TownId; sell: Load; buy: Load; gets: number; way: number; full: boolean; short: boolean; gold: boolean }
+/** What a cart with so much room would do at another city. `gold`: that city could pay for half of it. */
+function lotFor(w: World, from: TownId, to: TownId, room: number, but: ThingId | null = null): Lot | null {
+  const P = pileOf(w, from); const Q = pileOf(w, to); if (!P || !Q) return null; const pay = Math.max(0, inGold(Q) - promised(w, to, 'gold', but)); const of = (what: Ware): number => Math.max(0, inIt(P, what) - promised(w, from, what, but));
+  const { l: sell, more } = sold(w, of, to, 1e9, room, but); const gets = sold(w, of, to, pay, room, but); const all = worth(sell); const has0 = Math.max(0, inGold(P) - promised(w, from, 'gold', but)) + worth(gets.l); const there = (what: Ware): number => Math.max(0, inIt(Q, what) - promised(w, to, what, but)); const buy = bought(w, there, from, has0, room, but);
+  let short = false; for (const what in buy) { const k = what as Ware; const miss = wants(w, from, k, but); if ((buysOf(w, from, k) - miss) * 2 < buysOf(w, from, k) && has0 >= PRICE[k] * Math.min(SHORT, miss)) { short = true; break; } }
+  return { to, sell, buy, gets: worth(gets.l) + worth(buy), way: 0, full: all > 0 && (all >= FULL || more) && pay * 2 >= all, short, gold: pay * 2 >= all };
+}
+const inGold = (x: Thing): number => x.holds?.gold ?? 0;
+const opens = (w: World, town: TownId): TownId[] => joined(w, town).filter((o) => !isShut(w, town, o));
+
+/* ---- who goes, with which cart ---- */
+export const canGo = (w: World, town: TownId, p: Person | undefined): p is Person => !!p && p.town === town && isGrown(w, p); const NOBODY: readonly PersonId[] = [];
+export const crewOf = (w: World, town: TownId): readonly PersonId[] => { const l = sliceOf(w).who?.[town]; return l ? l.filter((i) => canGo(w, town, w.people[i])) : NOBODY; };
+/** On their own feet, and told nothing else by anybody. */
+const isFree = (w: World, p: Person): boolean => p.down === null && !p.by && !p.trip && (!p.squad || w.squads[p.squad]?.order.do === 'camp');
+const goes = (w: World, t: Town, p: Person): boolean => isFree(w, p) && (!p.plan || p.plan.from === 'hands' || p.plan.from === 'work') /* nobody is called from their bed */ && p.hunger < 2 && !p.pulls && p.land === t.land && (p.stays === null || p.stays === t.id) && !others.homes.isMoving(w, p.id) && sideOf(w, p.land, placeOf(w, p)) === sideOf(w, t.land, heartOf(w, t)) && !trips(w).some(([, x]) => x.who === p.id);
+const fitOf = (w: World, t: Town): Person[] => crewOf(w, t.id).map((i) => w.people[i]).filter((p) => goes(w, t, p)).sort((a, b) => Number(loads(a.load) > 0) - Number(loads(b.load) > 0));
+/** An empty cart of the town that stands free on the store's bank, the nearest to the store. */
+function cartOf(w: World, t: Town): Thing | null {
+  const at = heartOf(w, t); const side = sideOf(w, t.land, at); let best: Thing | null = null;
+  for (const x of thingsOf(w, t.land, 'hands/cart')) if (x.town === t.id && !x.trip && !x.puller && !loads(x.holds ?? {}) && !x.tools?.length && sideOf(w, t.land, x.at) === side && !onTrip(w, x) && (!best || apart2(x.at, at) < apart2(best.at, at)) && reach(w, t.land, x.at, pileOf(w, t.id)?.at ?? at, 'cart')) best = x; return best;
+}
+/** A cart that is on a trip, on the road or standing by it: everybody else leaves it alone. */
+export const onTrip = (w: World, x: Thing): boolean => { const l = sliceOf(w).trips; return !!l && Object.hasOwn(l, x.id); };
+const walk = (w: World, land: LandId, a: number, b: number, mode: 'foot' | 'cart' = 'cart'): number => Math.ceil(cost(w, land, a, b, mode) / 75); // ticks, with a little to spare
+/** The trip there and back, from where somebody is: in ticks. */
+const round = (w: World, p: Person, x: Thing, P: Thing, Q: Thing): number => walk(w, p.land, placeOf(w, p), x.at, 'foot') + walk(w, p.land, x.at, P.at) + 2 * walk(w, p.land, P.at, Q.at) + DEAL + 2 * LOADS;
+
+/* ---- once an hour ---- */
+/** What has become of the trips of a land, who fetches a cart that stands on the road, and, from 7 to 11, whether a new one is worth it: asked once for each city that has somebody to send. */
+export function hourly(w: World, land: LandId, s: Slice = sliceOf(w)): Effect[] {
+  if (!s.trips && !s.who) return []; const out: Effect[] = []; const all: Record<ThingId, Trip> = { ...s.trips }; let is = false; const set = (id: ThingId, t: Trip | null): void => { if (t) all[id] = t; else delete all[id]; is = true; }; const now = past(w); const dark = isDark(w.t);
+  for (const [id, t] of trips(w)) {
+    const x = w.things[id]; const from = w.towns[t.from]; if (!x || !from) { set(id, null); continue; } if (x.land !== land) continue; const p = t.who ? w.people[t.who] : null;
+    if (t.is === 'set' && x.puller !== t.who && (!p || !isFree(w, p) || now >= NOON || x.puller)) { set(id, null); continue; } // nothing has been loaded yet
+    if (t.rest && !dark) { if (p && t.rest === 2 && p.stays === t.to) out.push({ do: 'stay', who: p.id, town: p.town }); const { rest: _, ...go } = t; void _; set(id, go); }
+    if (t.who && (!p || !isFree(w, p) || p.land !== x.land || (x.puller && x.puller !== t.who) || !reach(w, land, placeOf(w, p), whereIs(w, x)))) set(id, { ...left(t) });
+  }
+  if (now >= MORNING && now <= NOON) for (const id in w.towns) {
+    const t = w.towns[id as TownId]; if (t.land !== land || !s.who?.[t.id]?.length) continue; const free = fitOf(w, t).filter((p) => !Object.values(all).some((q) => q.who === p.id)); if (!free.length) continue;
+    /* a cart that stands on the road comes first */
+    for (const [k, trip] of Object.entries(all) as [ThingId, Trip][]) { const x = w.things[k]; if (!free.length || trip.from !== t.id || trip.who || x.puller || now + walk(w, land, heartOf(w, t), x.at) > NOON + 2 * HOUR || !reach(w, land, heartOf(w, t), x.at) || !reach(w, land, x.at, pileOf(w, t.id)?.at ?? heartOf(w, t), 'cart')) continue; const p = free.shift()!; set(k, { ...trip, who: p.id }); }
+    const x = now < NOON && free.length ? cartOf(w, t) : null; const P = pileOf(w, t.id); if (!x || !P) continue; let best: Lot | null = null; const [p] = free;
+    for (const o of opens(w, t.id)) { const Q = pileOf(w, o); const l = lotFor(w, t.id, o, x.room ?? ROOM.cart); if (!l || !Q || !(l.full || l.short) || !l.gets || !reach(w, land, P.at, Q.at, 'cart') || now + round(w, p, x, P, Q) > BACK) continue; l.way = cost(w, land, P.at, Q.at, 'cart'); if (!best || l.gets > best.gets || (l.gets === best.gets && l.way < best.way)) best = l; }
+    if (best) { set(x.id, { from: t.id, to: best.to, who: p.id, is: 'set', sell: best.sell, buy: best.buy }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
+  }
+  if (is) out.push({ do: 'slice', value: withTrips(s, all), still: 1 }); return out;
+}
+/** Work of their own with nothing in the arms is put aside and gone on with later; what they carry they bring where it goes first. */
+const idle = (p: Person): boolean => !loads(p.load) && (p.plan?.from === 'hands' || p.plan?.from === 'work');
+const left = (t: Trip): Trip => ({ from: t.from, to: t.to, who: null, is: 'home', sell: t.is === 'home' ? t.sell : {}, buy: t.is === 'home' ? t.buy : {} });
+function withTrips(s: Slice, all: Record<ThingId, Trip>): Slice { const out = { ...s, trips: all }; if (!Object.keys(all).length) delete (out as Slice).trips; return out; }
+const change = (w: World, id: ThingId, t: Trip | null): Effect => { const all = { ...sliceOf(w).trips } as Record<ThingId, Trip>; if (t) all[id] = t; else delete all[id]; return { do: 'slice', value: withTrips(sliceOf(w), all), still: 1 }; };
+
+/* ---- what whoever goes does next ---- */
+const mine = (w: World, p: Person): [ThingId, Trip] | null => { const l = sliceOf(w).trips; if (l) for (const id in l) if (l[id as ThingId].who === p.id) return [id as ThingId, l[id as ThingId]]; return null; };
+/** Do they pull a cart on a trip? Then it is for this part to say where they spend the night. */
+export const isOnWay = (w: World, p: Person): boolean => !!p.pulls && !!sliceOf(w).trips && mine(w, p)?.[0] === p.pulls;
+/** Can a trade be done there: with somebody who lives there, a store and a pile? */
+const alive = (w: World, town: TownId): boolean => !!w.towns[town] && storesOf(w, town).length > 0 && !!pileOf(w, town) && peopleOf(w, town).length > 0;
+export function next(w: World, p: Person): Plan | null {
+  const all = sliceOf(w).trips; if (!all) return null;
+  if (p.pulls && Object.hasOwn(all, p.pulls) && all[p.pulls].who !== p.id && !p.by) return { from: 'trade', why: say('leaves'), steps: [{ do: 'unhitch' }], gone: 0, start: placeOf(w, p) }; // whoever was played has it in their hands still: it stands there until it is fetched
+  const it = mine(w, p); if (!it) return null; const [id, t] = it; const x = w.things[id]; const P = pileOf(w, t.from); if (!x || !P || x.land !== p.land || !isFree(w, p) || (x.puller && x.puller !== p.id)) return null; const { land } = p; const now = past(w); const dark = isDark(w.t); const c = placeOf(w, p); const at = whereIs(w, x); const has0 = p.pulls === id;
+  const go = (to: number): Step => ({ do: 'go', to }); const act = (kind: string, need: number): Step => ({ do: 'act', act: { kind: `trade/${kind}`, on: id, need, own: 1 } as Act }); const plan = (key: string, steps: Step[]): Plan => ({ from: 'trade', why: say(key, { town: w.towns[t.to]?.name ?? '' }), steps, gone: 0, start: c, slot: `trade/${id}` });
+  if ((dark && !has0) || t.rest) return null; if (!has0 && !reach(w, land, c, at)) return null; const get: Step[] = has0 ? [] : [go(at), { do: 'hitch', at: id }]; const home: Step[] = [go(P.at), act('unload', LOADS), { do: 'unhitch' }]; const Q = pileOf(w, t.to); const ways = (to: number): boolean => reach(w, land, at, to, 'cart'); const from = has0 ? 0 : walk(w, land, c, at, 'foot');
+  if (t.is === 'set') return !Q || now >= NOON || loads(p.load) || !ways(P.at) || !ways(Q.at) || now + round(w, p, x, P, Q) > BACK + HOUR ? null : plan('on-way', [...get, go(P.at), act('load', LOADS), go(Q.at), act('deal', DEAL), ...home]);
+  /** At dusk to the nearer of the two towns, and on in the morning. */
+  const night = (): Plan | null => { const l = [P, Q].filter((y): y is Thing => !!y && ways(y.at)).sort((a, b) => cost(w, land, at, a.at, 'cart') - cost(w, land, at, b.at, 'cart')); return l.length && has0 ? plan('on-way', [go(l[0].at), act('rest', 1), { do: 'unhitch' }]) : null; };
+  if (t.is === 'out' && Q && alive(w, t.to) && ways(Q.at)) { const there = now + from + walk(w, land, at, Q.at) + DEAL; if (there > DUSK || dark) return night(); return plan('on-way', [...get, go(Q.at), act('deal', DEAL), ...(there + walk(w, land, Q.at, P.at) > DUSK ? [] : home)]); }
+  if (!ways(P.at)) return has0 ? plan('leaves', [act('leave', 1), { do: 'unhitch' }]) : null; if (dark || now + from + walk(w, land, at, P.at) + LOADS > DUSK) return has0 ? (apart2(at, P.at) <= HAND ? plan('comes-home', home) : night()) : null;
+  return plan('comes-home', [...get, ...(t.is === 'out' ? [act('turn', 1)] : []), ...home]);
+}
+
+/* ---- loading, the deal, unloading ---- */
+const near = (w: World, p: Person, x: Thing | null): boolean => !!x && x.land === p.land && apart2(x.at, placeOf(w, p)) <= HAND;
+/** The trip an act is of, while they have its cart and stand where it is to be done. */
+function tripOf(w: World, p: Person, act: Act): [Thing, Trip] | null {
+  const id = act.on as ThingId; const t = sliceOf(w).trips?.[id]; const x = w.things[id]; if (!t || !x || t.who !== p.id || p.pulls !== id) return null;
+  switch (act.kind) {
+    case 'trade/load': return t.is === 'set' && near(w, p, pileOf(w, t.from)) ? [x, t] : null;
+    case 'trade/deal': return t.is === 'out' && alive(w, t.to) && near(w, p, pileOf(w, t.to)) ? [x, t] : null;
+    case 'trade/unload': return t.is === 'home' && near(w, p, pileOf(w, t.from)) ? [x, t] : null;
+    default: return [x, t];
+  }
+}
+export const STEPS: readonly string[] = ['trade/load', 'trade/deal', 'trade/unload', 'trade/rest', 'trade/turn', 'trade/leave'];
+export const ready = (w: World, p: Person, act: Act): boolean => !!tripOf(w, p, act);
+/** Moves goods, tools and gold in a list of effects, and knows after each what lies where. */
+function mover(w: World) {
+  const out: Effect[] = []; const tools = new Map<ThingId, Made[]>(); const toolsOf = (x: Thing): Made[] => { let l = tools.get(x.id); if (!l) tools.set(x.id, l = [...x.tools ?? []]); return l; };
+  const good = (from: Thing, to: Thing, what: Good, n: number): void => { if (n > 0) out.push({ do: 'goods', at: from.id, what, n: -n }, { do: 'goods', at: to.id, what, n }); };
+  const move = (from: Thing, to: Thing, what: Ware, n: number): void => { if (isGood(what)) good(from, to, what, n); else for (let k = 0; k < n; k++) { const l = toolsOf(from); const i = l.findIndex((m) => m.what === what && isIron(m)); if (i < 0) return; const [m] = l.splice(i, 1); toolsOf(to).push(m); out.push({ do: 'tool', at: from.id, take: i }, { do: 'tool', at: to.id, put: { ...m } }); } };
+  return { out, good, move, toolsOf, /** Into the stores of a town, one after another, as far as there is room. How many. */ store(from: Thing, town: TownId, rooms: number[], what: Ware | Good, n: number): number { let k = 0; const size = what in PRICE ? sizeOf(what as Ware) : SIZE[what as Good]; storesOf(w, town).forEach((S, i) => { const m = Math.min(n - k, Math.max(0, Math.floor((rooms[i]) / size))); if (m <= 0) return; rooms[i] -= m * size; k += m; if (what in PRICE) move(from, S, what as Ware, m); else good(from, S, what as Good, m); }); return k; } };
+}
+export function done(w: World, p: Person, act: Act): Effect[] {
+  const it = tripOf(w, p, act); if (!it) return []; const [x, t] = it; const P = pileOf(w, t.from); const Q = pileOf(w, t.to); const m = mover(w);
+  switch (act.kind) {
+    case 'trade/load': { // by what lies there now
+      const free = (x.room ?? ROOM.cart) - filled(x); const l = P && Q ? lotFor(w, t.from, t.to, free, x.id) : null; if (!P || !l || !l.gets || !(l.full || l.short)) return [change(w, x.id, null)]; for (const what of WARES) m.move(P, x, what, l.sell[what] ?? 0); const g = Math.min(inGold(P) - promised(w, t.from, 'gold', x.id), worth(l.buy), Math.floor((free - WARES.reduce((n, k) => n + (l.sell[k] ?? 0) * sizeOf(k), 0)) / SIZE.gold)); m.good(P, x, 'gold', g);
+      return [...m.out, change(w, x.id, { ...t, is: 'out', sell: l.sell, buy: l.buy })];
+    }
+    case 'trade/deal': { // all of it at once: sold first, then bought with what that brings and what they have with them
+      if (!Q) return []; const s = sold(w, (k) => inIt(x, k), t.to, inGold(Q), 1e9, x.id, true); const gets = worth(s.l); const rooms = roomsOf(w, t.to); for (const what of DEAR) m.store(x, t.to, rooms, what, s.l[what] ?? 0);
+      const size = WARES.reduce((n, k) => n + (s.l[k] ?? 0) * sizeOf(k), 0); const has0 = inGold(x) + gets; const buy = bought(w, (k) => inIt(Q, k), t.from, Math.min(has0, fitsIn(Q, 'gold') + gets), (x.room ?? ROOM.cart) - filled(x) + size - gets * SIZE.gold, x.id); for (const what of WARES) m.move(Q, x, what, buy[what] ?? 0);
+      const net = gets - worth(buy); if (net > 0) m.good(Q, x, 'gold', net); else m.good(x, Q, 'gold', -net); return [...m.out, change(w, x.id, { ...t, is: 'home', sell: s.l, buy })];
+    }
+    case 'trade/unload': { // what was bought into the stores, all else and the gold to the pile; what has no room there into the stores, and what has none there either stays in the cart
+      if (!P) return []; const rooms = roomsOf(w, t.from); let half = fitsIn(P, 'wood') * SIZE.wood; const rest = (what: Ware): number => (isGood(what) ? (x.holds?.[what] ?? 0) + m.out.reduce((n, e) => n + (e.do === 'goods' && e.at === x.id && e.what === what ? e.n : 0), 0) : m.toolsOf(x).filter((q) => q.what === what && isIron(q)).length);
+      for (const what of WARES) { m.store(x, t.from, rooms, what, Math.min(t.buy[what] ?? 0, rest(what))); const n = Math.min(rest(what), Math.max(0, Math.floor((half) / sizeOf(what)))); m.move(x, P, what, n); half -= n * sizeOf(what); m.store(x, t.from, rooms, what, rest(what)); }
+      for (const k in x.holds) if (k !== 'gold' && !(k in PRICE)) m.store(x, t.from, rooms, k as Good, x.holds[k as Good]!); m.good(x, P, 'gold', Math.min(inGold(x), fitsIn(P, 'gold')));
+      const net = worth(t.sell) - worth(t.buy); const some = worth(t.sell) + worth(t.buy) > 0; const key = !worth(t.sell) ? 'back-bought' : !worth(t.buy) ? 'back-sold' : net > 0 ? 'back' : net < 0 ? 'back-paid' : 'back-even'; const { name } = w.towns[t.to] ?? { name: '' };
+      return [...m.out, change(w, x.id, null), ...(some ? [{ do: 'news', weight: 1, who: [p.id], at: P.at, land: P.land, say: say(key, { name: p.name, town: name, sold: told(t.sell), bought: told(t.buy), n: Math.abs(net) }) } satisfies Effect] : [])];
+    }
+    case 'trade/rest': { const there = Q && (!P || apart2(Q.at, placeOf(w, p)) < apart2(P.at, placeOf(w, p))); return [change(w, x.id, { ...t, rest: there ? 2 : 1 }), ...(there ? [{ do: 'stay', who: p.id, town: t.to } satisfies Effect] : [])]; }
+    case 'trade/turn': return [change(w, x.id, { ...t, is: 'home', sell: {}, buy: {} })];
+    case 'trade/leave': return [change(w, x.id, left(t))];
+    default: return [];
+  }
+}
+const MANY: Partial<Record<Ware, [string, string]>> = { axe: ['axe', 'axes'], pickaxe: ['pickaxe', 'pickaxes'], spear: ['spear', 'spears'], mallet: ['hammer', 'hammers'], rod: ['pole', 'poles'] };
+const told = (l: Load): string => WARES.filter((k) => l[k]).map((k) => `${l[k]} ${MANY[k]?.[l[k] === 1 ? 0 : 1] ?? k}`).join(', ');
+/** A cart on a trip has been emptied by somebody who is not on it: whoever is played. Then the trip is over, and it is a cart like any other. */
+export function ended(s: Slice, l: readonly Moved[]): Slice { if (!s.trips) return s; const all = { ...s.trips }; let is = false; for (const { at, n } of l) if (n < 0 && Object.hasOwn(all, at.id)) { const x = at as Thing; if (!loads(x.holds ?? {}) && !x.tools?.length) { delete all[x.id]; is = true; } } return is ? withTrips(s, all) : s; }
+
+/* ---- the one line above a town's trade ---- */
+export function says(w: World, town: TownId): Say | null {
+  const t = w.towns[town]; if (!t || !joined(w, town).length) return null; const own = trips(w).filter(([, x]) => x.from === town); if (own.some(([, x]) => !x.who)) return say('on-road'); const out = own.find(([, x]) => x.is !== 'set' || w.things[own[0][0]]?.puller); const name = (o: TownId): string => w.towns[o]?.name ?? '';
+  if (!own.length && !crewOf(w, town).some((i) => { const p = w.people[i]; return isFree(w, p) && p.hunger < 2; })) return say('nobody'); if (!own.length && !cartOf(w, t)) return say('no-cart'); if (out ?? own[0]) return say('on-way', { town: name((out ?? own[0])[1].to) });
+  const P = pileOf(w, town); const l = opens(w, town).map((o) => ({ o, lot: lotFor(w, town, o, ROOM.cart) })).filter((x) => x.lot); const some = l.filter((x) => worth(x.lot!.sell) > 0); const buys = l.filter((x) => WARES.some((k) => wants(w, town, k) > 0 && inIt(pileOf(w, x.o), k) > 0)); if (!P || (!WARES.some((k) => inIt(P, k)) && !buys.length)) return say('nothing');
+  if (some.length && !some.some((x) => x.lot!.gold)) return say('no-gold', { town: name(some[0].o) }); if (!some.length && buys.length && !inGold(P)) return say('no-gold', { town: t.name }); return say('waiting');
+}

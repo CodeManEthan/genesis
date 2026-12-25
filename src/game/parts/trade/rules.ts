@@ -1,5 +1,5 @@
 /* Trade: gold to break from rocks, dry country, and what a city takes, sells and buys. Two towns trade when a road joins them. */
-import type { Act, Cell, Effect, LandId, Offer, Part, PartEntry, Person, PersonId, Say, Thing, Town, TownId, World } from '../../types.ts';
+import { DAY, FEEDS, type Act, type Cell, type Effect, type Good, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Thing, type Town, type TownId, type World } from '../../types.ts';
 import { apart2, cellOf, fitsIn, holdsYet, isGrown, placeOf, sideOf, traitLevel } from '../../core.ts';
 import { FULL, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -9,6 +9,7 @@ import { goldOf, kept, pileOf } from './pile.ts';
 import { GOLD, MOST, PRICE, isWare, type Ware } from './price.ts';
 import { sliceOf, type Slice } from './slice.ts';
 import { eatsUp, isShut, moved, pair, taxOf, tidied } from './tax.ts';
+import { STEPS, canGo, crewOf, done as tripDone, hourly, isOnWay, next, onTrip, ready as tripReady, says } from './trip.ts';
 import { text } from './words.ts';
 
 export { sliceOf, type Slice } from './slice.ts';
@@ -17,10 +18,6 @@ const say = (key: string, w0?: Say['with']): Say => ({ key: `trade/${key}`, ...(
 /* ---- what the player has set ---- */
 const buysOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).buy?.[town]?.[what] ?? 0;
 const wantsGold = (w: World, town: TownId): number => sliceOf(w).gold?.[town] ?? GOLD;
-/** May this one do the runs of a town: grown, and living there? */
-const canGo = (w: World, town: TownId, p: Person | undefined): boolean => !!p && p.town === town && isGrown(w, p);
-const crewOf = (w: World, town: TownId): readonly PersonId[] => { const l = sliceOf(w).who?.[town]; return l ? l.filter((i) => canGo(w, town, w.people[i])) : NOBODY; };
-const NOBODY: readonly PersonId[] = [];
 const isOpen = (w: World, a: TownId, b: TownId): boolean => areJoined(w, a, b) && !isShut(w, a, b);
 
 /** One of the slice's records with something in it another, or out of it; and what is empty goes. */
@@ -58,8 +55,9 @@ function offersFor(w: World, p: Person): Offer[] {
   for (const r of rocks(w, p.land)) if (r.left > 0 && apart2(r.at, c) <= REACH && sideOf(w, p.land, r.at) === side) { const no = !has(p, 'pickaxe') ? { key: 'hands/needs-pickaxe' } as const : !roomFor(w, p) ? FULL : breaking(w, p.land, r.at, p) >= GOLD_ROCKS.hands ? say('crowded') : null; out.push({ act: breaks(r), say: say('break'), rank: no ? 6 : 3, ...(no ? { whyNot: no } : {}) }); }
   return out;
 }
-const ready = (w: World, p: Person, act: Act): boolean => act.kind !== 'trade/break' || (!!atRock(w, p, act) && has(p, 'pickaxe') && !!roomFor(w, p));
+const ready = (w: World, p: Person, act: Act): boolean => (STEPS.includes(act.kind) ? tripReady(w, p, act) : act.kind !== 'trade/break' || (!!atRock(w, p, act) && has(p, 'pickaxe') && !!roomFor(w, p)));
 function done(w: World, p: Person, act: Act): Effect[] {
+  if (STEPS.includes(act.kind)) return tripDone(w, p, act);
   const r = atRock(w, p, act); const to = r && roomFor(w, p); if (!r || !to || !has(p, 'pickaxe')) return [];
   return [{ do: 'slice', value: broken(w, sliceOf(w), p.land, r) }, { do: 'goods', at: to.id, what: 'gold', n: GOLD_ROCKS.load }, ...others.hands.wears(w, p, 'pickaxe')];
 }
@@ -77,9 +75,24 @@ const paceAt = (w: World, p: Person, c: Cell): number => (dry(w, p.land, c) && !
 /** The people of a town have too little to eat for the city to take any of it. */
 const little = (w: World, town: TownId): Say | null => { const t = w.towns[town]; return t && joined(w, town).length && eatsUp(w, t) ? say('little') : null; };
 
-export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, over: (w, land) => [...kept(w, land), ...tidied(w)] };
+/* ---- food that is short ---- */
+const LONG = 3 * DAY;
+/** Less food than its number says, for three days on end. */
+const short = (w: World, town: TownId): Say | null => { const t = sliceOf(w).low?.[town]; return t !== undefined && w.t - t >= LONG ? say('short') : null; };
+/** Since when each town of a land has had less than that: only a change is written down. */
+function lows(w: World, land: LandId, s: Slice): Slice {
+  let low = s.low; for (const id in w.towns) { const t = w.towns[id as TownId]; if (t.land !== land) continue; const lacks = others.work.lacks(w, t.id); let is = false; for (const k in lacks) if (FEEDS[k as Good]) is = true; if (is === (low?.[t.id] !== undefined)) continue; low = { ...low }; if (is) low[t.id] = w.t; else delete low[t.id]; }
+  if (low === s.low) return s; const out = { ...s, low } as Slice; if (!Object.keys(low!).length) delete out.low; return out;
+}
+
+/** Once an hour, at its end: the piles, what is known of goods that are not new, food that is short, and the trips. The last three change the same slice, one after the other. */
+function over(w: World, land: LandId): Effect[] {
+  const s0 = sliceOf(w); const e = tidied(w).at(-1); const s = lows(w, land, e?.do === 'slice' ? e.value as Slice : s0); return [...kept(w, land), ...(s === s0 ? [] : [{ do: 'slice', value: s, still: 1 } satisfies Effect]), ...hourly(w, land, s)];
+}
+
+export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over };
 export const offers = {
   PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
-  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip: (_w: World, _x: Thing): boolean => false,
-  says: (_w: World, _town: TownId): Say | null => null, little, short: (_w: World, _town: TownId): Say | null => null,
+  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay,
+  says, little, short,
 };
