@@ -139,8 +139,8 @@ In every row that does not say otherwise the game's own rule for the night is of
 | A roof | 1, closed; open; 3 | 0; 0; 0 | 0 | 0 | 0 |
 | Four people together | 1, closed; open; 3 | 0; 0; 0 | 1, 1; 1, 1; 3, 3, from cold | 0 | 0 |
 | Nothing, but a rule that has them gather sticks from 15 on and light a fire | 1, closed; open; 3 | 0; 0; 0 | 0 | 0 | 0 |
-| Nothing, but the game's own rule for the night left on: they break sticks, light a fire and fetch more in the dark | 1, closed; open | 0; 0 | 0 | 0 | 0 |
-| | 3 | 40, one bite each | | 0 | 0 |
+| Nothing, but the game's own rule for the night left on: they break sticks and light them in the dark, a fire that lasts only when the game is open | 1, closed; open | 0; 0 | 1, 1 from cold; 0 | 0 | 0 |
+| | 3 | 40, one bite each | 3, 3, from the bite and cold | 0 | 0 |
 | Somebody adventurous with nothing | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 5** |
 | The same, and nobody at home | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 40** |
 
