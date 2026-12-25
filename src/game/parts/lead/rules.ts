@@ -7,7 +7,6 @@ import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, 
 import { BUILDS, builtOf, isDown, isRoof } from '../../building.ts';
 import { has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
-import { LEADS } from '../jobs/table.ts';
 import { WHERE, text } from './words.ts';
 
 export type Does = 'fell' | 'forage' | 'carry' | 'act' | 'go' | 'hold' | 'none';
@@ -49,6 +48,8 @@ const isLeader = (w: Readonly<World>, i: PersonId): boolean => others.jobs.is(w 
 const squadOf = (w: Readonly<World>, i: PersonId): Squad | null => { const s = w.people[i]?.squad; return s ? w.squads[s] : null; };
 /** The squad somebody leads, or null. */
 export const ledBy = (w: Readonly<World>, i: PersonId): Squad | null => { const q = squadOf(w, i); return q && q.who[0] === i ? q : null; };
+/** By level in leading, from 1 to 10. Past 5 only with the profession. */
+const LEADS = [1, 2, 3, 4, 5, 8, 14, 24, 40, 59] as const;
 /** How many can go with somebody: by their level in leading, and up to level 5 a few more with the charismatic. */
 export function follow(w: World, p: Person): number {
   const level = others.jobs.level(w, p.id, 'leader'); const n = Math.min(MOST_SQUAD - 1, LEADS[level - 1]); if (level > 5 || p.trait !== 'charismatic') return n; const more = others.traits.level(w, p.id); return n + (more > 9 ? 3 : more > 4 ? 2 : 1);
