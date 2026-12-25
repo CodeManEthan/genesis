@@ -180,7 +180,7 @@ function hour(w: World, land: LandId): Effect[] {
 }
 
 export const part: Part = {
-  name: 'life', version: 3, things: { store: { label: 'Store' } }, text,
+  name: 'life', version: 4, things: { store: { label: 'Store' } }, text,
   entry(w, e: PartEntry & { by: string }) {
     if (e.by !== 'u0' || !goodBegin(e.d)) return []; const towns = Object.keys(w.towns).length;
     if (e.k === 'life/begin') return towns ? [] : begin(w, e.d);

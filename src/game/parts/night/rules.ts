@@ -429,7 +429,7 @@ function setOut(w: World, land: LandId, turn: number, slice: Slice): Effect[] {
 const kept = (w: World, slice: Slice): Effect[] => { const s = sliceOf(w); return slice.torch !== s.torch || slice.watched !== s.watched || slice.peat !== s.peat || slice.ties !== s.ties ? [{ do: 'slice', value: slice }] : []; };
 
 export const part: Part = {
-  name: 'night', version: 2, text, things: { post: { label: 'Lamp post' } },
+  name: 'night', version: 3, text, things: { post: { label: 'Lamp post' } },
   offers: offersFor, fits: unfit, entry, ready, done, next,
   tick(w, land) {
     const turn = w.t % 20; const slice = { ...sliceOf(w) }; const out: Effect[] = setOut(w, land, turn, slice);

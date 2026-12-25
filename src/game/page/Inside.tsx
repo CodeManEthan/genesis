@@ -1,8 +1,9 @@
 /* What is in something, how full it is, and what is left of a tool: the same few rows on the card of a person, a basket, a store and a cart. */
 import type { ReactNode } from 'react';
 import { borne, filled } from '../core.ts';
-import { SIZE, type Goods, type Made, type Offer, type Rank, type Thing, type Tool } from '../types.ts';
+import { SIZE, type Goods, type Made, type Offer, type Rank, type Thing, type Tool, type World } from '../types.ts';
 import type { PanelProps } from './types.ts';
+import { saidOf } from './towns.ts';
 import { holdings, plain } from './words.ts';
 
 export const Row = ({ is, children }: { is: string; children: ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
@@ -21,9 +22,9 @@ export function toolLine(what: Tool, made: { level: Rank; left: number } | null)
   const u = USES[what]; const name = `${u && made ? (what === 'rod' ? '' : made.level > 1 ? 'Iron ' : 'Stone ') : ''}${plain(what)}`.replace(/^./, (c) => c.toUpperCase()); return u && made ? `${name}: ${made.left} ${made.left === 1 ? u[0] : u[1]} left` : name;
 }
 /** What lies in a basket, a store or a cart: the goods, how full it is, and each tool, with a button for whoever stands beside it. */
-export function Inside({ x, offers, give, words }: { x: Thing } & Pick<PanelProps, 'offers' | 'give' | 'words'>) {
+export function Inside({ v, x, offers, give, words }: { x: Thing } & Pick<PanelProps, 'v' | 'offers' | 'give' | 'words'>) {
   const take = (i: number): Offer | undefined => offers.find((o) => o.give?.k === 'hands/tool-take' && (o.give.d as { at?: unknown }).at === x.id && (o.give.d as { i?: unknown }).i === i);
-  return <><dl className="gl"><Row is="In it">{holdings(x.holds) || (x.tools?.length ? 'only tools' : 'nothing yet')}</Row>{x.room !== undefined && <Row is="How full"><Full has={filled(x)} room={x.room} forge={x.kind === 'homes/forge'} /></Row>}</dl>
+  return <><dl className="gl"><Row is="In it">{holdings(saidOf(v.w as World, x.town, x.holds)) || (x.tools?.length ? 'only tools' : 'nothing yet')}</Row>{x.room !== undefined && <Row is="How full"><Full has={filled(x)} room={x.room} forge={x.kind === 'homes/forge'} /></Row>}</dl>
     {!!x.tools?.length && <ul className="gl-tools">{x.tools.map((m: Made, i) => { const o = take(i); return <li key={i}><span>{toolLine(m.what, m)}</span>{o && <button data-do="hands/tool-take" className={o.whyNot ? 'no' : 'quiet'} aria-disabled={!!o.whyNot} onClick={() => { if (!o.whyNot) give(o.give!.k, o.give!.d); }}>{o.whyNot ? words(o.whyNot) : 'Take'}</button>}</li>; })}</ul>}</>;
 }
 export const INSIDE_CSS = `

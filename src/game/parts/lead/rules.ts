@@ -501,7 +501,7 @@ function upgrade(slice: unknown, from: number): unknown {
   if (from < 1 || from > 2 || !slice) return slice; const old = slice as Slice; const stands: Slice['stands'] = {}; for (const i in old.stands) { const st = old.stands[i as PersonId]; stands[i as PersonId] = st.who.length > 2 ? { ...st, most: st.who.length - 1 } : st; } return { ...old, stands };
 }
 export const part: Part = {
-  name: 'lead', version: 3, things: {}, text, entry, next, upgrade,
+  name: 'lead', version: 4, things: {}, text, entry, next, upgrade,
   tick(w, land) {
     if (w.t % 5) return NONE; const k = w.t % 20; const squads = Object.keys(w.squads).length > 0; const { stands: st } = sliceOf(w); if (!squads && !(k === 0 && Object.keys(st).length)) return NONE; const out: Effect[] = [];
     let l: Squad[][] | null = null; const all = (): Squad[][] => (l ??= bands(w, land)); const claimed = (): Claims => claimsNow(w, land); // each looked up once, and only if somebody asks

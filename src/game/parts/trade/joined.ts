@@ -1,6 +1,6 @@
 /* Which towns a road joins: cells of a road that stand side by side, from near the middle of one to near the middle of the other. A bridge is part of a road that comes up to it on both banks. */
-import { HIGH, WIDE, type Cell, type LandId, type Survey, type Town, type TownId, type World } from '../../types.ts';
-import { apart2, cellsOf, gridOf, heartOf, isGrown, peopleOf, sideOf, storesOf, thingsOf } from '../../core.ts';
+import { HIGH, WIDE, type Cell, type LandId, type Person, type Survey, type Thing, type Town, type TownId, type World } from '../../types.ts';
+import { apart2, cellsOf, dayOf, gridOf, heartOf, isGrown, moves, peopleOf, sideOf, storesOf, thingsOf } from '../../core.ts';
 
 export const NEAR = 6; const END = 2; // cells: how near to a middle a road has to come, and how near to the end of a bridge
 const NONE: readonly number[] = []; const NOBODY: readonly TownId[] = [];
@@ -36,13 +36,21 @@ function nearOf(w: World, t: Town): readonly number[] { const k = keptOf(w, t.la
 /** Is this a town that can trade: with a name or a sign, a store or a basket, and somebody grown? */
 const counts = (w: World, t: Town): boolean => storesOf(w, t.id).length > 0 && (!!t.name || thingsOf(w, t.land, 'homes/sign').some((x) => x.town === t.id)) && peopleOf(w, t.id).some((p) => isGrown(w, p));
 const num = (t: TownId): number => Number(t.slice(1));
+/* The answers for a land, until a way opens or shuts, a sign or a store comes, goes or is another's, a town has another name or middle, somebody comes, goes or moves house, or a day begins, on which somebody may have grown up. A list the core hands out never changes, so it is enough to see that it is the same one. */
+interface Answers { stamp: number; signs: readonly Thing[]; stores: readonly Thing[]; people: readonly Person[]; day: number; towns: number; of: Map<TownId, readonly TownId[]> }
+const answers = new WeakMap<World, Map<LandId, Answers>>();
+function answersOf(w: World, land: LandId): Answers {
+  let m = answers.get(w); if (!m) answers.set(w, m = new Map()); const { stamp } = w.lands[land]; const signs = thingsOf(w, land, 'homes/sign'); const stores = thingsOf(w, land, 'life/store'); const people = peopleOf(w); const day = dayOf(w.t); let k = m.get(land);
+  if (!k || k.stamp !== stamp || k.signs !== signs || k.stores !== stores || k.people !== people || k.day !== day || k.towns !== moves.towns) m.set(land, k = { stamp, signs, stores, people, day, towns: moves.towns, of: new Map() }); return k;
+}
 /** The towns a road joins one to, the first ones first. */
-export function joined(w: World, town: TownId): readonly TownId[] {
-  const t = w.towns[town]; if (!t || !w.lands[t.land]?.survey) return NOBODY; const l = nearOf(w, t); if (!l.length || !counts(w, t)) return NOBODY; const out: TownId[] = [];
+export function joined(w: World, town: TownId): readonly TownId[] { const t = w.towns[town]; if (!t || !w.lands[t.land]?.survey) return NOBODY; const { of } = answersOf(w, t.land); let l = of.get(town); if (!l) of.set(town, l = joinedTo(w, t)); return l; }
+function joinedTo(w: World, t: Town): readonly TownId[] {
+  const l = nearOf(w, t); if (!l.length || !counts(w, t)) return NOBODY; const out: TownId[] = [];
   for (const id in w.towns) { const o = w.towns[id as TownId]; if (o !== t && o.land === t.land && nearOf(w, o).some((k) => l.includes(k)) && counts(w, o)) out.push(o.id); }
   return out.length > 1 ? out.sort((a, b) => num(a) - num(b)) : out;
 }
-export const areJoined = (w: World, a: TownId, b: TownId): boolean => { const x = w.towns[a]; const y = w.towns[b]; return !!x && !!y && x !== y && x.land === y.land && nearOf(w, x).some((k) => nearOf(w, y).includes(k)) && counts(w, x) && counts(w, y); };
+export const areJoined = (w: World, a: TownId, b: TownId): boolean => joined(w, a).includes(b);
 
 /* ---- a road that is being drawn ---- */
 /** The fewest cells still to be laid from one middle to every cell. */

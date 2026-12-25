@@ -4,6 +4,7 @@ import { INSIDE_CSS, Inside, Row } from '../../page/Inside.tsx';
 import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps } from '../../page/types.ts';
 import { holdings } from '../../page/words.ts';
+import { saidOf } from '../../page/towns.ts';
 import { TIMES, dawn, eats, fare, larderOf, twice } from './larder.ts';
 
 const BEHIND = ['has eaten', 'one meal behind', '2 meals behind', '3 meals behind', '4 meals behind'] as const;
@@ -23,7 +24,7 @@ function Body({ v, picked }: PanelProps) {
 /** What a camp or a town has to eat, and what goes in a day: never how long it would last. Of a basket or a store first what is in that one, for there may be several, and then all of them together. */
 function Food(o: PanelProps) {
   const w = o.v.w as World; const t = townAt(w, o.picked); if (!t) return null; const x = w.things[o.picked as ThingId]; const l = larderOf(w, t.id); const n = storesOf(w, t.id).length;
-  const heaps = thingsOf(w, t.land).filter((h) => h.town === t.id && h.kind === 'hands/heap').length; const all = holdings(stock(w, t.id)); const goes = dawn(w, t.id);
+  const heaps = thingsOf(w, t.land).filter((h) => h.town === t.id && h.kind === 'hands/heap').length; const all = holdings(saidOf(w, t.id, stock(w, t.id))); const goes = dawn(w, t.id);
   return (
     <>{x && <Inside x={x} {...o} />}
       <dl className="gl">

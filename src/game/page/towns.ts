@@ -1,7 +1,7 @@
 /* A camp and a town are one thing in the rules: a town whose name is empty is a camp. Which of them a card is about, and what it is called. */
 import { filled, storesOf } from '../core.ts';
 import { offers } from '../offers.ts';
-import type { PersonId, SquadId, Thing, ThingId, Town, TownId, World } from '../types.ts';
+import type { Goods, PersonId, SquadId, Thing, ThingId, Town, TownId, World } from '../types.ts';
 
 export const CAMP = 'The camp';
 export const townName = (t: Town | null | undefined): string => t?.name || CAMP;
@@ -11,6 +11,8 @@ export function townAt(w: Readonly<World>, picked: PersonId | ThingId | TownId |
 }
 /** The gold of a city, to be shown with its name; null as long as no road joins it to another. */
 export const goldIn = (w: World, t: TownId): number | null => (offers.trade.joined(w, t).length ? offers.trade.goldOf(w, t) : null);
+/** What is said of what lies in something of a town: nothing of gold until a road has joined the town to another. */
+export const saidOf = (w: World, t: TownId | null, g: Goods | undefined): Goods => { const { gold, ...rest } = g ?? {}; return gold && t && goldIn(w, t) !== null ? { ...rest, gold } : rest; };
 export const isStore = (x: Thing): boolean => x.kind === 'life/store';
 /** Is there anything to call a camp yet? Two people who have not met and have made nothing are none. */
 export const isThere = (w: World, t: Town): boolean => !!t.name || offers.life.met(w) || storesOf(w, t.id).length > 0;

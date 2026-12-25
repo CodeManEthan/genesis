@@ -1,5 +1,5 @@
 /* Gold rocks and dry country. Where they lie follows from the survey alone, as the stones on the ground do: nothing is made, no cell is shut, and an old game has them at once. Only what was broken off is kept, by cell. */
-import { DAY, HIGH, WIDE, type Cell, type LandId, type Person, type Survey, type Thing, type World } from '../../types.ts';
+import { DAY, HIGH, WIDE, type Cell, type Effect, type LandId, type Person, type Survey, type Thing, type World } from '../../types.ts';
 import { apart2, cellsOf, gridOf, hash, peopleIn, sideOf, thingsOf } from '../../core.ts';
 import { isGone } from '../../building.ts';
 import { doorOf, wallsOf } from '../../land/house.ts';
@@ -40,7 +40,7 @@ export const dryAt = (w: World, land: LandId): Cell | null => (w.rules.trade ? l
 /** One rock as it is now: its cell, how many loads are left and of how many. */
 export interface Rock { at: Cell; big: boolean; left: number; of: number }
 /** What is built over a rock covers it until it is taken away: a mark is not built yet, and what lies loose or rolls is no cover. */
-const covers = (x: Thing): boolean => (x.kind.startsWith('homes/') && x.kind !== 'homes/site') || x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind.startsWith('work/') || x.kind === 'trade/pile' || (x.kind === 'iron/rock' && !isGone(x));
+const covers = (x: Thing): boolean => (x.kind.startsWith('homes/') && x.kind !== 'homes/site') || x.kind === 'life/store' || x.kind === 'hands/fire' || x.kind.startsWith('work/') || (x.kind === 'iron/rock' && !isGone(x));
 const under = new WeakMap<Lay, { all: readonly Thing[]; stamp: number; free: Lay['rocks'] }>();
 /** The rocks that nothing stands on. Looked at again when something came, went, or shut a way. */
 function bare(w: World, land: LandId): Lay['rocks'] {
@@ -56,4 +56,4 @@ export const rockAt = (w: World, land: LandId, c: Cell): Rock | null => rocks(w,
 /** Who is at a rock, or on the way to it to break gold. */
 export const breaking = (w: World, land: LandId, at: Cell, but?: Person): number => { let n = 0; for (const q of peopleIn(w, land)) if (q !== but && q.down === null && q.plan?.steps.some((s) => s.do === 'act' && s.act.kind === 'trade/break' && s.act.on === at)) n++; return n; };
 /** One load more is gone. After the last the days are counted until it is whole. */
-export function broken(w: World, s: Slice, land: LandId, r: Rock): Slice { return { ...s, broken: { ...s.broken, [land]: { ...s.broken?.[land], [r.at]: { n: r.of - r.left + 1, t: w.t } } } }; }
+export const broken = (w: World, land: LandId, r: Rock): Effect => ({ do: 'slice', path: ['broken', land, String(r.at)], value: { n: r.of - r.left + 1, t: w.t } });

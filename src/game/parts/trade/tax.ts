@@ -10,7 +10,7 @@ import { ended } from './trip.ts';
 
 const NOTHING: Effect[] = [];
 export const pair = (a: TownId, b: TownId): string => (Number(a.slice(1)) < Number(b.slice(1)) ? `${a}|${b}` : `${b}|${a}`);
-export const isShut = (w: World, a: TownId, b: TownId): boolean => !!sliceOf(w).shut?.includes(pair(a, b));
+export const isShut = (w: World, a: TownId, b: TownId): boolean => { const { shut } = sliceOf(w); return !!shut && shut.includes(pair(a, b)); };
 export const taxOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).tax?.[town]?.[what] ?? 0;
 /** Is there a town it may trade with? Without one no tax is taken. */
 export const trades = (w: World, town: TownId): boolean => { for (const o of joined(w, town)) if (!isShut(w, town, o)) return true; return false; };
@@ -60,22 +60,20 @@ export function moved(w: World, l: readonly Moved[], part: PartName | null): Eff
     const pile = n > 0 && pileOf(w, x.town); if (!pile) return; const k = Math.min(n, x.holds?.[what] ?? 0, what === 'gold' ? fitsIn(pile, 'gold') : Math.max(0, fitsIn(pile, what) - Math.ceil((taken[pile.id] ?? 0) / SIZE[what]))); if (k <= 0) return;
     if (what !== 'gold') taken[pile.id] = (taken[pile.id] ?? 0) + k * SIZE[what]; out.push({ do: 'goods', at: x.id, what, n: -k }, { do: 'goods', at: pile.id, what, n: k });
   }
-  const s = mind.after() ?? s0; const s1 = part === 'trade' ? s : ended(s, l); if (s1 !== s0 || rest.size) out.push({ do: 'slice', value: withRest(s1, rest), still: 1 }); return out;
+  out.push(...mind.after(), ...(part === 'trade' ? NOTHING : ended(s0, l))); for (const [k, n] of rest) out.push(noted(n || undefined, 'rest', ...k.split('|'))); return out;
 }
-function withRest(s: Slice, rest: ReadonlyMap<string, number>): Slice {
-  if (!rest.size) return s; const all = { ...s.rest }; for (const [k, n] of rest) { const [t, what] = k.split('|') as [TownId, Ware]; const of = { ...all[t] }; if (n) of[what] = n; else delete of[what]; if (Object.keys(of).length) all[t] = of; else delete all[t]; }
-  const out = { ...s, rest: all }; if (!Object.keys(all).length) delete (out as Slice).rest; return out;
-}
-/** What is known of goods and tools that are not new, by who holds them. Nothing of it is changed in the world: `after` is the slice as it is then, or null when it is the same. */
+/** One thing in the slice another. Whatever goes by the load is written down like this: a load costs the same however many carry something. */
+export const noted = (value: unknown, ...path: string[]): Effect => ({ do: 'slice', path, value, still: 1 });
+/** What is known of goods and tools that are not new, by who holds them. Nothing of it is changed in the world: `after` is what is another then. */
 function memory(s: Slice) {
-  let old = s.old ?? {}; let had = s.had ?? {}; let is = false; const goods = (id: string, g: Good, n: number): void => { const now = { ...old[id] }; if (n > 0) now[g] = n; else delete now[g]; old = { ...old, [id]: now }; if (!Object.keys(now).length) delete old[id]; is = true; };
+  const old = new Map<string, Partial<Record<Good, number>>>(); const had = new Map<string, Tool[]>(); const of = (id: string): Partial<Record<Good, number>> | undefined => old.get(id) ?? s.old?.[id]; const goods = (id: string, g: Good, n: number): void => { const now = { ...of(id) }; if (n > 0) now[g] = n; else delete now[g]; old.set(id, now); };
   return {
-    more: (id: string, g: Good, n: number): void => goods(id, g, (old[id]?.[g] ?? 0) + n),
+    more: (id: string, g: Good, n: number): void => goods(id, g, (of(id)?.[g] ?? 0) + n),
     /** So many go: those that are not new first. How many of them are none. */
-    less(id: string, g: Good, n: number): number { const k = Math.min(n, old[id]?.[g] ?? 0); if (k) goods(id, g, old[id][g]! - k); return k; },
-    most(id: string, g: Good, n: number): void { if ((old[id]?.[g] ?? 0) > n) goods(id, g, n); },
-    had(id: string, what: Tool, n: 1 | -1): boolean { const l = had[id] ?? []; const i = l.indexOf(what); if (n < 0 && i < 0) return false; const now = n > 0 ? [...l, what] : l.filter((_, k) => k !== i); had = { ...had, [id]: now }; if (!now.length) delete had[id]; is = true; return true; },
-    after(): Slice | null { if (!is) return null; const out = { ...s, old, had } as Slice; if (!Object.keys(old).length) delete out.old; if (!Object.keys(had).length) delete out.had; return out; },
+    less(id: string, g: Good, n: number): number { const was = of(id)?.[g] ?? 0; const k = Math.min(n, was); if (k) goods(id, g, was - k); return k; },
+    most(id: string, g: Good, n: number): void { if ((of(id)?.[g] ?? 0) > n) goods(id, g, n); },
+    had(id: string, what: Tool, n: 1 | -1): boolean { const l = had.get(id) ?? s.had?.[id] ?? []; const i = l.indexOf(what); if (n < 0 && i < 0) return false; had.set(id, n > 0 ? [...l, what] : l.filter((_, k) => k !== i)); return true; },
+    after(): Effect[] { const out: Effect[] = []; for (const [id, g] of old) out.push(noted(Object.keys(g).length ? g : undefined, 'old', id)); for (const [id, l] of had) out.push(noted(l.length ? l : undefined, 'had', id)); return out; },
   };
 }
 /** Once an hour: whoever is gone, or has no more of it, is forgotten. */
@@ -83,7 +81,7 @@ export function tidied(w: World): Effect[] {
   const s = sliceOf(w); if (!s.old && !s.had) return NOTHING; const mind = memory(s); const holds = (id: string): Goods => (id[0] === 'p' ? w.people[id as Person['id']]?.load : w.things[id as ThingId]?.holds) ?? {};
   for (const id in s.old) { const g = holds(id); for (const k in s.old[id]) mind.most(id, k as Good, g[k as Good] ?? 0); }
   for (const id in s.had) for (const what of s.had[id]) { const p = w.people[id as Person['id']]; const l = p ? (p.kit?.[what] ? [{ what, ...p.kit[what]! }] : []) : w.things[id as ThingId]?.tools ?? []; if (!l.some((m) => m.what === what && isNew({ at: p, what, n: 1, made: m }))) mind.had(id, what, -1); }
-  const out = mind.after(); return out ? [{ do: 'slice', value: out, still: 1 }] : NOTHING;
+  return mind.after();
 }
 /** Does the city take less than it is told to, because its people have too little to eat? */
 export const eatsUp = (w: World, t: Town): boolean => isLittle(w, t.id) && storesOf(w, t.id).length > 0 && Object.keys(sliceOf(w).tax?.[t.id] ?? {}).some((k) => FEEDS[k as Good]);

@@ -15,7 +15,7 @@ function Rock({ x, words }: { x: World['things'][ThingId]; words: PanelProps['wo
 }
 /** What lies in a forge, and who is at it. */
 function Forge({ x, v, words, give, offers }: PanelProps & { x: World['things'][ThingId] }) {
-  const p = worksAt(v.w as World, x); return <>{p && <dl className="gl"><div><dt>At work</dt><dd>{p.name}</dd></div></dl>}<Inside x={x} offers={offers} give={give} words={words} /><p>{words({ key: 'iron/forge-1' })}</p><p>{words({ key: 'iron/forge-2', with: MAKES.axe.cost })}</p><p>{words({ key: 'iron/forge-3', with: MAKES.spear.cost })}</p></>;
+  const p = worksAt(v.w as World, x); return <>{p && <dl className="gl"><div><dt>At work</dt><dd>{p.name}</dd></div></dl>}<Inside v={v} x={x} offers={offers} give={give} words={words} /><p>{words({ key: 'iron/forge-1' })}</p><p>{words({ key: 'iron/forge-2', with: MAKES.axe.cost })}</p><p>{words({ key: 'iron/forge-3', with: MAKES.spear.cost })}</p></>;
 }
 function Card(o: PanelProps) { const x = o.v.w.things[o.picked as ThingId]; return x?.kind === 'homes/forge' ? <Forge {...o} x={x} /> : x?.kind === 'iron/rock' && loadsIn(x) ? <Rock x={x} words={o.words} /> : null; }
 
