@@ -29,7 +29,7 @@ import { inOrder, makes } from './making.ts';
 import { NAMING_CSS, Naming } from './Naming.tsx';
 import type { PanelProps } from './types.ts';
 import { isStore, townName, unnamed } from './towns.ts';
-import { PLAN, TRAIT, jobOf, thingName, words } from './words.ts';
+import { PLAN, TRAIT, thingName, words } from './words.ts';
 
 export { Speed } from './Speed.tsx';
 
@@ -287,14 +287,14 @@ function Sheet({ title, close, children }: { title: string; close(): void; child
 function Card({ ui, picked, e, keys, name }: { ui: Ui; picked: NonNullable<Picked>; e: Engine; keys: boolean; name(sign: ThingId): void }) {
   const v = ui.v!; const w = e.world()!; const p = w.people[picked as PersonId]; const x = w.things[picked as ThingId]; const town = w.towns[picked as `t${number}`];
   const pile = !!x && x.id === pileOf(w); const isTown = !!town || (!!x && isStore(x)); const box = useRef<HTMLElement>(null); useLayoutEffect(() => { const el = box.current; if (!el) return; const f = (): void => e.clear(el.getBoundingClientRect()); const t = setTimeout(f, 30); const s = new ResizeObserver(f); s.observe(el); return () => { clearTimeout(t); s.disconnect(); e.clear(null); }; }, [picked]); const props: PanelProps = { v, offers: ui.offers, goal: ui.goal, picked, give: e.give, pick: e.pick, words, Picture }; const [all, setAll] = useState(false); useEffect(() => setAll(false), [picked]);
-  const line = p && (p.down !== null ? 'Cannot walk' : p === ui.me ? 'Played right now' : p.plan ? words(p.plan.why) : 'Nothing to do right now'); const job = p && jobOf(w, p);
+  const line = p && (p.down !== null ? 'Cannot walk' : p === ui.me ? 'Played right now' : p.plan ? words(p.plan.why) : 'Nothing to do right now');
   /* once a button of the card has been reached by the keys, Tab goes through them and leaves the valley alone */ const keep = (k: ReactKey): void => { if (k.key !== 'Tab') return; const l = [...(box.current?.querySelectorAll<HTMLElement>('button, input') ?? [])].filter((b) => b.offsetParent); if (!l.length) return; k.preventDefault(); k.stopPropagation(); l[(l.indexOf(document.activeElement as HTMLElement) + (k.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }; const den = x?.kind === 'wolves/den';
   const title = p ? p.name : town ? townName(town) : pile ? 'The pile at the camp' : x ? thingName(x) : ''; const of = x && x.town && !pile && (isTown || x.kind === 'homes/sign') ? w.towns[x.town] : null; // whose basket, store or sign it is, once it has a name
   if (!p && !x && !town) return null; const go = goOf(e, picked);
   return (
     <aside ref={box} className={`gw-card${all ? ' all' : ''}`} role="dialog" aria-label={title} onKeyDown={keep}>
       <header>{p && <span className="gw-face"><Picture pic={cardPic(lookOf(w, p), p.trait, ask.traits.level(w, p.id))} scale={2} crop={[-11, -30, 22, 32]} /></span>}
-        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}{job ? ` ${job}` : ''}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
+        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}, level {ask.traits.level(w, p.id)}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
         <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
       {PANELS.filter((q) => q.slot === (isTown ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
       {x?.kind === 'homes/sign' && x.town && w.towns[x.town] && !w.towns[x.town].name && <><p>No name is on it yet, so this is still a camp.</p><button className="main" data-do="name-sign" onClick={() => name(x.id)}>Name it</button></>}

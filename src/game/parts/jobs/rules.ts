@@ -60,7 +60,7 @@ const cellIn = (w: World, on: string): Cell | null => { if (on[0] !== 'x') retur
 
 /* ---- once a day ---- */
 /** Points for a day's work at one trade: one for each 600 ticks, at every level alike, and an hour beside somebody better counts twice. */
-const gained = (ticks: number, beside: number): number => Math.floor(((ticks + Math.min(ticks, beside * HOUR)) * SPEED + 50 * EACH) / (100 * EACH));
+export const gained = (ticks: number, beside: number, speed = SPEED): number => Math.floor(((ticks + Math.min(ticks, beside * HOUR)) * speed + 50 * EACH) / (100 * EACH));
 function dawn(w: World, land: LandId): Effect[] {
   const out: Effect[] = []; const s = sliceOf(w); const beside = { ...s.beside }; const led = { ...s.led }; const people = peopleIn(w, land); let news = false;
   const now = new Map<PersonId, Person['practice']>(); const risen = new Map<string, Person[]>(); const back = new Set(s.back);
@@ -70,7 +70,7 @@ function dawn(w: World, land: LandId): Effect[] {
     for (const j of JOBS) {
       const ticks = (p.today[j] ?? 0) + (j === 'leader' ? hours * HOUR + (brought ? BROUGHT : 0) : 0); if (!ticks) continue; // nobody loses anything on a day without work
       const was = pts(p, j); const n = Math.min(p.aim === j ? MOST : HALF, was + gained(ticks, had?.[j] ?? 0)); if (n <= was) continue; (practice ??= { ...p.practice })[j] = n;
-      const level = levelAt(n); if (level === levelAt(was)) continue; const rank = levelAt(was) < SKILLED && level >= SKILLED ? (p.aim === j ? 'is' : 'can') : level === MASTER ? 'master' : null; if (!rank) continue;
+      const level = levelAt(n); if (level === levelAt(was) || !isGrown(w, p)) continue; const rank = levelAt(was) < SKILLED && level >= SKILLED ? (p.aim === j ? 'is' : 'can') : level === MASTER ? 'master' : null; if (!rank) continue;
       const k = `${homeOf(p)}|${rank}|${j}`; const l = risen.get(k); if (l) l.push(p); else risen.set(k, [p]);
     }
     if (practice) { now.set(p.id, practice); out.push({ do: 'person', who: p.id, set: { practice } }); }
@@ -134,11 +134,11 @@ function leading(w: World, land: LandId, s: Slice, leads: (p: Person) => void, t
   for (const q of squads) {
     const h = w.people[q.who[0]]; if (!h || h.down !== null) continue; const others2 = [...q.who.slice(1), ...squads.flatMap((x) => (x.under === q.id ? x.who : []))]; if (!others2.length) continue;
     if (others2.some((i) => busy(w, w.people[i]))) { if (led === s.led) led = { ...led }; led[h.id] = (led[h.id] ?? 0) + 1; leads(h); }
-    const t = w.towns[homeOf(h)]; if (!t || (t.land === land && apart2(placeOf(w, h), heartOf(w, t)) <= FAR)) continue; const had = out[h.id] ?? []; const more = others2.filter((i) => !had.includes(i)); if (more.length) out = { ...out, [h.id]: [...had, ...more] };
+    const t = w.towns[homeOf(h)]; if (!t || (t.land === land && apart2(placeOf(w, h), heartOf(w, t)) <= FAR)) continue; const had = out[h.id] ?? []; if (out[h.id] && !had.length) continue; const more = others2.filter((i) => !had.includes(i)); if (more.length) out = { ...out, [h.id]: [...had, ...more] };
   }
   for (const i of Object.keys(out) as PersonId[]) {
-    const h = w.people[i]; const all = [i, ...out[i]].map((x) => w.people[x]); if (h && h.land !== land) continue; const drop = (): void => { out = { ...out }; delete out[i]; }; if (!h || all.some((p) => !p || p.down !== null)) { drop(); continue; }
-    const t = w.towns[homeOf(h)]; if (!t || t.land !== land || all.some((p) => p.land !== land || apart2(placeOf(w, p), heartOf(w, t)) > FAR)) continue; drop(); if (back.includes(i)) continue; back = [...back, i]; if (w.rules.traits) tell.push({ do: 'ask', k: 'traits/brought', d: { who: i } });
+    const h = w.people[i]; const all = [i, ...out[i]].map((x) => w.people[x]); if (h && h.land !== land) continue; const spoiled = !out[i].length; const drop = (): void => { out = { ...out }; delete out[i]; }; if (!h) { drop(); continue; } if (all.some((p) => !p || p.down !== null)) { if (!spoiled) out = { ...out, [i]: [] }; continue; } // one who fell: nobody is written down for this way, and it counts for nothing
+    const t = w.towns[homeOf(h)]; if (!t || t.land !== land || all.some((p) => p.land !== land || apart2(placeOf(w, p), heartOf(w, t)) > FAR)) continue; drop(); if (spoiled || back.includes(i)) continue; back = [...back, i]; if (w.rules.traits) tell.push({ do: 'ask', k: 'traits/brought', d: { who: i } });
   }
   return led === s.led && out === s.out && back === s.back ? null : { led, out, back };
 }
@@ -283,8 +283,8 @@ function done(w: World, p: Person, act: Act): Effect[] {
 /* ---- what a button sends ---- */
 /** Why somebody cannot be set to this now, or null. Leading takes the charismatic, and whoever has a profession needs level 5 in the next one. The same question for the card and for the entry. */
 export const deniedTo = (p: Person, job: Job): Say | null => (job === 'leader' && p.trait !== 'charismatic' ? say('jobs/needs-charisma') : p.aim !== job && professionOf(p) && pts(p, job) < HALF ? say(`jobs/level-${job}`) : null);
-/** What it costs to set them to something else, or to nothing: the skill, and the levels it drops from and to. Null: nothing. */
-export const priceOf = (p: Person, job: Job | null): { job: Job; from: Level; to: Level } | null => { const old = professionOf(p); return old && old !== job && levelOf(p, old) > SKILLED ? { job: old, from: levelOf(p, old), to: SKILLED } : null; };
+/** What it costs to set them to something else, or to nothing: the skill, and the levels it drops from and to, which are both 5 for whoever is on the way to 6. Null: nothing. */
+export const priceOf = (p: Person, job: Job | null): { job: Job; from: Level; to: Level } | null => { const old = professionOf(p); return old && old !== job && pts(p, old) > HALF ? { job: old, from: levelOf(p, old), to: SKILLED } : null; };
 function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   const d = e.d as { who?: PersonId; job?: Job | null; points?: number; at?: ThingId; what?: Good } | null; if (!d || typeof d !== 'object') return [];
   if (e.k === 'jobs/stow') {
@@ -309,10 +309,10 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
 function upgrade(slice: unknown, from: number, w: World): unknown {
   const old = slice as (Partial<Slice> & { self?: PersonId[]; brewed?: unknown }) | undefined; if (from >= 3) return slice; const self = new Set(old?.self); const lead = w.slices.lead as { leaders?: PersonId[]; asked?: unknown; stands?: unknown } | undefined; const leaders = new Set(lead?.leaders); const now = new Map<PersonId, Trade>();
   for (const p of peopleOf(w)) {
-    const own = self.has(p.id) ? p.aim : null; const set = own ? null : p.aim; let most: Trade | null = null; for (const j of TRADES) if (pts(p, j) > (most ? pts(p, most) : 0)) most = j; const good = most && pts(p, most) >= HALF ? most : null;
+    const own = self.has(p.id) ? p.aim : null; const set = own || !isGrown(w, p) ? null : p.aim; let most: Trade | null = null; for (const j of TRADES) if (pts(p, j) > (most ? pts(p, most) : 0)) most = j; const good = most && isGrown(w, p) && pts(p, most) >= HALF ? most : null; // nobody small has a profession
     let is: Job | null = set && pts(p, set) >= HALF ? set : good; const practice: Person['practice'] = {}; for (const j of TRADES) if (p.practice[j] !== undefined) practice[j] = j === is ? Math.min(MOST, HALF + Math.floor(((pts(p, j) - HALF) * 9) / 5)) : Math.min(HALF, pts(p, j));
     if (leaders.has(p.id)) { practice.leader = HALF; if (!good && p.trait === 'charismatic') { is = 'leader'; practice.leader = 100; } }
-    p.practice = practice; p.aim = is ?? set; if (!p.aim && own) now.set(p.id, own as Trade);
+    p.practice = practice; p.aim = is ?? set; if (!p.aim && own && isGrown(w, p)) now.set(p.id, own as Trade);
   }
   if (lead) { const { leaders: _, asked: __, ...rest } = lead; void _; void __; w.slices.lead = rest; } if (!old) return old; const { self: _, brewed: __, ...rest } = old; void _; void __; return { ...NEW, ...rest, now: textOf(now) } satisfies Slice;
 }

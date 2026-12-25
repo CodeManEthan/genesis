@@ -12,7 +12,7 @@ wood and one with food, both with full arms. See them take a sack for a walk by 
 ## Files
 
 Owns `src/game/parts/work/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/work.check.mjs`.
-**Reads:** the world, core, the survey, `offers.life.eats`, `offers.homes.atWork`, `offers.river.crossings`, `offers.night.fireBy`, `offers.boar.minds`, `offers.traits.level`, `offers.jobs.jobOf` and `level`, and the `tasks` of every part, through `src/game/parts/all.ts`, looked at only inside functions.
+**Reads:** the world, core, the survey, `offers.life.eats`, `offers.homes.atWork`, `offers.river.crossings`, `offers.night.fireBy`, `offers.boar.minds`, `offers.traits.level`, `offers.jobs.jobOf`, `is`, `asked`, `makes` and `level`, and the `tasks` of every part, through `src/game/parts/all.ts`, looked at only inside functions.
 **Offers:** `lacks(w, town)`: for each good, what is kept less what all of its stores hold together, where that is over 0. `spare(w, town)`: what they hold above what is kept. What can be eaten counts under `food`, in meals by `feeds`, and never as spare under twice `eats`; raw meat is no food. For water the store is the town's `homes/barrel`s. `can(w, town, good)`: is there any of it to be had for what is being built: in a store, in a heap of theirs, or out on the land.
 **Slice**, `{ did: {}, line: {}, by: {} }` when it is missing:
 
@@ -50,7 +50,7 @@ The lines are set again at each `dawn`, and for baskets at each `hour`, but for 
 
 ## The list
 
-What somebody nobody is steering does next. Whoever has finished something goes down it from the top and does the first thing that fits: **needs first, then what they were asked, then what the town is short of, then their job, then anything left.** Whoever was given a job by the player (`offers.jobs.asked`) does tasks of that trade before all of it, as long as the store has the next morning's food; a builder with a house begun also carries timber to it and fetches wood for it, and when food is short gets only what is missing for the morning, and lets that be at the next hour if somebody else brought it (their card says what they wait for); what they were at is dropped if their arms are empty. `NEXT` gives the order of the lines above; lines 3 to 5 are this part's.
+What somebody nobody is steering does next. Whoever has finished something goes down it from the top and does the first thing that fits: **needs first, then what they were asked, then what the town is short of, then their job, then anything left.** Whoever has a profession, or is to become something (`offers.jobs.asked`), does tasks of that trade before all of it, as long as the store has the next morning's food; a builder with a house begun also carries timber to it and fetches wood for it, and when food is short gets only what is missing for the morning, and lets that be at the next hour if somebody else brought it (their card says what they wait for); what they were at is dropped if their arms are empty. `NEXT` gives the order of the lines above; lines 3 to 5 are this part's.
 
 | | If | Then | Who answers |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ What somebody nobody is steering does next. Whoever has finished something goes 
 | **1** | Needs: cold, somebody down whom nobody fetches, tired | Fire, the way to them, bed | `night`, `life`, `homes` |
 | **2** | Asked: their squad has an order | Do it, until it is done, somebody is hurt, or dusk | `lead` |
 | **3** | **The town is short:** something is under its keep, or a light or a roof is wanted | Tasks of rank 0 to 4, rule 3. Under half a keep, anybody. Above, those whose job it is. Water, wood and withies are everybody's | `work` |
-| **4** | **Their job**, `offers.jobs.jobOf` | The rows below, up to twice the keep | `work` |
+| **4** | **Their job**, `offers.jobs.jobOf`: their profession or what they are to become, else what the town has them do for now | The rows below, up to twice the keep | `work` |
 | **5** | **Anything left** | The work in hand, then timber up to 24, then heaps that have room somewhere, then whatever is under twice its keep, by anybody | `work` |
 | **6** | Nothing | Sit by the fire, near others | `hands` |
 
@@ -72,12 +72,12 @@ What somebody nobody is steering does next. Whoever has finished something goes 
 **Which sites there are** is said by `offers.homes.atWork(w, town)` and by nothing else: the marks people work at now, in their order ([homes](homes.md), rule 7). Nobody gathers, fetches or carries for a mark that is not in it, and for one that takes something down nothing is fetched at all.
 **Builders come first at a site.** As many places at it are left to them as there are builders with their hands free; everybody else takes what is over.
 Somebody with no job skips line 4 and counts as a forager in line 3. **The work in hand** is every task of rank 5 or more that a part brings: a raft or a bridge that was begun (`river/tie-<land>`, `river/bridge-<land>`), a fence, a field.
-**Rough things** stand in one row, by `Thing.id`, the lowest first: `jobs/mend`, one builder at a time on each, only by somebody good at its trade.
+**Rough things** stand in one row, by `Thing.id`, the lowest first: `jobs/mend`, one builder at a time on each, only by somebody whose profession it is.
 They never do these by themselves: mark anything, plant, put up a yard, start a fight, start one of the places, cross water where nobody has crossed, move a keep. What somebody has marked or drawn they build, a road and a fence like a house, and take down what is to come down.
 
 ## Rules
 
-1. **Asked.** `next` gives a plan to somebody unsteered with nothing to do, in their own town's land. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null, unless it is at `meet` or `there` and they have `stays` set: then they work for that town like anybody who lives in it. At `hunger` 3 or in another land: null. In the dark: null, but for the hardy, who go on past 19 for 500, 800 or 1,100 ticks by `traits.level`, the way home in it. It never breaks a plan off.
+1. **Asked.** `next` gives a plan to somebody unsteered with nothing to do, in their own town's land. Their town is `stays` if that is set, and `town` if not. Whoever has a `trip` gets null, unless it is at `meet` or `there` and they have `stays` set: then they work for that town like anybody who lives in it. At `hunger` 3 or in another land: null. In the dark: null, but for the hardy, who go on past 19 for 500 to 1,100 ticks by `traits.level` (`lateOf`), the way home in it. It never breaks a plan off.
 2. **The index.** The first `next` goes over the people of that land once and writes down:
    - `claims`: how many have each `Plan.slot`, and every tree, heap and cell in anybody's steps. So two people never take one place;
    - `coming` and `taking`: loads on their way to and from each store and source, by good. **A plan is a promise:** what is coming counts as in the store and what will be taken as gone, for everybody after them. When the plan ends, is dropped, or its owner is steered, so does the promise;
@@ -157,7 +157,7 @@ Thirty people, 40 valleys, 64 days, nobody steering, unless it says. The third c
 | Two people, and four | A meal missed, or under 1% spare for two | 0. 4% and 21% |
 | Meals missed up to forty people; dry or cold nights | One; over 1 in 100 | 0; 0 |
 | Resting while something is under its keep | Over 1% of the daylight | 0.0% |
-| Rough things standing with a good builder in town for 8 days | One | |
+| Rough things standing with a builder by profession in town for 8 days | One | |
 | A trip that finds nothing on arriving | Over 1 in 100 | Cannot happen there |
 | Promises | One without a living owner, or one left at dawn | |
 | A full basket, a week | More than 8 of room lies on the ground, or a heap lies for over 72 hours, or anything is lost |

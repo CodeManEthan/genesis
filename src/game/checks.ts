@@ -21,3 +21,4 @@ export { larderBy, larderOf } from './parts/life/larder.ts';
 export { GROWS } from './parts/hands/rules.ts';
 export * as deer from './parts/deer/rules.ts';
 export * as family from './parts/family/rules.ts';
+export { gained } from './parts/jobs/rules.ts';

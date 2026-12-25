@@ -112,5 +112,6 @@ export const HOW: readonly [head: string, text: string, thumb?: 1][] = [ // thum
   ['Water', 'Everybody walks to the river once a day to drink. With a barrel in the camp they drink there, as long as somebody fills it.'],
   ['Over the river', 'In the pale water one load is safe. A tree dropped over the river, a raft or a bridge carries more. The ring on the ground shows where to build one.'],
   ['Night', 'A fire or a torch gives light. Under a roof or by a burning fire everybody sleeps well. Once everybody sleeps the night goes by quickly.'],
+  ['Skills and professions', 'Everybody gets better at what they do. Without a profession they stop at level 5. Tap somebody and choose one on their card: then they can get to level 10. Tap whoever is played now to see their own card.'],
   ['Camp and town', 'It is a camp for as long as anybody likes. A town sign with a name on it makes it a town.'],
 ];

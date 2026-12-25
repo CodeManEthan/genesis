@@ -32,7 +32,7 @@ Breaking, sowing, cutting and leaving are `trade: 'forager'`, the granary `'buil
 | `food/leave` | Within 3 cells of a bare, empty field | The field | 200 | None | `gone`. Grass again |
 | `food/granary` | A cell 3 to 6 cells from the town's store, rule 1's test with a ring of 1 cell | That cell | 4,000, up to 3 | 20 wood from the store | The granary |
 
-With no food in the arms `food/sow` is still offered, with `whyNot` "One load of food is the seed". With a master forager's kept seed, `jobs/seed`, within 3 cells, that is used up and no food is. `food/granary` says the same of wood. Ranks: `gather` 3, `cut`, `sow` and an unfinished granary 4, `leave` 8, `break` and a new granary 9.
+With no food in the arms `food/sow` is still offered, with `whyNot` "One load of food is the seed". With a master farmer's kept seed, `jobs/seed`, within 3 cells, that is used up and no food is. `food/granary` says the same of wood. Ranks: `gather` 3, `cut`, `sow` and an unfinished granary 4, `leave` 8, `break` and a new granary 9.
 `ready` is false for `sow` without the seed and for `granary` without the wood in the store: the work done is kept. No act here is `own`; people share it. Every `done` looks again: the ground still fits, the field is still bare or still ripe. If not, it gives [].
 
 ## Rules

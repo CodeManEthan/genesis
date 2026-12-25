@@ -48,7 +48,7 @@ One name for each thing, here and on the screen. On the left is what the code ca
 | `wolves/post`, `night/post` | fire basket, lamp post |
 | `wolves/den`, `wolves/great` | wolf den, big tree |
 | `jobs/snare`, `jobs/run` | traps, animal tracks |
-| `jobs/net`, `jobs/draught` | big net, medicine |
+| `jobs/net` | big net |
 | `work/road` | big road, only in older games |
 | `homes/site` | house being built |
 
@@ -65,11 +65,13 @@ The map of the whole valley writes no name for a place. It names people, towns b
 | `bog` | the swamp |
 | `water`, `tower`, `meadow`, `camp` | the black water, the old tower, the far meadow, the camp |
 
-| Trades | Shown |
+| Professions and skills | Shown |
 | --- | --- |
-| `forager` | farmer |
-| `hunter`, `fisher`, `builder` | the same |
-| levels | beginner, good, master |
+| `forager` | farmer, and the skill is farming |
+| `hunter`, `fisher`, `builder`, `leader` | the same, and hunting, fishing, building, leading |
+| `aim` | profession, from level 5 on |
+| levels | "level 1" to "level 10". Whoever has the profession and level 10 is a master |
+| what the town has somebody do for now | nothing: the screen never says it |
 
 | How something is | Said |
 | --- | --- |
@@ -78,7 +80,7 @@ The map of the whole valley writes no name for a place. It names people, towns b
 | `dazed` | dizzy |
 | a charge of the boar | he runs at them |
 
-The three traits keep their names, Adventurous, Hardy and Charismatic: they are the names of three gifts, and each stands with plain words for what it does.
+The three traits keep their names, Adventurous, Hardy and Charismatic: they are the names of three gifts, and each stands with its level and plain words for what it does.
 
 ## The lines
 
@@ -538,7 +540,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `lead/is-hold` | line | Staying by {where} | Staying by {where} |
 | `lead/is-apart` | line | In for the night. Together again in the morning | Home for the night. Together again in the morning |
 | `lead/is-with` | line | Going with {name}'s squad | Going with {name}'s squad |
-| `lead/should` | line | Should {name} lead? | Should {name} lead? |
 | `lead/too-far` | why not | {name} is too far off to hear. | Too far away |
 | `lead/young` | why not | {name} is still a child. | Still a child |
 | `lead/is-down` | why not | {name} cannot walk. | Cannot walk |
@@ -555,8 +556,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `lead/no-leader` | why not | Whoever could lead is out already, or not here. | No leader is free here |
 | `lead/came-home` | line | {name}'s squad came home. | {name}'s squad came home. |
 | `lead/finished` | line | {name}'s squad is done. | {name}'s squad is done. |
-| `lead/leads` | line | {name} leads from now on. | {name} is a leader now. |
-| `lead/leads-no-more` | line | {name} leads no more. | {name} is no leader any more. |
 | `lead/hurt` | line | {who} lost health. | {who} got hurt. |
 | `lead/fallen` | line | {who} cannot walk. | {who} cannot walk. |
 | `lead/died` | line | {who} died. | {who} died. |
@@ -732,12 +731,12 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 
 | Key | What it is | Before | Now |
 | --- | --- | --- | --- |
-| `traits/adventurous-2` | line | {name} is known for going far. | {name} is known for going far. |
-| `traits/adventurous-3` | line | Nobody goes farther than {name}. | Nobody goes farther than {name}. |
-| `traits/hardy-2` | line | {name} is known for keeping on. | {name} is known for not giving up. |
-| `traits/hardy-3` | line | Nothing wears {name} down. | Nothing stops {name}. |
-| `traits/charismatic-2` | line | People like to work beside {name}. | People like to work beside {name}. |
-| `traits/charismatic-3` | line | People do their best beside {name}. | People do their best beside {name}. |
+| `traits/adventurous-5` | line | {name} is known for going far. | {name} is known for going far. |
+| `traits/adventurous-10` | line | Nobody goes farther than {name}. | Nobody goes farther than {name}. |
+| `traits/hardy-5` | line | {name} is known for keeping on. | {name} is known for not giving up. |
+| `traits/hardy-10` | line | Nothing wears {name} down. | Nothing stops {name}. |
+| `traits/charismatic-5` | line | People like to work beside {name}. | People like to work beside {name}. |
+| `traits/charismatic-10` | line | People do their best beside {name}. | People do their best beside {name}. |
 
 ### jobs
 
@@ -747,8 +746,6 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/snare` | button | Set snares | Set traps |
 | `jobs/mend` | button | Make it sound | Fix this house |
 | `jobs/mend+` | below |  | Gives one more bed |
-| `jobs/draught` | button | Give {name} the waking draught | Give {name} medicine |
-| `jobs/draught+` | below |  | To walk again |
 | `jobs/bow` | button | Make a bow | Make a bow |
 | `jobs/well-on` | line |  | Finish the well |
 | `jobs/longhouse-on` | line |  | Finish the long house |
@@ -762,13 +759,21 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/stow` | button | Put {what} in the boat | Put {what} in boat |
 | `jobs/fished-out` | why not | No fish are left here. Some come back every morning. | No more fish today |
 | `jobs/no-game` | why not | No game is left here. Some comes back every morning. | No animals left today |
-| `jobs/only-forager` | why not | Only a master forager can. It takes {need}. | For master farmers |
-| `jobs/only-hunter` | why not | Only a master hunter can. It takes {need}. | For master hunters |
-| `jobs/only-fisher` | why not | Only a master fisher can. It takes {need}. | For master fishers |
-| `jobs/only-builder` | why not | Only a master builder can. It takes {need}. | For master builders |
-| `jobs/only-good` | why not | It takes a good builder. | For good builders |
+| `jobs/only-forager` | why not | Only a master forager can. It takes {need}. | Needs a farmer |
+| `jobs/only-hunter` | why not | Only a master hunter can. It takes {need}. | Needs a hunter |
+| `jobs/only-fisher` | why not | Only a master fisher can. It takes {need}. | Needs a fisher |
+| `jobs/only-builder` | why not | Only a master builder can. It takes {need}. | Needs a builder |
+| `jobs/best-forager` | line |  | For master farmers |
+| `jobs/best-hunter` | line |  | For master hunters |
+| `jobs/best-fisher` | why not |  | For master fishers |
+| `jobs/best-builder` | why not |  | For master builders |
+| `jobs/level-forager` | why not |  | Needs level 5 in farming |
+| `jobs/level-hunter` | why not |  | Needs level 5 in hunting |
+| `jobs/level-fisher` | why not |  | Needs level 5 in fishing |
+| `jobs/level-builder` | why not |  | Needs level 5 in building |
+| `jobs/level-leader` | line |  | Needs level 5 in leading |
+| `jobs/needs-charisma` | line |  | Needs somebody charismatic |
 | `jobs/has-well` | line |  | A well is near |
-| `jobs/one-a-day` | why not | They have brewed one today. | Already made one today |
 | `jobs/no-room` | why not | There is no room for it here. | No room here |
 | `jobs/no-cart` | why not | A cart does not fit in the boat. | No carts in the boat |
 | `jobs/no-shore` | why not | There is nowhere to land over there. | Nowhere to land |
@@ -776,25 +781,30 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/fishing` | line | Out fishing | Out fishing |
 | `jobs/snaring` | line | Seeing to the snares | Checking the traps |
 | `jobs/mending` | line | Making a rough house sound | Fixing a rough house |
-| `jobs/brewing` | line | Bringing the waking draught | Bringing medicine |
-| `jobs/making` | line | At work only a master can do | Doing master work |
+| `jobs/making` | line | At work only a master can do | Making something special |
 | `jobs/emptying` | line | Bringing in the net | Emptying the big net |
-| `jobs/good-forager` | line | {name} is a good forager now. | {name} is a good farmer now. |
-| `jobs/good-hunter` | line | {name} is a good hunter now. | {name} is a good hunter now. |
-| `jobs/good-fisher` | line | {name} is a good fisher now. | {name} is a good fisher now. |
-| `jobs/good-builder` | line | {name} is a good builder now. | {name} is a good builder now. |
-| `jobs/good-many` | line | {n} people in {town} have become good at their work. | {n} people in {town} are good at their work now. |
-| `jobs/master-forager` | line | {name} is a master forager now, and can brew the waking draught. | {name} is a master farmer now, and can make medicine. |
-| `jobs/master-hunter` | line | {name} is a master hunter now, and can make a bow. | {name} is a master hunter now, and can make a bow. |
-| `jobs/master-fisher` | line | {name} is a master fisher now, and can build a boat and knot the great net. | {name} is a master fisher now, and can build a boat and make a big net. |
+| `jobs/is-forager` | line |  | {name} is a farmer now. |
+| `jobs/is-hunter` | line |  | {name} is a hunter now, and can make a bow. |
+| `jobs/is-fisher` | line |  | {name} is a fisher now, and can build a boat. |
+| `jobs/is-builder` | line |  | {name} is a builder now, and can build good houses. |
+| `jobs/is-leader` | line |  | {name} is a leader now. |
+| `jobs/is-many` | line |  | {n} people in {town} have a profession now. |
+| `jobs/can-forager` | line |  | {name} is at level 5 in farming, and could be a farmer. |
+| `jobs/can-hunter` | line |  | {name} is at level 5 in hunting, and could be a hunter. |
+| `jobs/can-fisher` | line |  | {name} is at level 5 in fishing, and could be a fisher. |
+| `jobs/can-builder` | line |  | {name} is at level 5 in building, and could be a builder. |
+| `jobs/can-leader` | line |  | {name} is at level 5 in leading. |
+| `jobs/can-many` | line |  | {n} people in {town} are at level 5 now, and could take up a profession. |
+| `jobs/master-forager` | line | {name} is a master forager now, and can brew the waking draught. | {name} is a master farmer now. |
+| `jobs/master-hunter` | line | {name} is a master hunter now, and can make a bow. | {name} is a master hunter now. |
+| `jobs/master-fisher` | line | {name} is a master fisher now, and can build a boat and knot the great net. | {name} is a master fisher now, and can make a big net. |
 | `jobs/master-builder` | line | {name} is a master builder now, and can build a well, a long house and a stone bridge. | {name} is a master builder now, and can build a well, a long house and a stone bridge. |
+| `jobs/master-leader` | line |  | {name} is a master leader now. |
 | `jobs/master-many` | line | {n} people in {town} have become masters. | {n} people in {town} are masters now. |
-| `jobs/lost-forager` | line | {name} was the only master forager in {town}. Nobody there can brew the waking draught now. | {name} was the only master farmer in {town}. Nobody there can make medicine now. |
-| `jobs/lost-hunter` | line | {name} was the only master hunter in {town}. Nobody there can make a bow now. Those that were made are still there. | {name} was the only master hunter in {town}. Nobody there can make a bow now. The bows they have are still there. |
-| `jobs/lost-fisher` | line | {name} was the only master fisher in {town}. Nobody there can build a boat or knot a great net now. Those that were made are still there. | {name} was the only master fisher in {town}. Nobody there can build a boat or make a big net now. Those they have are still there. |
+| `jobs/lost-forager` | line | {name} was the only master forager in {town}. Nobody there can brew the waking draught now. | {name} was the only master farmer in {town}. |
+| `jobs/lost-hunter` | line | {name} was the only master hunter in {town}. Nobody there can make a bow now. Those that were made are still there. | {name} was the only master hunter in {town}. |
+| `jobs/lost-fisher` | line | {name} was the only master fisher in {town}. Nobody there can build a boat or knot a great net now. Those that were made are still there. | {name} was the only master fisher in {town}. Nobody there can make a big net now. Those they have are still there. |
 | `jobs/lost-builder` | line | {name} was the only master builder in {town}. Nobody there can build a well, a long house or a stone bridge now. Those that were built still stand. | {name} was the only master builder in {town}. Nobody there can build a well, a long house or a stone bridge now. Those that were built still stand. |
-| `jobs/woken` | line | {name} drank the waking draught and is up again. | {name} got medicine and is up again. |
-| `jobs/drank` | line | The waking draught. | Got medicine. |
 | `jobs/boat-ready` | line | A boat lies ready. | A boat is ready. |
 | `jobs/bow-ready` | line | {name} has made a bow. | {name} has made a bow. |
 | `jobs/hauled` | line | The great net is full: {n} loads of fish lie beside it. | The big net is full: {n} fish lie beside it. |

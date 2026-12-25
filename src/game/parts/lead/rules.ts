@@ -7,6 +7,7 @@ import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, 
 import { BUILDS, builtOf, isDown, isRoof } from '../../building.ts';
 import { has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
+import { LEADS } from '../jobs/table.ts';
 import { WHERE, text } from './words.ts';
 
 export type Does = 'fell' | 'forage' | 'carry' | 'act' | 'go' | 'hold' | 'none';
@@ -52,7 +53,6 @@ export const ledBy = (w: Readonly<World>, i: PersonId): Squad | null => { const 
 export function follow(w: World, p: Person): number {
   const level = others.jobs.level(w, p.id, 'leader'); const n = Math.min(MOST_SQUAD - 1, LEADS[level - 1]); if (level > 5 || p.trait !== 'charismatic') return n; const more = others.traits.level(w, p.id); return n + (more > 9 ? 3 : more > 4 ? 2 : 1);
 }
-const LEADS = [1, 2, 3, 4, 5, 8, 14, 24, 40, 59] as const;
 /** The one all of a line go with, from any squad in it. */
 function topOf(w: Readonly<World>, q: Squad): Squad { let t = q; for (let k = 0; t.under && w.squads[t.under] && k < 60; k++) t = w.squads[t.under]; return t; }
 const wide = (n: number): number => (n > 12 ? 6 : 3);
@@ -109,9 +109,9 @@ const roomBy = (w: World, p: Person): number => Math.max(0, follow(w, p) - ((led
 export const free = (w: World, p: Person): number => raised(w, p, p.stays ?? p.town, roomBy(w, p)).length;
 /** Is somebody close enough to be spoken to, on the same bank? */
 export const asked = (w: World, me: Person, p: Person): boolean => me.land === p.land && apart2(placeOf(w, me), placeOf(w, p)) <= CALL && same(w, me.land, placeOf(w, me), placeOf(w, p));
-/** Whom a town sends: its own leader if they may lead, else the one of its leaders with the highest level, then the lowest number. */
+/** Whom a town sends: the one of its leaders with the highest level, then the lowest number. */
 export function headOf(w: World, t: Town): Person | null {
-  let best: Person | null = null; const level = (p: Person): number => others.jobs.level(w, p.id, 'leader'); for (const p of peopleIn(w, t.land)) { if (p.aim !== 'leader' || !isLeader(w, p.id) || (p.stays ?? p.town) !== t.id || p.by || p.squad || p.trip || p.down !== null) continue; if (p.id === t.leader) return p; if (!best || level(p) > level(best) || (level(p) === level(best) && num(p.id) < num(best.id))) best = p; }
+  let best: Person | null = null; const level = (p: Person): number => others.jobs.level(w, p.id, 'leader'); for (const p of peopleIn(w, t.land)) { if (p.aim !== 'leader' || !isLeader(w, p.id) || (p.stays ?? p.town) !== t.id || p.by || p.squad || p.trip || p.down !== null) continue; if (!best || level(p) > level(best) || (level(p) === level(best) && num(p.id) < num(best.id))) best = p; }
   return best;
 }
 
@@ -433,8 +433,8 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
   }
   return out;
 }
-/** Sent somewhere, with somebody at the head who goes on through the night: they stop when they are there. */
-const presses = (w: World, st: Stand, p: Person): boolean => st.do === 'go' && goesFar(p) && placeOf(w, p) !== stand(w, p.land, st.at);
+/** Sent somewhere, with somebody at the head who goes on through the night: they stop when they are there, or when the way is shut and they were made to stand. */
+const presses = (w: World, st: Stand, p: Person): boolean => st.do === 'go' && squadOf(w, p.id)?.order.do === 'go' && goesFar(p) && placeOf(w, p) !== stand(w, p.land, st.at);
 /** Is it time to go in? By the way to the nearest shelter from where the leader is, as `night` reckons it for those who are alone. */
 function dusk(w: World, land: LandId, p: Person, h: number): boolean { if (h < 6 || h > 18) return true; if (h < 15) return false; if (h === 18) return true; const to = shelter(w, p, placeOf(w, p), lights(w, land)); return !!to && Math.floor(to.k / 70) > (18 - h) * HOUR; }
 

@@ -20,12 +20,13 @@ asked to "keep this much here", and its people see to it. They carry something b
 
 Night comes. Anything can be done in the dark, but it is riskier, and light keeps trouble off. Light is also seen from far away, and a lit town works better.
 
-Everybody has one trait for life: adventurous, hardy or charismatic. What they do most becomes their job, and in the end there are things only a master can make.
+Everybody has one trait for life: adventurous, hardy or charismatic. It grows by being used. What they do they get better at, and one skill can be their profession, which the player sets: farmer, hunter, fisher, builder or leader. In the end there are things only a master can make.
 
 When a new town is to be built, or a mountain climbed, a whole group goes. They carry what they can and eat it on the way. Each evening somebody has to say how they will sleep: by a fire, under branches, in tents, or in the open. Leaders bring their own people, and one leader can lead them all.
 
-People eat what is with them, wherever they are. A day without food makes them slower, and every further day more so. They get hurt and rest. They can die of it, and so can whoever is being controlled. The marker then moves to somebody else. People who have done things others talk about
-can be asked to lead: first a small group, later a town, one day all the towns. Whoever leads can take a whole line of people along, and one order moves them all. When the player goes and is somebody else, the leader carries on with the last order.
+People eat what is with them, wherever they are. A day without food makes them slower, and every further day more so. They get hurt and rest. They can die of it, and so can whoever is being controlled. The marker then moves to somebody else.
+
+People whom others like can become leaders. The better they lead, the more go with them: first a small group, later a whole line of people, and one order moves them all. One day one of them speaks for a town, and one for all the towns. When the player goes and is somebody else, the leader carries on with the last order.
 
 The player sees the valley from above, close to whoever is being controlled, or goes out until the whole land is on the screen: the towns and their lights, the roads, a small banner for every group on its way. From there they can go to any place and be anybody. In time there are fifty towns and five thousand people, and every one of them has a name.
 
@@ -55,11 +56,11 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 ## The rules everything keeps to
 
 1. There is no main character. Two equal people at the start, and the player can be anybody, in any town.
-2. Hands count, and people nobody steers do the same work. Their needs come first, then their job.
+2. Hands count, and people nobody steers do the same work. Their needs come first, then their profession, or what the town needs of them.
 3. No challenge is about time passing. Seasons are background.
 4. Night is played through. It is riskier, and light matters both ways.
 5. Nothing is unlocked by size or by a title. Things need material, people and work.
-6. Leaders are earned by what they did, then agreed to by the player.
+6. Leading is learned by leading. Who is a leader is set by the player, and only the charismatic can be one.
 7. Health, hunger, reputation, gear. Houses are the real limit on people.
 8. The start is safe. A town farther out needs protection, and its place decides how much.
 9. One challenge at a time, slowly, with something to do now.
@@ -80,7 +81,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | A year is 48 days; children help at 2 and are grown at 5 | A child grows up within a month of play. How long people live is not settled, and no rule asks |
 | Food by hand takes a minute and a half a load | With less, a town of thirty has nothing to do for half the day |
 | Nobody lays a road, puts up a yard or marks anything by themselves. They gather, carry, cook, make their tools and build what was marked | What stands in the valley is there because somebody wanted it |
-| A good builder makes a rough house sound before anything else | Every early house was rough, and stayed so |
+| A builder makes a rough house sound before anything else | Every early house was rough, and stayed so |
 | Places with game fill up as quickly as places with fish | Hunters were scarce |
 | Hunting gives meat, all else that is eaten is food. A load of food is one meal, two loads of meat are three. A town has no beasts of its own | One table, `FEEDS`, says what feeds how much |
 | What there is to eat is shown as what is there and what is eaten in a day | How far it goes is for whoever looks to judge |
@@ -90,7 +91,7 @@ Where two files disagree: the foundation wins, then the part's own brief, then t
 | Three stretches of open country, half a day, between two valleys | A valley is an hour across, so nobody would ever sleep on the way |
 | A trip waits while the game is closed. **Still being decided** too: it is one switch, `Trip.waits`, and `trips` sets it | Otherwise closing it would be the best way to travel, or the worst |
 | One list of what somebody does next, `Town.keeps` for what a town keeps, and the hauling of the work part | Two designs had each. The trial of the hauling was the better one |
-| Four jobs and no more to begin with | Smith and farmer can be added at the end of the list |
+| Five professions to begin with: farmer, hunter, fisher, builder, leader | A smith is one more row in the tables |
 | A tree across the river lets wolves over, near its home end only, never to the house | The easy way has a price |
 | Somebody down can be fetched until the next dawn, or the one after if it is under 6 hours off | Time for one brave trip, and somebody at home goes by themselves if nobody else does |
 | Travellers early; raiders only once there is more than one town | |

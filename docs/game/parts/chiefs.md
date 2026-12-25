@@ -1,22 +1,22 @@
 # Chiefs
 
-Wave 5. Somebody people listen to can speak for a town. One of those can one day speak for all of them. Both are earned by what they did and agreed to by the player. Neither comes from how many people there are, how large a town is, or anything built.
+Wave 5. Somebody who leads well can speak for a town. One of those can one day speak for all of them. Both are earned by what they did and agreed to by the player. Neither comes from how many people there are, how large a town is, or anything built.
 
 ## What a player can do afterwards
 
-Read three things Wren did, and say yes to Wren speaking for the town. Leave the numbers of that town to Wren, and be told each morning in one line what was changed and why. Work on the bridge and
+Read how well Wren leads and what Wren did, and say yes to Wren speaking for the town. Leave the numbers of that town to Wren, and be told each morning in one line what was changed and why. Work on the bridge and
 say "this first", and see the town come. Later say yes to a king, and have two towns come to one work. Lose them, and feel it.
 
 ## Files
 
 Owns `src/game/parts/chiefs/` (`rules.ts`, `words.ts`, `art.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`) and `scripts/game/chiefs.check.mjs`.
-**Reads:** the world, core, `offers.homes.beds` and `bedless`, `offers.life.eats`, `offers.work.lacks`. **Offers:** none. Others read `Town.leader`.
+**Reads:** the world, core, `offers.homes.beds` and `bedless`, `offers.life.eats`, `offers.work.lacks`, `offers.jobs.is` and `level`. **Offers:** none. Others read `Town.leader`.
 **Slice:** `{ king: null, asked: {}, charge: {}, set: {}, first: {}, had: {}, lost: {}, kingLost: -1 }` when it is missing.
 
 ```ts
 interface Chiefs {
   king: PersonId | null;
-  asked: Record<string, number>; // 'p4' and 'king/p4': the reputation at which the player said not yet
+  asked: Record<string, number>; // 'p4': the level in leading at which the player said not yet; 'king/p4': the reputation
   charge: Record<TownId, 0 | 1>; // may they change the numbers and welcome people
   set: Record<TownId, Keep[]>; // the lines they last wrote themselves
   first: Record<TownId, { act: Act; at: Cell; land: LandId; all: 0 | 1; seen: number }>; // rule 5
@@ -32,14 +32,14 @@ There is no act and no thing in this part. "Me" is whoever the entry's player st
 | --- | --- | --- |
 | `chiefs/yes` `{ who }`, `chiefs/not-yet` `{ who }` | Rule 1 holds for them | `town` with `leader`; or `asked` |
 | `chiefs/king` `{ who }`, `chiefs/not-king` `{ who }` | Rule 2 | `king`; or `asked` |
-| `chiefs/no-more` `{ who }` | Is one of them | `leader` null, or `king` null. `asked` is their reputation. Nothing is lost by it, and rule 7 does not follow |
+| `chiefs/no-more` `{ who }` | Is one of them | `leader` null, or `king` null. `asked` is their level, or their reputation for the king. They stay a leader by profession. Nothing is lost by it, and rule 7 does not follow |
 | `chiefs/charge` `{ town, on }` | The town has a leader | `charge` |
 | `chiefs/first` `{ all }` | Rule 5 | `first` for the town, or for all of them |
 | `chiefs/enough` `{ town }` | There is an order | It is taken out |
 
 ## Rules
 
-1. **Town leader.** Reputation 8, grown, not down, at home in a town that has no leader. The line asks whoever is steered in the same land, with their last three deeds: "Wren took us over the river, brought Ash home and shut the den. Should Wren speak for Meadow?" Yes, or not yet. Not yet costs nothing and is not asked again before another deed. One question at a time, the highest reputation first. Nothing else is asked for: not people, not houses, not a title before.
+1. **Town leader.** A leader by profession at level 6 or more, not down, at home in a town that has nobody who speaks for it. The line asks whoever is steered in the same land, with their level and last three deeds: "Wren leads at level 6, took us over the river and brought Ash home. Should Wren speak for Meadow?" Yes, or not yet. Not yet costs nothing and is not asked again before the next level. One question at a time, the highest level in leading first, then the lowest number. Nothing else is asked for: not people, not houses. Whoever gives the profession up speaks for the town no more.
 2. **King.** Reputation 16, and is the leader of a town now. There is one. It is asked in the same way, when somebody lives in a second town; with one town there is nothing for a king to do. The word on the screen is `king` or `queen` or the name alone, as the player picks when saying yes; the rules do not know the difference.
    Neither gives strength, safety, a house or goods. They work like everybody else.
 3. **What a town leader does by being there.** While they are alive, not down and in the town's land, `helps` gives 105 to everybody of that town in that land: nobody does a thing twice.
@@ -61,7 +61,7 @@ There is no act and no thing in this part. "Me" is whoever the entry's player st
    - *A king:* the same 90 in every town that had a leader. No sharing, and orders with `all` end. **A town without its king is slower, and no order goes to all towns at once.** Leaders of several towns can still bring their people to one place and go on together, as a [trip](trips.md). It does not stop: every town goes on eating, building, hauling, and its own leader goes on. Nobody leaves because of it.
    - 90 is the least; the two are not multiplied. News of weight 3. At the same hour the question of rule 1 or 2 may already be asked of somebody else, so it can be over at once.
    Somebody down, or in another land, gives nothing meanwhile, and nothing is lost.
-8. **Steered or not** makes no difference. When the player leaves a leader, the order of rule 5 and the numbers of rule 4 stand. `chiefs/yes` and `chiefs/king` also send `lead/yes` by `ask`, so whoever speaks for a town may lead a squad, by `lead`'s rules, and `lead/send` to that town asks them first.
+8. **Steered or not** makes no difference. When the player leaves a leader, the order of rule 5 and the numbers of rule 4 stand. Whoever speaks for a town is a leader already and can lead a squad, by `lead`'s rules, and `lead/send` to that town asks them first.
 9. **Closed:** rules 3 to 6 go on by the hour, without newcomers, and nobody is asked anything. That is this part's own rule. Whether a leader can die then is not for it to say; if one does, rule 7 follows.
 10. **Somebody alone** sees nothing of this part. If a town's last person goes, its leader is no longer one.
 
@@ -78,9 +78,9 @@ All of it goes on `sheet.tsx` with a line of coverage.
 
 | Check, 50 valleys unless it says | Fails when |
 | --- | --- |
-| 40 people, ten houses, three towns, everybody with reputation 0, 100 days | Anybody is asked about |
-| Two people, one house, one with reputation 8 | Nobody is asked about |
-| Reputation 8 and 16, and nobody says yes, 30 days | They lead anything, or are asked about more than once |
+| 40 people, ten houses, three towns, everybody under level 6 in leading, 100 days | Anybody is asked about |
+| Two people, one house, one a leader at level 6 | Nobody is asked about |
+| A leader at level 6, one with reputation 16 who speaks for a town, and nobody says yes, 30 days | They speak for anything more, or are asked about more than once at the same level and reputation |
 | A line written by the player, leader in charge, 30 days | It changed |
 | In charge, 12 people, 30 days, against the same town with only the lines `work` keeps by itself | Somebody is hungry, or more than one line changes in a day |
 | "This first" on each kind of act of 400 ticks or more that is not `own` | Fewer than 4 come where 6 are free, they go on more than 40 ticks after it is done, or somebody stands there for want of goods |

@@ -6,9 +6,10 @@ export const text: Record<string, string> = {
   /* why not */
   'fished-out': 'No more fish today', 'no-game': 'No animals left today',
   'only-forager': 'Needs a farmer', 'only-hunter': 'Needs a hunter', 'only-fisher': 'Needs a fisher', 'only-builder': 'Needs a builder',
-  'best-forager': 'Needs a master farmer', 'best-hunter': 'Needs a master hunter', 'best-fisher': 'Needs a master fisher', 'best-builder': 'Needs a master builder',
+  'best-forager': 'For master farmers', 'best-hunter': 'For master hunters', 'best-fisher': 'For master fishers', 'best-builder': 'For master builders',
+  'best-forager++': 'Needs a farmer at level 10', 'best-hunter++': 'Needs a hunter at level 10', 'best-fisher++': 'Needs a fisher at level 10', 'best-builder++': 'Needs a builder at level 10',
   'level-forager': 'Needs level 5 in farming', 'level-hunter': 'Needs level 5 in hunting', 'level-fisher': 'Needs level 5 in fishing', 'level-builder': 'Needs level 5 in building', 'level-leader': 'Needs level 5 in leading', 'needs-charisma': 'Needs somebody charismatic',
-  'has-well': 'A well is near', 'one-a-day': 'Already made one today', 'no-room': 'No room here', 'no-cart': 'No carts in the boat', 'no-shore': 'Nowhere to land', 'has-net': 'There is a net already',
+  'has-well': 'A well is near', 'no-room': 'No room here', 'no-cart': 'No carts in the boat', 'no-shore': 'Nowhere to land', 'has-net': 'There is a net already',
   /* what somebody is doing */
   fishing: 'Out fishing', snaring: 'Checking the traps', mending: 'Fixing a rough house', making: 'Making something special', emptying: 'Emptying the big net',
   /* what has happened */

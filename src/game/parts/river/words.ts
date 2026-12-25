@@ -11,7 +11,7 @@ export const text: Record<string, string> = {
   /* why not */
   'wrong-side': 'Stand on its other side',
   'four-at-it': 'Enough people here',
-  'needs-stone': '{has} of {need} stone here', 'needs-master': 'For master builders', 'on-it': 'Somebody is on it',
+  'needs-stone': '{has} of {need} stone here', 'needs-master': 'For master builders', 'needs-master++': 'Needs a builder at level 10', 'on-it': 'Somebody is on it',
   /* what somebody is doing by themselves */
   tying: 'Building the raft', building: 'Building the bridge', landed: 'Just over the river', 'too-high-now': 'Back from the high water',
   /* news */

@@ -9,9 +9,9 @@ function Nature({ v, picked }: PanelProps) {
   const p = v.w.people[picked as PersonId]; if (!p) return null; const level = offers.traits.level(v.w, p.id); const a = ABOUT[p.trait];
   return (
     <dl className="gl gw-rest">
-      <div><dt>Nature</dt><dd>{[`${TRAIT[p.trait].name}, level ${level}`, ...goodAt(p.trait, level, v.w.rules)].join('. ')}</dd></div>
+      <div><dt>Nature</dt><dd>{[`${TRAIT[p.trait].name}, level ${level}`, ...goodAt(p.trait, level, v.w.rules, offers.jobs.level(v.w, p.id, 'leader'))].join('. ')}</dd></div>
       <div><dt>But</dt><dd>{a.price}</dd></div>
-      <div><dt>Stronger</dt><dd>{a.grows}</dd></div>
+      <div><dt>Level goes up</dt><dd>{a.grows}</dd></div>
     </dl>
   );
 }

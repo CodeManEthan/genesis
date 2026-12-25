@@ -128,19 +128,21 @@ export interface Land {
 
 /* ---- people ---- */
 export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export type Trait = (typeof TRAITS)[number]; // one each, for life
-export const JOBS = ['forager', 'hunter', 'fisher', 'builder'] as const; export type Job = (typeof JOBS)[number]; // add at the end only
+export const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader'] as const; export type Job = (typeof JOBS)[number]; // add at the end only. On the screen the forager is a farmer
+/** The kinds of work a town shares out. Leading is none of them: nobody is short of it, and nobody waits to be found who does it. */
+export const TRADES = ['forager', 'hunter', 'fisher', 'builder'] as const satisfies readonly Job[]; export type Trade = (typeof TRADES)[number];
 export type Tool = 'spear' | 'bow' | 'axe'; // what a belt holds: add at the end only
 /** One tool: how good it is, 1 stone and 2 iron, and how many uses are left in it. */
 export interface Made { what: Tool; level: 1 | 2; left: number }
-export type Level = 0 | 1 | 2; // at a job: beginner, good, master
+export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; // at a skill, and of a personality. Past 5 in a skill only with the profession that goes with it; 10 is a master
 export type Grade = 'rough' | 'sound' | 'fine'; // how well a thing is made, in its `n.grade`. Fine: only a master makes these
 export interface Person {
   id: PersonId; name: string; born: number; // the day, below zero for the first ones
   look: number; // a seed for `townLooks`; it never says anything about rank or who is being controlled
-  trait: Trait; traitPoints: number; // 0 to 100; level 2 from 24, 3 from 60
-  practice: Partial<Record<Job, number>>; // 0 to 384; good from 48, master from 288. Their job is `aim`, else the highest
+  trait: Trait; traitPoints: number; // 0 to 100; the level is in `traitLevel` of the core
+  practice: Partial<Record<Job, number>>; // 0 to 480 points; the level is in jobs/table.ts. Without the profession nobody has more than 48
   today: Partial<Record<Job, number>>; // ticks at each job since dawn. The core counts them and clears them after dawn
-  aim: Job | null; // the job they were asked to take up
+  aim: Job | null; // what the player set. From 48 points in it on it is their profession, before that a wish. Nobody else ever sets it
   town: TownId; land: LandId; u: number; v: number; // grains. Somebody in the ranks of a squad is where `placeOf` says
   health: number; // 0 to 10. 6 or less is slow, 2 or less is down
   hunger: 0 | 1 | 2 | 3 | 4; // days of food they are behind. Every one makes them slower; from 3 on it costs health
@@ -179,7 +181,11 @@ export interface Act {
   data?: number; // whatever the part needs: a direction, a count
   own?: 1; // everybody does their own: resting, tying a torch. Left out, people on the same `on` share the work
   trade?: Job; // which job it is practice at
+  worth?: number; // ticks of practice it counts for when it is finished, in place of those it took
 }
+
+/** Ticks of practice for what is over quickly: a tree felled, one planted, a throw at a deer, which is what a hunt that nobody sees takes. */
+export const WORTH = { tree: 400, planted: 300, throw: 2400 } as const;
 
 /* ---- squads: a leader and the people who follow ---- */
 /** One order for all of them. `follow` is behind the leader, wherever they go. */
@@ -377,7 +383,7 @@ export declare function carries(w: World, p: Person, what?: Good): number; // th
 export declare function tables(w: World, p: Person): Goods[]; // whose loads they may eat from where they are, first to last
 export declare function byHand(w: World, p: Person, x: Cell, at: Cell): boolean; // within 3.4 cells, and on the same bank
 export declare function still(w: World, p: Person): boolean; // on a trip with `waits`, closed, past its next morning: nothing passes for them
-export declare function traitLevel(p: Person): 1 | 2 | 3; export declare function ranked(w: World, p: Person): boolean; // in the ranks of a squad
+export declare function traitLevel(p: Person): Level; export declare function ranked(w: World, p: Person): boolean; // in the ranks of a squad
 export declare function lineOf(w: World, land: LandId): [q: Squad, front: Squad | null][]; // the squads of a land, each with the one it walks behind
 export declare function slotOf(w: World, q: Squad, who: PersonId): Cell; export declare function toll(w: World, q: Squad, n: number, what: string): PersonId[]; // on whom n blows fall
 export declare function goalOf(w: World, parts: readonly Part[]): Goal | null; // the story's next step
@@ -424,7 +430,7 @@ Whatever changes a `way`, a `shut` or a `bars` first stands everybody who is wal
 | | Walking | Working |
 | --- | --- | --- |
 | Something in the arms | 75 | |
-| Adventurous, by level | 110, 115, 120 | |
+| Adventurous, by level | 110 to 120 | |
 | Dark, and no light on them | 60 | 40 |
 | Dark, in light | 90 | 80 |
 | Worn, or health 6 or less | 85 | 70 |
@@ -515,7 +521,7 @@ Each part may answer `goal` with one step: a line, a land and a cell. `goalOf` t
 
 ### Traits, jobs and levels
 
-One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger slows the hardy less. A job is a different thing: it is the one they were asked to take up, `aim`, else whatever they have most `practice` in. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as good at everything and what they make is sound.
+One trait each, for life, set by whoever sends `join`. Its level comes from `traitPoints`. The core knows three things of them: the adventurous walk faster and lose 1 more by every hurt, and hunger slows the hardy less. A skill is a different thing: it has levels too, 1 to 10, from `practice`, and one of them can be their profession, `aim`, which only the player sets. The core counts `Person.today`, the ticks at each job since dawn, from `Act.trade` and `Plan.trade`, or what an act is `worth` when it is finished, and clears it after dawn. The `traits` and `jobs` parts do the rest. Until `jobs` lands everybody counts as level 5 in everything and what they make is sound.
 
 ### Danger
 
@@ -731,14 +737,14 @@ export interface Offers { // src/game/offers.ts                                 
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near // the nearest light of 7 cells or more within 40
   homes: { beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; atWork(w: World, town: TownId): readonly Thing[] }; // beds counted off Thing.beds; is their first step `sleep`; every mark of the town
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods; can(w: World, town: TownId, what: Good): boolean }; // read off Town.keeps and the store; true
-  lead: { mayLead(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // false; false. keepsUp: do not send them to bed. Who follows whom is in World.squads
+  lead: { mayLead(w: World, who: PersonId): boolean; room(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean; most(w: World, who: PersonId): number }; // false; false; false; 1. room: can one more go with them; most: how many can; keepsUp: do not send them to bed. Who follows whom is in World.squads
   boar: { minds(w: World, land: LandId, c: Cell): boolean; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: Mode): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the cells to go by, null when no way leads round it     // false; [to]; false
   wolves: { roam(w: World, land: LandId): boolean }; // are there any left to fear     // false
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' }; // all well; 'holds'
   food: { fields(w: World, town: TownId): Thing[] }; // none
-  traits: { level(w: World, who: PersonId): 1 | 2 | 3; again(w: World, who: PersonId): boolean }; // read off traitPoints
+  traits: { level(w: World, who: PersonId): Level; again(w: World, who: PersonId): boolean }; // read off traitPoints
   trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null }; // whoever has that `trip`; what they carry and what they eat in a day, in meals; 'fair'; null: homes' own table holds
-  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // 1, null, 'sound'. makes: null is "cannot"
+  jobs: { level(w: World, who: PersonId, job: Job): Level; is(w: World, who: PersonId, job: Job): boolean; profession(w: World, who: PersonId): Job | null; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // 5, true, null, null, false, 'sound'. makes: null is "cannot"
 }
 export declare const offers: Offers;
 ```
