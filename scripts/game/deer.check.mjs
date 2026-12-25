@@ -53,10 +53,10 @@ const wear = (how, hand = 'spear') => (seed) => {
 const POINTS = [0, 6, 16, 30, 48, 100, 170, 260, 365, 480]; const hunter = (level) => ({ aim: level > 4 ? 'hunter' : null, practice: { hunter: POINTS[level - 1] } });
 /** What is held, at which level, and how many of a hundred throws hit. */
 const ARMS = [['1', 'spear', 1, 60], ['5', 'spear', 5, 80], ['10', 'spear', 10, 95], ['bow 1', 'bow', 1, 75], ['bow 5', 'bow', 5, 90], ['bow 10', 'bow', 10, 98]];
-/** Two meat of one deer, three from the fifth level, four at the tenth, and one hide: thrown at, and in a hunt nobody saw. What the arms do not hold lies there. */
+/** Two meat of one deer, three for a hunter, whose profession it is, four at the tenth level, and one hide: thrown at, and in a hunt nobody saw. What the arms do not hold lies there. */
 const meat = (seed) => {
-  for (const [level, want] of [[1, 2], [4, 2], [5, 3], [9, 3], [10, 4]]) for (const how of ['throw', 'hunt']) {
-    const p = new Play(seed); let got = null; for (let k = 0; k < 30 && !got; k++) { const x = facing(p, 4); if (!x) return { none: 1 }; p.set(p.a, hunter(level)); const was = [all(p, 'meat'), all(p, 'hide')]; if (how === 'throw') { const o = p.offer('deer/throw'); if (!o) { p.run(200); continue; } p.press(o); } else { p.watch(false).set(p.a, { by: null, plan: null }); G.apply(p.w, 'hands', G.PARTS.hands.part.done(p.w, p.p(p.a), { kind: 'hands/hunt', on: x.id, need: 1 }), p.bag); } const n = [all(p, 'meat') - was[0], all(p, 'hide') - was[1]]; if (n[0]) got = n; else p.run(300); }
+  for (const [level, want, aim] of [[1, 2, null], [4, 2, 'hunter'], [5, 2, null], [5, 3, 'hunter'], [9, 3, 'hunter'], [10, 4, 'hunter']]) for (const how of ['throw', 'hunt']) {
+    const p = new Play(seed); let got = null; for (let k = 0; k < 30 && !got; k++) { const x = facing(p, 4); if (!x) return { none: 1 }; p.set(p.a, { ...hunter(level), aim }); const was = [all(p, 'meat'), all(p, 'hide')]; if (how === 'throw') { const o = p.offer('deer/throw'); if (!o) { p.run(200); continue; } p.press(o); } else { p.watch(false).set(p.a, { by: null, plan: null }); G.apply(p.w, 'hands', G.PARTS.hands.part.done(p.w, p.p(p.a), { kind: 'hands/hunt', on: x.id, need: 1 }), p.bag); } const n = [all(p, 'meat') - was[0], all(p, 'hide') - was[1]]; if (n[0]) got = n; else p.run(300); }
     if (!got) return { bad: `${how} at level ${level}: never a hit` }; if (got[0] !== want || got[1] !== 1) return { bad: `${how} at level ${level}: ${got[0]} meat and ${got[1]} hide` }; const s = p.sums(); if (s.length) return { bad: `the sum of ${s}` };
   } return {};
 };
