@@ -2171,3 +2171,25 @@ Eight pictures are in `pictures/skills/`. `node scripts/game/skills-by-hand.mjs 
 | `wave-2`, `words`, `tidy`, `hand`, `whole` | The question who leads, two levels, the draught | None of these; ten levels and each profession | The same |
 | `page`, the numbers belong to the list that is open | 1 alone | J and 1 to 6; 5 and 7 do nothing on somebody hardy | A wrong or covered button |
 | `jobs`, by touch and by keys | A trade and a master | The new card, with one choice more | A button that does not do what it says |
+
+### How fast it is with them
+
+Before and after, in turn on the same machine, the middle of three runs, 5,000 people in 50 towns:
+
+| | Before | After | Limit |
+| --- | --- | --- | --- |
+| A second near, half and 95 in 100 | 5.8 and 24 ms | 5.4 and 24 ms | 4 and 15 |
+| A night closed, 36 hours | 2,012 ms | 2,131 ms | 2,500 |
+| 500 in one spot by day, 99 in 100 (nine runs) | 3.5 ms | 3.5 ms | 4 |
+| A crowd of 100 by day, 99 in 100 (nine runs) | 3.8 ms | 3.7 ms | 4 |
+| Pictures a second with 500 at night, 390 x 844 | 45.5 | 46.6 | 30 |
+
+- The two crowds by day lie so near their limit that one run in three or four is over it, before and after. Three runs once gave 4.0 before and 4.5 after for the 500, and 4.1 and 4.6 for the 100, so those rows were measured nine times.
+- **The hours beside somebody better were one list for all lands.** It was copied for every land at every hour, and a closed night took 2,578 ms. They are kept by land now.
+- With the processor slowed four times no crowd by night reaches 30 pictures a second, before (5 to 8) or after (6 to 9).
+
+### Open
+
+- Among thirty people set by the player, 9 of 29 come to level 5 within 24 days when the town is reckoned from far, and 15 of 29 near by. Whoever does what is needed changes trades and learns each more slowly.
+- In a town of thirty with everybody set, 4.8 hunt in a week on the average, and in the lowest week 2.
+- When a leader dies and the next in line has no practice, only as many as that level allows come along the next morning. It follows from the rules, and no line says why.
