@@ -18,7 +18,7 @@ Danger is fair. By themselves people keep out of it, sent or not. They only go i
 
 [What was only done by hand, and who does it now](acts.md) · [What was tried, with numbers](trials.md)
 
-Code is named by file and line at `9912cee`. **Tried** means that it was measured, and is in the trials. Everything else is a pick, to be tested while it is built. The skills are on `claude/genesis-skills`, looked at while they were half done; what changes with them is in section 10.
+Code is named by file and line at `9912cee`. **Tried** means that it was measured, and is in the trials. Everything else is a pick, to be tested while it is built. The skills are on `claude/genesis-skills`, looked at again at `c9c653f`, where they are still being built; what changes with them is in section 10.
 
 ## What the game does today
 
@@ -83,6 +83,7 @@ A **hunt** follows its animal out of the area, on that bank, until it is got or 
 | Food | Not eaten today (`ate`), and at 15 o'clock nothing to eat in the arms or within 14 cells, or `hunger` 1 or more: home to eat, if there is food; else berries where they are | `lead` gives the walk, `life` the meal |
 | Water | Once a day, as everybody | `homes` |
 | Dark, on a bank that is quiet | Home, by the reckoning `lead` has for squads today (`dusk`, `:444`): `rests` is 1 until 6, and until then `lead` gives them nothing, so nobody walks to and fro. No dry way home: they stay, and see to a fire as below | `lead` |
+| **Dark, for the adventurous from level 5 on** | On the way to a place they were sent to, they walk on through the night, and so does the group they lead. Section 5 | `lead` |
 | **Dark, where wolves roam** (`threatens`) | They are back over the water by 17, wading if there is no other way: wet for 800 ticks by day, so dry before dark. Only "Stay here", or a job with hearts that needs the dark, keeps them there at night. **This needs a reckoning of its own**: `dusk` and `homeward` know no way through water (`shelter` asks `river.dry`, `lead/rules.ts:333`). It is a way that may use the shallows, all but one load laid down first, or the raft when it lies on their side | `lead` |
 | A night outside | Sticks from 15 on and their own fire burning by 18:45. `night/rules.ts:287` cannot do it: it leaves out whoever has a plan of `lead`, whoever is in a squad, and every town with beds. So `lead` gives the sticks and the fire itself, as it gives the way home | `lead` |
 | Cold, wet | To the nearest fire or roof, as everybody | `night` |
@@ -144,7 +145,7 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 | **Tap a place in another land** | As the ground | They go, and stay until told otherwise |
 | **Tap where it is dangerous** | As the ground | Does **not** send them. The choices open as with a hold, so that the price is seen. The boar's ground has a clear edge while somebody is picked: the fresh player walked over it three times without knowing |
 | **Hold, 400 ms** | On land: "Build here", which opens the plan at that spot. On a person: picks them, and their card opens. On a thing: its card | A small list opens there: at most four choices, the rest behind "More" |
-| **Hold a person** | Their card | "Go along with Ash", "Take Ash along", "Bring them home" when Ash is down. Until the two have met: "Go to Ash". Anybody can take one along, a leader as many as they can lead |
+| **Hold a person** | Their card | "Go along with Ash", "Take Ash along", "Bring them home" when Ash is down. Until the two have met: "Go to Ash". Anybody can take as many along as their level gives, section 9 |
 | **Hold empty land** | "Build here" | "Go there", "Light a fire", "Plant a tree", "Build here" |
 | **Drag** | Moves the view | The same. A drag never tells anybody anything |
 | **Two fingers** | Closer and further | The same |
@@ -228,12 +229,14 @@ Each part owes a reason instead of silence for its own things: deer, boar, den, 
 | **Boar** | Goes round his ground, as now | A plain tap on his ground opens the choices. A way that leads over it goes round (`boar.round`), else stops on the grass (`boar.before`). A job on it has hearts |
 | **A fight** | Never | "Fight him", 4 thrusts (`HITS`). The part leads them as `hunts` leads a hunter to a deer: in, stand by a tree, step behind it as he scrapes, thrust while he is dizzy. Whether they step aside in time goes by their level as a hunter, through `pickOf` |
 | **Wolves** | Not on that bank in the dark, as now. At a growl to light or roof | The same: back over the water by 17. Only "Stay here" spends a night there, and it has hearts. Smoke and hunt: with hearts, only with enough people, as now |
-| **Dark** | Home, a torch, or a fire. As now | Home, by `lead`'s own reckoning (section 1). A plain tap sends nobody through the dark. The one job that needs it, shutting the den, has hearts and waits for the dark by a fire |
+| **Dark** | Home, a torch, or a fire. As now | Home, by `lead`'s own reckoning (section 1). A plain tap sends nobody through the dark but the adventurous from level 5 on, see below. The one job that needs it, shutting the den, has hearts and waits for the dark by a fire |
 | **Cold, wet** | To a fire. As now | The same. They cross water by day only, once out and once back, unless a step says otherwise |
 | **Hunger** | Eats at home | Goes home for it, section 1 |
 | **Down** | The nearest free person fetches them | The same, and that person may be one with a flag, who comes back to it. No game ends with one person: only their order does |
 
 **What a fight costs.** One charge takes 1 to 3 (`costs`, `boar/rules.ts:73`: 1, one more when worn, one more for the adventurous). `hearts` is the smaller of four charges and what leaves them 3, in whole charges. The part keeps to it: **they break off while he is dizzy or stands, before the charge that would cost more than was shown.** Then they go home. Whoever cannot afford one charge gets the button in grey: "Ash has to get well first." So a fight can hurt and cannot kill.
+
+**The adventurous go on through the night.** From level 5 on (`goesFar` in the skills) they do not turn round at dusk while the step they are at is a plain "go there", and they set out at night as well when they are told to; the group they lead goes with them. Whoever sends them can see it beforehand: the strip says "Goes on through the night" when the way will last past dusk, or it is dark already. They tie a torch first when they have a stick. Once they are there it is over, and dusk is for them as for everybody. Where their way or its end lies on the wolves' bank after 17, the tap opens the choice that says what can happen there, as for anybody. The skills know such a walk by a plan of `hands` with `hands/tap` (`pressesOn`, `core.ts:450` there). A tap is a plan of `lead` here, so it is asked like this instead: a `Stand` whose first step has no `act`, and `goesFar`. Four places ask it: `dusk` in `lead`, which then leaves them alone; `keepsUp`, which has to know a `Stand` of one; the choice of who sits up in `night` (`sitters`, `night/rules.ts:358` there), which knows only `pressesOn`; and the core, when it asks for a tap at night whether it waits until 6. `presses`, the same rule for a squad, reads the step in place of the order `go`.
 
 **It can be called off.** A tap on safe ground, or "Back to daily routine", and they leave his ground at once. A charge already under way still counts, and is within the price.
 
@@ -276,7 +279,7 @@ All of it, one row each, with who does it now and how it is told: [acts.md](acts
 ## 9. Leaders and squads
 
 - **The same finger, the same entry, the same `Stand`.** Tap a leader, their banner in the wide view, or anybody who is out with them, then the ground or a choice. All go. **A group without an order is no group to the finger:** then a tap on Ash picks Ash, and a tap on the leader picks the leader with all of them. The strip says "Wren and 11 others". A leader is told nothing differently, and that is the whole of it.
-- **Two people are a group for one order.** Anybody can take one along ("Take Ash along"), and when that order ends the two are on their own again. More need a leader, and how many goes by `lead`'s own rule. The strip of a leader has "Take more along" (`lead/raise`).
+- **Two people are a group for one order.** Anybody can take one along ("Take Ash along"), and when that order ends the two are on their own again. With the skills anybody can lead up to five by level 5, one more for each level, and the charismatic one to three more; beyond that it takes the profession. The strip of whoever has that has "Take more along" (`lead/raise`).
 - The group walks as one, and on arriving each works round the spot. "Hold" in the ranks goes: standing in rows was for waiting.
 - **One of them alone.** The strip of a group has "Only Ash" for the one that was tapped. What is told then is for Ash, with a flag of their own. When that order ends, Ash goes back to the group: `Stand.back` says whose it is. (`with` is taken: `call` and `passOn` read it as the leader above this one, `lead/rules.ts:360`, `:379`.) "On their own again" on Ash's card is for good.
 - **In the morning** the order ends as for one person, and a leader's group stays a group: `do` is `none`, everybody has their daily routine, and the next order calls them together. With "Stay here" the leader calls them at 6, as today.
@@ -343,11 +346,13 @@ Each step leaves a whole game that is played before the next.
 
 **If the skills land first,** which is likely, this is built on them and gets smaller:
 
-- Their `lead` has no question and no list of leaders, and `Stand` is all that is in its slice. How many go along is by level, 1 at level 1, so "anybody can take one along" is already their rule.
+- Their `lead` has no question and no list of leaders, and `Stand` is all that is in its slice. How many go along is by level: 1 at level 1, 5 at level 5, 59 at level 10 (`LEADS`), and 1 to 3 more for the charismatic. Without the profession nobody gets past level 5. Only the charismatic can take it, and only with it are there `lead/raise`, `lead/send` and leaders over leaders. The gift of section 4 can make sure that one of the two is charismatic.
 - "Own work" asks `jobs.jobOf`: what the player set, else what the town has given them for now. Whether it was the player's word is `jobs.asked`.
-- Stepping aside and hunting go by levels 1 to 10.
-- `pressesOn` lets the adventurous walk on through the dark after a tap on the ground, and knows it by a plan of `hands` with `hands/tap`. A tap is a plan of `lead` then, and this does **not** carry over: nobody walks into the night without a button that shows its price, and the player could not see why one comes home and the other does not. It goes, and `goesFar` stays.
-- `jobs/aim` loses its steered sender there or here. Their upgrade of old saves runs first, and ours after it.
+- Hunting goes by levels 1 to 10: a spear hits in 60 to 95 of 100, a bow in 75 to 98. For the boar there is only one step so far: whoever has a spear and hunting at level 5 or more takes 1 off one charge in each fight (`turned`). **Stepping aside by level is nowhere yet, and is built in step 1c.**
+- There is no waking draught any more. Whoever is down is carried to a bed or a fire, or fed where they lie.
+- "Master" is the profession and level 10. Bow and boat take the profession and level 5 (hunter, fisher); net, well, long house and the stone bridge take level 10. Raft, house and cart anybody makes, roughly.
+- `pressesOn` lets the adventurous from level 5 on walk on through the dark after a tap on the ground. **It stays,** and only what it is known by changes, since a tap is a plan of `lead` then: section 5. Its row in the checks is so far only one for squads.
+- `jobs/aim` still asks for a steered sender there (`jobs/rules.ts:299`), and loses it here. Their upgrade of old saves runs first, and ours after it.
 
 If this lands first, the skills find the same functions, and only `lead/rules.ts` and its card meet in both. The question in `lead` then stays until they come, since who may lead hangs on it.
 

@@ -55,7 +55,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | **River** | | |
 | Fell the tall tree across the narrows | Only who is told | Hold on that tree: "Fell it across" |
 | Drag a trunk to the water, roll it off again | Only who is told | Hold on the trunk |
-| Begin a raft or a bridge | Only who is told. Others carry on alone, as now | Hold on the landing: "Tie a raft". On the narrows: "Build a bridge", grey for want of a master |
+| Begin a raft or a bridge | Only who is told. Others carry on alone, as now | Hold on the landing: "Tie a raft". On the narrows: "Build a bridge", grey for want of a builder at level 10 |
 | Ride the raft, row the boat | Only who is told | Hold on the raft or the boat: "Ride over". The next tap or step says where to. No way that people look for knows a raft (`river` moves them), and it stays so: a tap on the other bank means wading or a dry way. Whoever has an order is not kept waiting for two hours on the other side (`river/rules.ts:255`, `:266`), and nobody with an order is taken along by chance (`goers`, `:105-114`). The raft they came by is their way back, and nobody else takes it over until they are home: on a day of high water nobody could wade |
 | Cut withies, `river/withies` | A step of the raft | Nothing to press |
 | Lay down what is in the arms before wading, `river/lay-down` | A step before wading, when it is more than one load | Nothing to press |
@@ -65,14 +65,15 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | Ask somebody who waits to be found, and give them what they want | Only who is told | Hold on them: "Talk to them". Then "Bring what they want": fetches it, or gathers it, and gives it |
 | Tell a child whom to go with | Nobody. Children go with a parent | **Goes.** `family/with` was three taps for something nobody missed |
 | Carry somebody home who is down, feed them | Alone, whoever is free is nearest. Told as well, by anybody | Hold on whoever lies there: "Bring them home" |
-| The waking draught | A master alone, when somebody is down and they have the food | Nothing to press |
-| Take somebody along, send them home, go with another leader | Who is told | Hold on the other person: "Take Ash along" or "Go along with Ash". Card: "On their own again" |
+| The waking draught | Nobody. **Goes** with the skills | |
+| Take somebody along, send them home, go with another leader | Who is told, as many as their level gives | Hold on the other person: "Take Ash along" or "Go along with Ash". Card: "On their own again" |
 | Take many along, `lead/raise` | A leader who is told | The strip of a leader: "Take more along" |
-| Say that somebody may lead, `lead/yes`, `not-yet`, `no-more` | The player | With the skills it is a profession like any other, set on the card. Until they are in, the question stays as it is |
-| Say what somebody becomes | The player | Card. `jobs/aim` no longer asks for somebody steered |
-| **What only a master makes** | | |
-| Bow, net, boat | A master, told | Card of the master: "Make a bow". Net and boat: hold on the water's edge |
-| Well, long house | A master, from a mark | Plan. Grey without one |
+| Say that somebody may lead, `lead/yes`, `not-yet`, `no-more` | The player | With the skills it is a profession, set on the card, for the charismatic only; anybody leads up to five without it. Until they are in, the question stays as it is |
+| Say what somebody becomes | The player | Card. Below level 5 it is a wish, from then on it counts. `jobs/aim` stops asking for somebody steered, which it still does on the skills branch |
+| **What takes a profession** | | Levels as in the skills |
+| Bow, boat | Told: a hunter from level 5 on, a fisher from level 5 on. Anybody may use them | "Make" in the strip: "Bow". Boat: hold on the water's edge |
+| Net | A fisher at level 10, told | Hold on the water's edge |
+| Well, long house | A builder at level 10, from a mark | Plan. Grey without one |
 | Make a rough thing sound | Alone, builders | |
 | **Homes and town** | | |
 | Mark, take a mark away, take something down | The player; whoever is free does the work | Plan, where basket and cart are now pieces of the row as well. `homes/mark`, `clear` and `take-away` go as buttons |
