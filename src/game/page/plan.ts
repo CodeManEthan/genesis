@@ -24,11 +24,13 @@ const beside = (a: Cell, b: Cell): boolean => Math.abs(col(a) - col(b)) + Math.a
 const LOOP = 8; // cells: from so long on a fence that comes back to where it began is closed there, and not cut back to nothing
 
 export function makePlan(w: World, land: LandId, by: PlayerId) {
-  let put: readonly Drawn[] = []; let first: readonly Mine[] = []; const away = new Set<ThingId>(), keep = new Set<ThingId>(); let next = 1; let held: Held | null = null; let known: Checked | null = null;
+  let put: readonly Drawn[] = []; let first: readonly Mine[] = []; const away = new Set<ThingId>(), keep = new Set<ThingId>(); let next = 1; let held: Held | null = null; let known: Checked | null = null; let last: { of: Held; end: Checked } | null = null;
   const piece = (d: Drawn): Piece => (isRun(d.what) ? { what: d.what, cells: [...(d.cells ?? [])] } : { what: d.what, at: d.at });
   const begun = (l: readonly Drawn[]): Begun => l.reduce((b, d) => homes.withPiece(b, piece(d)), homes.planOn(w, by, land, [...away], [...keep]));
   /** With the piece in the hand in it, once that has a place. */
-  const all = (): Checked => known ??= homes.planEnd(held ? held.now ?? held.on : begun(put));
+  const all = (): Checked => { if (!known) { known = homes.planEnd(held ? held.now ?? held.on : begun(put)); last = held?.now ? { of: held, end: known } : null; } return known; };
+  /** The same while a line goes on under a finger, without asking anew what is closed and where the gates are: those are as they were a few cells ago. Null when nothing was asked yet. */
+  function nearly(): readonly Fit[] | null { const h = held; const f = h?.fit; if (!h || !f || known || last?.of !== h) return null; const was = last.end.fits[h.on.put.length]; const l = h.d.cells; if (!was || !l) return null; const { ends: _, ...rest } = f; void _; return [...last.end.fits.slice(0, h.on.put.length), f.no ? f : { ...rest, gates: was.gates.filter((c) => l.includes(c)), ...(was.shut === undefined ? {} : { shut: was.shut }), ...(was.shut === null ? { ends: [l[0], l[l.length - 1]] as const } : {}) }]; }
   const fitOf = (d: Drawn): Fit | null => all().fits[held ? (d === held.d ? held.on.put.length : put.indexOf(d)) : put.indexOf(d)] ?? null;
 
   /* ---- what is there already ---- */
@@ -113,8 +115,8 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   return {
     marks, world: w, land, make, lift, to, begin, endBy, extend, anchor, drop, back, step, take, stay, lead, takes, has, entry, all, pickable, parts, stateOf, gone, goingDown, whatOf, thing, order,
     held: () => held, drawn: (): readonly Drawn[] => put, find: (key: number): Drawn | undefined => (held?.d.key === key ? held.d : put.find((d) => d.key === key)),
-    /** Everything drawn, the piece in the hand last. `whole`: with its gates and what it closes, which takes the whole plan. */
-    shown(): Shown[] { const rank = order(); const of = (d: Drawn): number => rank.indexOf(d.key) + 1; const { fits } = all(); return [...put.map((d, i) => ({ d, fit: fits[i] ?? null, held: false, first: of(d), stuck: null })), ...(held ? [{ d: held.d, fit: fits[put.length] ?? held.fit, held: true, first: of(held.d), stuck: held.stuck }] : [])]; },
+    /** Everything drawn, the piece in the hand last. `soon`: it is asked again in a moment, and what the whole plan has to be gone through for may be a little old. */
+    shown(soon = false): Shown[] { const rank = order(); const of = (d: Drawn): number => rank.indexOf(d.key) + 1; const fits = (soon && nearly()) || all().fits; return [...put.map((d, i) => ({ d, fit: fits[i] ?? null, held: false, first: of(d), stuck: null })), ...(held ? [{ d: held.d, fit: fits[put.length] ?? held.fit, held: true, first: of(held.d), stuck: held.stuck }] : [])]; },
     fitOf: (key: number): Fit | null => { if (held?.d.key === key) return held.fit; const d = put.find((x) => x.key === key); return d ? fitOf(d) : null; },
   };
 }

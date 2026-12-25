@@ -22,7 +22,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   const [, again] = useReducer((n: number) => n + 1, 0); const plan = useMemo(() => makePlan(s.w, land, 'u1'), [s, land]);
   const tool = useRef<Tool | null>(null), picked = useRef<Mine | null>(null), hand = useRef<Hand | null>(null), byKeys = useRef(false), over = useRef(false); const fingers = useRef(new Map<number, Px>()); const pinch = useRef<{ wide: number; mid: Px } | null>(null);
   const root = useRef<HTMLDivElement>(null), string = useRef<SVGLineElement>(null), tag = useRef<HTMLParagraphElement>(null), foot = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null); const shown = useRef<Shown[]>([]); const painted = useRef<{ of: Shown[] | null; l: ReturnType<typeof paintPlan> }>({ of: null, l: [] }); 
-  const change = (): void => { e.touch(); again(); };
+  const change = (): void => { e.touch(); late.current = { moved: false, soon: false, n: 0 }; again(); }; const late = useRef({ moved: false, soon: false, n: 0 }); // `moved`: under a finger what is seen is made anew once for each picture, however often the finger is heard of; `soon`: the last time not all of it was
 
   /* ---- between the screen and the ground ---- */
   const ground = ([x, y]: Px): Px => { const c = e.cam(); return [c.cx + x / c.zoom, c.cy + y / c.zoom]; }; const cell = (p: Px): Cell => cellAt(...ground(p));
@@ -53,7 +53,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   const tapAt = (p: Px): Mine | null => { const l = around(p); if (!l.length) return null; const own = l.filter((o, i) => !i || o.far * e.cam().zoom < 12); const i = own.findIndex((o) => o.m === picked.current); return own[(i + 1) % own.length].m; };
 
   /* ---- a hand on the ground ---- */
-  const follow = (h: Hand): void => { if (plan.to(cell(tip(h)))) change(); };
+  const follow = (h: Hand): void => { if (plan.to(cell(tip(h)))) { e.touch(); late.current.moved = true; } };
   function grab(h: Hand): void { // what a finger that has begun to move takes hold of
     const { key } = h; const d = key === null ? undefined : plan.find(key); if (!d) { h.does = 'looks'; return; } h.does = 'moves'; const from: Px = [h.x0, h.y0]; const set = (c: Cell): void => { const [x, y] = screen(cellPx(c)); h.off = [x - from[0], y - from[1]]; };
     const end = isRun(d.what) ? plan.endBy(d.what, cell(from), near()) : null; if (end && end.key === key) { set(end.at); plan.extend(key!, end.back); } else if (d.at !== undefined) { set(d.at); plan.lift(key!); } else { const c = d.cells!.reduce((a, b) => (far(cellPx(b), ground(from)) < far(cellPx(a), ground(from)) ? b : a)); set(c); plan.lift(key!, c); } picked.current = key; change();
@@ -125,7 +125,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
 
   /* ---- each picture ---- */
   function drawn(cam: { zoom: number }, dt: number): void {
-    const h = hand.current; const r = root.current; if (!r) return; const drags = !!h && (h.does === 'draws' || h.does === 'moves') && !!plan.held();
+    const l = late.current; l.n++; if (l.moved || (l.soon && l.n >= 8)) { l.soon = l.n < 8; if (!l.soon) l.n = 0; l.moved = false; again(); } const h = hand.current; const r = root.current; if (!r) return; const drags = !!h && (h.does === 'draws' || h.does === 'moves') && !!plan.held();
     if (drags && (h.moved || h.does === 'draws')) { /* at the edge the view goes along */ const [x, y] = tip(h); const w = r.clientWidth; const dx = x < EDGE ? 1 : x > w - EDGE ? -1 : 0, dy = y < top() + 12 ? 1 : h.out && h.moved && h.y > bottom() - EDGE && !inRow(h) ? -1 : 0; if (h.y < bottom() - EDGE - 8) h.out = true; if ((dx || dy) && h.moved) { e.pull(dx * PULL * dt, dy * PULL * dt); follow(h); } }
     const line = string.current; const a = spot(); if (line) { const on = drags && h.lift > 0 && !!a; line.style.display = on ? '' : 'none'; if (on) { const [x, y] = screen(a); line.setAttribute('x1', String(x)); line.setAttribute('y1', String(y)); line.setAttribute('x2', String(h.x)); line.setAttribute('y2', String(h.y)); } }
     const t = tag.current; if (t) { if (!a || !t.textContent) t.style.visibility = 'hidden'; else { const [x, y] = screen(a); const m = picked.current; const d = plan.held()?.d ?? (typeof m === 'number' ? plan.find(m) : undefined); const high = (d ? HIGH_UP[d.what] : 40) * cam.zoom + 10; const half = t.offsetWidth / 2, w = r.clientWidth; t.style.transform = `translate(${Math.round(Math.max(8, Math.min(w - 8 - half * 2, x - half)))}px, ${Math.round(Math.max(top() + 6, y - high - t.offsetHeight))}px)`; t.style.visibility = 'visible'; } }
@@ -138,7 +138,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   const rolled = useRef(0);
 
   /* ---- what is written ---- */
-  const list = shown.current = plan.shown(); const m = picked.current; const held = plan.held(); const own = held ? list[list.length - 1] : typeof m === 'number' ? list.find((x) => x.d.key === m) : undefined;
+  const list = shown.current = plan.shown(late.current.soon); const m = picked.current; const held = plan.held(); const own = held ? list[list.length - 1] : typeof m === 'number' ? list.find((x) => x.d.key === m) : undefined;
   const why: Say | null = held?.stuck ? held.stuck.why : own?.fit?.no ?? null; const gap = own?.d.what === 'fence' && !why && !held?.stuck && !!own.fit && own.fit.shut === null && (own.d.cells?.length ?? 0) > 2;
   const word = held?.stuck && !why ? PLAN.round : why ? words(why) : gap ? PLAN.gap : ''; const red = !!why || !!held?.stuck; const drags = !!hand.current && !!held; const state = typeof m === 'string' ? plan.stateOf(m) : null; const thing = typeof m === 'string' ? plan.thing(m) : undefined;
   const name = own ? (own.fit?.cost.stone ? PLAN.built.stone : PLAN.names[own.d.what]) : thing ? PLAN.built[plan.whatOf(thing)] : ''; const takes = plan.takes(); const p = steered(s.w)[0]; const town = p && (p.stays ?? p.town); const t = tool.current; const leads = m !== null && plan.order()[0] === m;

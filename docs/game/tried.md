@@ -2089,6 +2089,10 @@ Another reader tried what had been repaired on up to 160 valleys, with random pl
 | A plan that puts first what does not exist stopped people on their way | it does nothing |
 | The axe in the hand of whoever is played counted for a road through trees | only that of somebody who works by themselves, or in a store |
 
+### Pictures a second while the plan is drawn
+
+With forty pieces on the plan and twelve people at 390 x 844, the processor slowed four times, a fence under the finger came to 33 pictures a second. What is seen is now made anew once for each picture and not each time the finger is heard of; where the gates are and what is closed is asked every eighth picture and as soon as the finger rests; a road or a fence in the hand shows its cells and gets its look when it is let go. Middle of six counts: a piece 54, a road 55, a fence 52. The same view with the game going on: 54 with the same finger on it, 59 with none.
+
 ### Rows that were changed for the plan
 
 | Row | Before | Now | It still catches |
