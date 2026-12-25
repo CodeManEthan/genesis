@@ -130,7 +130,7 @@ function felled(w: World, land: LandId): Set<number> { const l = w.lands[land].f
 /** The cells with berries within six cells of a spot and on its bank, the nearest first. Not those the boar minds about. */
 function bushesBy(w: World, land: LandId, c: Cell): Cell[] {
   const g = gridOf(w, land).ground; const u = c % WIDE; const v = Math.floor(c / WIDE); const l: Cell[] = [];
-  for (let dv = -6; dv <= 6; dv++) for (let du = -6; du <= 6; du++) { if (du * du + dv * dv > BUSHES || u + du < 0 || u + du >= WIDE || v + dv < 0 || v + dv >= HIGH) continue; const x = c + dv * WIDE + du; if (g[x] === 'w' && openAt(w, land, x) && same(w, land, x, c) && !others.boar.minds(w, land, x)) l.push(x); }
+  for (let dv = -6; dv <= 6; dv++) for (let du = -6; du <= 6; du++) { if (du * du + dv * dv > BUSHES || u + du < 0 || u + du >= WIDE || v + dv < 0 || v + dv >= HIGH) continue; const x = c + dv * WIDE + du; if (g[x] === 'w' && openAt(w, land, x) && same(w, land, x, c) && !others.boar.minds(w, land, x) && !others.trade.dry(w, land, x)) l.push(x); }
   return l.sort((a, b) => apart2(a, c) - apart2(b, c) || a - b);
 }
 

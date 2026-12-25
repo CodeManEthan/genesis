@@ -62,8 +62,9 @@ function woodsBy(w: World, land: LandId, c: Cell): Woods {
 }
 /** Trees that are down. The list only grows, so the set is brought up to its length. */
 function felled(w: World, land: LandId): Set<number> { const l = w.lands[land].felled; let s = downs.get(l); if (!s) downs.set(l, s = new Set()); for (let i = s.size; i < l.length; i++) s.add(l[i]); return s; }
-/** How far a planted tree is, from 0 to 1. At 1 it can be cut like any other. */
-export const grownTo = (w: World, x: Thing): number => Math.max(0, Math.min(1, (dayOf(w.t) - Number(x.n.day)) / GROWS));
+/** How far a planted tree is, from 0 to 1. At 1 it can be cut like any other. Nothing that is planted on dry ground grows, but what was grown there before there was any stays. */
+export const grownTo = (w: World, x: Thing): number => (!x.n.old && others.trade.dry(w, x.land, x.at) ? 0 : aged(w, x));
+const aged = (w: World, x: Thing): number => Math.max(0, Math.min(1, (dayOf(w.t) - Number(x.n.day)) / GROWS));
 const treeOf = (x: Thing): Tree => [PLANTED + no(x.id), x.at, x.n.tall ? 1 : 0];
 /** The planted ones that can be cut. */
 function planted(w: World, land: LandId): Survey['trees'] { const l = thingsOf(w, land, 'hands/sapling'); return l.length ? l.filter((x) => grownTo(w, x) >= 1).map(treeOf) : NONE; }
@@ -158,7 +159,7 @@ function offersFor(w: World, p: Person): Offer[] {
   const holds = (what: Good): Partial<Offer> => (holdsYet(w, p, what) > 0 ? {} : { whyNot: FULL });
 
   /* with the hands alone */
-  if (letter === 'w') add({ kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, 6, { is: 'pick', ...holds('food') }); const twigs = bushAt(w, land, c); if (twigs !== null && (letter === 'w' || holdsYet(w, p, 'withies') > 0)) /* beside a lone bush a gray button would only be in the way */ add({ kind: 'hands/break', on: twigs, need: 160, own: 1 }, 6, holds('withies'));
+  if (letter === 'w' && !others.trade.dry(w, land, c)) add({ kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, 6, { is: 'pick', ...holds('food') }); const twigs = bushAt(w, land, c); if (twigs !== null && (letter === 'w' || holdsYet(w, p, 'withies') > 0)) /* beside a lone bush a gray button would only be in the way */ add({ kind: 'hands/break', on: twigs, need: 160, own: 1 }, 6, holds('withies'));
   let stone: Cell | null = null; for (const x of stonesOf(w, land)) if (apart2(x, c) <= 5 && sideOf(w, land, x) === side && (stone === null || apart2(x, c) < apart2(stone, c))) stone = x; if (stone !== null) add({ kind: 'hands/stone', on: stone, need: 60, own: 1 }, 6, holds('stone'));
   for (const [x, d] of by) if (d <= NEXT && x.holds && x.kind !== 'homes/site' && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind !== 'hands/heap' ? 7 : !!FEEDS[g] && others.boar.eats(w, land, x.at) ? 9 : g === 'seed' ? 7 : 3, x.kind === 'life/store' ? { key: x.n.basket ? 'hands/lift-basket' : 'hands/lift-store', with: { what: g, n, all: x.holds[g]! } } : say(x.pull ? 'hands/lift-cart' : 'hands/lift', g), { is: 'lift' }); }
   if (p.pulls) { const x = w.things[p.pulls]; if (x?.holds) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, 7, say('hands/lift-cart', g), { is: 'lift' }); } }
@@ -223,7 +224,7 @@ const swaps = (x: Thing, tool: Tool): Step => ({ do: 'act', act: { kind: 'hands/
 const enough = (g: Goods, cost: Goods): boolean => GOODS.every((k) => (g[k] ?? 0) >= (cost[k] ?? 0));
 function ready(w: World, p: Person, act: Act): boolean {
   switch (act.kind) {
-    case 'hands/forage': return holdsYet(w, p, 'food') > 0;
+    case 'hands/forage': return holdsYet(w, p, 'food') > 0 && !others.trade.dry(w, p.land, placeOf(w, p));
     case 'hands/break': return holdsYet(w, p, 'withies') > 0;
     case 'hands/stone': return holdsYet(w, p, 'stone') > 0;
     case 'hands/fire': case 'hands/relight': return !!fuelOf(p.load);
@@ -244,7 +245,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
       const far = p.plan?.steps.some((s) => s.do === 'put') && !isNear(w, land) && holdsYet(w, p, 'wood') >= 2; const lies: Goods = { ...(wood > (far ? 2 : 0) ? { wood: wood - (far ? 2 : 0) } : {}), ...(pocket ? {} : { seed: 1 }) };
       return [t[0] > PLANTED ? { do: 'gone', id: `x${t[0] - PLANTED}` } : { do: 'fell', land, tree: t[0] }, ...(pocket ? [{ do: 'goods', at: p.id, what: 'seed', n: 1 } as const] : []), ...(far ? [{ do: 'goods', at: p.id, what: 'wood', n: 2 } as const] : []), ...(loads(lies) ? [heap(p, c, lies)] : []), ...wears(w, p, 'axe')];
     }
-    case 'hands/forage': return letter === 'w' ? [{ do: 'goods', at: p.id, what: 'food', n: 1 }] : [];
+    case 'hands/forage': return letter === 'w' && !others.trade.dry(w, land, c) ? [{ do: 'goods', at: p.id, what: 'food', n: 1 }] : [];
     case 'hands/break': { const n = Math.min(TWIGS, holdsYet(w, p, 'withies')); return typeof act.on === 'number' && close(act.on, 2) && isBush(w, land, act.on) && n > 0 ? [{ do: 'goods', at: p.id, what: 'withies', n }] : []; }
     case 'hands/stone': return typeof act.on === 'number' && close(act.on, 11) && stonesOf(w, land).includes(act.on) && holdsYet(w, p, 'stone') > 0 ? [{ do: 'goods', at: p.id, what: 'stone', n: 1 }] : [];
     case 'hands/fire': { // `data` 1: somebody steered wanted it. Any other is for the night, and gone in the morning
@@ -338,7 +339,7 @@ function stow(h: Here, g: Goods, from: Cell): Step[] {
 const nearest = <T,>(l: readonly T[], at: (x: T) => Cell, c: Cell, ok: (x: T) => boolean): T | null => { let best: T | null = null; for (const x of l) if ((best === null || apart2(at(x), c) < apart2(at(best), c)) && ok(x)) best = x; return best; };
 /** The bush they go to, for berries or for sticks: the nearest to the middle of the camp that is not taken. */
 function bushBy(w: World, p: Person, h: Here, kind: 'hands/forage' | 'hands/break'): Cell | null {
-  const { land } = p; const busy = atWork(w, land, kind, p); const ok = (x: Cell): boolean => h.ours(x) && (busy.get(x) ?? 0) < CROWD.bush && !others.boar.minds(w, land, x) && reach(w, land, h.mid, x);
+  const { land } = p; const busy = atWork(w, land, kind, p); const ok = (x: Cell): boolean => h.ours(x) && !(kind === 'hands/forage' && others.trade.dry(w, land, x)) && (busy.get(x) ?? 0) < CROWD.bush && !others.boar.minds(w, land, x) && reach(w, land, h.mid, x);
   if (h.about) return woodsBy(w, land, h.mid).cells.find(ok) ?? null; const g = gridOf(w, land).ground; let to: Cell | null = null; for (let x = 0; x < g.length; x++) if (g[x] === 'w' && (to === null || apart2(x, h.c) < apart2(to, h.c)) && sideOf(w, land, x) === sideOf(w, land, h.c) && ok(x)) to = x; return to; // far from home nothing is kept for the next time
 }
 const stoneBy = (w: World, p: Person, h: Here, from: Cell): Cell | null => nearest(stonesOf(w, p.land), (x) => x, from, (x) => h.ours(x) && !others.boar.minds(w, p.land, x) && usable(w, p.land, h.c, x));
@@ -450,11 +451,12 @@ const looseIn = (g: Goods): Good | undefined => { for (const k in g) if (k !== '
 
 /** Carts from before a cart had this much room get it, whatever is in them; what was begun of one is given up. */
 function upgrade(slice: unknown, from: number, w: World): unknown {
-  if (from > 0 && from < 3) { for (const x of thingsOf(w)) if (x.kind === 'hands/cart') x.room = Math.max(x.room ?? 0, x.n.grade === 'rough' ? ROOM.rough : ROOM.cart); for (const k in w.done) if (k.includes('|hands/build-cart|')) delete w.done[k]; } return slice;
+  if (from > 0 && from < 3) { for (const x of thingsOf(w)) if (x.kind === 'hands/cart') x.room = Math.max(x.room ?? 0, x.n.grade === 'rough' ? ROOM.rough : ROOM.cart); for (const k in w.done) if (k.includes('|hands/build-cart|')) delete w.done[k]; }
+  if (from > 0 && from < 5) for (const x of thingsOf(w)) if (x.kind === 'hands/sapling' && aged(w, x) >= 1) x.n.old = 1; return slice;
 }
 
 export const part: Part = {
-  name: 'hands', version: 4, text, upgrade,
+  name: 'hands', version: 5, text, upgrade,
   things: { heap: { label: 'Pile' }, fire: { label: 'Fire' }, path: { label: 'Path' }, cart: { label: 'Cart' }, lying: { label: 'Something lying here' }, sapling: { label: 'Planted tree' } },
   offers: (w, p) => told(w, p, offersFor(w, p)), fits: (w, p, k, at) => unfit(w, p, k, at), ready, entry, next,
   done,

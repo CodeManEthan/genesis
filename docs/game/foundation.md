@@ -306,7 +306,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family', 'homes', 'iron'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family', 'homes', 'iron', 'trade'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['homes', 'meadow'], store: ['life', 'homes'], at: ['life', 'homes'], keeps: ['work'], leader: ['chiefs'],

@@ -1,5 +1,7 @@
 # The far meadow
 
+**Goods from one town to another are in [trade](trade.md), and that goes first.** What stands here about people who haul between towns by themselves was written before it, and only holds in a world without the part `trade`.
+
 Wave 4. Open grass and black soil, and everything a house needs is on the wrong side of a river. It can be brought little by little, or all in one haul. The first time there are two places called home.
 
 ![A second hearth with its three marks](../pictures/5-second-hearth.png)

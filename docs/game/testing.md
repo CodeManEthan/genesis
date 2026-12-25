@@ -22,6 +22,8 @@ that says what was seen.
 
 **Iron, without the page:** `node scripts/game/iron.check.mjs` for the rocks and `node scripts/game/smith.check.mjs` for toolmaking, the forge and the numbers for tools. **On the page:** `node scripts/game/iron-by-hand.mjs touch 10 [folder for pictures]`, and `keys 3`, with `CHROME` set to a browser; a fifth word picks the steps, `e` is all of it from an empty start.
 
+**Trade, without the page:** `node scripts/game/trade.check.mjs`, or with a part of a row's name after it: a world with one town against sums from the version before (`one-town.mjs`), gold rocks, dry ground, moving to another town, and nonsense in the entries. In `work.check.mjs` two towns without a road carry nothing to each other. The older rows about hauling there run in a world without `trade`: `new Play(seed, { trade: false })`.
+
 **The plan of a town, without the page:** `node scripts/game/marks.check.mjs`, or with a part of a row's name after it: the order of the marks, the entry, roads, fences and gates, and what comes back. It is one of the `*.check.mjs`, so `check:game` runs it. Two long rows are run by hand: `forty` lives a town of about forty marks far away in 100 valleys, `watched` ten of them near, and `forty 1-25` only those valleys. They fail when anything does not stand within forty days, somebody cannot get to the store, a load is lost, or more go hungry than without the plan. `drawn.mjs` draws such a town, each piece asked for by the rule the page asks.
 A `plan.check.mjs` for drawing it on the page will come.
 
