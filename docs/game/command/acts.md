@@ -79,7 +79,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 
 ## Every rule that asks who is steered
 
-What each asks after this. Where a line only leaves the steered one out ("not whoever is steered"), the condition is struck, and nothing else changes: that is 96 of the 167.
+What each asks after this. Outside the page there are 255 lines. By what is left when nobody is steered: 74 only leave the steered one out ("not whoever is steered"), so the condition is struck and nothing else changes; 38 are rules that would go dead; 31 are acts nobody could do any more, or people who would be worse off; the other 112 are imports, comments, senders and other uses of the word. The 74 are struck without a row of their own. The rest that need an answer are here:
 
 | Where | Asks today | Asks then |
 | --- | --- | --- |
