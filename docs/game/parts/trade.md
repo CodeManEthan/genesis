@@ -15,7 +15,7 @@ Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `wo
 
 ## Dry country
 
-One round stretch in each valley, 8 cells about a cell on the home bank that can be walked to with dry feet, 26 or more from both beginnings, with open ground round it, and of those the one with the fewest cells of wood, trees and water about it. Cells past the edge of the land count as such, or it would always lie in a corner. Nobody finds berries there, seeds do not grow, and work goes at 80 of 100, but not for the hardy at level 5 or more. Resting is no work. It hurts nobody.
+One round stretch in each valley, 8 cells about a cell on the home bank that can be walked to with dry feet, 26 or more from both beginnings, with open ground round it, and of those the one with the fewest cells of wood, trees and water about it. Cells past the edge of the land count as such, so that a stretch cut off by the edge has no advantage. Nobody finds berries there, seeds do not grow, and work goes at 80 of 100, but not for the hardy at level 5 or more. Resting is no work. It hurts nobody.
 
 ## The entries
 
@@ -30,3 +30,25 @@ All of them name a town or a person and may come from anywhere. Nonsense does no
 | `trade/gold` | `{ town, n }` | so much gold a city goes for by itself, 0 to 400, 40 while nothing is said |
 
 What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
+
+## Checks
+
+`trade.check.mjs`, `homes/move` with them. Each fails when
+
+| Row | Fails when |
+| --- | --- |
+| One town as before | After twelve days people, goods, things or news are others than before there was this part, and not only because somebody worked on dry ground |
+| Rocks and dry country | A valley of 100 has no dry country, no sign fits there, it is 22 cells or less from home, a rock cannot be walked to, or berries are more than 30 cells off |
+| Gold from a rock | A load is not 10 pieces and 600 ticks, a pickaxe does not wear, it teaches something, a third can join, it is whole before eight days or not after, a store does not cover it, gold is kept |
+| Dry ground | Berries can be picked, a seed grows, work goes at another pace than 80 of 100, or the hardy at level 5 are slowed |
+| A town on dry ground | Somebody there goes to pick on dry ground, or nobody picks |
+| Ten sent at noon | One is not there by the next evening, is hungry, walks in the dark, takes no meals along, a load is lost, or those who stay have less than two days |
+| Moving | Another player moves whom somebody plays, a child is left behind, the last one cannot go or is not told, somebody goes where no dry way leads |
+| Nonsense in an entry | It changes anything, or a number set back leaves something in the slice |
+
+## Open
+
+- Planted on dry ground a seed is used up all the same, and stays small. A tree that was grown there before stays (`n.old`).
+- Whoever is moved while their own work has them near the new town already takes no meals along.
+- Somebody on the way with a load that is not food puts it into the store they leave when there is room, and takes it along when there is none.
+- Whoever leads a group, or is in one, cannot be moved.
