@@ -2148,5 +2148,6 @@ Eight pictures are in `pictures/skills/`. `node scripts/game/skills-by-hand.mjs 
 | `jobs`, rough and sound | Whoever had practice | Builders by profession | A good house without a builder |
 | `jobs`, thirty people, 64 days | One row, everybody by themselves | Two rows: professions set by the player, and nobody ever set. Food, wood and water at every noon are asked in both. How many hunt in a week is an average over the weeks in the first, as before, and the lowest week of all in the second | A kind of work left undone, one job for more than 60 in 100, hunger, a good house where nobody is set, more than 1 rough house in 10 where they are |
 | `jobs`, asked to take something up, and nonsense | The four jobs | Also a profession without level 5 in it, a leader who is not charismatic, somebody of another town | Any of these going through |
+| `work`, through the shallows with one load at most | Seeds counted as a load of their own beside water | Seeds are left out, as in `sweeps`: they are in a pocket, and the river takes none | Two loads of anything the river takes |
 | `hands`, the words | No number typed into a line | None but the levels 5 and 10 | Any other number, a day, and somebody called the wrong thing |
 | `jobs`, by touch and by keys | A trade and a master | The new card, with one choice more | A button that does not do what it says |
