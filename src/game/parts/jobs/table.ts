@@ -13,8 +13,6 @@ export const TABLE: Partial<Record<string, readonly [trade: Job, tier: Tier]>> =
 /* ---- by level, from 1 to 10. What a spear and a bow hit, and what a deer hears, stands in `deer` ---- */
 /** How fast. Only whoever may make a top thing works at it, all at one pace. */
 export const FAST: Record<Tier, readonly number[]> = { simple: [100, 105, 110, 115, 120, 124, 128, 132, 136, 140], middle: [67, 75, 83, 91, 100, 105, 110, 115, 120, 125], top: Array.from({ length: 10 }, () => 100) };
-/** How many can go with somebody, by their level in leading. Past 5 only with the profession. */
-export const LEADS = [1, 2, 3, 4, 5, 8, 14, 24, 40, 59] as const;
 /** How a middle thing turns out: sound with a builder at it, whatever level anybody else has. */
 export const madeBy = (its: boolean): Grade => (its ? 'sound' : 'rough');
 
