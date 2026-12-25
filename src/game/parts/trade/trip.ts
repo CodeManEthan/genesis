@@ -83,7 +83,7 @@ export function hourly(w: World, land: LandId, s: Slice = sliceOf(w)): Effect[] 
   if (now >= MORNING && now <= NOON) for (const id in w.towns) {
     const t = w.towns[id as TownId]; if (t.land !== land || !s.who?.[t.id]?.length) continue; const free = fitOf(w, t).filter((p) => !Object.values(all).some((q) => q.who === p.id)); if (!free.length) continue;
     /* a cart that stands on the road comes first */
-    for (const [k, trip] of Object.entries(all) as [ThingId, Trip][]) { const x = w.things[k]; if (!free.length || trip.from !== t.id || trip.who || x.puller || now + walk(w, land, heartOf(w, t), x.at) > NOON + 2 * HOUR || !reach(w, land, heartOf(w, t), x.at) || !reach(w, land, x.at, pileOf(w, t.id)?.at ?? heartOf(w, t), 'cart')) continue; const p = free.shift()!; set(k, { ...trip, who: p.id }); }
+    for (const [k, trip] of Object.entries(all) as [ThingId, Trip][]) { const x = w.things[k]; if (!free.length || trip.from !== t.id || trip.who || x.puller || now + walk(w, land, heartOf(w, t), x.at) > NOON + 2 * HOUR || !reach(w, land, heartOf(w, t), x.at) || !reach(w, land, x.at, pileOf(w, t.id)?.at ?? heartOf(w, t), 'cart')) continue; const p = free.shift()!; set(k, { ...trip, who: p.id }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
     const x = now < NOON && free.length ? cartOf(w, t) : null; const P = pileOf(w, t.id); if (!x || !P) continue; let best: Lot | null = null; const [p] = free;
     for (const o of opens(w, t.id)) { const Q = pileOf(w, o); const l = lotFor(w, t.id, o, x.room ?? ROOM.cart); if (!l || !Q || !(l.full || l.short) || !l.gets || !reach(w, land, P.at, Q.at, 'cart') || now + round(w, p, x, P, Q) > BACK) continue; l.way = cost(w, land, P.at, Q.at, 'cart'); if (!best || l.gets > best.gets || (l.gets === best.gets && l.way < best.way)) best = l; }
     if (best) { set(x.id, { from: t.id, to: best.to, who: p.id, is: 'set', sell: best.sell, buy: best.buy }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
@@ -100,6 +100,8 @@ const change = (w: World, id: ThingId, t: Trip | null): Effect => { const all = 
 const mine = (w: World, p: Person): [ThingId, Trip] | null => { const l = sliceOf(w).trips; if (l) for (const id in l) if (l[id as ThingId].who === p.id) return [id as ThingId, l[id as ThingId]]; return null; };
 /** Do they pull a cart on a trip? Then it is for this part to say where they spend the night. */
 export const isOnWay = (w: World, p: Person): boolean => !!p.pulls && !!sliceOf(w).trips && mine(w, p)?.[0] === p.pulls;
+/** Do they spend the night in the other town? */
+export const isGuest = (w: World, p: Person): boolean => !!sliceOf(w).trips && mine(w, p)?.[1].rest === 2;
 /** Can a trade be done there: with somebody who lives there, a store and a pile? */
 const alive = (w: World, town: TownId): boolean => !!w.towns[town] && storesOf(w, town).length > 0 && !!pileOf(w, town) && peopleOf(w, town).length > 0;
 export function next(w: World, p: Person): Plan | null {

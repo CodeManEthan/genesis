@@ -9,7 +9,7 @@ import { goldOf, kept, pileOf } from './pile.ts';
 import { GOLD, MOST, PRICE, isWare, type Ware } from './price.ts';
 import { sliceOf, type Slice } from './slice.ts';
 import { eatsUp, isShut, moved, pair, taxOf, tidied } from './tax.ts';
-import { STEPS, canGo, crewOf, done as tripDone, hourly, isOnWay, next, onTrip, ready as tripReady, says } from './trip.ts';
+import { STEPS, canGo, crewOf, done as tripDone, hourly, isGuest, isOnWay, next, onTrip, ready as tripReady, says } from './trip.ts';
 import { text } from './words.ts';
 
 export { sliceOf, type Slice } from './slice.ts';
@@ -93,6 +93,6 @@ function over(w: World, land: LandId): Effect[] {
 export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over };
 export const offers = {
   PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
-  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay,
+  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,
   says, little, short,
 };

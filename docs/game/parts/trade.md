@@ -2,12 +2,12 @@
 
 What is common to all parts, and goes first where the two differ, is in [the beginning](../beginning.md).
 
-Gold, dry country, which towns a road joins, what a city takes, sells and buys, who goes, and the trip. In progress: gold, dry country and the numbers that a player sets are there.
+Gold, dry country, which towns a road joins, what a city takes, sells and buys, who goes, and the trip.
 
 ## Files
 
-Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `joined.ts`, `pile.ts`, `tax.ts`, `words.ts`, `art.ts`, `icons.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`), `scripts/game/trade.check.mjs` and `trading.mjs`, and this file. Moving to a town is in [homes](homes.md), what people do next in [work](work.md), carts and carrying in `hands`.
-**Slice:** `{}` at first, and in an old game too: every tax is 0, nobody buys, nobody is picked, no gold has been taken. It stays empty while nobody uses any of it.
+Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `joined.ts`, `pile.ts`, `tax.ts`, `trip.ts`, `words.ts`, `art.ts`, `icons.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`), `scripts/game/trade.check.mjs` and `trading.mjs`, and this file. Moving to a town is in [homes](homes.md), what people do next in [work](work.md), carts and carrying in `hands`.
+**Slice:** `{}` at first, and in an old game too: every tax is 0, nobody buys, nobody is picked, no gold has been taken. It stays empty while nobody uses any of it, but for `low`: since when a town has had less food than its number. `short` says so after three days, for a town alone too.
 
 ## Gold
 
@@ -57,6 +57,35 @@ Of ten pieces that are new in the stores of a town so many go to its city's pile
 Each new piece adds the tax to a remainder in tenths, kept by town and thing (`rest`); at ten a piece goes over. **Nothing to eat goes, and nothing is noted,** while the stores would then hold less than two days of meals for all who live there; `little` says so. What finds no room in the pile stays in the store, and is forgotten. No tax is taken while no road that is open joins the town to another. Gold has none: whatever comes into a store of a town with a pile goes on to it.
 It is all done with the load that goes in. In a land without a pile the whole of it ends with its first line.
 
+## The trip
+
+`trip.ts`. A trip is kept in the slice (`trips`) under its cart: from where to where, who, what is to be sold and bought, and how far it is: `set` (told to go), `out` (loaded, on the way there), `home`. A city with nobody picked is not looked at, and has no `trips`.
+
+**Whether it is worth it** is asked at the end of an hour (`hourly`), once for each city with somebody to send, from 7 until 10, if they can be back by 17. The first of these that holds for a joined, open city:
+
+- a full load: its pile holds what that city buys and has room for, worth 24 gold or more than the cart holds, and that city could pay half of it;
+- short: the stores have less than half of what they are to have of something, that city's pile has some, and there is gold for eight or for all that is missing. What the load brings counts as gold.
+
+What others are on the way with counts as sold, bought and paid. Of several the one where most changes hands, then the nearest. Who goes is grown, lives there, is not down, not hungry for two days, not played, not in a group, not in bed and not moving; work of their own is put aside, what is in their arms is brought home first. The cart is the town's, empty and free on the store's bank.
+
+**What they do** is `next`, asked after `homes` in `NEXT`: whoever is on no trip is done with one look at the slice. The steps are acts of this part, each done at once and whole or not at all: `load` (what lies there now; no longer worth it: the trip is off), `deal` (200 ticks at the other pile: sold first, the dearest first; then bought, first what is furthest under its number), `unload` (what was bought into the stores, all else and the gold to the pile, what has no room there into the stores). One line of news at home. The deal goes by what lies there at that moment and never by what was planned.
+
+| Between | What becomes of it |
+| --- | --- |
+| Whoever pulls is hurt, dies, is played or goes with a group | The cart stands there with all that is in it. From 7 to 11 of the next mornings whoever is picked fetches it; what was bought goes to the stores, all else to the pile |
+| No way for a cart to the other city, or nobody or no store there | They come home with everything |
+| No way for a cart home either | They leave the cart, and it is fetched when there is a way |
+| It would be dark | They stay at the nearer of the two towns, eat and sleep there (`stay`), and go on in the morning |
+| Whoever is played empties the cart | The trip is over, and it is a cart like any other |
+
+A road that is taken up or closed changes nothing for whoever is under way: a cart goes over open ground too, and the deal is still made.
+
+Far from anybody who looks people live by the hour, and know the time no better: there somebody may come home an hour after dark where near they would have stayed. What is sold, bought and paid is the same.
+
+## Gifts
+
+Whoever is played puts what they carry or pull into the stores and the pile of any town, with a road or without; a tool too, but takes none out of another town's. A group puts into another town's store, or a pile, what its leader puts there, and goes on with it alone; it takes out of its own pile when the leader has. A gift is not taxed and not paid for.
+
 ## The entries
 
 All of them name a town or a person and may come from anywhere. Nonsense does nothing.
@@ -92,10 +121,19 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 | The tax | Of 100 at 2 in loads of any size not exactly 20 go, anything is taxed twice after it was taken out, laid down, carried by somebody else or mixed with new ones, a gift, what a building gives back, a used tool or one of stone is taxed, food goes while there are less than two days of it, more goes than there is room for, gold stays in the store, or a tax is taken with the road closed or gone |
 | Two towns that are taxed for four days | At any hour a sum does not hold, or next to nothing goes to the piles |
 | Gold is fetched | Anybody goes before a road is there or after it is gone, two of a town go at once, less than the number is there after 60 hours or a load more, somebody goes with the number at 0, or breaks it at night |
+| A trip | Near or far, one load of peat does not bring just the axes it pays for, a piece or a coin is off, somebody goes and nobody was picked, it begins before 7 or ends after 17, or there is not one line of news |
+| Who goes and when | One of 25 things changed at a time gives another answer or another load: worth 22 or 24, room, gold for half, short, hungry, down, in bed, no cart, a cart in use or over the river, closed, what others are on the way with, the hour; or anybody touches a cart that stands on the road in 40 hours in which the town lacks what is in it; or it is not fetched |
+| A gift | It cannot be given, is taxed or paid for, a tool can be taken from another town, or a group of five does not carry on with it |
+| A trip and what comes between | Night, a city without people or a store, no way for the cart to there or back, near and far: something is lost, is not brought home, or they do not stay at the nearer town |
+| Two hundred trips broken off | At any hour a sum does not hold; three mornings later the trip is not over or something is left in the cart. Broken off by a wound, a death, being played, being sent elsewhere, a road taken up, a road closed, hours away, the game saved and opened, the cart emptied, or nobody picked any more |
+| Food is short | It is said before three days under the number or not after them, or still when there is enough |
 | Nonsense in an entry | It changes anything, or a number set back leaves something in the slice |
 
 ## Open
 
+- A line on the card for a trip that is under way takes the place of "Nobody to send" and "No cart free": the one who goes and the cart are on the road.
+- `short` counts from the hour food was first under its number to now; one hour with enough begins it anew.
+- A road that is closed while a cart is under way is not told to whoever pulls it.
 - What somebody holds in the hour in which the first pile of a land is laid out counts as new, even if they had just taken it out of a store.
 
 - Planted on dry ground a seed is used up all the same, and stays small. A tree that was grown there before stays (`n.old`).
