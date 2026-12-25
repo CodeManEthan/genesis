@@ -15,8 +15,8 @@ import { PLAN, goodName, words } from './words.ts';
 export interface Building { key(k: string, shift: boolean): boolean; done(): void; plan(): Plan }
 const LIFT = 60, SLOP = 9, NEAR = 26, QUICK = 260, EDGE = 34, PULL = 260; // CSS pixels: how high over the finger a piece is, how far a finger slips without meaning it, how near an end is touched; milliseconds of a tap; how near the edge the view goes along, and how many pixels a second
 const ARROWS = [['ArrowUp', 'up', -WIDE], ['ArrowLeft', 'left', -1], ['ArrowRight', 'right', 1], ['ArrowDown', 'down', WIDE]] as const;
-/** One finger. `row`: it came down on the row at the bottom. `free`: a piece from there has been over the ground. `fixed`: the piece is where `off` says from the beginning. `off`: from the finger to the piece as it was taken up. */
-interface Hand { id: number; does: 'looks' | 'draws' | 'moves' | 'waits'; row: boolean; free: boolean; fixed: boolean; x0: number; y0: number; x: number; y: number; at: number; moved: boolean; lift: number; off: Px; key: number | null }
+/** One finger. `row`: it came down on the row at the bottom. `free`: a piece from there has been over the ground. `out`: the finger has been clear of the edge at the bottom, so that one that comes up from the row does not draw the view along. `fixed`: the piece is where `off` says from the beginning. `off`: from the finger to the piece as it was taken up. */
+interface Hand { id: number; does: 'looks' | 'draws' | 'moves' | 'waits'; row: boolean; free: boolean; out: boolean; fixed: boolean; x0: number; y0: number; x: number; y: number; at: number; moved: boolean; lift: number; off: Px; key: number | null }
 
 export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref }: { e: Engine; s: Session; land: LandId; keys: boolean; closed(changed: boolean): void; ref: Ref<Building> }) {
   const [, again] = useReducer((n: number) => n + 1, 0); const plan = useMemo(() => makePlan(s.w, land, 'u1'), [s, land]);
@@ -61,7 +61,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   function down(q: Point): void {
     if (over.current) return; const p = local(q); fingers.current.set(q.pointerId, p); (q.currentTarget as Element).setPointerCapture?.(q.pointerId); if (byKeys.current) { byKeys.current = false; const { what } = plan.held()?.d ?? {}; plan.back(); if (what) tool.current = what; }
     if (fingers.current.size > 1) { const h = hand.current; if (h && h.does !== 'looks') { plan.back(); if (h.key === null || !plan.find(h.key)) picked.current = null; } hand.current = null; pinch.current = spread(); change(); return; } /* two fingers always mean the view, and what the first one began is undone */
-    const lift = q.pointerType === 'mouse' ? 0 : LIFT; const h: Hand = { id: q.pointerId, does: 'waits', row: false, free: true, fixed: false, x0: p[0], y0: p[1], x: p[0], y: p[1], at: performance.now(), moved: false, lift, off: [0, 0], key: null }; hand.current = h; const t = tool.current;
+    const lift = q.pointerType === 'mouse' ? 0 : LIFT; const h: Hand = { id: q.pointerId, does: 'waits', row: false, free: true, out: false, fixed: false, x0: p[0], y0: p[1], x: p[0], y: p[1], at: performance.now(), moved: false, lift, off: [0, 0], key: null }; hand.current = h; const t = tool.current;
     if (!t) { h.key = drawnAt(p); return; } h.does = 'draws'; if (!isRun(t)) { h.fixed = true; h.off = [0, -lift]; plan.make(t); follow(h); change(); return; }
     const end = plan.endBy(t, cell(p), near()); if (end) { const [x, y] = screen(cellPx(end.at)); h.off = [x - p[0], y - p[1]]; h.key = end.key; plan.extend(end.key, end.back); } else { h.fixed = true; h.off = [0, -lift]; plan.begin(t, cell([p[0], p[1] - lift]), near(20)); } picked.current = null; change();
   }
@@ -82,7 +82,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   function set(): void { const key = plan.drop(); byKeys.current = false; if (key !== null) { picked.current = key; const d = plan.find(key)!; if (!isRun(d.what)) tool.current = null; } see(); change(); }
 
   /* ---- a hand on the row ---- */
-  function take(q: Point): void { if (over.current || hand.current) return; const p = local(q); hand.current = { id: q.pointerId, does: 'waits', row: true, free: false, fixed: true, x0: p[0], y0: p[1], x: p[0], y: p[1], at: performance.now(), moved: false, lift: q.pointerType === 'mouse' ? 0 : LIFT, off: [0, q.pointerType === 'mouse' ? 0 : -LIFT], key: null }; if (q.pointerType === 'mouse') (q.currentTarget as Element).setPointerCapture?.(q.pointerId); }
+  function take(q: Point): void { if (over.current || hand.current) return; const p = local(q); hand.current = { id: q.pointerId, does: 'waits', row: true, free: false, out: false, fixed: true, x0: p[0], y0: p[1], x: p[0], y: p[1], at: performance.now(), moved: false, lift: q.pointerType === 'mouse' ? 0 : LIFT, off: [0, q.pointerType === 'mouse' ? 0 : -LIFT], key: null }; if (q.pointerType === 'mouse') (q.currentTarget as Element).setPointerCapture?.(q.pointerId); }
   function pull(t: Tool, q: Point): void {
     const h = hand.current; if (!h || h.id !== q.pointerId || !h.row || over.current) return; const p = local(q); h.x = p[0]; h.y = p[1]; e.touch(); if (!h.moved) { if (p[1] - h.y0 > -SLOP) return; h.moved = true; h.does = 'draws'; tool.current = null; picked.current = null; if (byKeys.current) { byKeys.current = false; plan.back(); } plan.make(t, isRun(t)); }
     if (tip(h)[1] < bottom()) h.free = true; follow(h); change();
@@ -126,7 +126,7 @@ export const BuildMode = memo(function BuildMode({ e, s, land, keys, closed, ref
   /* ---- each picture ---- */
   function drawn(cam: { zoom: number }, dt: number): void {
     const h = hand.current; const r = root.current; if (!r) return; const drags = !!h && (h.does === 'draws' || h.does === 'moves') && !!plan.held();
-    if (drags && (h.moved || h.does === 'draws')) { /* at the edge the view goes along */ const [x, y] = tip(h); const w = r.clientWidth; const dx = x < EDGE ? 1 : x > w - EDGE ? -1 : 0, dy = y < top() + 12 ? 1 : h.free && h.moved && h.y > bottom() - EDGE && !inRow(h) ? -1 : 0; if ((dx || dy) && h.moved) { e.pull(dx * PULL * dt, dy * PULL * dt); follow(h); } }
+    if (drags && (h.moved || h.does === 'draws')) { /* at the edge the view goes along */ const [x, y] = tip(h); const w = r.clientWidth; const dx = x < EDGE ? 1 : x > w - EDGE ? -1 : 0, dy = y < top() + 12 ? 1 : h.out && h.moved && h.y > bottom() - EDGE && !inRow(h) ? -1 : 0; if (h.y < bottom() - EDGE - 8) h.out = true; if ((dx || dy) && h.moved) { e.pull(dx * PULL * dt, dy * PULL * dt); follow(h); } }
     const line = string.current; const a = spot(); if (line) { const on = drags && h.lift > 0 && !!a; line.style.display = on ? '' : 'none'; if (on) { const [x, y] = screen(a); line.setAttribute('x1', String(x)); line.setAttribute('y1', String(y)); line.setAttribute('x2', String(h.x)); line.setAttribute('y2', String(h.y)); } }
     const t = tag.current; if (t) { if (!a || !t.textContent) t.style.visibility = 'hidden'; else { const [x, y] = screen(a); const m = picked.current; const d = plan.held()?.d ?? (typeof m === 'number' ? plan.find(m) : undefined); const high = (d ? HIGH_UP[d.what] : 40) * cam.zoom + 10; const half = t.offsetWidth / 2, w = r.clientWidth; t.style.transform = `translate(${Math.round(Math.max(8, Math.min(w - 8 - half * 2, x - half)))}px, ${Math.round(Math.max(top() + 6, y - high - t.offsetHeight))}px)`; t.style.visibility = 'visible'; } }
   }

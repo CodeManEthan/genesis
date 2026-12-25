@@ -2071,6 +2071,8 @@ One player who had seen nothing before played four valleys by touch, one of them
 | A road half done was said to stand, and could not be put first | "half built", with "First" |
 | Beside something half built that comes down stood "Take down" and "Build" | only the one that is so |
 
+Eight pictures of it are in `pictures/build-mode/`. While they were taken one more thing came to light: a piece that came up from the row drew the view along with it and landed a row too low; `plan.check.mjs` looks for that now.
+
 Left as it was, and open: there is no way back after "Take away" for something that is only drawn; a mark cannot be pulled to another place, it is taken away and drawn again; the pen stays in the hand after a road, so that the next one can be drawn; a fence goes round trees by up to 16 cells and may look crooked; a red house says "Trees in the way" and does not show which; what waits, and for what, is not said on the plan.
 
 ### Rows that were changed for the plan
