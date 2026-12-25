@@ -1,6 +1,8 @@
 // Toolmaking, the blacksmith, the forge, and the numbers for tools. `node scripts/game/smith.check.mjs [part of a row's name]`, after a build.
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
 import { Settled, T, spotBy } from './settled.mjs';
+import { firstAxe } from './first-iron.mjs';
+import { readFileSync } from 'node:fs';
 
 const { MAKES, KEPT, FORGING } = G.iron; const { LEVELS } = G.tools; const { thingsOf, peopleOf } = G;
 const move = (id, at) => ['life', { do: 'move', who: id, land: L, at }];
@@ -102,7 +104,33 @@ const thirty = (seed) => {
 /** Nobody is a blacksmith whom the player has not made one, and none waits to be found. */
 const never = (seed) => { const p = new Settled(seed).met(); join(p, 6); p.give('world/be', null).run(1); for (let d = 0; d < 6; d++) { p.run(DAY); for (const q of peopleOf(p.w)) if (q.aim === 'smith' || G.offers.jobs.jobOf(p.w, q.id) === 'smith') return { bad: `one on day ${d}` }; for (const x of thingsOf(p.w, L, 'family/loner')) if (JSON.stringify(x.n).includes('smith')) return { bad: 'one waits to be found' }; } return {}; };
 
+/** Who was who in the town that was written down before there was iron: set to, points, tools with what is left of each, and the squad. */
+const WERE = {
+  Wren: 'null {} axe 4 null', Ash: 'null {}  null', Rowan: 'hunter {"hunter":60} bow null', Linnet: 'leader {"leader":110}  s76', Birch: 'builder {"builder":190} axe 7 null', Fern: 'null {}  null',
+  Heath: 'null {"forager":30}  null', Hazel: 'null {}  null', Sorrel: 'null {}  s76', Tansy: 'fisher {"fisher":20}  null', Reed: 'null {}  s76', Moss: 'null {} axe 3, spear 2 null',
+};
+/** That town, opened: the same people, tools of stone, marks and goods, no toolmaking, no number for a tool, and the rocks laid away from all that stands. Then the same after a day. */
+const older = () => {
+  const { save, slot, copy } = JSON.parse(readFileSync(new URL('old/save-4.json', import.meta.url), 'utf8')); const slots = [null, null, null]; slots[slot] = copy; const o = G.open(JSON.stringify(save), slots, G.parts); if (!o.ok || o.lost || o.world.t !== save.t) return { bad: `does not open whole: ${JSON.stringify([o.ok, o.why, o.lost])}` }; const w = o.world;
+  const s = Object.fromEntries(o.texts.filter(([n]) => /-\d$/.test(n)).map(([n, t]) => [n.at(-1), t])); const again = G.open(JSON.stringify(o.save), [0, 1, 2].map((k) => s[k] ?? slots[k]), G.parts); if (!again.ok || G.worldText(again.world) !== G.worldText(w)) return { bad: 'opens differently the second time' };
+  const tools = (q) => [q.hand, ...(q.belt ?? [])].filter((x) => x && x !== 'torch').sort().map((x) => (q.kit?.[x] ? `${x} ${q.kit[x].left}` : x)).join(', '); const by = Object.fromEntries(peopleOf(w).map((q) => [q.name, q])); if (Object.keys(by).length !== 12) return { bad: `${Object.keys(by).length} people` };
+  for (const [n, is] of Object.entries(WERE)) { const q = by[n]; const now = `${q.aim} ${JSON.stringify(q.practice)} ${tools(q)} ${q.squad}`; if (now !== is) return { bad: `${n} is ${now} and not ${is}` }; }
+  if (peopleOf(w).some((q) => Object.values(q.kit ?? {}).some((m) => m && m.level !== 1))) return { bad: 'a tool is not of stone any more' };
+  const S = w.things.x4; const store = JSON.stringify([S.holds, S.tools]); if (store !== '[{"food":32,"wood":9,"stone":6,"withies":7},[{"what":"spear","level":1,"left":3},{"what":"axe","level":1,"left":8}]]') return { bad: `in the store: ${store}` };
+  const marks = ['x72', 'x74', 'x75'].map((i) => `${w.things[i]?.n.what} ${w.things[i]?.n.built} ${JSON.stringify(w.things[i]?.holds)}`).join('; '); if (marks !== 'house 6 {"wood":2}; stone 3 {"stone":1}; barrel 1 {"wood":1}') return { bad: `marked: ${marks}` };
+  if (Object.values(w.slices.iron.keep).some((k) => Object.keys(k).length) || G.offers.iron.linesOf(w, T).some((k) => k.n)) return { bad: 'a number for tools that nobody set' }; const stones = thingsOf(w, L, 'iron/rock'); if (!stones.length) return { bad: 'no rocks' };
+  for (const x of stones) for (const y of thingsOf(w, L)) if (y !== x && !/^(deer|hands\/heap)/.test(y.kind) && y.at !== null) for (const c of [y.at, ...(y.n?.cells ? y.n.cells.split(',').map(Number) : [])]) if (G.apart2(c, x.at) <= 4) return { bad: `a rock beside ${y.kind}` };
+  const was = Object.fromEntries(peopleOf(w).map((q) => [q.name, { ...q.practice }])); const left = stones.map((x) => `${x.id} ${x.at} ${x.n.left}`).join(); G.live(w, [], w.t + DAY, G.parts); const l = peopleOf(w);
+  if (l.length !== 12) return { bad: 'somebody is gone after a day' }; for (const q of l) { for (const [j, n] of Object.entries(was[q.name])) if ((q.practice[j] ?? 0) < n) return { bad: `${q.name} has lost some ${j}` }; if (q.practice.smith || q.aim === 'smith') return { bad: `${q.name} makes tools, and nobody set them to it` }; if (q.squad !== (/s76/.test(WERE[q.name]) ? 's76' : null)) return { bad: `${q.name} is not in the squad they were in` }; }
+  for (const i of ['x72', 'x74', 'x75']) if (w.things[i] && w.things[i].n.built < { x72: 6, x74: 3, x75: 1 }[i]) return { bad: 'what was built is less' }; if (l.some((q) => ['pickaxe', 'mallet', 'rod'].some((x) => G.has(q, x))) || thingsOf(w, L, 'life/store').some((x) => x.tools?.some((m) => m.level > 1))) return { bad: 'a new tool that nobody made' };
+  return thingsOf(w, L, 'iron/rock').map((x) => `${x.id} ${x.at} ${x.n.left}`).join() === left ? {} : { bad: 'the rocks have changed in a day' };
+};
+/** From nothing to an axe of iron, alone, on the bank of home. */
+const first = (seed) => { const r = firstAxe(seed); return r.bad ? r : r.day > 9 ? { ...r, bad: `on day ${r.day}` } : { day: r.day, awake: r.awake }; };
+
 await rows(import.meta.url, [
+  ['from nothing to the first axe of iron', 30, first, (l) => `Day ${Math.min(...l.map((x) => x.day ?? 99))} to ${Math.max(...l.map((x) => x.day ?? 0))}, in the middle ${middle(l.map((x) => x.day ?? 0))}; ${(middle(l.map((x) => x.awake ?? 0)) / G.HZ / 60).toFixed(0)} minutes awake in the middle, ${(Math.max(...l.map((x) => x.awake ?? 0)) / G.HZ / 60).toFixed(0)} at most`],
+  ['a town from before there was iron', 1, older],
   ['a blacksmith makes one of each, near', 10, (s) => forges(s, true), (l) => `on day ${middle(l.map((x) => x.done ?? 9))} in the middle, ${Math.max(...l.map((x) => x.done ?? 0))} at most`], ['a blacksmith makes one of each, far', 10, (s) => forges(s, false), (l) => `on day ${middle(l.map((x) => x.done ?? 9))} in the middle`],
   ['set to it on the first day, near', 10, (s) => learns(s, true), learned], ['set to it on the first day, far', 10, (s) => learns(s, false), learned], ['no iron at all for ten days', 6, none, (l) => `the blacksmith is idle in ${(100 * Math.max(...l.map((x) => x.still ?? 1))).toFixed(0)} of 100 hours by day at most`], ['thirty, a blacksmith and a pickaxe', 4, thirty],
   ['eight tools in a day', 10, eight], ['twice the speed, and a master', 1, speed, (l) => `${l[0].d} days from 5 to 10`], ['every tool at every level at a forge', 6, works], ['iron is worked at a forge alone, by one', 10, alone], ['what a forge holds', 10, roomy], ['a forge is marked and built', 10, builds],

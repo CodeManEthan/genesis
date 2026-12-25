@@ -22,8 +22,8 @@ const lines = () => Object.fromEntries(real().flatMap(([n, x]) => Object.entries
 /* ---- what is said in worlds ---- */
 const thing = (kind, at, more = {}) => [kind.split('/')[0], { do: 'thing', kind, land: L, at, more }];
 /** Who is asked: all ten levels, each profession at the fifth and at the tenth, where what can be made changes, and nobody with any. The levels between hold less, since only a number differs there. */
-const FROM = [0, 6, 16, 30, 48, 100, 170, 260, 365, 480]; const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader'];
-const WHO = [...FROM.map((_, k) => ({ level: k + 1, aim: k < 4 ? null : JOBS[k % 5], few: ![0, 4, 9].includes(k) })), { level: 5, aim: null }, ...[5, 10].flatMap((level) => JOBS.map((aim) => ({ level, aim })))].filter((x, i, l) => l.findIndex((y) => y.level === x.level && y.aim === x.aim) === i);
+const FROM = [0, 6, 16, 30, 48, 100, 170, 260, 365, 480]; const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader', 'smith'];
+const WHO = [...FROM.map((_, k) => ({ level: k + 1, aim: k < 4 ? null : JOBS[k % 6], few: ![0, 4, 9].includes(k) })), { level: 5, aim: null }, ...[5, 10].flatMap((level) => JOBS.map((aim) => ({ level, aim })))].filter((x, i, l) => l.findIndex((y) => y.level === x.level && y.aim === x.aim) === i);
 const skilled = ({ level, aim }) => ({ aim, trait: aim === 'leader' ? 'charismatic' : 'hardy', practice: Object.fromEntries(JOBS.map((j) => [j, j === aim ? FROM[level - 1] : Math.min(48, FROM[level - 1])])) });
 /** Somebody put down at many spots with different things in their arms, by day and by night. Nothing is lived: only what could be done is asked. */
 function scan(seeds = [1, 2, 3]) {

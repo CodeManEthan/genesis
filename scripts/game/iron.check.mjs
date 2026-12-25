@@ -60,7 +60,14 @@ const fetched = (seed, cart, near = true) => {
 };
 const took = (l) => `${middle(l.map((x) => x.days ?? 9)).toFixed(1)} days in the middle, ${Math.max(...l.map((x) => x.days ?? 0)).toFixed(1)} at most${l.some((x) => x.none) ? `; the cart stayed at home in ${l.filter((x) => x.none).length}` : ''}`;
 
+/** What thirty people bring home from all the rocks in thirty days when the town keeps as much as it can: worth the walk, and never the whole of what a town lives on. */
+const thirty = (seed) => {
+  const p = new Settled(seed).met(); const S = p.store(); for (let i = 0; i < 28; i++) p.put(['family', { do: 'join', name: `N${i}`, born: -400, look: i, trait: 'hardy', land: L, at: p.at(p.a), town: T }]); S.holds = { food: 300, wood: 60, withies: 40, stone: 40 };
+  p.give('work/keep', { town: T, what: 'iron', n: 400 }).give('world/be', null).watch(false).run(1); for (let d = 0; d < 30; d++) { p.run(DAY); if (G.peopleOf(p.w).some((q) => q.hunger > 1)) return { bad: `somebody is hungry on day ${d}` }; } const n = p.bag.flow.iron ?? 0; return n < 24 || n > 24 * 4 ? { n, bad: `${n} iron in thirty days` } : { n };
+};
+
 await rows(import.meta.url, [
+  ['thirty people and all the rocks for thirty days', 10, thirty, (l) => `${middle(l.map((x) => x.n ?? 0))} iron in the middle, ${Math.min(...l.map((x) => x.n ?? 0))} to ${Math.max(...l.map((x) => x.n ?? 0))}`],
   ['six iron for the store, by hand', 10, (s) => fetched(s, false), took], ['six iron for the store, with a cart', 10, (s) => fetched(s, true), took], ['six iron for the store, far', 10, (s) => fetched(s, false, false), took],
   ['where the rocks stand', 100, lie, lies], ['a load', 20, breaks], ['a whole rock into a cart', 20, byCart], ['two at one rock', 10, crowd],
   ['a rock is gone, and back after eight days', 10, (s) => again(s, false)], ['something was built where it stood', 10, (s) => again(s, true), (l) => `${Math.max(...l.map((x) => x.off ?? 0)).toFixed(1)} cells off at most`],
