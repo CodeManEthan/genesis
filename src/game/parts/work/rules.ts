@@ -315,6 +315,14 @@ function smithing(a: Ask): Plan | null {
   }
   return lacks('iron') ? gather(a, 'iron', upTo(a, 'iron') - have(a, 'iron')) : null;
 }
+/** Gold for the city, in the same way and no cart for it: one at a time, while the city has less than it is to have. What lies about of it comes first. */
+function digging(a: Ask): Plan | null {
+  const { w, p, t, land, ix } = a; const want = others.trade.goldFor(w, t.id); const lie = want > 0 || others.trade.pileOf(w, t.id) ? heapsOf(a).find((x) => free(a, x, 'gold') > 0 && yields(a, x)) : undefined; const slot = `gold/${t.id}`; if ((want <= 0 && !lie) || a.weak || !a.stores.length || !fed(a) || laden(p) || count(ix, `slot|${slot}`)) return null;
+  if (lie) { const n = Math.min(free(a, lie, 'gold'), room(a, 'gold'), space(a, 'gold')); if (n > 0 && home(a, lie.at) < TOO_FAR && fits(a, at75(walk(a, a.o, lie.at)) + at75(home(a, lie.at)) + 30)) return plan(a, 'work/gold', [go(lie.at), { do: 'take', at: lie.id, what: 'gold', n }, ...drop(a, lie.at, { gold: n })], slot); }
+  if (want <= 0) return null; let r: ReturnType<typeof others.trade.rocks>[number] | null = null; for (const x of others.trade.rocks(w, land)) if (x.left > 0 && sideOf(w, land, x.at) === a.side && home(a, x.at) < TOO_FAR && !a.minds(w, land, x.at) && openAt(w, land, x.at) && !others.trade.crowded(w, land, x, p) && (!r || home(a, x.at) < home(a, r.at))) r = x;
+  if (!r) return null; const act = others.trade.breaks(r); const load = others.trade.LOAD; const { at } = r; if (!has(p, 'pickaxe')) return fits(a, 900 + act.need + 2 * at75(home(a, at))) ? arming(a, 'pickaxe') : null; const quick = (n: number): number => Math.ceil((n * act.need * 100) / Math.max(50, Math.floor((others.iron.pace(p) * others.trade.paceAt(w, p, at)) / 100)));
+  let n = Math.min(r.left, Math.ceil(want / load), Math.floor(room(a, 'gold') / load), Math.floor(space(a, 'gold') / load)); while (n > 0 && !fits(a, at75(walk(a, a.o, at)) + quick(n) + at75(home(a, at)) + 20)) n--; return n > 0 ? plan(a, 'work/gold', [go(at), ...Array.from({ length: n }, () => ({ do: 'act', act }) as const), ...drop(a, at, { gold: n * load })], slot) : null;
+}
 /** One of them at a time gets an axe, a spear or a pickaxe, out of a store or made of a stick and a stone: how is for `hands`, which goes by the same slot. Nobody makes one more than one in four has. */
 function arming(a: Ask, tool: Tool): Plan | null {
   const { w, p, t } = a; const slot = `hands/arm-${t.id}`; if (!a.grown || a.weak || count(a.ix, `slot|${slot}`) || !fits(a, 900)) return null;
@@ -593,6 +601,7 @@ function listed(a: Ask): Plan | null {
   const timber = (n: number): Plan | null => (grown && have(a, 'wood') < Math.min(n, upTo(a, 'wood')) ? bring('wood') : null); const begun = (): Plan | null => asks(SOON, 5, 99);
   const fire = timber(FIRE); if (fire) return fire;
   if (grown && !night && have(a, 'iron') < upTo(a, 'iron')) { const q = bring('iron'); if (q) return q; } // for the tools that are to be made
+  if (grown && !night) { const q = digging(a); if (q) return q; }
   const job = a.job === 'builder' ? mend(a) ?? begun() ?? timber(TIMBER) : a.job === 'hunter' ? spear() ?? up('hide') ?? up(MEALS) : a.job === 'fisher' ? up('oil') ?? up(MEALS) : a.job === 'forager' ? up(MEALS) ?? up('wood') : null; if (job) return job;
 
   /* anything left */

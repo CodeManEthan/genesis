@@ -25,3 +25,28 @@ export function twoTowns(p, { n = 2, more = 0, food = 40, line = true } = {}) {
 }
 /** What lies in a world at this moment, set as what it began with: `Play.sums` is right from here on. */
 export function counted(p) { const n = {}; for (const g of [...Object.values(p.w.things).map((x) => x.holds), ...Object.values(p.w.people).map((q) => q.load)]) for (const k in g ?? {}) n[k] = (n[k] ?? 0) + g[k]; p.bag.flow = n; return n; }
+/* ---- the sum that must always hold ---- */
+const { part: PART } = G.trade;
+/** All goods and tools there are, wherever they lie or are carried. A tool by what it is and how good: `axe 2`. */
+export function all(w) {
+  const n = {}; const add = (k, m) => { if (m) n[k] = (n[k] ?? 0) + m; }; for (const g of [...Object.values(w.things).map((x) => x.holds), ...Object.values(w.people).map((q) => q.load)]) for (const k in g ?? {}) add(k, g[k]);
+  for (const x of Object.values(w.things)) for (const m of x.tools ?? []) add(`${m.what} ${m.level}`, 1); for (const q of Object.values(w.people)) for (const k in q.kit ?? {}) add(`${k} ${q.kit[k].level}`, 1); return n;
+}
+/** What a list of effects makes out of nothing or lets vanish: `{}` when everything in it is only moved. */
+export function made(w, list) {
+  const n = {}; const add = (k, m) => { n[k] = (n[k] ?? 0) + m; if (!n[k]) delete n[k]; }; const tools = new Map(); const at = (id) => { if (!tools.has(id)) tools.set(id, [...w.things[id]?.tools ?? []]); return tools.get(id); };
+  const see = (l) => { for (const e of l) { if (e.do === 'goods') { const h = e.at[0] === 'p' ? w.people[e.at]?.load : w.things[e.at]?.holds; if (e.n < 0 && (h?.[e.what] ?? 0) < -e.n) add(`more ${e.what} than there is`, 1); add(e.what, e.n); } else if (e.do === 'pay') { for (const k in e.cost) add(k, -e.cost[k]); see(e.then); } else if (e.do === 'thing') { for (const k in e.more?.holds ?? {}) add(k, e.more.holds[k]); for (const m of e.more?.tools ?? []) add(`${m.what} ${m.level}`, 1); } else if (e.do === 'tool') { const l0 = at(e.at); if (e.take !== undefined) { const [m] = l0.splice(e.take, 1); if (m) add(`${m.what} ${m.level}`, -1); else add('a tool that is not there', 1); } if (e.put) { l0.push(e.put); add(`${e.put.what} ${e.put.level}`, 1); } } } }; see(list); return n;
+}
+/** The books of a world: begun now, and asked every hour. Every load that any part made or used up is known by `bag.flow`; of what trade does nothing may come or go but the gold it breaks from a rock; and iron tools are as many as there were but for those that were forged or wore out. `bad()` says what does not hold. */
+export class Books {
+  constructor(p) {
+    this.p = p; this.wrong = null; this.gold = 0; counted(p); this.was = all(p.w); this.refused = p.bag.refused.length; const seen = (l, broke = 0) => { const n = made(this.p.w, l ?? []); if (broke) { this.gold += n.gold ?? 0; delete n.gold; } if (Object.keys(n).length) this.wrong ??= `trade makes ${JSON.stringify(n)}`; return l; };
+    this.old = { done: PART.done, moved: PART.moved, over: PART.over, hour: PART.hour, next: PART.next, entry: PART.entry }; const { old } = this; PART.done = (W, q, act) => seen(old.done(W, q, act), act.kind === 'trade/break' ? 1 : 0); for (const k of ['moved', 'over', 'hour', 'entry']) if (old[k]) PART[k] = (...a) => seen(old[k](...a));
+  }
+  bad() {
+    if (this.wrong) return this.wrong; const { p } = this; const lost = p.sums(); if (lost.length) return `the sums of ${lost.join()} do not hold`; const now = all(p.w); const gold = (now.gold ?? 0) - (this.was.gold ?? 0); if (gold !== this.gold) return `${gold} gold more, and ${this.gold} broken from rocks`;
+    if (p.bag.refused.length > this.refused) return `refused: ${JSON.stringify(p.bag.refused.at(-1))}`; for (const x of Object.values(p.w.things)) { for (const k in x.holds ?? {}) if (!(x.holds[k] > 0) || !Number.isInteger(x.holds[k])) return `${x.id} holds ${x.holds[k]} ${k}`; if (x.kind === 'trade/pile') { const { gold: g = 0, ...rest } = x.holds ?? {}; if (g * G.SIZE.gold > x.room / 2 || G.fills(rest) + (x.tools?.length ?? 0) * G.ROOM.tool > x.room / 2) return `a pile too full: ${JSON.stringify(x.holds)}`; } }
+    for (const k of new Set([...Object.keys(now), ...Object.keys(this.was)])) if (/ [23456]$/.test(k) && !this.free && (now[k] ?? 0) > (this.was[k] ?? 0)) return `${now[k]} ${k}, and there were ${this.was[k] ?? 0}`; return null;
+  }
+  close() { Object.assign(PART, this.old); for (const k in this.old) if (this.old[k] === undefined) delete PART[k]; }
+}
