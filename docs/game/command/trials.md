@@ -94,7 +94,7 @@ In two of the five no place for a house was found in four to seven tries with th
 
 ## 5. Somebody who had never seen it
 
-One agent with pictures only, no source and no documents, 581 seconds of play, about 150 calls. In their words, shortened:
+One player with pictures only, no source and no documents, 581 seconds of play, about 150 calls. In their words, shortened:
 
 - **Whose people?** "Nobody says. They felt like two settlers with their own lives whom I may interrupt."
 - **A tap:** picks a person, sends them. "A tap on a place only means go. Without a chosen job they walk there and then wander off."
@@ -123,6 +123,8 @@ The worst ticks are not proven: a browser was running beside it, and two worlds 
 
 One person is told to stay within 10 cells of a spot on open ground near the landing over there, from noon of day 2, with full health, dry and fed. The other is at home. The game is closed at 16 o'clock, for one night (to 7 the next morning) or for three. 40 valleys a row, somebody hardy where it does not say otherwise. "Open" is the same night with the game open and watched.
 
+In every row that does not say otherwise the game's own rule for the night is off for the one who stays: they gather nothing in the dark and tie no torch out of nothing.
+
 | What they have | Nights | Bitten | Health lost, middle and worst | Down at the end | Dead |
 | --- | --- | --- | --- | --- | --- |
 | **Nothing** | 1, closed; open | 40; 40 | 8, 8 | 40; 40 | 0; 0 |
@@ -137,13 +139,15 @@ One person is told to stay within 10 cells of a spot on open ground near the lan
 | A roof | 1, closed; open; 3 | 0; 0; 0 | 0 | 0 | 0 |
 | Four people together | 1, closed; open; 3 | 0; 0; 0 | 1, 1; 1, 1; 3, 3, from cold | 0 | 0 |
 | Nothing, but a rule that has them gather sticks from 15 on and light a fire | 1, closed; open; 3 | 0; 0; 0 | 0 | 0 | 0 |
+| Nothing, but the game's own rule for the night left on: they break sticks, light a fire and fetch more in the dark | 1, closed; open | 0; 0 | 0 | 0 | 0 |
+| | 3 | 40, one bite each | | 0 | 0 |
 | Somebody adventurous with nothing | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 5** |
 | The same, and nobody at home | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 40** |
 
 - **All or nothing.** Wolves are out every night at first, and they find whoever is without light, roof or company.
 - **What saves the unprepared is the other one at home,** who wades over at night: in 35 of 40 valleys the fallen one was home before dawn. In the rest there was no way over at first. So the rows of three nights with nothing try only one night on that bank.
 - **Open and closed agree but for the adventurous.** The bites of an hour come as one hurt when nobody looks, and take too little: closed they fall at midnight, open before 22. More than 6 hours down at dawn is death.
-- **The rule about sticks takes the whole risk away.** At the spot in each valley that is furthest from wood, 2 of 40 were still bitten.
+- **Any rule that gathers wood for them takes the risk away,** the one the game has as well as the one about sticks from 15 on. With that one, at the spot in each valley that is furthest from wood, 2 of 40 were still bitten.
 - Nobody starved: hunger takes health from the fourth morning after the last meal on. Nobody died of cold.
 - **What colours it:** the spot was always near a wood and near the landing, which helps sticks and rescue. The order ended only when they were down. The rules of staying were written once and not tuned; the script around them had five versions, for mistakes of its own.
 
