@@ -6,7 +6,7 @@ Two valleys in three have one (**measured**, 66%). In the others nothing here is
 
 ## What a player can do afterwards
 
-See a small fire in a ruin on some nights and bats at dusk. Call, and be answered. Shift the stones and let a traveller out, a master builder, and say whether they may come along. Sleep there. Carry timber
+See a small fire in a ruin on some nights and bats at dusk. Call, and be answered. Shift the stones and let a traveller out, a builder, and say whether they may come along. Sleep there. Carry timber
 and withies up and put a roof on. Set a light on top that can be seen from most of the valley.
 
 ## Files
@@ -45,7 +45,7 @@ Costs lie in the arms or in heaps, stores or carts within 5 cells of `S`. `ready
 ## Rules
 
 1. **Clearing a corner** is 4,000 ticks, 200 hand-seconds: four small stones and the big one. Anybody can do it alone with a pole. When it opens: `beds` 2; `deed` 2 for whoever opened it and 1 for everybody else within 8 cells; news of weight 3, `tower/open`. The traveller comes out and sits by the step.
-2. **They come along** only when the player says yes. `tower/come` answers: `join` at `S`, a name from this part's `words.ts` and a trait by `roll`, born 500 days before today, look 3, to the town of whoever is being controlled; `jobs/knows` by `ask`, `{ who, job: 'builder', points: 288 }`, where `who` is `` `p${w.next}` `` as it was before the `join`, which comes first; `tower/traveller` is `gone`, `out` 1; news of weight 3, `tower/came`, with how many beds that town has and how many people. They are a master builder: with them there is somebody who can finish a stone bridge, and beside them others learn sooner. Nobody unsteered says yes.
+2. **They come along** only when the player says yes. `tower/come` answers: `join` at `S`, a name from this part's `words.ts` and a trait by `roll`, born 500 days before today, look 3, to the town of whoever is being controlled; `jobs/knows` by `ask`, `{ who, job: 'builder', points: 48 }`, where `who` is `` `p${w.next}` `` as it was before the `join`, which comes first; `tower/traveller` is `gone`, `out` 1; news of weight 3, `tower/came`, with how many beds that town has and how many people. They are at level 5 in building, with no profession set: made a builder by the player they build soundly from the first day, and beside them others learn sooner. Nobody unsteered says yes.
    **They wait** as long as it takes, inside or out, with water and a little food, and are never hurt, hungry or in danger. On the `hour` that is 20, near and far, if `out` is 0 and `pickOf(seed, 'tower', land, day, 3)` is 0: a small fire, `light: { r: 3, to: w.t + 3,600 }`. When somebody is within 12 cells, and it is still choked, the painter draws a hand at the gap.
 3. **The corner** is dry and out of the wind: two sleep there as in a bed, with nothing to feed and nobody awake. It gives no light, and `wolves` leaves alone whoever is within 3 cells of a thing with beds.
    **The roof** makes it four beds, or three, and a door that shuts.
@@ -72,7 +72,7 @@ On the sheet: every stage from choked to roofed and lit, the roof rough and soun
 | Valleys without | A thing, a line of words, a goal, a task or an offer of this part exists |
 | Opened by one with a pole, by two without, at noon and at midnight | It does not open, the work is not 4,000 ticks, or the traveller joins without a yes, or does not with one |
 | One person without a pole | The big stone rolls |
-| The traveller, once they have come | `practice` as a builder is under 288 with `jobs` there, or they have no trait |
+| The traveller, once they have come | `practice` as a builder is under 48 with `jobs` there, or they have no trait |
 | The roof, rough and sound, and mended | Not 3 beds, 4, and 4 |
 | Untouched for 200 days, open and closed | The traveller is gone or anything else has changed |
 | Two people sleep in the corner on the far bank with wolves about, 100 nights | Anybody is bitten, or wakes worn |

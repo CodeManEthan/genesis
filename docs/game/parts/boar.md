@@ -57,8 +57,8 @@ Those marked own are `own: 1`. The number after it is the offer's `rank`. Pickin
    - A standing tree's cell, a hurdle or a shut cell: he stops before it and is `dazed` for 80 ticks, which is said (`boar/stunned`) to whoever is being controlled. A thrust takes 40 and may be begun until the end of it: then he stays dazed until it is done, 120 ticks more at most.
    - Nothing: he stands for 20 ticks.
    Then he goes back to the lair, 8 ticks a cell, and can be made to scrape again on the way.
-   **A good hunter** takes 1 off the price: the first time he would hurt anybody while somebody with a spear and `offers.jobs.level(w, who, 'hunter')` of 1 or more is within 8 cells (nobody while `w.rules.jobs` is 0), it is 1 less, and `spared` is 1. Once in all.
-   **A bow** takes all of it off. Only a master hunter makes one, and anybody can hold it. While somebody with a bow is within 6 cells he neither scrapes nor charges. He backs off to the lair and stands, and `boar/shoot` hits him there.
+   **A good hunter** takes 1 off the price: the first time he would hurt anybody while somebody with a spear and `offers.jobs.level(w, who, 'hunter')` of 5 or more is within 8 cells (nobody while `w.rules.jobs` is 0), it is 1 less, and `spared` is 1. Once in all.
+   **A bow** takes all of it off. Only a hunter by profession makes one, and anybody can hold it. While somebody with a bow is within 6 cells he neither scrapes nor charges. He backs off to the lair and stands, and `boar/shoot` hits him there.
 5. **Four hits end it:** he lies there for 80 ticks and is `gone`; a `hands/heap` of 4 meat, which is six meals, with the town of whoever struck last; the hide; `state` 2; `deed` 2 for whoever struck last and 1 for everybody else with a spear or a bow within 8 cells; news of weight 3, `boar/dead`.
 6. **Driven off.** With 2 hits or more, a torch in somebody's hand within 3 cells of him, while he stands, eats or walks, ends it too: he runs, `state` 2, `deed` 1, news `boar/gone`. No meat and no hide.
 7. **Others who come along.** Everybody unsteered in the squad that whoever is being controlled leads (`World.squads`), grown, with a spear, within 12 cells of him and with health over 4: near, every 20 ticks while he is dazed, a plan to the nearest open cell beside him and `boar/strike`.
@@ -87,7 +87,7 @@ The painter draws him along `way` by `t0` and `t1`. Everything is given as a `St
 | The land with all hurdles up | A place other than `thicket` that could be reached no longer can, or fewer than 8 cells of the line take a hurdle |
 | The fence, by one and by two steered walkers who follow rule 2 | It takes more than 9 wood or 2,400 ticks of work, or anybody loses health |
 | 1, 2, 3 and 4 beginners with spears, rested, none of them adventurous, who stand within 3 cells of the lair, take each charge and strike | He is alive after five minutes, or they lose over 4, 3, 2 and 2 health in all, or a second person's thrust does not count as a second hit |
-| The same with one good hunter among them; with a bow | The price is not 1 less; any health is lost |
+| The same with somebody at level 5 in hunting among them; with a bow | The price is not 1 less; any health is lost |
 | One steered walker with a spear who steps behind a tree as he scrapes | He is alive after ten minutes, more than 4 health is lost anywhere or more than 2 in the middle valley |
 | Picking at a third of the cells beside the bushes | The button names a price and nothing is lost, or names none and something is |
 | One press on his ground, then nothing | More than one charge |

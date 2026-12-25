@@ -60,7 +60,7 @@ const cellIn = (w: World, on: string): Cell | null => { if (on[0] !== 'x') retur
 
 /* ---- once a day ---- */
 /** Points for a day's work at one trade: one for each 600 ticks, at every level alike, and an hour beside somebody better counts twice. */
-const gained = (ticks: number, beside: number): number => Math.floor(((ticks + Math.min(ticks, beside * HOUR)) * SPEED + 50 * EACH) / (100 * EACH));
+export const gained = (ticks: number, beside: number, speed = SPEED): number => Math.floor(((ticks + Math.min(ticks, beside * HOUR)) * speed + 50 * EACH) / (100 * EACH));
 function dawn(w: World, land: LandId): Effect[] {
   const out: Effect[] = []; const s = sliceOf(w); const beside = { ...s.beside }; const led = { ...s.led }; const people = peopleIn(w, land); let news = false;
   const now = new Map<PersonId, Person['practice']>(); const risen = new Map<string, Person[]>(); const back = new Set(s.back);

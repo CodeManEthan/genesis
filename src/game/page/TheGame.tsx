@@ -294,7 +294,7 @@ function Card({ ui, picked, e, keys, name }: { ui: Ui; picked: NonNullable<Picke
   return (
     <aside ref={box} className={`gw-card${all ? ' all' : ''}`} role="dialog" aria-label={title} onKeyDown={keep}>
       <header>{p && <span className="gw-face"><Picture pic={cardPic(lookOf(w, p), p.trait, ask.traits.level(w, p.id))} scale={2} crop={[-11, -30, 22, 32]} /></span>}
-        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}{job ? ` ${job}` : ''}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
+        <div><h2>{title}</h2>{p && <p>{TRAIT[p.trait].name}, level {ask.traits.level(w, p.id)}{job ? `, ${job}` : ''}{w.towns[p.stays ?? p.town]?.name ? ` · ${w.towns[p.stays ?? p.town].name}` : ''}</p>}{of?.name && <p>{of.name}</p>}{line && <p className="now">{line}</p>}{den && <p className="now">{x.n.shut ? 'Shut with stones. The wolves cannot get in.' : 'The wolves sleep here by day.'}</p>}</div>
         <button className="x" onClick={() => e.pick(null)} aria-label="Close"><Icon of="close" /></button></header>
       {PANELS.filter((q) => q.slot === (isTown ? 'town' : 'card')).map((q, i) => <div key={i}><q.Show {...props} /></div>)}{PANELS.filter((q) => q.css).map((q, i) => <style key={i}>{q.css}</style>)}
       {x?.kind === 'homes/sign' && x.town && w.towns[x.town] && !w.towns[x.town].name && <><p>No name is on it yet, so this is still a camp.</p><button className="main" data-do="name-sign" onClick={() => name(x.id)}>Name it</button></>}

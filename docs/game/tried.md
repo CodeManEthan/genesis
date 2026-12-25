@@ -2112,3 +2112,23 @@ What is offered on 7204 cells around the boar is the same before and after. Why 
 | buttons: what can be made is made; on a spot that was picked | every kind in the table has a button | those of the plan (campfire, road, stones, fence) have none, and it is a fault if one is offered | a kind of the Make page without its button |
 | together: a house over the river is not the town's | timber goes over a trunk only where that is shorter than wading | it goes over the trunk wherever a dry way leads, and never through the shallows | wood that wades, and a trunk nobody uses |
 | tidy: files of a part | `art.ts` | `art.ts` and `art-*.ts` | a picture that is on no sheet |
+
+## Skills, professions, personalities
+
+Versions of `jobs`, `traits` and `lead`: 3. The rules are in `parts/jobs.md`, `parts/traits.md` and `parts/lead.md`; here is what was decided where nothing was written.
+
+### The small rules
+
+- **Whoever finishes a shared piece of work gets its worth.** A tree that two have cut at counts once, for the one who fells it, and not for each of them. Work without a `worth` counts by the ticks, for everybody at it, as before.
+- **Every throw counts, hit or miss.** The practice is in the throwing. Whoever misses often learns as fast as whoever hits.
+- **Squads directly behind count as people along.** Whoever leads other leaders learns by it even with nobody in their own squad. The squads behind those count for the ones they walk behind.
+- **A group's way is looked at every hour.** It is far once whoever leads is more than 17 cells from home, and it is brought home when all who were along are within 17 cells of home in that land, up and alive. One who is down or dead ends it, and the way counts for nothing. Once a day at most.
+- **The work for now stays until the player sets something.** It is not dealt out anew each morning: people would learn a little of everything. Somebody at level 5 in a trade is given that trade; the others get what the town is most short of.
+- **`SPEED` is multiplied before rounding.** So half the speed is half the points over a day and not half of a number that was rounded already, and with 100 nothing changes.
+- **Mending a rough house takes a builder by profession.** Level 5 alone does not do it, as it does not make a sound house either.
+- **The reason why somebody is not at their work is looked up when the card is open and never kept.** It cannot be out of date, and it takes no room in the save.
+
+### Rows that changed
+
+| Row | Before | Now | It still catches |
+| --- | --- | --- | --- |

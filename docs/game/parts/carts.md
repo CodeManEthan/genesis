@@ -6,7 +6,7 @@ Wave 4. Two hands carry two loads, a sack three, a backpack four. A sledge carri
 
 ## What a player can do afterwards
 
-Knock a sledge together out of four loads of timber, anywhere. Build a big cart beside the store, a better one if a good builder does it. Draw a road
+Knock a sledge together out of four loads of timber, anywhere. Build a big cart beside the store, a better one if a builder does it. Draw a road
 to the foot of the crag, and take the cart there. See somebody nobody is steering set out with a full cart, and come home with it full of something else.
 
 ## Files

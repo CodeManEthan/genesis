@@ -7,8 +7,8 @@
 | Wolves' wood | Far | 14 from the landing | Every | The best timber | Lights stand at its edge, or the den is empty or shut | [wolves](parts/wolves.md) |
 | Crag | Far in 54%, home in 46% | 16 either way | Every | Stone | A way down for stone stands | [crag](parts/crag.md) |
 | Bog | Far | 10 from the landing | Every | Peat, which burns all night | The first peat is brought out | [bog](parts/bog.md) |
-| Black water | Mostly home | 19 from home | Every. A lake in 66%, else a bend in the river | Fish, oil, a good fisher | A trap, a raft or a lit post stands there | [water](parts/water.md) |
-| Old tower | Either | 22 to 23 | 66% | A light seen from everywhere, a master builder | The door is open and slept in, or it has a roof | [tower](parts/tower.md) |
+| Black water | Mostly home | 19 from home | Every. A lake in 66%, else a bend in the river | Fish, oil, a fisher | A trap, a raft or a lit post stands there | [water](parts/water.md) |
+| Old tower | Either | 22 to 23 | 66% | A light seen from everywhere, somebody who can build | The door is open and slept in, or it has a roof | [tower](parts/tower.md) |
 | Far meadow | Far | 22 from the landing | Every | Black soil, a second town | Somebody wakes there in their own bed | [meadow](parts/meadow.md) |
 
 At 2.2 tiles a second 22 tiles are ten seconds. The valley is small. What makes a place far is the river, the load and the dark. Each can be pointed at, started at once, left and

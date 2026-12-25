@@ -31,7 +31,7 @@ Built one after another, the order is the order of this page, left to right and 
 | 1 | [homes](parts/homes.md) | Sleep, beds, being worn, houses, water; the plan of a town, with its roads and fences | life, night, lead, food, jobs, traits | A town that can grow |
 | 2 | [work](parts/work.md) | What somebody does next, "keep this much here", hauling both ways, sacks and backpacks, room in the stores | life, river, night, boar, traits, jobs | People who can be trusted with the work |
 | 2 | [traits](parts/traits.md) | How the three traits grow, and what they do for others | | People who are not alike |
-| 2 | [jobs](parts/jobs.md) | Getting good, teaching, rough and sound, what only a master makes | | People worth keeping |
+| 2 | [jobs](parts/jobs.md) | Skills from 1 to 10, professions, teaching, rough and sound, what only some can make | | People worth keeping |
 | 2 | [lead](parts/lead.md) | Asking somebody along, squads, orders that stand | river, night, homes, boar, work, traits | Doing things with several people |
 | 2 | [boar](parts/boar.md) | The thicket and its berries | work, food, jobs | A second challenge, near home |
 | 2 | [wolves](parts/wolves.md) | The far wood, dark that can hurt | lead, away, work, jobs | The far bank has a price |

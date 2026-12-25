@@ -13,7 +13,7 @@ const Row = ({ is, rest, children }: { is: string; rest?: 1; children: React.Rea
 const big = (t: string): string => t.replace(/^./, (c) => c.toUpperCase());
 const a = (t: string): string => (/^[aeiou]/.test(t) ? `an ${t}` : `a ${t}`);
 /** What each is for, on the button that sets it. */
-const FOR: Record<Job, string> = { forager: 'Berries and trees', hunter: 'Meat and hides', fisher: 'Fish and boats', builder: 'Good houses and roads', leader: 'Takes many along' };
+const FOR: Record<Job, string> = { forager: 'Picks berries, plants trees', hunter: 'Meat and leather', fisher: 'Fish and boats', builder: 'Good houses and roads', leader: 'Takes many along' };
 /** What comes with a level: up to 4 for whoever is learning, from 5 on for whoever is it, and for a master. */
 const GIVES: Record<Job, readonly [learning: string, is: string, master: string]> = {
   forager: ['Faster at berries and planting with each level', 'Much faster at berries and planting', 'Nobody is faster at berries and planting'],
@@ -39,14 +39,14 @@ function Trade({ v, p, give, words }: { v: PanelProps['v']; p: Person; give: Pan
   const level = (j: Job): number => others.jobs.level(w, p.id, j); const is = others.jobs.profession(w, p.id); const wish = is ? null : p.aim;
   const ask = (job: Job | null): void => {
     if (job === p.aim) { setOpen(false); return; } if (job && deniedTo(p, job)) return; give('jobs/aim', { who: p.id, job }); setOpen(false);
-    setSaid(!job ? `${p.name} has no profession now.` : level(job) >= 5 ? `${p.name} is ${a(JOB[job])} now.` : `${p.name} wants to be ${a(JOB[job])}, and is one at level 5.`);
+    setSaid(!job ? `${p.name} has no profession now.` : level(job) >= 5 ? `${p.name} is ${a(JOB[job])} now.` : `${p.name} is learning to be ${a(JOB[job])}, and will be one at level 5.`);
   };
   const onKey = useRef<(k: string) => void>(() => {}); onKey.current = (k) => { if (!may) return; if (k === 'j') setOpen(!open); else if (open && /^[1-9]$/.test(k) && Number(k) <= JOBS.length + 1) ask(JOBS[Number(k) - 1] ?? null); };
   useEffect(() => { const f = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey.current(e.key.toLowerCase()); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const box = useRef<HTMLDivElement>(null); useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }); }, [open]); // the last row of the card lies over what is below it
   if (!grown) return null; const keys = hasKeys(); const wait = waits(w, p); const now = is ?? wish; const rest = JOBS.filter((j) => j !== now && level(j) > 1);
   const gives = now && (now === 'leader' ? `Up to ${others.lead.most(w, p.id)} come along` : GIVES[now][is ? (level(now) === 10 ? 2 : 1) : 0]);
-  return <>{!open && <dl className="gl"><Row is="Profession">{is ? `${big(JOB[is])}, level ${level(is)}` : wish ? `${big(JOB[wish])} from level 5 on. ${big(SKILL[wish])} ${level(wish)} now` : 'None yet'}</Row>{wait && <Row is="Now">{wait}</Row>}{gives && <Row is="Can do">{gives}</Row>}{rest.length > 0 && <Row is="Skills">{rest.map((j) => `${big(SKILL[j])} ${level(j)}`).join(', ')}</Row>}</dl>}
+  return <>{!open && <dl className="gl"><Row is="Profession">{is ? `${big(JOB[is])}, level ${level(is)}` : wish ? `Learning to be ${a(JOB[wish])}. ${big(SKILL[wish])} ${level(wish)} of 5` : 'None yet'}</Row>{wait && <Row is="Now">{wait}</Row>}{gives && <Row is="Can do">{gives}</Row>}{rest.length > 0 && <Row is="Skills">{rest.map((j) => `${big(SKILL[j])} ${level(j)}`).join(', ')}</Row>}</dl>}
     {may && <div className="gj" ref={box} data-numbers={open ? '' : undefined}>{said && !open && <p role="status">{said}</p>}{!open ? <button data-do="profession" onClick={() => setOpen(true)}><span>{p.aim ? 'Change profession' : 'Choose profession'}</span>{keys && <kbd>J</kbd>}</button> : <>
       <p>{is ? `${p.name} is ${a(JOB[is])}. One profession each.` : 'One profession each. It begins at level 5 and lets them get better than 5.'}</p>
       {[...JOBS, null].map((j, i) => { const no = j && deniedTo(p, j); const price = priceOf(p, j); const on = p.aim === j; const small = [no ? words(no) : on && is ? `Level ${level(is)}` : j ? FOR[j] : 'Does what is needed', price && !no ? `${big(SKILL[price.job])} drops from ${price.from} to ${price.to}` : ''].filter(Boolean);
@@ -68,4 +68,4 @@ function Town({ v, picked }: PanelProps) {
   const w = v.w as World; const t = townAt(w, picked); if (!t) return null; const all = peopleOf(w, t.id); const rows = JOBS.flatMap((j) => { const n = all.filter((p) => others.jobs.is(w, p.id, j)).map((p) => [p.name, others.jobs.level(w, p.id, j)] as const).sort((x, y) => y[1] - x[1]).map(([name, level]) => `${name} ${level}`); return n.length ? [<Row key={j} is={`${big(JOB[j])}${n.length > 1 ? 's' : ''}`}>{names(n)}</Row>] : []; });
   return rows.length ? <dl className="gl">{rows}</dl> : null;
 }
-export const panels: Panel[] = [{ slot: 'card', Show: Card, css: '.gj { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 6px; margin-top: 6px; scroll-margin-bottom: 78px; } .gj p, .gj button:only-of-type { grid-column: 1 / -1; } .gj p { margin: 0; font-size: 14px; line-height: 1.3; } .gw .gj button { min-height: 48px; padding: 4px 8px; text-align: center; font-size: 15px; } .gj small { display: block; font-size: 13px; line-height: 1.2; }' }, { slot: 'town', Show: Town, css: '' }];
+export const panels: Panel[] = [{ slot: 'card', Show: Card, css: '.gj { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 6px; margin-top: 6px; scroll-margin-bottom: 78px; } .gj p, .gj button:last-child { grid-column: 1 / -1; } .gj p { margin: 0; font-size: 14px; line-height: 1.3; } .gw .gj button { min-height: 48px; padding: 4px 8px; text-align: center; font-size: 15px; } .gj small { display: block; font-size: 13px; line-height: 1.2; }' }, { slot: 'town', Show: Town, css: '' }];

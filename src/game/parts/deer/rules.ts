@@ -18,8 +18,8 @@ const STAY = 400; const STEP = 14; const RUN = 3; export const LIES = 60; // tic
 /** Hits in a hundred, and from how far they are heard when they walk, in squares of cells, by level in hunting. */
 const HITS = { spear: [60, 65, 70, 75, 80, 83, 86, 89, 92, 95], bow: [75, 79, 83, 87, 90, 92, 94, 95, 97, 98] } as const;
 const HEARS = [132, 127, 122, 117, 112, 106, 100, 94, 88, 82] as const;
-/** The meat of one deer. */
-const meatOf = (level: number): number => (level > 9 ? 4 : level > 4 ? 3 : 2);
+/** The meat of one deer: more from a hunter, whose profession it is. */
+const meatOf = (w: World, p: Person): number => (!w.rules.jobs || !others.jobs.is(w, p.id, 'hunter') ? 2 : levelOf(w, p) > 9 ? 4 : 3);
 
 /** `h`: how alarmed a group was, and when. Left out while nobody has come near it. */
 interface Plot { h: Record<string, [much: number, at: Tick]>; seen?: 1 }
@@ -192,7 +192,7 @@ function entry(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[] {
 }
 /** The one place where a hunt ends with an animal hit, near and far, by a throw, by a shot or as a sum: two meat or more and one hide, in the arms as far as they go and the rest at their feet. */
 function hit(w: World, p: Person, x: Thing): Effect[] {
-  const gone: Effect = { do: 'ask', k: 'deer/gone', d: x.id }; const all = meatOf(levelOf(w, p)); const meat = Math.min(all, holdsYet(w, p, 'meat')); const hide = Math.min(1, Math.max(0, Math.floor((bears(w, p) - borne(p.load) - meat * SIZE.meat) / SIZE.hide))); const rest: Goods = { ...(meat < all ? { meat: all - meat } : {}), ...(hide ? {} : { hide: 1 }) };
+  const gone: Effect = { do: 'ask', k: 'deer/gone', d: x.id }; const all = meatOf(w, p); const meat = Math.min(all, holdsYet(w, p, 'meat')); const hide = Math.min(1, Math.max(0, Math.floor((bears(w, p) - borne(p.load) - meat * SIZE.meat) / SIZE.hide))); const rest: Goods = { ...(meat < all ? { meat: all - meat } : {}), ...(hide ? {} : { hide: 1 }) };
   return [...(meat ? [{ do: 'goods', at: p.id, what: 'meat', n: meat } as const] : []), ...(hide ? [{ do: 'goods', at: p.id, what: 'hide', n: 1 } as const] : []), ...(loads(rest) ? [{ do: 'thing', kind: 'hands/heap', land: p.land, at: placeOf(w, p), more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: rest } } as const] : []), gone, ...(arm(p) === 'spear' ? others.hands.wears(w, p, 'spear') : [])]; // whoever has a bow uses that
 }
 /** Does it hit? By how good they are, what they hold and the moment. */

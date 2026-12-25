@@ -1,7 +1,7 @@
 /* What somebody is like: how it grows by being used, how it shrinks when it is not, and what it does for others. `Person.trait` itself is set when they join and never changes.
  * The core has the quicker walk and the price of the adventurous, and the slower hunger of the hardy; work, night, homes and lead ask `level`. */
-import { MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Level, type Part, type PartEntry, type Person, type PersonId, type ThingId, type Trait, type World } from '../../types.ts';
-import { EDIBLE, STRIDE, apart2, dayOf, hourOf, levelAt, onMarch, peopleIn, placeOf, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
+import { HOUR, MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Level, type Part, type PartEntry, type Person, type PersonId, type ThingId, type Trait, type World } from '../../types.ts';
+import { EDIBLE, STRIDE, apart2, dayOf, hourOf, lateOf, levelAt, onMarch, peopleIn, placeOf, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
 import { seen } from '../../closed.ts';
 import { text } from './words.ts';
 
@@ -75,7 +75,7 @@ function beside(m: Map<number, At[]>, a: At): boolean {
 }
 
 /** Is an act at this hour work after dark? A far land thinks an hour at a time, so work there runs over into the next one: there only the hour counts that their level really keeps them at it. */
-const lateBy = (h: number, near: boolean) => (p: Person): boolean => (near ? h >= 20 || h < 6 : h === 20 && traitLevel(p) >= 5);
+const lateBy = (h: number, near: boolean) => (p: Person): boolean => (near ? h >= 20 || h < 6 : h === 20 && lateOf(p) > HOUR);
 /** On the way somewhere with a trip, and no longer only gathering for it at home. */
 const away = (w: World, p: Person): boolean => { const t = p.trip === null ? undefined : w.trips[p.trip]; return !!t && t.stage !== 'meet'; };
 function hour(w: World, land: LandId, near: boolean): Effect[] {

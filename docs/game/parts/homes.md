@@ -7,7 +7,7 @@ Wave 1. Whatever stands somewhere is marked by whoever plays and put up piece by
 ## What a player can do afterwards
 
 Lie down in a house or by a fire and wake rested, or lie down in the open and wake sore. See at dusk who goes in and who sits down outside. Choose the spot for a
-shelter, a basket, a store, a barrel, a sign, a house or a cart, bring what it takes and build it a piece at a time, alone or with whoever comes. Leave it half done for as long as they like. Open the plan while the world stands, draw a whole town with its roads and its fence, say what goes first, and see everybody build it. Have something taken down again. See a beginner's house sleep two and a good builder's three. Drink at the river, or carry water up to a barrel in both arms.
+shelter, a basket, a store, a barrel, a sign, a house or a cart, bring what it takes and build it a piece at a time, alone or with whoever comes. Leave it half done for as long as they like. Open the plan while the world stands, draw a whole town with its roads and its fence, say what goes first, and see everybody build it. Have something taken down again. See a house sleep two, and one that a builder ends three. Drink at the river, or carry water up to a barrel in both arms.
 
 ## Files
 
@@ -53,7 +53,7 @@ Owns `src/game/parts/homes/` (`rules.ts`, `place.ts` for where something may sta
 `ready` for `homes/build` is false while less than one piece takes lies there, so a piece waits for its load; the offer then has `whyNot: homes/needs-first`, and `homes/trees-first` at a road with trees on it. With four at it or on their way the offer has `whyNot: homes/elbows`, which says no number, and whoever nobody steers does something else.
 A free bed is `beds` less everybody with a `sleep` or `rested` step for that thing in their plan. A thing with beds and `town: null` is anybody's.
 A house is **12 wood and 12 pieces of 800 ticks**, 480 hand-seconds. Each piece pays its own load, so the stack shows what is left. With the last piece of anything `done` gives `pay`, `gone` for the mark and `thing` for what stands there. The first basket or store becomes `Town.store`; a wooden one takes that place from a basket. Its `grade` is what `offers.jobs.makes(w, who, 'homes/build')` says of whoever ends it, and the beds go by it. Up to four people work on one site; whoever finishes a piece begins the next.
-An easy way to house somebody is a fire: a little wood and one tired person, every night. The hard way is a house, once. A long house for eight is a master's work and belongs to [jobs](jobs.md).
+An easy way to house somebody is a fire: a little wood and one tired person, every night. The hard way is a house, once. A long house for eight is a master builder's work and belongs to [jobs](jobs.md).
 **Making a rough house sound** is `jobs/mend`. When it is done `jobs` sends the entry `homes/sound`, `d` the thing, from `u0` only: `grade` `'sound'`, `beds: 3`. For anything but a rough house it gives `[]`.
 
 ## Rules
@@ -69,14 +69,14 @@ An easy way to house somebody is a fire: a little wood and one tired person, eve
    | In the open | `woke`, worn, 1 health lost where `canHurt` says so (`homes/cold-night`); the adventurous lose 2, as with every hurt |
 
    Whoever has a `trip` and is under no `beds` gets what `offers.trips.slept` says in place of the last three rows.
-   The hardy are not worn after one bad night from level 2 on, only after the second in a row (`bad`), and from level 3 on a night in the open takes no health from them.
+   The hardy are not worn after one bad night from level 5 on, only after the second in a row (`bad`), and at level 10 a night in the open takes no health from them.
    `woke` is `w.t`. Whoever has `hunger` 1 or more mends nothing. Slept for less: nothing changes.
 3. **Worn.** At `dawn`, after rule 2: whoever has been awake for 22 hours or more, and whoever is in `dry`: `worn`. Then `dry` is emptied. `paceOf` has the price, work at 70 of 100. Somebody worn is drawn stooped.
 4. **Whose bed.** At the `hour` that is 18 each town of the land gives out its beds and writes `beds`: first those who had one last night and are still there; then children; then the worn; then by health, lowest first; then by number. Whoever is left has none, and goes to the fire. From 18 to 21 a given bed is kept for its owner; after that whoever comes first may have it. Whoever is on a trip is given none.
 5. **Those nobody is steering.** `next`, in this order:
    - They have a `trip`: null. Where they lie down is the trip's to say.
    - `offers.lead.keepsUp` says yes: null, until awake for 22 hours. Whoever is in the ranks of a squad is not asked at all; `lead` breaks it up at dusk.
-   - The hardy, not worn, up to 500, 800 or 1,100 ticks past 19 by `offers.traits.level`: null, so that `work` may still give them something.
+   - The hardy, not worn, up to 500 to 1,100 ticks past 19 by `offers.traits.level`: null, so that `work` may still give them something.
    - Dark and awake for 7 hours or more, or worn and awake for 22 hours or more at any time: to bed. By night `go`, `sleep`; by day `go`, `homes/rested`.
    - Else null, but see rule 10.
    Until the first two have met neither goes to lie where the other is nearer. Unless `night` has somebody sitting up by it, somebody grown first leaves the feeding of a fire with less than an hour in it to `hands`, or it would go out over everybody's sleep.
@@ -139,7 +139,7 @@ Every state is on `sheet.tsx`, by day and by night, with its line of coverage.
 | Four on a site with timber for 5 pieces | More than 5 are built, or a load is lost from the sum |
 | Walk away at every piece and come back 10 days later, open and closed | `built` or the timber differs |
 | Two people and two who join, a house marked for them and nobody steering, 100 valleys, 10 days | Fewer than 98 have a bed for each of them |
-| A house ended by a beginner, by a good builder, and a rough one after `homes/sound`; the entry from a player, or for something else | Not 2, 3 and 3 beds; anything changes |
+| A house ended by somebody else, by a builder by profession, and a rough one after `homes/sound`; the entry from a player, or for something else | Not 2, 3 and 3 beds; anything changes |
 | Water for five of eight, 20 evenings, near and far | Other than three wake worn, somebody loses health by it, or a load is missing from the sum |
 | A town whose last person goes, and one that is begun again in its place | Its houses are not theirs an hour later |
 | 3 beds and 5 people, 20 nights, wood in the store | With `night` at 0 the check lays a fire with `to: -1`, and the watcher is looked at when both are in. Anybody loses health, more than one person a day is worn, or the watcher is not up by noon |
