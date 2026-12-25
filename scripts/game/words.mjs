@@ -21,6 +21,10 @@ const lines = () => Object.fromEntries(real().flatMap(([n, x]) => Object.entries
 
 /* ---- what is said in worlds ---- */
 const thing = (kind, at, more = {}) => [kind.split('/')[0], { do: 'thing', kind, land: L, at, more }];
+/** Who is asked: all ten levels, each profession at the fifth and at the tenth, where what can be made changes, and nobody with any. The levels between hold less, since only a number differs there. */
+const FROM = [0, 6, 16, 30, 48, 100, 170, 260, 365, 480]; const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader'];
+const WHO = [...FROM.map((_, k) => ({ level: k + 1, aim: k < 4 ? null : JOBS[k % 5], few: ![0, 4, 9].includes(k) })), { level: 5, aim: null }, ...[5, 10].flatMap((level) => JOBS.map((aim) => ({ level, aim })))].filter((x, i, l) => l.findIndex((y) => y.level === x.level && y.aim === x.aim) === i);
+const skilled = ({ level, aim }) => ({ aim, trait: aim === 'leader' ? 'charismatic' : 'hardy', practice: Object.fromEntries(JOBS.map((j) => [j, j === aim ? FROM[level - 1] : Math.min(48, FROM[level - 1])])) });
 /** Somebody put down at many spots with different things in their arms, by day and by night. Nothing is lived: only what could be done is asked. */
 function scan(seeds = [1, 2, 3]) {
   const buttons = new Set(); const nos = new Set(); const makes = new Set(); const bad = new Set(); let n = 0;
@@ -31,11 +35,11 @@ function scan(seeds = [1, 2, 3]) {
     p.put(['life', { do: 'join', name: 'Kestrel', born: -400, look: 1, trait: 'hardy', land: L, at: at(open - 6), town }]); const low = `p${p.w.next - 1}`; p.put(['life', { do: 'hurt', who: low, n: 9, how: { key: 'life/lay-out' } }]);
     p.put(heap({ wood: 9, stone: 9, food: 2, hide: 3, withies: 6 }, open), thing('hands/cart', open + 3, { town, room: 8, pull: 1, puller: null, holds: { wood: 2, food: 1 } }), thing('hands/lying', open, { n: { what: 'axe' } }), thing('hands/fire', open + 5, { town, light: { r: 7, to: p.w.t + 300 } }), thing('night/post', open - 3 * WIDE, { town, light: { r: 5, to: p.w.t }, n: {} }));
     const spots = new Set([open, open + 3, open + 5, open - 6, open - 3 * WIDE, ...Object.values(s).map(at)]); for (const x of G.thingsOf(p.w, L)) { spots.add(at(x.at)); if (!/^(boar|jobs|wolves|river)\//.test(x.kind)) continue; for (const d of [2, -2, 2 * WIDE, -2 * WIDE]) spots.add(at(x.at + d)); }
-    for (const pulls of [false, true]) for (const hour of [9, 21]) for (const level of [0, 300]) {
+    for (const pulls of [false, true]) for (const hour of [9, 21]) for (const who of WHO) {
       if (G.hourOf(p.w.t) !== hour) { for (const q of G.peopleOf(p.w)) Object.assign(q, { ate: 1e9, hunger: 0 }); p.to(hour); }
-      const from = G.worldText(p.w); const now = G.worldFrom(from); const me = now.people[p.a]; if (!me) continue; Object.assign(me, { plan: null, down: null, health: 10, worn: hour === 9, woke: -1e9, practice: level ? { forager: level, hunter: level, fisher: level, builder: level } : {} });
+      const from = G.worldText(p.w); const now = G.worldFrom(from); const me = now.people[p.a]; if (!me) continue; Object.assign(me, { plan: null, down: null, health: 10, worn: hour === 9, woke: -1e9, ...skilled(who) });
       if (pulls) { const cart = G.thingsOf(now, L, 'hands/cart')[0]; if (!cart) continue; cart.puller = me.id; me.pulls = cart.id; }
-      for (const c of spots) for (const h of pulls ? hold.slice(0, 2) : hold) {
+      for (const c of spots) for (const h of pulls || who.few ? hold.slice(0, 2) : hold) {
         Object.assign(me, { back: null, wear: null, health: 10 }, structuredClone(h)); me.u = (c % WIDE) * G.CELL + G.CELL / 2; me.v = Math.floor(c / WIDE) * G.CELL + G.CELL / 2;
         const l = G.offersOf(now, me, G.parts); const by = new Map(); n++;
         for (const o of l) { const t = words(o.say); buttons.add(o.say.key); if (o.make) makes.add(o.say.key); if (o.whyNot) nos.add(o.whyNot.key); long(o.say.key, t).forEach((x) => bad.add(x)); const same = by.get(t); if (same && same.say.key !== o.say.key && !(o.is === 'light' && same.act.on === o.act.on && !!o.whyNot !== !!same.whyNot)) /* the gray one of the two is not shown then: see order.ts */ bad.add(`"${t}" is said by ${same.say.key} and by ${o.say.key} at once`); by.set(t, o); tall(o).forEach((x) => bad.add(x)); if (NEVER.test(small(o.say))) bad.add(`below ${o.say.key}: ${small(o.say)}`); }
