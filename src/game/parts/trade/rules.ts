@@ -4,6 +4,7 @@ import { apart2, cellOf, fitsIn, holdsYet, isGrown, placeOf, sideOf, traitLevel 
 import { FULL, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { GOLD_ROCKS, REACH, breaking, broken, dry, dryAt, rockAt, rocks, type Rock } from './gold.ts';
+import { areJoined, joined, joins } from './joined.ts';
 import { GOLD, MOST, PRICE, isWare, type Ware } from './price.ts';
 import { sliceOf, type Slice } from './slice.ts';
 import { text } from './words.ts';
@@ -20,7 +21,8 @@ const canGo = (w: World, town: TownId, p: Person | undefined): boolean => !!p &&
 const crewOf = (w: World, town: TownId): readonly PersonId[] => { const l = sliceOf(w).who?.[town]; return l ? l.filter((i) => canGo(w, town, w.people[i])) : NOBODY; };
 const NOBODY: readonly PersonId[] = [];
 const pair = (a: TownId, b: TownId): string => (Number(a.slice(1)) < Number(b.slice(1)) ? `${a}|${b}` : `${b}|${a}`);
-const isOpen = (w: World, a: TownId, b: TownId): boolean => !sliceOf(w).shut?.includes(pair(a, b));
+const isShut = (w: World, a: TownId, b: TownId): boolean => !!sliceOf(w).shut?.includes(pair(a, b));
+const isOpen = (w: World, a: TownId, b: TownId): boolean => areJoined(w, a, b) && !isShut(w, a, b);
 
 /** One of the slice's records with something in it another, or out of it; and what is empty goes. */
 function withIn<K extends 'tax' | 'buy' | 'who' | 'gold'>(s: Slice, k: K, town: TownId, v: NonNullable<Slice[K]>[TownId] | null): Slice {
@@ -39,7 +41,7 @@ function entry(w: World, e: PartEntry): Effect[] {
       const l = d.on ? [...had, p.id] : had.filter((i) => i !== p.id); return set(withIn(s, 'who', t.id, l.length ? l : null));
     }
     case 'trade/road': {
-      const a = town(d.a); const b = town(d.b); if (!a || !b || a === b || a.land !== b.land || (d.open !== 0 && d.open !== 1) || isOpen(w, a.id, b.id) === !!d.open) return [];
+      const a = town(d.a); const b = town(d.b); if (!a || !b || a === b || a.land !== b.land || (d.open !== 0 && d.open !== 1) || isShut(w, a.id, b.id) === !d.open || (!d.open && !areJoined(w, a.id, b.id))) return []; // only a road that is there can be closed
       const k = pair(a.id, b.id); const shut = d.open ? s.shut!.filter((x) => x !== k) : [...s.shut ?? [], k].sort(); const out = { ...s, shut }; if (!shut.length) delete (out as Slice).shut; return set(out);
     }
     default: return [];
@@ -71,6 +73,6 @@ const helps = (w: World, p: Person, kind: string): number => (kind !== 'homes/re
 export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps };
 export const offers = {
   PRICE, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
-  joined: (_w: World, _town: TownId): readonly TownId[] => [], pileOf: (_w: World, _town: TownId): Thing | null => null, goldOf: (_w: World, _town: TownId): number => 0, onTrip: (_w: World, _x: Thing): boolean => false,
-  says: (_w: World, _town: TownId): Say | null => null, little: (_w: World, _town: TownId): Say | null => null, joins: (_w: World, _land: LandId, _cells: readonly number[]): { a: TownId; b: TownId; missing: number } | null => null, short: (_w: World, _town: TownId): Say | null => null,
+  joined, joins, pileOf: (_w: World, _town: TownId): Thing | null => null, goldOf: (_w: World, _town: TownId): number => 0, onTrip: (_w: World, _x: Thing): boolean => false,
+  says: (_w: World, _town: TownId): Say | null => null, little: (_w: World, _town: TownId): Say | null => null, short: (_w: World, _town: TownId): Say | null => null,
 };

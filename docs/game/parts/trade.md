@@ -6,7 +6,7 @@ Gold, dry country, which towns a road joins, what a city takes, sells and buys, 
 
 ## Files
 
-Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `words.ts`, `art.ts`, `icons.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`), `scripts/game/trade.check.mjs`, and this file. Moving to a town is in [homes](homes.md), what people do next in [work](work.md), carts and carrying in `hands`.
+Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `joined.ts`, `words.ts`, `art.ts`, `icons.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`), `scripts/game/trade.check.mjs` and `trading.mjs`, and this file. Moving to a town is in [homes](homes.md), what people do next in [work](work.md), carts and carrying in `hands`.
 **Slice:** `{}` at first, and in an old game too: every tax is 0, nobody buys, nobody is picked, no gold has been taken. It stays empty while nobody uses any of it.
 
 ## Gold
@@ -17,6 +17,11 @@ Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `wo
 
 One round stretch in each valley, 8 cells about a cell on the home bank that can be walked to with dry feet, 26 or more from both beginnings, with open ground round it, and of those the one with the fewest cells of wood, trees and water about it. Cells past the edge of the land count as such, so that a stretch cut off by the edge has no advantage. Nobody finds berries there, seeds do not grow, and work goes at 80 of 100, but not for the hardy at level 5 or more. Resting is no work. It hurts nobody.
 
+## Which towns a road joins
+
+Two towns of one land, each with a name or a sign, a store or a basket and somebody grown, between whom cells of road stand side by side, from within 6 cells of the middle of one to within 6 of the other, on its own bank. `joined.ts` works it out once for each `stamp` of the land and keeps it beside the world; sign, store and people do not change the stamp and are asked for each time. A dirt road and a stone one count alike, and the big roads of older games too, which also run slanting. No cell of water counts. **A bridge belongs to the road** when road cells lie within 2 cells of it on both banks; a trunk, a raft and the shallows do not. A third town on the way is no hindrance.
+While a road is drawn, `joins` tells which two towns it would join, or, of those it brings nearer to each other, the two that lack the fewest cells, and how many. Closing is for a pair of towns that are joined: `open` is joined and not closed.
+
 ## The entries
 
 All of them name a town or a person and may come from anywhere. Nonsense does nothing.
@@ -26,7 +31,7 @@ All of them name a town or a person and may come from anywhere. Nonsense does no
 | `trade/tax` | `{ town, what, n }` | of ten that come in, `n` go to the city, 0 to 10. Over 0 it takes the thing off what is bought |
 | `trade/buy` | `{ town, what, n }` | the stores are to have so many, 0 to 200. Nothing while there is a tax on it |
 | `trade/who` | `{ town, who, on }` | does the runs or does not, up to three, grown and living there |
-| `trade/road` | `{ a, b, open }` | the way between two towns is open for trade or closed |
+| `trade/road` | `{ a, b, open }` | the way between two towns that are joined is open for trade or closed |
 | `trade/gold` | `{ town, n }` | so much gold a city goes for by itself, 0 to 400, 40 while nothing is said |
 
 What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
@@ -44,6 +49,8 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 | A town on dry ground | Somebody there goes to pick on dry ground, or nobody picks |
 | Ten sent at noon | One is not there by the next evening, is hungry, walks in the dark, takes no meals along, a load is lost, or those who stay have less than two days |
 | Moving | Another player moves whom somebody plays, a child is left behind, the last one cannot go or is not told, somebody goes where no dry way leads |
+| Which towns a road joins | One cell may be missing or 7 cells to a middle are near enough, a big road of an older game does not count, a town without a store, a sign or anybody grown is joined, what is said of a road that is drawn is off by a cell, or closing does nothing |
+| A road over the river | A trunk or the shallows join, a bridge does not, or it does with a road that ends 3 cells from it |
 | Nonsense in an entry | It changes anything, or a number set back leaves something in the slice |
 
 ## Open

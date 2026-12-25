@@ -2,20 +2,12 @@
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
 import { Settled, T } from './settled.mjs';
 import { oneTown, seenOf } from './one-town.mjs';
+import { grown, layRoad, lineBetween, spot, town } from './trading.mjs';
 
-const { trade } = G.offers; const HANDS = G.PARTS.hands.part ?? G.PARTS.hands; const HOMES = G.PARTS.homes.part ?? G.PARTS.homes; const { GOLD_ROCKS, layOf, part: PART, sliceOf } = G.trade; const { HIGH } = G;
+const { trade } = G.offers; const HANDS = G.PARTS.hands.part ?? G.PARTS.hands; const HOMES = G.PARTS.homes.part ?? G.PARTS.homes; const { GOLD_ROCKS, layOf, part: PART, sliceOf } = G.trade;
 const sent = (p, k, d, by = 'u1') => p.give(k, d, by).run(1); const slice = (p) => JSON.stringify(p.w.slices.trade ?? {});
 const far = (a, b) => Math.sqrt(G.apart2(a, b)); const dist = (p, a, b) => Math.round(G.cost(p.w, L, a, b) / 643); // cells of a straight walk
-const grown = (p, n, town, at) => { for (let i = 0; i < n; i++) p.put(['family', { do: 'join', name: `Reed ${p.w.next}`, born: -400, look: i, trait: ['hardy', 'adventurous', 'charismatic'][i % 3], land: L, at, town }]); return G.peopleOf(p.w, town).map((q) => q.id); };
 const count = (p) => { const n = {}; for (const g of [...Object.values(p.w.things).map((x) => x.holds), ...Object.values(p.w.people).map((q) => q.load)]) for (const k in g ?? {}) n[k] = (n[k] ?? 0) + g[k]; p.bag.flow = n; };
-/** Another town with a sign, a store and its own two people, at a cell. */
-function town(p, at, { n = 2, food = 40, name = 'Farley' } = {}) {
-  p.put(['life', { do: 'thing', kind: 'life/store', land: L, at, more: { holds: { food }, room: 5000 } }]); const store = `x${p.w.next - 1}`; p.put(['life', { do: 'found', name, land: L, at, store }]); const t = `t${p.w.next - 1}`; p.w.things[store].town = t;
-  p.put(['homes', { do: 'thing', kind: 'homes/sign', land: L, at: G.stand(p.w, L, at + 2), more: { town: t } }], ['homes', { do: 'thing', kind: 'homes/barrel', land: L, at: G.stand(p.w, L, at + 3), more: { town: t, holds: { water: 40 }, room: 40 } }]); if (n) grown(p, n, t, at); return t;
-}
-/** The farthest open cell from the first town that can be walked to, on its bank or over the river. */
-function spot(p, bank = 'here') { const at = p.store().at; const side = G.sideOf(p.w, L, at); let to = null; let most = 0; const { ground } = G.gridOf(p.w, L); for (let c = 0; c < WIDE * HIGH; c += 7) { if (!G.openAt(p.w, L, c) || ground[c] !== '.' || (bank === 'over') === (G.sideOf(p.w, L, c) === side) || G.apart2(c, at) < 700) continue; const k = G.cost(p.w, L, c, at); if (k > most && k < 90_000) { most = k; to = c; } } return to; }
-
 /* ---- one town, as it was ---- */
 /** `seenOf` of `oneTown`, valleys 1 to 20, taken from the version before this part. */
 const BEFORE = [0, 3656796349, 1649998592, 2833322666, 2628148964, 3089287684, 1267346261, 167583120, 721026244, 3820820611, 3227601396, 13706956, 2803347770, 2337388847, 45013057, 2374403094, 1163899341, 1556313518, 1381528169, 3148581251, 1141974581];
@@ -68,6 +60,31 @@ const hungryThere = (seed) => {
   const died = p.w.dead.length; return { bad: bad ?? (picked ? null : 'nobody picks anything'), died, hungry: G.peopleOf(p.w, t).filter((q) => q.hunger).length };
 };
 
+/* ---- which towns a road joins ---- */
+const roads = (seed) => {
+  const p = new Settled(seed).met(); const to = spot(p); if (to === null) return { none: 1 }; const { w } = p; const t = town(p, to); const S = p.store(); const X = w.things[w.towns[t].store]; const line = lineBetween(p, S.at, X.at); if (!line) return { none: 1 }; const both = () => { const a = trade.joined(w, T).join(); const b = trade.joined(w, t).join(); if ((a === t) !== (b === T)) throw new Error(`one way only: ${a} and ${b}`); return a === t; };
+  w.towns[T].name = 'Alderford'; if (both() || trade.open(w, T, t)) return { bad: 'joined without a road' }; const mid = line.length >> 1; const all = trade.joins(w, L, line); if (all?.missing !== 0 || [all.a, all.b].join() !== [T, t].join()) return { bad: `drawn whole it says ${JSON.stringify(all)}` };
+  for (const k of [1, 3]) { const part = trade.joins(w, L, line.filter((_, i) => i < mid || i >= mid + k)); if (part?.missing !== k) return { bad: `with ${k} missing it says ${JSON.stringify(part)}` }; } const half = trade.joins(w, L, line.slice(0, mid)); if (!half || half.missing > line.length - mid || half.missing < line.length - mid - 13) return { bad: `half of ${line.length} drawn: ${JSON.stringify(half)}` };
+  const first = layRoad(p, line.slice(0, mid)); if (both()) return { bad: 'half a road joins' }; const rest = layRoad(p, line.slice(mid + 1), seed % 2 ? 1 : 0); if (both()) return { bad: 'joined with a gap' }; if (trade.joins(w, L, [line[mid]])?.missing !== 0) return { bad: 'the last cell does not join' };
+  layRoad(p, [line[mid]]); if (!both() || !trade.open(w, t, T)) return { bad: 'not joined' }; if (trade.joins(w, L, line.slice(0, 5)) !== null) return { bad: 'joined ones are joined again' };
+  /* what a town needs for it */ w.towns[t].name = ''; if (!both()) return { bad: 'a sign is not enough' }; const sign = G.thingsOf(w, L, 'homes/sign').find((x) => x.town === t); sign.town = null; if (both()) return { bad: 'no sign and no name' }; w.towns[t].name = 'Farley'; if (!both()) return { bad: 'a name is not enough' }; sign.town = t;
+  const who = G.peopleOf(w, t); const born = who.map((q) => q.born); for (const q of who) q.born = G.dayOf(w.t) - 100; G.touched(w); if (both()) return { bad: 'only children live there' }; who.forEach((q, i) => { q.born = born[i]; }); X.town = null; G.touched(w); const f = trade.joined(w, T).length; X.town = t; G.touched(w); if (f) return { bad: 'joined without a store' }; if (!both()) return { bad: 'not joined again' };
+  /* closed, and open again */ sent(p, 'trade/road', { a: T, b: t, open: 0 }); if (trade.open(w, T, t) || trade.open(w, t, T) || !both()) return { bad: 'closing goes wrong' }; sent(p, 'trade/road', { a: t, b: T, open: 1 }); if (!trade.open(w, T, t)) return { bad: 'not open again' };
+  /* a road of an older game, and one that ends too far off */ p.put(['homes', { do: 'gone', id: first }]); if (both()) return { bad: 'joined by what is gone' }; p.put(['work', { do: 'thing', kind: 'work/road', land: L, at: line[0], more: { town: T, way: { cells: line.slice(0, mid), pace: 115, cart: 1, beast: 1 }, n: { place: 'camp' } } }]); if (!both()) return { bad: 'a big road of an older game does not count' };
+  p.put(['homes', { do: 'gone', id: rest }]); const short = line.slice(mid).filter((c) => far(c, X.at) > 6); layRoad(p, short); if (both()) return { bad: 'joined from more than 6 cells away' }; const end = line.slice(mid).find((c) => far(c, X.at) <= 6); layRoad(p, [end]); if (!both()) return { bad: 'not joined from 6 cells away' }; return { cells: line.length, bad: p.bag.refused.length ? JSON.stringify(p.bag.refused[0]) : null };
+};
+/** Over the river by the bridge, and by nothing else. */
+const bridge = (seed) => {
+  const p = new Settled(seed).met(); const { w } = p; const k = G.riverOf(w, L); const { narrows } = w.lands[L].survey.places; const to = spot(p, 'over'); if (to === null || narrows === undefined || !k.far) return { none: 1 }; const t = town(p, to); const S = p.store(); const bank = (c) => G.sideOf(w, L, c); const near = k.road.filter((c) => bank(c) === bank(S.at)); const there = k.road.filter((c) => bank(c) !== bank(S.at) && G.gridOf(w, L).ground[c] === '.');
+  const from = near.find((c) => G.openAt(w, L, c)) ?? narrows; const over = there[0]; const a = lineBetween(p, S.at, from); const b = over === undefined ? null : lineBetween(p, over, w.towns[t].at); if (!a || !b) return { none: 1 }; const A = layRoad(p, a); layRoad(p, b); const is = () => trade.joined(w, T).includes(t) && trade.joined(w, t).includes(T);
+  if (is()) return { bad: 'joined over the water' }; const way = (kind, cells, cart) => { p.put(['river', { do: 'thing', kind, land: L, at: narrows, more: { way: { cells, pace: 80, cart, beast: 1 }, n: { made: 0 } } }]); return `x${w.next - 1}`; }; const trunk = way('river/trunk', k.line, 0); if (is()) return { bad: 'joined by a trunk' }; p.put(['river', { do: 'gone', id: trunk }]);
+  if (k.ford.length) { // laid whole over the shallows, with a road up to them on both banks
+    const dry = (side) => k.ford.flatMap((c) => [1, -1, WIDE, -WIDE].map((d) => c + d)).find((c) => '.w'.includes(G.gridOf(w, L).ground[c] ?? '#') && G.openAt(w, L, c) && bank(c) === side); const x = dry(bank(S.at)); const y = dry(bank(w.towns[t].at)); const l = x !== undefined && lineBetween(p, S.at, x); const m = y !== undefined && lineBetween(p, y, w.towns[t].at);
+    if (l && m) { const ids = [layRoad(p, l), layRoad(p, m), layRoad(p, k.ford)]; if (is()) return { bad: 'joined through the shallows' }; for (const id of ids) p.put(['homes', { do: 'gone', id }]); } }
+  const id = way('river/bridge', k.road, 1); if (!is()) return { bad: 'not joined by the bridge' }; if (!G.reach(w, L, S.at, w.towns[t].at, 'cart')) return { bad: 'no cart gets over it' };
+  p.put(['homes', { do: 'gone', id: A }]); const off = a.slice(0, a.findIndex((c) => near.some((q) => far(q, c) <= 3))); if (off.length) { layRoad(p, off); if (is()) return { bad: 'joined by a road that ends 3 cells from the bridge' }; } layRoad(p, a); p.put(['river', { do: 'gone', id }]); if (is()) return { bad: 'joined by a bridge that is gone' }; return { over: 1 };
+};
+
 /* ---- moving ---- */
 /** Ten are sent one after another at noon. */
 const ten = (seed) => {
@@ -96,7 +113,7 @@ const entries = (seed) => {
   for (const k of ['trade/tax', 'trade/buy', 'trade/who', 'trade/road', 'trade/gold', 'trade/none', 'homes/move']) for (const d of [null, undefined, 5, 'x', [], {}, { town: 't99' }, { town: '__proto__', what: 'wood', n: 3 }, { town: T, what: 'constructor', n: 3 }, { town: T, what: 'gold', n: 3 }, { town: T, what: 'water', n: 3 }, { town: T, what: 'wood', n: -1 }, { town: T, what: 'wood', n: 1.5 }, { town: T, what: 'wood', n: '3' }, { town: T, what: 'wood', n: 1000 }, { town: T, n: NaN }, { town: T, n: 401 }, { town: T, n: -1 }, { town: 't99', n: 3 }, { town: T, who: 'p999', on: 1 }, { town: T, who: G.peopleOf(p.w, t)[0].id, on: 1 }, { town: T, who: l[0], on: 2 }, { a: T, b: T, open: 0 }, { a: T, b: 't99', open: 0 }, { a: T, b: t, open: 5 }, { who: l[0], town: T }, { who: l[0], town: 'constructor' }, { who: 'p999', town: t }]) if (!(k === 'trade/gold' && d?.town === T && Number.isInteger(d.n) && d.n >= 0 && d.n <= 400)) same(k, d);
   sent(p, 'trade/buy', { town: T, what: 'iron', n: 20 }); is(trade.buysOf(p.w, T, 'iron') === 20, 'nothing is bought'); sent(p, 'trade/tax', { town: T, what: 'iron', n: 3 }); is(trade.taxOf(p.w, T, 'iron') === 3 && trade.buysOf(p.w, T, 'iron') === 0, 'it sells and buys the same'); same('trade/buy', { town: T, what: 'iron', n: 20 }); same('trade/tax', { town: T, what: 'iron', n: 11 });
   for (const i of l.slice(0, 3)) sent(p, 'trade/who', { town: T, who: i, on: 1 }); is(trade.crewOf(p.w, T).length === 3, 'not three who go'); same('trade/who', { town: T, who: l[3], on: 1 }); sent(p, 'trade/who', { town: T, who: l[0], on: 0 }); is(trade.crewOf(p.w, T).join() === l.slice(1, 3).join(), 'one is not taken off');
-  is(trade.open(p.w, T, t) && trade.open(p.w, t, T), 'closed from the first'); sent(p, 'trade/road', { a: t, b: T, open: 0 }); is(!trade.open(p.w, T, t) && !trade.open(p.w, t, T), 'not closed'); sent(p, 'trade/road', { a: T, b: t, open: 1 }); is(trade.open(p.w, T, t), 'not open again');
+  same('trade/road', { a: T, b: t, open: 0 }); const line = lineBetween(p, p.store().at, p.w.towns[t].at); if (!line) return { none: 1 }; layRoad(p, line); is(trade.open(p.w, T, t) && trade.open(p.w, t, T), 'closed from the first'); sent(p, 'trade/road', { a: t, b: T, open: 0 }); is(!trade.open(p.w, T, t) && !trade.open(p.w, t, T), 'not closed'); sent(p, 'trade/road', { a: T, b: t, open: 1 }); is(trade.open(p.w, T, t), 'not open again');
   is(trade.wantsGold(p.w, T) === 40, 'not 40 at first'); sent(p, 'trade/gold', { town: T, n: 0 }); is(trade.wantsGold(p.w, T) === 0, 'not 0'); sent(p, 'trade/gold', { town: T, n: 40 });
   sent(p, 'trade/tax', { town: T, what: 'iron', n: 0 }); for (const i of l.slice(1, 3)) sent(p, 'trade/who', { town: T, who: i, on: 0 }); is(slice(p) === '{}', `set back it is ${slice(p)}`); is(sliceOf(p.w) && PART.version === 1 && GOLD_ROCKS.load === 10, 'the numbers'); return {};
 };
@@ -107,6 +124,8 @@ if (!await rows(import.meta.url, [
   ['gold is broken from a rock, load by load, and it is whole again after eight days', 12, gold],
   ['dry ground: no berries, no seed that grows, slower work', 12, dryGround, (l) => `${l.filter((x) => x.wood).length} with wood on it.`],
   ['a town on dry ground picks its berries elsewhere', 8, hungryThere, (l) => `${l.reduce((n, x) => n + (x.died ?? 0), 0)} died, ${l.reduce((n, x) => n + (x.hungry ?? 0), 0)} hungry at the end of the second day.`],
+  ['which towns a road joins, and what it says while it is drawn', 16, roads, (l) => `${l.filter((x) => x.cells).length} valleys with room for it, the road ${middle(l.filter((x) => x.cells).map((x) => x.cells))} cells.`],
+  ['a road over the river goes by the bridge', 16, bridge, (l) => `${l.filter((x) => x.over).length} valleys with a way for it.`],
   ['ten sent to another town at noon', 12, ten, (l) => { const a = l.filter((x) => !x.none && !x.bad); return `${a.length} valleys with room; the last is there after ${a.length ? middle(a.map((x) => x.hours)).toFixed(1) : '-'} hours, at most ${Math.max(0, ...a.map((x) => x.hours)).toFixed(1)}; they carry ${Math.min(...a.map((x) => x.meals))} to ${Math.max(...a.map((x) => x.meals))} portions.`; }],
   ['moving: whoever is played, the last one, a child, the river', 12, odd, (l) => `${l.filter((x) => x.over).length} with a town that no dry way leads to.`],
   ['nonsense in an entry does nothing', 4, entries],

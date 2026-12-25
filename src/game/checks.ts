@@ -20,6 +20,7 @@ export { uncounted } from './parts/hands/carried.ts';
 export { larderBy, larderOf } from './parts/life/larder.ts';
 export { GROWS } from './parts/hands/rules.ts';
 export * as deer from './parts/deer/rules.ts';
+export { riverOf } from './parts/river/rules.ts';
 export * as iron from './parts/iron/index.ts';
 export * as trade from './parts/trade/index.ts';
 export * as tools from './parts/hands/tools.ts';
