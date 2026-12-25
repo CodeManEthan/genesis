@@ -31,6 +31,8 @@ With only a fire and a basket marked: idle 10, 21 and 44% on the first three day
 
 A camp that has met, with a fire, a basket, a shelter and a house marked at 8 on day 2. At 9 one of them is sent to woods 20 to 30 cells off. **On**: they go back to their routine at the next 6 in the morning. **Off**: they stay until let go. "Own" is their own kind of work around the spot, "fell" is cutting trees there.
 
+"Own" came to one thing: 40 of 40 picked berries, since `jobOf` is what somebody has done most, and that is berries for everybody at first.
+
 **First rules:** they eat and sleep where the game sends them, and lay everything on the spot. **Second rules:** home for the night on the same bank, home when there is nothing to eat, at most 16 wood's room on the heap, full arms go home with them, away from a growl.
 
 | Camp of two | House done, middle | Idle by day, the one sent | Hours of 72 within 10 cells | Hunger, down, dead |
@@ -64,7 +66,7 @@ The first was later than the second in all 40 valleys.
 
 ## 4. A rough page, by touch at 390 x 844
 
-View free, tap to pick, tap to send, hold to choose, "Then", "Let go", a hammer for marks. Played by a script with a real touch that reads from the page where things are. Valleys 1, 4, 5, 10 and 12, 12,000 ticks each, twice: **told**, everything by orders; **let go**, brought together, sticks, a fire, three marks, and then left to themselves.
+View free, tap to pick, tap to send, hold to choose, a hammer for marks, and two buttons that the design has since given other words: "Then" (now "Add a step") and "Let go" (now "Back to daily routine"). Played by a script with a real touch that reads from the page where things are. Valleys 1, 4, 5, 10 and 12, 12,000 ticks each, twice: **told**, everything by orders; **let go**, brought together, sticks, a fire, three marks, and then left to themselves.
 
 | | Told | Let go |
 | --- | --- | --- |
@@ -75,6 +77,8 @@ View free, tap to pick, tap to send, hold to choose, "Then", "Let go", a hammer 
 | House | Never further on | In two valleys clearly further on |
 | Longest stretch by day with nothing asked of the player | 0.4 to 2.9 minutes | **3.3 to 5.1 minutes** |
 | Orders that failed | 25 of 174, 21 for want of sticks | |
+
+Two faults of the first build, put right in the second: lifting the finger after a hold pressed the choice under it; and "Then" stayed on, so that later taps were added where they should have begun anew.
 
 In two of the five no place for a house was found in four to seven tries with the old way of marking.
 
@@ -117,4 +121,4 @@ The worst ticks are not proven: a browser was running beside it, and two worlds 
 
 ## Not tried
 
-A real thumb and a real phone. Hold and then slide to a choice. Fighting as one order. Orders to a squad on the new page. The skills that are being built. More than one fresh player. Whether it is pleasant.
+A real thumb and a real phone. The days after the house with trades and a wooden store. Bringing a full heap home. Being back over the water by 17. "Stay here" on the wolves' bank with the game closed. The ways home shared out over the evening hour. The first ten minutes exactly as they are written. Hold and then slide to a choice. Fighting as one order. Orders to a squad on the new page. The skills that are being built. More than one fresh player. Whether it is pleasant.
