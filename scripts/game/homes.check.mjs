@@ -20,7 +20,7 @@ const more = (p, n, trait = 'charismatic') => { const from = p.w.next; for (let 
 /** Nobody has a reason to go for food or water: for rows about something else. */
 const full = (p) => { const s = p.store().holds; s.food = 400; for (const x of of(p, 'barrel')) x.holds = { water: 20 }; };
 /** Everybody builds well: for rows about how long it takes. */
-const able = (p) => { for (const q of G.peopleOf(p.w)) q.practice = { builder: 60 }; };
+const able = (p) => { for (const q of G.peopleOf(p.w)) Object.assign(q, { practice: { builder: 60 }, aim: 'builder' }); };
 const noSites = (p) => { for (const x of of(p, 'site')) p.put(['homes', { do: 'gone', id: x.id }]); };
 /** The nearest good place for a house, or -1. */
 const spot = (p) => spotBy(p, 'house') ?? -1;
@@ -56,7 +56,7 @@ const housed = (seed) => {
 };
 const grade = (seed) => {
   const p = new Settled(seed).met(); const [r] = more(p, 2); const c = spot(p); noSites(p); full(p); p.watch().to(7); const got = [];
-  { for (const g of ['rough', 'sound']) { for (const q of G.peopleOf(p.w)) p.set(q.id, { practice: g === 'sound' ? { builder: 60 } : {} }); /* all of them good at it, or nobody: the town may lend a hand */ const id = site(p, c, 12); p.w.things[id].n.built = 11; p.w.things[id].holds = { wood: 1 }; p.put(put(r, G.stand(p.w, L, c)), toil(r, id, 1)).run(1500); const h = of(p, 'house').find((x) => x.at === c); if (!h) return { bad: 'no house' }; got.push(h.beds);
+  { for (const g of ['rough', 'sound']) { for (const q of G.peopleOf(p.w)) p.set(q.id, g === 'sound' ? { practice: { builder: 60 }, aim: 'builder' } : { practice: {}, aim: null }); /* all of them good at it, or nobody: the town may lend a hand */ const id = site(p, c, 12); p.w.things[id].n.built = 11; p.w.things[id].holds = { wood: 1 }; p.put(put(r, G.stand(p.w, L, c)), toil(r, id, 1)).run(1500); const h = of(p, 'house').find((x) => x.at === c); if (!h) return { bad: 'no house' }; got.push(h.beds);
     const text = JSON.stringify(h); if (g === 'rough') { p.give('homes/sound', h.id).run(1); if (JSON.stringify(p.w.things[h.id]) !== text) return { bad: 'a player may make it sound' }; for (const d of [null, 7, 'x99999', p.store().id, {}]) p.give('homes/sound', d, 'u0'); p.run(1); if (p.bag.refused.length) return { bad: 'refused' }; p.give('homes/sound', h.id, 'u0').run(1); got.push(p.w.things[h.id].beds); } else { p.give('homes/sound', h.id, 'u0').run(1); if (JSON.stringify(p.w.things[h.id]) !== text) return { bad: `a sound house changed: ${text} ${JSON.stringify(p.w.things[h.id])}` }; } p.put(['homes', { do: 'gone', id: h.id }]); } }
   return got.join() === '2,3,3' ? {} : { bad: `beds ${got}` };
 };
@@ -248,7 +248,7 @@ const firstDay = (seed) => {
 };
 /** Everything there is to mark, one after the other in one camp: what it becomes, whose it is, and which store is the first. Then a basket is taken away with what is in it. */
 const becomes = (seed) => {
-  const p = new Play(seed).met(); p.be(p.a); p.watch(); p.to(8); for (const q of G.peopleOf(p.w)) if (q.id !== p.a) p.put(idle(q.id)); const town = () => p.w.towns[T]; const at = {}; const all = {}; p.set(p.a, { practice: { builder: 60 } });
+  const p = new Play(seed).met(); p.be(p.a); p.watch(); p.to(8); for (const q of G.peopleOf(p.w)) if (q.id !== p.a) p.put(idle(q.id)); const town = () => p.w.towns[T]; const at = {}; const all = {}; p.set(p.a, { practice: { builder: 60 }, aim: 'builder' });
   for (const what of ['shelter', 'basket', 'basket', 'barrel', 'house', 'cart', 'store']) { p.set(p.a, { hunger: 0, worn: false, load: {}, health: 10 }); if (G.isDark(p.w.t)) p.to(8); const c = spotBy(p, what, G.heartOf(p.w, town()), 9); if (c === null) return { bad: `no room for ${what}` }; p.put(put(p.a, G.stand(p.w, L, c))).run(1); const x = make(p, what); if (typeof x === 'string') return { bad: x }; if (x.town !== T) return { bad: `${what} is ${x.town}'s` }; at[what] ??= x; all[x.id] = what; if (what === 'basket' && town().store !== at.basket.id) return { bad: 'the first basket is not the store' }; }
   if (at.house.beds !== 3 || at.house.shut?.length !== 5 || at.shelter.beds || at.barrel.room !== 40 || at.cart.room !== G.ROOM.cart || !at.cart.pull || at.store.room !== G.ROOM.store || at.store.n.basket) return { bad: JSON.stringify(at) }; if (G.offers.homes.beds(p.w, T) !== 3) return { bad: 'a shelter counts as a bed' };
   if (town().store !== at.store.id || G.storesOf(p.w, T).length !== 3) return { bad: `the store is ${all[town().store]}, ${G.storesOf(p.w, T).length} in all` };
@@ -401,7 +401,7 @@ async function hand(b, url, seed, shots, keys = false) {
     await p.evaluate(() => { const w = __genesis.world(), s = w.slices.life; s.met = 1; const me = __genesis.steered(); for (const q of Object.values(w.people)) if (q !== me) { q.u = me.u + 4096; q.v = me.v; q.town = me.town; } const st = w.things[w.towns[me.town].store]; st.holds = { food: 60, wood: 30 }; }); await run(60); await sleep(500);
     const st = await p.evaluate(() => { const w = __genesis.world(); return w.things[w.towns[__genesis.steered().town].store].at; });
     // wood in the arms, to a good spot, and the stakes in
-    await p.evaluate(() => { __genesis.steered().practice = { builder: 60 }; }); /* one who can do it, or the first house takes more than a day */ if (!await goTo(st, 1.5)) throw new Error('the store is not to be reached'); await press('hands/lift wood'); await wait(() => __genesis.steered().load.wood > 0, 'wood', 400); if (await load('wood') < 2) { await press('hands/lift wood'); await wait(() => __genesis.steered().load.wood > 1, 'more wood', 400); }
+    await p.evaluate(() => { Object.assign(__genesis.steered(), { practice: { builder: 60 }, aim: 'builder' }); }); /* one who can do it, or the first house takes more than a day */ if (!await goTo(st, 1.5)) throw new Error('the store is not to be reached'); await press('hands/lift wood'); await wait(() => __genesis.steered().load.wood > 0, 'wood', 400); if (await load('wood') < 2) { await press('hands/lift wood'); await wait(() => __genesis.steered().load.wood > 1, 'more wood', 400); }
     // near the store, where there is ground for it: picked behind Make, and set down where it is shown
     const w0 = await worldOf(p); const spot = spotBy({ w: w0, a: 0, p: () => Object.values(w0.people).find((x) => x.by === 'u1') }, 'house', st, 9); if (spot === null) return { none: true };
     let marked = false, again = 0; for (const d of [0, 1, -1, 80, -80, 2, -2]) { if (!await goTo(spot + d, 1)) continue; await shot('lay-out'); await press('homes/mark house'); for (let k = 0; k < 20 && (!k || await p.evaluate(() => __genesis.session().waiting() || !!__genesis.steered().plan)); k++) { await run(20); await sleep(25); } await sleep(250); /* they walk there first */ if (await p.evaluate(() => Object.values(__genesis.world().things).some((x) => x.kind === 'homes/site'))) { marked = true; break; } again++; await shut(); }
