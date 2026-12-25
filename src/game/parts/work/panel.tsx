@@ -23,7 +23,7 @@ function Keeps({ v, t, give, Picture, words }: PanelProps & { t: Town }) {
       <li key={g}>
         {mine ? <button className="knot" aria-label={`${name}: set by hand. Undo`} onClick={() => { delete sent.current[g]; give('work/keep', { town: t.id, what: g, n: -1 }); }}><Picture pic={goodPic(g)} scale={2} /><Picture pic={knotPic} scale={2} /></button> : <Picture pic={goodPic(g)} scale={2} />}
         <div><b>{name}</b> <span className={has < n ? 'low' : ''}>{has}, keep {n}</span><span className="wk-bar" aria-hidden="true"><i style={{ width: `${share}%` }} className={share < 50 ? 'low' : ''} /></span>
-          <small>{none ? 'Nobody can bring it yet' : mine ? 'Set by hand. Tap the knot to undo' : g === MEALS ? `${people} ${people === 1 ? 'eats' : 'eat'} one each a day` : 'Set by itself'}</small></div>
+          <small>{none ? 'Nobody can bring it yet' : mine ? 'Set by hand. Tap the knot to undo' : g === MEALS ? `${people} ${people === 1 ? 'eats' : 'eat'} each dawn` : 'Set by itself'}</small></div>
         <button className="by" aria-disabled={n <= 0} onClick={() => { if (n > 0) set(g, Math.max(0, n - STEP)); }} aria-label={`${name}: keep ${Math.min(n, STEP)} less`}>−{STEP}</button>
         <button className="by" aria-disabled={full} onClick={() => { if (!full) set(g, Math.min(top, n + STEP)); }} aria-label={`${name}: keep ${STEP} more`}>+{STEP}</button>
       </li>
