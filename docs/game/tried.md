@@ -2093,6 +2093,18 @@ Another reader tried what had been repaired on up to 160 valleys, with random pl
 
 With forty pieces on the plan and twelve people at 390 x 844, the processor slowed four times, a fence under the finger came to 33 pictures a second. What is seen is now made anew once for each picture and not each time the finger is heard of; where the gates are and what is closed is asked every eighth picture and as soon as the finger rests; a road or a fence in the hand shows its cells and gets its look when it is let go. Middle of six counts: a piece 54, a road 55, a fence 52. The same view with the game going on: 54 with the same finger on it, 59 with none.
 
+### Plays that stumble now and then
+
+A play in the browser is not the same twice, and three valleys of the long ones stumbled once or more while four or more ran at a time; each of them also went through.
+
+| Play | Where | Before the plan | With it |
+| --- | --- | --- | --- |
+| tribe, touch, 16 | no button for berries where the bushes of the boar take the places | 3 of 20 | 3 of 17 |
+| whole, touch, 23 | on the wrong side of the big tree, or no way to the log | 3 of 16 | 4 of 13 |
+| whole, touch, 10 | nobody asked for the name of the town | 0 of 5 | 1 of 6 |
+
+What is offered on 7204 cells around the boar is the same before and after. Why the name was not asked for once is not known.
+
 ### Rows that were changed for the plan
 
 | Row | Before | Now | It still catches |
