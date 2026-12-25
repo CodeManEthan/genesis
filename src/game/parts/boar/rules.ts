@@ -115,7 +115,7 @@ const stunned = (w: World, land: LandId, x: Thing, at: Cell): Effect[] => { cons
 const charge = (w: World, land: LandId, k: Lie, x: Thing, p: Person): Effect[] => { const { way, stops } = chargeOf(w, land, k, x.at, placeOf(w, p)); if (way.length < 2) return stops ? stunned(w, land, x, x.at) : [be(w, x, 'stand', PAUSE)]; return [go(w, x, 'charge', way, { ends: stops ? 1 : 0, near: near(w, land, x.at, 144, () => true).map((q) => q.id).join() })]; };
 
 /** Is a good hunter with a spear close by, who turns him once? */
-const turned = (w: World, land: LandId, at: Cell): boolean => !!w.rules.jobs && near(w, land, at, 64, (q) => wields(w, q, 'spear') && others.jobs.level(w, q.id, 'hunter') >= 1).length > 0;
+const turned = (w: World, land: LandId, at: Cell): boolean => !!w.rules.jobs && near(w, land, at, 64, (q) => wields(w, q, 'spear') && others.jobs.level(w, q.id, 'hunter') >= 5).length > 0;
 /** He runs into somebody. */
 function ran(w: World, land: LandId, x: Thing, at: Cell, p: Person): Effect[] {
   let n = p.worn ? 2 : 1; let spared = Number(x.n.spared); const out: Effect[] = [];

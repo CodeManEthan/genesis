@@ -63,19 +63,21 @@ export interface Land {
 
 /* ---- people ---- */
 export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export type Trait = (typeof TRAITS)[number]; // one each, for life
-export const JOBS = ['forager', 'hunter', 'fisher', 'builder'] as const; export type Job = (typeof JOBS)[number]; // add at the end only
+export const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader'] as const; export type Job = (typeof JOBS)[number]; // add at the end only. On the screen the forager is a farmer
+/** The kinds of work a town shares out. Leading is none of them: nobody is short of it, and nobody waits to be found who does it. */
+export const TRADES = ['forager', 'hunter', 'fisher', 'builder'] as const satisfies readonly Job[]; export type Trade = (typeof TRADES)[number];
 export type Tool = 'spear' | 'bow' | 'axe'; // what a belt holds: add at the end only
 /** One tool: how good it is, 1 stone and 2 iron, and how many uses are left in it. */
 export interface Made { what: Tool; level: 1 | 2; left: number }
-export type Level = 0 | 1 | 2; // at a job: beginner, good, master
+export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; // at a skill, and of a personality. Past 5 in a skill only with the profession that goes with it; 10 is a master
 export type Grade = 'rough' | 'sound' | 'fine'; // how well a thing is made, in its `n.grade`. Fine: only a master makes these
 export interface Person {
   id: PersonId; name: string; born: number; // the day, below zero for the first ones
   look: number; // a seed for `townLooks`; it never says anything about rank or who is being controlled
-  trait: Trait; traitPoints: number; // 0 to 100; level 2 from 24, 3 from 60
-  practice: Partial<Record<Job, number>>; // 0 to 384; good from 48, master from 288. Their job is `aim`, else the highest
+  trait: Trait; traitPoints: number; // 0 to 100; the level is in `traitLevel` of the core
+  practice: Partial<Record<Job, number>>; // 0 to 480 points; the level is in jobs/table.ts. Without the profession nobody has more than 48
   today: Partial<Record<Job, number>>; // ticks at each job since dawn. The core counts them and clears them after dawn
-  aim: Job | null; // the job they were asked to take up
+  aim: Job | null; // what the player set. From 48 points in it on it is their profession, before that a wish. Nobody else ever sets it
   town: TownId; land: LandId; u: number; v: number; // grains. Somebody in the ranks of a squad is where `placeOf` says
   health: number; // 0 to 10. 6 or less is slow, 2 or less is down
   hunger: 0 | 1 | 2 | 3 | 4; // days of food they are behind. Every one makes them slower; from 3 on it costs health
@@ -114,7 +116,11 @@ export interface Act {
   data?: number; // whatever the part needs: a direction, a count
   own?: 1; // everybody does their own: resting, tying a torch. Left out, people on the same `on` share the work
   trade?: Job; // which job it is practice at
+  worth?: number; // ticks of practice it counts for when it is finished, in place of those it took
 }
+
+/** Ticks of practice for what is over quickly: a tree felled, one planted, a throw at a deer, which is what a hunt that nobody sees takes. */
+export const WORTH = { tree: 400, planted: 300, throw: 2400 } as const;
 
 /* ---- squads: a leader and the people who follow ---- */
 /** One order for all of them. `follow` is behind the leader, wherever they go. */

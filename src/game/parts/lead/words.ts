@@ -10,12 +10,10 @@ export const text: Record<string, string> = {
   'goes-carry': 'When {name} is left alone, the squad goes on carrying {what} to {where}.', 'goes-act': 'When {name} is left alone, the squad finishes the work by {where}.', 'goes-go': 'When {name} is left alone, the squad goes to {where} and stays.', 'goes-hold': 'When {name} is left alone, the squad stays by {where}.',
   /* the same for a squad nobody steers */
   'is-none': 'Back to the usual work', 'is-fell': 'Cutting down trees by {where}', 'is-fell-lies': 'Cutting down trees by {where}. The wood stays there', 'is-forage': 'Picking berries by {where}', 'is-carry': 'Carrying {what} to {where}', 'is-act': 'Working by {where}', 'is-go': 'On the way to {where}', 'is-hold': 'Staying by {where}', 'is-apart': 'Home for the night. Together again in the morning', 'is-with': 'Going with {name}\'s squad',
-  /* the question */
-  should: 'Should {name} lead?',
   /* why somebody does not come along: it stands small on the button */
   'too-far': 'Too far away', young: 'Still a child', 'is-down': 'Cannot walk', steered: 'Somebody is with {name} already', 'in-squad': 'With somebody else', hungry: 'Too hungry', weak: 'Not well enough', away: 'Away with others', follows: '{name} follows somebody else', full: 'No more will follow {name}', behind: 'Already with this squad', 'no-way': 'No way there', nobody: 'Nobody there is free', 'no-leader': 'No leader is free here',
   /* news */
-  'came-home': '{name}\'s squad came home.', finished: '{name}\'s squad is done.', leads: '{name} is a leader now.', 'leads-no-more': '{name} is no leader any more.',
+  'came-home': '{name}\'s squad came home.', finished: '{name}\'s squad is done.',
   /* why */
   hurt: '{who} got hurt.', fallen: '{who} cannot walk.', died: '{who} died.', 'no-tree': 'No trees are left there.', 'no-berries': 'No berries grow there.', 'all-carried': 'All the {what} is at {where} now.', 'nowhere-to-put': 'There is no room left for the {what}.', 'work-done': 'The work by {where} is done.', lacking: 'Something is missing for the work by {where}.', 'no-leader-left': 'Nobody is left to lead it.',
 };

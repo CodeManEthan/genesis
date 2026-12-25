@@ -1,7 +1,7 @@
 /* What anybody can do with their arms, and what they are at when nobody steers them and nobody has anything else for them. */
 import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, ROOM, SIZE, WIDE, YEAR,
-  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World,
+  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World, WORTH,
 } from '../../types.ts';
 import { EDIBLE, apart2, bears, bedded, borne, byHand, cellsOf, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
 import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, isLight, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
@@ -167,14 +167,14 @@ function offersFor(w: World, p: Person): Offer[] {
 
   /* what takes somebody grown */
   const free: Partial<Offer> = full(w, p) ? { whyNot: FULL } : {}; // what a tool is used for
-  const tree = treeBy(w, land, c); if (tree) add({ kind: 'hands/fell', on: tree[1], need: 120, data: tree[0], trade: 'builder' }, 5, has(p, 'axe') ? free : { whyNot: say('hands/needs-axe') });
+  const tree = treeBy(w, land, c); if (tree) add({ kind: 'hands/fell', on: tree[1], need: 120, data: tree[0], trade: 'builder', worth: WORTH.tree }, 5, has(p, 'axe') ? free : { whyNot: say('hands/needs-axe') });
   const fires = by.filter(([x]) => x.kind === 'hands/fire'); const { cost: fuel, no: none } = kindling(w, p); const lit: Partial<Offer> = { cost: fuel, ...(none ? { whyNot: none } : {}) };
   add({ kind: 'hands/fire', on: hearth(w, land, c), need: 60, own: 1, data: 1 }, isDark(w.t) ? 4 : 8, { ...lit, is: 'light', make: 'spot', give: { k: 'hands/fire', d: {} } });
   for (const [x, d] of fires) if (d <= 4) { if (low(w, x)) add({ kind: 'hands/relight', on: x.id, need: 20 }, 3, { ...lit, is: 'light', ...(burning(w, x) ? { say: say('hands/stoke') } : {}) }); if (p.by) add({ kind: 'hands/fire-away', on: x.id, need: 60 }, 40); }
   if (p.load.meat) { const f = fires.find(([x, d]) => d <= NEXT && burning(w, x))?.[0]; add({ kind: 'hands/cook', on: f?.id ?? c, need: 100, own: 1 }, 2, f ? { uses: 'meat' } /* before it is put away raw */ : { whyNot: say('hands/needs-fire') }); }
   if (clearable(w, land, c)) add({ kind: 'hands/clear', on: w.lands[land].survey.gap.cells[0], need: 1200, trade: 'builder' }, thingsOf(w, land).some((x) => x.pull) ? 6 : 30, free); // for carts alone: without one it is the last thing to do
   for (const what of ['axe', 'spear'] as const) if (!has(p, what)) { const cost = TOOLED[what]!; const lack = lacks(w, p, cost); add({ kind: `hands/${what}`, on: c, need: 160, own: 1 }, 9, { make: 'hands', cost, ...(lack ? { whyNot: lack } : {}) }); }
-  { const lack = lacks(w, p, { seed: 1 }); add({ kind: 'hands/plant', on: c, need: 100, own: 1 }, 9, { make: 'spot', give: { k: 'hands/plant', d: {} }, cost: { seed: 1 }, ...(lack ? { whyNot: lack } : {}) }); }
+  { const lack = lacks(w, p, { seed: 1 }); add({ kind: 'hands/plant', on: c, need: 100, own: 1, trade: 'forager', worth: WORTH.planted }, 9, { make: 'spot', give: { k: 'hands/plant', d: {} }, cost: { seed: 1 }, ...(lack ? { whyNot: lack } : {}) }); }
   if (p.hand !== 'sack' && p.back !== 'pack') add({ kind: 'hands/sack', on: c, need: 300, own: 1 }, 9, { make: 'hands', ...(p.hand === 'torch' ? { say: say('hands/sack-out') } : {}), ...(p.pulls ? { whyNot: say('hands/let-go') } : letter !== '.' ? { whyNot: say('hands/no-grass') } : {}) }); // that the torch goes out is said before it is chosen
   if (p.back !== 'pack') add({ kind: 'hands/pack', on: c, need: 600, own: 1 }, 6, { make: 'hands', ...(p.back === 'yoke' ? { say: say('hands/pack-yoke') } : {}), cost: { hide: 2 }, ...(sum(toHand(w, p), 'hide') >= 2 ? {} : { whyNot: needs('hide', 2) }) });
   for (const [x, d] of by) if (d <= 4 && x.pull && !x.puller && !p.pulls) give('hands/hitch', x.id, { at: x.id }, 4);
@@ -411,7 +411,7 @@ function next(w: World, p: Person): Plan | null {
       const l = lying((g) => (g.wood ? 'wood' : undefined)); if (l) return l;
       if (!has(p, 'axe')) { const slot = `hands/arm-${mine}`; const l = peopleOf(w, mine).some((q) => q.plan?.slot === slot) ? null : armed4(w, p, h, 'axe'); if (l) return plan('hands/arming', l, slot); } // one at a time
       else { const busy = atWork(w, land, 'hands/fell', p); const gone = felled(w, land); const ok = ([id, x, tall]: Tree): boolean => !gone.has(id) && ours(x) && (busy.get(x) ?? 0) < CROWD.tree && (tall ? 4 : 2) <= wood && !barred.some((b) => b !== undefined && apart2(x, b) <= 49) && !others.boar.minds(w, land, x) && usable(w, land, mid, x); // all of it goes in, and what lies by the landing would stay there
-        const wild = woodsBy(w, land, mid).trees.find(ok); const own = nearest(planted(w, land), (t) => t[1], mid, ok); const t = wild && own ? (apart2(own[1], mid) < apart2(wild[1], mid) ? own : wild) : wild ?? own; if (t) return plan('hands/wood', [{ do: 'go', to: t[1] }, { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder' } }]); }
+        const wild = woodsBy(w, land, mid).trees.find(ok); const own = nearest(planted(w, land), (t) => t[1], mid, ok); const t = wild && own ? (apart2(own[1], mid) < apart2(wild[1], mid) ? own : wild) : wild ?? own; if (t) return plan('hands/wood', [{ do: 'go', to: t[1] }, { do: 'act', act: { kind: 'hands/fell', on: t[1], need: 120, data: t[0], trade: 'builder', worth: WORTH.tree } }]); }
     }
   }
   /* the fire at dusk, then bed */

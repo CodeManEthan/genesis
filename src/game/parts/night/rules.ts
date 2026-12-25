@@ -3,7 +3,7 @@ import {
   CELL, DAY, HIGH, HOUR, SIZE, WIDE,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type Step, type Task, type Thing, type ThingId, type Tick, type Town, type TownId, type World,
 } from '../../types.ts';
-import { EDIBLE, aboutAt, along, apart2, bears, borne, cellOf, cellsOf, cost, dayOf, fills, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, thingsOf, traitLevel } from '../../core.ts';
+import { EDIBLE, aboutAt, along, apart2, bears, borne, cellOf, cellsOf, cost, dayOf, fills, gridOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, lampsOf, lineOf, litAt, loads, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, thingsOf, traitLevel, lateOf, pressesOn } from '../../core.ts';
 import { isLine, isRoof } from '../../building.ts';
 import { canHurt, seen, threatens } from '../../closed.ts';
 import { FUEL, fuelOf, goAnd, isCell, lack, standBy } from '../../having.ts';
@@ -24,7 +24,6 @@ const LAMP = { wood: 2400, oil: 43_200 } as const; // and to a post
 const LOW = HOUR; // less than this left is low
 const HOME = 100; // squared cells: this near a light somebody is as good as there
 const WARM = 7; // cells: a light that wide is a fire to sleep by, and warms as far
-const EXTRA = [500, 800, 1100] as const; // ticks the hardy stay out longer, by level
 const TIE = 100; const TYING = 250; // ticks of work in a torch of sticks, and what that takes in the dark with nothing to see by
 
 const num = (id: string): number => Number(id.slice(1));
@@ -310,7 +309,7 @@ function next(w: World, p: Person): Plan | null {
   if (by && !cold && !roof && !near && alone(p) && isGrown(w, p) && !others.homes.bedBy(w, p.id) && !others.homes.shelterBy(w, p.id)) { const camp = campHere(w, p, c); if (camp.slot === LIGHTS || camp.why?.key === 'night/wait') return camp; }
   if (roof && !roof.beds && apart2(roof.at, c) <= 9) return null; // they are at their shelter, which gives no light and needs none
   if (by && !cold) return !torch && w.t - p.woke < 7 * HOUR ? sticks() : null;
-  if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && !p.worn && torch && w.t - start < EXTRA[others.traits.level(w, p.id) - 1]) return null;
+  if (others.lead.keepsUp(w, p.id)) return torch || by ? null : sticks(); const start = Math.floor((w.t + HOUR) / DAY) * DAY + 12 * HOUR; if (!cold && w.rules.work && p.trait === 'hardy' && !p.worn && torch && w.t - start < lateOf(p)) return null;
   if (peopleIn(w, land).some((q) => q.down !== null)) return torch || by ? null : sticks(); // `life` sees to them first
   const to = (cold ? toLight(w, p, c, shelters(w, p, true)) : null) ?? (by ? null : roof && !roof.beds ? toLight(w, p, c, [roof]) : null) ?? (by ? null : toLight(w, p, c, shelters(w, p, false, false))); if (by && !to) return null;
   if (!torch && !by && !(to && apart2(to.x.at, c) <= HOME)) return sticks();
@@ -328,11 +327,11 @@ function homeward(w: World, land: LandId): Effect[] {
   const h = hourOf(w.t); if (h < 15 || h > 18) return []; const out: Effect[] = []; const lasts = (x: Thing): boolean => !!x.beds || x.light!.to < 0 || x.light!.to > w.t + (20 - h) * HOUR; const here = isNear(w, land); const near = h === 18 ? HOME : 400;
   const fires: Thing[] = []; const homes = new Map<TownId | null, Thing[]>(); for (const x of lampsOf(w, land)) if (x.beds) { const l = homes.get(x.town); if (l) l.push(x); else homes.set(x.town, [x]); } else if (isFire(w, x) && lasts(x)) fires.push(x);
   for (const p of peopleIn(w, land)) {
-    if (!alone(p) || p.squad || (p.plan && (THEIRS.includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const c = here ? placeOf(w, p) : aboutAt(w, p); const side = sideOf(w, land, c); const by = (x: Thing): boolean => apart2(x.at, c) <= near && sideOf(w, land, x.at) === side && ours(w, p)(x.at);
+    if (!alone(p) || p.squad || pressesOn(p) || (p.plan && (THEIRS.includes(p.plan.from) || p.plan.steps[0]?.do === 'sleep')) || still(w, p)) continue; const c = here ? placeOf(w, p) : aboutAt(w, p); const side = sideOf(w, land, c); const by = (x: Thing): boolean => apart2(x.at, c) <= near && sideOf(w, land, x.at) === side && ours(w, p)(x.at);
     if (fires.some(by) || homes.get(mineOf(p))?.some(by) || homes.get(p.town)?.some(by)) continue; // most are there, and nothing more has to be looked at
     const all = shelters(w, p, false); const lasting = all.filter(lasts); const l = lasting.length ? lasting : all; // not to one that is out by the time it is dark
     if (l.some((x) => apart2(x.at, c) <= near && sideOf(w, land, x.at) === side)) continue; const to = toLight(w, p, c, l); if (!to) continue; const walk = Math.floor(to.k / 70);
-    const extra = p.trait === 'hardy' ? EXTRA[others.traits.level(w, p.id) - 1] : 0; if (walk <= (18 - h) * HOUR + extra) continue;
+    const extra = lateOf(p); if (walk <= (18 - h) * HOUR + extra) continue;
     if (p.plan?.from === 'work' && w.t + takes(w, p) + walk <= w.t + (19 - h) * HOUR) continue; out.push({ do: 'plan', who: p.id, plan: plan(w, p, 'night/home', [...(borne(p.load) > 1 && !others.river.dry(w, land, c, to.x.at) ? [{ do: 'act', act: { kind: 'hands/down', on: c, need: 0, own: 1, data: 1 } } as const] : []), { do: 'go', to: beside(w, p, to.x) }]) }); // one load comes through the shallows, more is swept off
   }
   return out;
@@ -384,7 +383,7 @@ function chill(w: World, land: LandId, near: boolean): Effect[] {
   const out: Effect[] = []; const dark = isDark(w.t); const h = hourOf(w.t);
   for (const p of peopleIn(w, land)) {
     if (!wet(w, p) || still(w, p)) continue; const c = near ? placeOf(w, p) : aboutAt(w, p); if (!near && warmAt(w, land, c, 5)) out.push({ do: 'person', who: p.id, set: { wetTo: w.t } });
-    if (!dark || p.down !== null || !canHurt(w, p) || p.wetTo - w.t > 1300 || (p.wear === 'pelt' && h % 2) || (p.trait === 'hardy' && others.traits.level(w, p.id) === 3)) continue;
+    if (!dark || p.down !== null || !canHurt(w, p) || p.wetTo - w.t > 1300 || (p.wear === 'pelt' && h % 2) || (p.trait === 'hardy' && others.traits.level(w, p.id) === 10)) continue;
     if (!inCold(w, land, c)) continue;
     out.push({ do: 'hurt', who: p.id, n: 1, how: { key: 'night/cold' } }, ...(p.by || p.health <= 7 ? [tell(w, p, p.by || p.health <= 5 ? 2 : 1, { key: 'night/chilled', with: { name: p.name } })] : []));
   }

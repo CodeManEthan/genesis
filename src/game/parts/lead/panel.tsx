@@ -1,12 +1,12 @@
 /* The buttons for a squad: on the card of somebody, on the card of a town, and on the line. An order that needs a place is followed by a tap on the ground, or by the arrows and Enter. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MOST_SQUAD, isGrown, lineOf, steered } from '../../core.ts';
+import { lineOf, peopleOf, steered } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { cellAt, cellPx } from '../../page/ground.ts';
 import { townAt } from '../../page/towns.ts';
 import type { Panel, PanelProps, View } from '../../page/types.ts';
-import { HIGH, WIDE, type Cell, type LandId, type Person, type PersonId, type Say, type Squad, type SquadId, type Town, type TownId, type World } from '../../types.ts';
-import { comes, follow, free, grows, headOf, joins, ledBy, question, reached, sliceOf, tells, type Does, type Stand } from './rules.ts';
+import { HIGH, WIDE, type Cell, type Person, type PersonId, type Say, type Squad, type SquadId, type Town, type TownId, type World } from '../../types.ts';
+import { comes, follow, free, grows, headOf, joins, ledBy, reached, sliceOf, tells, type Does, type Stand } from './rules.ts';
 
 type Told = 'go' | 'hold' | 'fell' | 'forage';
 const PLACED: readonly [Told, string, string][] = [['go', 'Go somewhere', 'send them'], ['fell', 'Cut trees', 'cut trees'], ['forage', 'Pick berries', 'pick berries']];
@@ -54,52 +54,43 @@ function Aim({ v, name, why, done, close }: { v: View; name: string; why(c: Cell
 /** Why a place will not do, or null. */
 const unfitFor = (o: PanelProps, h: Person, d: Told) => (c: Cell): string | null => { const w = o.v.w as World; const no: Say | null = !reached(w, h, c) ? { key: 'lead/no-way' } : d === 'fell' || d === 'forage' ? grows(w, h.land, c, d) : null; return no && o.words(no); };
 /** What was chosen goes at once; what needs a place asks for it first. What is seldom wanted is one press further, so that the page's own buttons under these stay on the card. */
-function Orders({ o, q, st, more = [], less }: { o: PanelProps; q: Squad; st: Stand | null; more?: readonly Button[]; less?: ReactNode }) {
+function Orders({ o, q, st, more = [] }: { o: PanelProps; q: Squad; st: Stand | null; more?: readonly Button[] }) {
   const w = o.v.w as World; const h = w.people[q.who[0]]; const [aim, setAim] = useState<Told | null>(null); const [rest, setRest] = useState(false); const night = st?.night ?? 0;
   const give = (d: Told | 'on' | 'none', at: Cell | null, n: 0 | 1 = night): void => o.give('lead/order', { squad: q.id, do: d, at, night: n });
   if (aim) return <Aim v={o.v} name={PLACED.find(([d]) => d === aim)![2]} why={unfitFor(o, h, aim)} done={(c) => { give(aim, c); setAim(null); }} close={() => setAim(null)} />;
   const does: Does = st?.do ?? 'none'; const on = does !== 'none' && does !== 'hold';
   const seldom: Button[] = [...(does !== 'none' ? [{ name: 'At night too', note: 'they are tired in the morning', on: night === 1, act: () => give(on ? 'on' : 'hold', null, night ? 0 : 1) }] : []), ...more];
-  if (rest) return <><Buttons keys of={[...seldom, { name: 'Back', act: () => setRest(false) }]} />{less}</>;
-  return <Buttons keys three of={[...PLACED.map(([d, name]): Button => ({ name, act: () => setAim(d) })), does === 'hold' && st?.was ? { name: 'Go on', act: () => give('on', null) } : { name: 'Stay here', on: does === 'hold', act: () => give('hold', null) }, { name: 'Send home', note: 'the work ends', act: () => give('none', null) }, ...(seldom.length || less ? [{ name: 'More', on: night === 1, act: () => setRest(true) }] : [])]} />;
+  if (rest) return <Buttons keys of={[...seldom, { name: 'Back', act: () => setRest(false) }]} />;
+  return <Buttons keys three of={[...PLACED.map(([d, name]): Button => ({ name, act: () => setAim(d) })), does === 'hold' && st?.was ? { name: 'Go on', act: () => give('on', null) } : { name: 'Stay here', on: does === 'hold', act: () => give('hold', null) }, { name: 'Send home', note: 'the work ends', act: () => give('none', null) }, ...(seldom.length ? [{ name: 'More', on: night === 1, act: () => setRest(true) }] : [])]} />;
 }
 /** How many come with somebody, those of the squads behind theirs too. */
 function allWith(w: World, q: Squad): number { let n = q.who.length; const under = new Set<SquadId>([q.id]); for (const [s] of lineOf(w, q.land)) if (s.under && under.has(s.under)) { under.add(s.id); n += s.who.length; } return n; }
 const goesWith = (w: World, q: Squad): Person | null => (q.under && w.squads[q.under] ? w.people[w.squads[q.under].who[0]] : null);
 
-/** Should they lead? What they did, what it would mean, and the two answers. */
-function Question({ o, p }: { o: PanelProps; p: Person }) {
-  const deeds = [...new Set(p.deeds.map((d) => o.words(d.say).replace(/\.$/, '')))].slice(-3).join('. '); // the same thing done twice is said once
-  return <><p className="ld-say">{deeds && `${deeds}. `}<b>{o.words({ key: 'lead/should', with: { name: p.name } })}</b> <span>Then up to {MOST_SQUAD - 1} people can come along with {p.name}, and not only one. This can be undone.</span></p><Buttons keys of={[{ name: `Yes, ${p.name} leads`, main: true, act: () => o.give('lead/yes', { who: p.id }) }, { name: 'Not yet', note: 'asked again after a good deed', act: () => o.give('lead/not-yet', { who: p.id }) }]} /></>;
-}
-
 /* ---- on the card of somebody ---- */
 function Card(o: PanelProps) {
-  const w = o.v.w as World; const p = w.people[o.picked as PersonId]; const me = o.v.me; const [calls, setCalls] = useState(false); useEffect(() => setCalls(false), [o.picked]); if (!p) return null; const s = sliceOf(w); const leads = s.leaders.includes(p.id); const q = ledBy(w, p.id); const st = s.stands[p.id] ?? null;
-  if (question(w, p.land)?.id === p.id && me?.land === p.land) return <div className="ld"><Question o={o} p={p} /></div>;
+  const w = o.v.w as World; const p = w.people[o.picked as PersonId]; const me = o.v.me; const [calls, setCalls] = useState(false); useEffect(() => setCalls(false), [o.picked]); if (!p) return null; const s = sliceOf(w); const leads = offers.lead.mayLead(w, p.id); const q = ledBy(w, p.id); const st = s.stands[p.id] ?? null;
   const with_ = p.squad && !q ? w.people[w.squads[p.squad].who[0]] : null; const room = follow(w, p) - (q ? q.who.length - 1 : 0); const more: Button[] = []; const side: Button[] = [];
   if (p !== me && me && me.down === null && p.down === null) {
     const mine = ledBy(w, me.id); if (with_ === me) more.push({ name: offers.homes.beds(w, p.stays ?? p.town) > 0 ? 'Go home' : 'Go to the camp', note: `${p.name} leaves the squad`, act: () => o.give('lead/part', { who: p.id }) });
     else if (!q && !(with_ && with_ !== me && p.squad === me.squad)) { const why = comes(w, me, p); /* from too far off the page has a button to go to them */ if (why?.key !== 'lead/too-far') more.push({ name: 'Come along', main: !why, no: why && o.words(why), act: () => o.give('lead/come', { who: p.id }) }); }
-    if (leads && s.leaders.includes(me.id) && !(with_ === me) && (!me.squad || mine)) { const behind = !!mine && !!q && mine.under === q.id; const why = behind ? null : joins(w, me, p); side.push({ name: behind ? 'Leave their squad' : `Go with ${p.name}`, note: behind ? undefined : mine ? 'the whole squad' : 'as one of the squad', no: why && o.words(why), act: () => o.give('lead/with', { leader: behind ? null : p.id }) }); }
+    if (leads && offers.lead.mayLead(w, me.id) && !(with_ === me) && (!me.squad || mine)) { const behind = !!mine && !!q && mine.under === q.id; const why = behind ? null : joins(w, me, p); side.push({ name: behind ? 'Leave their squad' : `Go with ${p.name}`, note: behind ? undefined : mine ? 'the whole squad' : 'as one of the squad', no: why && o.words(why), act: () => o.give('lead/with', { leader: behind ? null : p.id }) }); }
   }
   if (!q && !leads && !more.length) return null; const n = q ? allWith(w, q) : 0; const up = q && goesWith(w, q);
   const here = leads && p.down === null && (!p.squad || q) && !p.trip && room > 0 ? free(w, p) : -1; const raise = sizes(Math.min(here, room)); // -1: nobody can be called by them now
   if (calls && raise.length) return <div className="ld"><p className="ld-say"><b>How many should come?</b> <span>They do no other work then.</span></p><Buttons keys of={[...raise.map((k): Button => ({ name: k === here ? `All ${k}` : String(k), act: () => { o.give('lead/raise', { leader: p.id, n: k }); setCalls(false); } })), { name: 'Back', act: () => setCalls(false) }]} /></div>;
   if (here >= 0) side.push({ name: q ? 'Call more' : 'Call people', note: here ? `${here} ${here === 1 ? 'is' : 'are'} free` : undefined, no: here ? null : o.words({ key: 'lead/nobody' }), act: () => setCalls(true) });
-  const less = leads ? <button className="ld-less" onClick={() => o.give('lead/no-more', { who: p.id })}>{p.name} stops leading</button> : undefined;
   return <div className="ld">
     {q && <p className="ld-say">{up ? o.words({ key: 'lead/is-with', with: { name: up.name } }) + '. ' : ''}<b>{n} together.</b> {st && !up && (p.by || st.do !== 'none') && <span>{o.words(tells(w, p.id, st, !!p.by))}{p.by ? '' : '.'}{st.night ? ' At night too.' : ''}</span>}</p>}
     {!p.squad && st?.rests === 1 && st.do !== 'none' && <p className="ld-say">{o.words(tells(w, p.id, st, false))}.</p>}
-    {q && !p.trip ? <Orders key={q.id} o={o} q={q} st={st} more={[...more, ...side]} less={less} /> : (more.length > 0 || side.length > 0) && <Buttons keys of={[...more, ...side]} />}
-    {!(q && !p.trip) && less}
+    {q && !p.trip ? <Orders key={q.id} o={o} q={q} st={st} more={[...more, ...side]} /> : (more.length > 0 || side.length > 0) && <Buttons keys of={[...more, ...side]} />}
   </div>;
 }
 
 /* ---- on the card of a town ---- */
 function TownCard(o: PanelProps) {
   const w = o.v.w as World; const t: Town | undefined = townAt(w, o.picked); const [n, setN] = useState<number | null>(null); const [open, setOpen] = useState(false); const [aim, setAim] = useState<Told | null>(null); useEffect(() => { setOpen(false); setAim(null); setN(null); }, [o.picked]);
-  if (!t || !sliceOf(w).leaders.some((i) => (w.people[i]?.stays ?? w.people[i]?.town) === t.id)) return null; const h = headOf(w, t); const here = h ? free(w, h) : 0; const no = !h ? o.words({ key: 'lead/no-leader' }) : !here ? o.words({ key: 'lead/nobody' }) : null;
+  if (!t || !peopleOf(w).some((p) => (p.stays ?? p.town) === t.id && offers.lead.mayLead(w, p.id))) return null; const h = headOf(w, t); const here = h ? free(w, h) : 0; const no = !h ? o.words({ key: 'lead/no-leader' }) : !here ? o.words({ key: 'lead/nobody' }) : null;
   const out = lineOf(w, t.land).map(([q]) => q).filter((q) => { const x = w.people[q.who[0]]; return (x.stays ?? x.town) === t.id && !q.under && !x.trip; }).slice(0, 3); // a press on one opens the card of whoever leads it
   if (!open || !h || !here) return <div className="ld"><Buttons keys of={[...out.map((q): Button => { const x = w.people[q.who[0]]; const st = sliceOf(w).stands[x.id]; return { name: `${x.name}'s squad`, note: st && !x.by ? o.words(tells(w, x.id, st, false)) : undefined, act: () => o.pick(x.id) }; }), { name: 'Send a squad', note: h ? `${h.name} would lead, ${here} are free` : undefined, no, act: () => setOpen(true) }]} /></div>;
   const send = (d: Told, c: Cell): void => { o.give('lead/send', { town: t.id, n, do: d, at: c, night: 0 }); setOpen(false); setAim(null); setN(null); };
@@ -109,16 +100,14 @@ function TownCard(o: PanelProps) {
 }
 
 /* ---- on the line ---- */
-/** The question, or in one line what the squad of whoever is steered goes on with once it is left alone. A press on it opens the three answers. */
+/** In one line what the squad of whoever is steered goes on with once it is left alone. A press on it opens the three answers. */
 function OnLine(o: PanelProps) {
   const w = o.v.w as World; const me = o.v.me ?? steered(w)[0] ?? null; const [open, setOpen] = useState(false); const q = me && ledBy(w, me.id); const id = q?.id; useEffect(() => setOpen(false), [id]); if (!me || me.down !== null) return null;
-  const p = question(w, me.land as LandId); if (p && isGrown(w, p)) return <div className="ld ld-line"><Question o={o} p={p} /></div>;
   const st = sliceOf(w).stands[me.id]; if (!q || q.under || !st || st.do === 'none' || me.trip) return null; const hold = st.do === 'hold'; const give = (d: 'on' | 'hold', night: 0 | 1) => (): void => { o.give('lead/order', { squad: q.id, do: d, at: null, night }); setOpen(false); };
   return <div className="ld ld-line"><button className="ld-told" aria-expanded={open} onClick={() => setOpen(!open)}>{o.words(tells(w, me.id, st, true))}{st.night ? ' At night too.' : ''}</button>{open && <Buttons keys of={[...(hold && !st.was ? [] : [{ name: 'Go on', on: !hold, act: give('on', st.night) }]), { name: 'Stay here', on: hold, act: give('hold', st.night) }, { name: 'At night too', note: 'they are tired in the morning', on: st.night === 1, act: give(hold ? 'hold' : 'on', st.night ? 0 : 1) }]} />}</div>;
 }
 
 const CSS = `.gw-card:has([data-numbers]) .ld-row kbd { display: none; } .ld { display: grid; gap: 8px; } .gw .ld-say { font-size: 15px; } .ld-say span { color: #5f5872; } .ld-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ld-row:not(.three) > :last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; } .ld-row.three { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .gw .ld-row.three button { padding: 4px 8px; font-size: 15px; } .gw .ld-row button { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 5px 12px; line-height: 1.2; } .gw .ld-row button.quiet { background: #efe6d6; } .gw .ld-row button.main { min-height: 48px; justify-content: space-between; } .gw .ld-row button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #1f7a5e; } .ld-row small { color: #5f5872; } .ld-row .main small { color: #fff; }
-.gw button.ld-less { background: none; color: #6a6380; font-weight: 400; padding: 0 2px; justify-self: start; text-decoration: underline; }
 .gw-card:has(.ld-aim) > header, .gw-card:has(.ld-aim) .gw-andmore, .gw-card:has(.ld-aim) > .gw-row, .gw-card:has(.ld-aim) > div:not(:has(.ld-aim)) { display: none; } .ld:has(.ld-aim) > :not(.ld-aim) { display: none; } .ld-aim { display: flex; align-items: center; gap: 12px; justify-content: space-between; } .gw .ld-aim button.quiet { background: #efe6d6; } .ld-aim .bad { color: #b3372f; font-weight: 600; } .gw .ld-aim p { font-size: 16px; }
-.ld-ring { position: fixed; z-index: 9; width: 30px; height: 18px; margin: -9px 0 0 -15px; border: 3px solid #f0c75e; border-radius: 50%; box-shadow: 0 0 0 2px #413a55, inset 0 0 0 1px #413a55; pointer-events: none; } .ld-line { flex: none; width: 100%; padding: 9px 12px 12px; border-radius: 12px; background: rgba(253,248,239,.96); } .gw-lines:has(> .ld-line > .ld-say) > .gw-goal:not(.bad) { display: none; } /* a question takes the place of the other lines until it is answered: with them it lies over whoever is being controlled */ .ld-line:has(> .ld-told) { padding: 0; } .ld-line:has(> .ld-told) > .ld-row { padding: 0 10px 10px; } .gw .ld-line p.ld-say { font-size: 14px; line-height: 1.25; order: 0; width: auto; max-width: none; margin: 0; padding: 0; background: none; } .gw button.ld-told { background: none; min-height: 48px; padding: 6px 14px; text-align: left; font-weight: 400; }`;
+.ld-ring { position: fixed; z-index: 9; width: 30px; height: 18px; margin: -9px 0 0 -15px; border: 3px solid #f0c75e; border-radius: 50%; box-shadow: 0 0 0 2px #413a55, inset 0 0 0 1px #413a55; pointer-events: none; } .ld-line { flex: none; width: 100%; padding: 9px 12px 12px; border-radius: 12px; background: rgba(253,248,239,.96); } .ld-line:has(> .ld-told) { padding: 0; } .ld-line:has(> .ld-told) > .ld-row { padding: 0 10px 10px; } .gw .ld-line p.ld-say { font-size: 14px; line-height: 1.25; order: 0; width: auto; max-width: none; margin: 0; padding: 0; background: none; } .gw button.ld-told { background: none; min-height: 48px; padding: 6px 14px; text-align: left; font-weight: 400; }`;
 export const panels: Panel[] = [{ slot: 'card', Show: Card, css: CSS }, { slot: 'town', Show: TownCard, css: '' }, { slot: 'line', Show: OnLine, css: CSS }];

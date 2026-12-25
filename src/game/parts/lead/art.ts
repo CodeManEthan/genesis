@@ -1,4 +1,4 @@
-/* What is to be seen of a squad: a call, a load laid down at the water, whittling, a long log between two, the mark where an order holds, and the question over somebody's head. Everything stands on its anchor and is drawn once. */
+/* What is to be seen of a squad: a call, a load laid down at the water, whittling, a long log between two, and the mark where an order holds. Everything stands on its anchor and is drawn once. */
 import { PAL, diamond, poly, rect, shade, type Ctx } from '../../../art.ts';
 import { PENNANT_GOLD, drawBeam, type PersonState } from '../../../art-people.ts';
 import { drawGood } from '../../page/goods.ts';
@@ -48,10 +48,4 @@ export const orderPic = (does: Does, rests: boolean, frame: number, small = fals
   if (rests) { p(-6, -20, 7, 5, PAL.ink); p(-5, -19, 5, 1, PENNANT_GOLD); p(-5, -18, 5, 1, GOLD_DARK); p(-5, -17, 5, 1, PENNANT_GOLD); }
   else { const o = frame & 1; p(-2, -21, 11, 7, PAL.ink); p(-1, -20, 5, 5, PENNANT_GOLD); p(4, -20 + o, 4, 4, PENNANT_GOLD); p(-1, -16, 5, 1, GOLD_DARK); p(6, -18 + o, 3, 1, PAL.ink); }
   if (!small) SIGN[does]?.(p);
-} });
-/** Over the head of somebody it is asked about: a bubble with a furled pennant and a question. */
-export const askPic = (frame: number): Pic => ({ key: `lead/ask|${frame & 1}`, w: 40, h: 72, ax: 20, ay: 68, draw: (c, x, y) => {
-  const t = y - 52 - (frame & 1); rect(c, x - 13, t + 1, 27, 17, PAL.ink); rect(c, x - 12, t, 25, 19, PAL.ink); rect(c, x - 2, t + 18, 5, 4, PAL.ink); rect(c, x - 12, t + 1, 25, 17, PAPER); rect(c, x - 1, t + 18, 3, 3, PAPER);
-  rect(c, x - 9, t + 3, 1, 13, PAL.woodDark); rect(c, x - 8, t + 3, 8, 6, GOLD_DARK); rect(c, x - 8, t + 3, 7, 5, PENNANT_GOLD); rect(c, x - 2, t + 5, 2, 2, PAPER);
-  for (const [dx, dy, w, h] of [[4, 4, 5, 2], [8, 5, 2, 4], [6, 8, 3, 2], [5, 9, 2, 3], [5, 13, 2, 2]] as const) rect(c, x + dx, t + dy, w, h, PAL.ink);
 } });

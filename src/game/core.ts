@@ -1,6 +1,6 @@
 import {
   CELL, DAY, FEEDS, GOODS, HIGH, HOUR, NEXT, NO_STORE, OWNERS, PLACES, ROOM, SIZE, WIDE,
-  STORY, TRAITS, type Act, type Cell, type Effect, type Entry, type Goal, type Good, type Goods, type Ground, type Job, type LandId, type PartName, type Person,
+  STORY, TRAITS, type Act, type Cell, type Effect, type Entry, type Goal, type Good, type Goods, type Ground, type Job, type LandId, type Level, type PartName, type Person,
   type PersonId, type Plan, type Part, type Order, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Tick, type Town, type TownId, type Trait, type Trip, type TripId, type World,
 } from './types.ts';
 
@@ -435,14 +435,26 @@ export function litAt(w: World, land: LandId, c: Cell): boolean {
 /** Is there light where somebody is? Whoever carries a torch need not look about. */
 const sees = (w: World, p: Person, c: Cell): boolean => !isDark(w.t) || p.hand === 'torch' || litAt(w, p.land, c);
 /** 1 to 3. */
-export const levelAt = (points: number): 1 | 2 | 3 => (points >= 60 ? 3 : points >= 24 ? 2 : 1);
-export const traitLevel = (p: Person): 1 | 2 | 3 => levelAt(p.traitPoints);
+/** Points from which each level of a personality holds. The same for all three. */
+export const TRAIT_FROM = [0, 6, 12, 18, 24, 31, 38, 45, 52, 60] as const;
+const TRAIT_LEVELS: readonly Level[] = Array.from({ length: 101 }, (_, n) => TRAIT_FROM.filter((x) => x <= n).length as Level);
+export const levelAt = (points: number): Level => TRAIT_LEVELS[points] ?? (points > 0 ? 10 : 1);
+export const traitLevel = (p: Person): Level => levelAt(p.traitPoints);
+/** What the adventurous walk at, by level, and how much faster those beside the charismatic work. */
+export const STRIDE = [110, 111, 112, 113, 115, 116, 117, 118, 119, 120] as const;
+/** Ticks the hardy go on working after dusk, by level. */
+const LATE = [500, 575, 650, 725, 800, 860, 920, 980, 1040, 1100] as const;
+/** Does somebody go on through the night, on a way they were sent on, rather than stop at a fire? */
+export const goesFar = (p: Person): boolean => p.trait === 'adventurous' && traitLevel(p) >= 5;
+/** Are they on such a way now: somewhere they were walked to by whoever steered them. */
+export const pressesOn = (p: Person): boolean => goesFar(p) && p.plan?.from === 'hands' && p.plan.why.key === 'hands/tap' && p.plan.steps[0]?.do === 'go';
+export const lateOf = (p: Person): number => (p.trait === 'hardy' ? LATE[traitLevel(p) - 1] : 0);
 /** How fast somebody walks and works now, in hundredths. Every slowing in the game is in here. */
 export function paceOf(w: World, p: Person, what: 'walk' | 'work', lit: boolean): number {
   if (p.down !== null) return 0;
   let k = 100;
   if (what === 'walk' && borne(p.load) > 0) k = 75;
-  if (what === 'walk' && p.trait === 'adventurous') k = Math.floor((k * (105 + 5 * traitLevel(p))) / 100);
+  if (what === 'walk' && p.trait === 'adventurous') k = Math.floor((k * STRIDE[traitLevel(p) - 1]) / 100);
   if (isDark(w.t) && !lit) k = Math.floor((k * (what === 'walk' ? 60 : 40)) / 100);
   else if (isDark(w.t)) k = Math.floor((k * (what === 'walk' ? 90 : 80)) / 100);
   if (p.worn || p.health <= 6) k = Math.floor((k * (what === 'work' ? 70 : 85)) / 100);
@@ -735,6 +747,14 @@ export function walk(w: World, p: Person): void {
 export function helped(w: World, p: Person, kind: string, bag: Bag): number {
   let k = 100; for (const q of knownOf(bag).help) k = Math.floor((k * q.helps!(w, p, kind)) / 100); return Math.max(50, Math.min(250, k));
 }
+/** Is a squad under way? Ordered to go it holds once it is there, and ordered to meet it stands once they are near. Behind a leader it goes when they do, and behind another squad when that one does. */
+function underWay(w: World, q: Squad, deep = 8): boolean {
+  const h = w.people[q.who[0]]; const o = q.order.do; if (!h || o === 'hold' || o === 'camp' || o === 'work') return false; if (q.order.do === 'meet' && !h.by) { const f = w.squads[q.order.squad]; return !!f && f.land === q.land && apart2(f.trail[0], q.trail[0]) > 16; } if (o === 'go' && !h.by) return true;
+  const up = o === 'follow' && !h.by && q.under ? w.squads[q.under] : undefined; return up && up.land === q.land && deep > 0 ? underWay(w, up, deep - 1) : h.mask !== 0 || h.plan?.steps[0]?.do === 'go';
+}
+/** In the ranks of a squad that is under way: no plan of their own, but their legs know it. */
+export const onMarch = (w: World, p: Person): boolean => !!p.squad && ranked(w, p) && underWay(w, w.squads[p.squad]);
+
 /* ---- doing what the plan says, for a number of ticks: 1 near, up to 600 far ---- */
 /** Under which name half-done work is kept in `World.done`. */
 /** Within reach of the hands: 3.4 cells, and never over the river. */
@@ -749,19 +769,19 @@ function goesOn(w: World, p: Person, bag: Bag): boolean {
   const plan = p.plan; const now = plan?.steps[0]; if (!now || p.down !== null) return false; const work = plan!.trade;
   if (now.do === 'wait' || now.do === 'sleep') { if ((now.do === 'wait' ? now.ticks * 100 : FAR) - plan!.gone <= 100 || (now.do === 'sleep' && !isDark(w.t))) return false; plan!.gone += 100; }
   else if (now.do === 'go') { const k = trekOf(w, p.land, plan!, now.to, modeOf(p)); if (k.all >= FAR) return false; const pace = paceOf(w, p, 'walk', !isDark(w.t) || sees(w, p, placeOf(w, p))) || 1; if (k.all - plan!.gone <= pace) return false; if (p.pulls) p.toil++; plan!.gone += pace; }
-  else if (now.do === 'act') { const key = nameOf(p, plan!, now.act); const pace = Math.floor((paceOf(w, p, 'work', sees(w, p, cellOf(p.u, p.v))) * helped(w, p, now.act.kind, bag)) / 100) || 1; const had = w.done[key] ?? 0; if (now.act.need * 100 - had <= pace) return false; w.done[key] = had + pace; const t = work ?? now.act.trade; if (t) p.today[t] = (p.today[t] ?? 0) + 1; return true; }
+  else if (now.do === 'act') { const key = nameOf(p, plan!, now.act); const pace = Math.floor((paceOf(w, p, 'work', sees(w, p, cellOf(p.u, p.v))) * helped(w, p, now.act.kind, bag)) / 100) || 1; const had = w.done[key] ?? 0; if (now.act.need * 100 - had <= pace) return false; w.done[key] = had + pace; const t = now.act.worth === undefined ? work ?? now.act.trade : undefined; if (t) p.today[t] = (p.today[t] ?? 0) + 1; return true; }
   else return false;
   if (work) p.today[work] = (p.today[work] ?? 0) + 1; return true;
 }
 /** What somebody is at, and how fast, for as long as they are at the same step of the same plan and nothing about them is another: most people do the same on most ticks. Beside the world, never in it. By day alone for a walk and for work, since in the dark it hangs on every light that is carried past.
  * `helps` of a part may ask for nothing but the kind of work, the person's `practice`, `hand`, `belt` and `kit`, and the part's own slice, or an old answer is used here for up to an hour. */
-interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; kit: Person['kit']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
+interface Beat { plan: Plan; step: Step; tempo: number; pace: number; top: number; key: string; trade: Job | undefined; counts: boolean; trek: Trek | null; start: Cell; hunger: number; worn: boolean; health: number; hand: Person['hand']; belt: Person['belt']; kit: Person['kit']; practice: Person['practice']; skill: number; points: number; pulls: Person['pulls']; load: Goods; moved: number; loaded: boolean }
 function beatOf(w: World, p: Person, bag: Bag, dark: boolean): Beat | undefined {
   const plan = p.plan; const step = plan?.steps[0]; if (!step || p.down !== null || (step.do !== 'wait' && step.do !== 'sleep' && step.do !== 'go' && step.do !== 'act')) return undefined;
-  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, kit: p.kit, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: hasLoad(p.load) };
+  const k: Beat = { plan: plan!, step, tempo, pace: 100, top: FAR, key: '', trade: plan!.trade, counts: true, trek: null, start: plan!.start, hunger: p.hunger, worn: p.worn, health: p.health, hand: p.hand, belt: p.belt, kit: p.kit, practice: p.practice, skill: 0, points: p.traitPoints, pulls: p.pulls, load: p.load, moved: moves.all + begun, loaded: hasLoad(p.load) };
   if (step.do === 'wait') k.top = step.ticks * 100; if (step.do === 'wait' || step.do === 'sleep') return k; if (dark) return undefined;
   if (step.do === 'go') { const t = trekOf(w, p.land, plan!, step.to, modeOf(p)); if (t.all >= FAR) return undefined; k.trek = t; k.top = t.all; k.pace = paceOf(w, p, 'walk', true) || 1; return k; }
-  const { act } = step; k.trade ??= act.trade; k.skill = k.trade ? p.practice[k.trade] ?? 0 : 0; k.key = nameOf(p, plan!, act); k.top = act.need * 100; k.pace = Math.floor((paceOf(w, p, 'work', true) * helped(w, p, act.kind, bag)) / 100) || 1; return k;
+  const { act } = step; k.trade ??= act.trade; k.counts = act.worth === undefined; k.skill = k.trade ? p.practice[k.trade] ?? 0 : 0; k.key = nameOf(p, plan!, act); k.top = act.need * 100; k.pace = Math.floor((paceOf(w, p, 'work', true) * helped(w, p, act.kind, bag)) / 100) || 1; return k;
 }
 /** One tick of that, when nothing is another and the step does not end in it. False: nothing has been done yet, and it has to be looked at. */
 function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
@@ -774,14 +794,14 @@ function goesBy(w: World, p: Person, k: Beat, dark: boolean): boolean {
       if (k.top - plan.gone <= k.pace) return false; if (p.pulls) p.toil++; plan.gone += k.pace;
     } else { const t = k.trade; if (k.hand !== p.hand || k.belt !== p.belt || k.kit !== p.kit || k.practice !== p.practice || (t && k.skill !== (p.practice[t] ?? 0))) return false; const had = w.done[k.key] ?? 0; if (k.top - had <= k.pace) return false; w.done[k.key] = had + k.pace; }
   }
-  if (k.trade) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
+  if (k.trade && k.counts) p.today[k.trade] = (p.today[k.trade] ?? 0) + 1; return true;
 }
 export function advance(w: World, p: Person, ticks: number, bag: Bag): void { if (ticks === 1 ? !goesOn(w, p, bag) : !staysAt(w, p, ticks, bag)) lives(w, p, ticks, bag); }
 /** The same for many ticks at once: whoever waits, sleeps or works on past the end of them. Most of a far land does, and at night all of it. */
 function staysAt(w: World, p: Person, ticks: number, bag: Bag): boolean {
   const plan = p.plan; const s = plan?.steps[0]; if (!s || p.down !== null) return false; let trade = plan!.trade;
   if (s.do === 'wait' || s.do === 'sleep') { if ((s.do === 'sleep' && !isDark(w.t)) || (s.do === 'wait' ? s.ticks * 100 : FAR) - plan!.gone <= ticks * 100) return false; plan!.gone += ticks * 100; }
-  else if (s.do === 'act') { const key = nameOf(p, plan!, s.act); const pace = Math.floor((paceOf(w, p, 'work', sees(w, p, cellOf(p.u, p.v))) * helped(w, p, s.act.kind, bag)) / 100) || 1; const had = w.done[key] ?? 0; if (s.act.need * 100 - had <= pace * ticks) return false; w.done[key] = had + pace * ticks; trade ??= s.act.trade; }
+  else if (s.do === 'act') { const key = nameOf(p, plan!, s.act); const pace = Math.floor((paceOf(w, p, 'work', sees(w, p, cellOf(p.u, p.v))) * helped(w, p, s.act.kind, bag)) / 100) || 1; const had = w.done[key] ?? 0; if (s.act.need * 100 - had <= pace * ticks) return false; w.done[key] = had + pace * ticks; trade = s.act.worth === undefined ? trade ?? s.act.trade : undefined; }
   else return false;
   if (trade) p.today[trade] = (p.today[trade] ?? 0) + ticks; return true;
 }
@@ -802,7 +822,7 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       if (!p.plan) { p.plan = { from: 'hands', why: { key: 'hands/idle' }, steps: [{ do: 'wait', ticks: 100 }], gone: 0, start: cellOf(p.u, p.v) }; }
       stir(w, p);
     }
-    const plan = p.plan; const s = plan.steps[0]; trade = plan.trade ?? (s.do === 'act' ? s.act.trade : undefined); const at = cellOf(p.u, p.v);
+    const plan = p.plan; const s = plan.steps[0]; trade = s.do === 'act' && s.act.worth !== undefined ? undefined : plan.trade ?? (s.do === 'act' ? s.act.trade : undefined); const at = cellOf(p.u, p.v);
     const step = () => { plan.steps.shift(); plan.gone = 0; plan.start = cellOf(p.u, p.v); stir(w, p); };
     if (s.do === 'go') {
       const all = ticks > 1 ? walkFar(w, p, plan.start, s.to) : cost(w, p.land, s.to, plan.start, modeOf(p)); // the same both ways: many set out from one place, and few go to the same tree
@@ -816,7 +836,7 @@ function lives(w: World, p: Person, ticks: number, bag: Bag): void {
       const had = w.done[key] ?? 0; const need = Math.ceil((s.act.need * 100 - had) / pace);
       if (need <= left) { left -= Math.max(0, need); const act = s.act; const q = partOf(bag, act.kind.split('/')[0]);
         if (q?.ready && !q.ready(w, p, act)) { w.done[key] = act.need * 100; pause(); continue; } // all done but for what it needs
-        delete w.done[key]; step(); const made = q?.done ? q.done(w, p, act) : null; if (!act.own && tally(w, p.land, 'core', shared).get(`${act.kind}|${act.on}`)) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (t?.do === 'act' && o !== p && !t.act.own && t.act.kind === act.kind && t.act.on === act.on) { o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); stir(w, o); } } // whoever helped is done too
+        delete w.done[key]; if (act.worth) { const t = plan.trade ?? act.trade; if (t) p.today[t] = (p.today[t] ?? 0) + act.worth; } step(); const made = q?.done ? q.done(w, p, act) : null; if (!act.own && tally(w, p.land, 'core', shared).get(`${act.kind}|${act.on}`)) for (const o of peopleIn(w, p.land)) { const t = o.plan?.steps[0]; if (t?.do === 'act' && o !== p && !t.act.own && t.act.kind === act.kind && t.act.on === act.on) { o.plan!.steps.shift(); o.plan!.gone = 0; o.plan!.start = cellOf(o.u, o.v); stir(w, o); } } // whoever helped is done too
         if (made) apply(w, q!.name, made, bag); } // asked before the others leave off, so that what they hold counts
       else { w.done[key] = had + pace * left; left = 0; }
     } else if (s.do === 'take' || s.do === 'put') {

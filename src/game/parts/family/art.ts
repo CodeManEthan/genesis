@@ -2,19 +2,19 @@
 import { PAL, rect, shade, type Ctx } from '../../../art.ts';
 import { drawFire } from '../../../art-first.ts';
 import { drawPerson, drawPersonShine, type Look, type PersonState } from '../../../art-people.ts';
-import type { Job } from '../../types.ts';
+import type { Trade } from '../../types.ts';
 import { drawGood } from '../../page/goods.ts';
 import type { Pic, Shift } from '../../page/types.ts';
 import { WISHES } from './rules.ts';
 
 type Over = NonNullable<Shift['over']>;
-const COLOUR: Record<Job, string> = { forager: '#6f9a4a', hunter: '#8a4f2f', fisher: '#3f78a8', builder: '#c98a2e' }; const LINEN = '#e9dfc8';
+const COLOUR: Record<Trade, string> = { forager: '#6f9a4a', hunter: '#8a4f2f', fisher: '#3f78a8', builder: '#c98a2e' }; const LINEN = '#e9dfc8';
 const line = (c: Ctx, x0: number, y0: number, x1: number, y1: number, k: string): void => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) rect(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1, k); };
 /** The apron of a trade, as whoever is good at it wears it at home. */
-const apron = (c: Ctx, x: number, y: number, job: Job, sits: boolean, right: boolean): void => { const d = sits ? 6 : 0; const k = COLOUR[job]; const l = (dx: number, w: number): number => (right ? x + dx : x - dx - w); rect(c, l(0, 5), y - 12 + d, 5, sits ? 5 : 8, LINEN); rect(c, x - 5, y - 12 + d, 10, 2, k); if (!sits) rect(c, l(0, 5), y - 5, 5, 1, k); };
+const apron = (c: Ctx, x: number, y: number, job: Trade, sits: boolean, right: boolean): void => { const d = sits ? 6 : 0; const k = COLOUR[job]; const l = (dx: number, w: number): number => (right ? x + dx : x - dx - w); rect(c, l(0, 5), y - 12 + d, 5, sits ? 5 : 8, LINEN); rect(c, x - 5, y - 12 + d, 10, 2, k); if (!sits) rect(c, l(0, 5), y - 5, 5, 1, k); };
 
 /** What stands beside them, a little behind and to the left. */
-const beside: Record<Job, (c: Ctx, x: number, y: number) => void> = {
+const beside: Record<Trade, (c: Ctx, x: number, y: number) => void> = {
   builder: (c, x, y) => { // a trestle with a plank on it, a beam, a mallet
     for (const dx of [-32, -16]) { line(c, x + dx, y - 9, x + dx - 3, y, PAL.woodDark); line(c, x + dx, y - 9, x + dx + 3, y, PAL.woodDark); } rect(c, x - 38, y - 12, 28, 3, PAL.woodLight); rect(c, x - 38, y - 9, 28, 1, PAL.woodDark); rect(c, x - 34, y - 16, 20, 4, PAL.wood); rect(c, x - 34, y - 16, 20, 1, PAL.woodLight); rect(c, x - 26, y - 20, 7, 4, '#8b857b'); rect(c, x - 26, y - 20, 7, 1, '#d9d3c8'); rect(c, x - 19, y - 19, 7, 2, PAL.woodDark);
   },
@@ -30,13 +30,13 @@ const beside: Record<Job, (c: Ctx, x: number, y: number) => void> = {
   },
 };
 /** In the hand of whoever has nothing else to do with it. */
-const held: Record<Job, (c: Ctx, x: number, y: number) => void> = {
+const held: Record<Trade, (c: Ctx, x: number, y: number) => void> = {
   builder: (c, x, y) => { rect(c, x + 5, y - 13, 2, 9, PAL.woodDark); rect(c, x + 3, y - 16, 6, 4, '#8b857b'); rect(c, x + 3, y - 16, 6, 1, '#d9d3c8'); }, hunter: () => {},
   fisher: (c, x, y) => { line(c, x + 6, y - 7, x + 15, y - 29, PAL.woodDark); line(c, x + 7, y - 7, x + 16, y - 29, PAL.woodLight); line(c, x + 16, y - 28, x + 10, y - 13, '#f0f4f8'); rect(c, x + 9, y - 13, 2, 2, '#c4304a'); }, forager: (c, x, y) => { rect(c, x + 5, y - 24, 2, 24, PAL.wood); rect(c, x + 2, y - 26, 9, 2, '#8b857b'); for (const dx of [2, 5, 8]) rect(c, x + dx, y - 24, 1, 3, '#8b857b'); },
 };
 export type Mood = 'work' | 'rest' | 'wave' | 'walk';
 /** One of them, alone. `mood`: at their trade by day, sitting by the fire, waving at whoever comes, or on the way to the next spot. */
-export const lonerPic = (o: { trade: Job; look: Look; key: string; mood: Mood; frame: number; right?: boolean }, shine = false): Pic => ({
+export const lonerPic = (o: { trade: Trade; look: Look; key: string; mood: Mood; frame: number; right?: boolean }, shine = false): Pic => ({
   key: `family loner|${o.trade}|${o.key}|${o.mood}|${o.frame}|${o.right === false ? 'l' : 'r'}|${shine ? 1 : 0}`, w: 112, h: 64, ax: 60, ay: 50, draw: (c, x, y) => {
     const walks = o.mood === 'walk'; const right = walks ? o.right !== false : true; const sits = o.mood === 'rest'; const act = o.mood === 'wave' ? 'wave' : sits ? 'sit' : o.mood === 'work' ? (o.trade === 'builder' ? 'hammer' : o.trade === 'forager' ? 'dig' : undefined) : undefined;
     const s: PersonState = { look: o.look, faceRight: right, phase: o.frame / 8, view: 'side', ...(act ? { act } : {}), ...(walks ? { moving: true } : {}), ...(o.trade === 'hunter' && !act ? { spear: 'up' } : {}) }; if (shine) { if (!walks) drawFire(c, x + 28, y + 2, 'low', o.frame / 8, 'shine'); drawPersonShine(c, x, y, s); return; }

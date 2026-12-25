@@ -1,22 +1,23 @@
 import type { PersonState } from '../../../art-people.ts';
-import { apart2, isGrown, loads, placeOf, ranked } from '../../core.ts';
+import { apart2, loads, placeOf, ranked } from '../../core.ts';
 import { cellPx, pxOfTile } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
 import { GOODS, type Good, type Person, type PersonId, type World } from '../../types.ts';
-import { askPic, callOver, layOver, logOver, orderPic, whittleOver } from './art.ts';
-import { ledBy, question, sliceOf } from './rules.ts';
+import { callOver, layOver, logOver, orderPic, whittleOver } from './art.ts';
+import { ledBy, sliceOf } from './rules.ts';
+import { offers } from '../../offers.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 const STILL = 5; const CALLS = 1.6; const LAYS = 0.9; const TURN = 2.2; // seconds: until a habit begins, an arm is up, a load goes down, a look goes to the next one
 
 /* ---- the page's own memory of what it has seen, and nothing the rules know ---- */
-interface Kept { t: number; land: string; reach: string; still: Map<PersonId, { x: number; y: number; at: number }>; size: Map<PersonId, { n: number; at: number }>; load: Map<PersonId, { n: number; what: Good; at: number }>; pairs: Map<PersonId, { to: [number, number] | null; right: boolean }>; asked: PersonId | null }
+interface Kept { t: number; land: string; reach: string; still: Map<PersonId, { x: number; y: number; at: number }>; size: Map<PersonId, { n: number; at: number }>; load: Map<PersonId, { n: number; what: Good; at: number }>; pairs: Map<PersonId, { to: [number, number] | null; right: boolean }> }
 const kept = new WeakMap<object, Kept>();
 const px = (v: View, p: Person): [number, number] => { const { gx, gy } = v.where(p); return pxOfTile(gx, gy); };
 const near4 = (n: number): number => Math.round(n / 4) * 4;
 function seen(v: View): Kept {
-  let k = kept.get(v.w); if (k && k.t === v.w.t && k.land === v.land && k.reach === v.reach) return k; if (!k) kept.set(v.w, k = { t: -1, land: '', reach: '', still: new Map(), size: new Map(), load: new Map(), pairs: new Map(), asked: null }); const fresh = k.land !== v.land || v.w.t - k.t > 40; k.land = v.land; k.reach = v.reach;
-  if (k.asked === null || fresh || v.w.t % 20 < 5) k.asked = v.me ? question(v.w as World, v.land)?.id ?? null : null; k.t = v.w.t; if (v.reach !== 'close') return k; k.pairs.clear(); const wood: Person[] = [];
+  let k = kept.get(v.w); if (k && k.t === v.w.t && k.land === v.land && k.reach === v.reach) return k; if (!k) kept.set(v.w, k = { t: -1, land: '', reach: '', still: new Map(), size: new Map(), load: new Map(), pairs: new Map() }); const fresh = k.land !== v.land || v.w.t - k.t > 40; k.land = v.land; k.reach = v.reach;
+  k.t = v.w.t; if (v.reach !== 'close') return k; k.pairs.clear(); const wood: Person[] = [];
   for (const p of v.shown) {
     if (!p.squad) continue; const q = v.w.squads[p.squad]; if (!q) continue; const [x, y] = px(v, p); const n = loads(p.load); const had = k.load.get(p.id);
     if (!had || had.n !== n) { const down = !!had && !fresh && had.n > 1 && n === 1 && !p.pulls; k.load.set(p.id, { n, what: GOODS.find((g) => p.load[g]) ?? 'wood', at: down ? v.clock : -9 }); }
@@ -41,7 +42,7 @@ function habit(v: View, p: Person, k: Kept): Partial<PersonState> & Shift {
   }
 }
 function drawnAs(v: View, p: Person): Partial<PersonState> & Shift {
-  const lead = sliceOf(v.w).leaders.includes(p.id); const out: Partial<PersonState> & Shift = lead ? { leader: true } : p.squad && sliceOf(v.w).stands[p.id] ? { leader: undefined } : {}; if (!p.squad || p.down !== null) return out; const k = seen(v);
+  const lead = offers.lead.mayLead(v.w as World, p.id); const out: Partial<PersonState> & Shift = lead ? { leader: true } : p.squad && sliceOf(v.w).stands[p.id] ? { leader: undefined } : {}; if (!p.squad || p.down !== null) return out; const k = seen(v);
   const l = k.load.get(p.id); if (l && v.clock - l.at < LAYS && v.clock >= l.at && !p.pulls) return { ...out, act: 'warm', grass: undefined, moving: false, over: layOver(l.what, Math.min(2, Math.floor(((v.clock - l.at) / LAYS) * 3))) };
   const pair = k.pairs.get(p.id); if (pair && ranked(v.w as World, p) === !!p.squad) return { ...out, load: 'shoulder', ...(pair.to ? { over: logOver(...pair.to) } : {}) };
   if (v.w.squads[p.squad]?.who[0] !== p.id) return out; const c = k.size.get(p.id); if (c && v.clock >= c.at && v.clock - c.at < CALLS && !p.pulls && !v.how(p).moving) return { ...out, act: 'wave', over: callOver(Math.floor(v.clock * 5)) };
@@ -55,6 +56,5 @@ export const painters: Painter[] = [{
     for (const i in stands) { const st = stands[i as PersonId]; const p = v.w.people[i as PersonId]; if (st.do === 'none' || !p || p.land !== v.land || (st.with && !st.rests)) continue; const [x, y] = cellPx(st.at); out.push({ pic: orderPic(st.do, st.rests === 1, Math.floor(v.clock * 2 + num(i)), v.reach !== 'close'), x, y }); }
     return out;
   },
-  shine: (v): Stamp[] => { if (v.reach === 'wide' || !v.me) return []; const i = seen(v).asked; const p = i && v.w.people[i]; if (!p || !v.shown.includes(p) || !isGrown(v.w as World, p) || p.plan?.steps[0]?.do === 'sleep') return []; const [x, y] = px(v, p); return [{ pic: askPic(Math.floor(v.clock * 2)), x: Math.round(x), y: Math.round(y) }]; },
   person: drawnAs,
 }];

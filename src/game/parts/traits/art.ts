@@ -8,9 +8,9 @@ import type { Trait } from '../../types.ts';
 import type { Pic, Shift } from '../../page/types.ts';
 
 type Over = NonNullable<Shift['over']>;
-/** Two sizes and not three: on somebody 24 pixels tall the middle one cannot be told from either. Small is level 1, large is 2 and 3. */
+/** Two sizes and not three: on somebody 24 pixels tall the middle one cannot be told from either. Small up to level 4, large from 5 on. */
 export type Size = 0 | 1;
-export const sizeOf = (level: number): Size => (level > 1 ? 1 : 0);
+export const sizeOf = (level: number): Size => (level > 4 ? 1 : 0);
 
 const PLUME = { white: '#fffdf6', low: '#c4bccb', tip: '#2f6fd0', edge: '#4a4460' } as const;
 const SASH = { red: '#e0263c', low: '#a3142c', lit: '#ffd76a' } as const;

@@ -1,12 +1,11 @@
 /* Doing things with several people: who comes along, what they do beside whoever leads them, and what a squad goes on with when nobody steers its leader. */
 import {
   HIGH, HOUR, SIZE, WIDE,
-  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Order, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type World,
+  type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Order, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Squad, type SquadId, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type World, WORTH,
 } from '../../types.ts';
-import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, gridOf, holdsYet, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, storeBy, storesOf, thingsOf, whereIs } from '../../core.ts';
+import { EDIBLE, HEAD, MOST_SQUAD, apart2, bears, borne, cost, doneKey, fitsIn, gridOf, holdsYet, hourOf, isDark, isGrown, lampsOf, lineOf, litAt, loads, near, openAt, peopleIn, peopleOf, placeOf, ranked, reach, sideOf, slotOf, stand, steered, still, storeBy, storesOf, thingsOf, whereIs, goesFar } from '../../core.ts';
 import { BUILDS, builtOf, isDown, isRoof } from '../../building.ts';
 import { has } from '../../having.ts';
-import { seen as open } from '../../closed.ts';
 import { offers as others } from '../../offers.ts';
 import { WHERE, text } from './words.ts';
 
@@ -23,11 +22,11 @@ export interface Stand {
   had?: Goods; // what the leader had in the arms when last looked at, to see what was laid on the ground
   still?: 1; // the leader, steered, stood there with nothing to do a second ago: only then do the others lift and lay down by what is in the leader's arms
   with?: PersonId; // whose squad this one goes with, to find each other again in the morning
+  most?: number; // how many more than their level gives stay with them, because they were together before levels said how many: until they are sent home
   was?: Pick<Stand, 'do' | 'at' | 'act' | 'what' | 'from' | 'to' | 'said'>; // what it was at before it was told to stay
 }
-/** `asked`: the reputation at which it was said not yet. */
-export interface Slice { leaders: PersonId[]; asked: Record<PersonId, number>; stands: Record<PersonId, Stand> }
-const EMPTY: Slice = { leaders: [], asked: {}, stands: {} };
+export interface Slice { stands: Record<PersonId, Stand> }
+const EMPTY: Slice = { stands: {} };
 export const sliceOf = (w: Readonly<World>): Slice => (w.slices.lead as Slice | undefined) ?? EMPTY;
 
 /* While the game is closed a squad goes on with its order as it does whenever its leader is left alone, with a night's rest each day. Nobody is asked anything then: closed.ts. */
@@ -40,17 +39,20 @@ const TURN = 40; // ticks: how often a squad that nobody steers is looked at, on
 const turnOf = (i: PersonId): number => (num(i) % 2) * 20;
 const FILL = 2 * HOUR; // how much a far squad is given to do at a time
 const BERRIES: Good = 'food'; const SAFE = 1; // room: what is safe in the shallows
-export const KNOWN = 3; // the reputation at which it can be asked whether somebody should lead
 
 const num = (id: string): number => Number(id.slice(1)); const NONE: never[] = [];
 const say = (key: Kind, more?: Say['with']): Say => (more ? { key, with: more } : { key });
 const same = (w: World, land: LandId, a: Cell, b: Cell): boolean => sideOf(w, land, a) === sideOf(w, land, b);
-const isLeader = (w: Readonly<World>, i: PersonId): boolean => sliceOf(w).leaders.includes(i);
+/** Leading is a profession like the others: the player sets it, and the charismatic alone can have it. */
+const isLeader = (w: Readonly<World>, i: PersonId): boolean => others.jobs.is(w as World, i, 'leader');
 const squadOf = (w: Readonly<World>, i: PersonId): Squad | null => { const s = w.people[i]?.squad; return s ? w.squads[s] : null; };
 /** The squad somebody leads, or null. */
 export const ledBy = (w: Readonly<World>, i: PersonId): Squad | null => { const q = squadOf(w, i); return q && q.who[0] === i ? q : null; };
-/** How many can go with somebody. */
-export const follow = (w: World, p: Person): number => (isLeader(w, p.id) ? MOST_SQUAD - 1 : p.trait === 'charismatic' ? 1 + others.traits.level(w, p.id) : 1);
+/** How many can go with somebody: by their level in leading, and up to level 5 a few more with the charismatic. */
+export function follow(w: World, p: Person): number {
+  const level = others.jobs.level(w, p.id, 'leader'); const n = Math.min(MOST_SQUAD - 1, LEADS[level - 1]); if (level > 5 || p.trait !== 'charismatic') return n; const more = others.traits.level(w, p.id); return n + (more > 9 ? 3 : more > 4 ? 2 : 1);
+}
+const LEADS = [1, 2, 3, 4, 5, 8, 14, 24, 40, 59] as const;
 /** The one all of a line go with, from any squad in it. */
 function topOf(w: Readonly<World>, q: Squad): Squad { let t = q; for (let k = 0; t.under && w.squads[t.under] && k < 60; k++) t = w.squads[t.under]; return t; }
 const wide = (n: number): number => (n > 12 ? 6 : 3);
@@ -58,13 +60,7 @@ const wide = (n: number): number => (n > 12 ? 6 : 3);
 /* ---- the slice, copied only where something in it is new ---- */
 interface Draft { s: Slice; new: boolean; next: number; off: Set<SquadId> } // `next`: the number the next squad gets. `off`: those that are being dismissed
 const draft = (w: World): Draft => ({ s: sliceOf(w), new: false, next: w.next, off: new Set() });
-/** Whoever is gone leads nobody, and nothing is asked about them any more. Looked at when there are other people than before; a list that was seen has nobody in it who is gone. */
-const seen = new WeakSet<readonly Person[]>();
-function forgets(w: World, d: Draft): void {
-  const all = peopleOf(w); if (seen.has(all)) return; seen.add(all); const { leaders, asked: said } = d.s; if (leaders.every((i) => w.people[i]) && Object.keys(said).every((i) => w.people[i as PersonId])) return;
-  const s = fresh(d); s.leaders = leaders.filter((i) => w.people[i]); s.asked = Object.fromEntries(Object.entries(said).filter(([i]) => w.people[i as PersonId])) as Slice['asked'];
-}
-const fresh = (d: Draft): Slice => { if (!d.new) { d.s = { leaders: d.s.leaders, asked: d.s.asked, stands: { ...d.s.stands } }; d.new = true; } return d.s; };
+const fresh = (d: Draft): Slice => { if (!d.new) { d.s = { stands: { ...d.s.stands } }; d.new = true; } return d.s; };
 const put = (d: Draft, i: PersonId, st: Stand | null): void => { if (d.s.stands[i] === st) return; const s = fresh(d); if (st) s.stands[i] = st; else delete s.stands[i]; };
 const kept = (d: Draft): Effect[] => (d.new ? [{ do: 'slice', value: d.s }] : []);
 const wellOf = (w: World, who: readonly PersonId[]): number => { let n = 0; for (const i of who) n += w.people[i]?.health ?? 0; return n; };
@@ -101,25 +97,22 @@ export function comes(w: World, me: Person, p: Person): Say | null {
 export function joins(w: World, me: Person, h: Person): Say | null {
   const no = (key: string, name: string): Say => ({ key: `lead/${key}`, with: { name } }); const mine = squadOf(w, me.id); const q = squadOf(w, h.id);
   if (h.down !== null) return no('is-down', h.name); if (h.trip) return no('away', h.name); if (me.trip) return no('away', me.name); if (!asked(w, me, h)) return no('too-far', h.name); if (mine && mine.who[0] !== me.id) return no('follows', me.name); if (q && q.who[0] !== h.id) return no('in-squad', h.name);
-  if (mine) { for (let u = q, k = 0; u && k < 60; u = (u.under && w.squads[u.under]) || null, k++) if (u === mine) return no('behind', h.name); return null; } return h.by ? no('steered', h.name) : q && q.who.length >= MOST_SQUAD ? no('full', h.name) : null;
+  if (mine) { for (let u = q, k = 0; u && k < 60; u = (u.under && w.squads[u.under]) || null, k++) if (u === mine) return no('behind', h.name); return null; } return h.by ? no('steered', h.name) : (q?.who.length ?? 1) > follow(w, h) ? no('full', h.name) : null;
 }
 /** The first `n` of a town who are free to come: whoever has no task first, then the nearest, then by number. */
 function raised(w: World, leader: Person, town: TownId, n: number): PersonId[] {
   const c = placeOf(w, leader); return peopleIn(w, leader.land).filter((p) => p !== leader && (p.stays ?? p.town) === town && !unfit(w, p, leader.trip)).map((p) => ({ i: p.id, s: p.plan?.slot ? 1 : 0, d: apart2(placeOf(w, p), c) })).sort((a, b) => a.s - b.s || a.d - b.d || num(a.i) - num(b.i)).slice(0, n).map((x) => x.i);
 }
+/** How many more there is room for with somebody. */
+const roomBy = (w: World, p: Person): number => Math.max(0, follow(w, p) - ((ledBy(w, p.id)?.who.length ?? 1) - 1));
 /** How many of their town would come to somebody who may lead, for the card. */
-export const free = (w: World, p: Person): number => raised(w, p, p.stays ?? p.town, MOST_SQUAD - 1).length;
+export const free = (w: World, p: Person): number => raised(w, p, p.stays ?? p.town, roomBy(w, p)).length;
 /** Is somebody close enough to be spoken to, on the same bank? */
 export const asked = (w: World, me: Person, p: Person): boolean => me.land === p.land && apart2(placeOf(w, me), placeOf(w, p)) <= CALL && same(w, me.land, placeOf(w, me), placeOf(w, p));
-/** Whom a town sends: its own leader if they may lead, else whoever may and is best known. */
+/** Whom a town sends: its own leader if they may lead, else the one of its leaders with the highest level, then the lowest number. */
 export function headOf(w: World, t: Town): Person | null {
-  let best: Person | null = null; for (const i of sliceOf(w).leaders) { const p = w.people[i]; if (!p || (p.stays ?? p.town) !== t.id || p.land !== t.land || p.by || p.squad || p.trip || p.down !== null) continue; if (p.id === t.leader) return p; if (!best || p.rep > best.rep || (p.rep === best.rep && num(p.id) < num(best.id))) best = p; }
+  let best: Person | null = null; const level = (p: Person): number => others.jobs.level(w, p.id, 'leader'); for (const p of peopleIn(w, t.land)) { if (p.aim !== 'leader' || !isLeader(w, p.id) || (p.stays ?? p.town) !== t.id || p.by || p.squad || p.trip || p.down !== null) continue; if (p.id === t.leader) return p; if (!best || level(p) > level(best) || (level(p) === level(best) && num(p.id) < num(best.id))) best = p; }
   return best;
-}
-/** About whom it is asked whether they should lead, in the land of whoever is steered: the best known first. One at a time, and nothing while the game is closed. */
-export function question(w: World, land: LandId): Person | null {
-  if (!open(w)) return null; const s = sliceOf(w); let best: Person | null = null;
-  for (const p of peopleIn(w, land)) if (p.rep >= KNOWN && (!best || p.rep > best.rep) && p.rep > (s.asked[p.id] ?? 0) && !s.leaders.includes(p.id) && isGrown(w, p)) best = p; return best;
 }
 
 /* ---- what the land has near a spot. The same whenever it is asked ---- */
@@ -197,7 +190,7 @@ function round(w: World, land: LandId, st: Stand, h: Hand, c: Claims, most: numb
       const key = `fell${st.at}`; if (c.none.has(key)) return null; const gone = felled(w, land); const trees = woodBy(w, land, st.at); if (!h.axe) { // no tree without one. They get theirs one after another
         if (h.steps.length || c.arming || !trees.some(([id, at]) => !gone.has(id) && !c.trees.has(at))) return null; if (lay.length) return { steps: lay, ticks: 5, at: h.at, load: {} }; const steps = others.hands.arm(w, p, 'axe'); if (!steps?.length) return null; const end = steps.reduce((at, s) => (s.do === 'go' ? s.to : at), h.at); return { steps, ticks: stroll(h.at, end) + 400, at: end, load: h.load };
       }
-      for (const [id, at] of trees) if (!gone.has(id) && !c.trees.has(at) && reach(w, land, at, st.at)) return { steps: [go(at), { do: 'act', act: { kind: 'hands/fell', on: at, need: 120, data: id, trade: 'builder' } }], ticks: stroll(h.at, at) + 120, at, load: h.load };
+      for (const [id, at] of trees) if (!gone.has(id) && !c.trees.has(at) && reach(w, land, at, st.at)) return { steps: [go(at), { do: 'act', act: { kind: 'hands/fell', on: at, need: 120, data: id, trade: 'builder', worth: WORTH.tree } }], ticks: stroll(h.at, at) + 120, at, load: h.load };
       c.none.add(key); return null;
     }
     case 'forage': {
@@ -345,7 +338,7 @@ function apart(w: World, d: Draft, band: readonly Squad[], keep: boolean): Effec
   const top = band[0].who[0]; for (const q of band) {
     d.off.add(q.id);
     const i = q.who[0]; const st = d.s.stands[i]; if (!st) continue; const above = q.under && w.squads[q.under] ? w.squads[q.under].who[0] : undefined; if (!keep && i === top && !isLeader(w, i)) { put(d, i, null); continue; }
-    const n: Stand = { ...st, who: st.who.filter((x) => w.people[x]), rests: 1, ...(above ? { with: above } : {}) }; if (!above) delete n.with; if (!keep || i !== top) { n.do = 'none'; for (const k of ['act', 'what', 'from', 'to', 'put', 'said', 'was'] as const) delete n[k]; } put(d, i, n);
+    const n: Stand = { ...st, who: st.who.filter((x) => w.people[x]), rests: 1, ...(above ? { with: above } : {}) }; if (!above) delete n.with; if (!keep) delete n.most; if (!keep || i !== top) { n.do = 'none'; for (const k of ['act', 'what', 'from', 'to', 'put', 'said', 'was'] as const) delete n[k]; } put(d, i, n);
   }
   return [...band].reverse().map((q) => ({ do: 'dismiss', id: q.id }));
 }
@@ -357,7 +350,7 @@ function finish(w: World, d: Draft, band: readonly Squad[], st: Stand, why: Say,
 /** Called together: whoever belongs to it and may come, and the squads that go with it, the hindmost first. */
 function call(w: World, d: Draft, i: PersonId, ok: (p: Person) => boolean): { out: Effect[]; id: SquadId | null; who: PersonId[] } {
   const st = d.s.stands[i]; const lead = w.people[i]; const none = { out: [], id: null, who: [] }; if (!st || !lead || lead.down !== null || lead.squad) return none; const out: Effect[] = []; const over: SquadId[] = []; const all: PersonId[] = [];
-  const most = st.with ? MOST_SQUAD - 1 : follow(w, lead); put(d, i, { ...st, rests: 0 }); for (const k in d.s.stands) if (d.s.stands[k as PersonId].with === i && d.s.stands[k as PersonId].rests && k !== i) { const sub = w.people[k as PersonId]; if (!sub || sub.by || !ok(sub)) continue; const r = call(w, d, k as PersonId, ok); if (r.id) { out.push(...r.out); over.push(r.id); all.push(...r.who); } }
+  const most = Math.max(follow(w, lead), st.most ?? 0); put(d, i, { ...st, rests: 0 }); for (const k in d.s.stands) if (d.s.stands[k as PersonId].with === i && d.s.stands[k as PersonId].rests && k !== i) { const sub = w.people[k as PersonId]; if (!sub || sub.by || !ok(sub)) continue; const r = call(w, d, k as PersonId, ok); if (r.id) { out.push(...r.out); over.push(r.id); all.push(...r.who); } }
   const who = st.who.slice(1).filter((x) => { const p = w.people[x]; return p && !p.squad && !p.by && p.down === null && p.land === lead.land && !p.trip && ok(p); }).slice(0, most); if (!who.length && !over.length) { put(d, i, st); return none; }
   const id: SquadId = `s${d.next++}`; out.push({ do: 'muster', leader: i, who, order: orderOf(w, lead, st), wide: wide(who.length + 1), ...(over.length ? { over } : {}) }); const up = st.who.filter((x) => w.people[x] && w.people[x].down === null); put(d, i, { ...st, who: up, rests: 0, night: 0, well: wellOf(w, up) }); return { out, id, who: [i, ...who, ...all] }; // whoever cannot walk this morning was hurt before it began
 }
@@ -398,7 +391,7 @@ function passOn(w: World, land: LandId, d: Draft): Effect[] {
   return out;
 }
 /** Those who are together are written down first, the others behind them. Somebody who has died is kept until the hour has asked who was hurt. */
-function synced(w: World, d: Draft, i: PersonId, q: Squad): Stand { const st = d.s.stands[i]; if (q.who.every((x, k) => st.who[k] === x)) return st; const n = withWho(w, st, [...q.who, ...st.who.filter((x) => !q.who.includes(x))].slice(0, Math.max(q.who.length, 1 + (q.under ? MOST_SQUAD - 1 : follow(w, w.people[i]))))); put(d, i, n); return n; }
+function synced(w: World, d: Draft, i: PersonId, q: Squad): Stand { const st = d.s.stands[i]; if (q.who.every((x, k) => st.who[k] === x)) return st; const n = withWho(w, st, [...q.who, ...st.who.filter((x) => !q.who.includes(x))].slice(0, Math.max(q.who.length, 1 + Math.max(follow(w, w.people[i]), st.most ?? 0)))); put(d, i, n); return n; }
 /** Who of a line was hurt since the last hour, and how it is said. Null: nobody. */
 function harmed(w: World, d: Draft, band: readonly Squad[]): Say | null {
   let worse: Say | null = null; for (const b of band) { const st = d.s.stands[b.who[0]]; if (!st) continue; const gone = st.who.find((x) => !w.people[x]); const dead = gone && w.dead.find((x) => x.id === gone); if (dead) return say('lead/died', { who: dead.name }); const l = st.who.map((x) => w.people[x]).filter(Boolean); const low = l.find((x) => x.down !== null); if (low) return say('lead/fallen', { who: low.name }); if (!worse && wellOf(w, st.who) < st.well) worse = say('lead/hurt', { who: l.reduce((a, b2) => (b2.health < a.health ? b2 : a)).name }); }
@@ -418,7 +411,7 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
     }
     if (!q) continue; st = synced(w, d, i, q);
     if (hourly && h === 6) { // the night is over, and whoever was not up yet when the others were called comes after them
-      if (st.night) put(d, i, st = { ...st, night: 0 }); const late = st.who.filter((x) => { const a = w.people[x]; return a && !a.squad && !a.by && a.down === null && a.land === land && !a.trip && !a.pulls; }).slice(0, MOST_SQUAD - q.who.length); if (late.length) out.push({ do: 'squad', id: q.id, add: late, wide: wide(q.who.length + late.length) });
+      if (st.night) put(d, i, st = { ...st, night: 0 }); const late = st.who.filter((x) => { const a = w.people[x]; return a && !a.squad && !a.by && a.down === null && a.land === land && !a.trip && !a.pulls; }).slice(0, Math.max(0, 1 + Math.max(follow(w, p), st.most ?? 0) - q.who.length)); if (late.length) out.push({ do: 'squad', id: q.id, add: late, wide: wide(q.who.length + late.length) });
     }
     if (q.under && w.squads[q.under]?.land === land) { if (p.by && !hourly) { const n = read(w, p, st); if (n !== st) put(d, i, { ...n, do: 'none' }); } continue; } if (!hourly && !p.by && st.with && !ledBy(w, st.with)) continue; // whoever led them all is gone: the hour passes the order on
     const band = all().find((b) => b[0] === q); if (!band) continue; // the first of them has the order for all
@@ -432,7 +425,7 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
     }
     if (WORK.includes(st.do) && (hourly || (st.do === 'act' && typeof st.act?.on === 'number') || ((w.t - k) / TURN) % 3 === (num(i) >> 1) % 3)) { const why = over(w, land, band, st); if (why) { out.push(...finish(w, d, band, st, why, 'lead/finished')); continue; } if (st.do === 'act' && typeof st.act!.on === 'number') { const now = w.done[`${land}|${st.act!.kind}|${st.act!.on}`] ?? 0; if (now && (st.put === undefined || now - st.put >= 5000)) put(d, i, st = { ...st, put: now }); } }
     if (hourly) {
-      if (!st.night && dusk(w, land, p, h)) { out.push(...apart(w, d, band, true), ...homeward(w, land, band.flatMap((b) => b.who))); continue; }
+      if (!st.night && !presses(w, st, p) && dusk(w, land, p, h)) { out.push(...apart(w, d, band, true), ...homeward(w, land, band.flatMap((b) => b.who))); continue; }
     }
     if (st.night && isDark(w.t) && p.hand !== 'torch' && works(p) && !litAt(w, land, placeOf(w, p))) out.push(give(i, null)); // `night` ties them a torch before they go on: what is half done is kept
     const o = orderOf(w, p, st); if (o.do === 'follow' ? q.order.do !== 'follow' : q.order.do === 'follow') out.push(...(p.plan ? [give(i, null)] : NONE), { do: 'squad', id: q.id, order: o }); if (!WORK.includes(st.do) || (isNear && hourly)) continue;
@@ -440,6 +433,8 @@ function look(w: World, land: LandId, d: Draft, isNear: boolean, all: () => read
   }
   return out;
 }
+/** Sent somewhere, with somebody at the head who goes on through the night: they stop when they are there. */
+const presses = (w: World, st: Stand, p: Person): boolean => st.do === 'go' && goesFar(p) && placeOf(w, p) !== stand(w, p.land, st.at);
 /** Is it time to go in? By the way to the nearest shelter from where the leader is, as `night` reckons it for those who are alone. */
 function dusk(w: World, land: LandId, p: Person, h: number): boolean { if (h < 6 || h > 18) return true; if (h < 15) return false; if (h === 18) return true; const to = shelter(w, p, placeOf(w, p), lights(w, land)); return !!to && Math.floor(to.k / 70) > (18 - h) * HOUR; }
 
@@ -453,7 +448,7 @@ const meant = (w: World, p: Person, at: Cell | null | undefined): Cell | null =>
 export const reached = (w: World, p: Person, at: Cell): boolean => meant(w, p, at) !== null;
 /** What becomes of an order that was given. Null when it cannot be. */
 function told(w: World, lead: Person, st: Stand, e: Told): Stand | null {
-  const base: Stand = { who: st.who, do: 'none', land: lead.land, at: st.at, night: e.night, rests: st.rests, well: wellOf(w, st.who), ...(st.with ? { with: st.with } : {}), ...(st.had ? { had: st.had } : {}) }; const at0 = workOf(lead); if (at0 && e.do !== 'none') base.amid = at0;
+  const base: Stand = { who: st.who, do: 'none', land: lead.land, at: st.at, night: e.night, rests: st.rests, well: wellOf(w, st.who), ...(st.with ? { with: st.with } : {}), ...(st.had ? { had: st.had } : {}), ...(st.most && e.do !== 'none' ? { most: st.most } : {}) }; const at0 = workOf(lead); if (at0 && e.do !== 'none') base.amid = at0;
   if (e.do === 'on') return st.do === 'none' || st.land !== lead.land ? null : st.do === 'hold' && st.was ? { ...base, ...st.was } : { ...st, night: e.night }; const at = meant(w, lead, e.at); if (at === null) return null; if (e.do === 'none') return { ...base, at };
   if (e.do === 'hold') { const was = WORK.includes(st.do) ? { do: st.do, at: st.at, ...(st.act ? { act: st.act } : {}), ...(st.what ? { what: st.what } : {}), ...(st.from ? { from: st.from } : {}), ...(st.to ? { to: st.to } : {}), ...(st.said ? { said: st.said } : {}) } : st.was; return { ...base, do: 'hold', at, said: 1, ...(was ? { was } : {}) }; }
   return { ...base, do: e.do, at, said: 1 };
@@ -473,11 +468,11 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   };
   switch (e.k) {
     case 'lead/come': { const p = person(x.who); const h = page ? person(x.with) : me; return h && h.down === null && p && p !== h && !comes(w, h, p) ? more(h, [p.id]) : []; } // from the page: whoever has just been found goes with whoever found them
-    case 'lead/raise': { const h = person(x.leader); if (!h || !isLeader(w, h.id) || h.down !== null || (h.squad && !ledBy(w, h.id)) || !Number.isInteger(x.n) || x.n < 1 || x.n > MOST_SQUAD - 1) return []; const who = raised(w, h, h.stays ?? h.town, Math.min(x.n, MOST_SQUAD - (ledBy(w, h.id)?.who.length ?? 1))); return who.length ? more(h, who) : []; }
+    case 'lead/raise': { const h = person(x.leader); if (!h || !isLeader(w, h.id) || h.down !== null || (h.squad && !ledBy(w, h.id)) || !Number.isInteger(x.n) || x.n < 1 || x.n > MOST_SQUAD - 1) return []; const who = raised(w, h, h.stays ?? h.town, Math.min(x.n, roomBy(w, h))); return who.length ? more(h, who) : []; }
     case 'lead/part': { const p = person(x.who); const q = p && squadOf(w, p.id); if (!p || !q || p.trip) return []; if (q.who[0] === p.id) return [{ do: 'squad', id: q.id, drop: [p.id] }, ...(!p.by && works(p) ? [give(p.id, null)] : [])]; belongs(w, d, p.id, [p.id]); const h = q.who[0]; const st = d.s.stands[h]; if (st) { const who = st.who.filter((i) => i !== p.id); if (q.who.length <= 2 && !Object.values(w.squads).some((y) => y.under === q.id)) put(d, h, null); else put(d, h, { ...st, who, well: wellOf(w, who) }); } return [{ do: 'squad', id: q.id, drop: [p.id] }, ...(!p.by && p.plan?.from === 'lead' ? [give(p.id, null)] : []), ...kept(d)]; }
     case 'lead/order': { const q = typeof x.squad === 'string' && Object.hasOwn(w.squads, x.squad) ? w.squads[x.squad as SquadId] : null; return q && goodTold(x) && !w.people[q.who[0]].trip ? order(q, x) : []; }
     case 'lead/send': {
-      const t = typeof x.town === 'string' && Object.hasOwn(w.towns, x.town) ? w.towns[x.town as TownId] : null; const h = t && headOf(w, t); if (!t || !h || !Number.isInteger(x.n) || x.n < 1 || x.n > MOST_SQUAD - 1 || !goodTold(x) || x.do === 'on' || x.do === 'none') return []; const who = raised(w, h, t.id, x.n); if (!who.length) return [];
+      const t = typeof x.town === 'string' && Object.hasOwn(w.towns, x.town) ? w.towns[x.town as TownId] : null; const h = t && headOf(w, t); if (!t || !h || !Number.isInteger(x.n) || x.n < 1 || x.n > MOST_SQUAD - 1 || !goodTold(x) || x.do === 'on' || x.do === 'none') return []; const who = raised(w, h, t.id, Math.min(x.n, roomBy(w, h))); if (!who.length) return [];
       const n = told(w, h, startStand(w, [h.id, ...who], placeOf(w, h)), x); if (!n) return []; belongs(w, d, h.id, [h.id, ...who]); put(d, h.id, n); return [{ do: 'muster', leader: h.id, who, order: orderOf(w, h, n), wide: wide(who.length + 1) }, give(h.id, null), ...kept(d)];
     }
     case 'lead/with': {
@@ -487,14 +482,6 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
       if (mine?.under && q && mine.under === q.id) return entry(w, { ...e, d: { leader: null } }); if (!mine) return more(h, [me.id]);
       const st = s.stands[me.id]; if (st) put(d, me.id, { ...st, with: h.id }); if (q) return [{ do: 'squad', id: mine.id, under: q.id, order: { do: 'follow' } }, ...kept(d)];
       put(d, h.id, { ...startStand(w, [h.id], placeOf(w, h)), do: 'hold', said: 1 }); return [{ do: 'muster', leader: h.id, who: [], order: { do: 'hold' }, over: [mine.id] }, { do: 'squad', id: mine.id, order: { do: 'follow' } }, ...kept(d)];
-    }
-    case 'lead/yes': case 'lead/not-yet': {
-      const p = person(x.who); if (!p || !isGrown(w, p) || s.leaders.includes(p.id) || (!page && (p.rep < KNOWN || p.rep <= (s.asked[p.id] ?? 0)))) return []; const n = fresh(d);
-      if (e.k === 'lead/yes') { n.leaders = [...n.leaders, p.id].sort((a, b) => num(a) - num(b)); return [...kept(d), { do: 'news', weight: 1, who: [p.id], at: placeOf(w, p), land: p.land, say: say('lead/leads', { name: p.name }) }]; } n.asked = { ...n.asked, [p.id]: p.rep }; return kept(d);
-    }
-    case 'lead/no-more': {
-      const p = person(x.who); if (!p || !s.leaders.includes(p.id)) return []; const n = fresh(d); n.leaders = n.leaders.filter((i) => i !== p.id); n.asked = { ...n.asked, [p.id]: p.rep }; const most = p.trait === 'charismatic' ? 1 + others.traits.level(w, p.id) : 1; const q = ledBy(w, p.id); const drop = q ? q.who.slice(1 + most) : [];
-      const st = n.stands[p.id]; if (st) put(d, p.id, { ...st, who: st.who.slice(0, 1 + most), well: wellOf(w, st.who.slice(0, 1 + most)) }); return [...(q && drop.length ? [{ do: 'squad', id: q.id, drop, wide: wide(1 + most) } as const] : []), ...drop.filter((i) => works(w.people[i]) && !w.people[i].by).map((i) => give(i, null)), ...kept(d), { do: 'news', weight: 1, who: [p.id], at: placeOf(w, p), land: p.land, say: say('lead/leads-no-more', { name: p.name }) }];
     }
     case 'lead/over': {
       const q = page && typeof x.squad === 'string' && Object.hasOwn(w.squads, x.squad) ? w.squads[x.squad as SquadId] : null; if (!q || typeof x.land !== 'string' || !Object.hasOwn(w.lands, x.land) || !isCell(x.at)) return []; const c = q.trail[0]; const go2 = (bands(w, q.land).find((b) => b.includes(q)) ?? [q]).filter((b) => { if (b === q) return true; if (apart2(b.trail[0], c) > GATHER) return false; for (let u = b.under; u; u = w.squads[u]?.under ?? null) if (u === q.id) return true; return false; });
@@ -508,10 +495,14 @@ function entry(w: World, e: PartEntry & { by: string }): Effect[] {
   return [];
 }
 
+/** Who may lead is no longer kept here: `jobs` has read the list and taken it out, whichever of the two came first. Whoever is together stays together until they are sent home. */
+function upgrade(slice: unknown, from: number): unknown {
+  if (from < 1 || from > 2 || !slice) return slice; const old = slice as Slice; const stands: Slice['stands'] = {}; for (const i in old.stands) { const st = old.stands[i as PersonId]; stands[i as PersonId] = st.who.length > 2 ? { ...st, most: st.who.length - 1 } : st; } return { ...old, stands };
+}
 export const part: Part = {
-  name: 'lead', version: 2, things: {}, text, entry, next,
+  name: 'lead', version: 3, things: {}, text, entry, next, upgrade,
   tick(w, land) {
-    if (!seen.has(peopleOf(w))) { const d0 = draft(w); forgets(w, d0); if (d0.new) return kept(d0); } if (w.t % 5) return NONE; const k = w.t % 20; const squads = Object.keys(w.squads).length > 0; const { stands: st } = sliceOf(w); if (!squads && !(k === 0 && Object.keys(st).length)) return NONE; const out: Effect[] = [];
+    if (w.t % 5) return NONE; const k = w.t % 20; const squads = Object.keys(w.squads).length > 0; const { stands: st } = sliceOf(w); if (!squads && !(k === 0 && Object.keys(st).length)) return NONE; const out: Effect[] = [];
     let l: Squad[][] | null = null; const all = (): Squad[][] => (l ??= bands(w, land)); const claimed = (): Claims => claimsNow(w, land); // each looked up once, and only if somebody asks
     const d = draft(w);
     for (const p of steered(w)) { // what is taken up and laid down is over within ten ticks, so it is looked for more often than the rest
@@ -522,14 +513,14 @@ export const part: Part = {
     if (k === 0) out.push(...look(w, land, d, true, all, claimed)); out.push(...kept(d)); return out;
   },
   hour(w, land, isNear) {
-    const d = draft(w); forgets(w, d); if (!Object.keys(sliceOf(w).stands).length) return kept(d); const out = passOn(w, land, d); let l: Squad[][] | null = null; let c: Claims | null = null;
+    const d = draft(w); if (!Object.keys(sliceOf(w).stands).length) return kept(d); const out = passOn(w, land, d); let l: Squad[][] | null = null; let c: Claims | null = null;
     out.push(...look(w, land, d, isNear, () => (l ??= bands(w, land)), () => (c ??= isNear ? claimsNow(w, land) : claims(w, land)))); out.push(...kept(d)); return out;
   },
 };
 export const offers = {
-  mayLead: isLeader, why: comes, joins, question,
+  mayLead: isLeader, why: comes, joins, most: (w: World, who: PersonId): number => follow(w, w.people[who]),
   /** Can one more go with them? */
   room(w: World, who: PersonId): boolean { const q = squadOf(w, who); return (!q || q.who[0] === who) && (q ? q.who.length - 1 : 0) < follow(w, w.people[who]); },
   /** Not to be sent to bed or home at dusk: whoever leads them is steered and up, or they were told to go on through the night. */
-  keepsUp(w: World, who: PersonId): boolean { let q = squadOf(w, who); if (!q || q.order.do === 'camp') return false; q = topOf(w, q); const h = w.people[q.who[0]]; if (h.by) return !others.homes.asleep(w, h.id); const st = sliceOf(w).stands[h.id]; return !!st && !st.rests && st.night === 1; },
+  keepsUp(w: World, who: PersonId): boolean { let q = squadOf(w, who); if (!q || q.order.do === 'camp') return false; q = topOf(w, q); const h = w.people[q.who[0]]; if (h.by) return !others.homes.asleep(w, h.id); const st = sliceOf(w).stands[h.id]; return !!st && !st.rests && (st.night === 1 || presses(w, st, h)); },
 };

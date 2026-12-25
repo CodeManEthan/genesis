@@ -3,28 +3,24 @@ import { loads, peopleIn, whereIs } from '../../core.ts';
 import { offers } from '../../offers.ts';
 import { cellPx, letterAt } from '../../page/ground.ts';
 import type { Painter, Shift, Stamp, View } from '../../page/types.ts';
-import { JOB } from '../../page/words.ts';
-import { JOBS, WIDE, type Job, type Level, type Person, type Thing, type World } from '../../types.ts';
+import { WIDE, type Job, type Person, type Thing, type World } from '../../types.ts';
 import { ROW, mate, over, wellSpot } from './rules.ts';
-import { FINE, levelAt, type Fine } from './table.ts';
-import { BOW, BOWL, NOOSE, ROD, begunPic, boatPic, both, longPic, netPic, reachPic, runPic, trade, wellPic, type Much } from './art.ts';
+import { FINE, type Fine } from './table.ts';
+import { BOW, NOOSE, ROD, begunPic, boatPic, both, longPic, netPic, reachPic, runPic, trade, wellPic, type Much, type Worn } from './art.ts';
 
-const LEVELS = ['', 'good', 'master'] as const;
-/** What somebody is best at, if they are good at anything. */
-export function best(p: Person): { job: Job; level: Level } | null { let b: Job | null = null; for (const j of JOBS) if ((p.practice[j] ?? 0) > (b ? p.practice[b]! : 0)) b = j; const level = b ? levelAt(p.practice[b]!) : 0; return b && level ? { job: b, level } : null; }
-/** 'Good builder, learning to fish'. */
-export const standing = (w: World, p: Person): { is: string; learns: Job | null } => { const b = best(p); const aim = offers.jobs.jobOf(w, p.id); return { is: b ? `${LEVELS[b.level]} ${JOB[b.job]}` : 'beginner', learns: aim && (!b || aim !== b.job) ? aim : null }; };
+/** What somebody wears: the apron of their profession, and the hat too on a master. Nothing without one, however good they are. */
+const worn = (w: World, p: Person): { job: Job; as: Worn } | null => { const job = offers.jobs.profession(w, p.id); return job && { job, as: offers.jobs.level(w, p.id, job) === 10 ? 2 : 1 }; };
 
 /** Where somebody stands, in pixels of the valley. */
 const feet = (p: Person): [number, number] => { const [x, y] = cellPx(0); return [x - 8 + Math.floor(p.u / 256), y - 4 + Math.floor(p.v / 512)]; };
 function person(v: View, p: Person): Partial<PersonState> & Shift {
   const ride = seen(v).rides.get(p.id); if (ride) { const [bx, by] = afloat(v, ride); const [px, py] = feet(p); const rows = ride.by === p.id; const right = cellPx(ride.to)[0] >= cellPx(ride.from)[0]; return { dx: bx - px + (rows ? -10 : 12) * (right ? 1 : -1), dy: by - py - 4, ...(p.down === null ? { faceRight: right, act: rows ? 'pole' : 'sit', phase: (v.clock * 0.8) % 1 } : {}) }; }
-  if (p.down !== null) return {}; const b = best(p); const s = p.mask ? undefined : p.plan?.steps[0]; const out: Partial<PersonState> & Shift = {}; let held: Shift['over'];
+  if (p.down !== null) return {}; const b = worn(v.w as World, p); const s = p.mask ? undefined : p.plan?.steps[0]; const out: Partial<PersonState> & Shift = {}; let held: Shift['over'];
   if (s?.do === 'act' && s.act.kind.startsWith('jobs/')) {
     const x = typeof s.act.on === 'string' ? v.w.things[s.act.on] : null; const to = x ? whereIs(v.w as World, x) : (s.act.on as number); const du = (to % WIDE) - Math.floor(p.u / 4096); if (du) out.faceRight = du > 0;
-    const what = s.act.kind.slice(5); if (what === 'line') { out.act = 'sit'; const right = towardsWater(v, to); out.faceRight = right; held = ROD; const [wx, wy] = cellPx(to); const [px, py] = feet(p); out.dx = wx + (right ? 9 : -9) - px; out.dy = wy + ((Number(p.id.slice(1)) % 3) - 1) * 5 + 3 - py; } else if (what === 'snare') { out.act = 'sit'; held = NOOSE; } else if (what === 'draught') held = BOWL; else if (what === 'row') out.act = 'pole'; else out.act = 'hammer'; out.phase = (v.clock * (what === 'line' ? 0.25 : 1.2) + p.look * 0.137) % 1;
+    const what = s.act.kind.slice(5); if (what === 'line') { out.act = 'sit'; const right = towardsWater(v, to); out.faceRight = right; held = ROD; const [wx, wy] = cellPx(to); const [px, py] = feet(p); out.dx = wx + (right ? 9 : -9) - px; out.dy = wy + ((Number(p.id.slice(1)) % 3) - 1) * 5 + 3 - py; } else if (what === 'snare') { out.act = 'sit'; held = NOOSE; } else if (what === 'row') out.act = 'pole'; else out.act = 'hammer'; out.phase = (v.clock * (what === 'line' ? 0.25 : 1.2) + p.look * 0.137) % 1;
   }
-  if ((p.hand ?? p.belt?.[0]) === 'bow' && s?.do !== 'sleep') held = both(held, BOW); const over = both(b ? trade(b.job, b.level) : undefined, held); if (over) out.over = over; return out;
+  if ((p.hand ?? p.belt?.[0]) === 'bow' && s?.do !== 'sleep') held = both(held, BOW); const over = both(b ? trade(b.job, b.as) : undefined, held); if (over) out.over = over; return out;
 }
 const WET = '~:=';
 /** Is the water to the right of the spot, or to the left? */

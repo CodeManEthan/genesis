@@ -76,7 +76,7 @@ interface Party { who: Person[]; enough: boolean; shares: [Person, number][]; pr
 /** Those who would hunt from here, and what it takes from each of them. */
 export function party(w: World, land: LandId, den: Cell, awake = false): Party {
   const l = about(w, land, den, 64); const who = l.filter((p) => armed(p) && free(w, p) && p.health > 4); const n = who.length; const enough = n >= (who.some((p) => hasTool(p, 'bow')) ? 2 : 3);
-  let price = n >= 5 ? 4 : n === 4 ? 5 : 6; if (l.some((p) => p.hand === 'torch')) price -= 2; if (awake) price += AWAKE; if (w.rules.jobs && who.some((p) => others.jobs.level(w, p.id, 'hunter') >= 1)) price--;
+  let price = n >= 5 ? 4 : n === 4 ? 5 : 6; if (l.some((p) => p.hand === 'torch')) price -= 2; if (awake) price += AWAKE; if (w.rules.jobs) { const best = who.reduce((n, p) => Math.max(n, others.jobs.level(w, p.id, 'hunter')), 1); price -= best > 9 ? 2 : best > 4 ? 1 : 0; }
   const left = who.map((p) => ({ p, health: p.health, n: 0 })); if (n) for (let k = 0; k < price; k++) { const x = left.reduce((a, b) => (b.health > a.health || (b.health === a.health && no(b.p.id) < no(a.p.id)) ? b : a)); x.health--; x.n++; }
   const shares = left.filter((x) => x.n).map((x): [Person, number] => [x.p, x.n]); return { who, enough, shares, price: shares.reduce((k, [p, m]) => k + m + (p.trait === 'adventurous' ? 1 : 0), 0) }; // whoever is adventurous pays one more for every hurt, and the button says so
 }

@@ -1,8 +1,8 @@
 /* People to be found, couples and children. Beds and food say how many there can be, and nobody presses a button for it. */
 import { founderNames } from '../../../names.ts';
 import {
-  HIGH, HOUR, MEAL, JOBS, TRAITS, WIDE, YEAR,
-  type Act, type Cell, type Effect, type Good, type Goods, type Job, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type Trait, type World,
+  HIGH, HOUR, MEAL, TRADES, TRAITS, WIDE, YEAR,
+  type Act, type Cell, type Effect, type Good, type Goods, type Job, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Town, type TownId, type Trade, type Trait, type World,
 } from '../../types.ts';
 import { aboutAt, apart2, cellOf, dayOf, feeds, gridOf, guestsIn, hasLoad, heartOf, holdsYet, hourOf, isDark, isGrown, openAt, peopleIn, peopleOf, pickOf, placeOf, reach, roll, sideOf, stand, stock, storeBy, storesOf, thingsOf } from '../../core.ts';
 import { bearing, joining, pairing, threatens } from '../../closed.ts';
@@ -22,8 +22,8 @@ const HOME: LandId = 'l0_0'; const BERRIES: Good = 'food'; // what grows in the 
 
 /* ---- what each of them asks for ---- */
 /** By trade: what is taken for it, the first of them as far as it goes. Meat is as good raw as cooked. */
-export const WISHES: Readonly<Record<Job, readonly Good[]>> = { builder: ['wood'], hunter: ['meat', 'roast'], fisher: ['fish'], forager: [BERRIES] };
-export const CALLED: Readonly<Record<Job, string>> = { builder: 'wood', hunter: 'raw or cooked meat', fisher: 'fish', forager: 'berries' };
+export const WISHES: Readonly<Record<Trade, readonly Good[]>> = { builder: ['wood'], hunter: ['meat', 'roast'], fisher: ['fish'], forager: [BERRIES] };
+export const CALLED: Readonly<Record<Trade, string>> = { builder: 'wood', hunter: 'raw or cooked meat', fisher: 'fish', forager: 'berries' };
 /** So many of it, in words. */
 export const called = (l: Loner): string => (l.trade === 'forager' && l.wants === 1 ? 'berry' : CALLED[l.trade]);
 
@@ -52,15 +52,15 @@ export function guideOf(w: World, p: Person): PersonId | null {
 }
 
 /* ---- people to be found ---- */
-export interface Loner { trade: Job; wants: number; name: string; look: number; born: number; trait: Trait; points: number; asked: boolean; roams: boolean }
-export const lonerOf = (x: Thing): Loner => ({ trade: x.n.trade as Job, wants: Number(x.n.wants), name: String(x.n.name), look: Number(x.n.look), born: Number(x.n.born), trait: x.n.trait as Trait, points: Number(x.n.points), asked: x.n.asked === 1, roams: x.n.b !== undefined });
+export interface Loner { trade: Trade; wants: number; name: string; look: number; born: number; trait: Trait; asked: boolean; roams: boolean }
+export const lonerOf = (x: Thing): Loner => ({ trade: x.n.trade as Trade, wants: Number(x.n.wants), name: String(x.n.name), look: Number(x.n.look), born: Number(x.n.born), trait: x.n.trait as Trait, asked: x.n.asked === 1, roams: x.n.b !== undefined });
 /** How near somebody comes to talk to them. */
 const TALK = 11;
 /** How each is chosen: the bank, how far from where the first one lives at least and at most, in squares of cells. */
 const WHERE: readonly (readonly [bank: 'own' | 'over', from: number, to: number])[] = [['own', 144, 700], ['own', 500, 1e9], ['over', 144, 1e9], ['over', 500, 1e9], ['own', 300, 1e9], ['over', 300, 1e9]];
 const near = (c: Cell, r: number): Cell[] => { const u = c % WIDE; const v = Math.floor(c / WIDE); const l: Cell[] = []; for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (isCell(u + du, v + dv)) l.push(c + dv * WIDE + du); return l; };
 /** Spots for those who can be found: open ground with room round it, that can be reached, away from the first camps, the boar, the den and each other. */
-function spotsOf(w: World, land: LandId): { at: Cell; over: 0 | 1; trade: Job }[] {
+function spotsOf(w: World, land: LandId): { at: Cell; over: 0 | 1; trade: Trade }[] {
   const { places, gap, trees } = w.lands[land].survey as Survey; const home = places.home; if (home === undefined) return []; const { ground } = gridOf(w, land); const side = sideOf(w, land, home); const first = stand(w, land, home); const other = places.over ?? places.landing ?? first;
   const wooded = new Set(trees.map((t) => t[1])); const shut = new Set(gap.cells); const keep: [Cell | undefined, number][] = [[home, 144], [places.camp, 144], [places.thicket, 144], [places.den, 196], [places.landing, 25], [places.over, 25], [places.narrows, 25], [places.shallows, 25]]; const taken = thingsOf(w, land).map((x) => x.at);
   const bare = new Uint8Array(ground.length); for (let c = 0; c < bare.length; c++) if (ground[c] === '.' && openAt(w, land, c)) bare[c] = 1; const off = new Uint8Array(bare.length); /* too near to one of those */
@@ -70,9 +70,9 @@ function spotsOf(w: World, land: LandId): { at: Cell; over: 0 | 1; trade: Job }[
     if (round && !others.boar.minds(w, land, c) && reach(w, land, c, sideOf(w, land, c) === side ? first : other)) good.push(c);
   }
   const by = (c: Cell, what: string, r: number): boolean => near(c, r).some((x) => what.includes(ground[x])); const pick = (what: string, i: number, n: number): number => pickOf(w.seed, `family/${what}`, `${land}|${i}`, 0, n);
-  const trades = [...JOBS]; for (let i = trades.length - 1; i > 0; i--) { const j = pick('trades', i, i + 1); [trades[i], trades[j]] = [trades[j], trades[i]]; } const many = 4 + pick('many', 0, 3); const out: { at: Cell; over: 0 | 1; trade: Job }[] = [];
+  const trades = [...TRADES]; for (let i = trades.length - 1; i > 0; i--) { const j = pick('trades', i, i + 1); [trades[i], trades[j]] = [trades[j], trades[i]]; } const many = 4 + pick('many', 0, 3); const out: { at: Cell; over: 0 | 1; trade: Trade }[] = [];
   for (let i = 0; i < many; i++) {
-    const trade = trades[i] ?? JOBS[pick('more', i, JOBS.length)]; const [bank, from, to] = WHERE[i]; const free = good.filter((c) => out.every((o) => apart2(o.at, c) >= 100)); const at = (c: Cell): number => apart2(c, home); const own = (c: Cell): boolean => sideOf(w, land, c) === side;
+    const trade = trades[i] ?? TRADES[pick('more', i, TRADES.length)]; const [bank, from, to] = WHERE[i]; const free = good.filter((c) => out.every((o) => apart2(o.at, c) >= 100)); const at = (c: Cell): number => apart2(c, home); const own = (c: Cell): boolean => sideOf(w, land, c) === side;
     const fits = (c: Cell): boolean => (trade === 'fisher' ? by(c, '~=', 4) : trade === 'builder' ? true : by(c, 'w', 3)); let l: Cell[] = []; // the first of these that leaves any
     for (const ask of [(c: Cell) => own(c) === (bank === 'own') && at(c) >= from && at(c) <= to && fits(c), (c: Cell) => own(c) === (bank === 'own') && fits(c), (c: Cell) => own(c) === (bank === 'own'), fits, () => true]) { l = free.filter(ask); if (l.length) break; }
     if (l.length) { const c = l[pick('spot', i, l.length)]; out.push({ at: c, over: own(c) ? 0 : 1, trade }); }
@@ -84,7 +84,7 @@ function laysOut(w: World, land: LandId): Effect[] {
   if (land !== HOME || (w.slices.family as Partial<Slice> | undefined)?.laid?.[land]) return []; const s = sliceOf(w); const used = new Set(peopleOf(w).map((p) => p.name.split(' ')[0])); const names = founderNames(roll(w.seed, 'family/names', land, 0), 24).filter((n) => !n.includes(' ') && !used.has(n) && used.add(n));
   const pick = (what: string, i: number, n: number): number => pickOf(w.seed, `family/${what}`, `${land}|${i}`, 0, n); const day = dayOf(w.t);
   const l = spotsOf(w, land).map(({ at, over, trade }, i): Effect => {
-    const n: Thing['n'] = { trade, wants: over || trade === 'fisher' ? 1 : 2, /* a fish takes two minutes */ name: names[i] ?? 'Wren', look: roll(w.seed, 'family/look', `${land}|${i}`, 0) % 1_000_000, born: day - 5 * YEAR - pick('born', i, 6 * YEAR + 1), trait: TRAITS[pick('trait', i, TRAITS.length)], points: 48 + pick('points', i, 103), asked: 0 };
+    const n: Thing['n'] = { trade, wants: over || trade === 'fisher' ? 1 : 2, /* a fish takes two minutes */ name: names[i] ?? 'Wren', look: roll(w.seed, 'family/look', `${land}|${i}`, 0) % 1_000_000, born: day - 5 * YEAR - pick('born', i, 6 * YEAR + 1), trait: TRAITS[pick('trait', i, TRAITS.length)], asked: 0 };
     const roams = i === 3 || i === 5 ? legsOf(w, land, at) : null; if (roams) Object.assign(n, { a: at, b: roams[0], c: roams[1], from: at, t0: w.t });
     return { do: 'thing', kind: 'family/loner', land, at, more: { light: { r: FIRE, to: roams ? w.t : -1 }, n } };
   });
@@ -128,7 +128,8 @@ function offersFor(w: World, p: Person): Offer[] {
 function given(w: World, p: Person, act: Act): Effect[] {
   const x = reached(w, p, act.on); if (!x) return []; const l = lonerOf(x); const { cost, lacks } = gift(p, l); const t = w.towns[homeOf(p)]; if (!l.asked || lacks || !t) return []; const id: PersonId = `p${w.next}`; const { name } = l;
   return [{ do: 'pay', at: p.id, cost, then: [
-    { do: 'join', name, born: l.born, look: l.look, trait: l.trait, land: x.land, at: x.at, town: t.id }, { do: 'gone', id: x.id }, { do: 'ask', k: 'jobs/knows', d: { who: id, job: l.trade, points: l.points } },
+    { do: 'join', name, born: l.born, look: l.look, trait: l.trait, land: x.land, at: x.at, town: t.id }, { do: 'gone', id: x.id }, { do: 'ask', k: 'jobs/knows', d: { who: id, job: l.trade, points: 48 } }, // good at it, whoever it is: level 5
+    ...(w.rules.traits && p.trait === 'charismatic' ? [{ do: 'ask', k: 'traits/brought', d: { who: p.id } } as const] : []),
     ...(l.trade === 'hunter' ? [{ do: 'person', who: id, set: { hand: 'spear' } } as const] : []), // the one that was seen beside them
     { do: 'deed', who: p.id, n: 1, say: say('found', { name }) }, 
     { do: 'ask', k: 'lead/come', d: { who: id, with: p.id } }, { do: 'ask', k: 'family/home', d: { who: id } },

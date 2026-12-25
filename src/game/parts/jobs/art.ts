@@ -3,21 +3,22 @@ import { PAL, diamond, poly, rect, shade, type Ctx } from '../../../art.ts';
 import type { PersonState } from '../../../art-people.ts';
 import { drawHouse } from '../../../art-homes.ts';
 import type { Pic, Shift } from '../../page/types.ts';
-import type { Job, Level } from '../../types.ts';
+import type { Job } from '../../types.ts';
 
 type Over = NonNullable<Shift['over']>;
-export const COLOUR: Record<Job, string> = { forager: '#6f9a4a', hunter: '#8a4f2f', fisher: '#3f78a8', builder: '#c98a2e' };
+export const COLOUR: Record<Job, string> = { forager: '#6f9a4a', hunter: '#8a4f2f', fisher: '#3f78a8', builder: '#c98a2e', leader: '#8a5fa8' };
 const line = (c: Ctx, x0: number, y0: number, x1: number, y1: number, col: string, w = 1): void => { const n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) rect(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, w, col); };
 const turned = (x: number, s: PersonState) => (c: Ctx, dx: number, y: number, w: number, h: number, col: string): void => rect(c, (s.faceRight ?? true) ? x + dx : x - dx - w + 1, y, w, h, col);
 const LINEN = '#f3e6c8'; const CORD = '#5c3a28';
 
 /* ---- on somebody ---- */
-/** What is on the front of the apron, or on the band of the hat: a leaf, a claw, a fish, a square. */
+/** What is on the front of the apron, or on the band of the hat: a leaf, a claw, a fish, a square, a pennant. */
 function sign(c: Ctx, x: number, y: number, job: Job): void {
-  const k = COLOUR[job]; if (job === 'forager') { rect(c, x, y, 2, 3, k); rect(c, x + 1, y - 1, 2, 2, shade(k, 0.25)); } else if (job === 'hunter') for (const d of [0, 2]) rect(c, x + d, y - 1, 1, 4, k); else if (job === 'fisher') { rect(c, x, y, 3, 2, k); rect(c, x + 3, y - 1, 1, 4, k); } else { rect(c, x, y - 1, 1, 4, k); rect(c, x, y + 2, 3, 1, k); }
+  const k = COLOUR[job]; if (job === 'forager') { rect(c, x, y, 2, 3, k); rect(c, x + 1, y - 1, 2, 2, shade(k, 0.25)); } else if (job === 'hunter') for (const d of [0, 2]) rect(c, x + d, y - 1, 1, 4, k); else if (job === 'fisher') { rect(c, x, y, 3, 2, k); rect(c, x + 3, y - 1, 1, 4, k); } else if (job === 'leader') { rect(c, x, y - 1, 1, 5, k); rect(c, x + 1, y - 1, 3, 2, k); } else { rect(c, x, y - 1, 1, 4, k); rect(c, x, y + 2, 3, 1, k); }
 }
-/** Good: an apron in the colour of the trade. A master: the hat too, with a feather. */
-export const trade = (job: Job, level: Level): Over => ({ key: `trade:${job}${level}`, draw: (c, x, y, s) => {
+/** 0: nothing. 1: the apron of a profession. 2: a master, with the hat and its feather too. */
+export type Worn = 0 | 1 | 2;
+export const trade = (job: Job, level: Worn): Over => ({ key: `trade:${job}${level}`, draw: (c, x, y, s) => {
   if (!level || s.act === 'sleep' || s.act === 'down' || s.act === 'hurt') return; const k = COLOUR[job]; const v = s.act ? 'side' : s.view ?? 'side'; const r = turned(x, s); const dy = s.act === 'sit' ? 7 : 0;
   if (!s.act) { // bent over their work the apron is under their arms
     if (v === 'back') { rect(c, x - 5, y - 11, 10, 1, k); rect(c, x - 1, y - 11, 2, 5, k); } else if (v === 'front') { rect(c, x - 4, y - 12, 8, 8, LINEN); rect(c, x - 5, y - 12, 10, 2, k); rect(c, x - 4, y - 5, 8, 1, k); sign(c, x - 1, y - 8, job); }
@@ -33,8 +34,6 @@ export const BOW: Over = { key: 'bow', draw: (c, x, y, s) => {
 export const ROD: Over = { key: 'rod', draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; const bite = (s.phase ?? 0) > 0.8 ? 2 : 0; line(c, x + way * 6, y - 7, x + way * 22, y - 20 + bite, PAL.woodDark); line(c, x + way * 6, y - 8, x + way * 22, y - 21 + bite, PAL.woodLight); line(c, x + way * 22, y - 19 + bite, x + way * 24, y + 1, '#f0f4f8'); rect(c, x + way * 24 - 1, y + bite, 3, 2, '#c4304a'); rect(c, x + way * 24 - 4, y + 3, 9, 1, PAL.waterFoam); } };
 /** A noose on a bent twig before their knees. */
 export const NOOSE: Over = { key: 'noose', draw: (c, x, y, s) => { const way = (s.faceRight ?? true) ? 1 : -1; const at = x + way * 13; line(c, at + way * 5, y + 1, at + way * 3, y - 10, PAL.woodDark); line(c, at + way * 3, y - 10, at - way * 2, y - 11, PAL.woodLight); line(c, at - way * 2, y - 11, at - way * 2, y - 5, LINEN); for (const [dx, dy] of [[-4, -4], [-4, -2], [0, -4], [0, -2], [-3, -1], [-1, -1], [-2, -5]]) rect(c, at + way * dx, y + dy, 1, 1, LINEN); } };
-/** A small bowl that steams, held out. */
-export const BOWL: Over = { key: 'bowl', draw: (c, x, y, s) => { const r = turned(x, s); r(c, 9, y - 8, 8, 1, PAL.woodLight); r(c, 9, y - 7, 8, 2, PAL.wood); r(c, 10, y - 5, 6, 1, PAL.woodDark); r(c, 10, y - 9, 6, 1, '#7d9a50'); const up = Math.round((s.phase ?? 0) * 4); r(c, 11, y - 12 - up, 1, 2, '#fdf8ef'); r(c, 14, y - 14 - up, 1, 2, '#fdf8ef'); } };
 export const both = (a: Over | undefined, b: Over | undefined): Over | undefined => (a && b ? { key: `${a.key}+${b.key}`, draw: (c, x, y, s) => { a.draw(c, x, y, s); b.draw(c, x, y, s); } } : a ?? b);
 
 /* ---- fish and game ---- */

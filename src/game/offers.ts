@@ -18,15 +18,16 @@ export interface Offers {
   /** `atWork`: the marks people of a town work at, in their order, and the only list of them. The rest is for a plan that is drawn: does each piece fit; a line drawn on to a cell; the land with a plan over it; the mark by which something is taken down; all of a road or a fence; can it be taken away; what a fence closes; the places to go by with full arms to a spot over the river, null when no dry way leads there. */
   homes: { dryWay: typeof dryWay; checkPlan: typeof checkPlan; planOn: typeof planOn; withPiece: typeof withPiece; planEnd: typeof planEnd; lineTo: typeof lineTo; lotOf: typeof lotOf; downOf: typeof downOf; lineOf: typeof lineOf; canGo: typeof canGo; closedBy: typeof closedBy; comesDown(w: World, x: Thing): Effect[]; beds(w: World, town: TownId): number; bedless(w: World, town: TownId): number; asleep(w: World, who: PersonId): boolean; canLie(w: World, who: PersonId, at: ThingId): boolean; bedBy(w: World, who: PersonId): Thing | null; atWork(w: World, town: TownId): readonly Thing[]; shelterBy(w: World, who: PersonId): Thing | null; slow(w: World, who: PersonId): Say[] }; // slow: why what they build takes long; shelterBy: a little shelter with room, near enough to sleep in; bedBy: the house with a free bed they would go to from where they are
   work: { lacks(w: World, town: TownId): Goods; spare(w: World, town: TownId): Goods; can(w: World, town: TownId, what: Good): boolean }; // can: is there any of it to be had for what is being built, in a store or out on the land
-  lead: { mayLead(w: World, who: PersonId): boolean; room(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean }; // keepsUp: do not send them to bed
+  lead: { mayLead(w: World, who: PersonId): boolean; room(w: World, who: PersonId): boolean; keepsUp(w: World, who: PersonId): boolean; most(w: World, who: PersonId): number }; // keepsUp: do not send them to bed; most: how many can go with them
   boar: { minds(w: World, land: LandId, c: Cell): boolean; price(w: World, who: PersonId, c: Cell, need: number): number; before(w: World, land: LandId, from: Cell, to: Cell): Cell; round(w: World, land: LandId, from: Cell, to: Cell, mode?: 'foot' | 'cart' | 'beast'): Cell[] | null; eats(w: World, land: LandId, at: Cell): boolean }; // is this his ground; the health a charge costs whoever works there so long, 0 when none comes; where somebody sent to a cell on his ground stops: on the grass before it
   wolves: { roam(w: World, land: LandId): boolean; after(w: World, who: PersonId): boolean }; // are there any left to fear; do they growl at this one now
   away: { marks(w: World, town: TownId): { roof: boolean; nights: number; closed: boolean }; says(w: World, town: TownId): 'holds' | 'hurt' | 'falls' };
   food: { fields(w: World, town: TownId): Thing[] };
-  traits: { level(w: World, who: PersonId): 1 | 2 | 3; again(w: World, who: PersonId): boolean }; // do they eat a second meal the next morning
+  traits: { level(w: World, who: PersonId): Level; again(w: World, who: PersonId): boolean }; // do they eat a second meal the next morning
   /** Who is on it; what they have with them and what they eat in a day, in meals. */
   trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null };
-  jobs: { level(w: World, who: PersonId, job: Job): Level; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
+  /** `level`: 1 to 10. `is`: is it their profession, set and at level 5 or more; `profession`: which one, or null. `jobOf`: which work they take first, for whoever hands it out and never for the screen: their profession or what they are to become, else what the town has given them for now. `asked`: did the player set one. */
+  jobs: { level(w: World, who: PersonId, job: Job): Level; is(w: World, who: PersonId, job: Job): boolean; profession(w: World, who: PersonId): Job | null; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
   deer: { nearest(w: World, land: LandId, side: 'h' | 'f', from: Cell): readonly Thing[]; hunt(w: World, p: Person, act: Act): Effect[] }; // what there is to hunt on a bank, the nearest to a cell first; what comes of a hunt that nobody saw
 }
 
@@ -63,7 +64,7 @@ const PLAIN: Offers = {
     asleep: (w, who) => w.people[who]?.plan?.steps[0]?.do === 'sleep', bedBy: () => null, shelterBy: () => null, slow: () => [], dryWay: () => null, atWork: (w, town) => thingsOf(w, w.towns[town]?.land, 'homes/site').filter((x) => x.town === town), checkPlan: () => { throw new Error('homes'); }, planOn: () => { throw new Error('homes'); }, withPiece: (b) => b, planEnd: () => { throw new Error('homes'); }, lineTo: () => null, lotOf: (w, land) => ({ things: thingsOf(w, land), shut: new Set(), free: new Set(), down: new Set(), runs: { road: [], fence: [] } }), downOf: () => undefined, lineOf: (_w, x) => [x], canGo: () => false, closedBy: () => [], comesDown: (_w, x) => [{ do: 'gone', id: x.id }],
   },
   work: { lacks: (w, town) => against(w, town, -1), spare: (w, town) => against(w, town, 1), can: () => true },
-  lead: { mayLead: () => false, room: () => false, keepsUp: () => false },
+  lead: { mayLead: () => false, room: () => false, keepsUp: () => false, most: () => 1 },
   boar: { minds: () => false, price: () => 0, before: (_w, _land, _from, to) => to, round: (_w, _land, _from, to) => [to], eats: () => false },
   wolves: { roam: () => false, after: () => false },
   away: { marks: () => ({ roof: true, nights: 9, closed: true }), says: () => 'holds' },
@@ -77,7 +78,7 @@ const PLAIN: Offers = {
     },
     weather: () => 'fair', slept: () => null,
   },
-  jobs: { level: () => 1, jobOf: () => null, asked: () => false, makes: () => 'sound' },
+  jobs: { level: () => 5, is: () => true, profession: () => null, jobOf: () => null, asked: () => false, makes: () => 'sound' },
   deer: { nearest: () => [], hunt: () => [] },
 };
 

@@ -1,9 +1,9 @@
 /* What stands somewhere and how it is put up, piece by piece; sleep and what it is worth; and water. Somebody steered says what and where, and whoever is near and free brings what it takes and builds. */
 import {
   HIGH, HOUR, MEAL, NO_STORE, ROOM, SIZE, WIDE,
-  type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type PlayerId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World,
+  type Act, type Cell, type Effect, type Goal, type Good, type Kind, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type PlayerId, type Say, type Step, type Survey, type Task, type Thing, type ThingId, type Town, type TownId, type World, WORTH,
 } from '../../types.ts';
-import { apart2, borne, bears, bedded, cellsOf, cost, dayOf, feeds, fitsIn, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, partBy, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, tally, thingsOf } from '../../core.ts';
+import { apart2, borne, bears, bedded, cellsOf, cost, dayOf, feeds, fitsIn, gridOf, heartOf, hourOf, isDark, isGrown, lampsOf, loads, openAt, paceOf, partBy, peopleIn, peopleOf, placeOf, reach, sideOf, stand, steered, still, stock, storeBy, storesOf, tally, thingsOf, lateOf } from '../../core.ts';
 import { BUILDS, KEEP, QUARTER, builtOf, isComing, isDown, isLine, perOf, piecesOf, type Built, type Plan0 } from '../../building.ts';
 import { canHurt } from '../../closed.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
@@ -123,7 +123,7 @@ function night(w: World, p: Person, at: ThingId | null): { worn: boolean; health
   return { worn: true, health: -chill(w, p) };
 }
 /** What a night on the bare ground takes: nothing while the game is closed, but where an area threatens. */
-const chill = (w: World, p: Person): number => (p.trait === 'hardy' && others.traits.level(w, p.id) >= 3 ? 0 : canHurt(w, p) ? 1 : 0);
+const chill = (w: World, p: Person): number => (p.trait === 'hardy' && others.traits.level(w, p.id) >= 10 ? 0 : canHurt(w, p) ? 1 : 0);
 const health = (p: Person, n: number): Effect[] => (n > 0 && p.hunger === 0 && p.health < 10 ? [{ do: 'heal', who: p.id, n, how: say('homes/mended') }] : n < 0 ? [{ do: 'hurt', who: p.id, n: -n, how: say('homes/cold-night') }] : []);
 function dawn(w: World, land: LandId): Effect[] {
   const out: Effect[] = []; const s = sliceOf(w); let { dry, thirsty, bad } = s; let news = false; const own = (): void => { if (!news) { dry = { ...dry }; thirsty = { ...thirsty }; bad = { ...bad }; news = true; } }; /* copied only when something in them is new */ const several = peopleIn(w, land).filter((p) => dry[p.id]).length > 1;
@@ -131,7 +131,7 @@ function dawn(w: World, land: LandId): Effect[] {
     if (still(w, p)) continue; const parched = !!dry[p.id]; if (parched) { own(); delete dry[p.id]; thirsty[p.id] = 1; } if (p.down !== null) continue;
     const step = p.plan?.steps[0]; let { woke, worn } = p; let n = 0; const slept = step?.do === 'sleep' && !p.mask && p.plan!.gone >= FULL_NIGHT * 100;
     if (slept) {
-      const r = night(w, p, step.at); woke = w.t; worn = r.worn; n = r.health; const tough = p.trait === 'hardy' && others.traits.level(w, p.id) >= 2;
+      const r = night(w, p, step.at); woke = w.t; worn = r.worn; n = r.health; const tough = p.trait === 'hardy' && others.traits.level(w, p.id) >= 5;
       if (worn && tough && !bad[p.id]) { own(); bad[p.id] = 1; worn = false; } else if (!worn && bad[p.id]) { own(); delete bad[p.id]; }
     }
     if (w.t - woke >= TIRED || parched) worn = true;
@@ -294,7 +294,7 @@ function tasks(w: World, t: Town): Task[] {
   if (isDark(w.t) || !others.life.met(w)) return []; const sites = atWork(w, t.id); if (!sites.length) return []; const out: Task[] = []; const h = hourOf(w.t); const has = stock(w, t.id);
   const taken = new Set<string>(); const others0 = new Map<string, number>(); const all0 = tally(w, t.land, 'sites', buildsAt); if (all0.size) for (const { id: x } of sites) { const mark = `${x}|`; const own = `${x}|homes/build-${x}-`; for (const [at, n] of all0) if (at.startsWith(mark)) { if (at.startsWith(own)) taken.add(at.slice(mark.length)); else others0.set(x, (others0.get(x) ?? 0) + n); } }
   for (const x of sites) {
-    const trees = treesOn(w, x); if (trees.length) { for (const q of trees.slice(0, ELBOWS)) out.push({ id: `homes/fell-${x.id}-${q.id}`, town: t.id, why: say('homes/clearing'), steps: [{ do: 'go', to: stand(w, t.land, q.at) }, { do: 'act', act: { kind: 'hands/fell', on: q.at, need: 120, data: q.id, trade: 'builder' } }], hands: 1, rank: 3, trade: 'builder', tool: 'axe' }); continue; }
+    const trees = treesOn(w, x); if (trees.length) { for (const q of trees.slice(0, ELBOWS)) out.push({ id: `homes/fell-${x.id}-${q.id}`, town: t.id, why: say('homes/clearing'), steps: [{ do: 'go', to: stand(w, t.land, q.at) }, { do: 'act', act: { kind: 'hands/fell', on: q.at, need: 120, data: q.id, trade: 'builder', worth: WORTH.tree } }], hands: 1, rank: 3, trade: 'builder', tool: 'axe' }); continue; }
     /* whoever is steered, or was when they began, stands wherever they like and takes up a place */
     const { of } = planOf(x); const { need } = piece(x); const cells = cellsOf(x); const all = [...ELBOW.keys()]; const held = all.map((k) => taken.has(`homes/build-${x.id}-${k}`)); const open = all.filter((k) => !held[k]); open.length = Math.max(0, open.length - (others0.get(x.id) ?? 0)); const free = all.filter((k) => held[k] || open.includes(k)); const here = Math.min(ready0(w, x), toGo(x)); const u = x.at % WIDE; const v = Math.floor(x.at / WIDE); const pieces = Math.min(Math.max(1, Math.floor((h < 15 ? STINT : STINT / 3) / need)), here);
     if (here > 0) for (const k of free) out.push({ id: `homes/build-${x.id}-${k}`, town: t.id, why: say(isDown(x) ? 'homes/taking-down' : 'homes/building'), steps: [{ do: 'go', to: isLine(x) ? besideLine(w, t.land, cells[Math.min(k * 2, cells.length - 1)]) : elbowAt(w, t.land, x.at, (v + ELBOW[k][1]) * WIDE + u + ELBOW[k][0]) }, ...Array.from({ length: pieces }, () => ({ do: 'act', act: piece(x) }) as const)], hands: 1, rank: 3, trade: 'builder' });
@@ -332,7 +332,7 @@ function tends(w: World, p: Person): boolean {
 }
 function next(w: World, p: Person): Plan | null {
   if (p.trip) return null; const awake = w.t - p.woke; const dark = isDark(w.t); if (awake < TIRED && others.lead.keepsUp(w, p.id)) return null;
-  if (dark && w.rules.work && p.trait === 'hardy' && !p.worn) { const past = w.t % (24 * HOUR) - 12 * HOUR; if (past >= 0 && past < [500, 800, 1100][others.traits.level(w, p.id) - 1]) return null; } // up a little longer, if there is work to have
+  if (dark && w.rules.work && p.trait === 'hardy' && !p.worn) { const past = w.t % (24 * HOUR) - 12 * HOUR; if (past >= 0 && past < lateOf(p)) return null; } // up a little longer, if there is work to have
   if (dark && (tends(w, p) || others.hands.cooks(w, p))) return null; // they see to the fire, or cook at it, before they lie down
   if (dark ? awake >= RESTED || !w.rules.work : p.worn && awake >= TIRED) { const bed = toBed(w, p); if (bed || dark) return bed; } // by day, with nowhere to lie down, the tired see to their water like anybody
   return dark ? null : thirst(w, p);
