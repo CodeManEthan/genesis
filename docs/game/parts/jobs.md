@@ -29,7 +29,7 @@ Owns `src/game/parts/jobs/` (`rules.ts`, `table.ts`, `words.ts`, `art.ts`, `pain
 
 | | |
 | --- | --- |
-| `beside` | Hours today at a trade beside somebody better, by person and trade |
+| `beside` | Hours today at a trade beside somebody better, by land, person and trade |
 | `hands` | How many of its trade were at a piece of work, and how many in all |
 | `now` | Who does what for now, one text for everybody: `"8 0,9 3"` is p8 at farming and p9 at building, by their place in `TRADES` |
 | `led`, `out`, `back` | Hours today with somebody along; who was far from home with somebody; who has brought a group home today |

@@ -11,10 +11,11 @@ import { offers as others } from '../../offers.ts';
 import { EACH, FAST, FINE, HALF, MASTER, MENDS, MOST, SKILLED, SPEED, TABLE, TAKES, WANTED, levelAt, madeBy, type Fine } from './table.ts';
 import { text } from './words.ts';
 
-/** `beside`: hours today at a trade beside somebody better. `hands`: how many of its trade were at a piece of work and how many in all, counted every hour. `now`: the work the town has given to whoever has no profession and no wish of the player's, as "8 0,9 3": p8 gathers and p9 builds, by their place in TRADES. It is no profession, and nobody is told of it.
+/** `beside`: hours today at a trade beside somebody better, by land, so that an hour in one land copies nothing of the others. `hands`: how many of its trade were at a piece of work and how many in all, counted every hour. `now`: the work the town has given to whoever has no profession and no wish of the player's, as "8 0,9 3": p8 gathers and p9 builds, by their place in TRADES. It is no profession, and nobody is told of it.
  * `led`: hours today with somebody along who walked or worked. `out`: who was with somebody more than 17 cells from home, for as long as they are not all back. `back`: who has brought a group home today.
  * `top`: the masters of each town. `laid`: the lands whose fish and game are laid out. */
-interface Slice { beside: Record<PersonId, Partial<Record<Job, number>>>; hands: Record<string, [its: number, all: number]>; now: string; led: Record<PersonId, number>; out: Record<PersonId, PersonId[]>; back: PersonId[]; top: Record<TownId, Partial<Record<Trade, [id: PersonId, name: string][]>>>; laid: LandId[] }
+type Beside = Record<PersonId, Partial<Record<Job, number>>>;
+interface Slice { beside: Record<LandId, Beside>; hands: Record<string, [its: number, all: number]>; now: string; led: Record<PersonId, number>; out: Record<PersonId, PersonId[]>; back: PersonId[]; top: Record<TownId, Partial<Record<Trade, [id: PersonId, name: string][]>>>; laid: LandId[] }
 const NEW: Slice = { beside: {}, hands: {}, now: '', led: {}, out: {}, back: [], top: {}, laid: [] };
 const sliceOf = (w: World): Slice => ({ ...NEW, ...(w.slices.jobs as Slice | undefined) });
 /** One text and not a list of thousands: a slice is copied whole whenever it is given back. It is read once for each text. */
@@ -62,10 +63,12 @@ const cellIn = (w: World, on: string): Cell | null => { if (on[0] !== 'x') retur
 /** Points for a day's work at one trade: one for each 600 ticks, at every level alike, and an hour beside somebody better counts twice. */
 export const gained = (ticks: number, beside: number, speed = SPEED): number => Math.floor(((ticks + Math.min(ticks, beside * HOUR)) * speed + 50 * EACH) / (100 * EACH));
 function dawn(w: World, land: LandId): Effect[] {
-  const out: Effect[] = []; const s = sliceOf(w); const beside = { ...s.beside }; const led = { ...s.led }; const people = peopleIn(w, land); let news = false;
+  const out: Effect[] = []; const s = sliceOf(w); const beside = { ...s.beside }; const led = { ...s.led }; const people = peopleIn(w, land); let news = false; const taught = new Map<PersonId, Partial<Record<Job, number>>>();
+  /* an hour counts where it was, and whoever has come to this land since has it here */
+  for (const l of Object.keys(beside) as LandId[]) { let b = beside[l]; for (const i in b) { const q = w.people[i as PersonId]; if (q && q.land !== land) continue; if (q) { const had = taught.get(q.id); const sum = { ...b[q.id] }; for (const j in had) sum[j as Job] = (sum[j as Job] ?? 0) + had[j as Job]!; taught.set(q.id, sum); } if (b === s.beside[l]) b = beside[l] = { ...b }; delete b[i as PersonId]; news = true; } if (!Object.keys(b).length) { delete beside[l]; news = true; } }
   const now = new Map<PersonId, Person['practice']>(); const risen = new Map<string, Person[]>(); const back = new Set(s.back);
   for (const p of people) {
-    const had = beside[p.id]; if (had) { delete beside[p.id]; news = true; } const hours = led[p.id] ?? 0; const brought = back.has(p.id); if (hours) { delete led[p.id]; news = true; } if (brought) { back.delete(p.id); news = true; } if (still(w, p)) continue;
+    const had = taught.get(p.id); const hours = led[p.id] ?? 0; const brought = back.has(p.id); if (hours) { delete led[p.id]; news = true; } if (brought) { back.delete(p.id); news = true; } if (still(w, p)) continue;
     let practice: Person['practice'] | null = null;
     for (const j of JOBS) {
       const ticks = (p.today[j] ?? 0) + (j === 'leader' ? hours * HOUR + (brought ? BROUGHT : 0) : 0); if (!ticks) continue; // nobody loses anything on a day without work
@@ -89,7 +92,7 @@ function dawn(w: World, land: LandId): Effect[] {
     if (!to) { to = TRADES[0]; for (const j of TRADES) if (WANTED[j] * c.n - 10 * c.of[j] > WANTED[to] * c.n - 10 * c.of[to]) to = j; }
     c.of[to]++; jobs.set(p.id, to); shared = true;
   }
-  for (const i of [...jobs.keys()]) if (!w.people[i]) { jobs.delete(i); shared = true; } for (const l of [beside, led]) for (const i in l) if (!w.people[i as PersonId]) { delete l[i as PersonId]; news = true; } for (const i of [...back]) if (!w.people[i]) { back.delete(i); news = true; }
+  for (const i of [...jobs.keys()]) if (!w.people[i]) { jobs.delete(i); shared = true; } for (const i in led) if (!w.people[i as PersonId]) { delete led[i as PersonId]; news = true; } for (const i of [...back]) if (!w.people[i]) { back.delete(i); news = true; }
   /* the masters of each town of this land, so that it is noticed when the last one goes */
   const top = { ...missed(w, land, s.top, out) }; if (Object.keys(top).some((i) => top[i as TownId] !== s.top[i as TownId])) news = true; for (const t of Object.values(w.towns)) { if (t.land !== land) continue; const m: Slice['top'][TownId] = {}; for (const p of peopleOf(w, t.id)) { const a = after(p); for (const j of TRADES) if ((a[j] ?? 0) >= MOST) (m[j] ??= []).push([p.id, p.name]); } if (JSON.stringify(m) !== JSON.stringify(top[t.id] ?? {})) { top[t.id] = m; news = true; } }
   if (news || shared) out.push({ do: 'slice', value: { ...s, beside, led, back: [...back], now: shared ? textOf(jobs) : s.now, top } satisfies Slice });
@@ -122,7 +125,7 @@ function hour(w: World, land: LandId): Effect[] {
     if (!a.act.own && TABLE[a.act.kind]?.[1] === 'middle') { const k = `${land}|${a.act.kind}|${a.act.on}`; const n = now.get(k) ?? [0, 0]; n[1]++; if (isA(p, TABLE[a.act.kind]![0])) n[0]++; now.set(k, n); }
   }
   const went = leading(w, land, s, (p) => is(p, 'leader', placeOf(w, p)), out);
-  for (const [p, job, level, c] of at) { const m = level < MASTER && better.get(job); if (!m) continue; const k = squareOf(c); if (AROUND.some((d) => m.get(k + d)?.some(([l, x]) => l > level && apart2(x, c) <= TEACH))) { if (beside === s.beside) beside = { ...beside }; beside[p.id] = { ...beside[p.id], [job]: (beside[p.id]?.[job] ?? 0) + 1 }; } }
+  for (const [p, job, level, c] of at) { const m = level < MASTER && better.get(job); if (!m) continue; const k = squareOf(c); if (AROUND.some((d) => m.get(k + d)?.some(([l, x]) => l > level && apart2(x, c) <= TEACH))) { if (beside === s.beside) beside = { ...beside, [land]: { ...beside[land] } }; const b = beside[land]; b[p.id] = { ...b[p.id], [job]: (b[p.id]?.[job] ?? 0) + 1 }; } }
   for (const k in hands) { if (!k.startsWith(land + '|') || now.has(k)) continue; const on = k.split('|')[2]; if (on[0] === 'x' ? w.things[on as ThingId] : w.done[k]) continue; if (hands === s.hands) hands = { ...hands }; delete hands[k]; } // it is finished, or given up
   for (const [k, [its, all]] of now) { if (hands === s.hands) hands = { ...hands }; const old = hands[k] ?? [0, 0]; hands[k] = [old[0] + its, old[1] + all]; }
   top = missed(w, land, top, out);
@@ -314,7 +317,8 @@ function upgrade(slice: unknown, from: number, w: World): unknown {
     if (leaders.has(p.id)) { practice.leader = HALF; if (!good && p.trait === 'charismatic') { is = 'leader'; practice.leader = 100; } }
     p.practice = practice; p.aim = is ?? set; if (!p.aim && own && isGrown(w, p)) now.set(p.id, own as Trade);
   }
-  if (lead) { const { leaders: _, asked: __, ...rest } = lead; void _; void __; w.slices.lead = rest; } if (!old) return old; const { self: _, brewed: __, ...rest } = old; void _; void __; return { ...NEW, ...rest, now: textOf(now) } satisfies Slice;
+  if (lead) { const { leaders: _, asked: __, ...rest } = lead; void _; void __; w.slices.lead = rest; } if (!old) return old; const { self: _, brewed: __, ...rest } = old; void _; void __; const beside: Slice['beside'] = {}; for (const [i, h] of Object.entries((old.beside ?? {}) as unknown as Beside)) { const p = w.people[i as PersonId]; if (p) (beside[p.land] ??= {})[p.id] = h; } // by land from here on
+  return { ...NEW, ...rest, beside, now: textOf(now) } satisfies Slice;
 }
 /** Asked on every tick of everybody's work: looked up once. */
 const HELPS = new Map(Object.entries(TABLE).map(([kind, row]) => [kind, { job: row![0], k: FAST[row![1]] }] as const));
