@@ -2075,9 +2075,24 @@ Eight pictures of it are in `pictures/build-mode/`. While they were taken one mo
 
 Left as it was, and open: there is no way back after "Take away" for something that is only drawn; a mark cannot be pulled to another place, it is taken away and drawn again; the pen stays in the hand after a road, so that the next one can be drawn; a fence goes round trees by up to 16 cells and may look crooked; a red house says "Trees in the way" and does not show which; what waits, and for what, is not said on the plan.
 
+### Read a second time, after the repairs
+
+Another reader tried what had been repaired on up to 160 valleys, with random plans too. Nobody was shut in, near and far and saved and opened again gave the same world, and nothing was lost. Nine faults more came out; each has its row now, and the rows fail on the state before:
+
+| What was wrong | Now |
+| --- | --- |
+| Stones that were only marked, taken away, brought the dirt road down with them | they are erased, the earth stays |
+| Stones along two dirt roads came up only in part, and "First" reached only the earth | along each other they are one road; where two only cross they stay two |
+| A stretch right above the ground of the boar was never begun, and held up the rest | whoever builds stands on the stretch itself |
+| A fence closed by a house that is erased, or by a fence that comes down, was shown closed | it has a gap; a line of the same sort over what comes down is red |
+| No second fence could begin where a closed one did, and the arrows did not open it | both work |
+| A plan that puts first what does not exist stopped people on their way | it does nothing |
+| The axe in the hand of whoever is played counted for a road through trees | only that of somebody who works by themselves, or in a store |
+
 ### Rows that were changed for the plan
 
 | Row | Before | Now | It still catches |
 | --- | --- | --- | --- |
 | buttons: what can be made is made; on a spot that was picked | every kind in the table has a button | those of the plan (campfire, road, stones, fence) have none, and it is a fault if one is offered | a kind of the Make page without its button |
+| together: a house over the river is not the town's | timber goes over a trunk only where that is shorter than wading | it goes over the trunk wherever a dry way leads, and never through the shallows | wood that wades, and a trunk nobody uses |
 | tidy: files of a part | `art.ts` | `art.ts` and `art-*.ts` | a picture that is on no sheet |

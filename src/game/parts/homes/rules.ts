@@ -306,7 +306,7 @@ function tasks(w: World, t: Town): Task[] {
 /** Beside it, and at it where that is the other bank already: nobody works across a bend of the river. */
 const elbowAt = (w: World, land: LandId, x: Cell, c: Cell): Cell => { const to = stand(w, land, c); return sideOf(w, land, to) === sideOf(w, land, x) ? to : stand(w, land, x); };
 /** Where somebody stands who works at a cell of a road or a fence: in front of it, where it is seen, else on it. */
-const besideLine = (w: World, land: LandId, c: Cell): Cell => (openAt(w, land, c + WIDE) && sideOf(w, land, c + WIDE) === sideOf(w, land, c) ? c + WIDE : c);
+const besideLine = (w: World, land: LandId, c: Cell): Cell => (openAt(w, land, c + WIDE) && sideOf(w, land, c + WIDE) === sideOf(w, land, c) && !others.boar.minds(w, land, c + WIDE) ? c + WIDE : c);
 /* ---- a drink at the river, for whoever has no barrel ---- */
 const barrelsOf = (w: World, town: TownId): Thing[] => { const t = w.towns[town]; return t ? thingsOf(w, t.land, 'homes/barrel').filter((x) => x.town === town) : []; };
 const drunk = (w: World, p: Person): boolean => { const { drank } = sliceOf(w); return drank.day === dayOf(w.t) && !!drank.who[p.id]; };

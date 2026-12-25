@@ -26,7 +26,7 @@ const LOOP = 8; // cells: from so long on a fence that comes back to where it be
 export function makePlan(w: World, land: LandId, by: PlayerId) {
   let put: readonly Drawn[] = []; let first: readonly Mine[] = []; const away = new Set<ThingId>(), keep = new Set<ThingId>(); let next = 1; let held: Held | null = null; let known: Checked | null = null;
   const piece = (d: Drawn): Piece => (isRun(d.what) ? { what: d.what, cells: [...(d.cells ?? [])] } : { what: d.what, at: d.at });
-  const begun = (l: readonly Drawn[]): Begun => l.reduce((b, d) => homes.withPiece(b, piece(d)), homes.planOn(w, by, land, [...away]));
+  const begun = (l: readonly Drawn[]): Begun => l.reduce((b, d) => homes.withPiece(b, piece(d)), homes.planOn(w, by, land, [...away], [...keep]));
   /** With the piece in the hand in it, once that has a place. */
   const all = (): Checked => known ??= homes.planEnd(held ? held.now ?? held.on : begun(put));
   const fitOf = (d: Drawn): Fit | null => all().fits[held ? (d === held.d ? held.on.put.length : put.indexOf(d)) : put.indexOf(d)] ?? null;
@@ -52,10 +52,10 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   /** One that is drawn is taken up again; from then on it is the last one, and gives way to the others. */
   function lift(key: number, from?: Cell): void { if (held) drop(); const d = put.find((x) => x.key === key); if (!d) return; const w0 = was(); put = put.filter((x) => x !== d); known = null; held = { d: { ...d }, on: begun(put), now: null, fit: null, stuck: null, aims: false, from: from === undefined ? null : { cells: d.cells ?? [], at: from }, was: w0 }; judged(); }
   /** The piece, or the end of the line, to a cell. False when that changes nothing. */
-  function to(c: Cell): boolean {
+  function to(c: Cell, back = false): boolean {
     const h = held; if (!h) return false; const { d } = h; if (!isRun(d.what)) { if (d.at === c) return false; d.at = c; judged(); return true; }
     if (h.from) { const du = col(c) - col(h.from.at), dv = row(c) - row(h.from.at); if (!h.from.cells.every((x) => col(x) + du >= 0 && col(x) + du < WIDE && row(x) + dv >= 0 && row(x) + dv < HIGH)) return false; const l = h.from.cells.map((x) => x + du + dv * WIDE); if (l[0] === d.cells![0]) return false; d.cells = l; judged(); return true; }
-    const l = d.cells!; if (d.what === 'fence' && l.length >= LOOP && beside(l[0], l.at(-1)!) && l.indexOf(c) < l.length - LOOP) { if (!h.stuck) return false; h.stuck = null; judged(); return true; } /* it is closed, and stays so when the finger goes on too far; back along its end it opens again */ if (!h.stuck && l.at(-1) === c) return false; if (h.stuck?.at === c) return false;
+    const l = d.cells!; if (back && !h.stuck && l.includes(c)) { d.cells = l.slice(0, l.indexOf(c) + 1); judged(); return true; } if (closed(d) && l.indexOf(c) < l.length - LOOP) { if (!h.stuck) return false; h.stuck = null; judged(); return true; } /* it is closed, and stays so when the finger goes on too far; back along its end it opens again */ if (!h.stuck && l.at(-1) === c) return false; if (h.stuck?.at === c) return false;
     const line = h.aims ? homes.lineTo(w, land, d.what, [], c, h.on.lot) : closes(d.what, l, c, h.on) ?? goesOn(d.what, l, c, h.on);
     if (line) { h.stuck = null; d.cells = line; } else h.stuck = { at: c, why: homes.withPiece(h.on, { what: d.what, cells: [c] }).fits.at(-1)!.no }; judged(); return true;
   }
@@ -72,9 +72,11 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
     make(what); let best: Cell = c; let bd = far * far + 1; const near = (x: Cell): void => { const d = seenApart(x, c); if (d < bd) { bd = d; best = x; } };
     for (const x of held!.on.lot.things) if (isLine(x) && !isDown(x) && (whatOf(x) === 'fence') === (what === 'fence')) for (const y of cellsOf(x)) near(y); to(best);
   }
-  /** The end of a drawn line of this sort near a cell. `back`: it is the one it was begun at. */
+  /** A fence that has come round to where it began. */
+  const closed = (d: Drawn): boolean => d.what === 'fence' && !!d.cells && d.cells.length >= LOOP && beside(d.cells[0], d.cells[d.cells.length - 1]);
+  /** The end of a drawn line of this sort near a cell; a closed fence has none. `back`: it is the one it was begun at. */
   function endBy(what: Run | null, c: Cell, far: number): { key: number; back: boolean; at: Cell } | null {
-    let best: { key: number; back: boolean; at: Cell } | null = null; let bd = far * far; for (const d of put) if (isRun(d.what) && (!what || d.what === what) && d.cells?.length) for (const back of [false, true]) { const at = back ? d.cells[0] : d.cells[d.cells.length - 1]; const k = seenApart(at, c); if (k <= bd && !(back && d.cells.length === 1)) { if (k === bd && best) continue; bd = k; best = { key: d.key, back, at }; } } return best;
+    let best: { key: number; back: boolean; at: Cell } | null = null; let bd = far * far; for (const d of put) if (isRun(d.what) && (!what || d.what === what) && d.cells?.length && !closed(d)) for (const back of [false, true]) { const at = back ? d.cells[0] : d.cells[d.cells.length - 1]; const k = seenApart(at, c); if (k <= bd && !(back && d.cells.length === 1)) { if (k === bd && best) continue; bd = k; best = { key: d.key, back, at }; } } return best;
   }
   function extend(key: number, back: boolean): void { const d = put.find((x) => x.key === key); if (!d) return; const before = was(); if (back) { const turned: Drawn = { ...d, cells: [...d.cells!].reverse() }; put = put.map((x) => (x === d ? turned : x)); } lift(key); held!.was = before; }
   /** The first cell of a line is where it is now, and from here on it is drawn. */
@@ -84,7 +86,7 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   /** As if it had never been taken up. */
   function back(): void { if (!held) return; ({ put, first } = held.was); held = null; known = null; }
   /** One cell on: the piece, or the end of the line. */
-  function step(key: number, d: number): void { const own = held?.d.key === key; if (!own) lift(key); const h = held; if (!h) return; const at = h.d.at ?? h.stuck?.at ?? h.d.cells?.at(-1); if (at === undefined) return; const c = at + d; if (c >= 0 && c < WIDE * HIGH && Math.abs(col(c) - col(at)) <= 1) to(c); if (!own) drop(); }
+  function step(key: number, d: number): void { const own = held?.d.key === key; if (!own) lift(key); const h = held; if (!h) return; const at = h.d.at ?? h.stuck?.at ?? h.d.cells?.at(-1); if (at === undefined) return; const c = at + d; if (c >= 0 && c < WIDE * HIGH && Math.abs(col(c) - col(at)) <= 1) to(c, true); if (!own) drop(); }
 
   /* ---- what is done with what is picked ---- */
   function take(m: Mine): void { if (held && held.d.key === m) back(); known = null; if (typeof m === 'number') { put = put.filter((d) => d.key !== m); first = first.filter((x) => x !== m); return; } if (keep.has(m)) keep.delete(m); else away.add(m); if (stateOf(m) === 'marked') first = first.filter((x) => x !== m); }

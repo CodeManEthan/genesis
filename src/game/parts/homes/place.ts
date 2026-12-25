@@ -19,18 +19,20 @@ export function treesAt(w: World, land: LandId, c: Cell): number[] { const { fel
 
 /* ---- the land with a plan laid over it ---- */
 /** What is to be reckoned with: the things that stand or are marked, those of a plan among them, and the cells that will be shut once the fences that are only marked stand. */
-export interface Lot { things: readonly Thing[]; shut: ReadonlySet<Cell>; free: ReadonlySet<Cell>; /* the walls of marks that are erased: open ground again */ runs: { road: (No | undefined)[]; fence: (No | undefined)[] } }
+export interface Lot { things: readonly Thing[]; shut: ReadonlySet<Cell>; free: ReadonlySet<Cell>; /* the walls of marks that are erased: open ground again */ down: ReadonlySet<ThingId>; /* what is to be taken down: it stands, and closes nothing any more */ runs: { road: (No | undefined)[]; fence: (No | undefined)[] } }
 /** Why something cannot stand on a cell. `over` is none: a road and a fence that cross there. `same`: there is one of its own sort already. */
 export type No = 'open' | 'trees' | 'near' | 'way' | 'boar' | 'water' | 'over' | 'same' | 'fit';
+/** What has a mark to be taken down by, but for those that are to stand after all. */
+export const goingDown = (w: World, land: LandId, stays?: ReadonlySet<string>): Set<ThingId> => { const out = new Set<ThingId>(); for (const x of thingsOf(w, land, 'homes/site')) if (x.n.down && !stays?.has(String(x.n.down))) out.add(x.n.down as ThingId); return out; };
 /** A fence that is marked, on the cells that nobody will get through. */
 const fenced = (x: Thing): Cell[] => (x.kind === 'homes/site' && builtOf(x) === 'fence' && !isDown(x) ? cellsOf(x).filter((c) => !gatesOf(x).includes(c)) : []);
-export function lotOf(w: World, land: LandId, but?: ReadonlySet<ThingId>, more?: readonly Thing[]): Lot {
-  const all = thingsOf(w, land); const things = !but?.size && !more?.length ? all : [...all.filter((x) => !but?.has(x.id)), ...(more ?? [])]; const shut = new Set<Cell>(); for (const x of things) if (x.kind === 'homes/site') for (const c of fenced(x)) shut.add(c); const free = new Set<Cell>(); if (but?.size) for (const x of all) if (but.has(x.id) && x.shut) for (const c of x.shut) free.add(c); return { things, shut, free, runs: { road: [], fence: [] } }; // never kept: a tree that falls, a way that opens, and it is another
+export function lotOf(w: World, land: LandId, but?: ReadonlySet<ThingId>, more?: readonly Thing[], down: ReadonlySet<ThingId> = goingDown(w, land)): Lot {
+  const all = thingsOf(w, land); const things = !but?.size && !more?.length ? all : [...all.filter((x) => !but?.has(x.id)), ...(more ?? [])]; const shut = new Set<Cell>(); for (const x of things) if (x.kind === 'homes/site') for (const c of fenced(x)) shut.add(c); const free = new Set<Cell>(); if (but?.size) for (const x of all) if (but.has(x.id) && x.shut) for (const c of x.shut) free.add(c); return { things, shut, free, down, runs: { road: [], fence: [] } }; // never kept: a tree that falls, a way that opens, and it is another
 }
 /** The same land with some marks more, for the next piece of a plan: only what they stand on is asked again. */
 export function withMarks(lot: Lot, more: readonly Thing[]): Lot {
   const shut = new Set(lot.shut); const runs = { road: lot.runs.road.slice(), fence: lot.runs.fence.slice() }; for (const x of more) { for (const c of fenced(x)) shut.add(c); for (const c of [...cellsOf(x), x.at, ...(x.shut ?? []), ...(x.door === undefined ? [] : [x.door])]) { delete runs.road[c]; delete runs.fence[c]; } }
-  return { things: [...lot.things, ...more], shut, free: lot.free, runs };
+  return { things: [...lot.things, ...more], shut, free: lot.free, down: lot.down, runs };
 }
 /** Can it be walked on, once what the plan erases is gone? */
 const opens = (w: World, land: LandId, c: Cell, lot: Lot): boolean => lot.free.has(c) || openAt(w, land, c) > 0;
@@ -77,7 +79,7 @@ export function runs(w: World, land: LandId, what: Run, c: Cell, lot: Lot): No |
 }
 function runs0(w: World, land: LandId, what: Run, c: Cell, lot: Lot): No | null {
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 2 || v < 2 || u > WIDE - 3 || v > HIGH - 3) return 'open'; const letter = gridOf(w, land).ground[c]; if ('~:='.includes(letter)) return 'water'; if (!'.w;'.includes(letter)) return 'open'; // marsh is no hindrance: animals cross it, so a fence has to
-  let over = false; let same = false; for (const x of lot.things) { if (isDown(x) || x.pull || PASSES.includes(x.kind) || x.kind === 'deer/deer') continue; if (isLine(x)) { if (cellsOf(x).includes(c)) { if (runOf(x) === what) same = true; else over = true; } continue; } if (x.at === c || x.door === c || x.shut?.includes(c) || x.way?.cells.includes(c)) return 'near'; }
+  let over = false; let same = false; for (const x of lot.things) { if (isDown(x) || x.pull || PASSES.includes(x.kind) || x.kind === 'deer/deer') continue; if (isLine(x)) { if (cellsOf(x).includes(c)) { if (runOf(x) !== what) over = true; else if (lot.down.has(x.id)) return 'near'; /* it comes down first */ else same = true; } continue; } if (x.at === c || x.door === c || x.shut?.includes(c) || x.way?.cells.includes(c)) return 'near'; }
   if (Object.values(w.lands[land].survey.places).includes(c)) return 'way'; if (others.boar.minds(w, land, c)) return 'boar'; if (same) return 'same'; if (over) return 'over'; if (!opens(w, land, c, lot)) return 'open'; return what === 'fence' && treesAt(w, land, c).length ? 'trees' : null;
 }
 const goes = (n: No | null): boolean => n === null || n === 'over' || n === 'same';
@@ -120,8 +122,8 @@ const WADES = 70; // the pace in the shallows: nobody is sent through them for a
 const SOME = 6; // cells: a corner between a fence and a rock is no place that is closed
 function* both(a: Iterable<Cell>, b: Iterable<Cell>): Generator<Cell> { yield* a; yield* b; }
 /** The ground inside: what no animal gets to from the rest of the land because of these cells. Nothing when there is a gap. Water closes it as well as wood does. */
-export function insideOf(w: World, land: LandId, fence: ReadonlySet<Cell>, shut: ReadonlySet<Cell>): Cell[] {
-  const { of, size } = grounds(w, land, 'beast', both(shut, fence)); const by = new Set<number>(); for (const c of fence) for (const d of NEXT) if (of[c + d]) by.add(of[c + d]); if (by.size < 2) return []; let most = 0; for (const n of by) if (size[n] > size[most]) most = n; by.delete(most); for (const n of by) if (size[n] < SOME && of.some((k, c) => k === n && NEXT.some((d) => of[c + d] !== n && !fence.has(c + d)))) by.delete(n); // with a fence on all sides it is closed, however small
+export function insideOf(w: World, land: LandId, fence: ReadonlySet<Cell>, shut: ReadonlySet<Cell>, open: Iterable<Cell> = []): Cell[] {
+  const { of, size } = grounds(w, land, 'beast', both(shut, fence), open); const by = new Set<number>(); for (const c of fence) for (const d of NEXT) if (of[c + d]) by.add(of[c + d]); if (by.size < 2) return []; let most = 0; for (const n of by) if (size[n] > size[most]) most = n; by.delete(most); for (const n of by) if (size[n] < SOME && of.some((k, c) => k === n && NEXT.some((d) => of[c + d] !== n && !fence.has(c + d)))) by.delete(n); // with a fence on all sides it is closed, however small
   const out: Cell[] = []; if (by.size) for (let c = 0; c < of.length; c++) if (by.has(of[c])) out.push(c); return out;
 }
 /** The cells of new fences that have to be gates so that everybody still gets to wherever they got to before: the nearest to the middle of the camp first. `gates`: those there are already, where a road goes through. */

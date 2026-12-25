@@ -1,13 +1,12 @@
 /* The plan of a town: whether each piece of it fits, against the land and the pieces before it, and what the entry makes of it; which marks people are at, and in what order; and what comes back of something that is taken down. */
 import {
-  NO_STORE, SIZE, type Cell, type Effect, type Goods, type LandId, type Person, type PlayerId, type Say, type Thing, type ThingId, type Town, type TownId, type World,
-} from '../../types.ts';
+  NO_STORE, SIZE, type Cell, type Effect, type Goods, type LandId, type Person, type PlayerId, type Say, type Thing, type ThingId, type Town, type TownId, type World, WIDE } from '../../types.ts';
 import { apart2, cellsOf, dayOf, heartOf, isGrown, peopleIn, peopleOf, reach, sideOf, steered, storesOf, thingsOf } from '../../core.ts';
 import { BUILDS, STRETCH, backOf, builtOf, isDown, isLine, madeOf, perOf, type Built } from '../../building.ts';
 import { isCell } from '../../having.ts';
 import { doorOf, wallsOf } from '../../land/house.ts';
 import { offers as others } from '../../offers.ts';
-import { barred, dryWay, fenceOf, gatesFor, gatesOf, insideOf, lineNo, lotOf, runs, treesAt, townBy, townsIn, withMarks, type Lot, type No, type Run } from './place.ts';
+import { barred, dryWay, fenceOf, gatesFor, gatesOf, insideOf, lineNo, lotOf, runs, treesAt, townBy, townsIn, withMarks, type Lot, type No, type Run, goingDown } from './place.ts';
 
 const num = (id: string): number => Number(id.slice(1));
 const built = (x: Thing): number => Number(x.n.built ?? 0);
@@ -25,7 +24,7 @@ function queue(w: World, t: Town): readonly Thing[] {
 /** How many marks people are at together. */
 function many(w: World, town: TownId): number { const l = peopleOf(w, town); const day = dayOf(w.t); let k = grown.get(l); if (!k || k[0] !== day) { let n = 0; for (const p of l) if (isGrown(w, p)) n++; grown.set(l, k = [day, n]); } return THREE + Math.floor(k[1] / MORE); }
 /** Is there an axe, or what one is made of? */
-const anAxe = (w: World, t: Town): boolean => peopleOf(w, t.id).some((p) => p.hand === 'axe' || !!p.belt?.includes('axe')) || storesOf(w, t.id).some((x) => x.tools?.some((m) => m.what === 'axe')) || (others.work.can(w, t.id, 'stone') && others.work.can(w, t.id, 'withies'));
+const anAxe = (w: World, t: Town): boolean => peopleOf(w, t.id).some((p) => !p.by && !p.trip && p.down === null && isGrown(w, p) && (p.hand === 'axe' || !!p.belt?.includes('axe'))) || storesOf(w, t.id).some((x) => x.tools?.some((m) => m.what === 'axe')) || (others.work.can(w, t.id, 'stone') && others.work.can(w, t.id, 'withies'));
 /** The marks people work at: the first ones in the order that somebody can go on with now. What was put first stands before anything behind it is begun. It is the only list of them there is: what is brought, built, gathered for and spoken of follows from it. */
 export function atWork(w: World, town: TownId): readonly Thing[] {
   const t = w.towns[town]; if (!t) return []; const l = queue(w, t); if (!l.length) return l; const n = many(w, town); const out: Thing[] = []; const heart = heartOf(w, t); let had: Partial<Record<string, boolean>> | null = null; let axe: boolean | undefined;
@@ -61,12 +60,19 @@ export function drafted(w: World, d: unknown): Draft | null {
   for (const x of a) { const { what, at, cells } = (x ?? {}) as Record<string, unknown>; if (!isWhat(what) || what === 'cart' || what === 'basket' || what === 'stone') return null; if (BUILDS[what].line ? !Array.isArray(cells) || !cells.length || cells.length > 1000 || !cells.every(isCell) : !isCell(at)) return null; }
   if (![...b, ...c].every((i) => typeof i === 'string') || !e.every((i) => typeof i === 'string' || (Number.isInteger(i) && (i as number) >= 0))) return null; return { land, put: a, away: b, keep: c, first: e } as Draft;
 }
-const things = (w: World, land: LandId, ids: readonly ThingId[]): Thing[] => { const out = new Set<Thing>(); for (const i of ids) { const x = Object.hasOwn(w.things, i) ? w.things[i] : null; if (x && x.land === land) for (const y of lineOf(w, x)) out.add(y); } return [...out].sort((a, b) => num(a.id) - num(b.id)); };
+const things = (w: World, land: LandId, ids: readonly ThingId[]): Thing[] => { const out = new Set<Thing>(); for (const i of ids) { const x = Object.hasOwn(w.things, i) ? w.things[i] : null; if (x && x.land === land) for (const y of lineOf(w, x)) out.add(y); } return out.size ? [...out] : []; };
+/** What is taken away with these: stones that are only marked go with the earth they would lie on. */
+const goes = (w: World, land: LandId, ids: readonly ThingId[]): Thing[] => { const out = new Set(things(w, land, ids)); const earth = new Set([...out].filter((x) => x.kind === 'homes/road' && !x.n.stone).flatMap((x) => cellsOf(x))); if (earth.size) for (const y of thingsOf(w, land, 'homes/site')) if (y.n.what === 'stone' && !isDown(y) && !built(y) && along([y], earth)) out.add(y); return [...out].sort((a, b) => num(a.id) - num(b.id)); };
 /** Whatever belongs to a thing as one: all of a road or a fence, what is there of it and what is only marked, else only itself. */
 export function lineOf(w: World, x: Thing): Thing[] {
-  if (!isLine(x) || !x.n.line) return [x]; const all = thingsOf(w, x.land); const own = all.filter((y) => isLine(y) && y.n.line === x.n.line); if (x.kind === 'homes/fence' || builtOf(x) === 'fence') return own;
-  const at = new Set(own.flatMap((y) => cellsOf(y))); return all.filter((y) => isLine(y) && (y.n.line === x.n.line || (y.kind !== 'homes/fence' && builtOf(y) !== 'fence' && cellsOf(y).some((c) => at.has(c))))); // earth and the stones on it are one road
+  if (!isLine(x) || !x.n.line) return [x]; const all = thingsOf(w, x.land).filter((y) => isLine(y) && !!y.n.line); const fence = (y: Thing): boolean => y.kind === 'homes/fence' || builtOf(y) === 'fence'; const lines = new Set([x.n.line]); if (fence(x)) return all.filter((y) => y.n.line === x.n.line);
+  /* earth and the stones that lie along it are one road; where two roads only cross there are two, and stones that are only marked are a line of their own */
+  const laid = all.filter((y) => !fence(y) && !isDown(y) && (y.kind === 'homes/road' || built(y) > 0)); for (let n = 0; n !== lines.size;) { n = lines.size; const [stone, earth] = [1, 0].map((k) => new Set(laid.filter((y) => lines.has(y.n.line!) && Number(isStone(y)) === k).flatMap((y) => cellsOf(y)))); if (!stone.size && !earth.size) break; for (const id of new Set(laid.map((y) => y.n.line!))) if (!lines.has(id)) { const own = laid.filter((y) => y.n.line === id); if (along(own.filter((y) => !isStone(y)), stone) || along(own.filter(isStone), earth)) lines.add(id); } }
+  return all.filter((y) => lines.has(y.n.line!));
 }
+const isStone = (x: Thing): boolean => !!x.n.stone || x.n.what === 'stone';
+/** Do they lie on two of these cells side by side? */
+const along = (l: readonly Thing[], on: ReadonlySet<Cell>): boolean => { const own = new Set(l.flatMap((y) => cellsOf(y)).filter((c) => on.has(c))); for (const c of own) if (own.has(c + 1) || own.has(c + WIDE)) return true; return false; };
 /** The mark by which something is taken down, if it is. */
 export const downOf = (w: World, x: Thing): Thing | undefined => thingsOf(w, x.land, 'homes/site').find((y) => y.n.down === x.id);
 /** Can it be taken away at all: a mark, or something that is put up by one, and nobody's on a trip? */
@@ -88,7 +94,7 @@ const sum = (to: Goods, more: Goods): void => { for (const k in more) to[k as ke
 /** A plan as far as it has been checked: the pieces so far, and the land with them on it. It never changes, so one more piece can be tried on it again and again, and costs no more than that piece. */
 export interface Begun { w: World; by: PlayerId; land: LandId; gone: ReadonlySet<ThingId>; put: readonly Piece[]; fits: readonly Fit[]; lot: Lot; cells: number; pieces: number }
 /** The land before the first piece, without the marks that the plan erases. */
-export function planOn(w: World, by: PlayerId, land: LandId, away: readonly ThingId[] = []): Begun { const gone = new Set(things(w, land, away).filter((x) => x.kind === 'homes/site' && !isDown(x) && !built(x)).map((x) => x.id)); return { w, by, land, gone, put: [], fits: [], lot: lotOf(w, land, gone), cells: 0, pieces: 0 }; }
+export function planOn(w: World, by: PlayerId, land: LandId, away: readonly ThingId[] = [], keep: readonly ThingId[] = []): Begun { const l = goes(w, land, away).filter(canGo); const erased = (x: Thing): boolean => x.kind === 'homes/site' && !built(x); const gone = new Set(l.filter(erased).map((x) => x.id)); const down = goingDown(w, land, new Set(things(w, land, keep).map((x) => (isDown(x) ? String(x.n.down) : x.id)))); for (const x of l) if (!erased(x)) down.add(x.id); return { w, by, land, gone, put: [], fits: [], lot: lotOf(w, land, gone, undefined, down), cells: 0, pieces: 0 }; }
 /** The plan with one more piece in it: its `Fit` is the last one. Gates, and what a fence closes, are known only at the end. */
 export function withPiece(b0: Begun, p: Piece): Begun {
   const { w, by, land, lot } = b0; const b = BUILDS[p.what]; const l = p.cells ?? []; const pieces = b0.pieces + 1; let cells = b0.cells + (b.line ? l.length : 0); const next = (f: Fit, on: Lot = lot): Begun => ({ ...b0, put: [...b0.put, p], fits: [...b0.fits, f], lot: on, cells, pieces });
@@ -105,11 +111,11 @@ export function withPiece(b0: Begun, p: Piece): Begun {
 }
 /** What the pieces so far come to together: the gates, what each fence closes, and the price of all of it. */
 export function planEnd(b: Begun): Checked {
-  const { w, land, by, put, gone } = b; const fits = b.fits.map((f): Fit => ({ ...f, marks: f.marks.map((m) => ({ ...m })), gates: [] })); const gates = gated(w, land, by, fits, b.lot); const lot = lotOf(w, land, gone, fits.flatMap((f) => f.marks.map((m) => asThing(land, m)))); closing(w, land, put, fits, lot);
+  const { w, land, by, put, gone } = b; const fits = b.fits.map((f): Fit => ({ ...f, marks: f.marks.map((m) => ({ ...m })), gates: [] })); const gates = gated(w, land, by, fits, b.lot); const lot = lotOf(w, land, gone, fits.flatMap((f) => f.marks.map((m) => asThing(land, m))), b.lot.down); closing(w, land, put, fits, lot);
   const cost: Goods = {}; for (const f of fits) sum(cost, f.cost); return { fits, cost, gates, lot };
 }
 /** For each piece of a plan whether it fits, against the land and the pieces before it, and what it comes to. The page asks it while something is drawn, and the entry when it is sent. */
-export const checkPlan = (w: World, by: PlayerId, plan: Draft): Checked => planEnd(plan.put.reduce(withPiece, planOn(w, by, plan.land, plan.away)));
+export const checkPlan = (w: World, by: PlayerId, plan: Draft): Checked => planEnd(plan.put.reduce(withPiece, planOn(w, by, plan.land, plan.away, plan.keep)));
 function runsOf(cells: readonly Cell[], ok: (c: Cell) => boolean): Cell[][] { const out: Cell[][] = []; let l: Cell[] = []; for (const c of cells) if (ok(c)) l.push(c); else { if (l.length) out.push(l); l = []; } if (l.length) out.push(l); return out; }
 /** Every fence of a lot, marked or there, with its cells and its gates. */
 const fences = (lot: Lot): Thing[] => lot.things.filter((x) => isLine(x) && !isDown(x) && (x.kind === 'homes/fence' || builtOf(x) === 'fence'));
@@ -123,8 +129,8 @@ function gated(w: World, land: LandId, by: PlayerId, fits: readonly Fit[], lot: 
 }
 /** Whether each fence of the plan closes anything, with those it hangs together with. */
 function closing(w: World, land: LandId, put: readonly Piece[], fits: readonly Fit[], lot: Lot): void {
-  const all = new Set(fences(lot).flatMap((x) => cellsOf(x))); if (!all.size) return; const known: { of: Set<Cell>; in: Cell[] }[] = []; const walls = new Set<Cell>(); for (const x of lot.things) if (x.id === 'x0' && x.shut) for (const c of x.shut) walls.add(c);
-  fits.forEach((f, i) => { if (f.no || put[i].what !== 'fence') return; const l = put[i].cells!; let k = known.find((q) => q.of.has(l[0])); if (!k) { const of = fenceOf(all, l); known.push(k = { of, in: insideOf(w, land, of, new Set([...all, ...walls])) }); } f.shut = k.in.length ? k.in : null; if (!k.in.length) f.ends = [l[0], l[l.length - 1]]; });
+  const l0 = fences(lot); const all = new Set(l0.filter((x) => !lot.down.has(x.id)).flatMap((x) => cellsOf(x))); if (!all.size) return; const open = [...lot.free, ...l0.filter((x) => lot.down.has(x.id)).flatMap((x) => cellsOf(x))]; const known: { of: Set<Cell>; in: Cell[] }[] = []; const walls = new Set<Cell>(); for (const x of lot.things) if (x.id === 'x0' && x.shut) for (const c of x.shut) walls.add(c);
+  fits.forEach((f, i) => { if (f.no || put[i].what !== 'fence') return; const l = put[i].cells!; let k = known.find((q) => q.of.has(l[0])); if (!k) { const of = fenceOf(all, l); known.push(k = { of, in: insideOf(w, land, of, new Set([...all, ...walls]), open) }); } f.shut = k.in.length ? k.in : null; if (!k.in.length) f.ends = [l[0], l[l.length - 1]]; });
 }
 /** The ground that the fences which are there or marked close, and the ends of those with a gap: for the page, which shows it. */
 export function closedBy(w: World, x: Thing): Cell[] { const lot = lotOf(w, x.land); const all = new Set(fences(lot).flatMap((y) => cellsOf(y))); return insideOf(w, x.land, fenceOf(all, cellsOf(x)), all); }
@@ -132,22 +138,23 @@ export function closedBy(w: World, x: Thing): Cell[] { const lot = lotOf(w, x.la
 /** What the entry does: everything at once, and nobody walks there for it. A piece that does not fit is left out, and the rest stands. */
 export function planned(w: World, by: PlayerId, d: unknown): Effect[] {
   const plan = drafted(w, d); if (!plan) return []; const { land } = plan; const { fits, gates } = checkPlan(w, by, plan); const out: Effect[] = []; const last: Effect[] = []; let no = w.next; const sites = thingsOf(w, land, 'homes/site'); let top = 0; for (const x of sites) top = Math.max(top, Number(x.n.first ?? 0));
-  const rank = new Map<ThingId | number, number>(); for (const i of plan.first) { rank.delete(i); rank.set(i, ++top); } const firstOf = (i: ThingId | number): Thing['n'] => (rank.has(i) ? { first: rank.get(i)! } : {});
+  const rank = new Map<ThingId | number, number>(); for (const i of plan.first) { const x = typeof i === 'string' && Object.hasOwn(w.things, i) ? w.things[i as ThingId] : null; if (typeof i === 'number' ? !fits[i] || !!fits[i].no : !x || x.land !== land || !(canGo(x) || isDown(x))) continue; /* nothing that could go first */ rank.delete(i); rank.set(i, ++top); } const firstOf = (i: ThingId | number): Thing['n'] => (rank.has(i) ? { first: rank.get(i)! } : {});
   /* what is new */
   fits.forEach((f, i) => { const line = no; for (const m of f.marks) { const b = BUILDS[m.what]; const n = m.cells?.length ?? b.n; const t = townFor(w, land, by, m.at); no++; out.push({ do: 'thing', kind: 'homes/site', land, at: m.at, more: { town: t?.id ?? null, holds: {}, room: roomFor(m.what, n), n: { what: m.what, built: 0, ...(m.cells ? { cells: m.cells.join(), line } : {}), ...(m.gates?.length ? { gates: m.gates.join() } : {}), ...firstOf(i) }, ...(b.walls ? { shut: wallsOf(m.at), door: doorOf(m.at) } : {}) } }); } });
   for (const [id, l] of gates) { const x = w.things[id]; out.push({ do: 'set', id, set: { n: { gates: l.join() }, ...(x.kind === 'homes/fence' ? { shut: cellsOf(x).filter((c) => !l.includes(c)), bars: l } : {}) } }); }
   /* what is not wanted any more */
-  const away = things(w, land, plan.away).filter(canGo); const keep = new Set(things(w, land, plan.keep).map((x) => (isDown(x) ? String(x.n.down) : x.id))); const before = new Map<string, number>();
+  const away = goes(w, land, plan.away).filter(canGo); const keep = new Set(things(w, land, plan.keep).map((x) => (isDown(x) ? String(x.n.down) : x.id))); const before = new Map<string, number>();
   for (const x of away) {
     if (x.kind === 'homes/site' && !built(x)) { last.push({ do: 'gone', id: x.id }, ...idle(w, x)); continue; } if (sites.some((y) => y.n.down === x.id)) continue; const what = x.kind === 'homes/site' ? builtOf(x) : madeOf(x)!; const n = x.kind === 'homes/site' ? built(x) : isLine(x) ? cellsOf(x).length : BUILDS[what].n;
-    const k = `${x.n.line ?? x.id}|${what}`; const b = before.get(k) ?? 0; before.set(k, b + n); const by1 = [...rank].filter(([i]) => i === x.id || (typeof i === 'string' && isLine(x) && w.things[i as ThingId]?.n.line === x.n.line)).map(([, r]) => r); no++;
+    const k = `${x.n.line ?? x.id}|${what}`; const b = before.get(k) ?? 0; before.set(k, b + n); const by1 = [...rank].filter(([i]) => typeof i === 'string' && lineOf(w, w.things[i as ThingId]).includes(x)).map(([, r]) => r); no++;
     out.push({ do: 'thing', kind: 'homes/site', land, at: x.at, more: { town: x.town, holds: {}, room: 0, n: { what, built: 0, down: x.id, all: n, before: b, ...(isLine(x) ? { cells: String(x.n.cells), line: Number(x.n.line) } : {}), ...(by1.length ? { first: Math.max(...by1) } : {}) } } }); if (x.kind === 'homes/site') last.push(...idle(w, x));
   }
   for (const y of sites) if (isDown(y) && keep.has(String(y.n.down))) last.push({ do: 'gone', id: y.id }, ...idle(w, y));
   /* whoever is on the way to a mark that is not begun stops, and takes up what goes first */
-  if (rank.size) for (const y of sites) if (!built(y) && !isDown(y) && !rank.has(y.id)) last.push(...idle(w, y));
+  const leads = new Map<Thing, number>(); for (const [i, r] of rank) if (typeof i === 'string') { const own = lineOf(w, w.things[i as ThingId]); for (const y of sites) if (own.includes(y) || own.some((z) => z.id === y.n.down)) leads.set(y, r); }
+  if (leads.size || [...rank.keys()].some((i) => typeof i === 'number' || away.some((x) => x.id === i))) for (const y of sites) if (!built(y) && !isDown(y) && !leads.has(y)) last.push(...idle(w, y));
   /* what goes first of all that is there already */
-  for (const [i, r] of rank) if (typeof i === 'string' && Object.hasOwn(w.things, i) && w.things[i as ThingId].land === land) { const x = w.things[i as ThingId]; for (const y of sites) if (y === x || y.n.down === x.id || (isLine(x) && x.n.line && y.n.line === x.n.line)) out.push({ do: 'set', id: y.id, set: { n: { first: r } } }); }
+  for (const [y, r] of leads) out.push({ do: 'set', id: y.id, set: { n: { first: r } } });
   return [...out, ...last];
 }
 /** The room at a mark is for the pieces that are not in yet, and nothing else. */
