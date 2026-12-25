@@ -2130,7 +2130,23 @@ Versions of `jobs`, `traits` and `lead`: 3. The rules are in `parts/jobs.md`, `p
 - **What is lost below level 6 is said too.** Whoever is at level 5 and on the way to 6 reads that some of it is lost, as no level drops.
 - **The reason why somebody is not at their work is looked up when the card is open and never kept.** It cannot be out of date, and it takes no room in the save.
 
+### What playing and reading brought to light
+
+Two players who had never seen it went four ways through it by touch: a profession for whoever is played, somebody who reaches level 5 in the night, a hunter at 8 who becomes a builder, and a leader who takes six along. Both got through all four and could say what a change costs and who may lead. What the first did not understand was changed before the second played: how a skill is learned and what level 5 means are said over the choice, *No profession* says where it ends, *How to* has a piece about it. Left as it is: a change is made at the first press, since its price stands on the button; the line in the morning is there for some seconds and then behind the day; whoever sleeps in a house or in a heap is hard to tap.
+
+A reader of the code found that somebody on their way through the night was called off it at 15 and at 19, that a squad could stand all night where the river had come up, that a throw at a deer that was gone taught as much as any, that a group counted as whole an hour after somebody fell, and that a child in an older save became a farmer. Each has a row now.
+
+Eight pictures are in `pictures/skills/`. `node scripts/game/skills-by-hand.mjs touch 10` and `keys 3` play the four ways.
+
 ### Rows that changed
 
 | Row | Before | Now | It still catches |
 | --- | --- | --- | --- |
+| `jobs`, one job all day, alone | Good after at most 5 days, master after 50 to 70 | Level 5 after at most 5 days, 10 after 35 to 45 | Points that come too fast or too slowly |
+| `jobs`, fading, now switching | What is not done fades slowly | The old skill is at 48 at once and nothing else changes; a day of other work takes nothing | A switch without its price, and anything lost without a switch |
+| `jobs`, what only a master makes, now what takes a profession | All of it from a master | Bow and boat at 5 with the profession, not without it and not at 4; net, long house and well at 10, not at 9; no draught | A thing made by somebody who cannot |
+| `jobs`, rough and sound | Whoever had practice | Builders by profession | A good house without a builder |
+| `jobs`, thirty people, 64 days | One row, everybody by themselves | Two rows: professions set by the player, and nobody ever set. Food, wood and water at every noon are asked in both. How many hunt in a week is an average over the weeks in the first, as before, and the lowest week of all in the second | A kind of work left undone, one job for more than 60 in 100, hunger, a good house where nobody is set, more than 1 rough house in 10 where they are |
+| `jobs`, asked to take something up, and nonsense | The four jobs | Also a profession without level 5 in it, a leader who is not charismatic, somebody of another town | Any of these going through |
+| `hands`, the words | No number typed into a line | None but the levels 5 and 10 | Any other number, a day, and somebody called the wrong thing |
+| `jobs`, by touch and by keys | A trade and a master | The new card, with one choice more | A button that does not do what it says |
