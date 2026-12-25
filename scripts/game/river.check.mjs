@@ -58,13 +58,13 @@ const byTree = (n) => (seed) => {
 /** What the button says of one pair of hands, against how long it takes them. */
 const hours = (seed) => {
   for (const [builder, key, said] of [[0, 'river/tie-rough', 10], [48, 'river/tie', 7]]) {
-    const p = met(seed); const s = surveyFor(seed).places; p.alone(); p.to(7); move(p, p.a, s.landing); p.set(p.a, { practice: { builder }, worn: false, hunger: 0, health: 10, woke: p.w.t }); forRaft(p); p.run(1);
+    const p = met(seed); const s = surveyFor(seed).places; p.alone(); p.to(7); move(p, p.a, s.landing); p.set(p.a, { aim: builder ? 'builder' : null, practice: { builder }, worn: false, hunger: 0, health: 10, woke: p.w.t }); forRaft(p); p.run(1);
     const o = p.offer('river/tie'); if (o?.say.key !== key) return { bad: `it says ${o?.say.key} to a builder of ${builder}` }; const t = p.w.t; if (!p.press(o) || !kinds(p, 'raft').length) return { bad: 'no raft' }; const n = Math.round((p.w.t - t) / G.HOUR); if (n !== said) return { bad: `${n} hours, and ${said} are said` };
   }
   return {};
 };
 const byRaft = (n) => (seed) => {
-  const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.landing); for (const i of ids) p.p(i).practice = { builder: 300 }; forRaft(p); p.run(1); const t0 = p.w.t; const o = p.offer('river/tie'); if (!o) return { bad: 'no raft can be tied' };
+  const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.landing); for (const i of ids) Object.assign(p.p(i), { aim: 'builder', practice: { builder: 480 } }); forRaft(p); p.run(1); const t0 = p.w.t; const o = p.offer('river/tie'); if (!o) return { bad: 'no raft can be tied' };
   all(p, ids, o.act); p.press(o); const raft = kinds(p, 'raft')[0]; if (!raft) return { bad: 'no raft' }; const ticks = p.w.t - t0; for (const i of ids) p.p(i).load = { food: 2 };
   for (const i of ids) if (!p.p(i).by) idle(p, i); let guard = 0; const far = () => ids.filter((i) => side(p, i) === 'f');
   while (far().length < ids.length && guard++ < 6) { // over, back for the rest, and over
@@ -74,7 +74,7 @@ const byRaft = (n) => (seed) => {
   if (far().length < ids.length) return { bad: 'not all are over' }; for (const i of ids) if (G.loads(p.p(i).load) !== 2) return { bad: 'a load is gone' }; return { ticks };
 };
 const byBridge = (n) => (seed) => {
-  const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.narrows); for (const i of ids) p.p(i).practice = { builder: 300 }; if (p.offers().some((o) => o.act.kind === 'river/bridge')) return { bad: 'offered where there is no stone' }; p.put(heap({ stone: 10 }, s.narrows)); p.run(1);
+  const p = met(seed); const s = surveyFor(seed).places; const ids = people(p, n, s.narrows); for (const i of ids) Object.assign(p.p(i), { aim: 'builder', practice: { builder: 480 } }); if (p.offers().some((o) => o.act.kind === 'river/bridge')) return { bad: 'offered where there is no stone' }; p.put(heap({ stone: 10 }, s.narrows)); p.run(1);
   if (p.offer('river/bridge') || !p.offers().some((o) => o.act.kind === 'river/bridge' && o.whyNot)) return { bad: 'what is missing is not said' }; p.put(heap({ stone: 8 }, s.narrows)); p.run(1); const o = p.offer('river/bridge'); if (!o) return { bad: 'not offered' };
   all(p, ids, o.act); for (const i of ids) p.set(i, { ate: 1e6 }); p.press(o); if (kinds(p, 'bridge').length !== 1) return { bad: 'no bridge' }; const to = farEnd(p); if (!kinds(p, 'bridge')[0].way.cells.some((c) => sideOf(p.w, L, c) === 'f' && lettersOf(seed)[c] === '.' && G.reach(p.w, L, s.narrows, c, 'cart'))) return { bad: 'a cart does not get over it' }; const on = G.reach(p.w, L, s.narrows, s.over, 'cart') ? 1 : 0; for (const i of ids) { p.be(i); p.p(i).load = { stone: 2 }; if (p.go(to) < 0 || G.loads(p.p(i).load) !== 2) return { bad: `${i} is not over` }; }
   p.run(6); return over(p) ? { on } : { bad: 'it is not behind them' };
@@ -140,7 +140,7 @@ const early = (seed) => { const p = new First(seed); p.watch().run(20); if (kind
 const starts = (seed) => {
   const kind = surveyFor(seed).gap.kind === 'shallows' ? 1 : 0;
   for (const who of [0, 1]) for (const way of ['tree', 'raft', 'bridge']) {
-    const p = new First(seed, { who }); const me = who ? p.b : p.a; p.be(me); p.set(me, { load: {}, ate: 1e6, belt: ['axe'], practice: { builder: 300 } }); const s = surveyFor(seed).places; const go = (c) => p.go(c) >= 0;
+    const p = new First(seed, { who }); const me = who ? p.b : p.a; p.be(me); p.set(me, { load: {}, ate: 1e6, belt: ['axe'], aim: 'builder', practice: { builder: 480 } }); const s = surveyFor(seed).places; const go = (c) => p.go(c) >= 0;
     if (!go(s.landing) || side(p, me) !== 'h') return { bad: `${who ? 'the camp' : 'home'} does not get to the landing` };
     if (way === 'raft') { if (kind && who) { const at = p.near(s.camp, (c) => openAt(p.w, L, c, 'cart') && apart2(c, s.camp) <= 9); if (at === null || !G.reach(p.w, L, at, s.over, 'cart')) return { bad: 'a cart from the camp does not get to the raft' }; } forRaft(p); p.run(1); if (!p.press('river/tie') || !p.press('river/ride')) return { bad: 'no raft' }; }
     else { if (way === 'tree') { const at = treeSpot(p); if (at !== null) { if (!go(at) || !p.press('river/lay')) return { bad: 'no tree' }; } else { p.put(...surveyFor(seed).trees.filter(([, c, t]) => t && apart2(c, s.narrows) <= 11).map(([tree]) => ['hands', { do: 'fell', land: L, tree }]), heap({ wood: 4 }, s.narrows)); if (!go(s.narrows) || !p.press('river/drag')) return { bad: 'no trunk' }; } } else { p.put(heap({ stone: 18 }, s.narrows)); if (!go(s.narrows) || !p.press('river/bridge')) return { bad: 'no bridge' }; } if (!go(farEnd(p))) return { bad: 'not over' }; }
