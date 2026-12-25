@@ -1,4 +1,4 @@
-import { FLAME, LOGS, icon } from '../../page/icon.ts';
+import { FLAME, LOGS, icon, ROAD } from '../../page/icon.ts';
 import type { Icons, Pic } from '../../page/types.ts';
 import { BUILDS, type Built } from '../../building.ts';
 import { housePic, shelterPic, signPic, smallSitePic } from './art.ts';
@@ -23,7 +23,7 @@ const AWAY = ['', '...kkkkkkkk', '...kwwwwwwk', '...kllllllk', '...kwwwwwwk', '.
 const MOVE = ['.......kk', '......kppk', '.....kpyypk', '....kpyyyypk', '...kpyyyyyypk', '..kkkkkkkkkkkk', '...klllllllk', '...klkkkllllk', '...klkdkllllk', '...kkkdkkkkkk', '', '..zz..zz..zz', '..zzz.zzz.zzz', '..zzzzzzzzzzzz', '..zzz.zzz.zzz', '..zz..zz..zz'];
 
 const PLAN = ['.kkkkkkkkkkkkk', '.kWWWWWWWWWWWk', '.kWWWWaaWWWWWk', '.kWWWaWWaWWWWk', '.kWWaWWWWaWWWk', '.kWaaaaaaaaWWk', '.kWWaWWWWaWWWk', '.kWWaWaaWaWWWk', '.kWWaWaaWaWWWk', '.kWWaaaaaaWWWk', '.kWWWWWWWWWWWk', '.kWWWWWWWWWWWk', '.kkkkkkkkkkkkk'];
-const ROAD = ['', '.........kkkk', '.gg.....kpTTk', '......kkpTTk..g', '....kkpTTTk', '...kpTTTkk', '..kpTTTk....gg', '..kpTTTk', '..kpTTTTkk', '...kpTTTTTkk', 'g...kkpTTTTTk', '......kkpTTTTk', '........kpTTTTk', '.gg.....kpTTTTk', '.......kpTTTTTk', '......kkkkkkkk'];
+
 const STONED = ['', '.........xxxx', '.gg.....xLsLx', '......xxsLsx..g', '....xxLLxLsx', '...xLsxLsxx', '..xsLLxsLx..gg', '..xLsxLLsx', '..xsLLxsLsxx', '...xLsLLxLsLxx', 'g...xxLsxLLxsLx', '......xxsLsLLsx', '........xLLxLsx', '.gg.....xsLsxLx', '.......xLsxLLsx', '......xxxxxxxx'];
 const FENCE = ['.pk....pk....pk', '.wk....wk....wk', 'kwkkkkkwkkkkkwk', 'plkllllllllllll', 'kwkkkkkwkkkkkwk', '.wk....wk....wk', 'kwkkkkkwkkkkkwk', 'plkllllllllllll', 'kwkkkkkwkkkkkwk', '.wk....wk....wk', '.wk....wk....wk', '.dk....dk....dk', 'gggggggggggggggg'];
 const GATE = ['ppk........ppk', 'dwk........dwk', 'dwk........dwk', 'dwkkkkkkkkkdwk', 'dwklwlwlwlkdwk', 'dwkkkkkkkdkdwk', 'dwklwlwldlkdwk', 'dwklwlwdwlkdwk', 'dwklwldlwlkdwk', 'dwklwdwlwlkdwk', 'dwkldlwlwlkdwk', 'dwkdkkkkkkkdwk', 'dwklwlwlwlkdwk', 'dwkkkkkkkkkdwk', 'dwk........dwk', 'kkkggggggggkkk'];

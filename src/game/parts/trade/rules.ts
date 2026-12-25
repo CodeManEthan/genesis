@@ -68,9 +68,9 @@ const SLOW = 80; const TOUGH = 5; // hundredths of the work somebody does there,
 /** Resting is no work, and goes as quickly there as anywhere. The core knows that this asks where they stand and how hardy they are: see `Beat`. */
 const helps = (w: World, p: Person, kind: string): number => (kind !== 'homes/rested' && dry(w, p.land, cellOf(p.u, p.v)) && !(p.trait === 'hardy' && traitLevel(p) >= TOUGH) ? SLOW : 100);
 
-export const part: Part = { name: 'trade', version: 1, text, things: {}, entry, offers: offersFor, ready, done, helps };
+export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps };
 export const offers = {
   PRICE, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
   joined: (_w: World, _town: TownId): readonly TownId[] => [], pileOf: (_w: World, _town: TownId): Thing | null => null, goldOf: (_w: World, _town: TownId): number => 0, onTrip: (_w: World, _x: Thing): boolean => false,
-  says: (_w: World, _town: TownId): Say | null => null, little: (_w: World, _town: TownId): Say | null => null, joins: (_w: World, _land: LandId, _cells: readonly number[]): { a: TownId; b: TownId; missing: number } | null => null,
+  says: (_w: World, _town: TownId): Say | null => null, little: (_w: World, _town: TownId): Say | null => null, joins: (_w: World, _land: LandId, _cells: readonly number[]): { a: TownId; b: TownId; missing: number } | null => null, short: (_w: World, _town: TownId): Say | null => null,
 };

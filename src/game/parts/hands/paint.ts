@@ -1,7 +1,8 @@
-import { drawHandcart, type PersonAct, type PersonState } from '../../../art-people.ts';
+import { drawHandcart, drawPennant, type PersonAct, type PersonState } from '../../../art-people.ts';
 import { drawFire, drawShallows, type FireState } from '../../../art-first.ts';
+import { offers } from '../../offers.ts';
 import { apart2, fills, loads, roll, thingsOf } from '../../core.ts';
-import { GOODS, type Good, type LandId, type Person, type Survey, type Thing } from '../../types.ts';
+import { GOODS, type Good, type LandId, type Person, type Survey, type Thing, type World } from '../../types.ts';
 import type { Painter, Pic, Shift, Stamp, View } from '../../page/types.ts';
 import { cellPx, isShallow, letterAt, midRiver, pxOfTile } from '../../page/ground.ts';
 import { grownTo } from './rules.ts';
@@ -19,9 +20,9 @@ const frameOf = (v: View, x: Thing): number => (Math.floor(v.clock * 8) + Number
 
 /* ---- the cart ---- */
 const goodsOf = (x: Thing): 'logs' | 'sacks' => ((x.holds?.wood ?? 0) * 2 >= loads(x.holds ?? {}) ? 'logs' : 'sacks');
-export const cartPic = (full: number, goods: 'logs' | 'sacks', by?: PersonState & { lookKey: string }): Pic => ({
-  key: `hands/cart|${full}|${goods}|${by ? `${by.lookKey}${by.look.cut}${by.faceRight === false ? 'l' : 'r'}${by.moving ? 'm' : ''}${by.phase}${by.leader ? 'L' : ''}` : ''}`, w: 128, h: 80, ax: 64, ay: 56,
-  draw: (c, x, y) => drawHandcart(c, x, y, { load: full / 4, goods, ...(by ? { look: by.look, faceRight: by.faceRight, moving: by.moving, phase: by.phase, leader: by.leader } : {}) }),
+export const cartPic = (full: number, goods: 'logs' | 'sacks', by?: PersonState & { lookKey: string }, trip = false): Pic => ({
+  key: `hands/cart|${trip ? 'trip|' : ''}${full}|${goods}|${by ? `${by.lookKey}${by.look.cut}${by.faceRight === false ? 'l' : 'r'}${by.moving ? 'm' : ''}${by.phase}${by.leader ? 'L' : ''}` : ''}`, w: 128, h: 80, ax: 64, ay: 56,
+  draw: (c, x, y) => { if (trip) drawPennant(c, x + (by?.faceRight === false ? 22 : -22), y - 16, '#e8b52e', by?.faceRight === false, by?.phase ?? 0, 28); drawHandcart(c, x, y, { load: full / 4, goods, ...(by ? { look: by.look, faceRight: by.faceRight, moving: by.moving, phase: by.phase, leader: by.leader } : {}) }); },
 });
 
 /* ---- what lies between the two, and the shallows, once for each land ---- */
@@ -91,8 +92,8 @@ export const painters: Painter[] = [{
     if (x.kind === 'hands/sapling') { const k = grownTo(v.w, x); return [{ pic: saplingPic(k >= 1 ? 2 : k >= 1 / 3 ? 1 : 0, Number(x.id.slice(1))), x: px, y: py }]; }
     if (x.kind === 'hands/heap') return [{ pic: heapPic(x.holds ?? {}), x: px, y: py }];
     if (x.kind === 'hands/lying') return [{ pic: lyingPic(String(x.n.what)), x: px, y: py }];
-    const full = Math.ceil((fills(x.holds ?? {}) / (x.room ?? 24)) * 4); const by = x.puller ? v.w.people[x.puller] : null; if (!by) return [{ pic: cartPic(full, goodsOf(x)), x: px, y: py }];
-    const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }), x: bx, y: bw }];
+    const full = Math.ceil((fills(x.holds ?? {}) / (x.room ?? 24)) * 4); const by = x.puller ? v.w.people[x.puller] : null; const trip = offers.trade.onTrip(v.w as World, x); if (!by) return [{ pic: cartPic(full, goodsOf(x), undefined, trip), x: px, y: py }];
+    const s = v.how(by); const [bx, bw] = pxOfTile(v.where(by).gx, v.where(by).gy); return [{ pic: cartPic(full, goodsOf(x), { ...s, lookKey: `${by.look}`, ...(by.trait === 'hardy' ? { look: { ...s.look, cut: 'tunic' as const } } : {}) }, trip), x: bx, y: bw }];
   },
   ground: (v): Stamp[] => {
     const { gap, about, river } = lay(v); const out: Stamp[] = [...about]; if (river) out.push(river(Math.floor(v.clock * 3) % 8));

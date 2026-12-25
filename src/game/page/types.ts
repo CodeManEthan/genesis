@@ -11,7 +11,7 @@ import type { Cell, Goal, Kind, LandId, Offer, Person, PersonId, Say, SquadId, T
 /* ---- what the page tells whatever draws: nothing else crosses over ---- */
 /** A picture that is drawn once and stamped from then on. The key says everything the picture depends on, frame of the walk and all. */
 export interface Pic { key: string; w: number; h: number; ax: number; ay: number; draw(ctx: Ctx, x: number, y: number): void } // whole pixels; ax, ay: its foot
-export interface Stamp { pic: Pic; x: number; y: number; foot?: number; flip?: 1; fade?: number } // world pixels, the picture's foot. `foot`: sorted by this and not by y
+export interface Stamp { pic: Pic; x: number; y: number; foot?: number; flip?: 1; fade?: number; low?: 1 } // world pixels, the picture's foot. `foot`: sorted by this and not by y. `low`: of the ground itself, under roads and all else that lies flat
 export interface Frame {
   cam: Cam; land: LandId; hour: number; dark: number; clock: number; // dark 0 to 1, as in `View`; seconds, for flames and water
   flat: Stamp[]; standing: Stamp[]; // on the ground, under everybody; sorted by their feet with the trees
@@ -51,10 +51,10 @@ export interface Painter { // `paint.ts` of each part exports `painters`
 }
 export interface PanelProps {
   v: View; offers: Offer[]; goal: Goal | null; picked: PersonId | ThingId | TownId | SquadId | null;
-  give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string;
-  Picture: ComponentType<{ pic: Pic; scale: number }>; // a picture inside a panel, painted by the page
+  give(k: Kind | WorldEntry['k'], d: unknown): void; pick(id: PanelProps['picked']): void; words(s: Say): string; open(page: 'trade'): void; // a page of its own over the card, by the name of its part
+  Picture: ComponentType<{ pic: Pic; scale: number; crop?: readonly [number, number, number, number] }>; // a picture inside a panel, painted by the page
 }
-export interface Panel { slot: 'line' | 'card' | 'town' | 'whole'; Show: ComponentType<PanelProps>; css: string; go?(v: View, picked: PanelProps['picked']): { to: Cell; say: string; give?: [k: Kind, d: unknown] } | null | undefined } // `panel.tsx` exports `panels`. On a card a few short lines are seen at once; what has the class `gw-rest` comes behind "And more", and `gw-brief` goes away then. `go`: where "Go there" leads, or with `give` what the button does instead for this one, and what it says; null when they are there already, undefined when it is no matter of this part
+export interface Panel { slot: 'line' | 'card' | 'top' | 'town' | 'page' | 'whole'; Show: ComponentType<PanelProps>; css: string; go?(v: View, picked: PanelProps['picked']): { to: Cell; say: string; give?: [k: Kind, d: unknown] } | null | undefined } // `panel.tsx` exports `panels`. 'top' is above all else on the card of a town, 'page' what `open` leads to. On a card a few short lines are seen at once; what has the class `gw-rest` comes behind "And more", and `gw-brief` goes away then. `go`: where "Go there" leads, or with `give` what the button does instead for this one, and what it says; null when they are there already, undefined when it is no matter of this part
 export interface Sheet { title: string; kinds: readonly Kind[]; note: string; Show: ComponentType } // `sheet.tsx` exports `sheets`, for /catalog
 /** `icons.ts` of each part exports `icons`: the picture on a button, by the kind of what it does, 'hands/fell'. With a good or a word of the line behind it for one of several: 'hands/lift wood', 'river/lay-down'. 'hands/fire here': what it looks like on the ground while its place is picked. */
 export type Icons = Record<string, Pic>;

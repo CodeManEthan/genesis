@@ -51,6 +51,8 @@ export const PINE = ['.......H', '......HGH', '......HGH', '.....HGGgH', '....HG
 export const POST = ['...R', '..RuR', '..RyR', '.kkkkk', '.kdwdk', '..kkk', '...k', '..kwk', '..kwk', '..kwk', '..kwk', '..kwk', '..kwk', '..kwk', '.kkwkk', '.eeeee'];
 
 /** For a kind that has no picture of its own yet: a hand held open. */
+/** A piece of road, as it lies on the ground. */
+export const ROAD = ['', '.........kkkk', '.gg.....kpTTk', '......kkpTTk..g', '....kkpTTTk', '...kpTTTkk', '..kpTTTk....gg', '..kpTTTk', '..kpTTTTkk', '...kpTTTTTkk', 'g...kkpTTTTTk', '......kkpTTTTk', '........kpTTTTk', '.gg.....kpTTTTk', '.......kpTTTTTk', '......kkkkkkkk'] as const;
 export const PLAIN = icon('plain', ['', '......zz.zz', '...zzzPzzPz', '...zPzPzPPz', '...zPzPzPPzzz', '...zPzPzPPzPz', '...zPPPPPPzPz', '.zzzPPPPPPPPz', '.zPzPPPPPPPPz', '.zPPPPPPPPPPz', '..zPPPPPPPPz', '...zPPPPPPPz', '....zPPPPPz', '.....zvvvz', '.....zzzzz']);
 export const isGood = (g: unknown): g is Good => typeof g === 'string' && g in SMALL;
 /** The two buttons of the page itself. */
