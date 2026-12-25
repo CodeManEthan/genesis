@@ -187,7 +187,7 @@ function offersFor(w: World, p: Person): Offer[] {
   /* what is being put up */
   for (const x of by) {
     if (x.kind !== 'homes/site' || (apart2(partBy(w, x, c), c) > HAND && standBy(w, p, x.at, false, HAND) === null)) continue; const { of } = planOf(x); if ((p.load[of] ?? 0) + (cart?.holds?.[of] ?? 0) && fitsIn(x, of) > 0 && !downOf(w, x)) give('homes/stack', x.id, { at: x.id }, 2, say('homes/stack', { what: of }), { is: 'put', uses: of });
-    if (!isGrown(w, p)) continue; const here = ready0(w, x); const why = !here ? (perOf(planOf(x)) ? say('homes/needs-first', { what: of }) : say('homes/trees-first')) : builders(w, x, p).length >= ELBOWS ? say('homes/elbows') : null;
+    if (!isGrown(w, p) || downOf(w, x)) continue; /* what comes down is not built on: its other mark says so */ const here = ready0(w, x); const why = !here ? (perOf(planOf(x)) ? say('homes/needs-first', { what: of }) : say('homes/trees-first')) : builders(w, x, p).length >= ELBOWS ? say('homes/elbows') : null;
     out.push({ act: piece(x), say: say(`homes/${isDown(x) ? 'down' : 'build'}-${builtOf(x)}`), ...(why ? { whyNot: why } : {}), give: { k: 'homes/build', d: { at: x.id } }, rank: !here || !why ? 2 : 7 }); /* what it lacks is said beside the site, before any tree is cut */
     if (!built(x)) out.push({ act: { kind: 'homes/clear', on: x.id, need: 20 }, say: say(isDown(x) ? 'homes/keep' : 'homes/clear'), rank: LAST });
   }

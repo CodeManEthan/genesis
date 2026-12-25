@@ -4,17 +4,21 @@ import { cellsOf } from '../core.ts';
 import { ICONS } from '../parts/icons.ts';
 import { badPic, crossPic } from '../parts/homes/art-lines.ts';
 import { planned } from '../parts/homes/paint.ts';
+import { builtOf } from '../building.ts';
 import { WIDE, type Cell, type Thing } from '../types.ts';
 import { CH, CW, cellPx, standsAt, type Px } from './ground.ts';
 import { isRun, type Mine, type Plan, type Shown, type Tool } from './plan.ts';
 import type { Pic, Stamp } from './types.ts';
 
 const FITS = '#1f8a5c', NOT = '#c8372a', INK = '#28233a', PICKED = '#fff3b0', GOLD = '#f0c75e';
-/** A picture with a line round its own shape. The canvas it is drawn on holds nothing else. */
+const RIM = '#fdf8ef';
+/** The shape of a picture in one colour, without what is see-through in it. */
+const shapeOf = (p: Pic, colour: string): Pic['draw'] => (c, x, y) => p.draw(new Proxy(c, { get: (o, k) => { const q: unknown = Reflect.get(o, k, o); return typeof q === 'function' ? q.bind(o) : q; }, set: (o, k, q) => Reflect.set(o, k, k === 'fillStyle' ? (/^(#[0-9a-f]{3,6}$|rgb\()/i.test(String(q)) ? colour : 'transparent') : q, o) }), x, y);
+/** A picture with a line round its own shape, and a pale one round that, which is seen among green trees. */
 const outlined = new Map<string, Pic>();
 function outline(p: Pic, colour: string): Pic {
-  const key = `${p.key}|round ${colour}`; let k = outlined.get(key); if (k) return k; k = { key, w: p.w + 6, h: p.h + 6, ax: p.ax + 3, ay: p.ay + 3, draw: (c: Ctx, x, y) => {
-    for (const [u, v] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [1, -1], [-1, 1]]) p.draw(c, x + u, y + v); c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = colour; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); p.draw(c, x, y);
+  const key = `${p.key}|round ${colour}`; let k = outlined.get(key); if (k) return k; const rim = shapeOf(p, RIM), line = shapeOf(p, colour); k = { key, w: p.w + 10, h: p.h + 10, ax: p.ax + 5, ay: p.ay + 5, draw: (c: Ctx, x, y) => {
+    for (const [r, f] of [[3, rim], [2, line]] as const) for (const [u, v] of [[-r, 0], [r, 0], [0, -r], [0, r], [1 - r, 1 - r], [r - 1, r - 1], [r - 1, 1 - r], [1 - r, r - 1]]) f(c, x + u, y + v); p.draw(c, x, y);
   } }; outlined.set(key, k); return k;
 }
 const disc = (c: Ctx, x: number, y: number, r: number, col: string): void => { c.fillStyle = col; for (let v = -r; v <= r; v++) { const w = Math.round(Math.sqrt(r * r - v * v)); c.fillRect(x - w, y + v, w * 2 + 1, 1); } };
@@ -41,17 +45,18 @@ export function paintPlan(plan: Plan, shown: readonly Shown[], picked: Mine | nu
   const flat: Stamp[] = [], up: Stamp[] = [], over: Stamp[] = []; const tint = new Set<Cell>(); const put = (l: Stamp[], pic: Pic, [x, y]: Px): void => { l.push({ pic, x, y }); }; const rings: Stamp[] = [];
   for (const { d, fit, first, stuck, held } of shown) {
     const own = held || picked === d.key; const ok = !fit?.no; const l = d.cells ?? (d.at === undefined ? [] : [d.at]);
-    if (l.length && held && d.what === 'road') { /* under a finger only its cells: the edge of a way is worked out anew for every shape it has, which takes longer than a picture may */ for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); for (const c of l) put(flat, cellPic(ok ? '#6fbf8c' : '#d97a6c', 0), px(c)); if (fit?.bad !== undefined) put(flat, badPic(), px(fit.bad)); } else if (l.length) { const p = planned(d.what, d.at ?? l, { ok, gates: fit?.gates, bad: fit?.bad }); if (isRun(d.what)) { if (own) for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); if (d.what === 'fence') for (const c of l) put(flat, cellPic(ok ? '#1b6b4a' : '#8f2a22', 0), px(c)); flat.push(...p.flat); up.push(...p.standing); } else { if (own) put(rings, ringPic(WIDTH[d.what] ?? 18), px(l[0])); for (const s of p.standing) up.push({ ...s, pic: outline(s.pic, ok ? FITS : NOT) }); } }
+    if (l.length && held && d.what === 'road') { /* under a finger only its cells: the edge of a way is worked out anew for every shape it has, which takes longer than a picture may */ for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); for (const c of l) put(flat, cellPic(ok ? '#6fbf8c' : '#d97a6c', 0), px(c)); if (fit?.bad !== undefined) put(flat, badPic(), px(fit.bad)); } else if (l.length) { const p = planned(d.what, d.at ?? l, { ok, gates: fit?.gates, bad: fit?.bad }); if (isRun(d.what)) { if (own) for (const c of l) put(rings, cellPic(PICKED, 3), px(c)); if (d.what === 'fence') for (const c of l) put(flat, cellPic(!ok ? '#8f2a22' : fit?.gates.includes(c) ? GOLD : '#1b6b4a', 0), px(c)); flat.push(...p.flat); up.push(...p.standing); } else { if (own) put(rings, ringPic(WIDTH[d.what] ?? 18), px(l[0])); for (const s of p.standing) up.push({ ...s, pic: outline(s.pic, ok ? FITS : NOT) }); } }
     if (fit?.shut) for (const c of fit.shut) tint.add(c); if (ok && fit?.ends && fit.shut === null && l.length > 1) for (const c of fit.ends) put(over, gapPic(), px(c));
     if (stuck) put(over, tipPic(false), px(stuck.at)); else if (held && isRun(d.what) && l.length === 1) put(over, tipPic(ok), px(l[0])); if (first && l.length) { const [x, y] = px(isRun(d.what) ? l[l.length >> 1] : l[0]); put(over, firstPic(first), [x + (WIDTH[d.what] ?? 18) / 2, y - 2]); }
   }
+  for (const x of plan.marks()) { const what = builtOf(x); const p = planned(what, typeof x.n.cells === 'string' ? cellsOf(x) : x.at, { ok: true, gates: x.n.gates ? String(x.n.gates).split(',').map(Number) : undefined }); if (what === 'fence' || what === 'road' || what === 'stone') { flat.push(...p.flat); up.push(...p.standing); } else for (const s of p.standing) up.push({ ...s, pic: outline(s.pic, RIM) }); }
   there(plan, picked, rings, over); const inside: Stamp[] = []; const l = [...tint].sort((a, b) => a - b); for (let i = 0; i < l.length;) { let n = 1; while (i + n < l.length && l[i + n] === l[i] + n && (l[i] % WIDE) + n < WIDE) n++; put(inside, insidePic(n), px(l[i])); i += n; }
   up.sort((a, b) => a.y - b.y); return [...inside, ...rings, ...flat, ...up, ...over];
 }
 /** Signs on what is there already: what is picked, what will come down, what goes first. */
 function there(plan: Plan, picked: Mine | null, rings: Stamp[], over: Stamp[]): void {
   const w = plan.world; const line = (x: Thing): boolean => typeof x.n.cells === 'string'; const mid = (x: Thing): Px => { const l = cellsOf(x); return line(x) ? px(l[l.length >> 1]) : standsAt(w, x); }; const put = (l: Stamp[], pic: Pic, [x, y]: Px): void => { l.push({ pic, x, y }); };
-  if (typeof picked === 'string') for (const x of plan.parts(picked)) if (line(x)) for (const c of cellsOf(x)) put(rings, ringPic(8), px(c)); else put(rings, ringPic(WIDTH[plan.whatOf(x)] ?? 18), mid(x));
+  if (typeof picked === 'string') for (const x of plan.parts(picked)) if (line(x)) for (const c of cellsOf(x)) put(rings, cellPic(PICKED, 3), px(c)); else put(rings, ringPic(WIDTH[plan.whatOf(x)] ?? 18), mid(x));
   for (const x of plan.goingDown()) if (line(x)) cellsOf(x).forEach((c, i) => { if (i % 3 === 1) put(over, crossPic(), px(c)); }); else put(over, crossPic(), mid(x));
   plan.order().forEach((m, i) => { const x = typeof m === 'string' ? plan.thing(m) : undefined; if (x) { const [a, b] = mid(x); put(over, firstPic(i + 1), [a + 12, b - 2]); } });
 }

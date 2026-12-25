@@ -2055,6 +2055,24 @@ One reader went through the rules with nothing but their text and wrote a small 
 
 Two more that were only suspected are repaired too: a road through trees is passed over while nobody can come by an axe, and a piece that was being pulled over bad ground when the page is hidden goes back to where it was.
 
+### Played by somebody who did not make it
+
+One player who had seen nothing before played four valleys by touch, one of them from the empty start, by day and by night, and looked at two smaller screens and one with a mouse. What came of it:
+
+| What they met | Now |
+| --- | --- |
+| Two fingers that part slowly did not bring the plan nearer: every small move broke off the step that had begun | the step is finished; the row of the page parts the fingers in 32 small moves |
+| Red pieces were gone after "Done" without a word | while anything is red it says "Red will not be built" |
+| A ring drawn some cells too far was cut back to a stub | it stays closed; back along its end it opens again |
+| A piece brought back to the row was dropped just above it | over the row it is let go |
+| The right arrow stuck out of the card on a small screen | narrower buttons |
+| Green pieces were lost among green trees; what was marked before was four twigs | a pale line round each; marks are shown as they will look, as long as the plan is open; a gate is yellow underneath |
+| "0 there" and "Only work" were not understood | "0 at camp", "Costs nothing"; a road of stones is called one |
+| A road half done was said to stand, and could not be put first | "half built", with "First" |
+| Beside something half built that comes down stood "Take down" and "Build" | only the one that is so |
+
+Left as it was, and open: there is no way back after "Take away" for something that is only drawn; a mark cannot be pulled to another place, it is taken away and drawn again; the pen stays in the hand after a road, so that the next one can be drawn; a fence goes round trees by up to 16 cells and may look crooked; a red house says "Trees in the way" and does not show which; what waits, and for what, is not said on the plan.
+
 ### Rows that were changed for the plan
 
 | Row | Before | Now | It still catches |

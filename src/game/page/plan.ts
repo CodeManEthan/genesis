@@ -37,8 +37,8 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   function pickable(x: Thing): ThingId | null { const y = isDown(x) ? thing(String(x.n.down) as ThingId) : x; if (!y) return null; const l = homes.lineOf(w, y).filter((z) => homes.canGo(z)); return l.length ? l[0].id : null; }
   const parts = (id: ThingId): Thing[] => { const x = thing(id); return x ? homes.lineOf(w, x).filter((z) => homes.canGo(z)) : []; };
   const fresh = (x: Thing): boolean => x.kind === 'homes/site' && !Number(x.n.built ?? 0);
-  /** 'marked': nothing of it stands. 'down': it is being taken down, or will be. */
-  function stateOf(id: ThingId): 'marked' | 'stands' | 'down' { const l = parts(id); if (l.every(fresh)) return 'marked'; return away.has(id) || (!keep.has(id) && l.some((x) => homes.downOf(w, x))) ? 'down' : 'stands'; }
+  /** 'marked': nothing of it stands. 'begun': some of it does. 'down': it is being taken down, or will be. */
+  function stateOf(id: ThingId): 'marked' | 'begun' | 'stands' | 'down' { const l = parts(id); if (l.every(fresh)) return 'marked'; return away.has(id) || (!keep.has(id) && l.some((x) => homes.downOf(w, x))) ? 'down' : l.some((x) => x.kind === 'homes/site' && !isDown(x)) ? 'begun' : 'stands'; }
   /** A mark that the plan erases: nothing of it is seen any more. The sign of a taking down goes as well once the thing is to stand. */
   const gone = (x: Thing): boolean => { if (x.kind !== 'homes/site' || !(away.size || keep.size)) return false; const id = pickable(x); return !!id && (isDown(x) ? keep.has(id) : away.has(id) && fresh(x)); };
   const goingDown = (): Thing[] => [...away].flatMap(parts).filter((x) => !fresh(x));
@@ -55,7 +55,7 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
   function to(c: Cell): boolean {
     const h = held; if (!h) return false; const { d } = h; if (!isRun(d.what)) { if (d.at === c) return false; d.at = c; judged(); return true; }
     if (h.from) { const du = col(c) - col(h.from.at), dv = row(c) - row(h.from.at); if (!h.from.cells.every((x) => col(x) + du >= 0 && col(x) + du < WIDE && row(x) + dv >= 0 && row(x) + dv < HIGH)) return false; const l = h.from.cells.map((x) => x + du + dv * WIDE); if (l[0] === d.cells![0]) return false; d.cells = l; judged(); return true; }
-    const l = d.cells!; if (!h.stuck && l.at(-1) === c) return false; if (h.stuck?.at === c) return false;
+    const l = d.cells!; if (d.what === 'fence' && l.length >= LOOP && beside(l[0], l.at(-1)!) && l.indexOf(c) < l.length - LOOP) { if (!h.stuck) return false; h.stuck = null; judged(); return true; } /* it is closed, and stays so when the finger goes on too far; back along its end it opens again */ if (!h.stuck && l.at(-1) === c) return false; if (h.stuck?.at === c) return false;
     const line = h.aims ? homes.lineTo(w, land, d.what, [], c, h.on.lot) : closes(d.what, l, c, h.on) ?? goesOn(d.what, l, c, h.on);
     if (line) { h.stuck = null; d.cells = line; } else h.stuck = { at: c, why: homes.withPiece(h.on, { what: d.what, cells: [c] }).fits.at(-1)!.no }; judged(); return true;
   }
@@ -106,8 +106,10 @@ export function makePlan(w: World, land: LandId, by: PlayerId) {
     if (held) { if (held.fit?.no && held.was.put.some((d) => d.key === held!.d.key)) back(); else drop(); } /* one that was only pulled over bad ground stays where it was */ const { fits } = all(); const good = put.filter((_, i) => !fits[i].no); const at = (m: Mine): ThingId | number => (typeof m === 'number' ? good.findIndex((d) => d.key === m) : m); const d: Draft = { land, put: good.map(piece), away: [...away], keep: [...keep], first: first.map(at).filter((x) => x !== -1) };
     return d.put.length || d.away.length || d.keep.length || d.first.length ? d : null;
   }
+  /** The marks that stay, to be shown as they will look. */
+  const marks = (): Thing[] => thingsOf(w, land, 'homes/site').filter((x) => !isDown(x) && !gone(x) && !Number(x.n.built ?? 0));
   return {
-    world: w, land, make, lift, to, begin, endBy, extend, anchor, drop, back, step, take, stay, lead, takes, has, entry, all, pickable, parts, stateOf, gone, goingDown, whatOf, thing, order,
+    marks, world: w, land, make, lift, to, begin, endBy, extend, anchor, drop, back, step, take, stay, lead, takes, has, entry, all, pickable, parts, stateOf, gone, goingDown, whatOf, thing, order,
     held: () => held, drawn: (): readonly Drawn[] => put, find: (key: number): Drawn | undefined => (held?.d.key === key ? held.d : put.find((d) => d.key === key)),
     /** Everything drawn, the piece in the hand last. `whole`: with its gates and what it closes, which takes the whole plan. */
     shown(): Shown[] { const rank = order(); const of = (d: Drawn): number => rank.indexOf(d.key) + 1; const { fits } = all(); return [...put.map((d, i) => ({ d, fit: fits[i] ?? null, held: false, first: of(d), stuck: null })), ...(held ? [{ d: held.d, fit: fits[put.length] ?? held.fit, held: true, first: of(held.d), stuck: held.stuck }] : [])]; },
