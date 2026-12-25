@@ -7,7 +7,7 @@ import { Full, Inside, Row } from '../../page/Inside.tsx';
 import { townAt, townName } from '../../page/towns.ts';
 import type { Panel, PanelProps, Pic } from '../../page/types.ts';
 import { holdings } from '../../page/words.ts';
-import { SIZE, type Person, type Thing, type ThingId, type Town, type TownId, type World } from '../../types.ts';
+import { ROOM, SIZE, type Person, type Thing, type ThingId, type Town, type TownId, type World } from '../../types.ts';
 import { TOOL_PICS, icons } from './icons.ts';
 import { MOST, PRICE, WARES, isGood, type Ware } from './price.ts';
 
@@ -101,7 +101,7 @@ function Who({ v, t, give, crew, Picture }: PanelProps & { t: Town; crew: readon
 /** What lies in the city's pile: goods and tools in one half of it, gold in the other. */
 function Card(o: PanelProps) {
   const x = o.v.w.things[o.picked as ThingId]; if (x?.kind !== 'trade/pile') return null; const { gold = 0, ...goods } = x.holds ?? {}; const half = (x.room ?? 0) / 2; const t = x.town ? o.v.w.towns[x.town] : undefined;
-  return <><Inside x={{ ...x, holds: goods, room: undefined }} offers={o.offers} give={o.give} words={o.words} /><dl className="gl"><Row is="Gold">{gold}</Row>{half > 0 && <Row is="How full"><Full has={Object.entries(goods).reduce((n, [g, k]) => n + (k ?? 0) * SIZE[g as keyof typeof SIZE], (x.tools?.length ?? 0) / 2)} room={half} /></Row>}</dl><p>Only what lies here is sold. Nobody eats from it or builds with it.</p>
+  return <><Inside x={{ ...x, holds: goods, room: undefined }} offers={o.offers} give={o.give} words={o.words} /><dl className="gl"><Row is="Gold">{gold}</Row>{half > 0 && <Row is="How full"><Full has={Object.entries(goods).reduce((n, [g, k]) => n + (k ?? 0) * SIZE[g as keyof typeof SIZE], (x.tools?.length ?? 0) * ROOM.tool)} room={half} /></Row>}</dl><p>Only what lies here is sold. Nobody eats from it or builds with it.</p>
     {t && trade.joined(o.v.w as World, t.id).length > 0 && <button data-do="trade/town" onClick={() => o.pick(t.id)}>To {townName(t).replace(/^The/, 'the')}</button>}</>;
 }
 
