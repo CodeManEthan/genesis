@@ -59,7 +59,7 @@ const burnable = (w: World, x: Thing): boolean => x.kind === 'life/store' || (x.
 const laidReady = (w: World, x: Thing): boolean => { if (!x.holds?.wood && !x.holds?.stone) return false; const { landing, narrows } = w.lands[x.land].survey.places; const by = (b: Cell | undefined): boolean => b !== undefined && apart2(x.at, b) <= 25; return by(landing) || (by(narrows) && !others.river.crossings(w, x.land).some((q) => q.kind !== 'river/raft' && apart2(q.at, narrows!) <= 9)); };
 /** May they burn what is in this thing, a store, a heap or a standing cart within 8 cells, on this bank? Not what belongs to another town or another trip. */
 function mayBurn(w: World, p: Person, x: Thing, c: Cell, side: 'h' | 'f'): boolean {
-  if (!x.holds || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side) return false;
+  if (!x.holds || x.puller || apart2(x.at, c) > 64 || !burnable(w, x) || sideOf(w, p.land, x.at) !== side || others.trade.onTrip(w, x)) return false;
   return p.trip || x.trip ? (x.trip ?? null) === p.trip || (!x.trip && !x.town) : !x.town || x.town === mineOf(p) || x.town === p.town;
 }
 /** The first of these by number. */

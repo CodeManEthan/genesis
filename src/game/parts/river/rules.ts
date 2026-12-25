@@ -71,7 +71,7 @@ type Holder = { x: Thing; at: Cell; g: Goods };
 /** Heaps, stores and carts round a place and on its bank, the nearest first. */
 function lying(w: World, land: LandId, at: Cell, r2: number): Holder[] {
   const side = sideOf(w, land, at); const out: Holder[] = [];
-  for (const x of thingsOf(w, land)) { if (!x.holds || !(x.kind === 'hands/heap' || x.kind === 'life/store' || x.pull)) continue; const c = whereIs(w, x); if (apart2(c, at) <= r2 && sideOf(w, land, c) === side) out.push({ x, at: c, g: x.holds }); }
+  for (const x of thingsOf(w, land)) { if (!x.holds || !(x.kind === 'hands/heap' || x.kind === 'life/store' || (x.pull && !others.trade.onTrip(w, x)))) continue; const c = whereIs(w, x); if (apart2(c, at) <= r2 && sideOf(w, land, c) === side) out.push({ x, at: c, g: x.holds }); }
   return out.sort((a, b) => apart2(a.at, at) - apart2(b.at, at) || no(a.x.id) - no(b.x.id));
 }
 const sum = (l: Holder[], what: Good): number => l.reduce((n, h) => n + (h.g[what] ?? 0), 0);

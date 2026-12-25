@@ -1,13 +1,13 @@
 // Gold, dry country, moving to another town, and what a player sets. `node scripts/game/run.mjs trade`, or `trade:gold` for the rows with that word.
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
-import { Settled, T } from './settled.mjs';
+import { Settled, T, mark, spotBy } from './settled.mjs';
 import { oneTown, seenOf } from './one-town.mjs';
-import { grown, layRoad, lineBetween, spot, town } from './trading.mjs';
+import { counted, grown, layRoad, lineBetween, spot, town, twoTowns } from './trading.mjs';
 
 const { trade } = G.offers; const HANDS = G.PARTS.hands.part ?? G.PARTS.hands; const HOMES = G.PARTS.homes.part ?? G.PARTS.homes; const { GOLD_ROCKS, layOf, part: PART, sliceOf } = G.trade;
 const sent = (p, k, d, by = 'u1') => p.give(k, d, by).run(1); const slice = (p) => JSON.stringify(p.w.slices.trade ?? {});
 const far = (a, b) => Math.sqrt(G.apart2(a, b)); const dist = (p, a, b) => Math.round(G.cost(p.w, L, a, b) / 643); // cells of a straight walk
-const count = (p) => { const n = {}; for (const g of [...Object.values(p.w.things).map((x) => x.holds), ...Object.values(p.w.people).map((q) => q.load)]) for (const k in g ?? {}) n[k] = (n[k] ?? 0) + g[k]; p.bag.flow = n; };
+const count = counted;
 /* ---- one town, as it was ---- */
 /** `seenOf` of `oneTown`, valleys 1 to 20, taken from the version before this part. */
 const BEFORE = [0, 3656796349, 1649998592, 2833322666, 2628148964, 3089287684, 1267346261, 167583120, 721026244, 3820820611, 3227601396, 13706956, 2803347770, 2337388847, 45013057, 2374403094, 1163899341, 1556313518, 1381528169, 3148581251, 1141974581];
@@ -28,7 +28,7 @@ const lies = (seed) => {
   let near = Infinity; for (let c = 0; c < g.length; c++) if (g[c] === 'w' && !lay.dry[c] && G.openAt(w, L, c) && G.sideOf(w, L, c) === G.sideOf(w, L, mid) && far(c, mid) < Math.min(30, near / 0.7) && G.reach(w, L, mid, c)) near = Math.min(near, dist(p, mid, c));
   return { bad: near === Infinity ? 'no berries within 30 cells' : null, off: off(mid), near, signs, forced };
 };
-const lying = (l) => { const a = l.filter((x) => !x.bad); const f = (k) => a.map((x) => x[k]); return `Dry country ${middle(f('off')).toFixed(0)} cells from home, ${Math.min(...f('off')).toFixed(0)} to ${Math.max(...f('off')).toFixed(0)}; from its middle to berries a walk of ${middle(f('near'))}, at most ${Math.max(...f('near'))}; a sign fits on ${Math.min(...f('signs'))} cells or more; ${f('forced').reduce((n, x) => n + x, 0)} small rocks nearer than 18.`; };
+const told = (l) => { const a = l.filter((x) => !x.bad); const f = (k) => a.map((x) => x[k]); return `Dry country ${middle(f('off')).toFixed(0)} cells from home, ${Math.min(...f('off')).toFixed(0)} to ${Math.max(...f('off')).toFixed(0)}; from its middle to berries a walk of ${middle(f('near'))}, at most ${Math.max(...f('near'))}; a sign fits on ${Math.min(...f('signs'))} cells or more; ${f('forced').reduce((n, x) => n + x, 0)} small rocks nearer than 18.`; };
 
 /* ---- gold ---- */
 const at = (p, who, c) => p.put(['life', { do: 'move', who, land: L, at: c }]);
@@ -85,6 +85,22 @@ const bridge = (seed) => {
   p.put(['homes', { do: 'gone', id: A }]); const off = a.slice(0, a.findIndex((c) => near.some((q) => far(q, c) <= 3))); if (off.length) { layRoad(p, off); if (is()) return { bad: 'joined by a road that ends 3 cells from the bridge' }; } layRoad(p, a); p.put(['river', { do: 'gone', id }]); if (is()) return { bad: 'joined by a bridge that is gone' }; return { over: 1 };
 };
 
+/* ---- the city's pile ---- */
+const FULL = { wood: 6, stone: 2, food: 4, fish: 4, roast: 4, peat: 2, iron: 2, hide: 4, oil: 1, withies: 3, gold: 50 }; const lying = (x) => JSON.stringify([x.holds, x.tools]);
+const pile = (seed) => {
+  const p = new Settled(seed).met(); const { w } = p; const k = twoTowns(p, { more: 3 }); if (!k) return { none: 1 }; const { t, S, X, road } = k; S.holds = { wood: 20, food: 20, gold: 30 }; X.holds = { food: 40, gold: 700 }; count(p); p.watch(seed % 2 === 0); if (G.thingsOf(w, L, 'trade/pile').length) return { bad: 'a pile before anybody was joined' };
+  p.run(2 * HOUR + 20); const [A, B] = [T, t].map((i) => trade.pileOf(w, i)); if (!A || !B || G.thingsOf(w, L, 'trade/pile').length !== 2) return { bad: `${G.thingsOf(w, L, 'trade/pile').length} piles` }; for (const [x, H] of [[A, S], [B, X]]) { if (!G.openAt(w, L, x.at, 'cart') || !G.reach(w, L, x.at, H.at, 'cart') || far(x.at, H.at) > 10 || x.shut || x.room !== G.ROOM.store) return { bad: `a pile ${far(x.at, H.at).toFixed(1)} cells off its store` }; if (G.storesOf(w, x.town).includes(x)) return { bad: 'it is one of the stores' }; }
+  p.run(HOUR); if (A.holds.gold !== 30 || S.holds.gold || B.holds.gold !== 640 || X.holds.gold !== 60) return { bad: `gold: ${A.holds.gold} and ${S.holds.gold}, ${B.holds.gold} and ${X.holds.gold}` }; if (trade.goldOf(w, T) !== 30) return { bad: 'its gold is not counted' };
+  /* room: half for gold, half for all else */ A.holds = { wood: 40, gold: 30 }; if (G.fitsIn(A, 'wood') || G.fitsIn(A, 'food') || G.toolFits(A) || G.fitsIn(A, 'gold') !== 610) return { bad: 'the halves are not kept apart' }; A.holds = { wood: 39 }; A.tools = [{ what: 'axe', level: 2, left: 5 }, { what: 'axe', level: 2, left: 5 }]; if (G.fitsIn(A, 'wood') || G.toolFits(A)) return { bad: 'tools take no room' }; if (G.fitsIn(B, 'gold')) return { bad: 'more gold goes in than half' }; delete A.tools;
+  /* nobody but whoever is played has anything to do with it, whatever they lack: there is no food, no wood, a house and a forge to build, and a fire to keep */
+  A.holds = { ...FULL }; A.tools = [{ what: 'axe', level: 2, left: 90 }, { what: 'pickaxe', level: 2, left: 90 }]; S.holds = {}; count(p); const was = lying(A); const site = G.houseSpot?.(w, L, S.at); if (site != null) mark(p, 'house', site); mark(p, 'store', spotBy(p, 'store')); const at0 = A.at; for (let i = 0; i < 30; i++) { p.run(HOUR); if (lying(A) !== was) return { bad: `after ${i + 1} hours there is ${lying(A)}` }; const sums = p.sums(); if (sums.length) return { bad: `lost: ${sums}` }; }
+  if (G.stock(w, T).gold || G.stock(w, T).hide > 3) return { bad: 'what lies in it is counted for the town' };
+  /* whoever is played */ p.be(p.a); p.watch(); p.set(p.a, { load: { wood: 1 }, hunger: 0, fed: 12, hand: null, belt: undefined, kit: undefined }); count(p); p.put(['life', { do: 'move', who: p.a, land: L, at: G.stand(w, L, A.at) }]); p.run(1); const o = (k0, what) => p.offers().find((x) => x.give?.k === k0 && x.give.d.at === A.id && (what === undefined || x.give.d.what === what || x.give.d.i === what)); const put = o('hands/put', 'wood'); const lift = o('hands/lift', 'gold'); if (put?.say.key !== 'hands/put-pile' || lift?.say.key !== 'hands/lift-pile') return { bad: `beside it: ${put?.say.key}, ${lift?.say.key}` };
+  p.press(put); if (A.holds.wood !== 7) return { bad: 'nothing goes in' }; p.press(o('hands/lift', 'gold')); if (!p.p().load.gold || A.holds.gold + p.p().load.gold !== 50) return { bad: 'no gold comes out' }; p.press(o('hands/tool-take')); if (A.tools.length !== 1) return { bad: 'no tool comes out' }; const sums = p.sums(); if (sums.length) return { bad: `by hand: ${sums}` };
+  /* built over, and the store gone */ p.be(null); const had = lying(A); p.put(['homes', { do: 'thing', kind: 'homes/barrel', land: L, at: at0, more: { town: T, holds: {}, room: 40 } }]); p.run(HOUR + 20); if (A.at === at0 || lying(A) !== had || !w.things[A.id]) return { bad: 'it does not move when it is built over' }; const here = A.at; p.run(HOUR); if (A.at !== here) return { bad: 'it moves again for nothing' };
+  /* the road gone */ p.put(['homes', { do: 'gone', id: road }]); p.run(2 * HOUR); if (trade.pileOf(w, T) !== A || lying(A) !== had) return { bad: 'it goes with the road' }; return { off: far(here, S.at), bad: p.bag.refused.length ? JSON.stringify(p.bag.refused[0]) : null };
+};
+
 /* ---- moving ---- */
 /** Ten are sent one after another at noon. */
 const ten = (seed) => {
@@ -120,12 +136,13 @@ const entries = (seed) => {
 
 if (!await rows(import.meta.url, [
   ['one town as before: people, goods and things after twelve days', 20, asBefore, (l) => `${l.filter((x) => x.same).length} the same to the byte, ${l.filter((x) => x.dry && !x.bad).length} the same but for work on dry ground.`],
-  ['rocks and dry country lie where they should', 100, lies, lying],
+  ['rocks and dry country lie where they should', 100, lies, told],
   ['gold is broken from a rock, load by load, and it is whole again after eight days', 12, gold],
   ['dry ground: no berries, no seed that grows, slower work', 12, dryGround, (l) => `${l.filter((x) => x.wood).length} with wood on it.`],
   ['a town on dry ground picks its berries elsewhere', 8, hungryThere, (l) => `${l.reduce((n, x) => n + (x.died ?? 0), 0)} died, ${l.reduce((n, x) => n + (x.hungry ?? 0), 0)} hungry at the end of the second day.`],
   ['which towns a road joins, and what it says while it is drawn', 16, roads, (l) => `${l.filter((x) => x.cells).length} valleys with room for it, the road ${middle(l.filter((x) => x.cells).map((x) => x.cells))} cells.`],
   ['a road over the river goes by the bridge', 16, bridge, (l) => `${l.filter((x) => x.over).length} valleys with a way for it.`],
+  ['the city’s pile: laid out, never used by the town, moved when it is built over', 24, pile],
   ['ten sent to another town at noon', 12, ten, (l) => { const a = l.filter((x) => !x.none && !x.bad); return `${a.length} valleys with room; the last is there after ${a.length ? middle(a.map((x) => x.hours)).toFixed(1) : '-'} hours, at most ${Math.max(0, ...a.map((x) => x.hours)).toFixed(1)}; they carry ${Math.min(...a.map((x) => x.meals))} to ${Math.max(...a.map((x) => x.meals))} portions.`; }],
   ['moving: whoever is played, the last one, a child, the river', 12, odd, (l) => `${l.filter((x) => x.over).length} with a town that no dry way leads to.`],
   ['nonsense in an entry does nothing', 4, entries],

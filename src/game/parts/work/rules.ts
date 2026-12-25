@@ -284,7 +284,7 @@ function breaking(a: Ask, want: number): Plan | null {
   if (!has(p, 'pickaxe')) return fits(a, 900 + need + 2 * at75(home(a, at))) ? arming(a, 'pickaxe') : null;
   const most = Math.min(want, space(a, 'iron'), others.iron.room(w, x, p) - count(ix, `iron/break|${x.id}`)); const hits = (n: number): Step[] => Array.from({ length: n }, () => ({ do: 'act', act }) as const); const quick = (n: number): number => Math.ceil((n * need * 100) / Math.max(50, others.iron.pace(p)));
   const by = side(x, true); if (by !== null && most > 2 * room(a, 'iron')) for (const y of thingsOf(w, land, 'hands/cart')) { // half as long again: a cart goes slowly
-    if (y.town !== t.id || y.trip || y.puller || loads(y.holds ?? {}) || y.tools?.length || sideOf(w, land, y.at) !== a.side || a.minds(w, land, y.at) || !reach(w, land, a.o, y.at) || !reach(w, land, y.at, by, 'cart')) continue; const S = a.stores.find((q) => roomIn(ix, q) >= 2 * SIZE.iron && reach(w, land, by, q.at, 'cart')); if (!S) continue;
+    if (y.town !== t.id || y.trip || y.puller || loads(y.holds ?? {}) || y.tools?.length || others.trade.onTrip(w, y) || sideOf(w, land, y.at) !== a.side || a.minds(w, land, y.at) || !reach(w, land, a.o, y.at) || !reach(w, land, y.at, by, 'cart')) continue; const S = a.stores.find((q) => roomIn(ix, q) >= 2 * SIZE.iron && reach(w, land, by, q.at, 'cart')); if (!S) continue;
     const there = at75(walk(a, a.o, y.at)) + 2 * at75(walk(a, y.at, by)) + 2 * at75(home(a, by)) + 60; let n = Math.min(most, fitsIn(y, 'iron'), Math.floor(roomIn(ix, S) / SIZE.iron)); while (n > 0 && !fits(a, there + quick(n))) n--; if (n <= room(a, 'iron')) continue;
     return plan(a, 'work/iron', [go(y.at), { do: 'hitch', at: y.id }, go(by), ...hits(n), go(S.at), { do: 'put', at: S.id, what: 'iron', n }, { do: 'unhitch' }], slot);
   }
@@ -310,7 +310,7 @@ function smithing(a: Ask): Plan | null {
   const forge = forges.sort((x, y) => less(x) - less(y) || home(a, x.at) - home(a, y.at))[0]; const lacks = (g: 'iron' | 'wood'): number => short(forge, g);
   if (!lacks('iron') && !lacks('wood')) return tool(next.what, [go(forge.at), { do: 'act', act: others.iron.makes(forge, next.what) }], HOUR + at75(walk(a, a.o, forge.at)));
   for (const g of ['iron', 'wood'] as const) { // some more at once, if the arms hold it
-    const n0 = lacks(g); if (!n0) continue; if (g === 'wood' && others.iron.woodFor(w, t.id) < n0) continue; const x = from(a, a.o, g) ?? (g === 'iron' ? heapsOf(a).find((y) => free(a, y, g) > 0 && reach(w, a.land, a.o, y.at)) ?? thingsOf(w, a.land, 'hands/cart').find((y) => y.town === t.id && !y.puller && !y.trip && free(a, y, g) > 0 && reach(w, a.land, a.o, y.at)) ?? null : null); if (!x) continue;
+    const n0 = lacks(g); if (!n0) continue; if (g === 'wood' && others.iron.woodFor(w, t.id) < n0) continue; const x = from(a, a.o, g) ?? (g === 'iron' ? heapsOf(a).find((y) => free(a, y, g) > 0 && reach(w, a.land, a.o, y.at)) ?? thingsOf(w, a.land, 'hands/cart').find((y) => y.town === t.id && !y.puller && !y.trip && !others.trade.onTrip(w, y) && free(a, y, g) > 0 && reach(w, a.land, a.o, y.at)) ?? null : null); if (!x) continue;
     const n = Math.min(room(a, g), free(a, x, g), forgeTakes(forge, g), g === 'wood' ? Math.min(others.iron.woodFor(w, t.id), n0 + 2) : n0 + 3); if (n > 0 && fits(a, at75(walk(a, a.o, x.at)) + at75(walk(a, x.at, forge.at)) + 30)) return plan(a, 'work/stoke', [go(x.at), { do: 'take', at: x.id, what: g, n }, go(forge.at), { do: 'put', at: forge.id, what: g, n }], `stoke/${forge.id}`);
   }
   return lacks('iron') ? gather(a, 'iron', upTo(a, 'iron') - have(a, 'iron')) : null;
@@ -466,7 +466,7 @@ const MENDED: Partial<Record<Kind, number>> = { 'homes/house': 3200, 'river/raft
 /** The oldest rough thing, for somebody good at making it. */
 function mend(a: Ask): Plan | null {
   const { w, p, land } = a; if (!w.rules.jobs || !a.grown || !others.jobs.is(w, p.id, 'builder')) return null;
-  for (const x of [...thingsOf(w, land)].filter((q) => q.n.grade === 'rough' && MENDED[q.kind] && (q.town === a.t.id || q.kind === 'river/raft') && !q.puller && !q.trip && sideOf(w, land, q.at) === a.side).sort((q, r) => num(q.id) - num(r.id))) if (!count(a.ix, `slot|mend/${x.id}`) && allowed(a, x.at) && fits(a, at75(walk(a, a.o, x.at)) + HOUR + at75(home(a, x.at)))) return plan(a, 'work/mend', [go(stand(w, land, x.at)), { do: 'act', act: { kind: 'jobs/mend', on: x.id, need: MENDED[x.kind]!, trade: 'builder' } }], `mend/${x.id}`, 'builder');
+  for (const x of [...thingsOf(w, land)].filter((q) => q.n.grade === 'rough' && MENDED[q.kind] && (q.town === a.t.id || q.kind === 'river/raft') && !q.puller && !q.trip && !others.trade.onTrip(w, q) && sideOf(w, land, q.at) === a.side).sort((q, r) => num(q.id) - num(r.id))) if (!count(a.ix, `slot|mend/${x.id}`) && allowed(a, x.at) && fits(a, at75(walk(a, a.o, x.at)) + HOUR + at75(home(a, x.at)))) return plan(a, 'work/mend', [go(stand(w, land, x.at)), { do: 'act', act: { kind: 'jobs/mend', on: x.id, need: MENDED[x.kind]!, trade: 'builder' } }], `mend/${x.id}`, 'builder');
   return null;
 }
 
@@ -474,7 +474,7 @@ function mend(a: Ask): Plan | null {
 /** Is there something `hands` sees to: a loaded cart to bring in, or the fire by the store at dusk? */
 function forHands(a: Ask): boolean {
   const { w, t, land, at, ix } = a; if (!a.grown || !a.stores.length) return false;
-  for (const x of thingsOf(w, land, 'hands/cart')) if (x.town === t.id && !x.trip && !x.puller && x.holds && PUTS.some((g) => x.holds![g] && space(a, g) > 0) && sideOf(w, land, x.at) === a.side && !count(ix, `slot|hands/cart-${x.id}`) && reach(w, land, x.at, a.o) && a.stores.some((S) => reach(w, land, x.at, S.at, 'cart')) && !steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25)) return true;
+  for (const x of thingsOf(w, land, 'hands/cart')) if (x.town === t.id && !x.trip && !x.puller && x.holds && !others.trade.onTrip(w, x) && PUTS.some((g) => x.holds![g] && space(a, g) > 0) && sideOf(w, land, x.at) === a.side && !count(ix, `slot|hands/cart-${x.id}`) && reach(w, land, x.at, a.o) && a.stores.some((S) => reach(w, land, x.at, S.at, 'cart')) && !steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25)) return true;
   if (hourOf(w.t) !== 18 || !a.stores.some((x) => fuelOf(x.holds ?? {}))) return false; let f: Thing | null = null; for (const x of thingsOf(w, land, 'hands/fire')) if (apart2(x.at, at) <= 36 && sideOf(w, land, x.at) === a.side && (!f || apart2(x.at, at) < apart2(f.at, at))) f = x;
   return !!f?.light && f.light.to >= 0 && f.light.to - w.t < HOUR && !count(ix, `slot|hands/tend-${f.id}`);
 }

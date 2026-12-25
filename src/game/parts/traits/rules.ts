@@ -3,7 +3,11 @@
 import { HOUR, MEAL, FEEDS, WIDE, type Cell, type Effect, type Good, type Goods, type LandId, type Level, type Part, type PartEntry, type Person, type PersonId, type ThingId, type Trait, type World } from '../../types.ts';
 import { EDIBLE, STRIDE, apart2, dayOf, hourOf, lateOf, levelAt, onMarch, peopleIn, placeOf, steered, still, storesOf, tables, thingsOf, traitLevel } from '../../core.ts';
 import { seen } from '../../closed.ts';
+import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
+
+/** Whose loads they may eat from: `tables`, but for a cart that is on a trip. */
+const eatsFrom = (w: World, p: Person): Goods[] => tables(w, p, (x) => others.trade.onTrip(w, x));
 
 /* ---- what is kept ----
  * Every part's slice is copied whole each time it is given back, and this one is given back every hour for every land. Records of thousands of names took a third of all the time there was,
@@ -124,7 +128,7 @@ function second(w: World, land: LandId, here: readonly Person[], rows: Rows): Ef
   const today = dayOf(w.t); const out: Effect[] = []; const who = here.filter((p) => p.trait === 'hardy' && again(p, today) && !still(w, p) && p.lived <= w.t); if (!who.length) return out; const left = new Map<Goods, Goods>(); const spots = new Map<string, Goods[]>();
   const rest = (g: Goods): Goods => { let r = left.get(g); if (!r) left.set(g, r = { ...g }); return r; };
   for (const p of who) {
-    let l: Goods[]; if (p.trip) l = tables(w, p); else { const key = `${placeOf(w, p)}|${p.stays}|${p.town}`; let at = spots.get(key); if (!at) spots.set(key, at = tables(w, p).slice(0, -1)); l = [...at, ...(at.length ? [] : houseOf(w, p)), p.load]; }
+    let l: Goods[]; if (p.trip) l = eatsFrom(w, p); else { const key = `${placeOf(w, p)}|${p.stays}|${p.town}`; let at = spots.get(key); if (!at) spots.set(key, at = eatsFrom(w, p).slice(0, -1)); l = [...at, ...(at.length ? [] : houseOf(w, p)), p.load]; }
     const row = rows.get(p.id) ?? { ...NEW }; let has = row.over; while (has < MEAL) { const g = l.find((x) => EDIBLE.some((k) => rest(x)[k])); if (!g) break; const r = rest(g); const k = EDIBLE.find((x) => r[x])!; r[k]! -= 1; has += FEEDS[k]!; }
     if (has >= MEAL) has -= MEAL; row.over = has; rows.set(p.id, row);
   }

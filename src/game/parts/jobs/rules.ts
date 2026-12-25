@@ -171,7 +171,7 @@ function layOut(w: World, land: LandId): Effect[] {
 /** Whose loads count for making something: their arms, what they pull, and stores, heaps and standing carts of theirs or of nobody's within 5 cells. */
 function toHand(w: World, p: Person, c: Cell): [id: ThingId | PersonId, g: Goods][] {
   const out: [ThingId | PersonId, Goods][] = [[p.id, p.load]]; if (p.pulls && w.things[p.pulls]?.holds) out.push([p.pulls, w.things[p.pulls].holds!]);
-  for (const x of thingsOf(w, p.land)) if (x.holds && !x.puller && (x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull) && (p.trip ? x.trip === p.trip : !x.trip && (!x.town || x.town === homeOf(p) || x.town === p.town)) && near(w, p.land, x.at, c, 25)) out.push([x.id, x.holds]);
+  for (const x of thingsOf(w, p.land)) if (x.holds && !x.puller && (x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull) && (p.trip ? x.trip === p.trip : !x.trip && (!x.town || x.town === homeOf(p) || x.town === p.town)) && near(w, p.land, x.at, c, 25) && !others.trade.onTrip(w, x)) out.push([x.id, x.holds]);
   return out;
 }
 const sum = (l: [unknown, Goods][], what: Good): number => { let n = 0; for (const [, g] of l) n += g[what] ?? 0; return n; };

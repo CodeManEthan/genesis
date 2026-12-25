@@ -3,7 +3,7 @@ import {
   DAY, FEEDS, GOODS, HIGH, HOUR, MEAL, ROOM, SIZE, WIDE, YEAR,
   type Act, type Cell, type Effect, type Good, type Goods, type Kind, type LandId, type Made, type Offer, type Part, type PartEntry, type Person, type PersonId, type Plan, type Say, type Step, type Survey, type Thing, type ThingId, type Tool, type World, WORTH,
 } from '../../types.ts';
-import { EDIBLE, apart2, bears, bedded, borne, byHand, cellsOf, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, whereIs, type Shelves } from '../../core.ts';
+import { EDIBLE, apart2, bears, bedded, borne, byHand, cellsOf, dayOf, feeds, filled, fitsIn, gridOf, headsOf, heartOf, holdsYet, hourOf, isDark, isGrown, isNear, litAt, loads, openAt, peopleIn, peopleOf, placeOf, reach, shelved, shelvesBy, shelvesOf, sideOf, stand, steered, still, stock, storesOf, tally, thingsOf, toolFits, whereIs, type Shelves } from '../../core.ts';
 import { FUEL, FULL, armed, frees, full, fuelOf, goAnd, has, isCell, isLight, kindling, lacks, loses, needs, standBy, takes } from '../../having.ts';
 import { forgeTakes, isComing, isGone, isLine, isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
@@ -99,7 +99,7 @@ function treeBy(w: World, land: LandId, c: Cell): Tree | null {
 function toHand(w: World, p: Person, c = placeOf(w, p)): [id: ThingId | PersonId, g: Goods][] {
   const side = sideOf(w, p.land, c); const out: [ThingId | PersonId, Goods][] = [[p.id, p.load]];
   if (p.pulls && w.things[p.pulls]?.holds) out.push([p.pulls, w.things[p.pulls].holds!]);
-  for (const x of thingsOf(w, p.land)) if (x.holds && !x.puller && (x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull) && (theirs(p, x) || (!x.town && !x.trip)) && apart2(x.at, c) <= 25 && sideOf(w, p.land, x.at) === side) out.push([x.id, x.holds]);
+  for (const x of thingsOf(w, p.land)) if (x.holds && !x.puller && (x.kind === 'life/store' || x.kind === 'hands/heap' || x.pull) && (theirs(p, x) || (!x.town && !x.trip)) && apart2(x.at, c) <= 25 && sideOf(w, p.land, x.at) === side && !others.trade.onTrip(w, x)) out.push([x.id, x.holds]);
   return out;
 }
 const sum = (l: [unknown, Goods][], what: Good): number => { let n = 0; for (const [, g] of l) n += g[what] ?? 0; return n; };
@@ -115,7 +115,7 @@ function outOf(w: World, p: Person, x: Thing, i: number): Effect[] {
 }
 /** Does a better one of what they have lie there? */
 const betterIn = (p: Person, x: Thing, what: Tool): boolean => { const i = bestIn(x, what); const m = i < 0 ? null : x.tools![i]; return !!m && what !== 'bow' && m.level > (left(p, what)?.level ?? 0); };
-const into = (p: Person, x: Thing, what: Tool): Effect[] => (has(p, what) && filled(x) + ROOM.tool <= (x.room ?? 1e9) ? [{ do: 'tool', at: x.id, put: madeOf(p, what) }, loses(p, what)] : []);
+const into = (p: Person, x: Thing, what: Tool): Effect[] => (has(p, what) && toolFits(x) ? [{ do: 'tool', at: x.id, put: madeOf(p, what) }, loses(p, what)] : []);
 
 /* ---- a new fire ---- */
 /** Ground a fire can burn on: open, and not in the shallows. */
@@ -161,15 +161,15 @@ function offersFor(w: World, p: Person): Offer[] {
   /* with the hands alone */
   if (letter === 'w' && !others.trade.dry(w, land, c)) add({ kind: 'hands/forage', on: c, need: 1800, own: 1, trade: 'forager' }, 6, { is: 'pick', ...holds('food') }); const twigs = bushAt(w, land, c); if (twigs !== null && (letter === 'w' || holdsYet(w, p, 'withies') > 0)) /* beside a lone bush a gray button would only be in the way */ add({ kind: 'hands/break', on: twigs, need: 160, own: 1 }, 6, holds('withies'));
   let stone: Cell | null = null; for (const x of stonesOf(w, land)) if (apart2(x, c) <= 5 && sideOf(w, land, x) === side && (stone === null || apart2(x, c) < apart2(stone, c))) stone = x; if (stone !== null) add({ kind: 'hands/stone', on: stone, need: 60, own: 1 }, 6, holds('stone'));
-  for (const [x, d] of by) if (d <= NEXT && x.holds && x.kind !== 'homes/site' && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind !== 'hands/heap' ? 7 : !!FEEDS[g] && others.boar.eats(w, land, x.at) ? 9 : g === 'seed' ? 7 : 3, x.kind === 'life/store' ? { key: x.n.basket ? 'hands/lift-basket' : 'hands/lift-store', with: { what: g, n, all: x.holds[g]! } } : say(x.pull ? 'hands/lift-cart' : 'hands/lift', g), { is: 'lift' }); }
+  for (const [x, d] of by) if (d <= NEXT && x.holds && x.kind !== 'homes/site' && x.id !== p.pulls && !(x.puller && x.puller !== p.id)) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, x.kind !== 'hands/heap' ? 7 : !!FEEDS[g] && others.boar.eats(w, land, x.at) ? 9 : g === 'seed' ? 7 : 3, x.kind === 'life/store' || x.kind === 'trade/pile' ? { key: x.n.basket ? 'hands/lift-basket' : x.kind === 'life/store' ? 'hands/lift-store' : 'hands/lift-pile', with: { what: g, n, all: x.holds[g]! } } : say(x.pull ? 'hands/lift-cart' : 'hands/lift', g), { is: 'lift' }); }
   if (p.pulls) { const x = w.things[p.pulls]; if (x?.holds) for (const g of GOODS) { const n = Math.min(x.holds[g] ?? 0, fits(w, p, g, x)); if (n > 0) give('hands/lift', x.id, { at: x.id, what: g, n }, 7, say('hands/lift-cart', g), { is: 'lift' }); } }
   const store = others.life.storeOf(w, p.id); const cart = p.pulls ? w.things[p.pulls] : null;
   for (const [x, d] of by) {
     if (d > NEXT || x.id === p.pulls || x.puller) continue;
     if (x.kind === 'homes/forge') { for (const g of ['iron', 'wood'] as const) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), forgeTakes(x, g)); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 2, say('hands/put-forge', g), { is: 'put', uses: g }); } for (const what of TOOLS) { const i = bestIn(x, what); if (i >= 0 && (!has(p, what) || betterIn(p, x, what))) give('hands/tool-take', x.id, { at: x.id, i }, 3, say('hands/tool-take', what)); } continue; }
-    if (!(x.id === store || ((x.kind === 'life/store' || x.pull) && theirs(p, x)))) continue;
-    for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), fitsIn(x, g)); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 3, say(x.kind === 'life/store' ? (x.n.basket ? 'hands/put-basket' : 'hands/put-store') : x.pull ? 'hands/put-cart' : 'hands/put', g), { is: 'put', uses: g }); }
-    for (const what of TOOLS) { if (has(p, what)) { if (filled(x) + ROOM.tool <= (x.room ?? 1e9)) give('hands/tool-put', x.id, { at: x.id, what }, 8, say('hands/tool-put', what)); if (betterIn(p, x, what)) give('hands/tool-take', x.id, { at: x.id, i: bestIn(x, what) }, 7, say('hands/tool-swap', what)); } else { const i = bestIn(x, what); if (i >= 0) give('hands/tool-take', x.id, { at: x.id, i }, 7, say('hands/tool-take', what)); } }
+    if (!(x.id === store || ((x.kind === 'life/store' || x.kind === 'trade/pile' || x.pull) && theirs(p, x)))) continue;
+    for (const g of GOODS) { const n = Math.min((p.load[g] ?? 0) + (cart?.holds?.[g] ?? 0), fitsIn(x, g)); if (n > 0) give('hands/put', x.id, { at: x.id, what: g, n }, 3, say(x.kind === 'life/store' ? (x.n.basket ? 'hands/put-basket' : 'hands/put-store') : x.kind === 'trade/pile' ? 'hands/put-pile' : x.pull ? 'hands/put-cart' : 'hands/put', g), { is: 'put', uses: g }); }
+    for (const what of TOOLS) { if (has(p, what)) { if (toolFits(x)) give('hands/tool-put', x.id, { at: x.id, what }, 8, say('hands/tool-put', what)); if (betterIn(p, x, what)) give('hands/tool-take', x.id, { at: x.id, i: bestIn(x, what) }, 7, say('hands/tool-swap', what)); } else { const i = bestIn(x, what); if (i >= 0) give('hands/tool-take', x.id, { at: x.id, i }, 7, say('hands/tool-take', what)); } }
   }
   for (const g of kinds(p.load).sort((a, b) => p.load[b]! * SIZE[b] - p.load[a]! * SIZE[a])) give('hands/put', c, { at: null, what: g, n: p.load[g] }, 10, say('hands/lay', g), { is: 'lay' }); // what frees most room first
   if (isDark(w.t) && !w.rules.homes) {
@@ -391,7 +391,7 @@ function next(w: World, p: Person): Plan | null {
   if (p.pulls) { const x = w.things[p.pulls]; const l = stow({ ...h, stores: stores.filter((s) => reach(w, land, c, s.at, 'cart')) }, both(x), c); return plan('hands/cart', [...l, { do: 'unhitch' }]); }
   if (h.across) return plan('hands/home-again', [...(borne(p.load) > 1 && !others.river.dry(w, land, c, h.across.at) ? [{ do: 'act', act: { kind: 'hands/down', on: c, need: 0, own: 1, data: 1 } } as const] : []), { do: 'go', to: h.across.at }]);
   if (kept && grown && !dark) for (const x of thingsOf(w, land, 'hands/cart')) {
-    if (x.town !== mine || x.trip || x.puller || !x.holds || !loads(x.holds) || !ours(x.at) || !usable(w, land, c, x.at)) continue; if (steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25) || peopleOf(w, mine).some((q) => q.plan?.slot === `hands/cart-${x.id}`)) continue; // somebody is loading it, or fetching it
+    if (x.town !== mine || x.trip || x.puller || !x.holds || !loads(x.holds) || others.trade.onTrip(w, x) || !ours(x.at) || !usable(w, land, c, x.at)) continue; if (steered(w).some((q) => q.land === land && apart2(placeOf(w, q), x.at) <= 25) || peopleOf(w, mine).some((q) => q.plan?.slot === `hands/cart-${x.id}`)) continue; // somebody is loading it, or fetching it
     const l = stow({ ...h, stores: stores.filter((s) => reach(w, land, x.at, s.at, 'cart')) }, both(x), x.at); if (l.length) return plan('hands/cart', [{ do: 'go', to: x.at }, { do: 'hitch', at: x.id }, ...l, { do: 'unhitch' }], `hands/cart-${x.id}`);
   }
   if (p.load.meat) { const l = toFire(w, p, h, 100); if (l) return plan('hands/cook', l); }

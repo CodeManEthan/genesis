@@ -56,7 +56,7 @@ function walled(w: World, land: LandId, c: Cell, lot: Lot): No | null {
   return null;
 }
 const isFire = (x: Thing): boolean => x.kind === 'hands/fire' || (x.kind === 'homes/site' && x.n.what === 'fire' && !isDown(x));
-const PASSED: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolves/wolf', 'boar/boar']; const passes = (x: Thing): boolean => PASSED.includes(x.kind) || isGone(x); // what lies loose or walks off is in nobody's way
+const PASSED: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolves/wolf', 'boar/boar', 'trade/pile']; const passes = (x: Thing): boolean => PASSED.includes(x.kind) || isGone(x); // what lies loose or walks off is in nobody's way, and a city's pile goes elsewhere
 /** The same for something small, that people walk round and nobody is shut in by: a dry cell of its own, a step from whatever else stands there and off every way and doorstep. */
 function small(w: World, land: LandId, c: Cell, lot: Lot, fire: boolean): No | null {
   if (!'.w'.includes(gridOf(w, land).ground[c]) || !opens(w, land, c, lot)) return 'open'; const { felled, survey } = w.lands[land]; if (landOf(w, land).at.get(c)?.some((id) => !felled.includes(id))) return 'trees';

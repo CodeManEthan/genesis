@@ -8,6 +8,8 @@ import { isRoof } from '../../building.ts';
 import { offers as others } from '../../offers.ts';
 import { canHurt, hungerTo, seen } from '../../closed.ts';
 import { firstLooks, nameFor, text } from './words.ts';
+/** Whose loads they may eat from: `tables`, but for a cart that is on a trip. */
+const eatsFrom = (w: World, p: Person): Goods[] => tables(w, p, (x) => others.trade.onTrip(w, x));
 
 /** `comes`: the day somebody joins whoever is left, -1 for none. `first`: the two of the beginning, home and camp; `pile`: the second one's store.
  * `down`: who cannot walk, as last looked at: nobody has to go through everybody to know. */
@@ -62,8 +64,8 @@ function meals(w: World, land: LandId, who: readonly Person[]): Effect[] {
   const s = sliceOf(w); const other = !s.pile || met(w) ? null : [w.things[storeOf(w, s.first[1])]?.holds, w.things[storeOf(w, s.first[0])]?.holds]; // where each had a store of their own, neither eats from the other's before they have met
   const at = (p: Person): Goods[] => {
     let l: Goods[];
-    if (p.trip) l = tables(w, p); // the arms of the others too, so no two have the same
-    else { const key = `${placeOf(w, p)}|${p.stays}|${p.town}`; let had = spots.get(key); if (!had) spots.set(key, had = tables(w, p).slice(0, -1)); l = [...had, p.load]; }
+    if (p.trip) l = eatsFrom(w, p); // the arms of the others too, so no two have the same
+    else { const key = `${placeOf(w, p)}|${p.stays}|${p.town}`; let had = spots.get(key); if (!had) spots.set(key, had = eatsFrom(w, p).slice(0, -1)); l = [...had, p.load]; }
     const not = other?.[s.first.indexOf(p.id)]; return not ? l.filter((g) => g !== not) : l;
   };
   const rest = (g: Goods): Goods => { let r = left.get(g); if (!r) left.set(g, r = { ...g }); return r; };
@@ -98,7 +100,7 @@ function besideFire(w: World, land: LandId, at: Cell, from: Cell): Cell { let be
 const carry = (w: World, p: Person, to: Cell | null): Act => { const c = placeOf(w, p); return { kind: 'life/carry', on: c, need: to === null ? 40 : Math.ceil(cost(w, p.land, c, to) / 50) + 40, data: num(p.id), own: 1 }; };
 /** What somebody who is down needs from the others: to be fetched, or, where they cannot be or lie well already, a bite. */
 function needs(w: World, p: Person): Cell | 'food' | null {
-  if (!warmBy(w, p.land, placeOf(w, p))) { const to = bedFor(w, p); if (to) return to.at; } return p.ate < dayOf(w.t) && !tables(w, p).some((g) => feeds(g)) ? 'food' : null;
+  if (!warmBy(w, p.land, placeOf(w, p))) { const to = bedFor(w, p); if (to) return to.at; } return p.ate < dayOf(w.t) && !eatsFrom(w, p).some((g) => feeds(g)) ? 'food' : null;
 }
 /** One for each: is somebody who can still walk on the way already? */
 const taken = (w: World, land: LandId, slot: string): boolean => peopleIn(w, land).some((q) => q.plan?.slot === slot);

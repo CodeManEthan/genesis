@@ -1,5 +1,5 @@
 /* The forge and what is made at it, and how many of each tool a town keeps. */
-import { apart2, filled, isGrown, peopleOf, placeOf, sideOf, storesOf, thingsOf } from '../../core.ts';
+import { apart2, isGrown, peopleOf, placeOf, sideOf, storesOf, thingsOf, toolFits } from '../../core.ts';
 import { BUILDS, KEEP, builtOf, isDown } from '../../building.ts';
 import { has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
@@ -77,7 +77,7 @@ export function oneEach(w: World, l: readonly Person[]): Effect[] {
   return out;
 }
 /** Does one tool more go into this store? */
-export const fits = (x: Thing): boolean => filled(x) + ROOM.tool <= (x.room ?? 1e9);
+export const fits = (x: Thing): boolean => toolFits(x);
 /** Somebody is set to toolmaking and makes nothing just now: why. The first reason that holds. `food`: the next morning's food is still missing. */
 export function idle(w: World, p: Person, food: boolean): string | null {
   if (p.aim !== 'smith' || !isGrown(w, p)) return null; const town = p.stays ?? p.town; const is = isSmith(w, p); if (food) return 'food'; const l = forgesOf(w, town); if (is && !l.length) return 'forge';

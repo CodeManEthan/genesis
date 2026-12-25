@@ -276,6 +276,7 @@ export interface Part {
   next?(w: World, who: Person): Plan | null; // somebody unsteered has nothing to do. Asked in NEXT order
   tick?(w: World, land: LandId): Effect[]; // every tick, near lands only
   hour?(w: World, land: LandId, near: boolean): Effect[]; // every hour, every land
+  over?(w: World, land: LandId): Effect[]; // once more when every part has had its `hour`, for what has next to nothing to do: it does not count as a piece of the hour's end, so a far land goes through it at the pace it had
   dawn?(w: World, land: LandId): Effect[]; // at 6 every morning, before that hour's `hour`
   meets?(w: World, a: Squad, b: Squad, ticks: number): Effect[]; // two squads within reach of each other, one of them ordered to `meet`: once a second near, once an hour far
   goal?(w: World): Goal | null; // the story's next step, if it is this part's. Asked in STORY order

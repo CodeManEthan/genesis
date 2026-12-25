@@ -314,8 +314,11 @@ const POCKET = 16;
 export const hasLoad = (g: Goods): boolean => { for (const k in g) if (g[k as Good]! > (k === 'seed' ? POCKET : 0)) return true; return false; };
 /** The same for a store or a cart, with the tools in it. */
 export const filled = (x: Thing): number => fills(x.holds ?? {}) + (x.tools?.length ?? 0) * ROOM.tool;
-/** How many pieces of it still go into a store, a cart or a barrel. */
-export const fitsIn = (x: Thing, what: Good): number => (x.room === undefined ? 1e9 : Math.max(0, Math.floor((x.room - filled(x)) / SIZE[what])));
+/** How many pieces of it still go into a store, a cart or a barrel. A thing with `n.halves` keeps half of its room for gold, and gold has no more of it. */
+export const fitsIn = (x: Thing, what: Good): number => (x.room === undefined ? 1e9 : Math.max(0, Math.floor((x.n.halves ? halfOf(x, what === 'gold') : x.room - filled(x)) / SIZE[what])));
+const halfOf = (x: Thing, gold: boolean): number => { const g = (x.holds?.gold ?? 0) * SIZE.gold; return x.room! / 2 - (gold ? g : filled(x) - g); };
+/** Does a tool still go into it? */
+export const toolFits = (x: Thing): boolean => x.room === undefined || ROOM.tool <= (x.n.halves ? halfOf(x, false) : x.room - filled(x));
 /** The room somebody has on themselves, in pieces of wood: see `ROOM`. Water goes by hand, or with a yoke. Pulling takes both hands, so only a backpack still counts. */
 export const bears = (w: World, p: Person, what?: Good): number => (!isGrown(w, p) ? (what === 'water' ? ROOM.hands : ROOM.child) : p.back === 'pack' && what !== 'water' ? ROOM.pack : p.pulls ? 0 : what === 'water' ? (p.back === 'yoke' ? ROOM.yoke : ROOM.hands) : p.hand === 'sack' ? ROOM.sack : ROOM.hands);
 /** How many pieces of it still fit on them, with what they have. `empty`: with nothing else on them. */
@@ -381,11 +384,11 @@ function spill(w: World, p: Person): void {
 export const still = (w: World, p: Person): boolean => p.trip !== null && w.away !== null && w.trips[p.trip]?.waits === 1 && w.t > firstDawn(w.away);
 const firstDawn = (t: Tick): Tick => (dayOf(t) + 1) * DAY - HOUR;
 /** Whose loads somebody may eat from where they are, first to last: a store within 14 cells on this bank (of the town they stay in, of their own, of any other; of each the nearest),
- * what their trip has standing or rolling, whatever of theirs or of nobody's is right beside them, their own arms, the arms of the others on their trip. */
-export function tables(w: World, p: Person): Goods[] {
+ * what their trip has standing or rolling, whatever of theirs or of nobody's is right beside them, their own arms, the arms of the others on their trip. Never a city's pile, nor what `not` says. */
+export function tables(w: World, p: Person, not?: (x: Thing) => boolean): Goods[] {
   const c = placeOf(w, p); const side = sideOf(w, p.land, c); const by = (at: Cell) => apart2(at, c) <= 196 && sideOf(w, p.land, at) === side; const mine = p.stays ?? p.town;
   const stores: Thing[] = []; const trips: Goods[] = []; const beside: Goods[] = [];
-  for (const x of thingsOf(w, p.land)) { if (!x.holds || !feeds(x.holds)) continue; const at = whereIs(w, x);
+  for (const x of thingsOf(w, p.land)) { if (!x.holds || x.kind === 'trade/pile' || !feeds(x.holds) || not?.(x)) continue; const at = whereIs(w, x);
     if (x.kind === 'life/store') { if (by(at)) stores.push(x); }
     else if (p.trip && x.trip === p.trip) { if (by(at)) trips.push(x.holds); }
     else if (!x.trip && (!x.town || x.town === mine || x.town === p.town) && apart2(at, c) <= 5 && by(at)) beside.push(x.holds); }
@@ -914,7 +917,7 @@ function ends(w: World, l: LandId, isNear: boolean, bag: Bag): void {
       for (const p of peopleIn(w, l)) { if (still(w, p)) continue; p.today = {}; if (p.plan?.steps[0]?.do === 'sleep') { p.plan.steps.shift(); p.plan.gone = 0; p.plan.start = cellOf(p.u, p.v); stir(w, p); } } // everybody wakes
     }
   } else if (q[k - 1]) apply(w, q[k - 1].name, q[k - 1].hour!(w, l, isNear), bag);
-  if (k < q.length) { d.due = at; d.ends = k + 1; } else { d.turn = 0; d.ends = 0; unsought(w, l); } w.t = now;
+  if (k < q.length) { d.due = at; d.ends = k + 1; } else { for (const x of bag.parts) if (x.over) apply(w, x.name, x.over(w, l), bag); d.turn = 0; d.ends = 0; unsought(w, l); } w.t = now;
 }
 /** A far land that is still living its last hour finishes it now. */
 function whole(w: World, l: LandId, bag: Bag): void { if (w.lands[l].due >= 0) close(w, l, w.lands[l].due, false, bag); }
