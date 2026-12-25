@@ -2126,6 +2126,8 @@ Versions of `jobs`, `traits` and `lead`: 3. The rules are in `parts/jobs.md`, `p
 - **The work for now stays until the player sets something.** It is not dealt out anew each morning: people would learn a little of everything. Somebody at level 5 in a trade is given that trade; the others get what the town is most short of.
 - **`SPEED` is multiplied before rounding.** So half the speed is half the points over a day and not half of a number that was rounded already, and with 100 nothing changes.
 - **Mending a rough house takes a builder by profession.** Level 5 alone does not do it, as it does not make a sound house either.
+- **Nobody small has a profession.** A child in an older save who was good at something keeps level 5 in it, and is set to nothing. That they could have one is not told before they are grown.
+- **What is lost below level 6 is said too.** Whoever is at level 5 and on the way to 6 reads that some of it is lost, as no level drops.
 - **The reason why somebody is not at their work is looked up when the card is open and never kept.** It cannot be out of date, and it takes no room in the save.
 
 ### Rows that changed

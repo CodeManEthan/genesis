@@ -232,6 +232,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `river/four-at-it` | why not | Four are at it already. | Enough people here |
 | `river/needs-stone` | why not | Stone by the narrows: {has} of {need}. | {has} of {need} stone here |
 | `river/needs-master` | why not | It takes a master builder. | For master builders |
+| `river/needs-master++` | longer why not |  | Needs a builder at level 10 |
 | `river/on-it` | why not | Somebody is on it. | Somebody is on it |
 | `river/tying` | line | Tying the raft | Building the raft |
 | `river/building` | line | Building the bridge | Building the bridge |
@@ -622,7 +623,7 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `boar/begun` | line | The fence goes on from both ends to the middle. From behind it he can be left alone. | Go on with the fence round the boar, from both ends to the middle. |
 | `boar/seen` | line | {name} sees a boar in the berries. The torn ground is his. On the grass nobody comes to harm. | {name} sees a boar in the berries. The dug-up ground is his: he runs at whoever steps on it. |
 | `boar/ran-into` | line | The boar ran into {name}: {n} health. | The boar ran into {name}: {n} health. |
-| `boar/turned` | line | The boar ran at {name}, and a good hunter turned him aside. | The boar ran at {name}, and a good hunter turned him away. |
+| `boar/turned` | line | The boar ran at {name}, and a good hunter turned him aside. | The boar ran at {name}, and somebody good at hunting turned him away. |
 | `boar/charged` | line | The boar ran into them on his ground. | The boar ran into them on his ground. |
 | `boar/fenced` | line | {name} has set the last hurdle. The bushes on this side of it are free. | {name} put up the last piece of the fence. The bushes on this side are free. |
 | `boar/dead` | line | The boar is dead. {name} was there, and there is meat and a hide. | The boar is dead. {name} was there. There is raw meat and leather. |
@@ -767,6 +768,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `jobs/best-hunter` | line |  | For master hunters |
 | `jobs/best-fisher` | why not |  | For master fishers |
 | `jobs/best-builder` | why not |  | For master builders |
+| `jobs/best-forager++` | longer why not |  | Needs a farmer at level 10 |
+| `jobs/best-hunter++` | longer why not |  | Needs a hunter at level 10 |
+| `jobs/best-fisher++` | longer why not |  | Needs a fisher at level 10 |
+| `jobs/best-builder++` | longer why not |  | Needs a builder at level 10 |
 | `jobs/level-forager` | why not |  | Needs level 5 in farming |
 | `jobs/level-hunter` | why not |  | Needs level 5 in hunting |
 | `jobs/level-fisher` | why not |  | Needs level 5 in fishing |
@@ -827,10 +832,10 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `family/gather` | line |  | Help gather |
 | `family/bring` | line |  | Bring {n} {what} |
 | `family/bring-more` | line |  | {had} of {n} {what} |
-| `family/wants-builder` | line |  | {name} is a builder and wants {n} wood. Then they come along. |
-| `family/wants-hunter` | line |  | {name} is a hunter and wants {n} meat, raw or cooked. Then they come along. |
-| `family/wants-fisher` | line |  | {name} is a fisher and wants {n} fish. Then they come along. |
-| `family/wants-forager` | line |  | {name} is a farmer and wants {n} {what}. Then they come along. |
+| `family/wants-builder` | line |  | {name} is good at building and wants {n} wood. Then they come along. |
+| `family/wants-hunter` | line |  | {name} is good at hunting and wants {n} meat, raw or cooked. Then they come along. |
+| `family/wants-fisher` | line |  | {name} is good at fishing and wants {n} fish. Then they come along. |
+| `family/wants-forager` | line |  | {name} is good at farming and wants {n} {what}. Then they come along. |
 | `family/needs-food` | line |  | Needs more food stored for a child |
 | `family/to-camp` | line |  | Walking to the camp |
 | `family/along` | line |  | Going along with {name} |
