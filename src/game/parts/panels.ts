@@ -24,5 +24,6 @@ import { panels as chiefs } from './chiefs/panel.tsx';
 import { panels as lands } from './lands/panel.tsx';
 import { panels as trips } from './trips/panel.tsx';
 import { panels as deer } from './deer/panel.tsx';
+import { panels as iron } from './iron/panel.tsx';
 
-export const PANELS: readonly Panel[] = [life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer].flat();
+export const PANELS: readonly Panel[] = [life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer, iron].flat();

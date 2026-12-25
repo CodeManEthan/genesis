@@ -1,6 +1,6 @@
 /* What somebody has with them, and where they stand to make something: said once, so that every part asks for the same and in the same words.
- * Besides the load: one thing in the hand; axe, spear and bow at the belt, one of each; one thing on the back. Everything else is load, or lies somewhere. */
-import { FEEDS, GOODS, HIGH, WIDE, type Act, type Cell, type Effect, type Good, type Goods, type Person, type Say, type Step, type Tool, type World } from './types.ts';
+ * Besides the load: one thing in the hand; the tools at the belt, one of each; one thing on the back. Everything else is load, or lies somewhere. */
+import { FEEDS, GOODS, HIGH, WIDE, type Act, type Cell, type Effect, type Good, type Goods, type Person, type Rank, type Say, type Step, type Tool, type World } from './types.ts';
 import { offers as ask } from './offers.ts';
 import { apart2, bears, borne, holdsYet, loads, modeOf, openAt, placeOf, reach, sideOf, thingsOf } from './core.ts';
 
@@ -20,7 +20,7 @@ export const wields = (w: World, p: Person, what: Tool): boolean => has(p, what)
 /** Whoever nobody steers and has to fight with full arms lets go of it all first, where they stand. Nobody does it for want of room: felling and gathering wait until the arms are free. */
 export const frees = (w: World, p: Person): Effect[] => (p.by || !full(w, p) ? [] : [...GOODS.filter((k) => p.load[k]).map((what) => ({ do: 'goods', at: p.id, what, n: -p.load[what]! }) as const), { do: 'thing', kind: 'hands/heap', land: p.land, at: placeOf(w, p), more: { town: p.stays ?? p.town, ...(p.trip ? { trip: p.trip } : {}), holds: { ...p.load } } }]);
 /** A new tool, or one from the ground or a store: into a free hand, else on the belt, so that a torch goes on burning. `made`: what is left of it; without it, it is of stone and new. */
-export function takes(p: Person, what: Tool, made?: { level: 1 | 2; left: number }): Effect {
+export function takes(p: Person, what: Tool, made?: { level: Rank; left: number }): Effect {
   const kit = { ...p.kit }; delete kit[what]; if (made) kit[what] = { level: made.level, left: made.left };
   return { do: 'person', who: p.id, set: { ...(p.hand === null ? { hand: what } : { belt: [...(p.belt ?? []).filter((x) => x !== what), what] }), ...(made || p.kit?.[what] ? { kit } : {}) } };
 }

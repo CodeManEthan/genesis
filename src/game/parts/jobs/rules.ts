@@ -260,7 +260,7 @@ function gives(w: World, p: Person, got: readonly (readonly [Good, number])[]): 
 function done(w: World, p: Person, act: Act): Effect[] {
   const land = p.land; const c = placeOf(w, p); if (!ready(w, p, act)) return [];
   switch (act.kind) {
-    case 'jobs/line': { const x = at(w, p, act, 'jobs/reach', HAND)!; const n = Number(x.n.taken) + 1; return [{ do: 'set', id: x.id, set: { n: { left: left(x) - 1, taken: n % 4 } } }, ...gives(w, p, n % 4 ? [['fish', 1]] : [['fish', 1], ['oil', 1]])]; }
+    case 'jobs/line': { const x = at(w, p, act, 'jobs/reach', HAND)!; const n = Number(x.n.taken) + 1; return [{ do: 'set', id: x.id, set: { n: { left: left(x) - 1, taken: n % 4 } } }, ...gives(w, p, n % 4 ? [['fish', 1]] : [['fish', 1], ['oil', 1]]), ...others.hands.wears(w, p, 'rod')]; }
     case 'jobs/snare': { const x = at(w, p, act, 'jobs/run', HAND)!; const n = Number(x.n.taken) + 1; return [{ do: 'set', id: x.id, set: { n: { left: left(x) - SNARE.load, taken: n % 2 } } }, ...gives(w, p, n % 2 ? [['meat', 1]] : [['meat', 1], ['hide', 1]])]; }
     case 'jobs/mend': { const x = rough(w, p, act)!; return [{ do: 'ask', k: MENDS[x.kind]!.ask, d: x.id }]; }
     case 'jobs/row': {

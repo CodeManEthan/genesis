@@ -72,7 +72,7 @@ const after = (seed) => {
 };
 
 /* ---- what is made anywhere ---- */
-const RICH = { wood: 40, hide: 6, stone: 8, withies: 12 }; const MADE = { 'hands/fire': 'hands/fire', 'hands/plant': 'hands/sapling', 'night/post': 'night/post', 'homes/mark': 'homes/site', 'jobs/well': 'jobs/well', 'jobs/longhouse': 'jobs/longhouse' }; const HOLDS = { 'hands/axe': (q) => G.has(q, 'axe'), 'hands/spear': (q) => G.has(q, 'spear'), 'jobs/bow': (q) => G.has(q, 'bow'), 'hands/sack': (q) => q.hand === 'sack', 'hands/pack': (q) => q.back === 'pack', 'work/yoke': (q) => q.back === 'yoke', 'night/torch': (q) => q.hand === 'torch', 'night/sticks': (q) => q.hand === 'torch' };
+const RICH = { wood: 40, hide: 6, stone: 8, withies: 12 }; const MADE = { 'hands/fire': 'hands/fire', 'hands/plant': 'hands/sapling', 'night/post': 'night/post', 'homes/mark': 'homes/site', 'jobs/well': 'jobs/well', 'jobs/longhouse': 'jobs/longhouse' }; const HOLDS = { 'hands/axe': (q) => G.has(q, 'axe'), 'hands/spear': (q) => G.has(q, 'spear'), 'hands/pickaxe': (q) => G.has(q, 'pickaxe'), 'hands/mallet': (q) => G.has(q, 'mallet'), 'jobs/bow': (q) => G.has(q, 'bow'), 'hands/sack': (q) => q.hand === 'sack', 'hands/pack': (q) => q.back === 'pack', 'work/yoke': (q) => q.back === 'yoke', 'night/torch': (q) => q.hand === 'torch', 'night/sticks': (q) => q.hand === 'torch' };
 /** A mark is one kind for all that can be marked: which of them. */
 const what = (o) => (o.act.kind === 'homes/mark' ? o.give.d.what : null); const isIt = ([kind, w]) => (o) => o.act.kind === kind && what(o) === w && !!o.make;
 /** Somebody with everything beside them, who can do all of it that belongs to one trade. Nobody is a master in two. */

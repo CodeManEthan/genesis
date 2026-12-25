@@ -1,5 +1,5 @@
 import { GOODS } from '../../types.ts';
-import { AXE, FLAME, FLOOR, LOGS, SPEAR, icon, moved } from '../../page/icon.ts';
+import { AXE, FLAME, FLOOR, HAMMER, LOGS, PICK, SPEAR, STONED, icon, moved } from '../../page/icon.ts';
 import type { Icons } from '../../page/types.ts';
 import { saplingPic } from './art.ts';
 import { firePic } from './paint.ts';
@@ -28,7 +28,7 @@ export const icons: Icons = {
   ...Object.fromEntries(GOODS.flatMap((g) => [[`hands/lift ${g}`, moved(g, 'up')], [`hands/put ${g}`, moved(g, 'down', FLOOR)]])),
   'hands/lift': icon('lift', ['', '', '', '', '', '', '', '', '', '', '', ...HAND.slice(1)]), 'hands/put': icon('put', HAND, FLOOR), 'hands/down': icon('down', FLOOR, LAY, ['.....zz', '.....zyyz'.slice(0, 9), '....zyyz', '..zzzyyzzz', '..zyyyyyyz', '...zyyyyz', '....zyyz', '.....zz']),
   'hands/forage': icon('forage', BUSH), 'hands/fell': icon('fell', AXE), 'hands/fire': icon('fire', FLAME, PIT), 'hands/relight': icon('relight', FLAME, LOGS), 'hands/clear': icon('clear', ROAD),
-  'hands/spear': icon('spear', SPEAR), 'hands/hunt': icon('hunt', DEER), 'hands/sack': icon('sack', SACK), 'hands/pack': icon('pack', PACK), 'hands/axe': icon('axe', AXE, ['', '', '', '', '', '', '', '', '', '', '.........LLL', '........LssSS', '........LsSSx', '.........xxx']), 'hands/break': icon('break', SNAP), 'hands/stone': icon('stone', STONE), 'hands/plant': icon('plant', SHOOT, EARTH), 'hands/cook': icon('cook', EMBERS, ROASTED), 'hands/fire-away': icon('fire-away', PIT, ['', '', '', '..rr......rr', '..rrr....rrr', '...rrr..rrr', '....rrrrrr', '.....rrrr', '....rrrrrr', '...rrr..rrr', '..rrr....rrr', '..rr......rr']),
+  'hands/spear': icon('spear', SPEAR), 'hands/hunt': icon('hunt', DEER), 'hands/sack': icon('sack', SACK), 'hands/pack': icon('pack', PACK), 'hands/axe': icon('axe', AXE, STONED), 'hands/pickaxe': icon('pickaxe', PICK, STONED), 'hands/mallet': icon('mallet', HAMMER, STONED), 'hands/break': icon('break', SNAP), 'hands/stone': icon('stone', STONE), 'hands/plant': icon('plant', SHOOT, EARTH), 'hands/cook': icon('cook', EMBERS, ROASTED), 'hands/fire-away': icon('fire-away', PIT, ['', '', '', '..rr......rr', '..rrr....rrr', '...rrr..rrr', '....rrrrrr', '.....rrrr', '....rrrrrr', '...rrr..rrr', '..rrr....rrr', '..rr......rr']),
   'hands/tool-put': icon('tool-put', AXE.slice(0, 10), STORED, SINK), 'hands/tool-take': icon('tool-take', AXE.slice(0, 10), STORED, RISE),
   'hands/hitch': icon('hitch', LOW, GO), 'hands/unhitch': icon('unhitch', LOW, HALT), 'hands/rest': icon('rest', BED), 'hands/take-up': icon('take-up', HAND, ['', '', '', '', '', '', '', '', '', '...........LL', '..........LsS', '.kkkkkkkkkpS', 'kwwwwwwwwwk', '.kkkkkkkkk']),
   'hands/fire here': firePic('large', 0, false), 'hands/plant here': saplingPic(0, 0),

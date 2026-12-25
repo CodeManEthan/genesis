@@ -1,9 +1,9 @@
 /* What is in something, how full it is, and what is left of a tool: the same few rows on the card of a person, a basket, a store and a cart. */
 import type { ReactNode } from 'react';
 import { borne, filled } from '../core.ts';
-import { SIZE, type Goods, type Made, type Offer, type Thing, type Tool } from '../types.ts';
+import { SIZE, type Goods, type Made, type Offer, type Rank, type Thing, type Tool } from '../types.ts';
 import type { PanelProps } from './types.ts';
-import { holdings } from './words.ts';
+import { holdings, plain } from './words.ts';
 
 export const Row = ({ is, children }: { is: string; children: ReactNode }) => <div><dt>{is}</dt><dd>{children}</dd></div>;
 /** 'Room for 3 wood or 12 sticks': what still fits, in what is carried most. */
@@ -14,10 +14,10 @@ export function roomWords(free: number): string {
 export const Full = ({ has, room }: { has: number; room: number }) => { const k = room > 0 ? Math.min(1, has / room) : 1; return <><span className={`gl-fill${room - has < SIZE.withies ? ' full' : ''}`} aria-hidden="true"><i style={{ width: `${Math.round(k * 100)}%` }} /></span><span>{roomWords(room - has)}</span></>; };
 export const Holding = ({ is, of, room }: { is: string; of: Goods; room: number }) => <><Row is={is}>{holdings(of) || 'nothing'}</Row>{room > 0 && <Row is="How full"><Full has={borne(of)} room={room} /></Row>}</>;
 
-const USES: Partial<Record<Tool, readonly [one: string, more: string]>> = { axe: ['tree', 'trees'], spear: ['hunt', 'hunts'] };
+const USES: Partial<Record<Tool, readonly [one: string, more: string]>> = { axe: ['tree', 'trees'], spear: ['hunt', 'hunts'], pickaxe: ['load', 'loads'], mallet: ['piece', 'pieces'], rod: ['catch', 'catches'] };
 /** 'Stone axe: 7 trees left'. */
-export function toolLine(what: Tool, made: { level: 1 | 2; left: number } | null): string {
-  const u = USES[what]; const name = `${u && made ? (made.level === 2 ? 'Iron ' : 'Stone ') : ''}${what}`.replace(/^./, (c) => c.toUpperCase()); return u && made ? `${name}: ${made.left} ${made.left === 1 ? u[0] : u[1]} left` : name;
+export function toolLine(what: Tool, made: { level: Rank; left: number } | null): string {
+  const u = USES[what]; const name = `${u && made ? (what === 'rod' ? '' : made.level > 1 ? 'Iron ' : 'Stone ') : ''}${plain(what)}`.replace(/^./, (c) => c.toUpperCase()); return u && made ? `${name}: ${made.left} ${made.left === 1 ? u[0] : u[1]} left` : name;
 }
 /** What lies in a basket, a store or a cart: the goods, how full it is, and each tool, with a button for whoever stands beside it. */
 export function Inside({ x, offers, give, words }: { x: Thing } & Pick<PanelProps, 'offers' | 'give' | 'words'>) {

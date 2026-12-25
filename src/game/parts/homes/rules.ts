@@ -7,7 +7,7 @@ import { apart2, borne, bears, bedded, cellsOf, cost, dayOf, feeds, fitsIn, grid
 import { BUILDS, KEEP, QUARTER, builtOf, isComing, isDown, isLine, perOf, piecesOf, type Built, type Plan0 } from '../../building.ts';
 import { canHurt } from '../../closed.ts';
 import { about, doorOf, wallsOf } from '../../land/house.ts';
-import { goAnd, isCell, standBy } from '../../having.ts';
+import { goAnd, has, isCell, standBy } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { text } from './words.ts';
 import { SAME, barred, dryWay, gatesOf, landOf, lineTo, lotOf, townBy, townsIn, treesAt, wet } from './place.ts';
@@ -240,7 +240,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
     case 'homes/build': {
       const x = siteAt(w, p, act); if (!x || !ready0(w, x)) return []; const b = planOf(x); const n = built(x) + 1; const all = piecesOf(x);
       if (isDown(x)) { if (n < all) return [{ do: 'set', id: x.id, set: { n: { built: n } } }]; const old = Object.hasOwn(w.things, String(x.n.down)) ? w.things[x.n.down as ThingId] : null; return [...(old ? comesDown(w, old, all, Number(x.n.before ?? 0)) : [{ do: 'gone', id: x.id } as const]), ...downTools(w, x, p)]; } // until its last piece is out it is what it was
-      const then: Effect[] = n < all ? [{ do: 'set', id: x.id, set: { room: roomFor(builtOf(x), all - n), n: { built: n } } }] : [{ do: 'gone', id: x.id }, ...stands(w, p, x), ...downTools(w, x, p)]; return perOf(b) ? [{ do: 'pay', at: x.id, cost: { [b.of]: perOf(b) }, then }] : then;
+      const wear = has(p, 'mallet') ? others.hands.wears(w, p, 'mallet') : []; const then: Effect[] = n < all ? [{ do: 'set', id: x.id, set: { room: roomFor(builtOf(x), all - n), n: { built: n } } }] : [{ do: 'gone', id: x.id }, ...stands(w, p, x), ...downTools(w, x, p)]; return [...(perOf(b) ? [{ do: 'pay', at: x.id, cost: { [b.of]: perOf(b) }, then } satisfies Effect] : then), ...wear];
     }
     case 'homes/take-away': {
       const x = typeof act.on === 'string' ? w.things[act.on] : null; if (!x || !AWAY.includes(x.kind) || (x.kind === 'life/store' && !x.n.basket) || x.land !== land || !reachable(w, land, x.at, c, HAND)) return []; return comesDown(w, x, piecesIn(x));

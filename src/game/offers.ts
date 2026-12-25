@@ -2,8 +2,9 @@
  * The parts import this file, so it looks them up when it is asked and never while loading. */
 import type { checkPlan, closedBy, downOf, canGo, lineOf, planEnd, planOn, withPiece } from './parts/homes/plan.ts';
 import type { dryWay, lineTo, lotOf } from './parts/homes/place.ts';
-import type { Act, Say, Cell, Effect, Good, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
+import type { Act, Say, Cell, Effect, Good, Goods, Grade, Job, Kind, LandId, Level, PartName, Person, PersonId, Rank, Step, Survey, Thing, ThingId, Tick, Tool, TownId, TripId, World } from './types.ts';
 import { FEEDS, GOODS, MEAL } from './types.ts';
+import type { ironOffers } from './parts/iron/rules.ts';
 import { apart2, feeds, peopleOf, sideOf, stock, thingsOf, traitLevel } from './core.ts';
 import { PARTS } from './parts/all.ts';
 
@@ -11,7 +12,7 @@ export interface Offers {
   /** Meals a day; have the first two met; the first store of the town they stay in, `NO_STORE` while it has none. What a town has is in all of its stores: `stock`, `storeBy` in the core. */
   life: { eats(w: World, town: TownId): number; met(w: World): boolean; storeOf(w: World, who: PersonId): ThingId; starts(w: World, who: PersonId): readonly [own: Cell, other: Cell] | null }; // starts: where this one of the first two began, and the other; null once they have met. Before that each keeps to their own half
   /** Where stones lie; the planted trees that can be cut, as the survey writes its own, with numbers from 1e6 on; the effects of one use of a tool; what is left of one they have with them, null for one that does not wear; how to come by a tool by themselves, from a store or made of a stick and a stone, null when there is no way now. */
-  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; bushNear(w: World, p: Person): Cell | null; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: 1 | 2 } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; fire(w: World, land: LandId, at: Cell, town: TownId | null, by: PersonId): Effect; cooks(w: World, p: Person): boolean; LEVELS: Record<'axe' | 'spear', Record<1 | 2, { uses: number; speed: number }>> };
+  hands: { stonesOf(w: World, land: LandId): readonly Cell[]; bushNear(w: World, p: Person): Cell | null; trees(w: World, land: LandId): Survey['trees']; wears(w: World, p: Person, tool: Tool): Effect[]; left(p: Person, tool: Tool): { left: number; of: number; level: Rank } | null; arm(w: World, p: Person, tool: Tool): Step[] | null; fire(w: World, land: LandId, at: Cell, town: TownId | null, by: PersonId): Effect; cooks(w: World, p: Person): boolean; LEVELS: Record<Exclude<Tool, 'bow'>, Record<Rank, { uses: number; speed: number }>> };
   /** Ways over that stand; is the way from one cell to the other over a trunk or a bridge, or on one bank all along: a raft is no way to walk, and the shallows are not dry. */
   river: { crossings(w: World, land: LandId): Thing[]; dry(w: World, land: LandId, from: Cell, to: Cell): boolean; by(w: World, land: LandId, from: Cell, to: Cell): Cell[] | null }; // `by`: the cells to go by so that nobody wades, none when the shortest way is dry, null when there is no dry way
   night: { fireBy(w: World, land: LandId, c: Cell): Thing | null; lasts(w: World, who: PersonId, fire: Thing): boolean }; // lit, to sleep by; does it burn until an hour before morning, with the wood that lies near and is put on it
@@ -28,6 +29,8 @@ export interface Offers {
   trips: { crew(w: World, trip: TripId): readonly Person[]; food(w: World, trip: TripId): { has: number; day: number }; weather(w: World, land: LandId, t: Tick): 'fair' | 'rain' | 'wind' | 'cold'; slept(w: World, who: PersonId): { worn: boolean; health: number } | null };
   /** `level`: 1 to 10. `is`: is it their profession, set and at level 5 or more; `profession`: which one, or null. `jobOf`: which work they take first, for whoever hands it out and never for the screen: their profession or what they are to become, else what the town has given them for now. `asked`: did the player set one. */
   jobs: { level(w: World, who: PersonId, job: Job): Level; is(w: World, who: PersonId, job: Job): boolean; profession(w: World, who: PersonId): Job | null; jobOf(w: World, who: PersonId): Job | null; asked(w: World, who: PersonId): boolean; makes(w: World, who: PersonId, kind: Kind): Grade | null }; // makes: null is "cannot"
+  /** The rocks that stand, with the cells to stand on at each; the act that breaks a load off; how many more can be at one now. */
+  iron: typeof ironOffers;
   deer: { nearest(w: World, land: LandId, side: 'h' | 'f', from: Cell): readonly Thing[]; hunt(w: World, p: Person, act: Act): Effect[] }; // what there is to hunt on a bank, the nearest to a cell first; what comes of a hunt that nobody saw
 }
 
@@ -80,6 +83,7 @@ const PLAIN: Offers = {
   },
   jobs: { level: () => 5, is: () => true, profession: () => null, jobOf: () => null, asked: () => false, makes: () => 'sound' },
   deer: { nearest: () => [], hunt: () => [] },
+  iron: { rocks: () => [], places: () => [], breaks: (x) => ({ kind: 'iron/break', on: x.id, need: 600, own: 1 }), room: () => 0, pace: () => 100 },
 };
 
 /** The plain answers with a part's own laid over them, put together once: they are asked for thousands of times a second. */

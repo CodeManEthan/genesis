@@ -1,22 +1,32 @@
 /* Tools of stone and of iron: how often one can be used, and how quick the work goes with it. */
-import type { Effect, Made, Person, Thing, Tool, World } from '../../types.ts';
+import type { Effect, Made, Person, Rank, Thing, Tool, World } from '../../types.ts';
 import { has, loses } from '../../having.ts';
 import { placeOf } from '../../core.ts';
 
 /** The tools that wear out. A bow has no uses to count for now. */
-export type Worn = 'axe' | 'spear';
-/** Level 1 is stone and made by hand, level 2 iron, which nobody makes yet. `uses`: trees or hunts; `speed` in hundredths. */
-export const LEVELS: Record<Worn, Record<1 | 2, { uses: number; speed: number }>> = {
-  axe: { 1: { uses: 10, speed: 100 }, 2: { uses: 40, speed: 150 } },
-  spear: { 1: { uses: 5, speed: 100 }, 2: { uses: 20, speed: 150 } },
+export type Worn = Exclude<Tool, 'bow'>;
+type Row = Record<Rank, { uses: number; speed: number }>;
+const row = (uses: readonly number[], speed: readonly number[]): Row => Object.fromEntries(uses.map((n, i) => [i + 1, { uses: n, speed: speed[i] }])) as Row;
+/* stone, made by hand; then iron, by a blacksmith at level       5    6    7    8    9    10 */
+const CUTS /*  axe, spear and pickaxe, in hundredths */ = [100, 150, 154, 158, 162, 166, 170];
+const EASES /* hammer and fishing pole               */ = [110, 130, 134, 138, 142, 146, 150];
+/** The one table. How often: trees, hunts, loads of iron, pieces built in, loads of fish. There is no fishing pole of stone. */
+export const LEVELS: Record<Worn, Row> = {
+  axe: row([10, 40, 48, 56, 64, 72, 200], CUTS),
+  spear: row([5, 20, 24, 28, 32, 36, 100], CUTS),
+  pickaxe: row([8, 32, 38, 45, 51, 58, 160], CUTS),
+  mallet: row([24, 96, 115, 134, 154, 173, 480], EASES),
+  rod: row([0, 60, 72, 84, 96, 108, 300], EASES),
 };
 /** By number, for acts that name a tool in their `data`. Add at the end only. */
-export const TOOLS: readonly Tool[] = ['axe', 'spear', 'bow'];
+export const TOOLS: readonly Tool[] = ['axe', 'spear', 'bow', 'pickaxe', 'mallet', 'rod'];
+/** What a rank may be: nonsense is stone. */
+export const rankOf = (n: unknown): Rank => (Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 7 ? n as Rank : 1);
 export const isTool = (x: unknown): x is Tool => TOOLS.includes(x as Tool);
 const wearsOut = (x: Tool): x is Worn => x in LEVELS;
 
 /** What is left of a tool they have with them. Null: they have none, or it does not wear. */
-export function left(p: Person, tool: Tool): { left: number; of: number; level: 1 | 2 } | null {
+export function left(p: Person, tool: Tool): { left: number; of: number; level: Rank } | null {
   if (!has(p, tool) || !wearsOut(tool)) return null; const k = p.kit?.[tool]; const level = k?.level ?? 1; const of = LEVELS[tool][level].uses; return { left: k?.left ?? of, of, level };
 }
 /** The tool as it goes into a store. */

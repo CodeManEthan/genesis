@@ -148,15 +148,36 @@ const rest = (seed) => {
 const path = (seed) => { const s = surveyFor(seed); if (s.gap.kind === 'shallows') return { n: 0 }; const p = lived(seed).alone(); SCENES.gap(p, s.places); const t = p.w.t; if (!p.press('hands/clear')) return { bad: 'not offered' }; if (!G.reach(p.w, L, s.places.camp, s.places.home, 'cart')) return { bad: 'a cart does not get home' }; return p.offer('hands/clear') ? { bad: 'offered again' } : { n: 1, ticks: p.w.t - t }; };
 
 /* ---- the beginning: bare hands, sizes, tools, trees, fires, meat ---- */
-const FARE = { wood: 1, withies: 4, stone: 2, food: 1, meat: 1, roast: 1, hide: 1, peat: 1, oil: 1, iron: 1 }; // how many of each take the room of one wood
+/** Each of the three by its own work, down to the last use: so often as the table says, and quicker with a better one. */
+const wearing = (seed) => {
+  const E = G.tools.LEVELS; const p = lived(seed).alone(); const me = () => p.p(p.a); const at = clear(p, surveyFor(seed).places); const go = (c) => p.put(['life', { do: 'move', who: p.a, land: L, at: c }]);
+  const use = { // one use of each, and the ticks it took
+    pickaxe: () => { const x = G.thingsOf(p.w, L, 'iron/rock').find((y) => G.sideOf(p.w, L, y.at) === G.sideOf(p.w, L, at)); p.put(['iron', { do: 'set', id: x.id, set: { n: { left: 8 } } }]); p.set(p.a, { load: {} }); go(x.at - 1); const t = p.w.t; return p.press('iron/break') ? p.w.t - t : 0; },
+    mallet: () => { let x = G.thingsOf(p.w, L, 'homes/site').find((y) => y.n.what === 'store'); if (!x || x.n.built > 8) { if (x) p.put(['homes', { do: 'gone', id: x.id }]); go(at); p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at: at + 1, more: { town: T(p), holds: { wood: 10 }, room: 10, n: { what: 'store', built: 0 } } }]); x = G.thingsOf(p.w, L, 'homes/site').find((y) => y.n.what === 'store'); } const n = x.n.built; const t = p.w.t; p.send(p.offer('homes/build')).run(1); while (p.w.things[x.id].n.built === n && p.w.t - t < 900) p.run(1); const k = p.w.t - t; p.give('world/stop', 0).run(1); return k; },
+    rod: () => { const x = G.thingsOf(p.w, L, 'jobs/reach')[0]; p.put(['jobs', { do: 'set', id: x.id, set: { n: { left: 3, taken: 0 } } }]); p.set(p.a, { load: {} }); go(x.at); const t = p.w.t; return p.press('jobs/line') ? p.w.t - t : 0; },
+  };
+  for (const [what, levels] of [['pickaxe', [1, 2]], ['mallet', [1, 2]], ['rod', [2]]]) {
+    let slow = 0; p.set(p.a, { hand: null, belt: [], kit: {}, health: 10, hunger: 0, worn: false }); p.to(8); slow = use[what](); if (what !== 'pickaxe' && !slow) return { bad: `${what}: nothing done without it` }; if (what === 'pickaxe' && slow) return { bad: 'iron with bare hands' };
+    for (const level of levels) { const all = E[what][level].uses; p.set(p.a, { belt: [what], kit: { [what]: { level, left: all } } }); let n = 0; let first = 0; while (G.has(me(), what) && n < 200) { for (const q of G.peopleOf(p.w)) if (q.id !== p.a) Object.assign(q, { mask: 1, plan: null });  p.set(p.a, { health: 10, hunger: 0, ate: 1e6, worn: false }); if (G.hourOf(p.w.t) > 16) p.to(8); const k = use[what](); if (!k) return { bad: `${what} ${level}: it stopped after ${n}` }; n++; first ||= k; } if (n !== all) return { bad: `${what} of level ${level}: ${n} times and not ${all}` }; if (slow && !(first < slow)) return { bad: `${what} of level ${level}: ${first} ticks, ${slow} without it or with a worse one` }; slow = first; }
+  } return {};
+};
+/** All seven of each go in by the button and come out as they were, and the best one comes first. */
+const grades = (seed) => {
+  const E = G.tools.LEVELS; const p = lived(seed).alone(); const S = p.store(); S.holds = {}; p.put(['life', { do: 'move', who: p.a, land: L, at: S.at }]); const me = () => p.p(p.a);
+  for (const what of ['axe', 'spear', 'pickaxe', 'mallet', 'rod']) {
+    for (let level = what === 'rod' ? 2 : 1; level <= 7; level++) { p.set(p.a, { hand: null, belt: [what], kit: { [what]: { level, left: E[what][level].uses - 1 } } }); if (!p.press('hands/tool-put', (o) => o.give.d.what === what) || G.has(me(), what)) return { bad: `${what} ${level} does not go in` }; }
+    for (let level = 7; level >= (what === 'rod' ? 2 : 1); level--) { p.set(p.a, { hand: null, belt: [], kit: {} }); if (!p.press('hands/tool-take', (o) => o.say.with.what === what)) return { bad: `${what} ${level} does not come out` }; const k = me().kit?.[what]; if (k?.level !== level || k.left !== E[what][level].uses - 1) return { bad: `${what} ${level} came out as ${JSON.stringify(k)}` }; }
+  } return S.tools ? { bad: 'something is left' } : {};
+};
+const FARE = { wood: 1, withies: 4, stone: 2, food: 1, meat: 1, roast: 1, hide: 1, peat: 1, oil: 1, iron: 1 / 2 }; // how many of each take the room of one wood
 /** How much of every good goes into the hands, with a sack, with a backpack; into a cart, a basket and a store: by the steps the buttons send, and never one more. Mixed loads, and seeds in the pocket. */
 const sizes = (seed) => {
   const p = lived(seed).alone(); const c = clear(p, surveyFor(seed).places); p.put(['life', { do: 'move', who: p.a, land: L, at: c }]); const pile = `x${p.w.next}`; p.put(heap(Object.fromEntries(Object.keys(FARE).map((g) => [g, 400])), c)); const me = p.p(p.a);
   const take = (what, n = 99) => { for (let i = 0; i < 9; i++) { const o = p.offer('hands/lift', (x) => x.give.d.at === pile && x.give.d.what === what); if (!o) break; p.give(o.give.k, { ...o.give.d, n: Math.min(o.give.d.n, n) }).run(1); for (let k = 0; k < 50 && p.me.plan; k++) p.run(1); if (n < 99) break; } };
   const bare = () => { for (const g of Object.keys(me.load)) p.put(load(p.a, g, -me.load[g])); }; const bad = [];
-  for (const [on, room] of [[{ hand: null, back: null }, 2], [{ hand: 'sack', back: null }, 5], [{ hand: null, back: 'pack' }, 8]]) { bare(); p.put(gear(p.a, on)); for (const g of Object.keys(FARE)) { bare(); take(g); if (me.load[g] !== room * FARE[g]) bad.push(`${me.load[g]} ${g} with ${JSON.stringify(on)}`); } }
+  for (const [on, room] of [[{ hand: null, back: null }, 2], [{ hand: 'sack', back: null }, 5], [{ hand: null, back: 'pack' }, 8]]) { bare(); p.put(gear(p.a, on)); for (const g of Object.keys(FARE)) { bare(); take(g); if (me.load[g] !== Math.floor(room * FARE[g])) bad.push(`${me.load[g]} ${g} with ${JSON.stringify(on)}`); } }
   bare(); p.put(gear(p.a, { hand: 'sack', back: null })); take('wood', 3); take('withies', 6); take('stone'); if (G.fills(me.load) !== 5 || me.load.stone !== 1) bad.push(`mixed: ${JSON.stringify(me.load)}`); if (p.offer('hands/lift')) bad.push('five in a sack and more is offered');
-  for (const [room, name] of [[24, 'cart'], [16, 'rough cart'], [10, 'basket'], [80, 'store']]) for (const g of ['wood', 'withies', 'stone']) { const id = `x${p.w.next}`; p.put(thing('hands/cart', c + 1, { town: T(p), room, pull: 1, puller: null, holds: {} })); const x = p.w.things[id]; if (G.fitsIn(x, g) !== room * FARE[g]) bad.push(`${G.fitsIn(x, g)} ${g} in a ${name}`); p.put(['hands', { do: 'gone', id }]); }
+  for (const [room, name] of [[24, 'cart'], [16, 'rough cart'], [10, 'basket'], [80, 'store']]) for (const g of ['wood', 'withies', 'stone', 'iron']) { const id = `x${p.w.next}`; p.put(thing('hands/cart', c + 1, { town: T(p), room, pull: 1, puller: null, holds: {} })); const x = p.w.things[id]; if (G.fitsIn(x, g) !== room * FARE[g]) bad.push(`${G.fitsIn(x, g)} ${g} in a ${name}`); p.put(['hands', { do: 'gone', id }]); }
   bare(); p.put(gear(p.a, { hand: null })); p.put(load(p.a, 'seed', 16), load(p.a, 'wood', 2)); if (G.fills(p.p(p.a).load) !== 3 || p.p(p.a).load.wood !== 2 || !G.full(p.w, p.p(p.a))) bad.push('sixteen seeds in a pocket'); return bad.length ? { bad: bad.join(', ') } : { n: 33 };
 };
 /** Sticks off a bush and a stone from the ground with nothing in the hands: as many as fit, and no more. */
@@ -249,6 +270,7 @@ await rows(import.meta.url, [
   ['every offer, sent as the button sends it', 40, buttons, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} pressed`], ['nonsense from a button', 10, nonsense],
   ['a new fire, 26 spots', 40, lit, (l) => `${l.reduce((n, x) => n + (x.first ?? 0), 0)} of ${l.reduce((n, x) => n + (x.n ?? 0), 0)} below or level with whoever lit it`], ['why not, and what comes first with wood in the arms', 40, says],
   ['a backpack in place of a yoke', 10, swap], ['full loads, then a torch or the shaft', 20, spill],
+  ['a pickaxe, a hammer and a fishing pole wear', 6, wearing], ['every grade of a tool, into a store and out', 6, grades],
   ['bare hands: sticks and stones', 60, barehand], ['room: how much of what goes where', 6, sizes], ['tools: an axe for a tree, ten trees, five hunts, iron', 10, tools, (l) => `${l[0].slow} ticks for a tree with stone, ${l[0].quick} with iron`], ['a tree again from its seed', 20, again], ['fires: what they take, whose stay', 20, fires], ['raw meat and a fire', 10, cooks], ['tools in a store', 10, kept], ['a save from before the beginning', 1, older],
   ...['apart', 'together', 'a full basket'].map((k) => [`no room and no store: ${k}`, 24, nowhere(k), (l) => `${l.reduce((n, x) => n + (x.fire ?? 0), 0)} fires in ${l.length * 5} nights`]),
   ...[['an empty basket', {}], ['a basket full of stone', { stone: 20 }]].map(([k, g]) => [`${k} before they have met`, 24, early(g), (l) => `Sticks lie for ${Math.max(...l.map((x) => x.sticks ?? 0))} hours at most, anything else for ${Math.max(...l.map((x) => x.other ?? 0))}`]),

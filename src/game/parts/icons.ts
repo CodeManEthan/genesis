@@ -24,5 +24,6 @@ import { icons as chiefs } from './chiefs/icons.ts';
 import { icons as lands } from './lands/icons.ts';
 import { icons as trips } from './trips/icons.ts';
 import { icons as deer } from './deer/icons.ts';
+import { icons as iron } from './iron/icons.ts';
 
-export const ICONS: Readonly<Icons> = Object.assign({}, life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer);
+export const ICONS: Readonly<Icons> = Object.assign({}, life, hands, river, night, homes, work, lead, boar, wolves, crag, bog, water, tower, carts, meadow, away, food, traits, jobs, family, chiefs, lands, trips, deer, iron);

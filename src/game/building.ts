@@ -44,6 +44,8 @@ export const isDown = (x: Thing): boolean => x.kind === 'homes/site' && !!x.n.do
 export const isLine = (x: Thing): boolean => typeof x.n.cells === 'string' && x.kind.startsWith('homes/');
 /** Is something coming here that people will live by: a house, a store, a shelter? A road, a fence and what is taken down are none. */
 export const isComing = (x: Thing): boolean => x.kind === 'homes/site' && !x.n.down && !BUILDS[builtOf(x)].line;
+/** A rock that has been broken to the last piece: its thing waits there for the day it comes back, and nobody sees it or minds it. */
+export const isGone = (x: Thing): boolean => x.kind === 'iron/rock' && !x.n.left;
 /** What a thing that stands was built as, or null when it is none of these. */
 export function madeOf(x: Thing): Built | null {
   switch (x.kind) {

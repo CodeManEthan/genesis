@@ -1,7 +1,7 @@
 /* Where something may stand, as the land is or with a plan laid over it; how a line runs over the ground; what a fence closes, and where its gates are. */
 import { HIGH, WIDE, type Cell, type Kind, type LandId, type Survey, type Thing, type ThingId, type Town, type World } from '../../types.ts';
 import { apart2, cellsOf, gridOf, heartOf, openAt, sideOf, thingsOf } from '../../core.ts';
-import { BUILDS, builtOf, isComing, isDown, isLine, type Built } from '../../building.ts';
+import { BUILDS, builtOf, isComing, isDown, isGone, isLine, type Built } from '../../building.ts';
 import { about, doorOf, fitsHouse, wallsOf } from '../../land/house.ts';
 import { offers as others } from '../../offers.ts';
 
@@ -56,14 +56,14 @@ function walled(w: World, land: LandId, c: Cell, lot: Lot): No | null {
   return null;
 }
 const isFire = (x: Thing): boolean => x.kind === 'hands/fire' || (x.kind === 'homes/site' && x.n.what === 'fire' && !isDown(x));
-const PASSES: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolves/wolf', 'boar/boar']; // what lies loose or walks off is in nobody's way
+const PASSED: readonly Kind[] = ['hands/heap', 'hands/lying', 'work/yard', 'wolves/wolf', 'boar/boar']; const passes = (x: Thing): boolean => PASSED.includes(x.kind) || isGone(x); // what lies loose or walks off is in nobody's way
 /** The same for something small, that people walk round and nobody is shut in by: a dry cell of its own, a step from whatever else stands there and off every way and doorstep. */
 function small(w: World, land: LandId, c: Cell, lot: Lot, fire: boolean): No | null {
   if (!'.w'.includes(gridOf(w, land).ground[c]) || !opens(w, land, c, lot)) return 'open'; const { felled, survey } = w.lands[land]; if (landOf(w, land).at.get(c)?.some((id) => !felled.includes(id))) return 'trees';
   for (const [k, x] of Object.entries(survey.places)) if (x === c && k !== 'home' && k !== 'camp') return 'way';
   for (const x of lot.things) {
     if (isDown(x)) continue; if (isLine(x)) { if (cellsOf(x).includes(c)) return 'way'; continue; }
-    if (x.way?.cells.includes(c) || (x.door !== undefined && apart2(x.door, c) <= 1)) return 'way'; if (x.pull || PASSES.includes(x.kind)) continue; const d = apart2(x.at, c);
+    if (x.way?.cells.includes(c) || (x.door !== undefined && apart2(x.door, c) <= 1)) return 'way'; if (x.pull || passes(x)) continue; const d = apart2(x.at, c);
     if (d <= (isFire(x) ? 8 + Number(fire) : x.shut ? 5 : 2) || (fire && d <= 16 && isComing(x)) || ((x.beds || (x.kind === 'homes/site' && BUILDS[builtOf(x)].walls)) && hides(x.at, c))) return 'near';
   } // nor right behind a house, where nobody would see it
   return null;
@@ -79,7 +79,7 @@ export function runs(w: World, land: LandId, what: Run, c: Cell, lot: Lot): No |
 }
 function runs0(w: World, land: LandId, what: Run, c: Cell, lot: Lot): No | null {
   const u = c % WIDE; const v = Math.floor(c / WIDE); if (u < 2 || v < 2 || u > WIDE - 3 || v > HIGH - 3) return 'open'; const letter = gridOf(w, land).ground[c]; if ('~:='.includes(letter)) return 'water'; if (!'.w;'.includes(letter)) return 'open'; // marsh is no hindrance: animals cross it, so a fence has to
-  let over = false; let same = false; for (const x of lot.things) { if (isDown(x) || x.pull || PASSES.includes(x.kind) || x.kind === 'deer/deer') continue; if (isLine(x)) { if (cellsOf(x).includes(c)) { if (runOf(x) !== what) over = true; else if (lot.down.has(x.id)) return 'near'; /* it comes down first */ else same = true; } continue; } if (x.at === c || x.door === c || x.shut?.includes(c) || x.way?.cells.includes(c)) return 'near'; }
+  let over = false; let same = false; for (const x of lot.things) { if (isDown(x) || x.pull || passes(x) || x.kind === 'deer/deer') continue; if (isLine(x)) { if (cellsOf(x).includes(c)) { if (runOf(x) !== what) over = true; else if (lot.down.has(x.id)) return 'near'; /* it comes down first */ else same = true; } continue; } if (x.at === c || x.door === c || x.shut?.includes(c) || x.way?.cells.includes(c)) return 'near'; }
   if (Object.values(w.lands[land].survey.places).includes(c)) return 'way'; if (others.boar.minds(w, land, c)) return 'boar'; if (same) return 'same'; if (over) return 'over'; if (!opens(w, land, c, lot)) return 'open'; return what === 'fence' && treesAt(w, land, c).length ? 'trees' : null;
 }
 const goes = (n: No | null): boolean => n === null || n === 'over' || n === 'same';

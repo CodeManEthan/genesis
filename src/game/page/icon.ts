@@ -38,6 +38,10 @@ export { UP, DOWN };
 export const moved = (what: Good, way: 'up' | 'down', into?: readonly string[]): Pic => ({ key: `icon|${way}|${what}|${into ? into.join('') : ''}`, w: SIDE, h: SIDE, ax: 0, ay: 0, draw: (c, x, y) => { if (into) put(c, x, y, into); put(c, x, y + (way === 'up' ? 4 : into ? 1 : 0), SMALL[what]); if (way === 'up') put(c, x + 7, y, UP); else put(c, x + 7, y + 9, DOWN); } });
 export const FLOOR = ['', '', '', '', '', '', '', '', '', '', '', '', '', 'eeeeeeeeeeeee', '.ggggggggggg.'];
 export const AXE = ['........kkkk', '.......kIIIIk', '......kIiiiijk', '......kIiiijkk', '......kIiijkwlk', '......kjjkkwlk', '.......kkwwlk', '........kwlk', '.......kwlk', '......kwlk', '.....kwlk', '....kwlk', '...kwlk', '..kwlk', '..kdk', '...k'];
+export const PICK = ['....kkkkkk', '..kkIIIIiikk', '.kIiikkkkiijk', 'kIikk.kwk.kijk', 'kik..kwlk..kjk', 'kk...kwlk...kk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwdk', '.....kddk', '......kk'];
+export const HAMMER = ['...kkkkkkkk', '..kIIIIIIIik', '..kIiiiiiijk', '..kIiiiiiijk', '..kjjjjjjjjk', '...kkkkkkkk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwlk', '.....kwdk', '......kk'];
+/** A stone beside it: made of that, by hand. */
+export const STONED = ['', '', '', '', '', '', '', '', '', '', '.........LLL', '........LssSS', '........LsSSx', '.........xxx'];
 export const FLAME = ['', '......R', '......RR', '.....RRR..R', '....RRuR.RR', '...RRuuRRRR', '...RuuyuuRR', '..RRuyyyuuR', '..RuuyYyyuR', '..RuyYYYyuR', '...RuyYyuR', '....RRRRR'];
 export const LOGS = ['', '', '', '', '', '', '', '', '', '', '', '.kk........kk', '.kpkkkkkkkkpk', '..kwwwwwwwwk', '.kpkkddddkkpk', '.kk........kk'];
 export const SPEAR = ['.............LL', '............LsS', '...........LssS', '...........psS', '..........kpk', '.........kwk', '........kwk', '.......kwk', '......kwk', '.....kwk', '....kwk', '...kwk', '..kwk', '.kwk', '.kk'];

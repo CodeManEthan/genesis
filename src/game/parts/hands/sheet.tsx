@@ -12,7 +12,7 @@ const holding = (g: Good, n: number, view: 'side' | 'front' | 'back' = 'side'): 
 const Goods = () => <><Shelf of={LOADS.flatMap((g) => [{ name: `1 ${g}`, pic: heapPic({ [g]: 1 }) }, { name: `3 ${g}`, pic: heapPic({ [g]: 3 }) }])} /><Shelf of={LOADS.flatMap((g) => [{ name: `an armful of ${g}`, pic: holding(g, 1) }, { name: `${g}, both arms`, pic: holding(g, 2) }, { name: `${g}, seen from the front`, pic: holding(g, 2, 'front') }])} /></>;
 const Made = () => <Shelf of={[
   ...(['dead', 'embers', 'low', 'large'] as const).map((k) => ({ name: `fire, ${k}`, pic: firePic(k, 0, false) })), { name: 'cart, empty', pic: cartPic(0, 'logs') }, { name: 'cart, wood', pic: cartPic(4, 'logs') }, { name: 'cart, berries', pic: cartPic(2, 'sacks') }, { name: 'cart, pulled', pic: cartPic(4, 'logs', { look: LOOKS.kerchief, lookKey: 'sheet', phase: 0, faceRight: true }) },
-  ...['axe', 'spear', 'bow', 'torch', 'sack'].map((k) => ({ name: `${k}, left lying`, pic: lyingPic(k) })),
+  ...[['axe'], ['spear'], ['bow'], ['pickaxe'], ['mallet', 'hammer'], ['rod', 'fishing pole'], ['torch'], ['sack']].map(([k, name = k]) => ({ name: `${name}, left lying`, pic: lyingPic(k) })),
   { name: 'plaiting a sack, breaking off sticks', pic: making('sack', 'gather', false) }, { name: 'sewing a backpack', pic: making('pack', 'sit', true) },
 ]} />;
 const making = (key: string, act: 'gather' | 'sit', sewing: boolean): Pic => ({ key: `sheet|${key}`, w: 48, h: 40, ax: 24, ay: 35, draw: (c, x, y) => { const s = { look: LOOKS.kerchief, act, phase: 0, faceRight: true, ...(sewing ? {} : { grass: 1 as const }) }; drawPerson(c, x, y, s); if (sewing) SEWING.draw(c, x, y, s); } });

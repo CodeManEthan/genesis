@@ -16,7 +16,7 @@ export type PlayerId = `u${number}`; // u0 is the page itself, u1 the first play
 /* ---- the parts ---- */
 export const PART_NAMES = [
   'life', 'hands', 'river', 'night', 'homes', 'work', 'lead', 'boar', 'wolves', 'crag', 'bog', 'water', 'tower',
-  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands', 'trips', 'deer',
+  'carts', 'meadow', 'away', 'food', 'traits', 'jobs', 'family', 'chiefs', 'lands', 'trips', 'deer', 'iron',
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 export type Kind = `${PartName}/${string}`;
@@ -28,7 +28,7 @@ export const GOODS = ['wood', 'food', 'withies', 'stone', 'peat', 'oil', 'iron',
 export type Good = (typeof GOODS)[number];
 export type Goods = Partial<Record<Good, number>>; // whole pieces
 /** The room one piece takes, against a piece of wood. Halves and quarters only, so that sums are exact. */
-export const SIZE: Record<Good, number> = { wood: 1, food: 1, withies: 1 / 4, stone: 1 / 2, peat: 1, oil: 1, iron: 1, hide: 1, water: 2, meat: 1, seed: 1 / 16, roast: 1, fish: 1 };
+export const SIZE: Record<Good, number> = { wood: 1, food: 1, withies: 1 / 4, stone: 1 / 2, peat: 1, oil: 1, iron: 2, hide: 1, water: 2, meat: 1, seed: 1 / 16, roast: 1, fish: 1 };
 /** What there is room for, in pieces of wood. A sack takes both hands and a backpack the back, but neither adds to the hands: it is one or the other. */
 export const ROOM = { child: 1, hands: 2, sack: 5, pack: 8, yoke: 4, rough: 16, cart: 24, basket: 10, store: 80, tool: 1 / 2 } as const;
 /** What can be eaten, and how much of it a load is, in portions. A meal is two. One table: nothing else says what food is. */
@@ -66,9 +66,11 @@ export const TRAITS = ['adventurous', 'hardy', 'charismatic'] as const; export t
 export const JOBS = ['forager', 'hunter', 'fisher', 'builder', 'leader'] as const; export type Job = (typeof JOBS)[number]; // add at the end only. On the screen the forager is a farmer
 /** The kinds of work a town shares out. Leading is none of them: nobody is short of it, and nobody waits to be found who does it. */
 export const TRADES = ['forager', 'hunter', 'fisher', 'builder'] as const satisfies readonly Job[]; export type Trade = (typeof TRADES)[number];
-export type Tool = 'spear' | 'bow' | 'axe'; // what a belt holds: add at the end only
-/** One tool: how good it is, 1 stone and 2 iron, and how many uses are left in it. */
-export interface Made { what: Tool; level: 1 | 2; left: number }
+export type Tool = 'spear' | 'bow' | 'axe' | 'pickaxe' | 'mallet' | 'rod'; // what a belt holds: add at the end only. On the screen the mallet is a hammer and the rod a fishing pole
+/** How good a tool is: 1 is stone, 2 to 7 are iron, made by a blacksmith at level 5 to 10. The higher the better. */
+export type Rank = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** One tool: how good it is, and how many uses are left in it. */
+export interface Made { what: Tool; level: Rank; left: number }
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; // at a skill, and of a personality. Past 5 in a skill only with the profession that goes with it; 10 is a master
 export type Grade = 'rough' | 'sound' | 'fine'; // how well a thing is made, in its `n.grade`. Fine: only a master makes these
 export interface Person {
@@ -84,8 +86,8 @@ export interface Person {
   ate: number; toil: Tick; // the last day they had a meal; ticks of pulling not eaten for yet
   fed: number; // portions left over from the last load they ate, theirs for the next meal
   rep: number; deeds: { day: number; say: Say }[]; // the last eight
-  hand: 'axe' | 'spear' | 'torch' | 'basket' | 'line' | 'mallet' | 'bow' | 'sack' | null; wear: 'hide' | 'pelt' | 'coat' | null; back: 'pack' | 'yoke' | null; // gear. A sack takes both hands
-  kit?: Partial<Record<Tool, { level: 1 | 2; left: number }>>; // what is left of the tools they have with them. One that is not in it is of stone and new
+  hand: Tool | 'torch' | 'basket' | 'line' | 'sack' | null; wear: 'hide' | 'pelt' | 'coat' | null; back: 'pack' | 'yoke' | null; // gear. A sack takes both hands
+  kit?: Partial<Record<Tool, { level: Rank; left: number }>>; // what is left of the tools they have with them. One that is not in it is of stone and new
   belt?: Tool[]; // tools they have with them and not in the hand. Left out when there are none: see `having.ts`
   load: Goods; pulls: ThingId | null; // a cart or a sledge
   wetTo: Tick; woke: Tick; worn: boolean; // wet until; last woke rested; slept badly
@@ -239,7 +241,7 @@ export type Effect =
   | { do: 'slice'; value: unknown }; // your own, whole
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
-  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
+  hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family', 'homes', 'iron'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
   wetTo: ['river', 'bog', 'night'], woke: ['homes'], worn: ['homes'], squad: ['lead', 'trips'],
   traitPoints: ['traits'], practice: ['jobs'], aim: ['jobs'],
   name: ['homes', 'meadow'], store: ['life', 'homes'], at: ['life', 'homes'], keeps: ['work'], leader: ['chiefs'],

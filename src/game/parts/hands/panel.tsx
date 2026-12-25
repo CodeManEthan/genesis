@@ -4,9 +4,9 @@ import type { Person, Tool, World } from '../../types.ts';
 import { Holding, Inside, Row, toolLine } from '../../page/Inside.tsx';
 import type { Panel, PanelProps } from '../../page/types.ts';
 
-const HAND: Record<NonNullable<Person['hand']>, string> = { axe: 'an axe', spear: 'a spear', torch: 'a torch', basket: 'a basket', line: 'a fishing line', mallet: 'a hammer', bow: 'a bow', sack: 'a sack' };
+const HAND: Partial<Record<NonNullable<Person['hand']>, string>> = { torch: 'a torch', basket: 'a basket', line: 'a fishing line', sack: 'a sack' };
 const WEAR: Record<NonNullable<Person['wear']>, string> = { hide: 'leather', pelt: 'a fur', coat: 'a coat' }; const BACK: Record<NonNullable<Person['back']>, string> = { pack: 'a backpack', yoke: 'a water pole' };
-const TOOLS: readonly Tool[] = ['axe', 'spear', 'bow']; const isTool = (t: string | null): t is Tool => TOOLS.includes(t as Tool);
+const TOOLS: readonly Tool[] = ['axe', 'spear', 'bow', 'pickaxe', 'mallet', 'rod']; const isTool = (t: string | null): t is Tool => TOOLS.includes(t as Tool);
 /** What somebody has on them, and what is in their arms. */
 function Gear({ v, picked }: PanelProps) {
   const p = v.w.people[picked as Person['id']]; if (!p) return null; const tools = TOOLS.filter((t) => p.hand === t || p.belt?.includes(t)); const gear = [p.hand && !isTool(p.hand) && HAND[p.hand], p.back && BACK[p.back], p.wear && WEAR[p.wear], p.pulls && 'a cart'].filter(Boolean).join(', ');
