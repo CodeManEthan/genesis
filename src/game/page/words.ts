@@ -1,7 +1,6 @@
 /* A `Say` made into words, and the names of what the parts only number. Nobody here is called anything but their name, and nothing is said about how long anybody lives. */
-import { FEEDS, GOODS, type Good, type Goods, type Job, type Offer, type Person, type Say, type Thing, type Trait, type World } from '../types.ts';
+import { FEEDS, GOODS, type Good, type Goods, type Job, type Offer, type Say, type Thing, type Trait } from '../types.ts';
 import { PARTS } from '../parts/all.ts';
-import { offers as ask } from '../offers.ts';
 
 const GOOD: Record<Good, string> = { wood: 'wood', food: 'berries', withies: 'sticks', stone: 'stone', peat: 'peat', oil: 'oil', iron: 'iron', hide: 'leather', water: 'water', meat: 'raw meat', seed: 'tree seeds', roast: 'cooked meat', fish: 'fish' };
 /** What somebody holds in the hand, wears or carries on the back, by the name the rules have for it. */
@@ -19,8 +18,6 @@ export const TRAIT: Record<Trait, { name: string; is: string }> = {
 export const JOB: Record<Job, string> = { forager: 'farmer', hunter: 'hunter', fisher: 'fisher', builder: 'builder', leader: 'leader' };
 /** The skill that goes with each. */
 export const SKILL: Record<Job, string> = { forager: 'farming', hunter: 'hunting', fisher: 'fishing', builder: 'building', leader: 'leading' };
-/** Their profession, once they are it. What the town has given them for now is none. */
-export const jobOf = (w: World, p: Person): string | null => { const j = ask.jobs.profession(w, p.id); return j && JOB[j]; };
 
 export function words(s: Say): string {
   const [part, key] = s.key.split('/'); const l = (PARTS as Record<string, { part: { text?: Record<string, string> } }>)[part]?.part.text?.[key] ?? `${key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
