@@ -140,13 +140,57 @@ One person is told to stay within 10 cells of a spot on open ground near the lan
 | Somebody adventurous with nothing | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 5** |
 | The same, and nobody at home | 1, closed; open | 40; 40 | 9, 9; 8, 8 | 40; 0 | **0; 40** |
 
-- **All or nothing.** Wolves are out every night until their den is shut or the lights burn, and they find whoever is without light, roof or company.
+- **All or nothing.** Wolves are out every night at first, and they find whoever is without light, roof or company.
 - **What saves the unprepared is the other one at home,** who wades over at night: in 35 of 40 valleys the fallen one was home before dawn. In the rest there was no way over at first. So the rows of three nights with nothing try only one night on that bank.
 - **Open and closed agree but for the adventurous.** The bites of an hour come as one hurt when nobody looks, and take too little: closed they fall at midnight, open before 22. More than 6 hours down at dawn is death.
 - **The rule about sticks takes the whole risk away.** At the spot in each valley that is furthest from wood, 2 of 40 were still bitten.
 - Nobody starved: hunger takes health from the fourth morning after the last meal on. Nobody died of cold.
 - **What colours it:** the spot was always near a wood and near the landing, which helps sticks and rescue. The order ended only when they were down. The rules of staying were written once and not tuned; the script around them had five versions, for mistakes of its own.
 
+## 8. The fight and the hunt, each as one order
+
+One person whom nobody steers gets one order at 8 on day 2 and does all of it alone, the spear included. Health 10, rested, hardy, near and watched, 40 valleys each. "New" has never hunted. "Experienced" has the highest level the code has today, 2.
+
+| | Fight, new | Fight, experienced | Hunt, new | Hunt, experienced |
+| --- | --- | --- | --- | --- |
+| Got | 40 | 40 | 40 | 40 |
+| Hurt | 36 | 1 | 0 | 0 |
+| Health lost, middle and worst | 1, 4 | 0, 1 | 0 | 0 |
+| Called off; not done by 16 o'clock | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
+| Seconds, middle and worst | 55, 70 | 55, 70 | 31, 97 | 26, 32 |
+
+About 20 of the seconds are for making the spear. Nobody was down, and no fight took more than the button would have said. Somebody new needed one throw in 20 valleys, two in 10, and up to six; somebody experienced one everywhere. The deer was 11 to 23 cells off.
+
+**When the fight is called off, somebody new**
+
+| Begins with | The price shown | Got | Called off |
+| --- | --- | --- | --- |
+| Health 7 | 4 | 40 | 0 |
+| Health 6 | 3 | 40 | 0 |
+| Health 5 | 2 | 29 | 11 |
+| Health 4 | 1 | 9 | 31 |
+| Health 3 | | Does not begin | |
+| Health 10, worn out | 6 | 40, 2 lost in the middle, 6 at worst | 0 |
+| Health 10, adventurous | 6 | 38, 4 lost in the middle, 6 at worst | 2 |
+
+Nobody came out with less than 3. **With no stepping aside at all** he is still brought down in 40 of 40, for 4 health by somebody new and 3 by somebody experienced: being run into with a spear in hand leaves him dizzy too.
+
+- **The rules:** stand on his ground with a tree near; at each scrape one roll, 60, 80 or 95 of 100 by level; if it succeeds, behind the tree half a second into the scrape; thrust when he is dizzy; off his ground when what is lost and the next charge together are more than the price, or at 16. The odds are those of the spear on a deer, since there are none for stepping aside.
+- **The first build** got him in 34 of 40: in six valleys his lair is so shut in by trees that no place to stand was found, and they waited until dusk. In the second they walk up to him there. The first build of the hunt lost its order, because the slice of a part is replaced whole by each of its effects: an order must not lie where another effect of the same tick writes.
+- **Not tried:** a late start, deer that have been hunted before, several people, the levels of the skills.
+
+**Getting out of his way with a tap.** Somebody steered stands on his ground, and a script taps once after he has begun to scrape. Hit, of 40:
+
+| The tap comes after | Two cells to the side | Behind the nearest tree | Onto the grass |
+| --- | --- | --- | --- |
+| Never | 40 | 40 | 40 |
+| Up to 1.5 seconds | 2 | 0 | 0 |
+| 1.75 seconds | 0 | 28 | 0 |
+| 2 seconds | 25 | 38 | 0 |
+| 2.2 seconds, he runs | 40 | 40 | 40 |
+
+He aims at where they are when the scrape ends. After a tap to the side he often gives up and is not dizzy, in 26 of 40 with a tap at half a second.
+
 ## Not tried
 
-A real thumb and a real phone. The days after the house with trades and a wooden store. Bringing a full heap home. Being back over the water by 17. The ways home shared out over the evening hour. The first ten minutes exactly as they are written. Hold and then slide to a choice. Fighting as one order. Orders to a squad on the new page. The skills that are being built. More than one fresh player. Whether it is pleasant.
+A real thumb and a real phone. The days after the house with trades and a wooden store. Bringing a full heap home. Being back over the water by 17. The ways home shared out over the evening hour. The first ten minutes exactly as they are written. Hold and then slide to a choice. Orders to a squad on the new page. The skills that are being built. More than one fresh player. Whether it is pleasant.

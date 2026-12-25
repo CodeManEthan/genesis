@@ -36,7 +36,7 @@ Part of [the design of telling people what to do](README.md). The code is that o
 | **Deer** | | |
 | Sneak up, aim, throw, shoot | Hunters alone. Told, anybody grown | Hold on the deer: "Hunt it". One order: spear or bow first, then sneak, follow, throw, and again if it missed. `hunts` in `deer` does this today for people nobody steers. `deer/sneak` goes as an entry |
 | **Boar** | | |
-| Fight him with a spear | Only who is told | Hold on the boar: "Fight him", with the price of the whole fight in hearts. It is one order, and can be called off: see danger in the design |
+| Fight him with a spear | Only who is told | Hold on the boar: "Fight him", with the price of the whole fight in hearts. It is one order, and can be called off: see danger in the design, where the other way to do it stands too |
 | Shoot him | Only who is told, with a bow | The same button says "Shoot him" |
 | Feed him, pick behind his back, cut withies there | Only who is told | Hold on the boar: "Feed him from the grass". On a bush of his: "Pick here", with the price |
 | The first piece of his fence | Only who is told. The others go on with it alone, as now | Hold on the boar or his ground: "Fence him in". The whole fence is one order |
