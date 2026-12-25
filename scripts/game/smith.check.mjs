@@ -2,6 +2,8 @@
 import { DAY, G, HOUR, L, Play, WIDE, middle, rows } from './play.mjs';
 import { Settled, T, spotBy } from './settled.mjs';
 import { firstAxe } from './first-iron.mjs';
+import { NAMED, everything, inside, opened } from './old-towns.mjs';
+import { partial, stock, strayed, tangled, unmet } from './lib.mjs';
 import { readFileSync } from 'node:fs';
 
 const { MAKES, KEPT, FORGING } = G.iron; const { LEVELS } = G.tools; const { thingsOf, peopleOf } = G;
@@ -143,12 +145,22 @@ const older = () => {
   for (const i of ['x72', 'x74', 'x75']) if (w.things[i] && w.things[i].n.built < { x72: 6, x74: 3, x75: 1 }[i]) return { bad: 'what was built is less' }; if (l.some((q) => ['pickaxe', 'mallet', 'rod'].some((x) => G.has(q, x))) || thingsOf(w, L, 'life/store').some((x) => x.tools?.some((m) => m.level > 1))) return { bad: 'a new tool that nobody made' };
   return thingsOf(w, L, 'iron/rock').map((x) => `${x.id} ${x.at} ${x.n.left}`).join() === left ? {} : { bad: 'the rocks have changed in a day' };
 };
+/** Three towns with loads on the way between two of them, opened: everybody, all goods and all tools are there, and each thing the save was made for. Then a day of it: nobody is gone, every load is accounted for, and nothing that stood is less. */
+const threeTowns = () => {
+  const bare = opened(true); const { save, slots, copy, o } = opened(); for (const [k, s] of [[bare.o, bare.save], [o, save]]) if (!k.ok || k.lost || k.world.t !== s.t) return { bad: `does not open whole: ${JSON.stringify([k.ok, k.why, k.lost])}` }; const was = everything(G.worldFrom(copy)); const is = everything(bare.o.world); for (const k in was) if (JSON.stringify(was[k]) !== JSON.stringify(is[k])) return { bad: `other ${k}: ${JSON.stringify(is[k])}` };
+  const w = o.world; const s = Object.fromEntries(o.texts.filter(([n]) => /-\d$/.test(n)).map(([n, t]) => [n.at(-1), t])); const again = G.open(JSON.stringify(o.save), [0, 1, 2].map((k) => s[k] ?? slots[k]), G.parts); if (!again.ok || G.worldText(again.world) !== G.worldText(w)) return { bad: 'opens differently the second time' };
+  if (JSON.stringify(everything(w).people) !== JSON.stringify(was.people)) return { bad: 'somebody else after the last few seconds' }; for (const k of [bare.o.world, w]) { const no = inside(k).find(([, how]) => !how); if (no) return { bad: `not there at ${k.t}: ${no[0]}` }; }
+  const { over, forge, house } = NAMED; const left = JSON.stringify([w.things[over].at, w.things[over].holds]); const roads = thingsOf(w, L, 'homes/road').length; const { built } = w.things[house].n; const before = stock(w); const bag = { parts: G.parts, refused: [], flow: {} }; G.live(w, [], w.t + DAY, G.parts, bag);
+  const gone = was.people.find((x) => { const q = w.people[x.split(' ')[0]]; return !q || q.name !== x.split(' ')[1] || q.town !== x.split(' ')[2]; }); if (gone || w.dead.length) return { bad: `${gone ?? w.dead[0].name} is gone, or lives elsewhere` }; const wrong = unmet(w, bag.flow, before) ?? partial(w) ?? strayed(w) ?? tangled(w) ?? bag.refused[0]?.why; if (wrong) return { bad: `after a day: ${wrong}` };
+  if (JSON.stringify([w.things[over]?.at, w.things[over]?.holds]) !== left) return { bad: 'the cart over the river was touched' }; if (!w.things[forge] || thingsOf(w, L, 'homes/road').length < roads || (w.things[house] && w.things[house].n.built < built)) return { bad: 'what was built is less' }; return { people: was.people.length, now: peopleOf(w).length, hungry: peopleOf(w).filter((q) => q.hunger > 1).length };
+};
 /** From nothing to an axe of iron, alone, on the bank of home. */
 const first = (seed) => { const r = firstAxe(seed); return r.bad ? r : r.day > 9 ? { ...r, bad: `on day ${r.day}` } : { day: r.day, awake: r.awake }; };
 
 await rows(import.meta.url, [
   ['from nothing to the first axe of iron', 30, first, (l) => `Day ${Math.min(...l.map((x) => x.day ?? 99))} to ${Math.max(...l.map((x) => x.day ?? 0))}, in the middle ${middle(l.map((x) => x.day ?? 0))}; ${(middle(l.map((x) => x.awake ?? 0)) / G.HZ / 60).toFixed(0)} minutes awake in the middle, ${(Math.max(...l.map((x) => x.awake ?? 0)) / G.HZ / 60).toFixed(0)} at most`],
   ['a town from before there was iron', 1, older],
+  ['three towns from before there was trade', 1, threeTowns, (l) => `${l[0].people} people, ${l[0].now} a day later, ${l[0].hungry} of them hungry; loads on the way, a cart on the road and one over the river`],
   ['a blacksmith makes one of each, near', 10, (s) => forges(s, true), (l) => `on day ${middle(l.map((x) => x.done ?? 9))} in the middle, ${Math.max(...l.map((x) => x.done ?? 0))} at most`], ['a blacksmith makes one of each, far', 10, (s) => forges(s, false), (l) => `on day ${middle(l.map((x) => x.done ?? 9))} in the middle`],
   ['set to it on the first day, near', 10, (s) => learns(s, true), learned], ['set to it on the first day, far', 10, (s) => learns(s, false), learned], ['no iron at all for ten days', 6, none, (l) => `The blacksmith stands about in ${(100 * Math.max(...l.map((x) => x.still ?? 1))).toFixed(0)} of 100 hours by day at most, the others in ${(100 * Math.max(...l.map((x) => x.others ?? 1))).toFixed(0)}`],
   ['a store that is nearly full, near', 4, crammed(true), (l) => `${Math.max(...l.map((x) => x.idle ?? 99))} hours at most without a reason, ${Math.min(...l.map((x) => x.made ?? 0))} tools at least`], ['a store that is nearly full, far', 4, crammed(false), (l) => `${Math.max(...l.map((x) => x.idle ?? 99))} hours at most without a reason, ${Math.min(...l.map((x) => x.made ?? 0))} tools at least`],

@@ -14,7 +14,7 @@ that says what was seen.
 | The made-up world of 5,000 in 50 towns; in one spot 500 in squads, both sides together, and 100 each at their own work, by day and in deep night. 500 at their own work and 1,000 are only written down | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
 | One `<part>.check.mjs` for each part | The table at the end of each brief |
 | `together.check.mjs`: river, night and homes in one valley | [What was tried](tried.md), under their name: each row says what would have to go wrong |
-| A save from every released version | Fails when one does not open, or somebody in it is missing |
+| A save from every released version, `scripts/game/old/` | Fails when one does not open, or somebody in it is missing. `node scripts/game/old-towns.mjs` lists what is in the fifth: three towns, a road between two of them, loads on the way both ways, carts, a squad |
 | Every way of every place | Fails when one cannot end it with the people it says are enough |
 | Time alone | Fails when a place ends, opens or gets worse because 30 days went by with nobody touching it, unless its brief says so |
 | Alone | Fails when one person cannot do a job by at least one way |
