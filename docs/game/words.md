@@ -938,9 +938,11 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `iron/why-iron` | line |  | Iron must be brought first |
 | `iron/why-wood` | line |  | Wood must be brought first |
 | `iron/forge-1` | line |  | A blacksmith makes iron tools here. |
-| `iron/forge-2` | line |  | It needs iron and wood in it. What a tool takes is on its button. |
-| `iron/tools` | line |  | So many are kept in the stores. Tools that people carry do not count. |
-| `iron/tools-iron` | line |  | So many of iron are kept in the stores. Tools that people carry do not count. |
+| `iron/forge-2` | line |  | An axe, a pickaxe or a hammer takes {iron} iron and {wood} wood. |
+| `iron/forge-3` | line |  | A spear or a fishing pole takes {iron} iron and {wood} wood. |
+| `iron/tools` | line |  | How many tools to keep in the stores. What people carry does not count. |
+| `iron/tools-iron` | line |  | How many iron tools to keep in the stores. What people carry does not count. |
+| `iron/nobody` | line |  | Nobody is set to become a blacksmith. |
 | `iron/left` | line |  | {n} of {all} |
 | `iron/what` | line |  | Break iron from it with a pickaxe. |
 | `iron/heavy` | line |  | Iron is heavy: bare hands carry one piece, a cart twelve. |
