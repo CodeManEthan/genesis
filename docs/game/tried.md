@@ -2259,6 +2259,7 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 | 100 in a town with forty marks, 99 in 100 | 4.1 | 4.8 | 4 |
 
 - The town with forty marks is the one that got slower by more than a tenth. At a quiet hour it was 3.5 before and 4.0 with iron, so it went over its limit; after the change above 3.75 and 3.9, and 4.1 and 4.8 in the table. Without the rocks the same code takes 3.2 against 3.3: it is what three more things in the way do to that town, and with the rocks on other cells it is 3.9 to 4.1.
+- During the runs in the table a browser left over from an earlier check took a fifth of one processor, from both alike. With it closed, eight runs each of forty marks: 3.65 before, 4.0 with iron, from 3.3 to 4.6.
 - `speed`, crowds at night on a phone's screen: 36 to 44 frames a second before and 36 to 42 now with 500 people, 52 and 50 with 100. With the processor slowed four times no scene holds, before or now.
 
 ### Open
