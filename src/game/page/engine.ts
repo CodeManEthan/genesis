@@ -142,10 +142,12 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   function look(g: Goal): void { if (g.land !== land) return; if (picked) { shifted = false; pick(null); } showAt(...cellPx(g.at)); touch(); }
   /** Whoever is being controlled is out of the picture: what can be done there is not to be pressed blindly. */
   const away = (): boolean => { const p = me(); if (!p || !lens || glide || isWide() || p.land !== land) return false; const [x, y] = feet(p); const X = (x - cam.cx) * cam.zoom, Y = (y - cam.cy) * cam.zoom; return X < -8 || X > lens.vw + 8 || Y < 0 || Y > lens.vh + 40 || (!follows && Y > lens.vh - 190 && (lens.vw < 900 || X > lens.vw - 340)); }; // or under the buttons themselves
+  /** Chosen by the keys and not in the picture just now: the card brings them into it. */
+  let lost: PersonId | null = null;
   /** A card lies over this much of the screen. Whoever or whatever it is about moves out from under it. */
   function clear(r: DOMRect | null): void {
-    covers = r; if (!r || !picked || !lens || !w || isWide() || glide) return; const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as TownId]; const at = p ? feet(p) : x ? standsAt(w, x) : t ? cellPx(heartOf(w, t)) : null; if (!at) return; const m = me(); const under = (a: Px): boolean => { const X = (a[0] - cam.cx) * cam.zoom, Y = (a[1] - cam.cy) * cam.zoom; return X >= r.left - 30 && X <= r.right + 30 && Y >= r.top - 20 && Y - 40 * cam.zoom <= r.bottom; }; const mine = m && m.land === land && m.id !== picked ? feet(m) : null; const near = mine && Math.abs(mine[1] - at[1]) * cam.zoom < 150 && Math.abs(mine[0] - at[0]) * cam.zoom < 240 ? mine : null; // whoever is being controlled stays in the picture too, if they are near
-    if (!under(at) && !(near && under(near))) return; const mid: Px = near ? [(at[0] + near[0]) / 2, (at[1] + near[1]) / 2] : at; const below = r.width > lens.vw * 0.6; const mx = below ? lens.vw / 2 : r.left / 2, my = below ? (r.top + 110) / 2 + 20 : lens.vh / 2;
+    const seek = lost !== null && lost === picked; covers = r; if (!r || !picked || !lens || !w || isWide() || (glide && !seek)) return; const p = w.people[picked as PersonId], x = w.things[picked as ThingId], t = w.towns[picked as TownId]; const at = p ? feet(p) : x ? standsAt(w, x) : t ? cellPx(heartOf(w, t)) : null; if (!at) return; const m = me(); const under = (a: Px): boolean => { const X = (a[0] - cam.cx) * cam.zoom, Y = (a[1] - cam.cy) * cam.zoom; return X >= r.left - 30 && X <= r.right + 30 && Y >= r.top - 20 && Y - 40 * cam.zoom <= r.bottom; }; const mine = m && m.land === land && m.id !== picked ? feet(m) : null; const near = mine && Math.abs(mine[1] - at[1]) * cam.zoom < 150 && Math.abs(mine[0] - at[0]) * cam.zoom < 240 ? mine : null; // whoever is being controlled stays in the picture too, if they are near
+    if (!seek && !under(at) && !(near && under(near))) return; lost = null; const mid: Px = near ? [(at[0] + near[0]) / 2, (at[1] + near[1]) / 2] : at; const below = r.width > lens.vw * 0.6; const mx = below ? lens.vw / 2 : r.left / 2, my = below ? (r.top + 110) / 2 + 20 : lens.vh / 2;
     const to: Cam = { zoom: cam.zoom, cx: mid[0] - mx / cam.zoom, cy: mid[1] - my / cam.zoom }; follows = false; shifted = true; hold.held = false; goTo(to, 300);
   }
 
@@ -176,10 +178,15 @@ export function makeEngine(o: { canvas: HTMLCanvasElement; labels: HTMLElement; 
   /** Before the game has begun a tap can only choose one of the two. */
   function choose(px: number, py: number): void { if (!lens) return; const x = cam.cx + px / cam.zoom, y = cam.cy + py / cam.zoom; const m = marks.filter((q) => q.id && q.id[0] === 'p').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (m && Math.hypot(m.x - x, m.y - y) < 60 / cam.zoom) o.chose(m.id as PersonId); }
   /** The next one, for the keys: in the wide view the next mark, close by the next person on the screen. */
-  let aim: { key: string; x: number; y: number; id?: Picked } | null = null;
+  let aim: (typeof marks)[number] | null = null;
+  /** Whoever stands in the picture as it is once their card is closed. A card moves the view for the one it is about, and whoever drops out of it by that is still one of those to choose from: or it goes to and fro between the last two. */
+  function around(): PersonId[] {
+    const ids = new Set(seen!.shown.map((p) => p.id)); const p = me(); if (shifted && p && p.land === land) { const c = closeCam(...feet(p)); for (const q of peopleIn(w!, land)) { const [x, y] = feet(q); if (x > c.cx && x < c.cx + lens!.vw / c.zoom && y > c.cy && y < c.cy + lens!.vh / c.zoom) ids.add(q.id); } }
+    if (p) ids.delete(p.id); return [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  }
   function next(dir: 1 | -1): void {
-    if (!w || !seen) return; touch(); if (isWide()) { if (!marks.length) return; const l = marks.map((m) => ({ ...m, key: `${m.x} ${m.y}` })).sort((a, b) => a.x - b.x || a.y - b.y); const i = l.findIndex((m) => m.key === aim?.key); aim = l[(i + dir + l.length) % l.length]; say('Enter goes there', 3); return; }
-    const mine = me()?.id; const l = seen.shown.filter((p) => p.id !== mine).map((p) => p.id).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))); if (!l.length) { say('Nobody else is near', 2); return; } const i = l.indexOf(picked as PersonId); pick(l[i < 0 ? (dir > 0 ? 0 : l.length - 1) : (i + dir + l.length) % l.length]);
+    if (!w || !seen) return; touch(); if (isWide()) { if (!marks.length) return; /* on from where the last one stood: whoever walks is somewhere else by now, and the round does not begin again for that */ const l = marks.map((m) => ({ ...m })).sort((a, b) => dir * (a.x - b.x || a.y - b.y)); const was = aim; aim = (was && l.find((m) => (!m.id || m.id !== was.id) && dir * (m.x - was.x || m.y - was.y) > 0)) || l[0]; say('Enter goes there', 3); return; }
+    const l = around(); if (!l.length) { say('Nobody else is near', 2); return; } const i = l.indexOf(picked as PersonId); const id = l[i < 0 ? (dir > 0 ? 0 : l.length - 1) : (i + dir + l.length) % l.length]; lost = seen.shown.some((p) => p.id === id) ? null : id; pick(id);
   }
   /** To the mark the keys are on. False when there is none. */
   function enter(): boolean { if (!isWide() || !aim) return false; const a = aim; aim = null; hint = null; const p = me(); if (a.id && a.id === p?.id) { follows = true; goTo(closeCam(a.x, a.y), 600); } else if (typeof a.id === 'string' && a.id in w!.towns) toTown(a.id as TownId); else { showAt(a.x, a.y); leader(a.id); } return true; }
