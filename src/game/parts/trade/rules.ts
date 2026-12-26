@@ -8,7 +8,7 @@ import { areJoined, joined, joins } from './joined.ts';
 import { goldOf, kept, pileOf } from './pile.ts';
 import { GOLD, MOST, PRICE, isWare, type Ware } from './price.ts';
 import { sliceOf, type Slice } from './slice.ts';
-import { eatsUp, isShut, moved, noted, pair, taxOf, tidied } from './tax.ts';
+import { eatsUp, first, isShut, moved, noted, pair, taxOf, tidied } from './tax.ts';
 import { STEPS, canGo, crewOf, done as tripDone, hourly, isGuest, isOnWay, next, onTrip, played, ready as tripReady, says } from './trip.ts';
 import { text } from './words.ts';
 
@@ -88,7 +88,7 @@ function lows(w: World, land: LandId): Effect[] {
 /** Once an hour, at its end: the piles, what is known of goods that are not new, food that is short, and the trips. */
 const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(w, land), ...lows(w, land), ...hourly(w, land)];
 
-export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over, played };
+export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over, played, first };
 export const offers = {
   PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
   joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,

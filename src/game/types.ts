@@ -283,6 +283,7 @@ export interface Part {
   dawn?(w: World, land: LandId): Effect[]; // at 6 every morning, before that hour's `hour`
   meets?(w: World, a: Squad, b: Squad, ticks: number): Effect[]; // two squads within reach of each other, one of them ordered to `meet`: once a second near, once an hour far
   played?(w: World, p: Person): Effect[]; // somebody has just begun to play them
+  first?(w: World, land: LandId): readonly Person[]; // who lives an hour of a far land before all the others; nobody: in the order there is. The same list as long as it holds the same people
   goal?(w: World): Goal | null; // the story's next step, if it is this part's. Asked in STORY order
   entry?(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[]; // nonsense gives []
   things?: Record<string, { label: string }>; // each kind it makes, for the catalog check

@@ -2284,6 +2284,7 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 - **Whoever was played and let go of a cart on a trip** still had it in their hands, and nobody could fetch it. They let go of it, and it is fetched the next morning.
 - **A line of weight 1** is never seen while somebody plays, so the line of a trade has weight 2.
 - **230 trips broken off at random** in 24 valleys, 88 on the way there, 49 on the way home, 75 in the night they spend away and 18 before the load, in twelve ways, with 147 iron axes bought and each followed by itself: every sum held at every hour, and every trip was over by the third morning.
+- **Fishers who come last in their town** hardly fished in a land lived by the hour: 307 trips near and 123 far in 24 valleys and twenty days. With those first whose profession brings in what is taxed: 307 and 331. With no tax set nothing is another.
 - **A night away lasted for good** when whoever slept in the other town was played, hurt or put in a group, or their cart was emptied: only the morning of the trip sent them home, and the trip was over. Now whoever begins to be played breaks it off, and at each hour a guest without a trip is sent home, so games written down like that mend themselves.
 - **The pile lay on a gold rock** beside a store in dry country, and covered it for good.
 - **Every load of a town that did not trade** wrote down the whole of what is known of everybody who carries something: 1,244 millionths of a second with 1,000 people of others about. Now one entry is written, and it takes 5.

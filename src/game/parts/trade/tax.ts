@@ -1,6 +1,6 @@
 /* What of a town's work goes to its city: so many of ten of what is new in a store. And which goods are not new, because they lay in a store before. */
-import { FEEDS, MEAL, ROOM, SIZE, type Effect, type Good, type Goods, type LandId, type Moved, type PartName, type Person, type Thing, type ThingId, type Tool, type Town, type TownId, type World } from '../../types.ts';
-import { feeds, fitsIn, headsOf, stock, storesOf, thingsOf } from '../../core.ts';
+import { FEEDS, MEAL, ROOM, SIZE, type Effect, type Good, type Goods, type Job, type LandId, type Moved, type PartName, type Person, type Thing, type ThingId, type Tool, type Town, type TownId, type World } from '../../types.ts';
+import { feeds, fitsIn, headsOf, moves, peopleIn, stock, storesOf, thingsOf } from '../../core.ts';
 import { offers as others } from '../../offers.ts';
 import { joined } from './joined.ts';
 import { pileOf } from './pile.ts';
@@ -14,6 +14,15 @@ export const isShut = (w: World, a: TownId, b: TownId): boolean => { const { shu
 export const taxOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).tax?.[town]?.[what] ?? 0;
 /** Is there a town it may trade with? Without one no tax is taken. */
 export const trades = (w: World, town: TownId): boolean => { for (const o of joined(w, town)) if (!isShut(w, town, o)) return true; return false; };
+/** Whose work brings it in. Stone, iron and peat are nobody's own. */
+const BRINGS: Readonly<Partial<Record<Ware, Job>>> = { wood: 'builder', food: 'forager', fish: 'fisher', oil: 'fisher', roast: 'hunter', hide: 'hunter', spear: 'smith', rod: 'smith', axe: 'smith', pickaxe: 'smith', mallet: 'smith' };
+const early = new WeakMap<World, Map<LandId, { folk: number; slices: number; all: readonly Person[]; l: readonly Person[] }>>(); const NOBODY: readonly Person[] = [];
+/** Whoever has the profession that brings in something their town taxes lives a far hour before the others. A town keeps so much to eat and no more, whatever it is: by the hour the others fill that up with berries before a fisher at the end of the list is asked, who then never fishes, and the city has nothing to sell. Near, all of them ask within the same moments. */
+export function first(w: World, land: LandId): readonly Person[] {
+  const { tax } = sliceOf(w); if (!tax) return NOBODY; let m = early.get(w); if (!m) early.set(w, m = new Map()); const all = peopleIn(w, land); const had = m.get(land); if (had && had.folk === moves.folk && had.slices === moves.slices && had.all === all) return had.l;
+  const jobs = new Map<string, Set<Job | undefined>>(); for (const t in tax) jobs.set(t, new Set(Object.keys(tax[t as TownId]).map((k) => BRINGS[k as Ware]))); const now = all.filter((p) => p.aim && jobs.get(home(p))?.has(p.aim));
+  const l = !now.length ? NOBODY : had && had.l.length === now.length && now.every((p, i) => p === had.l[i]) ? had.l : now; m.set(land, { folk: moves.folk, slices: moves.slices, all, l }); return l;
+}
 /** Would its stores hold less than two days of meals without so many portions? Then nothing to eat goes to the city. */
 export const isLittle = (w: World, town: TownId, less = 0): boolean => feeds(stock(w, town)) - less < 2 * MEAL * headsOf(w, town);
 

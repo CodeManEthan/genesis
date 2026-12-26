@@ -145,6 +145,7 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 | A night away | Played, played for a moment, sent off with a group or with the cart emptied in the night, near and far, and so in a game that was written down like that: they still live in the other town, or the cart is not home after two days |
 | Played for a moment, or moved | The cart does not stand on the road until the next morning, with all that is in it, or whoever was moved does not walk to their new town |
 | Two carts for the same | Whoever set out later gets it, or nobody does when the first never comes, or two cities send for it in the same hour |
+| Fishers who come last, twenty days, twelve valleys near and far | Trips, pieces and gold more than a fifth apart |
 | A closed road | Somebody loads and goes over a road that was closed or taken up before, or a loaded cart does not finish |
 | The pile and gold rocks | It is laid out on a rock or beside it, or one that lies on a rock stays there |
 | What a load costs | More is written down for a load of a town that does not trade when 300 people of others carry something |
@@ -155,7 +156,11 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 
 - **All that is wanted is a full load** when it is worth 10 gold: one tool of any kind. Without it a city that has half of its number or more, and lacks less than 24 gold's worth, would never be sent the last axe of three.
 - A town whose stores have no room for a full load only gets the small ones that go when it is short.
-- Far from anybody who looks people are asked in the order of their numbers, so fishers who come last in their town hardly get to fish. That is so in a game with one town as well.
+- **Who lives an hour first.** Far from anybody who looks one after the other lives a whole hour, in the order of their numbers, and a town wants so much to eat and no more, whatever it is. So fishers who came last found it all filled up with berries and hardly fished, and their city had nothing to sell. Now those whose profession, set by the player, brings in something their town taxes come before the others (`first` of `Part`): farmers for berries, fishers for fish and oil, hunters for hide and cooked meat, builders for wood, blacksmiths for tools. Stone, iron and peat are nobody's own. Where every tax is 0, and near, everybody comes in the same order as before; so without a tax fishers who come last still hardly fish.
+- Somebody who brings in what is taxed without having been given a profession has no such place.
+- Stores fill with hides and oil until no food fits any more, with a tax or without: nothing uses them up as fast as they come in. It was so before there was trade.
+- When a store fills while the cart is out, a part of the load finds no room at home: 2 trips of some 1,600.
+- A city whose town has nearly all it wants waits for a full load, and that can take weeks: in three of twelve valleys more than ten days, with some 25 of 30 fish in the stores all the while.
 - "Nothing is for sale" is said when the pile holds nothing that a city with an open road buys: also when every road is closed, and also while another city has something this one would buy.
 - "On the way to" names the town they are walking to: their own on the way home.
 - Dry country keeps 16 cells from the thicket of the boar where there is room, since his bushes bear and a fence there takes as long as it always has. The number was chosen here.

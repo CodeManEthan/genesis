@@ -956,13 +956,19 @@ function lag(w: World, p: Person, to: Tick, bag: Bag): void {
   const now = w.t; const from = p.lived; if (from >= to) return;
   p.lived = to; if (ranked(w, p) || still(w, p)) return; w.t = from; advance(w, p, to - from, bag); w.t = now; // by the light of the hour they lived it in
 }
+/** In which order the people of a land live an hour that nobody looks at. By the hour whoever comes first does what there is to do, and whoever comes last finds it done: so a part can name some who come before the others (`first`). Worked out once for each list. */
+const turns = new WeakMap<readonly Person[], { first: readonly Person[]; all: readonly Person[] }>();
+function inTurn(w: World, l: LandId, bag: Bag): readonly Person[] {
+  const all = peopleIn(w, l); let first: readonly Person[] = NONE; for (const x of bag.parts) if (x.first && !first.length) first = x.first(w, l); if (!first.length) return all;
+  const had = turns.get(all); if (had?.first === first) return had.all; const s = new Set(first); const out = [...first, ...all.filter((p) => !s.has(p))]; turns.set(all, { first, all: out }); return out;
+}
 /** An hour is over in one land: whoever has not lived it does, the squads march it, then `dawn` if it is 6, then every part has its say. */
 function close(w: World, l: LandId, at: Tick, isNear: boolean, bag: Bag): void { const d = w.lands[l]; d.due = at; while (d.due >= 0) ends(w, l, isNear, bag); }
 /** One piece of that, and `Land.ends` says which comes next: a far land takes them over several ticks, since all of them at once would be the longest tick there is. */
 function ends(w: World, l: LandId, isNear: boolean, bag: Bag): void {
   const d = w.lands[l]; const at = d.due; const k = d.ends ?? 0; const now = w.t; w.t = at; d.due = -1; const q = bag.parts.filter((x) => x.hour);
   if (!k) {
-    for (const p of peopleIn(w, l)) if (w.people[p.id]) lag(w, p, at, bag);
+    for (const p of isNear ? peopleIn(w, l) : inTurn(w, l, bag)) if (w.people[p.id]) lag(w, p, at, bag);
     if (!isNear) { marches(w, l, HOUR); meetings(w, l, HOUR, bag); }
     if (hourOf(at) === 6) {
       for (const x of bag.parts) if (x.dawn) apply(w, x.name, x.dawn(w, l), bag);
@@ -989,7 +995,7 @@ function share(w: World, bag: Bag, here: readonly LandId[]): void {
   for (const l of landsOf(w)) {
     const d = w.lands[l]; if (here.includes(l)) continue;
     while (d.due >= 0 && (n > 0 || least > 0)) {
-      least--; const all = peopleIn(w, l); const p = all[d.turn]; if (!p || d.ends) { n -= Math.ceil(all.length / 20); ends(w, l, false, bag); continue; }
+      least--; const all = inTurn(w, l, bag); const p = all[d.turn]; if (!p || d.ends) { n -= Math.ceil(all.length / 20); ends(w, l, false, bag); continue; }
       d.turn++; const had = asked; const at = d.due; w.t = at; lag(w, p, at, bag); w.t = now; const k = 1 + asked - had; n -= k; paid += k;
     }
     if (n <= 0 && least <= 0) break;
