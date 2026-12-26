@@ -55,7 +55,7 @@ Of ten pieces that are new in the stores of a town so many go to its city's pile
 - Tools count when they are of iron and nothing has worn them yet, the first time they lie in a store or a forge (`had` is for them what `old` is for goods).
 
 Each new piece adds the tax to a remainder in tenths, kept by town and thing (`rest`); at ten a piece goes over. **Nothing to eat goes, and nothing is noted,** while the stores would then hold less than two days of meals for all who live there; `little` says so. What finds no room in the pile stays in the store, and is forgotten. No tax is taken while no road that is open joins the town to another. Gold has none: whatever comes into a store of a town with a pile goes on to it.
-It is all done with the load that goes in, and costs the same however many carry something: only what is another is written down (`path` of the effect `slice`), and what is empty by then goes at the end of the hour. In a land without a pile the whole of it ends with its first line.
+It is all done with the load that goes in, and costs the same however many carry something: only what is another is written down (`path` of the effect `slice`), and what is empty by then goes at the end of the hour. In a land without a pile the whole of it ends with its first line. Where there is one, most loads need no more than a look (`isPlain`): something was eaten, or was gathered into the arms. What is noted with every load is marked `quiet`, so that nobody works anything out anew for it.
 
 ## The trip
 
