@@ -493,8 +493,8 @@ function renewed(v: unknown, old: unknown): unknown {
   const was = (typeof old === 'object' && old !== null ? old : {}) as Record<string, unknown>; const out: Record<string, unknown> = {}; for (const k of Object.keys(v)) out[k] = renewed((v as Record<string, unknown>)[k], Object.hasOwn(was, k) ? was[k] : undefined); return out;
 }
 /** One thing in a slice another, in its place, so that it costs the same however much else is in there. */
-function lay(o: Record<string, unknown>, [k, ...rest]: readonly string[], v: unknown, stays: boolean): void {
-  if (rest.length) { if (Object.hasOwn(o, k)) lay(o[k] as Record<string, unknown>, rest, v, stays); else if (v !== undefined) lay(o[k] = {}, rest, v, stays); if (v === undefined && !stays && Object.hasOwn(o, k) && !Object.keys(o[k] as object).length) delete o[k]; }
+function lay(o: Record<string, unknown>, path: readonly string[], v: unknown, stays: boolean, i = 0): void {
+  const k = path[i]; if (i < path.length - 1) { if (Object.hasOwn(o, k)) lay(o[k] as Record<string, unknown>, path, v, stays, i + 1); else if (v !== undefined) lay(o[k] = {}, path, v, stays, i + 1); if (v === undefined && !stays && Object.hasOwn(o, k) && !Object.keys(o[k] as object).length) delete o[k]; }
   else if (v === undefined) delete o[k]; else o[k] = renewed(v, Object.hasOwn(o, k) ? o[k] : undefined);
 }
 /** A copy of what holds nothing but records, lists, words and numbers. */
@@ -605,7 +605,7 @@ function effect(w: World, part: PartName, list: readonly Effect[], bag: Bag): vo
       case 'unsight': w.sightings = w.sightings.filter((s) => s.id !== e.id); break;
       case 'news': tell(w, { t: w.t, weight: e.weight, who: e.who, at: e.at, land: e.land, say: e.say, ...(e.why ? { why: e.why } : {}) }); break;
       case 'ask': { const n = e.k.split('/')[0]; const p = partOf(bag, n); if (p?.entry) effect(w, p.name, p.entry(w, { k: e.k, d: e.d, by: 'u0', t: w.t }), bag); break; }
-      case 'slice': if (!e.stays) moves.slices++; if (e.path) lay((w.slices[part] ??= {}) as Record<string, unknown>, e.path, e.value, !!e.stays); else w.slices[part] = renewed(e.value, w.slices[part]); if (!e.still && partOf(bag, part)?.helps) tempo++; break;
+      case 'slice': if (!e.quiet) moves.slices++; if (e.path) lay((w.slices[part] ??= {}) as Record<string, unknown>, e.path, e.value, !!e.stays); else w.slices[part] = renewed(e.value, w.slices[part]); if (!e.still && partOf(bag, part)?.helps) tempo++; break;
     }
   }
 }

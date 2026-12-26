@@ -1,9 +1,9 @@
 /* Trade: gold to break from rocks, dry country, and what a city takes, sells and buys. Two towns trade when a road joins them. */
-import { DAY, FEEDS, type Act, type Cell, type Effect, type Good, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Thing, type Town, type TownId, type World } from '../../types.ts';
+import { DAY, type Act, type Cell, type Effect, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Thing, type Town, type TownId, type World } from '../../types.ts';
 import { apart2, cellOf, fitsIn, heartOf, holdsYet, isGrown, placeOf, sideOf, traitLevel } from '../../core.ts';
 import { FULL, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
-import { GOLD_ROCKS, REACH, breaking, broken, dry, dryAt, rockAt, rocks, type Rock } from './gold.ts';
+import { GOLD_ROCKS, REACH, breaking, broken, dry, dryAt, layOf, rockAt, rocks, type Rock } from './gold.ts';
 import { areJoined, joined, joins } from './joined.ts';
 import { goldOf, kept, pileOf } from './pile.ts';
 import { GOLD, MOST, PRICE, isWare, type Ware } from './price.ts';
@@ -71,6 +71,8 @@ const SLOW = 80; const TOUGH = 5; // hundredths of the work somebody does there,
 const helps = (w: World, p: Person, kind: string): number => (kind === 'homes/rested' ? 100 : paceAt(w, p, cellOf(p.u, p.v)));
 /** The same for somebody who is not there yet. */
 const paceAt = (w: World, p: Person, c: Cell): number => (dry(w, p.land, c) && !(p.trait === 'hardy' && traitLevel(p) >= TOUGH) ? SLOW : 100);
+/** Where the gold lies and the ground is dry is worked out when a land is measured, and not while somebody plays. Nothing is laid out for it. */
+const land = (w: World, id: LandId): Effect[] => { layOf(w, id); return []; };
 
 /** The people of a town have too little to eat for the city to take any of it. */
 const little = (w: World, town: TownId): Say | null => { const t = w.towns[town]; return t && joined(w, town).length && eatsUp(w, t) ? say('little') : null; };
@@ -81,7 +83,7 @@ const LONG = 3 * DAY;
 const short = (w: World, town: TownId): Say | null => { const t = sliceOf(w).low?.[town]; return t !== undefined && w.t - t >= LONG ? say('short') : null; };
 /** Since when each town of a land has had less than that: only a change is written down. */
 function lows(w: World, land: LandId): Effect[] {
-  const { low } = sliceOf(w); const out: Effect[] = []; for (const id in w.towns) { const t = w.towns[id as TownId]; if (t.land !== land) continue; const lacks = others.work.lacks(w, t.id); let is = false; for (const k in lacks) if (FEEDS[k as Good]) is = true; if (is !== (low?.[t.id] !== undefined)) out.push(noted(is ? w.t : undefined, 'low', t.id)); }
+  const { low } = sliceOf(w); const out: Effect[] = []; for (const id in w.towns) { const t = w.towns[id as TownId]; if (t.land !== land) continue; const is = others.work.hungry(w, t.id); if (is !== (low?.[t.id] !== undefined)) out.push(noted(is ? w.t : undefined, 'low', t.id)); }
   return out;
 }
 
@@ -99,7 +101,7 @@ function upgrade(slice: unknown, from: number, w: World): unknown { if (from >= 
 /** Once an hour, at its end: the piles, what is known of goods that are not new, food that is short, the trips, and towns that a road has joined. */
 const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(w, land), ...lows(w, land), ...hourly(w, land), ...told(w, land)];
 
-export const part: Part = { name: 'trade', version: 1, text, upgrade, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over, played, first };
+export const part: Part = { name: 'trade', version: 1, text, upgrade, things: { pile: { label: 'City’s pile' } }, land, entry, offers: offersFor, ready, done, helps, moved, next, over, played, first };
 export const offers = {
   PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
   joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,

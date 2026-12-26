@@ -29,62 +29,72 @@ export const isLittle = (w: World, town: TownId, less = 0): boolean => feeds(sto
 const isPerson = (x: Thing | Person): x is Person => x.id[0] === 'p';
 /** Whatever comes out of one of these was in a town already: its stores, its pile, and what is built there and gives half back when it is taken down. */
 const settled = (x: Thing | Person): boolean => !isPerson(x) && (x.kind === 'life/store' || x.kind === 'trade/pile' || x.kind.startsWith('homes/'));
-const isStore = (x: Thing | Person): x is Thing & { town: TownId } => !isPerson(x) && x.kind === 'life/store' && x.town !== null;
+const isStore = (x: Thing | Person): x is Shop => !isPerson(x) && x.kind === 'life/store' && x.town !== null;
 const home = (p: Person): TownId => p.stays ?? p.town;
 /** Whoever puts it there, by their arms or by what they pull. */
 const by = (w: World, l: readonly Moved[]): Person | null => { for (const { at, n } of l) if (n < 0) { if (isPerson(at)) return at; if (at.puller) return w.people[at.puller] ?? null; } return null; };
 const isNew = (m: Moved): boolean => !!m.made && m.made.level >= 2 && m.what !== 'bow' && m.made.left === (others.hands.LEVELS as Readonly<Record<string, Readonly<Record<number, { uses: number }>>>>)[m.what]?.[m.made.level]?.uses;
 
+/** Most of what changes hands is neither to be taxed nor to be remembered: something was eaten, or is new in somebody's arms, or goes into a store that nothing is taken from. It is so when nothing in the list is a new piece for the city, a cart on a trip or a holder of whom something is remembered, and nothing came out of a store into somebody's arms. */
+function isPlain(w: World, s: Slice, l: readonly Moved[]): boolean {
+  let out = false; let to = false; for (const { at, what, n, made } of l) {
+    if (settled(at)) { if (n < 0) out = true; else if (made || (isStore(at) && (what === 'gold' || (isWare(what) && taxOf(w, at.town, what) > 0)))) return false; }
+    else { if (made || s.old?.[at.id]?.[what as Good] || (n < 0 && s.trips && Object.hasOwn(s.trips, at.id))) return false; if (n > 0) to = true; }
+  } return !out || !to;
+}
+/** What one list comes to, while it is worked out: the effects, the room that is taken in a pile by then, and the tenths that are left. */
+interface Sum { w: World; s: Slice; out: Effect[]; taken: Map<ThingId, number>; rest: { town: TownId; what: Ware; n: number }[] }
+type Shop = Thing & { town: TownId };
+/** So many of ten, with what was left over before: how many whole ones go to the pile now. */
+function tax(c: Sum, x: Shop, what: Ware, n: number): number {
+  const { w } = c; const k = taxOf(w, x.town, what); if (!k || !trades(w, x.town)) return 0; const had = c.rest.find((r) => r.town === x.town && r.what === what); const sum = (had?.n ?? c.s.rest?.[x.town]?.[what] ?? 0) + n * k; const due = Math.floor(sum / MOST.tax);
+  const eaten = FEEDS[what as Good]; if (eaten && isLittle(w, x.town, due * eaten)) return 0; if (had) had.n = sum % MOST.tax; else c.rest.push({ town: x.town, what, n: sum % MOST.tax }); return due;
+}
+const space = (c: Sum, pile: Thing): number => fitsIn(pile, 'wood') * SIZE.wood - (c.taken.get(pile.id) ?? 0);
+function toPile(c: Sum, x: Shop, what: Good, n: number): void {
+  const pile = n > 0 && pileOf(c.w, x.town); if (!pile) return; const had = c.taken.get(pile.id) ?? 0; const k = Math.min(n, x.holds?.[what] ?? 0, what === 'gold' ? fitsIn(pile, 'gold') : Math.max(0, fitsIn(pile, what) - Math.ceil(had / SIZE[what]))); if (k <= 0) return;
+  if (what !== 'gold') c.taken.set(pile.id, had + k * SIZE[what]); c.out.push({ do: 'goods', at: x.id, what, n: -k }, { do: 'goods', at: pile.id, what, n: k });
+}
 /** Goods and tools have changed hands. What came out of a store or a pile is remembered by who holds it (`old`, `had`), goes along with it, and goes in first when it is put down: so whatever way it takes, nothing is counted twice. What is new in a store is taxed. Only in a land with a city's pile: anywhere else this ends with its first line. */
 export function moved(w: World, l: readonly Moved[], part: PartName | null): Effect[] {
-  const land: LandId = l[0].at.land; if (!thingsOf(w, land, 'trade/pile').length) return NOTHING; const out: Effect[] = []; const s0 = sliceOf(w); const mind = memory(s0); const stranger = by(w, l); const taken: Record<string, number> = {}; const rest = new Map<string, number>();
-  /** So many of ten, with what was left over before: how many whole ones go to the pile now. */
-  const tax = (x: Thing & { town: TownId }, what: Ware, n: number): number => {
-    const k = taxOf(w, x.town, what); if (!k || !trades(w, x.town)) return 0; const key = `${x.town}|${what}`; const sum = (rest.get(key) ?? s0.rest?.[x.town]?.[what] ?? 0) + n * k; const due = Math.floor(sum / MOST.tax);
-    const eaten = FEEDS[what as Good]; if (eaten && isLittle(w, x.town, due * eaten)) return 0; rest.set(key, sum % MOST.tax); return due;
-  };
-  const isOld = part === 'trade' || part === 'homes'; // what a trade brings was bought, and what a building gives back was there
-  const one = l.every((m) => m.what === l[0].what); /* nearly always */ for (const what of one ? [l[0].what] : new Set(l.map((m) => m.what))) {
+  if (!thingsOf(w, l[0].at.land, 'trade/pile').length) return NOTHING; const s = sliceOf(w); if (isPlain(w, s, l)) return NOTHING;
+  const c: Sum = { w, s, out: [], taken: new Map(), rest: [] }; const { out } = c; const mind = memory(s); const stranger = by(w, l); const isOld = part === 'trade' || part === 'homes'; // what a trade brings was bought, and what a building gives back was there
+  let one = true; for (const m of l) if (m.what !== l[0].what) one = false; /* nearly always */ for (const what of one ? [l[0].what] : new Set(l.map((m) => m.what))) {
     const all = one ? l : l.filter((m) => m.what === what);
-    if (what === 'gold') { for (const { at, n } of all) if (n > 0 && isStore(at)) toPile(at, 'gold', n); continue; } // all of it is the city's
+    if (what === 'gold') { for (const { at, n } of all) if (n > 0 && isStore(at)) toPile(c, at, 'gold', n); continue; } // all of it is the city's
     if (!isWare(what)) continue;
     if (all[0].made) {
       let old = 0; for (const m of all) if (m.n < 0 && isNew(m) && (mind.had(m.at.id, what as Tool, -1) || settled(m.at))) old++;
       for (const m of all) if (m.n > 0 && isNew(m)) {
-        const { at } = m; const place = !isPerson(at) && (at.kind === 'life/store' || at.kind === 'homes/forge') && at.town ? (at as Thing & { town: TownId }) : null; if (old > 0 || isOld) { old--; if (!place) mind.had(at.id, what as Tool, 1); continue; }
-        if (!place || (stranger && home(stranger) !== place.town) || !tax(place, what, 1)) continue; const pile = pileOf(w, place.town); const i = place.tools?.findLastIndex((q) => q.what === what && q.level === m.made!.level && q.left === m.made!.left) ?? -1; if (!pile || i < 0 || space(pile) < ROOM.tool) continue;
-        taken[pile.id] = (taken[pile.id] ?? 0) + ROOM.tool; out.push({ do: 'tool', at: place.id, take: i }, { do: 'tool', at: pile.id, put: { ...place.tools![i] } });
+        const { at } = m; const place = !isPerson(at) && (at.kind === 'life/store' || at.kind === 'homes/forge') && at.town ? (at as Shop) : null; if (old > 0 || isOld) { old--; if (!place) mind.had(at.id, what as Tool, 1); continue; }
+        if (!place || (stranger && home(stranger) !== place.town) || !tax(c, place, what, 1)) continue; const pile = pileOf(w, place.town); const i = place.tools?.findLastIndex((q) => q.what === what && q.level === m.made!.level && q.left === m.made!.left) ?? -1; if (!pile || i < 0 || space(c, pile) < ROOM.tool) continue;
+        c.taken.set(pile.id, (c.taken.get(pile.id) ?? 0) + ROOM.tool); out.push({ do: 'tool', at: place.id, take: i }, { do: 'tool', at: pile.id, put: { ...place.tools![i] } });
       }
       continue;
     }
     const good = what as Ware & Good; let old = 0; for (const { at, n } of all) if (n < 0) old += settled(at) ? -n : mind.less(at.id, good, -n);
     for (const { at, n } of all) if (n > 0) {
       const a = isOld ? n : Math.min(old, n); old -= a; if (!isStore(at)) { if (a && !settled(at)) mind.more(at.id, good, a); continue; }
-      if (n > a && !(stranger && home(stranger) !== at.town)) toPile(at, good, tax(at, good, n - a));
+      if (n > a && !(stranger && home(stranger) !== at.town)) toPile(c, at, good, tax(c, at, good, n - a));
     }
     for (const { at } of all) if (!settled(at)) mind.most(at.id, good, (isPerson(at) ? at.load : at.holds)?.[good] ?? 0);
   }
-  function space(pile: Thing): number { return fitsIn(pile, 'wood') * SIZE.wood - (taken[pile.id] ?? 0); }
-  function toPile(x: Thing & { town: TownId }, what: Good, n: number): void {
-    const pile = n > 0 && pileOf(w, x.town); if (!pile) return; const k = Math.min(n, x.holds?.[what] ?? 0, what === 'gold' ? fitsIn(pile, 'gold') : Math.max(0, fitsIn(pile, what) - Math.ceil((taken[pile.id] ?? 0) / SIZE[what]))); if (k <= 0) return;
-    if (what !== 'gold') taken[pile.id] = (taken[pile.id] ?? 0) + k * SIZE[what]; out.push({ do: 'goods', at: x.id, what, n: -k }, { do: 'goods', at: pile.id, what, n: k });
-  }
-  out.push(...mind.after(), ...(part === 'trade' ? NOTHING : ended(s0, l))); for (const [k, n] of rest) out.push(noted(n || undefined, 'rest', ...k.split('|'))); return out;
+  mind.after(out); if (part !== 'trade') out.push(...ended(s, l)); for (const { town, what, n } of c.rest) out.push({ do: 'slice', path: ['rest', town, what], value: n || undefined, still: 1, quiet: 1 }); /* they are another with nearly every load, and nothing that is kept beside the world goes by them */ return out;
 }
 /** One thing in the slice another. Whatever goes by the load is written down like this: a load costs the same however many carry something. */
 export const noted = (value: unknown, ...path: string[]): Effect => ({ do: 'slice', path, value, still: 1 });
 /** Of `old` and `had`, which hold something for everybody who carries: what is empty goes at the end of the hour, and not with the load. */
-const held = (value: unknown, ...path: string[]): Effect => ({ do: 'slice', path, value, still: 1, stays: 1 });
+const held = (value: unknown, ...path: string[]): Effect => ({ do: 'slice', path, value, still: 1, stays: 1, quiet: 1 });
 /** What is known of goods and tools that are not new, by who holds them. Nothing of it is changed in the world: `after` is what is another then. */
 function memory(s: Slice) {
-  const old = new Map<string, Partial<Record<Good, number>>>(); const had = new Map<string, Tool[]>(); const of = (id: string): Partial<Record<Good, number>> | undefined => old.get(id) ?? s.old?.[id]; const goods = (id: string, g: Good, n: number): void => { const now = { ...of(id) }; if (n > 0) now[g] = n; else delete now[g]; old.set(id, now); };
+  let old: Map<string, Partial<Record<Good, number>>> | null = null; let had: Map<string, Tool[]> | null = null; /* mostly nothing is another */ const of = (id: string): Partial<Record<Good, number>> | undefined => old?.get(id) ?? s.old?.[id]; const goods = (id: string, g: Good, n: number): void => { const now = { ...of(id) }; if (n > 0) now[g] = n; else delete now[g]; (old ??= new Map()).set(id, now); };
   return {
     more: (id: string, g: Good, n: number): void => goods(id, g, (of(id)?.[g] ?? 0) + n),
     /** So many go: those that are not new first. How many of them are none. */
     less(id: string, g: Good, n: number): number { const was = of(id)?.[g] ?? 0; const k = Math.min(n, was); if (k) goods(id, g, was - k); return k; },
     most(id: string, g: Good, n: number): void { if ((of(id)?.[g] ?? 0) > n) goods(id, g, n); },
-    had(id: string, what: Tool, n: 1 | -1): boolean { const l = had.get(id) ?? s.had?.[id] ?? []; const i = l.indexOf(what); if (n < 0 && i < 0) return false; had.set(id, n > 0 ? [...l, what] : l.filter((_, k) => k !== i)); return true; },
-    after(): Effect[] { const out: Effect[] = []; for (const [id, g] of old) out.push(held(Object.keys(g).length ? g : undefined, 'old', id)); for (const [id, l] of had) out.push(held(l.length ? l : undefined, 'had', id)); return out; },
+    had(id: string, what: Tool, n: 1 | -1): boolean { const l = had?.get(id) ?? s.had?.[id] ?? []; const i = l.indexOf(what); if (n < 0 && i < 0) return false; (had ??= new Map()).set(id, n > 0 ? [...l, what] : l.filter((_, k) => k !== i)); return true; },
+    after(out: Effect[]): Effect[] { if (old) for (const [id, g] of old) out.push(held(Object.keys(g).length ? g : undefined, 'old', id)); if (had) for (const [id, l] of had) out.push(held(l.length ? l : undefined, 'had', id)); return out; },
   };
 }
 /** Once an hour: whoever is gone, or has no more of it, is forgotten. */
@@ -92,7 +102,7 @@ export function tidied(w: World, land: LandId): Effect[] {
   const s = sliceOf(w); if (!s.old && !s.had) return NOTHING; const mind = memory(s); const at = (id: string): Person | Thing | undefined => (id[0] === 'p' ? w.people[id as Person['id']] : w.things[id as ThingId]); /* each land looks after its own, and any of them after what is gone */ const ours = (id: string): boolean => (at(id)?.land ?? land) === land; const holds = (id: string): Goods => { const x = at(id); return (!x ? null : isPerson(x) ? x.load : x.holds) ?? {}; };
   for (const id in s.old) if (ours(id)) { const g = holds(id); for (const k in s.old[id]) mind.most(id, k as Good, g[k as Good] ?? 0); }
   for (const id in s.had) if (ours(id)) for (const what of s.had[id]) { const p = w.people[id as Person['id']]; const l = p ? (p.kit?.[what] ? [{ what, ...p.kit[what]! }] : []) : w.things[id as ThingId]?.tools ?? []; if (!l.some((m) => m.what === what && isNew({ at: p, what, n: 1, made: m }))) mind.had(id, what, -1); }
-  return [...mind.after(), ...(['old', 'had'] as const).filter((k) => s[k] && !Object.keys(s[k]!).length).map((k) => noted(undefined, k))];
+  return [...mind.after([]), ...(['old', 'had'] as const).filter((k) => s[k] && !Object.keys(s[k]!).length).map((k) => noted(undefined, k))];
 }
 /** Does the city take less than it is told to, because its people have too little to eat? */
 export const eatsUp = (w: World, t: Town): boolean => isLittle(w, t.id) && storesOf(w, t.id).length > 0 && Object.keys(sliceOf(w).tax?.[t.id] ?? {}).some((k) => FEEDS[k as Good]);

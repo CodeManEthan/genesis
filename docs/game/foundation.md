@@ -303,7 +303,7 @@ export type Effect =
   | { do: 'worse'; id: Kind } | { do: 'unsight'; id: Kind } // one step on, if the foundation allows it
   | { do: 'news'; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
   | { do: 'ask'; k: Kind; d: unknown } // another part's entry, given as u0, at once
-  | { do: 'slice'; value: unknown; still?: 1; path?: readonly string[]; stays?: 1 }; // your own, whole. `still`: nothing in it is another that `helps` goes by, so nobody's pace is worked out anew. `path`: only what lies there in it, one name after another; undefined takes it out, and with it whatever is empty then, unless `stays`: to see that nothing else is in there, all of it is gone over
+  | { do: 'slice'; value: unknown; still?: 1; path?: readonly string[]; stays?: 1; quiet?: 1 }; // your own, whole. `still`: nothing in it is another that `helps` goes by, so nobody's pace is worked out anew. `path`: only what lies there in it, one name after another; undefined takes it out, and with it whatever is empty then, unless `stays`: to see that nothing else is in there, all of it is gone over. `quiet`: nothing that is kept beside the world goes by it, so that is not worked out anew
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
   hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family', 'homes', 'iron', 'trade'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],

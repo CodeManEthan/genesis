@@ -46,8 +46,8 @@ function answersOf(w: World, land: LandId): Answers {
 /** The towns a road joins one to, the first ones first. */
 export function joined(w: World, town: TownId): readonly TownId[] { const t = w.towns[town]; if (!t || !w.lands[t.land]?.survey) return NOBODY; const { of } = answersOf(w, t.land); let l = of.get(town); if (!l) of.set(town, l = joinedTo(w, t)); return l; }
 function joinedTo(w: World, t: Town): readonly TownId[] {
-  const l = nearOf(w, t); if (!l.length || !counts(w, t)) return NOBODY; const out: TownId[] = [];
-  for (const id in w.towns) { const o = w.towns[id as TownId]; if (o !== t && o.land === t.land && nearOf(w, o).some((k) => l.includes(k)) && counts(w, o)) out.push(o.id); }
+  if (!thingsOf(w, t.land, 'homes/road').length && !thingsOf(w, t.land, 'work/road').length) return NOBODY; const out: TownId[] = []; let l: readonly number[] | null = null; // the roads are gone over only when there is another town that one could join it to
+  for (const id in w.towns) { const o = w.towns[id as TownId]; if (o === t || o.land !== t.land || !counts(w, o)) continue; if (!l) { if (!counts(w, t)) return NOBODY; l = nearOf(w, t); if (!l.length) return NOBODY; } for (const k of nearOf(w, o)) if (l.includes(k)) { out.push(o.id); break; } }
   return out.length > 1 ? out.sort((a, b) => num(a) - num(b)) : out;
 }
 export const areJoined = (w: World, a: TownId, b: TownId): boolean => joined(w, a).includes(b);
