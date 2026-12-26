@@ -80,8 +80,8 @@ function listsOf(w: World): Lists {
   for (const i of (Object.keys(w.things) as ThingId[]).sort(byNo)) { const x = w.things[i]; const m = kindsOf(l, x.land); into(m, '', x); into(m, x.kind, x); if (x.light) for (const k of lampAs(x)) into(m, k, x); }
   lists.set(w, l); return l;
 }
-/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. `skill`: whenever somebody's practice may be. `towns`: whenever a town may have another name or middle, or a store or a sign may be another's. */
-export const moves = { all: 0, sets: 0, folk: 0, skill: 0, towns: 0 };
+/** Goes up whenever goods change hands, a thing is put down or taken up, or an effect is applied, in any world: while it is the same nobody need look again. `sets`: of those, whatever is neither somebody's own nor in a town's store. `folk`: goes up whenever somebody's practice or aim may be another, or whether they are up, steered, in a squad, on a trip, or where they live. `skill`: whenever somebody's practice may be. `towns`: whenever a town may have another name or middle, or a store or a sign may be another's. `slices`: whenever something a part keeps is another, but for what goes with every load. */
+export const moves = { all: 0, sets: 0, folk: 0, skill: 0, towns: 0, slices: 0 };
 let tempo = 0; let begun = 0; // `tempo` goes up when an hour begins and when a part that helps with work says something else; `begun` when a world was changed by hand
 let losses = 0; // how often somebody has gone out of a world, for `tick` to notice
 const recount = (w: World) => { moves.all++; lists.delete(w); }; // somebody came, went or moved house: rare, so all of it again
@@ -106,7 +106,7 @@ export const headsOf = (w: World, town: TownId): number => { const l = listsOf(w
 const stir = (w: World, p: Person): void => { const l = listsOf(w).stirred.get(p.land); if (l && (l.who[l.who.length - 1] !== p || l.read === l.who.length) && l.who.push(p) > 2000) listsOf(w).stirred.delete(p.land); };
 const shuffled = (w: World): void => { moves.folk++; lists.get(w)?.stirred.clear(); }; // lists that are not made yet have nothing in them to forget
 /** For whoever changes somebody's plan, town or place by hand between two runs of `live`, as a check does: what is kept beside the world is worked out anew. Orders and effects say so themselves. */
-export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); shelves.delete(w); glows.delete(w); begun++; moves.towns++; };
+export const touched = (w: World): void => { shuffled(w); moves.skill++; listsOf(w).heads.clear(); shelves.delete(w); glows.delete(w); begun++; moves.towns++; moves.slices++; };
 /** Those of a land, or null for everybody, and from now on it is counted anew. Each part that asks has a list of its own. */
 export const stirredIn = (w: World, land: LandId, who: Asker): readonly Person[] | null => {
   const m = listsOf(w).stirred; let l = m.get(land); if (!l) m.set(land, l = { who: [], read: 0, upTo: { work: -1, homes: -1, sites: -1, hands: -1, arms: -1, core: -1 } }); const from = l.upTo[who]; const to = l.upTo[who] = l.read = l.who.length; return from < 0 ? null : from === to ? NONE : l.who.slice(from);
@@ -558,7 +558,7 @@ function effect(w: World, part: PartName, list: readonly Effect[], bag: Bag): vo
         if (!x.kind.startsWith(part + '/')) { no('not your thing'); break; }
         const s = fresh(e.set); if (s.n) s.n = { ...x.n, ...s.n };
         if ('way' in s || 'shut' in s || 'bars' in s || 'door' in s || ('at' in s && (x.way || x.shut || x.bars))) shaken(w, x.land);
-        if ('at' in s || 'town' in s) moves.towns++; const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit || x.light) glows.delete(w); if (lit !== !!x.light) for (const k of lampAs(x)) (lit ? less : more)(kindsOf(listsOf(w), x.land), k, x); if (s.shut) stepOut(w, x);
+        if (x.kind === 'life/store' || x.kind === 'homes/sign') moves.towns++; const lit = !!x.light; dealt(w, x); Object.assign(x, s); dealt(w, x); if (lit || x.light) glows.delete(w); if (lit !== !!x.light) for (const k of lampAs(x)) (lit ? less : more)(kindsOf(listsOf(w), x.land), k, x); if (s.shut) stepOut(w, x);
         break;
       }
       case 'gone': {
@@ -639,7 +639,7 @@ function effect(w: World, part: PartName, list: readonly Effect[], bag: Bag): vo
       case 'unsight': w.sightings = w.sightings.filter((s) => s.id !== e.id); break;
       case 'news': tell(w, { t: w.t, weight: e.weight, who: e.who, at: e.at, land: e.land, say: e.say, ...(e.why ? { why: e.why } : {}) }); break;
       case 'ask': { const n = e.k.split('/')[0]; const p = partOf(bag, n); if (p?.entry) effect(w, p.name, p.entry(w, { k: e.k, d: e.d, by: 'u0', t: w.t }), bag); break; }
-      case 'slice': if (e.path) lay((w.slices[part] ??= {}) as Record<string, unknown>, e.path, e.value, !!e.stays); else w.slices[part] = renewed(e.value, w.slices[part]); if (!e.still && partOf(bag, part)?.helps) tempo++; break;
+      case 'slice': if (!e.stays) moves.slices++; if (e.path) lay((w.slices[part] ??= {}) as Record<string, unknown>, e.path, e.value, !!e.stays); else w.slices[part] = renewed(e.value, w.slices[part]); if (!e.still && partOf(bag, part)?.helps) tempo++; break;
     }
   }
 }

@@ -86,7 +86,7 @@ function lows(w: World, land: LandId): Effect[] {
 }
 
 /** Once an hour, at its end: the piles, what is known of goods that are not new, food that is short, and the trips. */
-const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(w), ...lows(w, land), ...hourly(w, land)];
+const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(w, land), ...lows(w, land), ...hourly(w, land)];
 
 export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over, played };
 export const offers = {

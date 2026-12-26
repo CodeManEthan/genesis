@@ -34,6 +34,36 @@ scene('the world of 5,000', (name) => {
   say('closed', [['a night, 36 hours', night, 2500], ['the longest of three days more', most(days), 2000]], wrong(f) || (all.length !== 5000 || all.some((i) => !f.world.people[i]) ? 'somebody is gone' : ''));
 });
 
+/** The towns of a land by number. */
+const townsIn = (w, land) => Object.values(w.towns).filter((t) => t.land === land).sort((a, b) => a.id.slice(1) - b.id.slice(1));
+/** A bridge in every land, two carts in every town, and roads from each town to those before it. `on`: every town taxes what it has and wood and food, buys what the others have, and three are picked; after an hour its pile is filled. How many towns are not joined to all the others. */
+function trading(s, on) {
+  const { world: w, bag } = s; const { WIDE, HIGH } = G; const WARES = ['peat', 'hide', 'oil', 'iron', 'stone']; const log = [];
+  for (const land of G.landsOf(w)) {
+    const { narrows } = w.lands[land].survey.places; const over = G.riverOf(w, land).road; G.apply(w, 'river', [{ do: 'thing', kind: 'river/bridge', land, at: narrows, more: { way: { cells: over, pace: 80, cart: 1, beast: 1 }, n: { made: 0 } } }], bag);
+    const l = townsIn(w, land); const { ground } = G.gridOf(w, land); const bridge = new Set(over); const ok = (c) => c >= 0 && c < WIDE * HIGH && (bridge.has(c) || ('.w'.includes(ground[c]) && G.openAt(w, land, c) > 0)); const net = new Set([G.heartOf(w, l[0])]);
+    l.forEach((t, i) => {
+      const at = G.heartOf(w, t); G.apply(w, 'hands', [0, 1].map((k) => ({ do: 'thing', kind: 'hands/cart', land, at: G.stand(w, land, at + (k ? 2 : -2) * WIDE, 'cart'), more: { town: t.id, room: G.ROOM.cart, pull: 1, puller: null, holds: {} } })), bag);
+      if (on) { l.forEach((_, k) => log.push(k === i ? ['trade/tax', { town: t.id, what: WARES[k], n: 5 }] : ['trade/buy', { town: t.id, what: WARES[k], n: 60 }])); for (const what of ['wood', 'food']) log.push(['trade/tax', { town: t.id, what, n: 3 }]); for (const p of G.peopleOf(w, t.id).filter((q) => G.isGrown(w, q)).slice(3, 6)) log.push(['trade/who', { town: t.id, who: p.id, on: 1 }]); }
+      if (!i) return; const via = new Map([[at, at]]); let end = null; for (const c of via.keys()) { if (net.has(c)) { end = c; break; } for (const d of [1, -1, WIDE, -WIDE]) { const n = c + d; if (ok(n) && !via.has(n) && Math.abs((n % WIDE) - (c % WIDE)) <= 1) via.set(n, c); } } if (end === null) return;
+      const line = [end]; while (line.at(-1) !== at) line.push(via.get(line.at(-1))); for (const c of line) net.add(c); const cells = line.filter((c) => !bridge.has(c)); G.apply(w, 'homes', [{ do: 'thing', kind: 'homes/road', land, at: cells[0], more: { town: t.id, n: { cells: cells.join() }, way: { cells, pace: 125, cart: 1, beast: 1 } } }], bag);
+    });
+  }
+  G.live(w, [...log.map(([k, d]) => ({ t: w.t, by: 'u2', k, d })), ...s.log], w.t + 900, s.parts, bag); if (!on) return 0;
+  for (const land of G.landsOf(w)) townsIn(w, land).forEach((t, i) => { const x = G.offers.trade.pileOf(w, t.id); if (x) G.apply(w, 'trade', [{ do: 'goods', at: x.id, what: WARES[i], n: 40 }, { do: 'goods', at: x.id, what: 'gold', n: 100 }], bag); });
+  return Object.values(w.towns).filter((t) => G.offers.trade.joined(w, t.id).length < townsIn(w, t.land).length - 1).length;
+}
+/** The same world three times over, with roads, carts and people alike: without `trade`; with it and nothing set; and with every two towns of a land trading. Lived in turn a second at a time, four times from the beginning, and of each tick the quickest counts: the same tick is the same work, whatever else the machine did just then. */
+scene('the 5,000, all trading', (name) => {
+  const without = parts.filter((q) => q.name !== 'trade'); const best = [[], [], []]; let last; let apart = 0;
+  for (let r = 0; r < 4; r++) {
+    const all = [G.bigWorld(without), G.bigWorld(parts), G.bigWorld(parts)]; all.forEach((s, i) => { const n = trading(s, i === 2); if (i === 2) apart = n; }); last = all;
+    for (let k = 0; k < 240; k++) for (let i = 0; i < 3; i++) { const j = (i + k + r) % 3; const s = all[j]; for (let q = 0; q < 20; q++) { const t = timed(() => G.live(s.world, s.log, s.world.t + 1, s.parts, s.bag)); const at = k * 20 + q; best[j][at] = Math.min(best[j][at] ?? Infinity, t); } }
+  }
+  const sum = (l) => l.reduce((a, b) => a + b, 0); const [none, still, busy] = best; const w = last[2].world; const went = w.news.filter((n) => n.say.key.startsWith('trade/back')).length + Object.keys(w.slices.trade.trips ?? {}).length;
+  say(name, [['in hundredths of the same without it', Math.round((100 * sum(busy)) / sum(none)), 110, ''], ['with nothing set', Math.round((100 * sum(still)) / sum(none)), undefined, ''], ['a second', sum(busy) / 240], ['the longest tick', most(busy)], ['without it', most(none)], ['trips', went, undefined, 'told of or under way'], ['not joined to all', apart, undefined, 'towns']], wrong(last[2]) || (went < 20 ? 'hardly anybody trades' : ''));
+});
+
 for (const [name, make, hard] of [['500 in one spot in squads', (at) => G.squads(parts, 500, at), true], ['a crowd of 100, each at their own work', (at) => G.ownWork(parts, 100, at), true], ['a crowd of 500, each at their own work', (at) => G.ownWork(parts, 500, at), false]]) for (const [when, at] of [['by day', G.NOON], ['in deep night', G.DEEP_NIGHT]]) scene(`${name}, ${when}`, (n) => {
   const s = make(at); G.live(s.world, s.log, s.world.t + 40, s.parts, s.bag); const { plain, hours } = ticks(s, 2400); const there = gathered(s, 15); const cap = (x) => (hard ? x : undefined);
   say(n, [['a tick, half', middle(plain), cap(1)], ['99 in 100', share(plain, 0.99), cap(4)], ['the beginning of an hour', most(hours), cap(16)], ['still there', there, undefined, `of ${s.crowd.length}`]], wrong(s) || (there < s.crowd.length * 0.9 ? 'the crowd went away' : ''));

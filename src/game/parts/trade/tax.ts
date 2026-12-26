@@ -35,8 +35,8 @@ export function moved(w: World, l: readonly Moved[], part: PartName | null): Eff
     const eaten = FEEDS[what as Good]; if (eaten && isLittle(w, x.town, due * eaten)) return 0; rest.set(key, sum % MOST.tax); return due;
   };
   const isOld = part === 'trade' || part === 'homes'; // what a trade brings was bought, and what a building gives back was there
-  const kinds = new Set(l.map((m) => m.what)); for (const what of kinds) {
-    const all = l.filter((m) => m.what === what);
+  const one = l.every((m) => m.what === l[0].what); /* nearly always */ for (const what of one ? [l[0].what] : new Set(l.map((m) => m.what))) {
+    const all = one ? l : l.filter((m) => m.what === what);
     if (what === 'gold') { for (const { at, n } of all) if (n > 0 && isStore(at)) toPile(at, 'gold', n); continue; } // all of it is the city's
     if (!isWare(what)) continue;
     if (all[0].made) {
@@ -79,10 +79,10 @@ function memory(s: Slice) {
   };
 }
 /** Once an hour: whoever is gone, or has no more of it, is forgotten. */
-export function tidied(w: World): Effect[] {
-  const s = sliceOf(w); if (!s.old && !s.had) return NOTHING; const mind = memory(s); const holds = (id: string): Goods => (id[0] === 'p' ? w.people[id as Person['id']]?.load : w.things[id as ThingId]?.holds) ?? {};
-  for (const id in s.old) { const g = holds(id); for (const k in s.old[id]) mind.most(id, k as Good, g[k as Good] ?? 0); }
-  for (const id in s.had) for (const what of s.had[id]) { const p = w.people[id as Person['id']]; const l = p ? (p.kit?.[what] ? [{ what, ...p.kit[what]! }] : []) : w.things[id as ThingId]?.tools ?? []; if (!l.some((m) => m.what === what && isNew({ at: p, what, n: 1, made: m }))) mind.had(id, what, -1); }
+export function tidied(w: World, land: LandId): Effect[] {
+  const s = sliceOf(w); if (!s.old && !s.had) return NOTHING; const mind = memory(s); const at = (id: string): Person | Thing | undefined => (id[0] === 'p' ? w.people[id as Person['id']] : w.things[id as ThingId]); /* each land looks after its own, and any of them after what is gone */ const ours = (id: string): boolean => (at(id)?.land ?? land) === land; const holds = (id: string): Goods => { const x = at(id); return (!x ? null : isPerson(x) ? x.load : x.holds) ?? {}; };
+  for (const id in s.old) if (ours(id)) { const g = holds(id); for (const k in s.old[id]) mind.most(id, k as Good, g[k as Good] ?? 0); }
+  for (const id in s.had) if (ours(id)) for (const what of s.had[id]) { const p = w.people[id as Person['id']]; const l = p ? (p.kit?.[what] ? [{ what, ...p.kit[what]! }] : []) : w.things[id as ThingId]?.tools ?? []; if (!l.some((m) => m.what === what && isNew({ at: p, what, n: 1, made: m }))) mind.had(id, what, -1); }
   return [...mind.after(), ...(['old', 'had'] as const).filter((k) => s[k] && !Object.keys(s[k]!).length).map((k) => noted(undefined, k))];
 }
 /** Does the city take less than it is told to, because its people have too little to eat? */

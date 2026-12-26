@@ -317,6 +317,13 @@ const cheap = (seed) => {
   try { const few = one(); const people = G.peopleOf(w, T).filter((q) => q.id !== p.a && q.id !== p.b); for (const q of people) shift(p, k.S.id, q.id, 'food', 1); const known = Object.keys(sliceOf(w).old ?? {}).length; if (known < 250) return { bad: `only ${known} are known to carry something: ${JSON.stringify([p.bag.refused.at(-1), k.S.holds, people.length])}` }; const other = sliceOf(w).old[people[0].id]; const many = one(); return many > few + 20 || sliceOf(w).old[people[0].id] !== other ? { bad: `${few} letters for a load with nobody about, ${many} with ${known} who carry` } : {}; } finally { PART.moved = moved; }
 };
 
+/** Each saved game of an older version: it opens whole and the same way twice, nobody and nothing is lost by it, nothing of the trade is in it, and a day under these rules leaves every sum right. */
+const opens = (i) => {
+  const { save, slot, copy } = JSON.parse(readFileSync(new URL(`old/save-${i}.json`, import.meta.url), 'utf8')); const slots = [null, null, null]; slots[slot] = copy; const o = G.open(JSON.stringify(save), slots, G.parts); if (!o.ok || o.lost || o.world.t !== save.t) return { bad: `save-${i} does not open whole: ${JSON.stringify([o.ok, o.why, o.lost])}` };
+  const mine = Object.fromEntries(o.texts.filter(([n]) => /-\d$/.test(n)).map(([n, t]) => [n.at(-1), t])); const again = G.open(JSON.stringify(o.save), [0, 1, 2].map((k) => mine[k] ?? slots[k]), G.parts); if (!again.ok || G.worldText(again.world) !== G.worldText(o.world)) return { bad: `save-${i} opens differently the second time` };
+  const p = new Play(1, { begin: false }); p.w = o.world; const { w } = p; const n = G.peopleOf(w).length; if (!n || slice(p) !== '{}') return { bad: `save-${i}: ${n} people, the slice ${slice(p)}` }; const b = new Books(p); try { p.watch(i % 2 === 0); for (let h = 0; h < 24; h++) { p.run(HOUR); const bad = b.bad(); if (bad) return { bad: `save-${i}, hour ${h + 1}: ${bad}` }; } } finally { b.close(); }
+  return { say: `save-${i} (${n} people, ${Object.keys(w.towns).length} ${Object.keys(w.towns).length === 1 ? 'town' : 'towns'}, lead ${save.rules.lead ?? 0}, life ${save.rules.life ?? 0}, night ${save.rules.night ?? 0})` };
+};
 /** An older game with three towns, before a day under these rules and after it: all that is there stays the town's. */
 const older = (seed) => {
   const { rules } = JSON.parse(readFileSync(new URL('old/save-5.json', import.meta.url), 'utf8')).save; for (const n of ['lead', 'life', 'night']) if (!((G.PARTS[n].part ?? G.PARTS[n]).version > rules[n])) return { bad: `the rules of ${n} are others than in version ${rules[n]}, and its number is the same` };
@@ -402,6 +409,7 @@ if (!await rows(import.meta.url, [
   ['food under its number for three days is short', 12, low],
   ['ten sent to another town at noon', 12, ten, (l) => { const a = l.filter((x) => !x.none && !x.bad); return `${a.length} valleys with room; the last is there after ${a.length ? middle(a.map((x) => x.hours)).toFixed(1) : '-'} hours, at most ${Math.max(0, ...a.map((x) => x.hours)).toFixed(1)}; they carry ${Math.min(...a.map((x) => x.meals))} to ${Math.max(...a.map((x) => x.meals))} portions.`; }],
   ['moving: whoever is played, the last one, a child, the river', 12, odd, (l) => `${l.filter((x) => x.over).length} with a town that no dry way leads to.`],
+  ['every saved game of an older version opens, and lives a day', 5, opens, (l) => l.map((x) => x.say).join(', ')],
   ['an older game with three towns, before a day and after it, near and far', 2, older, (l) => `${l[0].hauls} with a load between two towns when it was written.`],
   ['nonsense in an entry does nothing', 4, entries],
 ])) { /* a worker */ }

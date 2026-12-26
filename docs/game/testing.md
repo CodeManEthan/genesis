@@ -11,7 +11,7 @@ that says what was seen.
 | What | Where it is written |
 | --- | --- |
 | The laws: same log same world, copies, cut logs, forgotten paths, nothing lost from the sums, near and far, nonsense, speed, `tidy` | [The foundation](foundation.md), section 9 |
-| The made-up world of 5,000 in 50 towns; in one spot 500 in squads, both sides together, and 100 each at their own work, by day and in deep night. 500 at their own work and 1,000 are only written down | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
+| The made-up world of 5,000 in 50 towns; in one spot 500 in squads, both sides together, and 100 each at their own work, by day and in deep night. And the same world three times over in turn: without trade between towns, with nothing set, and with every two towns of a land trading, at most a tenth slower than without. 500 at their own work and 1,000 are only written down | [The foundation](foundation.md), section 9, with the limits. By itself, because it measures time |
 | One `<part>.check.mjs` for each part | The table at the end of each brief |
 | `together.check.mjs`: river, night and homes in one valley | [What was tried](tried.md), under their name: each row says what would have to go wrong |
 | A save from every released version, `scripts/game/old/` | Fails when one does not open, or somebody in it is missing. `node scripts/game/old-towns.mjs` lists what is in the fifth: three towns, a road between two of them, loads on the way both ways, carts, a squad |
