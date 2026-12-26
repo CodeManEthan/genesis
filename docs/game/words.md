@@ -981,6 +981,8 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `trade/no-cart` | line |  | No cart free |
 | `trade/nothing` | line |  | Nothing is for sale |
 | `trade/no-gold` | line |  | {town} has no gold |
+| `trade/no-room` | line |  | {town} has no room |
+| `trade/enough` | line |  | {town} has enough |
 | `trade/waiting` | line |  | Waiting for a full load |
 | `trade/on-way` | line |  | On the way to {town} |
 | `trade/short` | line |  | Food is short here |
@@ -992,6 +994,9 @@ The three traits keep their names, Adventurous, Hardy and Charismatic: they are 
 | `trade/back-even` | line |  | {name} sold {sold} in {town} and bought {bought} |
 | `trade/back-sold` | line |  | {name} sold {sold} in {town} for {n} gold |
 | `trade/back-bought` | line |  | {name} bought {bought} in {town} for {n} gold |
+| `trade/joined` | line |  | {a} and {b} are joined. They can trade now. |
+| `trade/joined-camp` | line |  | {a} and the camp are joined. They can trade now. |
+| `trade/joined-camps` | line |  | Two camps are joined. They can trade now. |
 | `trade/joins` | line |  | Joins {a} and {b} |
 | `trade/missing` | line |  | {a} and {b}: {n} steps missing |
 | `trade/missing-1` | line |  | {a} and {b}: 1 step missing |

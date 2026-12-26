@@ -1,6 +1,6 @@
 /* Trade: gold to break from rocks, dry country, and what a city takes, sells and buys. Two towns trade when a road joins them. */
 import { DAY, FEEDS, type Act, type Cell, type Effect, type Good, type LandId, type Offer, type Part, type PartEntry, type Person, type PersonId, type Say, type Thing, type Town, type TownId, type World } from '../../types.ts';
-import { apart2, cellOf, fitsIn, holdsYet, isGrown, placeOf, sideOf, traitLevel } from '../../core.ts';
+import { apart2, cellOf, fitsIn, heartOf, holdsYet, isGrown, placeOf, sideOf, traitLevel } from '../../core.ts';
 import { FULL, has } from '../../having.ts';
 import { offers as others } from '../../offers.ts';
 import { GOLD_ROCKS, REACH, breaking, broken, dry, dryAt, rockAt, rocks, type Rock } from './gold.ts';
@@ -85,10 +85,21 @@ function lows(w: World, land: LandId): Effect[] {
   return out;
 }
 
-/** Once an hour, at its end: the piles, what is known of goods that are not new, food that is short, and the trips. */
-const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(w), ...lows(w, land), ...hourly(w, land)];
+/* ---- two towns that a road has joined ---- */
+const pairsIn = (w: World, land?: LandId): string[] => { const out: string[] = []; for (const id in w.towns) { const t = w.towns[id as TownId]; if (land && t.land !== land) continue; for (const o of joined(w, t.id)) { const k = pair(t.id, o); if (k.startsWith(`${t.id}|`)) out.push(k); } } return out; };
+/** Said once for each pair, in one line when a road joins a town to several at once. */
+function told(w: World, land: LandId): Effect[] {
+  const l = pairsIn(w, land); if (!l.length) return []; const known = sliceOf(w).known ?? []; const fresh = l.filter((k) => !known.includes(k)); if (!fresh.length) return [];
+  const [a, b] = fresh[0].split('|').map((id) => w.towns[id as TownId]).sort((x, y) => Number(!x.name) - Number(!y.name)); // one with a name first
+  return [noted([...known, ...fresh], 'known'), { do: 'news', weight: 3, who: [], at: heartOf(w, a), land, say: b.name ? say('joined', { a: a.name, b: b.name }) : a.name ? say('joined-camp', { a: a.name }) : say('joined-camps') }];
+}
+/** Nothing is said of towns that were joined already in a world from before. */
+function upgrade(slice: unknown, from: number, w: World): unknown { if (from >= 2) return slice; const known = pairsIn(w); return known.length ? { ...(slice as Slice | undefined), known } : slice; }
 
-export const part: Part = { name: 'trade', version: 1, text, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over, played };
+/** Once an hour, at its end: the piles, what is known of goods that are not new, food that is short, the trips, and towns that a road has joined. */
+const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(w), ...lows(w, land), ...hourly(w, land), ...told(w, land)];
+
+export const part: Part = { name: 'trade', version: 2, text, upgrade, things: { pile: { label: 'City’s pile' } }, entry, offers: offersFor, ready, done, helps, moved, next, over, played };
 export const offers = {
   PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
   joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,
