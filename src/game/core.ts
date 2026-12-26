@@ -496,8 +496,9 @@ function renewed(v: unknown, old: unknown): unknown {
 }
 /** One thing in a slice another, in its place, so that it costs the same however much else is in there. */
 function lay(o: Record<string, unknown>, path: readonly string[], v: unknown, stays: boolean, i = 0): void {
-  const k = path[i]; if (i < path.length - 1) { if (Object.hasOwn(o, k)) lay(o[k] as Record<string, unknown>, path, v, stays, i + 1); else if (v !== undefined) lay(o[k] = {}, path, v, stays, i + 1); if (v === undefined && !stays && Object.hasOwn(o, k) && !Object.keys(o[k] as object).length) delete o[k]; }
-  else if (v === undefined) delete o[k]; else o[k] = renewed(v, Object.hasOwn(o, k) ? o[k] : undefined);
+  if (v !== undefined) { for (; i < path.length - 1; i++) o = (Object.hasOwn(o, path[i]) ? o[path[i]] : o[path[i]] = {}) as Record<string, unknown>; const k = path[i]; o[k] = typeof v === 'object' ? renewed(v, Object.hasOwn(o, k) ? o[k] : undefined) : v; return; }
+  const k = path[i]; if (i < path.length - 1) { if (Object.hasOwn(o, k)) lay(o[k] as Record<string, unknown>, path, v, stays, i + 1); if (!stays && Object.hasOwn(o, k) && !Object.keys(o[k] as object).length) delete o[k]; }
+  else delete o[k];
 }
 /** A copy of what holds nothing but records, lists, words and numbers. */
 const fresh = <T>(v: T): T => renewed(v, undefined) as T;

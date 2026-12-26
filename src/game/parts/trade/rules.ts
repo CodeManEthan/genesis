@@ -103,7 +103,7 @@ const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(
 
 export const part: Part = { name: 'trade', version: 1, text, upgrade, things: { pile: { label: 'City’s pile' } }, land, entry, offers: offersFor, ready, done, helps, moved, next, over, played, first };
 export const offers = {
-  PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
+  PRICE, LOAD: GOLD_ROCKS.load, HANDS: GOLD_ROCKS.hands, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
   joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p, GOLD_ROCKS.hands) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,
   says, little, short,
 };

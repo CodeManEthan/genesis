@@ -45,11 +45,11 @@ export interface Rock { at: Cell; big: boolean; left: number; of: number }
 /** What is built over a rock covers it until it is taken away: a mark is not built yet, and what lies loose or rolls is no cover. */
 const covers = (x: Thing): boolean => !isGone(x);
 const COVERS: readonly Kind[] = [...new Set(Object.values(BUILDS).map((b) => b.kind).filter((k) => k !== 'hands/cart')), 'work/yard', 'work/road', 'iron/rock']; // the kinds of those
-const under = new WeakMap<Lay, { of: readonly (readonly Thing[])[]; stamp: number; free: Lay['rocks'] }>();
+const under = new WeakMap<Lay, { all: readonly Thing[]; of: readonly (readonly Thing[])[]; stamp: number; free: Lay['rocks'] }>();
 /** The rocks that nothing stands on. Looked at again when one of those came, went, or shut a way. */
 function bare(w: World, land: LandId): Lay['rocks'] {
-  const lay = layOf(w, land); const { stamp } = w.lands[land]; const had = under.get(lay); if (had && had.stamp === stamp) { let i = 0; while (i < COVERS.length && had.of[i] === thingsOf(w, land, COVERS[i])) i++; if (i === COVERS.length) return had.free; }
-  const of = COVERS.map((k) => thingsOf(w, land, k)); const at = new Set(lay.rocks.map((r) => r.at)); const look = (l: readonly Cell[]): void => { for (const c of l) at.delete(c); }; for (const l of of) for (const x of l) if (covers(x)) { look(cellsOf(x)); if (x.shut) look(x.shut); if (x.way) look(x.way.cells); } const free = lay.rocks.filter((r) => at.has(r.at)); under.set(lay, { of, stamp, free }); return free;
+  const lay = layOf(w, land); const { stamp } = w.lands[land]; const had = under.get(lay); const all = thingsOf(w, land); if (had && had.stamp === stamp) { if (had.all === all) return had.free; let i = 0; while (i < COVERS.length && had.of[i] === thingsOf(w, land, COVERS[i])) i++; if (i === COVERS.length) { had.all = all; return had.free; } }
+  const of = COVERS.map((k) => thingsOf(w, land, k)); const at = new Set(lay.rocks.map((r) => r.at)); const look = (l: readonly Cell[]): void => { for (const c of l) at.delete(c); }; for (const l of of) for (const x of l) if (covers(x)) { look(cellsOf(x)); if (x.shut) look(x.shut); if (x.way) look(x.way.cells); } const free = lay.rocks.filter((r) => at.has(r.at)); under.set(lay, { all, of, stamp, free }); return free;
 }
 const allOf = (big: boolean): number => (big ? GOLD_ROCKS.big : GOLD_ROCKS.loads);
 /** Loads that are left in one. */

@@ -21,7 +21,7 @@ const undo = (s: Said): void => { if (s.g) s.g[s.k]! -= s.n; else { const n = s.
 function promise(w: World, c: Claims, m: Mark): void {
   const { p } = m; const { plan } = p; m.slot = []; m.steps = []; if (!plan) return; const town = p.by ? null : m.home;
   for (const s of plan.steps) {
-    if (s.do === 'act') { const { kind, on, data } = s.act; if (kind === 'hands/fell') { const l = [add(c.trees, data!)]; if (town && !plan.steps.some((q) => q.do === 'put')) l.push(load(c.come, town, 'wood', plan.slot?.startsWith('tree/') ? Number(plan.slot.split('/')[2]) || 2 : 2)); m.steps.push(l); } else m.steps.push([kind === 'hands/forage' ? add(c.berries, on as Cell) : add(c.n, `${kind}|${on}`)]); }
+    if (s.do === 'act') { const { kind, on, data } = s.act; if (kind === 'trade/break') { const l = [add(c.n, `${kind}|${on}`)]; if (!plan.steps.some((q, i) => i > m.steps.length && q.do === 'act' && q.act.kind === kind && q.act.on === on)) l.push(add(c.n, `gold|${on}`)); m.steps.push(l); /* once for each of them, with the last piece, so that it is known how many are at a rock */ } else if (kind === 'hands/fell') { const l = [add(c.trees, data!)]; if (town && !plan.steps.some((q) => q.do === 'put')) l.push(load(c.come, town, 'wood', plan.slot?.startsWith('tree/') ? Number(plan.slot.split('/')[2]) || 2 : 2)); m.steps.push(l); } else m.steps.push([kind === 'hands/forage' ? add(c.berries, on as Cell) : add(c.n, `${kind}|${on}`)]); }
     else m.steps.push(p.by ? null : s.do === 'take' ? [load(c.take, s.at, s.what, s.n)] : s.do === 'put' ? [load(c.come, s.at, s.what, Math.min(s.n, most(s.what)))] : null);
   }
   if (!plan.slot) return; m.slot.push(add(c.n, `slot|${plan.slot}`)); const [what, from, to, , , back, n] = plan.slot.split('/');

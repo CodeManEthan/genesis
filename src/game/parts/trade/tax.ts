@@ -35,35 +35,38 @@ const home = (p: Person): TownId => p.stays ?? p.town;
 const by = (w: World, l: readonly Moved[]): Person | null => { for (const { at, n } of l) if (n < 0) { if (isPerson(at)) return at; if (at.puller) return w.people[at.puller] ?? null; } return null; };
 const isNew = (m: Moved): boolean => !!m.made && m.made.level >= 2 && m.what !== 'bow' && m.made.left === (others.hands.LEVELS as Readonly<Record<string, Readonly<Record<number, { uses: number }>>>>)[m.what]?.[m.made.level]?.uses;
 
-/** Most of what changes hands is neither to be taxed nor to be remembered: something was eaten, or is new in somebody's arms, or goes into a store that nothing is taken from. It is so when nothing in the list is a new piece for the city, a cart on a trip or a holder of whom something is remembered, and nothing came out of a store into somebody's arms. */
-function isPlain(w: World, s: Slice, l: readonly Moved[]): boolean {
-  let out = false; let to = false; for (const { at, what, n, made } of l) {
-    if (settled(at)) { if (n < 0) out = true; else if (made || (isStore(at) && (what === 'gold' || (isWare(what) && taxOf(w, at.town, what) > 0)))) return false; }
-    else { if (made || s.old?.[at.id]?.[what as Good] || (n < 0 && s.trips && Object.hasOwn(s.trips, at.id))) return false; if (n > 0) to = true; }
+/** Most of what changes hands is neither to be taxed nor to be remembered: something was eaten, or is new in somebody's arms, or goes into a store that nothing is taken from. It is so when nothing in the list is a new piece for the city, a cart on a trip or a holder of whom something is remembered, and nothing came out of a store into somebody's arms, nor from a building that is taken down (`isOld`). */
+function isPlain(w: World, s: Slice, l: readonly Moved[], isOld: boolean): boolean {
+  let out = false; let to = false; for (const m of l) {
+    const { at, what, n } = m; if (m.made) { if (isNew(m) || (n < 0 && s.trips && Object.hasOwn(s.trips, at.id))) return false; continue; } // of tools only new ones of iron count
+    if (settled(at)) { if (n < 0) out = true; else if ( (isStore(at) && (what === 'gold' || (isWare(what) && taxOf(w, at.town, what) > 0)))) return false; }
+    else { if (s.old?.[at.id]?.[what as Good] || (n < 0 && s.trips && Object.hasOwn(s.trips, at.id))) return false; if (n > 0) { if (isOld) return false; to = true; } }
   } return !out || !to;
 }
 /** What one list comes to, while it is worked out: the effects, the room that is taken in a pile by then, and the tenths that are left. */
-interface Sum { w: World; s: Slice; out: Effect[]; taken: Map<ThingId, number>; rest: { town: TownId; what: Ware; n: number }[] }
+interface Sum { w: World; s: Slice; out: Effect[]; taken: Map<ThingId, number> | null; rest: { town: TownId; what: Ware; n: number }[] }
 type Shop = Thing & { town: TownId };
-/** So many of ten, with what was left over before: how many whole ones go to the pile now. */
-function tax(c: Sum, x: Shop, what: Ware, n: number): number {
-  const { w } = c; const k = taxOf(w, x.town, what); if (!k || !trades(w, x.town)) return 0; const had = c.rest.find((r) => r.town === x.town && r.what === what); const sum = (had?.n ?? c.s.rest?.[x.town]?.[what] ?? 0) + n * k; const due = Math.floor(sum / MOST.tax);
-  const eaten = FEEDS[what as Good]; if (eaten && isLittle(w, x.town, due * eaten)) return 0; if (had) had.n = sum % MOST.tax; else c.rest.push({ town: x.town, what, n: sum % MOST.tax }); return due;
+/** So many of ten, with what was left over before, in tenths: the whole ones go to the pile now. -1 when nothing is taken. */
+function taxed(w: World, s: Slice, x: Shop, what: Ware, n: number, rest: number | undefined): number {
+  const k = taxOf(w, x.town, what); if (!k || !trades(w, x.town)) return -1; const sum = (rest ?? s.rest?.[x.town]?.[what] ?? 0) + n * k; const eaten = FEEDS[what as Good]; return eaten && isLittle(w, x.town, Math.floor(sum / MOST.tax) * eaten) ? -1 : sum;
 }
-const space = (c: Sum, pile: Thing): number => fitsIn(pile, 'wood') * SIZE.wood - (c.taken.get(pile.id) ?? 0);
+function tax(c: Sum, x: Shop, what: Ware, n: number): number {
+  const had = c.rest.find((r) => r.town === x.town && r.what === what); const sum = taxed(c.w, c.s, x, what, n, had?.n); if (sum < 0) return 0; const left = sum % MOST.tax; if (had) had.n = left; else c.rest.push({ town: x.town, what, n: left }); return Math.floor(sum / MOST.tax);
+}
+const space = (c: Sum, pile: Thing): number => fitsIn(pile, 'wood') * SIZE.wood - (c.taken?.get(pile.id) ?? 0);
 function toPile(c: Sum, x: Shop, what: Good, n: number): void {
-  const pile = n > 0 && pileOf(c.w, x.town); if (!pile) return; const had = c.taken.get(pile.id) ?? 0; const k = Math.min(n, x.holds?.[what] ?? 0, what === 'gold' ? fitsIn(pile, 'gold') : Math.max(0, fitsIn(pile, what) - Math.ceil(had / SIZE[what]))); if (k <= 0) return;
-  if (what !== 'gold') c.taken.set(pile.id, had + k * SIZE[what]); c.out.push({ do: 'goods', at: x.id, what, n: -k }, { do: 'goods', at: pile.id, what, n: k });
+  const pile = n > 0 && pileOf(c.w, x.town); if (!pile) return; const had = c.taken?.get(pile.id) ?? 0; const k = Math.min(n, x.holds?.[what] ?? 0, what === 'gold' ? fitsIn(pile, 'gold') : Math.max(0, fitsIn(pile, what) - Math.ceil(had / SIZE[what]))); if (k <= 0) return;
+  if (what !== 'gold') (c.taken ??= new Map()).set(pile.id, had + k * SIZE[what]); c.out.push({ do: 'goods', at: x.id, what, n: -k }, { do: 'goods', at: pile.id, what, n: k });
 }
 /** The tenths that are left are written down last. They are another with nearly every load, and nothing that is kept beside the world goes by them. */
 function withRest(c: Sum): Effect[] { for (const { town, what, n } of c.rest) c.out.push({ do: 'slice', path: ['rest', town, what], value: n || undefined, still: 1, quiet: 1 }); return c.out; }
 /** Goods and tools have changed hands. What came out of a store or a pile is remembered by who holds it (`old`, `had`), goes along with it, and goes in first when it is put down: so whatever way it takes, nothing is counted twice. What is new in a store is taxed. Only in a land with a city's pile: anywhere else this ends with its first line. */
 export function moved(w: World, l: readonly Moved[], part: PartName | null): Effect[] {
-  if (!thingsOf(w, l[0].at.land, 'trade/pile').length) return NOTHING; const s = sliceOf(w); if (isPlain(w, s, l)) return NOTHING; const isOld = part === 'trade' || part === 'homes'; // what a trade brings was bought, and what a building gives back was there
+  if (!thingsOf(w, l[0].at.land, 'trade/pile').length) return NOTHING; const s = sliceOf(w); const isOld = part === 'trade' || part === 'homes'; /* what a trade brings was bought, and what a building gives back was there */ if (isPlain(w, s, l, isOld)) return NOTHING;
   const [m0, m1] = l; if (l.length === 2 && !isOld && isPerson(m0.at) && !m0.made && m0.n < 0 && m1.n > 0 && !m1.made && m0.what === m1.what && m0.what !== 'gold' && isWare(m0.what) && isStore(m1.at) && !s.old?.[m0.at.id]?.[m0.what as Good]) { // the commonest of all by far: somebody puts in what they have made or gathered
-    if (home(m0.at) !== m1.at.town) return NOTHING; const c: Sum = { w, s, out: [], taken: new Map(), rest: [] }; toPile(c, m1.at, m0.what as Good, tax(c, m1.at, m0.what, m1.n)); return withRest(c);
+    const x = m1.at; if (home(m0.at) !== x.town) return NOTHING; const sum = taxed(w, s, x, m0.what, m1.n, undefined); if (sum < 0) return NOTHING; const c: Sum = { w, s, out: [], taken: null, rest: [{ town: x.town, what: m0.what, n: sum % MOST.tax }] }; toPile(c, x, m0.what as Good, Math.floor(sum / MOST.tax)); return withRest(c);
   }
-  const c: Sum = { w, s, out: [], taken: new Map(), rest: [] }; const { out } = c; const mind = memory(s); const stranger = by(w, l);
+  const c: Sum = { w, s, out: [], taken: null, rest: [] }; const { out } = c; const mind = memory(s); const stranger = by(w, l);
   let one = true; for (const m of l) if (m.what !== l[0].what) one = false; /* nearly always */ for (const what of one ? [l[0].what] : new Set(l.map((m) => m.what))) {
     const all = one ? l : l.filter((m) => m.what === what);
     if (what === 'gold') { for (const { at, n } of all) if (n > 0 && isStore(at)) toPile(c, at, 'gold', n); continue; } // all of it is the city's
@@ -73,7 +76,7 @@ export function moved(w: World, l: readonly Moved[], part: PartName | null): Eff
       for (const m of all) if (m.n > 0 && isNew(m)) {
         const { at } = m; const place = !isPerson(at) && (at.kind === 'life/store' || at.kind === 'homes/forge') && at.town ? (at as Shop) : null; if (old > 0 || isOld) { old--; if (!place) mind.had(at.id, what as Tool, 1); continue; }
         if (!place || (stranger && home(stranger) !== place.town) || !tax(c, place, what, 1)) continue; const pile = pileOf(w, place.town); const i = place.tools?.findLastIndex((q) => q.what === what && q.level === m.made!.level && q.left === m.made!.left) ?? -1; if (!pile || i < 0 || space(c, pile) < ROOM.tool) continue;
-        c.taken.set(pile.id, (c.taken.get(pile.id) ?? 0) + ROOM.tool); out.push({ do: 'tool', at: place.id, take: i }, { do: 'tool', at: pile.id, put: { ...place.tools![i] } });
+        (c.taken ??= new Map()).set(pile.id, (c.taken.get(pile.id) ?? 0) + ROOM.tool); out.push({ do: 'tool', at: place.id, take: i }, { do: 'tool', at: pile.id, put: { ...place.tools![i] } });
       }
       continue;
     }
