@@ -2299,6 +2299,7 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 | `hands`, the words | No number in a line but a level | Two lines more, each by its key and word for word: the tax (so many of 10) and one step missing | Any other number, also in these two, and `of 10` in any other line |
 | `buttons`, what can be made, and on a spot | A spot away from stores, stones and trees | Also away from gold rocks, where breaking gold is offered as well | As before |
 | `wolves`, what they take | Berries and raw meat are counted each | All there is to eat together, since what people cook or eat first is not about wolves | Anything gone that no wolf took |
+| `wolves`, great trees, felled by themselves | With all parts | In a world without `trade`. A great tree was chosen in 4 hours of 20 valleys; with nobody hauling between the two towns the moments fall otherwise and it is chosen in none | Whoever goes without an axe, and nobody going at all |
 | `work`, hauling between two towns: six rows | With all parts | In a world without `trade` | As before; two rows more say that with it nobody hauls |
 | `trade`, the books | As many iron tools as there were | Each tool by what it is, how good and how often it can still be used | One that is lost, doubled or changed |
 | `trade`, what others are on the way with | A trip of a cart that is not there | One of a cart that is | As before |
