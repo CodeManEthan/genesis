@@ -80,6 +80,10 @@ A fire is made at once by whoever steers, from what is in the hands, or built fr
 
 Until a sign stands there is only the camp, and it lacks nothing. A sign by a camp without a name names it. A sign further than 22 cells from every camp and town begins another town there. Whatever is built nearer to one of them than to any other belongs to it. Somebody steered who stands by the sign of another town can live there from then on (`homes/live`), and a squad with its leader.
 
+## Between towns
+
+Nobody carries goods to another town by themselves, and no part has them do so. A road of cells side by side from one middle to the other joins two towns with a name or a sign, a store and somebody grown. Joined towns trade by [trade](parts/trade.md): only what lies in the city's pile is sold, for gold, by a cart and somebody who was picked. `storesOf` and `stock` never count the pile. Whoever is played, and a squad with its leader, can carry anything to any town. Somebody moves to another town when they are told to on their card, and never by themselves.
+
 ## While the game is closed
 
 Near home people look after themselves and nothing threatens them; nobody dies there. An area can be threatening: `threatens(w, land, cell)` in `src/game/closed.ts` is the one place that says so. The far bank is, while wolves roam there. Whoever is left in one without a burning fire, a roof or food can be hurt and die, closed as well as open. In some valleys the second one begins on the far bank: there the ground within 12 cells of that place is quiet, open and closed. The first time anybody enters one, the game says so once.

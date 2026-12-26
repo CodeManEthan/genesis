@@ -21,12 +21,12 @@ One round stretch in each valley, 8 cells about a cell on the home bank that can
 
 ## Which towns a road joins
 
-Two towns of one land, each with a name or a sign, a store or a basket and somebody grown, between whom cells of road stand side by side, from within 6 cells of the middle of one to within 6 of the other, on its own bank. `joined.ts` works it out once for each `stamp` of the land and keeps it beside the world; sign, store and people do not change the stamp and are asked for each time. A dirt road and a stone one count alike, and the big roads of older games too, which also run slanting. No cell of water counts. **A bridge belongs to the road** when road cells lie within 2 cells of it on both banks; a trunk, a raft and the shallows do not. A third town on the way is no hindrance.
+Two towns of one land, each with a name or a sign, a store or a basket and somebody grown, between whom cells of road stand side by side, from within 6 cells of the middle of one to within 6 of the other, on its own bank. `joined.ts` works it out once and keeps it beside the world, never in it, until something it goes by may be another: the `stamp` of the land, its signs and stores, the people, the day (somebody may have grown up), or a name or a middle (`moves.towns` of the core). Everybody who has nothing to do asks, so asking costs next to nothing. A dirt road and a stone one count alike, and the big roads of older games too, which also run slanting. No cell of water counts. **A bridge belongs to the road** when road cells lie within 2 cells of it on both banks; a trunk, a raft and the shallows do not. A third town on the way is no hindrance.
 While a road is drawn, `joins` tells which two towns it would join, or, of those it brings nearer to each other, the two that lack the fewest cells, and how many. Closing is for a pair of towns that are joined: `open` is joined and not closed.
 
 ## The city's pile
 
-One thing for each city, `trade/pile`, on the nearest open cell of ground two to ten cells off its store, where a cart gets to if there is one. The part lays it out at the end of the first hour after a road has joined the town (`over` of `Part`: one more piece of work at an hour's end that does not count for the pace of a far land). It costs nothing and shuts no cell. It has the room of a wooden store, half of it for goods and tools and half for gold (`n.halves`, which `fitsIn` and `toolFits` go by). Gold that lies in a store of the town goes over in that hour, as much as finds room. When something stands on its cell, or the town has no store left and lies more than ten cells away, it moves to such a cell again with all that is in it. It stays when the road is gone.
+One thing for each city, `trade/pile`, on the nearest open cell of ground two to ten cells off its store, where a cart gets to if there is one, and never on a gold rock or right beside one: it would cover it for good. The part lays it out at the end of the first hour after a road has joined the town (`over` of `Part`: one more piece of work at an hour's end that does not count for the pace of a far land). It costs nothing and shuts no cell. It has the room of a wooden store, half of it for goods and tools and half for gold (`n.halves`, which `fitsIn` and `toolFits` go by). Gold that lies in a store of the town goes over in that hour, as much as finds room. When something stands on its cell, or that is a gold rock, or the town has no store left and lies more than ten cells away, it moves to such a cell again with all that is in it. It stays when the road is gone.
 Whoever is played takes out of it and puts into it. Nobody else does.
 
 **Who looks for things with something in them, and leaves the pile out.** Each of these goes by kinds, `life/store`, `hands/heap` and what is pulled, and the pile is none of them, unless it says otherwise. The word in brackets is what else is left out: a cart that is on a trip, by `offers.trade.onTrip`.
@@ -55,7 +55,7 @@ Of ten pieces that are new in the stores of a town so many go to its city's pile
 - Tools count when they are of iron and nothing has worn them yet, the first time they lie in a store or a forge (`had` is for them what `old` is for goods).
 
 Each new piece adds the tax to a remainder in tenths, kept by town and thing (`rest`); at ten a piece goes over. **Nothing to eat goes, and nothing is noted,** while the stores would then hold less than two days of meals for all who live there; `little` says so. What finds no room in the pile stays in the store, and is forgotten. No tax is taken while no road that is open joins the town to another. Gold has none: whatever comes into a store of a town with a pile goes on to it.
-It is all done with the load that goes in. In a land without a pile the whole of it ends with its first line.
+It is all done with the load that goes in, and costs the same however many carry something: only what is another is written down (`path` of the effect `slice`), and what is empty by then goes at the end of the hour. In a land without a pile the whole of it ends with its first line.
 
 ## The trip
 
@@ -72,15 +72,31 @@ What others are on the way with counts as sold, bought and paid, also when two c
 
 | Between | What becomes of it |
 | --- | --- |
-| Whoever pulls is hurt, dies, is played or goes with a group | The cart stands there with all that is in it. From 7 to 11 of the next mornings whoever is picked fetches it; what was bought goes to the stores, all else to the pile |
+| Whoever pulls is hurt, dies, is played, if only for a moment (`played` of `Part`), goes with a group or is moved to another town | The cart stands there with all that is in it. From 7 to 11 of the next mornings whoever is picked fetches it; what was bought goes to the stores, all else to the pile |
 | No way for a cart to the other city, or nobody or no store there | They come home with everything |
 | No way for a cart home either | They leave the cart, and it is fetched when there is a way |
 | It would be dark | They stay at the nearer of the two towns, eat and sleep there (`stay`), and go on in the morning |
 | Whoever is played empties the cart | The trip is over, and it is a cart like any other |
+| Any of this in a night they spend in the other town | They belong at home again. Whoever is a guest there and on no trip that rests there is sent home at the next hour, in an older game too |
+| The road is closed or taken up before anything is loaded | They do not go |
 
-A road that is taken up or closed changes nothing for whoever is under way: a cart goes over open ground too, and the deal is still made.
+A road that is taken up or closed changes nothing for whoever is loaded and under way: a cart goes over open ground too, and the deal is still made.
 
 Far from anybody who looks people live by the hour, and know the time no better: there somebody may come home an hour after dark where near they would have stayed. What is sold, bought and paid is the same.
+
+**What the card says** above a town's trade is the first of these that fits (`says`):
+
+| Line | When |
+| --- | --- |
+| A cart stands on the road | One of its carts was left and nobody has set out for it |
+| Nobody to send | Nobody is picked who is on their feet, not played, in no group and not hungry for two days |
+| No cart free | No empty cart of the town on the store's bank |
+| Nothing is for sale | The pile has nothing that a city with an open road buys |
+| Farley has no gold | It could not pay half of any load; or this town itself has none for what it would buy |
+| Waiting for a full load | None of the above, and nobody goes yet |
+| On the way to Farley | Somebody has set out. This one goes before "Nobody to send" and all that follow it |
+
+`little`, "Little is left for the town", and `short`, "Food is short here", are lines of their own.
 
 ## Gifts
 
@@ -142,8 +158,10 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 - Far from anybody who looks people are asked in the order of their numbers, so fishers who come last in their town hardly get to fish. That is so in a game with one town as well.
 - "Nothing is for sale" is said when the pile holds nothing that a city with an open road buys: also when every road is closed, and also while another city has something this one would buy.
 - "On the way to" names the town they are walking to: their own on the way home.
+- Dry country keeps 16 cells from the thicket of the boar where there is room, since his bushes bear and a fence there takes as long as it always has. The number was chosen here.
+- A small gold rock lies on one of the cells that are at most some 6 cells farther from home than the nearest one that will do, so that nobody has to walk across the valley for it. That number was chosen here too.
 - What somebody has on their belt when they die is gone, tools of iron included, as before there was trade.
-- A line on the card for a trip that is under way takes the place of "Nobody to send" and "No cart free": the one who goes and the cart are on the road.
+- While somebody is on a trip the card says so, and none of "Nobody to send", "No cart free", "Nothing is for sale" and the two after it: the one who goes, the cart and what was for sale are on the road. In the order of the lines it comes last.
 - `short` counts from the hour food was first under its number to now; one hour with enough begins it anew.
 - A road that is closed while a cart is under way is not told to whoever pulls it.
 - What somebody holds in the hour in which the first pile of a land is laid out counts as new, even if they had just taken it out of a store.
@@ -151,4 +169,4 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 - Planted on dry ground a seed is used up all the same, and stays small. A tree that was grown there before stays (`n.old`).
 - Whoever is moved while their own work has them near the new town already takes no meals along.
 - Somebody on the way with a load that is not food puts it into the store they leave when there is room, and takes it along when there is none.
-- Whoever leads a group, or is in one, cannot be moved.
+- Who cannot be moved: children, whoever is down, on a trip, played by somebody else, or leads a group or is in one; and nobody to where no dry way leads.

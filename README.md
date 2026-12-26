@@ -135,6 +135,9 @@ lies between them. The design is in `docs/game/`; start with its `README.md`.
 - `src/game/page/` draws and listens. `engine.ts` runs, `session.ts` saves,
   `frame.ts` makes the world into a `Frame`, and `stage-canvas.ts` alone knows a
   canvas. The clock and chance come in through `clock.ts` and nowhere else.
+- `src/game/parts/trade/` is what towns have to do with each other: gold, which
+  towns a road joins, what a city takes, sells and buys, and the carts that go.
+  Nobody hauls between towns by themselves. See `docs/game/parts/trade.md`.
 - A new game takes a seed by chance. `?seed=` picks one and `?check=1` leaves a
   handle, `window.__genesis`; both are for checks. The game is saved through
   `src/phone-bridge.ts` and never in the address.

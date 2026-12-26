@@ -2268,7 +2268,7 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 
 ## Trade: gold, dry country, moving, and no hauling by themselves
 
-`trade` is new at 1, `hands` and `homes` are at 5 and `work` at 4. The rules are in `parts/trade.md`, `parts/homes.md` 6a and `parts/work.md` 7.
+`trade` is new at 1, `hands` and `homes` are at 5, `work`, `lead` and `life` at 4 and `night` at 3. The rules are in `parts/trade.md`, `parts/homes.md` 6a and `parts/work.md` 7.
 
 - **Dry country at the edge.** What is past the edge of the land counts as if something grew there. Without that its middle lies nearer than 8 cells to the edge in 4 of 60 valleys, with it in none.
 - **One town as before.** Over 20 valleys and twelve days with the same log the people, goods, things and news have the same sum as in the version before in 17; in the other three somebody works on dry ground, where work is slower. With the dry ground taken away these are the same too.
@@ -2283,12 +2283,25 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 - **A night in the other town** did not work with `stay` alone: they walked home to their own bed and back. On a trip only beds within 20 cells of where the cart stands count (`isGuest`).
 - **Whoever was played and let go of a cart on a trip** still had it in their hands, and nobody could fetch it. They let go of it, and it is fetched the next morning.
 - **A line of weight 1** is never seen while somebody plays, so the line of a trade has weight 2.
-- **225 trips broken off at random** in 24 valleys, 119 on the way there, 70 on the way home, 36 before the load: every sum held at every hour, and every trip was over by the third morning.
+- **230 trips broken off at random** in 24 valleys, 88 on the way there, 49 on the way home, 75 in the night they spend away and 18 before the load, in twelve ways, with 147 iron axes bought and each followed by itself: every sum held at every hour, and every trip was over by the third morning.
+- **A night away lasted for good** when whoever slept in the other town was played, hurt or put in a group, or their cart was emptied: only the morning of the trip sent them home, and the trip was over. Now whoever begins to be played breaks it off, and at each hour a guest without a trip is sent home, so games written down like that mend themselves.
+- **The pile lay on a gold rock** beside a store in dry country, and covered it for good.
+- **Every load of a town that did not trade** wrote down the whole of what is known of everybody who carries something: 1,244 millionths of a second with 1,000 people of others about. Now one entry is written, and it takes 5.
+- **Two cities sent for the same goods in the same hour,** and one of them was called off at the load: 56 times in 64 days with three towns. The second one now sees the first.
+- **A cart took what another had set out for,** and the other came for nothing. What somebody set out for earlier is left to them.
+- **Carts sent for nothing** while the other pile had no room for gold: what was asked before they went was not all that the deal asks. Both are one function now.
+- **The 5,000 with every two towns of a land trading.** What was done too often, found by sampling: which towns are joined was worked out anew whenever an animal took a step; everybody who thought of gold went over all people of the land; and all trips were listed again for each thing on offer. By sampling, three worlds in turn, the world in which all trade takes 9 to 13 hundredths longer than the one without, and trade with all it calls is 9 of its 100. The scene says 113 of 110 on a machine that was not quiet: to be measured again.
 - Far from anybody who looks a person decides by the time their hour began. A trip that near would wait for the morning may end there an hour after dark.
 
 | Old row | Was | Is | Still catches |
 | --- | --- | --- | --- |
 | `hands`, the words | No number in a line but a level | Two lines more, each by its key and word for word: the tax (so many of 10) and one step missing | Any other number, also in these two, and `of 10` in any other line |
+| `buttons`, what can be made, and on a spot | A spot away from stores, stones and trees | Also away from gold rocks, where breaking gold is offered as well | As before |
+| `wolves`, what they take | Berries and raw meat are counted each | All there is to eat together, since what people cook or eat first is not about wolves | Anything gone that no wolf took |
+| `work`, hauling between two towns: six rows | With all parts | In a world without `trade` | As before; two rows more say that with it nobody hauls |
+| `trade`, the books | As many iron tools as there were | Each tool by what it is, how good and how often it can still be used | One that is lost, doubled or changed |
+| `trade`, what others are on the way with | A trip of a cart that is not there | One of a cart that is | As before |
+| The page of a trade | "1 to city" on the button | The whole sentence, "1 of 10 to the city, 9 for the town" | A button that does not say what it does |
 | `trade`, one town as before | The slice is empty | Empty but for `low` | Anything else in it, and any change outside it |
 | `trade`, who goes and when | 11 peat, all that is wanted, stays | It goes, being worth 22 gold; four stay | Loads worth less than 24 that are not all of it, or less than 10 |
 | `trade`, who goes and when | "Waiting for a full load" with nothing in the pile and something to buy | "Nothing is for sale" | Any other line |

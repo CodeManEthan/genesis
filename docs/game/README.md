@@ -16,7 +16,7 @@ stand. They can be met in any order. Nothing opens on a certain day, nothing is 
 has an easy way and a hard way.
 
 What the player does with their hands changes the world. What nobody is steering goes on by itself: people see to what they need first, then to what they are good at. They cook, fell, carry and build. A town is
-asked to "keep this much here", and its people see to it. They carry something both ways when there is something to carry.
+asked to "keep this much here", and its people see to it. Between towns they carry nothing by themselves: that is what trade is for.
 
 Night comes. Anything can be done in the dark, but it is riskier, and light keeps trouble off. Light is also seen from far away, and a lit town works better.
 
@@ -29,6 +29,8 @@ People eat what is with them, wherever they are. A day without food makes them s
 People whom others like can become leaders. The better they lead, the more go with them: first a small group, later a whole line of people, and one order moves them all. One day one of them speaks for a town, and one for all the towns. When the player goes and is somebody else, the leader carries on with the last order.
 
 The player sees the valley from above, close to whoever is being controlled, or goes out until the whole land is on the screen: the towns and their lights, the roads, a small banner for every group on its way. From there they can go to any place and be anybody. In time there are fifty towns and five thousand people, and every one of them has a name.
+
+Two towns that a road joins can trade. The player says how much of what comes in goes to the city, what is to be bought and who goes, and closes a road when it is not wanted. A cart sets out when it is worth it. What is sold is paid in gold, which is broken from a few rocks far from home. Dry country is good for little else, but a town there can live by its gold. A gift goes to anybody, with a road or without.
 
 Near the first house it is always safe. Farther out a town needs a roof for everybody, light that lasts and a closed side. When the game is closed the world goes on for a while, slowly. Only
 trouble that could already be seen can do harm, and the worst of it waits until the player is back. How much may happen then is still being decided; that is how it stands for now. Then one short account says what happened and why.
