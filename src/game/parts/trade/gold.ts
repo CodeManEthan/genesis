@@ -49,7 +49,7 @@ const under = new WeakMap<Lay, { of: readonly (readonly Thing[])[]; stamp: numbe
 /** The rocks that nothing stands on. Looked at again when one of those came, went, or shut a way. */
 function bare(w: World, land: LandId): Lay['rocks'] {
   const lay = layOf(w, land); const { stamp } = w.lands[land]; const had = under.get(lay); if (had && had.stamp === stamp) { let i = 0; while (i < COVERS.length && had.of[i] === thingsOf(w, land, COVERS[i])) i++; if (i === COVERS.length) return had.free; }
-  const of = COVERS.map((k) => thingsOf(w, land, k)); const over = new Set<Cell>(); for (const l of of) for (const x of l) if (covers(x)) { for (const c of cellsOf(x)) over.add(c); for (const c of x.shut ?? []) over.add(c); for (const c of x.way?.cells ?? []) over.add(c); } const free = lay.rocks.filter((r) => !over.has(r.at)); under.set(lay, { of, stamp, free }); return free;
+  const of = COVERS.map((k) => thingsOf(w, land, k)); const at = new Set(lay.rocks.map((r) => r.at)); const look = (l: readonly Cell[]): void => { for (const c of l) at.delete(c); }; for (const l of of) for (const x of l) if (covers(x)) { look(cellsOf(x)); if (x.shut) look(x.shut); if (x.way) look(x.way.cells); } const free = lay.rocks.filter((r) => at.has(r.at)); under.set(lay, { of, stamp, free }); return free;
 }
 const allOf = (big: boolean): number => (big ? GOLD_ROCKS.big : GOLD_ROCKS.loads);
 /** Loads that are left in one. */
@@ -57,7 +57,7 @@ function leftIn(w: World, land: LandId, r: Lay['rocks'][number]): number { const
 /** The gold rocks that can be seen, also one that is used up and will be whole again. */
 export const rocks = (w: World, land: LandId): readonly Rock[] => (w.rules.trade && w.lands[land] ? bare(w, land).map((r) => ({ at: r.at, big: r.big, left: leftIn(w, land, r), of: allOf(r.big) })) : []);
 export const rockAt = (w: World, land: LandId, c: Cell): Rock | null => rocks(w, land).find((r) => r.at === c) ?? null;
-/** Who is at a rock, or on the way to it to break gold. */
-export const breaking = (w: World, land: LandId, at: Cell, but?: Person): number => { let n = 0; for (const q of peopleIn(w, land)) if (q !== but && q.plan && q.down === null) for (const s of q.plan.steps) if (s.do === 'act' && s.act.on === at && s.act.kind === 'trade/break') { n++; break; } return n; };
+/** How many are at a rock, or on the way to it to break gold: counted up to `most`. */
+export const breaking = (w: World, land: LandId, at: Cell, but?: Person, most = Infinity): number => { let n = 0; for (const q of peopleIn(w, land)) if (q !== but && q.plan && q.down === null) for (const s of q.plan.steps) if (s.do === 'act' && s.act.on === at && s.act.kind === 'trade/break') { if (++n >= most) return n; break; } return n; };
 /** One load more is gone. After the last the days are counted until it is whole. */
 export const broken = (w: World, land: LandId, r: Rock): Effect => ({ do: 'slice', path: ['broken', land, String(r.at)], value: { n: r.of - r.left + 1, t: w.t }, still: 1 });

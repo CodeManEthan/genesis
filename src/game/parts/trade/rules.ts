@@ -52,7 +52,7 @@ const roomFor = (w: World, p: Person): Thing | Person | null => { const cart = p
 function atRock(w: World, p: Person, act: Act): Rock | null { if (act.kind !== 'trade/break' || typeof act.on !== 'number') return null; const r = rockAt(w, p.land, act.on); const c = placeOf(w, p); return r && r.left > 0 && apart2(r.at, c) <= REACH && sideOf(w, p.land, c) === sideOf(w, p.land, r.at) ? r : null; }
 function offersFor(w: World, p: Person): Offer[] {
   if (p.down !== null || !isGrown(w, p)) return []; const c = placeOf(w, p); const side = sideOf(w, p.land, c); const out: Offer[] = [];
-  for (const r of rocks(w, p.land)) if (r.left > 0 && apart2(r.at, c) <= REACH && sideOf(w, p.land, r.at) === side) { const no = !has(p, 'pickaxe') ? { key: 'hands/needs-pickaxe' } as const : !roomFor(w, p) ? FULL : breaking(w, p.land, r.at, p) >= GOLD_ROCKS.hands ? say('crowded') : null; out.push({ act: breaks(r), say: say('break'), rank: no ? 6 : 3, ...(no ? { whyNot: no } : {}) }); }
+  for (const r of rocks(w, p.land)) if (r.left > 0 && apart2(r.at, c) <= REACH && sideOf(w, p.land, r.at) === side) { const no = !has(p, 'pickaxe') ? { key: 'hands/needs-pickaxe' } as const : !roomFor(w, p) ? FULL : breaking(w, p.land, r.at, p, GOLD_ROCKS.hands) >= GOLD_ROCKS.hands ? say('crowded') : null; out.push({ act: breaks(r), say: say('break'), rank: no ? 6 : 3, ...(no ? { whyNot: no } : {}) }); }
   return out;
 }
 const ready = (w: World, p: Person, act: Act): boolean => (STEPS.includes(act.kind) ? tripReady(w, p, act) : act.kind !== 'trade/break' || (!!atRock(w, p, act) && has(p, 'pickaxe') && !!roomFor(w, p)));
@@ -63,7 +63,7 @@ function done(w: World, p: Person, act: Act): Effect[] {
 }
 
 /** How much gold a city's people are still to go for by themselves. */
-const goldFor = (w: World, town: TownId): number => { const x = pileOf(w, town); return x && joined(w, town).length ? Math.min(wantsGold(w, town) - (x.holds?.gold ?? 0), fitsIn(x, 'gold')) : 0; };
+const goldFor = (w: World, town: TownId): number => { const x = pileOf(w, town); const n = x ? Math.min(wantsGold(w, town) - (x.holds?.gold ?? 0), fitsIn(x, 'gold')) : 0; return n > 0 && joined(w, town).length ? n : 0; };
 
 /* ---- dry country ---- */
 const SLOW = 80; const TOUGH = 5; // hundredths of the work somebody does there, and from which level on the hardy do all of it
@@ -104,6 +104,6 @@ const over = (w: World, land: LandId): Effect[] => [...kept(w, land), ...tidied(
 export const part: Part = { name: 'trade', version: 1, text, upgrade, things: { pile: { label: 'City’s pile' } }, land, entry, offers: offersFor, ready, done, helps, moved, next, over, played, first };
 export const offers = {
   PRICE, LOAD: GOLD_ROCKS.load, taxOf, buysOf, crewOf, wantsGold, rocks, dry, dryAt, open: isOpen,
-  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,
+  joined, joins, pileOf, goldOf, goldFor, breaks, paceAt, crowded: (w: World, land: LandId, r: Rock, p: Person): boolean => breaking(w, land, r.at, p, GOLD_ROCKS.hands) >= GOLD_ROCKS.hands, onTrip, isOnWay, isGuest,
   says, little, short,
 };

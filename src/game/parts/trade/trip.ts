@@ -79,9 +79,9 @@ function cartOf(w: World, t: Town): Thing | null {
 }
 /** A cart that is on a trip, on the road or standing by it: everybody else leaves it alone. */
 export const onTrip = (w: World, x: Thing): boolean => { if (x.kind !== 'hands/cart') return false; const l = sliceOf(w).trips; return !!l && Object.hasOwn(l, x.id); };
-const walk = (w: World, land: LandId, a: number, b: number, mode: 'foot' | 'cart' = 'cart'): number => Math.ceil(cost(w, land, a, b, mode) / 75); // ticks, with a little to spare
+const walk = (w: World, land: LandId, a: number, b: number, mode: 'foot' | 'cart' = 'cart'): number => Math.ceil(cost(w, land, a, b, mode, mode === 'cart') / 75); // ticks, with a little to spare
 /** The trip there and back, from where somebody is: in ticks. */
-const round = (w: World, p: Person, x: Thing, P: Thing, Q: Thing): number => walk(w, p.land, placeOf(w, p), x.at, 'foot') + walk(w, p.land, x.at, P.at) + 2 * walk(w, p.land, P.at, Q.at) + DEAL + 2 * LOADS;
+const round = (w: World, p: Person, x: Thing, P: Thing, Q: Thing): number => walk(w, p.land, placeOf(w, p), x.at, 'foot') + walk(w, p.land, P.at, x.at) + 2 * walk(w, p.land, P.at, Q.at) + DEAL + 2 * LOADS;
 
 /* ---- once an hour ---- */
 /** What has become of the trips of a land, who fetches a cart that stands on the road, and, from 7 to 11, whether a new one is worth it: asked once for each city that has somebody to send. */
@@ -97,9 +97,9 @@ export function hourly(w: World, land: LandId): Effect[] {
     const t = w.towns[id as TownId]; if (t.land !== land || !s.who?.[t.id]?.length) continue; const free = fitOf(w, t).filter((p) => !Object.values(all).some((q) => q.who === p.id)); if (!free.length) continue;
     /* a cart that stands on the road comes first */
     for (const [k, trip] of Object.entries(all) as [ThingId, Trip][]) { const x = w.things[k]; if (!free.length || trip.from !== t.id || trip.who || x.puller || trip.day === dayOf(w.t) || now + walk(w, land, heartOf(w, t), x.at) > NOON + 2 * HOUR || !reach(w, land, heartOf(w, t), x.at) || !reach(w, land, x.at, pileOf(w, t.id)?.at ?? heartOf(w, t), 'cart')) continue; const p = free.shift()!; const { day: _, ...go } = trip; void _; set(k, { ...go, who: p.id }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
-    const x = now < NOON && free.length ? cartOf(w, t) : null; const P = pileOf(w, t.id); if (!x || !P) continue; const [p] = free; const far = (o: TownId): number => cost(w, land, P.at, pileOf(w, o)!.at, 'cart');
+    const x = now < NOON && free.length ? cartOf(w, t) : null; const P = pileOf(w, t.id); if (!x || !P) continue; const [p] = free; const far = (o: TownId): number => cost(w, land, P.at, pileOf(w, o)!.at, 'cart', true);
     const lots: Lot[] = []; for (const o of opens(w, t.id)) { const Q = pileOf(w, o); const l = lotFor(w, t.id, o, x.room ?? ROOM.cart); if (l && Q && (l.full || l.short) && l.gets && reach(w, land, P.at, Q.at, 'cart')) lots.push(l); }
-    /* the ways are walked only for the best of them, and for the next one if that is too far */ lots.sort((a, b) => b.gets - a.gets || far(a.to) - far(b.to)); const best = lots.find((l) => now + round(w, p, x, P, pileOf(w, l.to)!) <= BACK);
+    /* the ways are walked only for the best of them, and for the next one if that is too far */ let best: Lot | null = null; while (!best && lots.length) { const most = lots.reduce((n, l) => Math.max(n, l.gets), 0); const like = lots.filter((l) => l.gets === most); const l = like.length > 1 ? like.reduce((a, b) => (far(b.to) < far(a.to) ? b : a)) : like[0]; if (now + round(w, p, x, P, pileOf(w, l.to)!) <= BACK) best = l; else lots.splice(lots.indexOf(l), 1); }
     if (best) { set(x.id, { from: t.id, to: best.to, who: p.id, is: 'set', sell: best.sell, buy: best.buy, since: w.t }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
   }
   } finally { asked = null; }
@@ -114,7 +114,7 @@ const change = (id: ThingId, t: Trip | null): Effect => noted(t ?? undefined, 't
 export function played(w: World, p: Person): Effect[] { const it = mine(w, p); if (!it) return []; const [id, t] = it; return [change(id, t.is === 'set' ? null : left(w, t)), ...(t.rest === 2 && p.stays === t.to ? [{ do: 'stay', who: p.id, town: null } satisfies Effect] : [])]; }
 
 /* ---- what whoever goes does next ---- */
-const mine = (w: World, p: Person): [ThingId, Trip] | null => { const l = sliceOf(w).trips; if (!l) return null; let k = goers.get(w); if (!k || k.at !== moves.slices || k.l !== l) { goers.set(w, k = { at: moves.slices, l, of: new Map() }); for (const id in l) { const { who } = l[id as ThingId]; if (who && !k.of.has(who)) k.of.set(who, id as ThingId); } } const id = k.of.get(p.id); return id && l[id].from === p.town /* or they have moved away */ ? [id, l[id]] : null; };
+const mine = (w: World, p: Person): [ThingId, Trip] | null => { const l = sliceOf(w).trips; if (!l) return null; let k = goers.get(w); if (!k || k.at !== moves.trade || k.l !== l) { goers.set(w, k = { at: moves.trade, l, of: new Map() }); for (const id in l) { const { who } = l[id as ThingId]; if (who && !k.of.has(who)) k.of.set(who, id as ThingId); } } const id = k.of.get(p.id); return id && l[id].from === p.town /* or they have moved away */ ? [id, l[id]] : null; };
 /** Who is on which trip, listed anew when one may be another: everybody who thinks of what to do next asks it. */
 const goers = new WeakMap<World, { at: number; l: Readonly<Record<ThingId, Trip>>; of: Map<PersonId, ThingId> }>();
 /** Do they pull a cart on a trip? Then it is for this part to say where they spend the night. */

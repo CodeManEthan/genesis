@@ -25,10 +25,12 @@ function stretches(w: World, land: LandId, more: readonly Cell[] = []): Map<Cell
 /** The cells round both ends of a bridge, bank by bank. */
 function endsOf(w: World, land: LandId, cells: readonly Cell[]): Cell[][] { const g = gridOf(w, land).ground; const dry = cells.filter((c) => !WET.includes(g[c])); return (['h', 'f'] as const).map((s) => { const by = (l: readonly Cell[]): Cell[] => l.filter((c) => sideOf(w, land, c) === s); const own = by(dry); return [...new Set((own.length ? own : by(cells)).flatMap((c) => round(c, END)))].filter((c) => sideOf(w, land, c) === s); }); }
 
-/* Worked out once for each `stamp`, beside the world, and never saved. A road that is laid or taken up changes the stamp; a sign, a store and people do not, and are asked for each time. */
-interface Kept { stamp: number; of: Map<Cell, number>; near: Map<Cell, readonly number[]> }
+/* Worked out once for the roads and bridges there are, beside the world, and never saved. A road that is laid or taken up changes the stamp, as many other things do that open or shut a way: then the cells they lie on are looked at, and only when those are others is it worked out anew. A sign, a store and people are asked for each time. */
+interface Kept { stamp: number; on: readonly unknown[]; of: Map<Cell, number>; near: Map<Cell, readonly number[]> }
 const kept = new WeakMap<Survey, Kept>();
-function keptOf(w: World, land: LandId): Kept { const { survey, stamp } = w.lands[land]; let k = kept.get(survey); if (!k || k.stamp !== stamp) kept.set(survey, k = { stamp, of: stretches(w, land), near: new Map() }); return k; }
+function keptOf(w: World, land: LandId): Kept { const { survey, stamp } = w.lands[land]; let k = kept.get(survey); if (k?.stamp === stamp) return k;
+  const on: unknown[] = []; for (const x of thingsOf(w, land, 'homes/road')) on.push(x.n.cells ?? x.at); for (const kind of ['work/road', 'river/bridge'] as const) { on.push(kind); for (const x of thingsOf(w, land, kind)) on.push(x.way?.cells); }
+  if (k && k.on.length === on.length && k.on.every((c, i) => c === on[i])) k.stamp = stamp; else kept.set(survey, k = { stamp, on, of: stretches(w, land), near: new Map() }); return k; }
 /** The stretches that come near to a middle, on its own bank. */
 const comes = (w: World, land: LandId, of: Map<Cell, number>, at: Cell): number[] => { const side = sideOf(w, land, at); return [...new Set(round(at, NEAR).filter((c) => of.has(c) && sideOf(w, land, c) === side).map((c) => of.get(c)!))]; };
 function nearOf(w: World, t: Town): readonly number[] { const k = keptOf(w, t.land); if (!k.of.size) return NONE; const at = heartOf(w, t); let l = k.near.get(at); if (!l) k.near.set(at, l = comes(w, t.land, k.of, at)); return l; }
