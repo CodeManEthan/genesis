@@ -77,6 +77,15 @@ const roads = (seed) => {
   /* a road of an older game, and one that ends too far off */ p.put(['homes', { do: 'gone', id: first }]); if (both()) return { bad: 'joined by what is gone' }; p.put(['work', { do: 'thing', kind: 'work/road', land: L, at: line[0], more: { town: T, way: { cells: line.slice(0, mid), pace: 115, cart: 1, beast: 1 }, n: { place: 'camp' } } }]); if (!both()) return { bad: 'a big road of an older game does not count' };
   p.put(['homes', { do: 'gone', id: rest }]); const short = line.slice(mid).filter((c) => far(c, X.at) > 6); layRoad(p, short); if (both()) return { bad: 'joined from more than 6 cells away' }; const end = line.slice(mid).find((c) => far(c, X.at) <= 6); layRoad(p, [end]); if (!both()) return { bad: 'not joined from 6 cells away' }; return { cells: line.length, bad: p.bag.refused.length ? JSON.stringify(p.bag.refused[0]) : null };
 };
+/** A road was laid to the basket, and then the first store stands 10 cells off and is the middle: the two are still joined, and what is said of a road that is drawn goes by the same. Also a road that comes to the store alone. */
+const basket = (seed) => {
+  const p = new Settled(seed).met().childless(); const k = twoTowns(p, { line: false }); if (!k) return { none: 1 }; const { w } = p; const { S, cells, t } = k; const is = () => trade.joined(w, T).includes(t) && trade.joined(w, t).includes(T); const far1 = (c, l) => Math.min(...l.map((x) => G.apart2(c, x)));
+  const at = p.near(S.at, (c) => G.apart2(c, S.at) >= 100 && far1(c, cells) > 49 && G.openAt(w, L, c) === 100 && !G.thingsOf(w, L).some((x) => G.apart2(x.at, c) <= 4)); if (at === null) return { none: 1 }; S.n = { ...S.n, basket: 1 }; const road = layRoad(p, cells); if (!is()) return { bad: 'not joined by the road to the basket' };
+  p.put(['life', { do: 'thing', kind: 'life/store', land: L, at, more: { town: T, room: G.ROOM.store, holds: {} } }]); const N = `x${w.next - 1}`; p.put(['homes', { do: 'town', id: T, set: { store: N } }]); if (w.towns[T].store !== N || G.heartOf(w, w.towns[T]) !== at) return { bad: 'the store is not the middle' }; if (!is()) return { bad: 'the store stands, and they are no longer joined' };
+  const says = (l) => { const x = trade.joins(w, L, l); return x && `${x.a} ${x.b} ${x.missing}`; }; if (says(cells.slice(0, 4)) !== null) return { bad: 'joined ones are joined again' };
+  /* without the road: what is drawn says the same as what is then laid */ p.put(['homes', { do: 'gone', id: road }]); if (is()) return { bad: 'joined without a road' }; const mid = cells.length >> 1; for (const [l, n] of [[cells, 0], [cells.filter((_, i) => i !== mid), 1]]) { if (says(l) !== `${T} ${t} ${n}`) return { bad: `${n} missing, and drawn it says ${says(l)}` }; const x = layRoad(p, l); if (is() !== !n) return { bad: `${n} missing, and joined is ${is()}` }; p.put(['homes', { do: 'gone', id: x }]); }
+  /* to the store alone, as far as the basket is too far off */ const other = lineBetween(p, at, w.things[w.towns[t].store].at)?.filter((c) => G.apart2(c, S.at) > 36); let on = null; if (other && other.every((c, i) => !i || G.apart2(c, other[i - 1]) === 1)) { if (says(other) !== `${T} ${t} 0`) return { bad: `to the store it says ${says(other)}` }; layRoad(p, other); if (!is()) return { bad: 'a road to the store does not count' }; on = 1; } return { n: 1, on };
+};
 /** Two towns become joined: one line of news, and never another of the same two. Of those that were joined before these rules nothing is said. */
 const greeted = (seed) => {
   const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 2, n: 3, food: 200, line: false }); if (!k) return { none: 1 }; const all = () => p.w.news.filter((n) => n.say.key.startsWith('trade/joined')); p.run(2 * HOUR); if (all().length || sliceOf(p.w).known) return { bad: 'said before a road is there' };
@@ -152,6 +161,17 @@ const booked = (seed) => {
   const rights = { nothing: () => {}, 'into another store': (c) => { const [m] = c.at[0].tools; G.apply(c.p.w, 'trade', [{ do: 'tool', at: c.at[0].id, take: 0 }, { do: 'tool', at: c.at[1].id, put: { ...m } }], c.p.bag); }, 'used once': (c) => { G.apply(c.p.w, 'hands', G.offers.hands.wears(c.p.w, c.q, 'axe'), c.p.bag); } };
   let n = 0; for (const [l, is] of [[wrongs, true], [rights, false]]) for (const k in l) { const c = begin(); if (!c) return { none: 1 }; const b = new Books(c.p); try { l[k](c); const bad = b.bad(); if (!!bad !== is) return { bad: `${k}: ${bad ?? 'nobody notices'}` }; n++; } finally { b.close(); } } return { n };
 };
+/** What is taken down gives back half of what was built in, and somebody brings that home: none of it is new, though all wood is to go to the city. As much wood that is new goes, whole. */
+const givenBack = (seed) => {
+  const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 2, food: 200 }); if (!k) return { none: 1 }; const { w } = p; const { S } = k; p.watch(); p.run(HOUR + 20); const P = trade.pileOf(w, T); if (!P) return { bad: 'no pile' }; S.holds = { food: 200 }; S.room = 5000; sent(p, 'trade/tax', { town: T, what: 'wood', n: 10 });
+  const l = G.peopleOf(w, T).map((q) => q.id); const who = l.at(-1); for (const i of l) p.set(i, i === who ? { load: {}, back: 'pack', hunger: 0, fed: 12, ate: G.dayOf(w.t) } : { load: {}, plan: null, down: w.t }); /* nobody else brings any wood meanwhile */ G.touched(w); const wood = (x) => x.holds?.wood ?? 0; let n = 0;
+  for (const [kind, what, half, more] of [['homes/barrel', 'barrel', 2, {}], ['homes/house', 'house', 6, {}], ['life/store', 'store', 5, { room: G.ROOM.store, holds: {} }]]) {
+    const at = p.near(S.at, (c) => G.apart2(c, S.at) >= 16 && G.openAt(w, L, c) === 100 && !G.thingsOf(w, L).some((x) => G.apart2(x.at, c) <= 4)); if (at === null) return { none: 1 }; const id = `x${w.next}`; const before = new Set(G.thingsOf(w, L, 'hands/heap').map((x) => x.id)); p.put([kind.split('/')[0], { do: 'thing', kind, land: L, at, more: { town: T, ...more } }]);
+    /* its last piece comes out, as when it is marked to be taken down */ const site = `x${w.next}`; p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at, more: { town: T, holds: {}, room: 0, n: { what, built: 2 * half - 1, down: id, all: 2 * half, before: 0 } } }]); does(p, who, at, { do: 'act', act: { kind: 'homes/build', on: site, need: 1 } }); if (w.things[id]) return { bad: `${kind} still stands` }; const h = G.thingsOf(w, L, 'hands/heap').find((x) => !before.has(x.id) && x.at === at); if (!h || wood(h) !== half) return { bad: `${kind} gives back ${h && wood(h)}, not ${half}` };
+    const was = [wood(S), wood(P)]; for (let i = 0; i < 6 && w.things[h.id] && wood(h); i++) { does(p, who, h.at, { do: 'take', at: h.id, what: 'wood', n: half }); does(p, who, S.at, { do: 'put', at: S.id, what: 'wood', n: half }); } if (wood(S) - was[0] !== half || wood(P) !== was[1]) return { bad: `${kind}: of ${half} wood it gave back ${wood(P) - was[1]} went to the city and ${wood(S) - was[0]} to the store` }; n++;
+  }
+  const was = wood(P); p.set(who, { load: { wood: 3 } }); does(p, who, S.at, { do: 'put', at: S.id, what: 'wood', n: 3 }); return { n, bad: wood(P) - was === 3 ? null : `of 3 new wood ${wood(P) - was} went` };
+};
 /** Two towns that take of everything, for four days near or far: the sums at every hour, and as much in the piles as was taken from what came in. */
 const taxed = (seed) => {
   const p = new Settled(seed).met(); const { w } = p; const k = twoTowns(p, { more: 6, n: 6, food: 60 }); if (!k) return { none: 1 }; for (const i of [T, k.t]) for (const what of G.trade.WARES) sent(p, 'trade/tax', { town: i, what, n: 3 }); p.watch(seed % 2 === 0); const n0 = Object.keys(w.people).length; p.run(HOUR + 20);
@@ -171,6 +191,12 @@ const digs = (seed) => {
 const at7 = (p) => { while ((p.w.t % DAY) !== 0) p.run(Math.min(HOUR, DAY - (p.w.t % DAY))); return p; }; // seven in the morning
 const tripsOf = (p) => Object.values(sliceOf(p.w).trips ?? {}); const inStores = (w, t, what) => (what in G.SIZE ? G.stock(w, t)[what] ?? 0 : G.storesOf(w, t).reduce((n, x) => n + (x.tools ?? []).filter((m) => m.what === what && m.level >= 2).length, 0)); const inPile = (w, t, what) => { const x = trade.pileOf(w, t); return what in G.SIZE ? x.holds?.[what] ?? 0 : (x.tools ?? []).filter((m) => m.what === what).length; };
 const news = (w) => w.news.filter((n) => n.say.key.startsWith('trade/back'));
+/** For a tax on fish the fishers of that town live a far hour before the others, and for one on tools or wood nobody does. */
+const whoFirst = (seed) => {
+  const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 4, n: 4, food: 200 }); if (!k) return { none: 1 }; const { w } = p; const who = G.peopleOf(w, T).map((q) => q.id); const there = G.peopleOf(w, k.t).map((q) => q.id); [[who[1], 'smith'], [who[2], 'builder'], [who[3], 'fisher'], [who[5], 'fisher'], [there[0], 'fisher']].forEach(([i, aim]) => p.set(i, { aim })); G.touched(w);
+  const is = (taxes, want) => { for (const [what, n] of Object.entries({ axe: 0, wood: 0, fish: 0, ...taxes })) sent(p, 'trade/tax', { town: T, what, n }); const l = PART.first(w, L).map((q) => q.id).join(); return l === want.join() ? null : `with ${JSON.stringify(taxes)} first come ${l || 'nobody'}, not ${want.join() || 'nobody'}`; };
+  return { bad: is({}, []) ?? is({ axe: 5 }, []) ?? is({ axe: 5, wood: 3 }, []) ?? is({ fish: 3 }, [who[3], who[5]]) ?? is({ fish: 3, axe: 5 }, [who[3], who[5]]) };
+};
 /** Two towns for twenty days, the fishers the last of their town: twelve valleys near and far, side by side. By the hour whoever comes last finds everything done, so without `first` they hardly fish. */
 const lastOnes = () => {
   const was = process.env.LAST; process.env.LAST = '1'; try {
@@ -419,13 +445,16 @@ if (!await rows(import.meta.url, [
   ['a town on dry ground picks its berries elsewhere', 8, hungryThere, (l) => `${l.reduce((n, x) => n + (x.died ?? 0), 0)} died, ${l.reduce((n, x) => n + (x.hungry ?? 0), 0)} hungry at the end of the second day.`],
   ['which towns a road joins, and what it says while it is drawn', 16, roads, (l) => `${l.filter((x) => x.cells).length} valleys with room for it, the road ${middle(l.filter((x) => x.cells).map((x) => x.cells))} cells.`],
   ['joined towns are told of once, and never when they were joined before', 12, greeted, (l) => `${l.filter((x) => x.n).length} valleys.`],
+  ['a store takes the place of the basket: still joined, and a road that is drawn says the same', 16, basket, (l) => `${l.filter((x) => x.n).length} valleys, ${l.filter((x) => x.on).length} with a road to the store alone.`],
   ['a road over the river goes by the bridge', 16, bridge, (l) => `${l.filter((x) => x.over).length} valleys with a way for it.`],
   ['the city’s pile: laid out, never used by the town, moved when it is built over', 24, pile],
   ['the tax: of ten new ones as many as was said, in loads of any size, and nothing twice', 16, tax],
+  ['what a building gives back when it is taken down is never taxed', 8, givenBack, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} buildings.`],
   ['the books notice a tool that is lost, doubled or changed, and nothing else', 4, booked, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} tries.`],
   ['two towns that are taxed for four days: the sums at every hour', 8, taxed, (l) => { const a = l.filter((x) => x.n); return a.length ? `${Math.min(...a.map((x) => x.n))} to ${Math.max(...a.map((x) => x.n))} pieces in the two piles, of ${Math.min(...a.map((x) => x.kinds))} kinds or more.` : ''; }],
   ['gold is fetched for a joined town, one at a time, up to its number', 12, digs, (l) => `${l.filter((x) => x.gold).length} valleys.`],
   ['a trip: peat out, axes and gold home, near and far the same', 12, trades],
+  ['who lives an hour first: fishers for a tax on fish, nobody for one on tools or wood', 6, whoFirst],
   ['fishers who come last in their town, twenty days, near and far', 1, lastOnes, (l) => l.map((x) => (x.n ? `${x.n} valleys: ${x.trips.join(' and ')} trips, ${x.traded.join(' and ')} pieces, ${x.paid.join(' and ')} gold.` : '')).join('')],
   ['who goes and when, one thing changed at a time; and a cart on the road is left alone', 12, when],
   ['the line of a town with two others is about the one closest to a trade', 8, closest, (l) => `${l.filter((x) => x.n).length} valleys.`],

@@ -14,10 +14,10 @@ export const isShut = (w: World, a: TownId, b: TownId): boolean => { const { shu
 export const taxOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).tax?.[town]?.[what] ?? 0;
 /** Is there a town it may trade with? Without one no tax is taken. */
 export const trades = (w: World, town: TownId): boolean => { const l = joined(w, town); if (!sliceOf(w).shut) return l.length > 0; for (const o of l) if (!isShut(w, town, o)) return true; return false; };
-/** Whose work brings it in. Stone, iron and peat are nobody's own. */
-const BRINGS: Readonly<Partial<Record<Ware, Job>>> = { wood: 'builder', food: 'forager', fish: 'fisher', oil: 'fisher', roast: 'hunter', hide: 'hunter', spear: 'smith', rod: 'smith', axe: 'smith', pickaxe: 'smith', mallet: 'smith' };
+/** Whose work brings it in: what there is to eat, and what comes with it. Of nothing else does a town want so much and no more. */
+const BRINGS: Readonly<Partial<Record<Ware, Job>>> = { food: 'forager', fish: 'fisher', oil: 'fisher', roast: 'hunter', hide: 'hunter' };
 const early = new WeakMap<World, Map<LandId, { tax: Slice['tax']; aims: number; all: readonly Person[]; l: readonly Person[] }>>(); const NOBODY: readonly Person[] = [];
-/** Whoever has the profession that brings in something their town taxes lives a far hour before the others. A town keeps so much to eat and no more, whatever it is: by the hour the others fill that up with berries before a fisher at the end of the list is asked, who then never fishes, and the city has nothing to sell. Near, all of them ask within the same moments. */
+/** Whoever has the profession that brings in something to eat their town taxes, or what comes with it, lives a far hour before the others. A town keeps so much to eat and no more, whatever it is: by the hour the others fill that up with berries before a fisher at the end of the list is asked, who then never fishes, and the city has nothing to sell. Near, all of them ask within the same moments. Not so a blacksmith or a builder: whoever comes first does what everybody can do as well, and one who came first cooked every hour and forged nothing. */
 export function first(w: World, land: LandId): readonly Person[] {
   const { tax } = sliceOf(w); if (!tax) return NOBODY; let m = early.get(w); if (!m) early.set(w, m = new Map()); const all = peopleIn(w, land); const had = m.get(land); if (had && had.tax === tax && had.aims === moves.aims && had.all === all) return had.l;
   const jobs = new Map<string, Set<Job | undefined>>(); for (const t in tax) jobs.set(t, new Set(Object.keys(tax[t as TownId]).map((k) => BRINGS[k as Ware]))); const now = all.filter((p) => p.aim && jobs.get(p.town)?.has(p.aim));

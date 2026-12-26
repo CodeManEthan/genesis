@@ -9,8 +9,8 @@ export const townName = (t: Town | null | undefined): string => t?.name || CAMP;
 export function townAt(w: Readonly<World>, picked: PersonId | ThingId | TownId | SquadId | null): Town | undefined {
   const t = w.towns[picked as TownId]; if (t) return t; const x = w.things[picked as ThingId]; return x && isStore(x) && x.town && !x.trip ? w.towns[x.town] : undefined;
 }
-/** The gold of a city, to be shown with its name; null as long as no road joins it to another. */
-export const goldIn = (w: World, t: TownId): number | null => (offers.trade.joined(w, t).length ? offers.trade.goldOf(w, t) : null);
+/** The gold of a city, to be shown with its name; null as long as no road joins it to another. What lies in its stores counts as well: it is the city's too, and goes over to the pile at the end of the hour, so the number is right from the moment they are joined. */
+export const goldIn = (w: World, t: TownId): number | null => (offers.trade.joined(w, t).length ? offers.trade.goldOf(w, t) + storesOf(w, t).reduce((n, x) => n + (x.holds?.gold ?? 0), 0) : null);
 /** What is said of what lies in something of a town: nothing of gold until a road has joined the town to another. */
 export const saidOf = (w: World, t: TownId | null, g: Goods | undefined): Goods => { const { gold, ...rest } = g ?? {}; return gold && t && goldIn(w, t) !== null ? { ...rest, gold } : rest; };
 export const isStore = (x: Thing): boolean => x.kind === 'life/store';
