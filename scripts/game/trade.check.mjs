@@ -182,6 +182,12 @@ const digs = (seed) => {
 const at7 = (p) => { while ((p.w.t % DAY) !== 0) p.run(Math.min(HOUR, DAY - (p.w.t % DAY))); return p; }; // seven in the morning
 const tripsOf = (p) => Object.values(sliceOf(p.w).trips ?? {}); const inStores = (w, t, what) => (what in G.SIZE ? G.stock(w, t)[what] ?? 0 : G.storesOf(w, t).reduce((n, x) => n + (x.tools ?? []).filter((m) => m.what === what && m.level >= 2).length, 0)); const inPile = (w, t, what) => { const x = trade.pileOf(w, t); return what in G.SIZE ? x.holds?.[what] ?? 0 : (x.tools ?? []).filter((m) => m.what === what).length; };
 const news = (w) => w.news.filter((n) => n.say.key.startsWith('trade/back'));
+/** For a tax on fish the fishers of that town live a far hour before the others, and for one on tools or wood nobody does. */
+const whoFirst = (seed) => {
+  const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 4, n: 4, food: 200 }); if (!k) return { none: 1 }; const { w } = p; const who = G.peopleOf(w, T).map((q) => q.id); const there = G.peopleOf(w, k.t).map((q) => q.id); [[who[1], 'smith'], [who[2], 'builder'], [who[3], 'fisher'], [who[5], 'fisher'], [there[0], 'fisher']].forEach(([i, aim]) => p.set(i, { aim })); G.touched(w);
+  const is = (taxes, want) => { for (const [what, n] of Object.entries({ axe: 0, wood: 0, fish: 0, ...taxes })) sent(p, 'trade/tax', { town: T, what, n }); const l = PART.first(w, L).map((q) => q.id).join(); return l === want.join() ? null : `with ${JSON.stringify(taxes)} first come ${l || 'nobody'}, not ${want.join() || 'nobody'}`; };
+  return { bad: is({}, []) ?? is({ axe: 5 }, []) ?? is({ axe: 5, wood: 3 }, []) ?? is({ fish: 3 }, [who[3], who[5]]) ?? is({ fish: 3, axe: 5 }, [who[3], who[5]]) };
+};
 /** Two towns for twenty days, the fishers the last of their town: twelve valleys near and far, side by side. By the hour whoever comes last finds everything done, so without `first` they hardly fish. */
 const lastOnes = () => {
   const was = process.env.LAST; process.env.LAST = '1'; try {
@@ -438,6 +444,7 @@ if (!await rows(import.meta.url, [
   ['two towns that are taxed for four days: the sums at every hour', 8, taxed, (l) => { const a = l.filter((x) => x.n); return a.length ? `${Math.min(...a.map((x) => x.n))} to ${Math.max(...a.map((x) => x.n))} pieces in the two piles, of ${Math.min(...a.map((x) => x.kinds))} kinds or more.` : ''; }],
   ['gold is fetched for a joined town, one at a time, up to its number', 12, digs, (l) => `${l.filter((x) => x.gold).length} valleys.`],
   ['a trip: peat out, axes and gold home, near and far the same', 12, trades],
+  ['who lives an hour first: fishers for a tax on fish, nobody for one on tools or wood', 6, whoFirst],
   ['fishers who come last in their town, twenty days, near and far', 1, lastOnes, (l) => l.map((x) => (x.n ? `${x.n} valleys: ${x.trips.join(' and ')} trips, ${x.traded.join(' and ')} pieces, ${x.paid.join(' and ')} gold.` : '')).join('')],
   ['who goes and when, one thing changed at a time; and a cart on the road is left alone', 12, when],
   ['the line of a town with two others is about the one closest to a trade', 8, closest, (l) => `${l.filter((x) => x.n).length} valleys.`],
