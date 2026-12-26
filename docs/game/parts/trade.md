@@ -4,6 +4,17 @@ What is common to all parts, and goes first where the two differ, is in [the beg
 
 Gold, dry country, which towns a road joins, what a city takes, sells and buys, who goes, and the trip.
 
+As it looks on a phone, 390 x 844:
+
+![A gold rock, tapped](../pictures/trade/1-rock.png)
+![Dry ground, and what a tap on it says](../pictures/trade/2-dry-ground.png)
+![A road that is being drawn, and the two towns it joins](../pictures/trade/3-joins.png)
+![The line that two towns are joined](../pictures/trade/4-joined.png)
+![The page of a town's trade: the roads, and what the other town sells and wants](../pictures/trade/5-roads.png)
+![The same page: what is taxed and what is bought](../pictures/trade/6-sell-and-buy.png)
+![The same page: who goes](../pictures/trade/7-who-goes.png)
+![A cart on the road between two towns](../pictures/trade/8-on-the-road.png)
+
 ## Files
 
 Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `joined.ts`, `pile.ts`, `tax.ts`, `trip.ts`, `words.ts`, `art.ts`, `icons.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`), `scripts/game/trade.check.mjs` and `trading.mjs`, and this file. Moving to a town is in [homes](homes.md), what people do next in [work](work.md), carts and carrying in `hands`.
