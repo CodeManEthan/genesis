@@ -303,7 +303,7 @@ export type Effect =
   | { do: 'worse'; id: Kind } | { do: 'unsight'; id: Kind } // one step on, if the foundation allows it
   | { do: 'news'; weight: 1 | 2 | 3; who: PersonId[]; at: Cell | null; land: LandId | null; say: Say; why?: Say }
   | { do: 'ask'; k: Kind; d: unknown } // another part's entry, given as u0, at once
-  | { do: 'slice'; value: unknown; still?: 1 }; // your own, whole. `still`: nothing in it is another that `helps` goes by, so nobody's pace is worked out anew
+  | { do: 'slice'; value: unknown; still?: 1; path?: readonly string[]; stays?: 1 }; // your own, whole. `still`: nothing in it is another that `helps` goes by, so nobody's pace is worked out anew. `path`: only what lies there in it, one name after another; undefined takes it out, and with it whatever is empty then, unless `stays`: to see that nothing else is in there, all of it is gone over
 /** Which parts may set a field of a person or a town. Nobody else does; they send `ask`. */
 export const OWNERS: Record<string, readonly PartName[]> = {
   hunger: ['life'], ate: ['life'], toil: ['life'], fed: ['life'], down: ['life'], hand: ['hands', 'night', 'jobs', 'river', 'wolves', 'deer', 'family', 'homes', 'iron', 'trade'], belt: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], kit: ['hands', 'jobs', 'river', 'wolves', 'deer', 'homes', 'iron', 'trade'], wear: ['boar', 'wolves', 'jobs'], back: ['hands', 'work'],
@@ -347,6 +347,7 @@ export interface Part {
   over?(w: World, land: LandId): Effect[]; // once more when every part has had its `hour`, for what has next to nothing to do: it does not count as a piece of the hour's end, so a far land goes through it at the pace it had
   dawn?(w: World, land: LandId): Effect[]; // at 6 every morning, before that hour's `hour`
   meets?(w: World, a: Squad, b: Squad, ticks: number): Effect[]; // two squads within reach of each other, one of them ordered to `meet`: once a second near, once an hour far
+  played?(w: World, p: Person): Effect[]; // somebody has just begun to play them
   goal?(w: World): Goal | null; // the story's next step, if it is this part's. Asked in STORY order
   entry?(w: World, e: PartEntry & { by: PlayerId; t: Tick }): Effect[]; // nonsense gives []
   things?: Record<string, { label: string }>; // each kind it makes, for the catalog check

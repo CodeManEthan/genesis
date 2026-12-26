@@ -18,7 +18,9 @@ const isIron = (m: Made): boolean => m.level >= 2;
 const inIt = (x: Thing | null | undefined, what: Ware): number => (!x ? 0 : isGood(what) ? x.holds?.[what] ?? 0 : x.tools?.reduce((n, m) => n + Number(m.what === what && isIron(m)), 0) ?? 0);
 const has = (w: World, town: TownId, what: Ware): number => { if (isGood(what)) return stock(w, town)[what] ?? 0; let n = 0; for (const x of storesOf(w, town)) n += inIt(x, what); return n; };
 const buysOf = (w: World, town: TownId, what: Ware): number => sliceOf(w).buy?.[town]?.[what] ?? 0;
-const trips = (w: World): [ThingId, Trip][] => { const l = sliceOf(w).trips; return l ? (Object.entries(l) as [ThingId, Trip][]) : NONE; }; const NONE: [ThingId, Trip][] = [];
+/** While the hour is worked out, the trips as they are by then: two cities asked one after the other do not both send for the same fish. */
+let asked: Record<ThingId, Trip> | null = null;
+const trips = (w: World): [ThingId, Trip][] => { const l = asked ?? sliceOf(w).trips; return l ? (Object.entries(l) as [ThingId, Trip][]) : NONE; }; const NONE: [ThingId, Trip][] = [];
 /** What others are on the way with counts as if it were there: bought by a town, sold to it, and paid. */
 function coming(w: World, town: TownId, what: Ware, but: ThingId | null): number { let n = 0; for (const [id, t] of trips(w)) if (id !== but) n += (t.to === town && t.is !== 'home' ? t.sell[what] ?? 0 : 0) + (t.from === town ? t.buy[what] ?? 0 : 0); return n; }
 const wants = (w: World, town: TownId, what: Ware, but: ThingId | null = null): number => { const n = buysOf(w, town, what); return n ? Math.max(0, n - has(w, town, what) - coming(w, town, what, but)) : 0; };
@@ -91,7 +93,7 @@ export function hourly(w: World, land: LandId): Effect[] {
     if (t.rest && !dark) { const { rest: _, ...go } = t; void _; set(id, go); }
     if (t.who && (!p || !isFree(w, p) || p.town !== t.from || p.land !== x.land || (x.puller && x.puller !== t.who) || !reach(w, land, placeOf(w, p), whereIs(w, x)))) set(id, left(w, t));
   }
-  if (now >= MORNING && now <= NOON) for (const id in w.towns) {
+  asked = all; try { if (now >= MORNING && now <= NOON) for (const id in w.towns) {
     const t = w.towns[id as TownId]; if (t.land !== land || !s.who?.[t.id]?.length) continue; const free = fitOf(w, t).filter((p) => !Object.values(all).some((q) => q.who === p.id)); if (!free.length) continue;
     /* a cart that stands on the road comes first */
     for (const [k, trip] of Object.entries(all) as [ThingId, Trip][]) { const x = w.things[k]; if (!free.length || trip.from !== t.id || trip.who || x.puller || trip.day === dayOf(w.t) || now + walk(w, land, heartOf(w, t), x.at) > NOON + 2 * HOUR || !reach(w, land, heartOf(w, t), x.at) || !reach(w, land, x.at, pileOf(w, t.id)?.at ?? heartOf(w, t), 'cart')) continue; const p = free.shift()!; const { day: _, ...go } = trip; void _; set(k, { ...go, who: p.id }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
@@ -99,6 +101,7 @@ export function hourly(w: World, land: LandId): Effect[] {
     for (const o of opens(w, t.id)) { const Q = pileOf(w, o); const l = lotFor(w, t.id, o, x.room ?? ROOM.cart); if (!l || !Q || !(l.full || l.short) || !l.gets || !reach(w, land, P.at, Q.at, 'cart') || now + round(w, p, x, P, Q) > BACK) continue; l.way = cost(w, land, P.at, Q.at, 'cart'); if (!best || l.gets > best.gets || (l.gets === best.gets && l.way < best.way)) best = l; }
     if (best) { set(x.id, { from: t.id, to: best.to, who: p.id, is: 'set', sell: best.sell, buy: best.buy, since: w.t }); if (idle(p)) out.push({ do: 'plan', who: p.id, plan: null }); }
   }
+  } finally { asked = null; }
   /* whoever is a guest for the night and on no trip any more that rests there belongs at home again, whatever has come between */ for (const p of guests) if (!p.trip && pileOf(w, p.town) && !Object.values(all).some((t) => t.who === p.id && t.rest === 2 && t.to === p.stays)) out.push({ do: 'stay', who: p.id, town: null });
   for (const id of other) out.push(change(id, all[id] ?? null)); return out;
 }

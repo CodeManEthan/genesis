@@ -64,6 +64,8 @@ export function moved(w: World, l: readonly Moved[], part: PartName | null): Eff
 }
 /** One thing in the slice another. Whatever goes by the load is written down like this: a load costs the same however many carry something. */
 export const noted = (value: unknown, ...path: string[]): Effect => ({ do: 'slice', path, value, still: 1 });
+/** Of `old` and `had`, which hold something for everybody who carries: what is empty goes at the end of the hour, and not with the load. */
+const held = (value: unknown, ...path: string[]): Effect => ({ do: 'slice', path, value, still: 1, stays: 1 });
 /** What is known of goods and tools that are not new, by who holds them. Nothing of it is changed in the world: `after` is what is another then. */
 function memory(s: Slice) {
   const old = new Map<string, Partial<Record<Good, number>>>(); const had = new Map<string, Tool[]>(); const of = (id: string): Partial<Record<Good, number>> | undefined => old.get(id) ?? s.old?.[id]; const goods = (id: string, g: Good, n: number): void => { const now = { ...of(id) }; if (n > 0) now[g] = n; else delete now[g]; old.set(id, now); };
@@ -73,7 +75,7 @@ function memory(s: Slice) {
     less(id: string, g: Good, n: number): number { const was = of(id)?.[g] ?? 0; const k = Math.min(n, was); if (k) goods(id, g, was - k); return k; },
     most(id: string, g: Good, n: number): void { if ((of(id)?.[g] ?? 0) > n) goods(id, g, n); },
     had(id: string, what: Tool, n: 1 | -1): boolean { const l = had.get(id) ?? s.had?.[id] ?? []; const i = l.indexOf(what); if (n < 0 && i < 0) return false; had.set(id, n > 0 ? [...l, what] : l.filter((_, k) => k !== i)); return true; },
-    after(): Effect[] { const out: Effect[] = []; for (const [id, g] of old) out.push(noted(Object.keys(g).length ? g : undefined, 'old', id)); for (const [id, l] of had) out.push(noted(l.length ? l : undefined, 'had', id)); return out; },
+    after(): Effect[] { const out: Effect[] = []; for (const [id, g] of old) out.push(held(Object.keys(g).length ? g : undefined, 'old', id)); for (const [id, l] of had) out.push(held(l.length ? l : undefined, 'had', id)); return out; },
   };
 }
 /** Once an hour: whoever is gone, or has no more of it, is forgotten. */
@@ -81,7 +83,7 @@ export function tidied(w: World): Effect[] {
   const s = sliceOf(w); if (!s.old && !s.had) return NOTHING; const mind = memory(s); const holds = (id: string): Goods => (id[0] === 'p' ? w.people[id as Person['id']]?.load : w.things[id as ThingId]?.holds) ?? {};
   for (const id in s.old) { const g = holds(id); for (const k in s.old[id]) mind.most(id, k as Good, g[k as Good] ?? 0); }
   for (const id in s.had) for (const what of s.had[id]) { const p = w.people[id as Person['id']]; const l = p ? (p.kit?.[what] ? [{ what, ...p.kit[what]! }] : []) : w.things[id as ThingId]?.tools ?? []; if (!l.some((m) => m.what === what && isNew({ at: p, what, n: 1, made: m }))) mind.had(id, what, -1); }
-  return mind.after();
+  return [...mind.after(), ...(['old', 'had'] as const).filter((k) => s[k] && !Object.keys(s[k]!).length).map((k) => noted(undefined, k))];
 }
 /** Does the city take less than it is told to, because its people have too little to eat? */
 export const eatsUp = (w: World, t: Town): boolean => isLittle(w, t.id) && storesOf(w, t.id).length > 0 && Object.keys(sliceOf(w).tax?.[t.id] ?? {}).some((k) => FEEDS[k as Good]);

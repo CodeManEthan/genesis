@@ -2290,6 +2290,8 @@ Every tick with a new road or house sorted the trees by the walk to them and loo
 | --- | --- | --- | --- |
 | `hands`, the words | No number in a line but a level | Two lines more, each by its key and word for word: the tax (so many of 10) and one step missing | Any other number, also in these two, and `of 10` in any other line |
 | `trade`, one town as before | The slice is empty | Empty but for `low` | Anything else in it, and any change outside it |
+| `trade`, who goes and when | 11 peat, all that is wanted, stays | It goes, being worth 22 gold; four stay | Loads worth less than 24 that are not all of it, or less than 10 |
+| `trade`, who goes and when | "Waiting for a full load" with nothing in the pile and something to buy | "Nothing is for sale" | Any other line |
 | `trade`, the city's pile | Gold nobody goes for by themselves | The same, with the number set to 0 | Whoever takes or puts in anything |
 
 ## How many a place feeds

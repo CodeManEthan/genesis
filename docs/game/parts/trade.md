@@ -63,12 +63,12 @@ It is all done with the load that goes in. In a land without a pile the whole of
 
 **Whether it is worth it** is asked at the end of an hour (`hourly`), once for each city with somebody to send, from 7 until 10, if they can be back by 17. The first of these that holds for a joined, open city:
 
-- a full load: its pile holds what that city buys and has room for, worth 24 gold or more than the cart holds, and that city could pay half of it;
+- a full load: its pile holds what that city buys and has room for, worth 24 gold or more than the cart holds, and that city could pay half of it. It is full as well when it is all that city still wants, and worth 10 gold or more;
 - short: the stores have less than half of what they are to have of something, that city's pile has some, and there is gold for eight or for all that is missing. What the load brings counts as gold.
 
-What others are on the way with counts as sold, bought and paid. Of several the one where most changes hands, then the nearest. Who goes is grown, lives there, is not down, not hungry for two days, not played, not in a group, not in bed and not moving; work of their own is put aside, what is in their arms is brought home first. The cart is the town's, empty and free on the store's bank.
+What others are on the way with counts as sold, bought and paid, also when two cities are asked in the same hour. What comes of it is worked out by the same function as the deal itself (`deal`), room for gold in the other pile included. Of several the one where most changes hands, then the nearest. Who goes is grown, lives there, is not down, not hungry for two days, not played, not in a group, not in bed and not moving; work of their own is put aside, what is in their arms is brought home first. The cart is the town's, empty and free on the store's bank.
 
-**What they do** is `next`, asked after `homes` in `NEXT`: whoever is on no trip is done with one look at the slice. The steps are acts of this part, each done at once and whole or not at all: `load` (what lies there now; no longer worth it: the trip is off), `deal` (200 ticks at the other pile: sold first, the dearest first; then bought, first what is furthest under its number), `unload` (what was bought into the stores, all else and the gold to the pile, what has no room there into the stores). One line of news at home. The deal goes by what lies there at that moment and never by what was planned.
+**What they do** is `next`, asked after `homes` in `NEXT`: whoever is on no trip is done with one look at the slice. The steps are acts of this part, each done at once and whole or not at all: `load` (what lies there now; no longer worth it: the trip is off), `deal` (200 ticks at the other pile: sold first, the dearest first; then bought, first what is furthest under its number), `unload` (what was bought into the stores, all else and the gold to the pile, what has no room there into the stores). One line of news at home. The deal goes by what lies there at that moment, but for what somebody set out for earlier (`since`): that is left to them, for as long as they are on their way.
 
 | Between | What becomes of it |
 | --- | --- |
@@ -125,12 +125,24 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 | Who goes and when | One of 25 things changed at a time gives another answer or another load: worth 22 or 24, room, gold for half, short, hungry, down, in bed, no cart, a cart in use or over the river, closed, what others are on the way with, the hour; or anybody touches a cart that stands on the road in 40 hours in which the town lacks what is in it; or it is not fetched |
 | A gift | It cannot be given, is taxed or paid for, a tool can be taken from another town, or a group of five does not carry on with it |
 | A trip and what comes between | Night, a city without people or a store, no way for the cart to there or back, near and far: something is lost, is not brought home, or they do not stay at the nearer town |
-| Two hundred trips broken off | At any hour a sum does not hold; three mornings later the trip is not over or something is left in the cart. Broken off by a wound, a death, being played, being sent elsewhere, a road taken up, a road closed, hours away, the game saved and opened, the cart emptied, or nobody picked any more |
+| Two hundred trips broken off | At any hour a sum does not hold; three mornings later the trip is not over or something is left in the cart. Broken off by a wound, a death, being played, being sent elsewhere, a road taken up, a road closed, hours away, the game saved and opened, the cart emptied, nobody picked any more, being played for a moment, or being moved; by day and in the night away; with iron axes, each followed by itself |
+| A night away | Played, played for a moment, sent off with a group or with the cart emptied in the night, near and far, and so in a game that was written down like that: they still live in the other town, or the cart is not home after two days |
+| Played for a moment, or moved | The cart does not stand on the road until the next morning, with all that is in it, or whoever was moved does not walk to their new town |
+| Two carts for the same | Whoever set out later gets it, or nobody does when the first never comes, or two cities send for it in the same hour |
+| A closed road | Somebody loads and goes over a road that was closed or taken up before, or a loaded cart does not finish |
+| The pile and gold rocks | It is laid out on a rock or beside it, or one that lies on a rock stays there |
+| What a load costs | More is written down for a load of a town that does not trade when 300 people of others carry something |
 | Food is short | It is said before three days under the number or not after them, or still when there is enough |
 | Nonsense in an entry | It changes anything, or a number set back leaves something in the slice |
 
 ## Open
 
+- **All that is wanted is a full load** when it is worth 10 gold: one tool of any kind. Without it a city that has half of its number or more, and lacks less than 24 gold's worth, would never be sent the last axe of three.
+- A town whose stores have no room for a full load only gets the small ones that go when it is short.
+- Far from anybody who looks people are asked in the order of their numbers, so fishers who come last in their town hardly get to fish. That is so in a game with one town as well.
+- "Nothing is for sale" is said when the pile holds nothing that a city with an open road buys: also when every road is closed, and also while another city has something this one would buy.
+- "On the way to" names the town they are walking to: their own on the way home.
+- What somebody has on their belt when they die is gone, tools of iron included, as before there was trade.
 - A line on the card for a trip that is under way takes the place of "Nobody to send" and "No cart free": the one who goes and the cart are on the road.
 - `short` counts from the hour food was first under its number to now; one hour with enough begins it anew.
 - A road that is closed while a cart is under way is not told to whoever pulls it.

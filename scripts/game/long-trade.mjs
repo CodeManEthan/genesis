@@ -42,7 +42,7 @@ function site(p, mids, iron) {
 class Trips {
   constructor(p) { this.set = this.off = this.home = this.turned = this.left = 0; this.deals = []; const { done } = PART; this.old = done; PART.done = (w, q, act) => { const l = done(w, q, act); if (w === p.w && l.length && /^trade\/(load|deal|unload|turn|leave)$/.test(act.kind)) this.see(w, q, act, l); return l; }; }
   see(w, q, act, l) {
-    const after = l.findLast((e) => e.do === 'slice')?.value.trips?.[act.on]; const kind = act.kind.slice(6); if (kind === 'load') { if (after) this.set++; else this.off++; } else if (kind === 'unload') this.home++; else if (kind === 'turn') this.turned++; else if (kind === 'leave') this.left++;
+    const after = l.findLast((e) => e.do === 'slice' && e.path?.[0] === 'trips' && e.path[1] === act.on)?.value; const kind = act.kind.slice(6); if (kind === 'load') { if (after) this.set++; else this.off++; } else if (kind === 'unload') this.home++; else if (kind === 'turn') this.turned++; else if (kind === 'leave') this.left++;
     else { const { from, to, sell, buy } = after; this.deals.push({ t: w.t, from, to, sell, buy, gold: worth(sell) + worth(buy) }); }
   }
   close() { PART.done = this.old; }
