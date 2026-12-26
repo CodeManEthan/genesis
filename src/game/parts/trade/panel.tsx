@@ -4,7 +4,7 @@ import { offers } from '../../offers.ts';
 import { cardPic, lookOf } from '../../page/crowd.ts';
 import { goodPic } from '../../page/icon.ts';
 import { Full, Inside, Row } from '../../page/Inside.tsx';
-import { townAt, townName } from '../../page/towns.ts';
+import { goldIn, townAt, townName } from '../../page/towns.ts';
 import type { Panel, PanelProps, Pic } from '../../page/types.ts';
 import { holdings } from '../../page/words.ts';
 import { ROOM, SIZE, type Person, type Thing, type ThingId, type Town, type TownId, type World } from '../../types.ts';
@@ -47,7 +47,7 @@ function All(o: PanelProps & { t: Town }) {
   /* also when it is another town's: it begins at its top */ useLayoutEffect(() => { const s = box.current?.closest('section'); if (!s) return; s.scrollTop = 0; if (!s.contains(document.activeElement)) box.current?.querySelector<HTMLElement>('nav button')?.focus({ preventScroll: true }); }, []);
   const to = (k: string): void => { const el = box.current?.querySelector<HTMLElement>(`[data-part=${k}]`); el?.scrollIntoView({ block: 'start' }); el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); };
   return <div className="tp" ref={box}>
-    <div className="tp-top"><p className="tp-says" role="status" data-says={says?.key}><Gold n={trade.goldOf(w, t.id)} Picture={Picture} /><b>{says ? words(says) : 'Joined'}</b>{little && <small>{words(little)}</small>}</p>
+    <div className="tp-top"><p className="tp-says" role="status" data-says={says?.key}><Gold n={goldIn(w, t.id) ?? 0} Picture={Picture} /><b>{says ? words(says) : 'Joined'}</b>{little && <small>{words(little)}</small>}</p>
       <nav aria-label="Trade">{PARTS.map(([k, name]) => <button key={k} data-do={`trade/to-${k}`} className={means === k ? 'next' : undefined} onClick={() => to(k)}><span>{name}</span><small>{state[k]}</small></button>)}</nav></div>
     <Roads {...o} joined={joined} /><Wares {...o} /><Who {...o} crew={crew} />
   </div>;
@@ -59,7 +59,7 @@ const Things = ({ is, l, Picture }: { is: 'Sells' | 'Wants'; l: readonly Ware[];
 function Roads({ v, t, give, pick, open: go, joined, Picture }: PanelProps & { t: Town; joined: readonly TownId[] }) {
   const w = v.w as World; const now = usePressed(v.clock);
   return <div className="tp-part" role="region" aria-label="Roads" data-part="roads"><h3>Roads</h3><p>A cart goes when one town sells what the other one wants.</p><ul className="tp-roads">{joined.map((id) => { const b = w.towns[id]; if (!b) return null; const open = now.of(id, trade.open(w, t.id, id) ? 1 : 0) === 1; const name = townName(b); const pile = trade.pileOf(w, id); return (
-    <li key={id} data-town={id}><Picture pic={icons[open ? 'trade/road' : 'trade/road closed']} scale={2} /><div><b>{name}</b><small><Gold n={trade.goldOf(w, id)} Picture={Picture} />{open ? 'Joined, open' : 'Joined, closed'}</small>
+    <li key={id} data-town={id}><Picture pic={icons[open ? 'trade/road' : 'trade/road closed']} scale={2} /><div><b>{name}</b><small><Gold n={goldIn(w, id) ?? 0} Picture={Picture} />{open ? 'Joined, open' : 'Joined, closed'}</small>
       <Things is="Sells" l={WARES.filter((x) => trade.taxOf(w, id, x) || (pile && amount([pile], x)))} Picture={Picture} /><Things is="Wants" l={WARES.filter((x) => trade.buysOf(w, id, x))} Picture={Picture} /></div>
       <button data-do="trade/see" data-what={id} onClick={() => { pick(id); go('trade'); }}>Trade: {name.replace(/^The/, 'the')}</button>
       <button data-do={open ? 'trade/close' : 'trade/reopen'} data-what={id} aria-label={`${open ? 'Close road' : 'Open road'} to ${name}`} onClick={() => { now.set(id, open ? 0 : 1); give('trade/road', { a: t.id, b: id, open: open ? 0 : 1 }); }}>{open ? 'Close road' : 'Open road'}</button></li>); })}</ul></div>;

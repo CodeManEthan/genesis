@@ -152,6 +152,17 @@ const booked = (seed) => {
   const rights = { nothing: () => {}, 'into another store': (c) => { const [m] = c.at[0].tools; G.apply(c.p.w, 'trade', [{ do: 'tool', at: c.at[0].id, take: 0 }, { do: 'tool', at: c.at[1].id, put: { ...m } }], c.p.bag); }, 'used once': (c) => { G.apply(c.p.w, 'hands', G.offers.hands.wears(c.p.w, c.q, 'axe'), c.p.bag); } };
   let n = 0; for (const [l, is] of [[wrongs, true], [rights, false]]) for (const k in l) { const c = begin(); if (!c) return { none: 1 }; const b = new Books(c.p); try { l[k](c); const bad = b.bad(); if (!!bad !== is) return { bad: `${k}: ${bad ?? 'nobody notices'}` }; n++; } finally { b.close(); } } return { n };
 };
+/** What is taken down gives back half of what was built in, and somebody brings that home: none of it is new, though all wood is to go to the city. As much wood that is new goes, whole. */
+const givenBack = (seed) => {
+  const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 2, food: 200 }); if (!k) return { none: 1 }; const { w } = p; const { S } = k; p.watch(); p.run(HOUR + 20); const P = trade.pileOf(w, T); if (!P) return { bad: 'no pile' }; S.holds = { food: 200 }; S.room = 5000; sent(p, 'trade/tax', { town: T, what: 'wood', n: 10 });
+  const l = G.peopleOf(w, T).map((q) => q.id); const who = l.at(-1); for (const i of l) p.set(i, i === who ? { load: {}, back: 'pack', hunger: 0, fed: 12, ate: G.dayOf(w.t) } : { load: {}, plan: null, down: w.t }); /* nobody else brings any wood meanwhile */ G.touched(w); const wood = (x) => x.holds?.wood ?? 0; let n = 0;
+  for (const [kind, what, half, more] of [['homes/barrel', 'barrel', 2, {}], ['homes/house', 'house', 6, {}], ['life/store', 'store', 5, { room: G.ROOM.store, holds: {} }]]) {
+    const at = p.near(S.at, (c) => G.apart2(c, S.at) >= 16 && G.openAt(w, L, c) === 100 && !G.thingsOf(w, L).some((x) => G.apart2(x.at, c) <= 4)); if (at === null) return { none: 1 }; const id = `x${w.next}`; const before = new Set(G.thingsOf(w, L, 'hands/heap').map((x) => x.id)); p.put([kind.split('/')[0], { do: 'thing', kind, land: L, at, more: { town: T, ...more } }]);
+    /* its last piece comes out, as when it is marked to be taken down */ const site = `x${w.next}`; p.put(['homes', { do: 'thing', kind: 'homes/site', land: L, at, more: { town: T, holds: {}, room: 0, n: { what, built: 2 * half - 1, down: id, all: 2 * half, before: 0 } } }]); does(p, who, at, { do: 'act', act: { kind: 'homes/build', on: site, need: 1 } }); if (w.things[id]) return { bad: `${kind} still stands` }; const h = G.thingsOf(w, L, 'hands/heap').find((x) => !before.has(x.id) && x.at === at); if (!h || wood(h) !== half) return { bad: `${kind} gives back ${h && wood(h)}, not ${half}` };
+    const was = [wood(S), wood(P)]; for (let i = 0; i < 6 && w.things[h.id] && wood(h); i++) { does(p, who, h.at, { do: 'take', at: h.id, what: 'wood', n: half }); does(p, who, S.at, { do: 'put', at: S.id, what: 'wood', n: half }); } if (wood(S) - was[0] !== half || wood(P) !== was[1]) return { bad: `${kind}: of ${half} wood it gave back ${wood(P) - was[1]} went to the city and ${wood(S) - was[0]} to the store` }; n++;
+  }
+  const was = wood(P); p.set(who, { load: { wood: 3 } }); does(p, who, S.at, { do: 'put', at: S.id, what: 'wood', n: 3 }); return { n, bad: wood(P) - was === 3 ? null : `of 3 new wood ${wood(P) - was} went` };
+};
 /** Two towns that take of everything, for four days near or far: the sums at every hour, and as much in the piles as was taken from what came in. */
 const taxed = (seed) => {
   const p = new Settled(seed).met(); const { w } = p; const k = twoTowns(p, { more: 6, n: 6, food: 60 }); if (!k) return { none: 1 }; for (const i of [T, k.t]) for (const what of G.trade.WARES) sent(p, 'trade/tax', { town: i, what, n: 3 }); p.watch(seed % 2 === 0); const n0 = Object.keys(w.people).length; p.run(HOUR + 20);
@@ -422,6 +433,7 @@ if (!await rows(import.meta.url, [
   ['a road over the river goes by the bridge', 16, bridge, (l) => `${l.filter((x) => x.over).length} valleys with a way for it.`],
   ['the city’s pile: laid out, never used by the town, moved when it is built over', 24, pile],
   ['the tax: of ten new ones as many as was said, in loads of any size, and nothing twice', 16, tax],
+  ['what a building gives back when it is taken down is never taxed', 8, givenBack, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} buildings.`],
   ['the books notice a tool that is lost, doubled or changed, and nothing else', 4, booked, (l) => `${l.reduce((n, x) => n + (x.n ?? 0), 0)} tries.`],
   ['two towns that are taxed for four days: the sums at every hour', 8, taxed, (l) => { const a = l.filter((x) => x.n); return a.length ? `${Math.min(...a.map((x) => x.n))} to ${Math.max(...a.map((x) => x.n))} pieces in the two piles, of ${Math.min(...a.map((x) => x.kinds))} kinds or more.` : ''; }],
   ['gold is fetched for a joined town, one at a time, up to its number', 12, digs, (l) => `${l.filter((x) => x.gold).length} valleys.`],
