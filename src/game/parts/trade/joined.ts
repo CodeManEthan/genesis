@@ -67,15 +67,15 @@ function gaps(w: World, t: Town, of: Map<Cell, number>): Int32Array {
 }
 const FAR = 1e6;
 const least = (w: World, d: Int32Array, o: Town): number => { const at = heartOf(w, o); const side = sideOf(w, o.land, at); return round(at, NEAR).reduce((n, c) => (sideOf(w, o.land, c) === side ? Math.min(n, d[c]) : n), FAR); };
-/** The two towns a road over these cells would join, or, of those it brings nearer to each other, the two that lack the least, and how many cells they lack. Null where it does nothing for any. */
+/** The two towns a road over these cells would join, or, of those it brings nearer to each other, the two that lack the least, and how many cells they lack. One that brings none nearer still says what the town lacks that it begins by. Null where no road can join any. */
 export function joins(w: World, land: LandId, cells: readonly Cell[]): { a: TownId; b: TownId; missing: number } | null {
   const l = Object.values(w.towns).filter((t) => t.land === land && counts(w, t)).sort((a, b) => num(a.id) - num(b.id)); if (l.length < 2 || !cells.length) return null;
-  const { of } = keptOf(w, land); const all = stretches(w, land, cells); const near = l.map((t) => comes(w, land, all, heartOf(w, t))); let best: { a: TownId; b: TownId; missing: number } | null = null;
+  const { of } = keptOf(w, land); const all = stretches(w, land, cells); const near = l.map((t) => comes(w, land, all, heartOf(w, t))); type Lack = { a: TownId; b: TownId; missing: number }; let best = null as Lack | null; let still = null as Lack | null; const by = l.reduce((m, t) => (apart2(heartOf(w, t), cells[0]) < apart2(heartOf(w, m), cells[0]) ? t : m));
   l.forEach((a, i) => {
     let had: Int32Array | null = null; let has: Int32Array | null = null; l.slice(i + 1).forEach((b, j) => {
       if (areJoined(w, a.id, b.id) || best?.missing === 0) return; if (near[i].some((k) => near[i + 1 + j].includes(k))) { best = { a: a.id, b: b.id, missing: 0 }; return; }
-      const missing = Math.max(1, least(w, has ??= gaps(w, a, all), b)); if (missing < (best?.missing ?? FAR) && missing < least(w, had ??= gaps(w, a, of), b)) best = { a: a.id, b: b.id, missing };
+      const missing = Math.max(1, least(w, has ??= gaps(w, a, all), b)); if (missing < (best?.missing ?? FAR) && missing < least(w, had ??= gaps(w, a, of), b)) best = { a: a.id, b: b.id, missing }; else if ((a === by || b === by) && missing < (still?.missing ?? FAR)) still = { a: a.id, b: b.id, missing };
     });
   });
-  return best;
+  return best ?? still;
 }

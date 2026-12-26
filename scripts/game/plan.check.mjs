@@ -13,7 +13,7 @@ import { G, L, WIDE } from './play.mjs';
 import { openSaved } from './saved.mjs';
 import { Settled, mark } from './settled.mjs';
 import { quiet } from './speed.mjs';
-import { lineBetween, town as other } from './trading.mjs';
+import { layRoad, lineBetween, town as other } from './trading.mjs';
 
 const args = process.argv.slice(2); const k0 = args.indexOf('--pictures'); const pictures = k0 < 0 ? null : args.splice(k0, 2)[1]; const word = args[0]; if (pictures) mkdirSync(pictures, { recursive: true });
 const site = createRequire(fileURLToPath(new URL('../../site/package.json', import.meta.url))); const chrome = process.env.CHROME ?? '/usr/bin/google-chrome'; let puppeteer; try { puppeteer = (await import(pathToFileURL(site.resolve('puppeteer-core')))).default; } catch { console.log('Not run: npm install in site/ first'); process.exit(1); }
@@ -87,6 +87,11 @@ const ROWS = {
   'a road between two real towns': () => { for (const seed of [4, 5, 2, 3, 7]) { const p = town(seed); const { at } = p.store(); let to = null, line = null; for (let r = 16; r < 22 && !line; r++) for (const c of [at + r, at - r, at + r * WIDE, at - r * WIDE]) { if (Math.floor(c / WIDE) < 6 || Math.floor(c / WIDE) > 84 || (Math.abs(c - at) < WIDE && Math.floor(c / WIDE) !== Math.floor(at / WIDE)) || !G.openAt(p.w, L, c) || G.sideOf(p.w, L, c) !== G.sideOf(p.w, L, at)) continue; const l = lineBetween(p, at, c); if (l && l.length < 34) { to = c; line = l; break; } } if (!line) continue;
     other(p, to); const cells = line.slice(4, -4); /* it begins and ends near the two middles, as somebody would draw it */ if (homes.checkPlan(p.w, 'u1', { ...empty(), put: [{ what: 'road', cells }] }).fits[0].no) continue; return row(p, 'thumb', async (z, h) => {
       let held; const all = await h.draw('road', cells, async () => { held = await h.now(); await z.shot('road-real'); }); must(!all.no && held.says === 'Joins Alderford and Farley', `all of it: "${held.says}"`); await h.pick(cells[2], all.key); await h.away(); const some = await h.draw('road', cells.slice(0, Math.floor(cells.length / 2)), async () => { held = await h.now(); }); must(!some.no && /^Alderford and Farley: \d+ steps? missing$/.test(held.says), `half of it: "${held.says}"`); await h.done(); return `valley ${seed}: ${cells.length} cells join them, and with half of them: "${held.says}"`; }); }
+    throw new Error('no such place in five valleys'); },
+  'a road beside the one that is there': () => { for (const seed of [4, 5, 2, 3, 7]) { const p = town(seed); const { at } = p.store(); const { w } = p; const free = (c) => Math.floor(c / WIDE) > 5 && Math.floor(c / WIDE) < 85 && G.openAt(w, L, c) && G.sideOf(w, L, c) === G.sideOf(w, L, at);
+    for (const to of [22, -22, 22 * WIDE, -22 * WIDE].map((d) => at + d).filter(free)) { const l = lineBetween(p, at, to); if (!l || l.length > 40) continue; other(p, to); const half = l.slice(0, l.length >> 1); layRoad(p, half); const asks = (cells) => G.offers.trade.joins(w, L, cells)?.missing; const lack = asks(half.slice(0, 2));
+      const off = [3, -3, 4, -4, 5, -5].flatMap((d) => [d, d * WIDE]).map((d) => half.slice(0, 6).map((c) => c + d)).find((q) => q.every((c) => !half.includes(c)) && asks(q) === lack && !homes.checkPlan(w, 'u1', { ...empty(), put: [{ what: 'road', cells: q }] }).fits[0].no); must(lack > 1, `half of a road, and it says ${lack}`); if (!off) break;
+      return row(p, 'thumb', async (z, h) => { let held; await h.draw('road', off, async () => { held = await h.now(); await z.shot('road-beside'); }); must(held.says === `Alderford and Farley: ${lack} steps missing`, `a road that brings them no nearer: "${held.says}"`); await h.done(); return `valley ${seed}: half a road is there, and one drawn beside it says "${held.says}"`; }); } }
     throw new Error('no such place in five valleys'); },
   'a gap in a fence': () => {
     for (const seed of [4, 5, 3, 7, 8, 2, 9, 10]) { const p = town(seed); const d = empty(); const f = fence(p.w, d, p.store().at, null, [[4, 9], [6, 12], [8, 15]]); if (!f || f.lines !== 1) continue; const { cells } = d.put[0]; const cut = Math.floor(cells.length * 0.6);

@@ -18,6 +18,8 @@ export function laid({ joined = true, gray = false, last = false, real = false }
   if (!real) Object.assign(o.homes, { movesOf: (_w, who) => (/^p/.test(who) && w.people[who] ? Object.values(w.towns).filter((q) => q.id !== w.people[who].town).map((q) => ({ town: q.id, say: { key: `homes/move-${last ? 'last' : 'to'}${q.name ? '' : '-camp'}`, with: { town: q.name } }, ...(gray && !q.name ? { whyNot: { key: 'homes/move-no-way' } } : {}) })) : []) });
   const q = g.session(); if (!window.__gave) { window.__gave = []; const { give } = q; q.give = (k, d, ...r) => { window.__gave.push([k, structuredClone(d)]); if (k === 'trade/road') __trade.shut = d.open ? __trade.shut.filter((x) => x !== d.b) : [...__trade.shut, d.b]; /* no road lies there for the rules to close */ return give.call(q, k, d, ...r); }; } g.engine.pick(null); return { town: t.id, pile, store: t.store, me: m.id };
 }
+/** Two towns by the rules themselves, a morning with no road between them yet, and the cells where one can lie. Whoever is played is at home. */
+export function apart(seed) { const p = new Settled(seed).met().childless(); const { t, cells } = twoTowns(p, { more: 3, n: 3, food: 200, line: false }); p.to(9); p.be(p.a); return { p, t, cells }; }
 /** Two towns that trade by the rules themselves, at seven in the morning: a pile with 40 peat, a cart, a buyer with gold, and nobody picked yet. Whoever is played stands by the pile. */
 export function market(seed) {
   const p = new Settled(seed).met().childless(); const k = twoTowns(p, { more: 5, n: 4, food: 200 }); const { t } = k; stocked(p, k); for (const [town, what, n] of [[t, 'peat', 18], [T, 'hide', 10]]) p.give('trade/buy', { town, what, n }).run(1); for (const town of [T, t]) p.give('trade/gold', { town, n: 0 }).run(1);

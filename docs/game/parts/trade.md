@@ -7,7 +7,7 @@ Gold, dry country, which towns a road joins, what a city takes, sells and buys, 
 ## Files
 
 Owns `src/game/parts/trade/` (`rules.ts`, `slice.ts`, `gold.ts`, `price.ts`, `joined.ts`, `pile.ts`, `tax.ts`, `trip.ts`, `words.ts`, `art.ts`, `icons.ts`, `paint.ts`, `panel.tsx`, `sheet.tsx`), `scripts/game/trade.check.mjs` and `trading.mjs`, and this file. Moving to a town is in [homes](homes.md), what people do next in [work](work.md), carts and carrying in `hands`.
-**Slice:** `{}` at first, and in an old game too: every tax is 0, nobody buys, nobody is picked, no gold has been taken. It stays empty while nobody uses any of it, but for `low`: since when a town has had less food than its number. `short` says so after three days, for a town alone too.
+**Slice:** `{}` at first, and in an old game too, but for `known`: every tax is 0, nobody buys, nobody is picked, no gold has been taken. It stays empty while nobody uses any of it, but for `low`: since when a town has had less food than its number, and `known`: the pairs of towns that are known to be joined. `short` says so after three days, for a town alone too.
 
 ## Gold
 
@@ -22,7 +22,7 @@ One round stretch in each valley, 8 cells about a cell on the home bank that can
 ## Which towns a road joins
 
 Two towns of one land, each with a name or a sign, a store or a basket and somebody grown, between whom cells of road stand side by side, from within 6 cells of the middle of one to within 6 of the other, on its own bank. `joined.ts` works it out once and keeps it beside the world, never in it, until something it goes by may be another: the `stamp` of the land, its signs and stores, the people, the day (somebody may have grown up), or a name or a middle (`moves.towns` of the core). Everybody who has nothing to do asks, so asking costs next to nothing. A dirt road and a stone one count alike, and the big roads of older games too, which also run slanting. No cell of water counts. **A bridge belongs to the road** when road cells lie within 2 cells of it on both banks; a trunk, a raft and the shallows do not. A third town on the way is no hindrance.
-While a road is drawn, `joins` tells which two towns it would join, or, of those it brings nearer to each other, the two that lack the fewest cells, and how many. Closing is for a pair of towns that are joined: `open` is joined and not closed.
+While a road is drawn, `joins` tells which two towns it would join, or, of those it brings nearer to each other, the two that lack the fewest cells, and how many. A road that brings none nearer, one beside the road that is half there for example, still says what the town lacks that it begins by. Closing is for a pair of towns that are joined: `open` is joined and not closed.
 
 ## The city's pile
 
@@ -80,6 +80,8 @@ What others are on the way with counts as sold, bought and paid, also when two c
 | Any of this in a night they spend in the other town | They belong at home again. Whoever is a guest there and on no trip that rests there is sent home at the next hour, in an older game too |
 | The road is closed or taken up before anything is loaded | They do not go |
 
+In the hour after two towns were joined there is one line of news, "Alderford and Farley are joined. They can trade now." A tap on it opens the page of the trade. Each pair is told of once (`known`), a town that is joined to several at once in one line. Towns that were joined in a game from before there was trade are filled in when it is opened (`upgrade`), and nothing is said of them.
+
 A road that is taken up or closed changes nothing for whoever is loaded and under way: a cart goes over open ground too, and the deal is still made.
 
 Far from anybody who looks people live by the hour, and know the time no better: there somebody may come home an hour after dark where near they would have stayed. What is sold, bought and paid is the same.
@@ -91,8 +93,10 @@ Far from anybody who looks people live by the hour, and know the time no better:
 | A cart stands on the road | One of its carts was left and nobody has set out for it |
 | Nobody to send | Nobody is picked who is on their feet, not played, in no group and not hungry for two days |
 | No cart free | No empty cart of the town on the store's bank |
-| Nothing is for sale | The pile has nothing that a city with an open road buys |
+| Nothing is for sale | The pile has nothing that a city with an open road buys, and nothing that one buys is taxed |
 | Farley has no gold | It could not pay half of any load; or this town itself has none for what it would buy |
+| Farley has no room | Its stores do not take a full load of what is for sale here |
+| Farley has enough | It has all it is to have of it |
 | Waiting for a full load | None of the above, and nobody goes yet |
 | On the way to Farley | Somebody has set out. This one goes before "Nobody to send" and all that follow it |
 
@@ -131,14 +135,16 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 | A town on dry ground | Somebody there goes to pick on dry ground, or nobody picks |
 | Ten sent at noon | One is not there by the next evening, is hungry, walks in the dark, takes no meals along, a load is lost, or those who stay have less than two days |
 | Moving | Another player moves whom somebody plays, a child is left behind, the last one cannot go or is not told, somebody goes where no dry way leads |
-| Which towns a road joins | One cell may be missing or 7 cells to a middle are near enough, a big road of an older game does not count, a town without a store, a sign or anybody grown is joined, what is said of a road that is drawn is off by a cell, or closing does nothing |
+| Which towns a road joins | One cell may be missing or 7 cells to a middle are near enough, a big road of an older game does not count, a town without a store, a sign or anybody grown is joined, what is said of a road that is drawn is off by a cell, nothing is said of one that brings no two towns nearer, or closing does nothing |
+| Joined towns are told of | It is said before a road is there, not within the hour, twice of the same two, not of a third town, or of towns that were joined in a game from before |
 | A road over the river | A trunk or the shallows join, a bridge does not, or it does with a road that ends 3 cells from it |
 | The city's pile | There is none within the hour, it is not beside the store or not to be got to, gold does not go over or more than half its room does, goods and gold share a half, anything goes out of it in 30 hours in which the town has no food, no wood and a house to build, whoever is played cannot use it, it does not move when it is built over, moves for nothing, loses something or goes with the road |
 | The tax | Of 100 at 2 in loads of any size not exactly 20 go, anything is taxed twice after it was taken out, laid down, carried by somebody else or mixed with new ones, a gift, what a building gives back, a used tool or one of stone is taxed, food goes while there are less than two days of it, more goes than there is room for, gold stays in the store, or a tax is taken with the road closed or gone |
 | Two towns that are taxed for four days | At any hour a sum does not hold, or next to nothing goes to the piles |
 | Gold is fetched | Anybody goes before a road is there or after it is gone, two of a town go at once, less than the number is there after 60 hours or a load more, somebody goes with the number at 0, or breaks it at night |
 | A trip | Near or far, one load of peat does not bring just the axes it pays for, a piece or a coin is off, somebody goes and nobody was picked, it begins before 7 or ends after 17, or there is not one line of news |
-| Who goes and when | One of 25 things changed at a time gives another answer or another load: worth 22 or 24, room, gold for half, short, hungry, down, in bed, no cart, a cart in use or over the river, closed, what others are on the way with, the hour; or anybody touches a cart that stands on the road in 40 hours in which the town lacks what is in it; or it is not fetched |
+| Who goes and when | One of 40 things changed at a time gives another answer or another load: worth 22 or 24, room, gold for half, short, hungry, down, in bed, no cart, a cart in use or over the river, closed, what others are on the way with, the hour; or anybody touches a cart that stands on the road in 40 hours in which the town lacks what is in it; or it is not fetched |
+| The line of a town with two others | It says that one of them has no room or has enough while a load for the other can still grow, or names the one that is further from a trade |
 | A gift | It cannot be given, is taxed or paid for, a tool can be taken from another town, or a group of five does not carry on with it |
 | A trip and what comes between | Night, a city without people or a store, no way for the cart to there or back, near and far: something is lost, is not brought home, or they do not stay at the nearer town |
 | Two hundred trips broken off | At any hour a sum does not hold; three mornings later the trip is not over or something is left in the cart. Broken off by a wound, a death, being played, being sent elsewhere, a road taken up, a road closed, hours away, the game saved and opened, the cart emptied, nobody picked any more, being played for a moment, or being moved; by day and in the night away; with iron axes, each followed by itself |
@@ -161,12 +167,13 @@ What a thing costs is in `PRICE` in `price.ts`, and nowhere else.
 - Stores fill with hides and oil until no food fits any more, with a tax or without: nothing uses them up as fast as they come in. It was so before there was trade.
 - When a store fills while the cart is out, a part of the load finds no room at home: 2 trips of some 1,600.
 - A city whose town has nearly all it wants waits for a full load, and that can take weeks: in three of twelve valleys more than ten days, with some 25 of 30 fish in the stores all the while.
-- "Nothing is for sale" is said when the pile holds nothing that a city with an open road buys: also when every road is closed, and also while another city has something this one would buy.
+- "Nothing is for sale" is said when the pile holds nothing that a city with an open road buys and nothing it buys is taxed: also when every road is closed, and also while another city has something this one would buy. With a tax on what one of them buys it is one of the next lines, however empty the pile.
+- Two lines are not in the plan this part was made from: "Farley has no room", when its stores do not take a full load of what is for sale here, and "Farley has enough", when they have all they are to have of it. They come after "Farley has no gold" and before "Waiting for a full load", which is left for a load that can still grow. With several towns it is "Waiting" as long as that is so for one of them, else the one with the most room is named.
 - "On the way to" names the town they are walking to: their own on the way home.
 - Dry country keeps 16 cells from the thicket of the boar where there is room, since his bushes bear and a fence there takes as long as it always has. The number was chosen here.
 - A small gold rock lies on one of the cells that are at most some 6 cells farther from home than the nearest one that will do, so that nobody has to walk across the valley for it. That number was chosen here too.
 - What somebody has on their belt when they die is gone, tools of iron included, as before there was trade.
-- While somebody is on a trip the card says so, and none of "Nobody to send", "No cart free", "Nothing is for sale" and the two after it: the one who goes, the cart and what was for sale are on the road. In the order of the lines it comes last.
+- While somebody is on a trip the card says so, and none of "Nobody to send", "No cart free", "Nothing is for sale" and those after it: the one who goes, the cart and what was for sale are on the road. In the order of the lines it comes last.
 - `short` counts from the hour food was first under its number to now; one hour with enough begins it anew.
 - A road that is closed while a cart is under way is not told to whoever pulls it.
 - What somebody holds in the hour in which the first pile of a land is laid out counts as new, even if they had just taken it out of a store.

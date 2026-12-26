@@ -6,7 +6,7 @@ import { joined } from './joined.ts';
 import { pileOf } from './pile.ts';
 import { PRICE, WARES, isGood, type Ware } from './price.ts';
 import { sliceOf, type Load, type Slice, type Trip } from './slice.ts';
-import { isShut, noted } from './tax.ts';
+import { isShut, noted, taxOf } from './tax.ts';
 
 const say = (key: string, w0?: Say['with']): Say => ({ key: `trade/${key}`, ...(w0 ? { with: w0 } : {}) });
 const MORNING = 1 * HOUR; const NOON = 5 * HOUR; const BACK = 11 * HOUR; const DUSK = 13 * HOUR; const past = (w: World): number => (w.t + HOUR) % DAY; // since 6: from 7 to 11 they set out, by 17 they are back, at 19 it is dark
@@ -191,9 +191,16 @@ const told = (l: Load): string => WARES.filter((k) => l[k]).map((k) => `${l[k]} 
 export function ended(s: Slice, l: readonly Moved[]): Effect[] { const out: Effect[] = []; if (s.trips) for (const { at, n } of l) if (n < 0 && Object.hasOwn(s.trips, at.id)) { const x = at as Thing; if (!loads(x.holds ?? {}) && !x.tools?.length) out.push(change(x.id, null)); } return out; }
 
 /* ---- the one line above a town's trade ---- */
+/** What keeps a load for a city from ever being a full one, however much of it comes in: it has all it wants of what is for sale, or has no room for a full load of it. Null: neither. `gets`: what would still go in, in gold. */
+function stuck(w: World, to: TownId, sells: (what: Ware) => boolean): { why: 'no-room' | 'enough'; gets: number } | null {
+  const wanted = WARES.reduce((n, k) => n + (sells(k) ? wants(w, to, k) : 0), 0); if (!wanted) return { why: 'enough', gets: 0 }; const { l, more } = sold(w, (k) => (sells(k) ? 1e9 : 0), to, 1e9, ROOM.cart, null); const gets = worth(l);
+  return (gets && more) || gets >= FULL || WARES.reduce((n, k) => n + (l[k] ?? 0), 0) === wanted ? null : { why: 'no-room', gets };
+}
 export function says(w: World, town: TownId): Say | null {
   const t = w.towns[town]; if (!t || !joined(w, town).length) return null; const own = trips(w).filter(([, x]) => x.from === town); if (own.some(([, x]) => !x.who)) return say('on-road'); const out = own.find(([, x]) => x.is !== 'set' || w.things[own[0][0]]?.puller); const name = (o: TownId): string => w.towns[o]?.name ?? '';
   if (!own.length && !crewOf(w, town).some((i) => { const p = w.people[i]; return isFree(w, p) && p.hunger < 2; })) return say('nobody'); if (!own.length && !cartOf(w, t)) return say('no-cart'); if (out ?? own[0]) { const [, x] = out ?? own[0]; return say('on-way', { town: name(x.is === 'home' ? x.from : x.to) }); }
-  const P = pileOf(w, town); const all = opens(w, town); const l = all.map((o) => ({ o, lot: lotFor(w, town, o, ROOM.cart) })).filter((x) => x.lot); const some = l.filter((x) => worth(x.lot!.sell) > 0); const buys = l.filter((x) => WARES.some((k) => wants(w, town, k) > 0 && inIt(pileOf(w, x.o), k) > 0)); if (!P || (!WARES.some((k) => inIt(P, k) && all.some((o) => buysOf(w, o, k))))) return say('nothing'); // also when every road is closed, and when no city that a road leads to buys any of it
-  if (some.length && !some.some((x) => x.lot!.gold)) return say('no-gold', { town: name(some[0].o) }); if (!some.length && buys.length && !inGold(P)) return say('no-gold', { town: t.name }); return say('waiting');
+  const P = pileOf(w, town); const all = opens(w, town); const l = all.map((o) => ({ o, lot: lotFor(w, town, o, ROOM.cart) })).filter((x) => x.lot); const some = l.filter((x) => worth(x.lot!.sell) > 0); const sells = (k: Ware): boolean => inIt(P, k) > 0 || taxOf(w, town, k) > 0; const buys = l.filter((x) => WARES.some((k) => wants(w, town, k) > 0 && inIt(pileOf(w, x.o), k) > 0)); const to = all.filter((o) => WARES.some((k) => sells(k) && buysOf(w, o, k))); if (!to.length) return say('nothing'); // also when every road is closed, and when no city that a road leads to buys any of it. With a tax on what one of them buys the pile only has to fill
+  if (some.length && !some.some((x) => x.lot!.gold)) return say('no-gold', { town: name(some[0].o) }); if (!some.length && buys.length && !(P && inGold(P))) return say('no-gold', { town: t.name });
+  /* of several cities the one that comes closest to a trade: one that a load can still grow for, or else the one that has room for the most */ if (l.some((x) => x.lot!.full || x.lot!.short)) return say('waiting'); let near: { o: TownId; why: 'no-room' | 'enough'; gets: number } | null = null; for (const o of to) { const x = stuck(w, o, sells); if (!x) return say('waiting'); if (!near || (x.why === near.why ? x.gets > near.gets : x.why === 'no-room')) near = { o, ...x }; }
+  return say(near!.why, { town: name(near!.o) });
 }

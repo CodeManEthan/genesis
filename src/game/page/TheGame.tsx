@@ -2,7 +2,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKey, type ReactNode } from 'react';
 import { WalkPad } from '../../WalkPad.tsx';
 import { connectPhone, type PhoneBridge } from '../../phone-bridge.ts';
-import { apart2, apply, doneKey, isGrown, peopleOf, placeOf, sideOf, steered, whereIs } from '../core.ts';
+import { apart2, apply, doneKey, heartOf, isGrown, peopleOf, placeOf, sideOf, steered, whereIs } from '../core.ts';
 import { offers as ask } from '../offers.ts';
 import { parts } from '../parts/all.ts';
 import { fare, pileOf } from '../parts/life/larder.ts';
@@ -10,7 +10,7 @@ import { firstNames } from '../parts/life/words.ts';
 import { ICONS } from '../parts/icons.ts';
 import { PANELS } from '../parts/panels.ts';
 import { ABOUT } from '../parts/traits/words.ts';
-import { TRAITS, WIDE, type Cell, type Effect, type News, type Offer, type PartName, type Person, type PersonId, type ThingId, type Trait, type World } from '../types.ts';
+import { TRAITS, WIDE, type Cell, type Effect, type News, type Offer, type PartName, type Person, type PersonId, type ThingId, type TownId, type Trait, type World } from '../types.ts';
 import { BuildMode, type Building } from './BuildMode.tsx';
 import { BUTTONS_CSS, KEYS, PLACES, Plain, Square, type Where } from './Buttons.tsx';
 import { clock as real } from './clock.ts';
@@ -190,7 +190,7 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
           {failed && !session.current?.elsewhere() && <p className="gw-goal bad">This could not be saved. The last good save is still there, and it is tried again.</p>}
           {ui.hint && <p className="gw-line" role="status">{ui.hint}</p>}
           {ui.got && !ui.hint && <p className="gw-line" data-got role="status">{ui.got}</p>}
-          {ui.news && !passed && <button className={`gw-goal news${ui.news.weight === 3 ? ' big' : ''}`} role="status" onClick={() => setOver('news')}><span>{told(ui.news)}</span></button>}
+          {ui.news && !passed && <button className={`gw-goal news${ui.news.weight === 3 ? ' big' : ''}`} role="status" data-news={ui.news.say.key} onClick={() => { const t = tradeOf(ui); if (t) engine.current!.pick(t); setOver(t ? 'trade' : 'news'); }}><span>{told(ui.news)}</span></button>}
           {ui.asleep && !nobody && <p className="gw-line">Everybody is asleep. The night goes by quickly.</p>}
           {!ui.asleep && ui.up.length > 0 && <p className="gw-line" data-up={ui.up.length}>{ui.up.length > 1 ? `${ui.up.length} others are` : `${ui.up[0]} is`} still up. Once everybody sleeps the night goes by quickly.</p>}
           {nobody === 'stands' && <p className="gw-line">Nobody here can walk right now.</p>}
@@ -242,6 +242,8 @@ export default function TheGame({ whole = false }: { whole?: boolean }) {
   );
 }
 
+/** The town whose trade a line of news is about, if two have just been joined: that of whoever is played, or else the first of the two. */
+function tradeOf(ui: Ui): TownId | null { const n = ui.news; const w = ui.v?.w as World | undefined; if (!w || !n?.say.key.startsWith('trade/joined')) return null; const mine = ui.me && (ui.me.stays ?? ui.me.town); const l = (Object.keys(w.towns) as TownId[]).filter((t) => w.towns[t].land === n.land && ask.trade.joined(w, t).length); return l.find((t) => t === mine) ?? l.find((t) => heartOf(w, w.towns[t]) === n.at) ?? null; }
 const told = (n: News): string => words(n.say) + (n.why ? ` ${words(n.why)}` : '');
 const canBe = (e: Engine, p: Person): boolean => { const w = e.world(); return !!w && !p.by && p.down === null && isGrown(w, p); };
 /** Where the button of a card leads: right up to it, or as near as the part it belongs to says. */
