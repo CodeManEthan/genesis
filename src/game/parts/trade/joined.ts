@@ -1,8 +1,8 @@
-/* Which towns a road joins: cells of a road that stand side by side, from near the middle of one to near the middle of the other. A bridge is part of a road that comes up to it on both banks. */
+/* Which towns a road joins: cells of a road that stand side by side, from near the middle, a store or a basket of one to near one of the other's. A bridge is part of a road that comes up to it on both banks. */
 import { HIGH, WIDE, type Cell, type LandId, type Person, type Survey, type Thing, type Town, type TownId, type World } from '../../types.ts';
 import { apart2, cellsOf, dayOf, gridOf, heartOf, isGrown, moves, peopleOf, sideOf, storesOf, thingsOf } from '../../core.ts';
 
-export const NEAR = 6; const END = 2; // cells: how near to a middle a road has to come, and how near to the end of a bridge
+export const NEAR = 6; const END = 2; // cells: how near to a middle or a store a road has to come, and how near to the end of a bridge
 const NONE: readonly number[] = []; const NOBODY: readonly TownId[] = [];
 /** The cells round one, itself among them, not farther than `r` as the crow flies. */
 function round(c: Cell, r: number): Cell[] { const u = c % WIDE; const v = (c - u) / WIDE; const out: Cell[] = []; for (let dv = -r; dv <= r; dv++) for (let du = -r; du <= r; du++) if (du * du + dv * dv <= r * r && u + du >= 0 && u + du < WIDE && v + dv >= 0 && v + dv < HIGH) out.push(c + dv * WIDE + du); return out; }
@@ -26,14 +26,18 @@ function stretches(w: World, land: LandId, more: readonly Cell[] = []): Map<Cell
 function endsOf(w: World, land: LandId, cells: readonly Cell[]): Cell[][] { const g = gridOf(w, land).ground; const dry = cells.filter((c) => !WET.includes(g[c])); return (['h', 'f'] as const).map((s) => { const by = (l: readonly Cell[]): Cell[] => l.filter((c) => sideOf(w, land, c) === s); const own = by(dry); return [...new Set((own.length ? own : by(cells)).flatMap((c) => round(c, END)))].filter((c) => sideOf(w, land, c) === s); }); }
 
 /* Worked out once for the roads and bridges there are, beside the world, and never saved. A road that is laid or taken up changes the stamp, as many other things do that open or shut a way: then the cells they lie on are looked at, and only when those are others is it worked out anew. A sign, a store and people are asked for each time. */
-interface Kept { stamp: number; on: readonly unknown[]; of: Map<Cell, number>; near: Map<Cell, readonly number[]> }
+interface Kept { stamp: number; on: readonly unknown[]; of: Map<Cell, number>; near: Map<string, readonly number[]> }
 const kept = new WeakMap<Survey, Kept>();
 function keptOf(w: World, land: LandId): Kept { const { survey, stamp } = w.lands[land]; let k = kept.get(survey); if (k?.stamp === stamp) return k;
   const on: unknown[] = []; for (const x of thingsOf(w, land, 'homes/road')) on.push(x.n.cells ?? x.at); for (const kind of ['work/road', 'river/bridge'] as const) { on.push(kind); for (const x of thingsOf(w, land, kind)) on.push(x.way?.cells); }
   if (k && k.on.length === on.length && k.on.every((c, i) => c === on[i])) k.stamp = stamp; else kept.set(survey, k = { stamp, on, of: stretches(w, land), near: new Map() }); return k; }
-/** The stretches that come near to a middle, on its own bank. */
-const comes = (w: World, land: LandId, of: Map<Cell, number>, at: Cell): number[] => { const side = sideOf(w, land, at); return [...new Set(round(at, NEAR).filter((c) => of.has(c) && sideOf(w, land, c) === side).map((c) => of.get(c)!))]; };
-function nearOf(w: World, t: Town): readonly number[] { const k = keptOf(w, t.land); if (!k.of.size) return NONE; const at = heartOf(w, t); let l = k.near.get(at); if (!l) k.near.set(at, l = comes(w, t.land, k.of, at)); return l; }
+/** Where a road can come to a town: its middle, and every store and basket it has, so that a town stays joined when its first store takes the place of its basket as the middle. */
+const doorsOf = (w: World, t: Town): Cell[] => [...new Set([heartOf(w, t), ...storesOf(w, t.id).map((x) => x.at)])];
+/** The cells near enough to one of them, on its own bank. All that is asked about a road and a town goes by these. */
+const about = (w: World, t: Town): Cell[] => [...new Set(doorsOf(w, t).flatMap((at) => { const side = sideOf(w, t.land, at); return round(at, NEAR).filter((c) => sideOf(w, t.land, c) === side); }))];
+/** The stretches that come near to a town. */
+const comes = (w: World, t: Town, of: Map<Cell, number>): number[] => [...new Set(about(w, t).filter((c) => of.has(c)).map((c) => of.get(c)!))];
+function nearOf(w: World, t: Town): readonly number[] { const k = keptOf(w, t.land); if (!k.of.size) return NONE; const at = doorsOf(w, t).join(); let l = k.near.get(at); if (!l) k.near.set(at, l = comes(w, t, k.of)); return l; }
 
 /** Is this a town that can trade: with a name or a sign, a store or a basket, and somebody grown? */
 const counts = (w: World, t: Town): boolean => storesOf(w, t.id).length > 0 && (!!t.name || thingsOf(w, t.land, 'homes/sign').some((x) => x.town === t.id)) && peopleOf(w, t.id).some((p) => isGrown(w, p));
@@ -55,12 +59,12 @@ function joinedTo(w: World, t: Town): readonly TownId[] {
 export const areJoined = (w: World, a: TownId, b: TownId): boolean => joined(w, a).includes(b);
 
 /* ---- a road that is being drawn ---- */
-/** The fewest cells still to be laid from one middle to every cell. */
+/** The fewest cells still to be laid from one town to every cell. */
 function gaps(w: World, t: Town, of: Map<Cell, number>): Int32Array {
   const { ground, pace } = gridOf(w, t.land); const big = bigOnes(w, t.land); const d = new Int32Array(WIDE * HIGH).fill(FAR); const over = new Map<Cell, readonly Cell[]>(); // over a bridge from one bank to the other
   for (const x of thingsOf(w, t.land, 'river/bridge')) { const [a, b] = endsOf(w, t.land, x.way?.cells ?? []); for (const c of a) over.set(c, b); for (const c of b) over.set(c, a); }
-  const open = (c: Cell): number => (of.has(c) ? 0 : (ground[c] === '.' || ground[c] === 'w') && pace.foot[c] ? 1 : FAR); const at = heartOf(w, t); const side = sideOf(w, t.land, at); let now: Cell[] = []; let then: Cell[] = [];
-  const to = (c: Cell, n: number): void => { const k = open(c); if (k < FAR && n + k < d[c]) { d[c] = n + k; (k ? then : now).push(c); } }; for (const c of round(at, NEAR)) if (sideOf(w, t.land, c) === side) to(c, 0);
+  const open = (c: Cell): number => (of.has(c) ? 0 : (ground[c] === '.' || ground[c] === 'w') && pace.foot[c] ? 1 : FAR); let now: Cell[] = []; let then: Cell[] = [];
+  const to = (c: Cell, n: number): void => { const k = open(c); if (k < FAR && n + k < d[c]) { d[c] = n + k; (k ? then : now).push(c); } }; for (const c of about(w, t)) to(c, 0);
   for (let n = 0; now.length || then.length; n++) {
     for (const c of now) { if (d[c] !== n) continue; for (const e of beside(c, big)) to(e, n); for (const e of over.get(c) ?? NONE) to(e, n); }
     now = then; then = [];
@@ -68,11 +72,11 @@ function gaps(w: World, t: Town, of: Map<Cell, number>): Int32Array {
   return d;
 }
 const FAR = 1e6;
-const least = (w: World, d: Int32Array, o: Town): number => { const at = heartOf(w, o); const side = sideOf(w, o.land, at); return round(at, NEAR).reduce((n, c) => (sideOf(w, o.land, c) === side ? Math.min(n, d[c]) : n), FAR); };
+const least = (w: World, d: Int32Array, o: Town): number => about(w, o).reduce((n, c) => Math.min(n, d[c]), FAR);
 /** The two towns a road over these cells would join, or, of those it brings nearer to each other, the two that lack the least, and how many cells they lack. One that brings none nearer still says what the town lacks that it begins by. Null where no road can join any. */
 export function joins(w: World, land: LandId, cells: readonly Cell[]): { a: TownId; b: TownId; missing: number } | null {
   const l = Object.values(w.towns).filter((t) => t.land === land && counts(w, t)).sort((a, b) => num(a.id) - num(b.id)); if (l.length < 2 || !cells.length) return null;
-  const { of } = keptOf(w, land); const all = stretches(w, land, cells); const near = l.map((t) => comes(w, land, all, heartOf(w, t))); type Lack = { a: TownId; b: TownId; missing: number }; let best = null as Lack | null; let still = null as Lack | null; const by = l.reduce((m, t) => (apart2(heartOf(w, t), cells[0]) < apart2(heartOf(w, m), cells[0]) ? t : m));
+  const { of } = keptOf(w, land); const all = stretches(w, land, cells); const near = l.map((t) => comes(w, t, all)); type Lack = { a: TownId; b: TownId; missing: number }; let best = null as Lack | null; let still = null as Lack | null; const off = l.map((t) => Math.min(...doorsOf(w, t).map((c) => apart2(c, cells[0])))); const by = l[off.indexOf(Math.min(...off))];
   l.forEach((a, i) => {
     let had: Int32Array | null = null; let has: Int32Array | null = null; l.slice(i + 1).forEach((b, j) => {
       if (areJoined(w, a.id, b.id) || best?.missing === 0) return; if (near[i].some((k) => near[i + 1 + j].includes(k))) { best = { a: a.id, b: b.id, missing: 0 }; return; }
