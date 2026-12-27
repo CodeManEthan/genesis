@@ -1,9 +1,9 @@
 {
-  "version": 5,
-  "date": "2026-12-25",
-  "news": "Plan your town: press Build, drag houses, stores, roads and fences into place, and your people build it.",
-  "file": "genesis-5.html",
-  "size": 1340846,
-  "sha256": "bc56c4d6e089896e9d848ec5d4041e4798b5392b97bacae554e87973207df12c",
+  "version": 6,
+  "date": "2026-12-27",
+  "news": "Iron, a blacksmith and better tools. Towns joined by a road trade with each other: you set what they buy and sell.",
+  "file": "genesis-6.html",
+  "size": 1450602,
+  "sha256": "fe2a2dcdca2a87034b5ff43cde72ac08952353d9a11c810869df756da5102e47",
   "needsApp": 1
 }
